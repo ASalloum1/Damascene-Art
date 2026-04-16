@@ -12,6 +12,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('product_id')->constrained('products')->cascadeOnDelete();
             $table->text('feedback')->nullable();
+            $table->smallInteger('rate')->nullable();
             $table->timestamps();
         });
     }

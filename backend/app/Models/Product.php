@@ -29,4 +29,14 @@ class Product extends Model
     {
         return $this->hasMany(RateFeedbackProduct::class);
     }
+
+    public function productCarts(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ProductCart::class);
+    }
+
+    public function wishLists(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(WishList::class, 'products_id');
+    }
 }

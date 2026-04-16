@@ -12,6 +12,7 @@ class Address extends Model
     protected $fillable = [
         'customer_id',
         'country',
+        'street',
         'city',
         'zip_code',
     ];

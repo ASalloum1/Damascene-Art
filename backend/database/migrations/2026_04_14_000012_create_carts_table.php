@@ -18,6 +18,7 @@ return new class extends Migration
             $table->string('secondary_phone')->nullable();
             $table->string('coupon_name')->nullable();
             $table->decimal('total_price_after_coupon', 12, 2)->nullable();
+            $table->decimal('total_price_before_coupon', 12, 2)->nullable();
             $table->timestamps();
         });
     }

@@ -12,6 +12,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('cart_id')->constrained('carts')->cascadeOnDelete();
             $table->string('country')->nullable();
+            $table->string('street')->nullable();
             $table->string('city')->nullable();
             $table->string('zip_code')->nullable();
             $table->string('shipping_type')->nullable();

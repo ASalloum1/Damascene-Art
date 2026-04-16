@@ -13,10 +13,16 @@ class ProductCart extends Model
         'cart_id',
         'count',
         'sum_price',
+        'product_id',
     ];
 
     public function cart(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Cart::class);
+    }
+
+    public function product(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Product::class);
     }
 }

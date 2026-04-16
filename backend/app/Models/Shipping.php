@@ -12,6 +12,7 @@ class Shipping extends Model
     protected $fillable = [
         'cart_id',
         'country',
+        'street',
         'city',
         'zip_code',
         'shipping_type',

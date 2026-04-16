@@ -11,6 +11,7 @@ return new class extends Migration
         Schema::create('wish_lists', function (Blueprint $table) {
             $table->id();
             $table->foreignId('customer_id')->constrained('customers')->cascadeOnDelete();
+            $table->foreignId('products_id')->nullable()->constrained('products')->nullOnDelete();
             $table->timestamps();
         });
     }

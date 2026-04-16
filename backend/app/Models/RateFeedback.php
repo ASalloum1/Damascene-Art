@@ -9,6 +9,8 @@ class RateFeedback extends Model
 {
     use HasFactory;
 
+    protected $table = 'rate_feedbacks';
+
     protected $fillable = [
         'customer_id',
         'feedback',

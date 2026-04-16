@@ -12,6 +12,7 @@ class RateFeedbackProduct extends Model
     protected $fillable = [
         'product_id',
         'feedback',
+        'rate',
     ];
 
     public function product(): \Illuminate\Database\Eloquent\Relations\BelongsTo

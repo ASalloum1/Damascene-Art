@@ -18,6 +18,7 @@ class Cart extends Model
         'secondary_phone',
         'coupon_name',
         'total_price_after_coupon',
+        'total_price_before_coupon',
     ];
 
     public function customer(): \Illuminate\Database\Eloquent\Relations\BelongsTo

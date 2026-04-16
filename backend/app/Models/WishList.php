@@ -11,10 +11,16 @@ class WishList extends Model
 
     protected $fillable = [
         'customer_id',
+        'products_id',
     ];
 
     public function customer(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    public function product(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Product::class, 'products_id');
     }
 }
