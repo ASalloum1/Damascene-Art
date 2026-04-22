@@ -10,6 +10,11 @@ use Illuminate\Support\Facades\DB;
 
 class ProductCartService
 {
+    public function __construct(
+        private readonly CartPricingService $cartPricingService,
+    ) {
+    }
+
     /**
      * @return array{cart: Cart}|null
      */
@@ -36,11 +41,9 @@ class ProductCartService
                 ->firstOrFail();
 
             $rowTotal = (float) ($productCart->sum_price ?? 0);
+            $updatedTotalPriceBeforeCoupon = (float) ($cart->total_price_before_coupon ?? 0) - $rowTotal;
 
-            $cart->forceFill([
-                'total_price_before_coupon' => max(0, (float) ($cart->total_price_before_coupon ?? 0) - $rowTotal),
-                'total_price_after_coupon' => max(0, (float) ($cart->total_price_after_coupon ?? 0) - $rowTotal),
-            ])->save();
+            $this->cartPricingService->syncCartTotals($cart, $customer, $updatedTotalPriceBeforeCoupon);
 
             $productCart->delete();
 
@@ -79,10 +82,9 @@ class ProductCartService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $cart->forceFill([
-                'total_price_before_coupon' => max(0, (float) ($cart->total_price_before_coupon ?? 0) - $unitPrice),
-                'total_price_after_coupon' => max(0, (float) ($cart->total_price_after_coupon ?? 0) - $unitPrice),
-            ])->save();
+            $updatedTotalPriceBeforeCoupon = (float) ($cart->total_price_before_coupon ?? 0) - $unitPrice;
+
+            $this->cartPricingService->syncCartTotals($cart, $customer, $updatedTotalPriceBeforeCoupon);
 
             if ((int) $productCart->count <= 1) {
                 $productCart->delete();
@@ -138,10 +140,9 @@ class ProductCartService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $cart->forceFill([
-                'total_price_before_coupon' => (float) ($cart->total_price_before_coupon ?? 0) + $unitPrice,
-                'total_price_after_coupon' => (float) ($cart->total_price_after_coupon ?? 0) + $unitPrice,
-            ])->save();
+            $updatedTotalPriceBeforeCoupon = (float) ($cart->total_price_before_coupon ?? 0) + $unitPrice;
+
+            $this->cartPricingService->syncCartTotals($cart, $customer, $updatedTotalPriceBeforeCoupon);
 
             return [
                 'cart' => $cart,
@@ -176,10 +177,9 @@ class ProductCartService
                 ]);
             }
 
-            $cart->forceFill([
-                'total_price_before_coupon' => (float) ($cart->total_price_before_coupon ?? 0) + $rowTotal,
-                'total_price_after_coupon' => (float) ($cart->total_price_after_coupon ?? 0) + $rowTotal,
-            ])->save();
+            $updatedTotalPriceBeforeCoupon = (float) ($cart->total_price_before_coupon ?? 0) + $rowTotal;
+
+            $this->cartPricingService->syncCartTotals($cart, $customer, $updatedTotalPriceBeforeCoupon);
 
             $productCart = ProductCart::query()->create([
                 'cart_id' => $cart->id,

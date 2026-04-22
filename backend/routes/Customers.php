@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\customers\AddressController;
 use App\Http\Controllers\customers\CartController;
 use App\Http\Controllers\customers\CategoryController;
 use App\Http\Controllers\customers\ContactUsController;
@@ -17,6 +18,11 @@ Route::post('products/by-category', [ProductController::class, 'indexByCategory'
 Route::middleware(['auth:sanctum', 'actor:customers'])->group(function (): void {
     Route::get('carts/in-progres', [CartController::class, 'showInProgress']);
     Route::get('carts/rate-feedbacks', [CartController::class, 'indexRateFeedbacks']);
+    Route::post('carts/apply-coupon', [CartController::class, 'applyCoupon']);
+    Route::get('addresses', [AddressController::class, 'index']);
+    Route::post('addresses', [AddressController::class, 'store']);
+    Route::post('addresses/delete', [AddressController::class, 'destroy']);
+    Route::get('wish-lists', [WishListController::class, 'index']);
     Route::post('product-carts', [ProductCartController::class, 'store']);
     Route::post('product-carts/delete', [ProductCartController::class, 'destroy']);
     Route::post('product-carts/plus-one', [ProductCartController::class, 'increment']);

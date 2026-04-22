@@ -5,9 +5,16 @@ namespace App\Services\customers;
 use App\Models\Cart;
 use App\Models\Customer;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class CartService
 {
+    public function __construct(
+        private readonly CartPricingService $cartPricingService,
+    ) {
+    }
+
     public function inProgressCart(Customer $customer): ?Cart
     {
         return Cart::query()
@@ -18,6 +25,32 @@ class CartService
             ])
             ->latest('id')
             ->first();
+    }
+
+    public function applyCoupon(Customer $customer, string $code): ?Cart
+    {
+        return DB::transaction(function () use ($customer, $code): ?Cart {
+            $cart = Cart::query()
+                ->where('customer_id', $customer->id)
+                ->where('status', 'in-progres')
+                ->latest('id')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $cart) {
+                return null;
+            }
+
+            $coupon = $this->cartPricingService->findActiveCouponForCustomer($customer, $code);
+
+            if (! $coupon) {
+                throw new HttpException(404, 'Coupon not found for your account.');
+            }
+
+            $this->cartPricingService->applyCouponToCart($cart, $coupon);
+
+            return $cart->fresh(['productCarts.product']);
+        });
     }
 
     /**

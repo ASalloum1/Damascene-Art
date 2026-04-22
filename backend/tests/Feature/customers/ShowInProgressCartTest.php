@@ -23,6 +23,20 @@ class ShowInProgressCartTest extends TestCase
         [$customerUser, $customer] = $this->createCustomer('customer@example.com');
         $product = $this->createProduct('Mosaic Mirror', 80);
 
+        $olderCart = Cart::query()->create([
+            'customer_id' => $customer->id,
+            'status' => 'in-progres',
+            'total_price_before_coupon' => 40,
+            'total_price_after_coupon' => 40,
+        ]);
+
+        ProductCart::query()->create([
+            'cart_id' => $olderCart->id,
+            'count' => 1,
+            'sum_price' => 40,
+            'product_id' => $product->id,
+        ]);
+
         $cart = Cart::query()->create([
             'customer_id' => $customer->id,
             'status' => 'in-progres',
@@ -30,7 +44,7 @@ class ShowInProgressCartTest extends TestCase
             'total_price_after_coupon' => 80,
         ]);
 
-        ProductCart::query()->create([
+        $productCart = ProductCart::query()->create([
             'cart_id' => $cart->id,
             'count' => 1,
             'sum_price' => 80,
@@ -73,10 +87,6 @@ class ShowInProgressCartTest extends TestCase
                 'product_id' => $product->id,
                 'count' => 1,
             ])
-            ->assertJsonMissing([
-                'id' => $otherCart->id,
-                'customer_id' => $otherCustomer->id,
-            ])
             ->assertJsonStructure([
                 'message',
                 'data' => [
@@ -109,8 +119,29 @@ class ShowInProgressCartTest extends TestCase
                             ],
                         ],
                     ],
+                    'product_carts' => [
+                        [
+                            'id',
+                            'cart_id',
+                            'count',
+                            'sum_price',
+                            'product_id',
+                            'created_at',
+                            'updated_at',
+                            'product' => [
+                                'id',
+                                'name',
+                            ],
+                        ],
+                    ],
                 ],
             ]);
+
+        $this->assertSame($cart->id, $response->json('data.cart.id'));
+        $this->assertNotSame($olderCart->id, $response->json('data.cart.id'));
+        $this->assertNotSame($otherCart->id, $response->json('data.cart.id'));
+        $this->assertSame($productCart->id, $response->json('data.product_carts.0.id'));
+        $this->assertSame($cart->id, $response->json('data.product_carts.0.cart_id'));
     }
 
     public function test_customer_gets_null_when_he_has_no_in_progress_cart(): void
@@ -127,6 +158,7 @@ class ShowInProgressCartTest extends TestCase
                 'message' => 'No in progress cart found.',
                 'data' => [
                     'cart' => null,
+                    'product_carts' => [],
                 ],
             ]);
     }

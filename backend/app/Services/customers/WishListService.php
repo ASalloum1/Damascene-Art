@@ -4,9 +4,22 @@ namespace App\Services\customers;
 
 use App\Models\Customer;
 use App\Models\WishList;
+use Illuminate\Database\Eloquent\Collection;
 
 class WishListService
 {
+    /**
+     * @return Collection<int, WishList>
+     */
+    public function index(Customer $customer): Collection
+    {
+        return WishList::query()
+            ->where('customer_id', $customer->id)
+            ->with('product')
+            ->latest('id')
+            ->get();
+    }
+
     /**
      * @return array{wish_list: WishList, created: bool}
      */
