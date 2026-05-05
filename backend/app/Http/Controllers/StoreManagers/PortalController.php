@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\storeManagers;
+namespace App\Http\Controllers\StoreManagers;
 
 use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;

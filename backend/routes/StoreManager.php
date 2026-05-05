@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\storeManagers\PortalController;
+use App\Http\Controllers\StoreManagers\PortalController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth:sanctum', 'actor:store-manager'])->group(function (): void {
