@@ -11,11 +11,14 @@ class Shipping extends Model
 
     protected $fillable = [
         'cart_id',
+        'recipient_name',
+        'recipient_phone',
         'country',
         'street',
         'city',
         'zip_code',
         'shipping_type',
+        'wrapping_type',
     ];
 
     public function cart(): \Illuminate\Database\Eloquent\Relations\BelongsTo

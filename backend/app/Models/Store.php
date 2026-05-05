@@ -12,6 +12,9 @@ class Store extends Model
     protected $fillable = [
         'store_manager_id',
         'name',
+        'description',
+        'email',
+        'phone',
         'address',
         'status',
     ];
@@ -24,5 +27,10 @@ class Store extends Model
     public function categories(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(Category::class);
+    }
+
+    public function products(): \Illuminate\Database\Eloquent\Relations\HasManyThrough
+    {
+        return $this->hasManyThrough(Product::class, Category::class);
     }
 }

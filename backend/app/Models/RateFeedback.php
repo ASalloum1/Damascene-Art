@@ -15,6 +15,7 @@ class RateFeedback extends Model
         'customer_id',
         'feedback',
         'rate',
+        'status',
     ];
 
     public function customer(): \Illuminate\Database\Eloquent\Relations\BelongsTo

@@ -1,0 +1,1554 @@
+<?php
+
+namespace App\Services\backoffice;
+
+use App\Models\Admin;
+use App\Models\Cart;
+use App\Models\ContactUs;
+use App\Models\Coupon;
+use App\Models\Customer;
+use App\Models\Product;
+use App\Models\ProductCart;
+use App\Models\RateFeedback;
+use App\Models\RateFeedbackProduct;
+use App\Models\SpecialCoupon;
+use App\Models\SpecialOrder;
+use App\Models\Store;
+use App\Models\StoreManager;
+use App\Models\SystemNotification;
+use App\Models\User;
+use App\Services\shared\NotificationService;
+use App\Support\ApiPresenter;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+
+class BackofficeService
+{
+    public function __construct(
+        private readonly NotificationService $notificationService,
+    ) {
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function dashboard(?Store $store = null): array
+    {
+        $orders = $this->orderQuery($store)->get();
+        $productsQuery = Product::query()
+            ->with('category.store')
+            ->when($store, fn ($query) => $query->whereHas('category', fn ($categoryQuery) => $categoryQuery->where('store_id', $store->id)));
+        $products = $productsQuery->get();
+        $customersCount = Customer::query()->count();
+
+        return [
+            'summary' => [
+                'total_sales' => round($orders->sum(fn (Cart $cart) => $this->calculateScopedMerchandiseTotal($cart, $store)[1]), 2),
+                'new_orders_today' => $orders->filter(fn (Cart $cart) => ($cart->placed_at ?? $cart->created_at)?->isToday())->count(),
+                'active_products' => $products->filter(fn (Product $product) => ApiPresenter::normalizeProductStatus($product->status) === 'active')->count(),
+                'new_customers' => Customer::query()
+                    ->where('created_at', '>=', now()->subWeek())
+                    ->count(),
+            ],
+            'recent_orders' => $orders
+                ->take(10)
+                ->map(fn (Cart $cart): array => $this->mapOrder($cart, $store))
+                ->values()
+                ->all(),
+            'top_products' => $this->topProducts($store)->take(5)->all(),
+            'sales_last_7_days' => $this->salesLastDays(7, $store),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function analytics(): array
+    {
+        $orders = $this->orderQuery()->get();
+
+        return [
+            'monthly_revenue' => $this->monthlyRevenue($orders),
+            'orders_by_status' => $this->ordersByStatus($orders),
+            'top_products' => $this->topProducts()->take(10)->all(),
+            'recent_activities' => $this->recentActivities(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function financials(): array
+    {
+        $orders = $this->orderQuery()->get();
+        $transactions = $orders
+            ->map(fn (Cart $cart): array => $this->mapTransaction($cart))
+            ->values();
+
+        return [
+            'summary' => [
+                'total_revenue' => round($transactions->where('type', 'دفعة')->sum('amount'), 2),
+                'refunds_total' => round($transactions->where('type', 'استرداد')->sum('amount'), 2),
+                'average_order_value' => round((float) $transactions->where('type', 'دفعة')->avg('amount'), 2),
+                'completed_transactions' => $transactions->where('status', 'مكتملة')->count(),
+            ],
+            'transactions' => $transactions->all(),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return array<int, array<string, mixed>>
+     */
+    public function users(array $filters = []): array
+    {
+        return User::query()
+            ->with(['admin', 'customer', 'storeManager.store'])
+            ->when($filters['search'] ?? null, function ($query, string $search): void {
+                $query->where(function ($nested) use ($search): void {
+                    $nested
+                        ->where('first_name', 'like', '%'.$search.'%')
+                        ->orWhere('last_name', 'like', '%'.$search.'%')
+                        ->orWhere('email', 'like', '%'.$search.'%');
+                });
+            })
+            ->when($filters['role'] ?? null, fn ($query, string $role) => $query->where('type', $this->normalizeRole($role)))
+            ->when($filters['status'] ?? null, fn ($query, string $status) => $query->where('status', ApiPresenter::normalizeUserStatus($status)))
+            ->latest('id')
+            ->get()
+            ->map(fn (User $user): array => $this->mapUser($user))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public function createUser(array $data): array
+    {
+        $user = DB::transaction(function () use ($data): User {
+            $type = $this->normalizeRole((string) ($data['role'] ?? 'customers'));
+            $status = ApiPresenter::normalizeUserStatus((string) ($data['status'] ?? 'active'));
+
+            $user = User::query()->create([
+                'first_name' => $data['first_name'],
+                'last_name' => $data['last_name'],
+                'phone' => $data['phone'] ?? null,
+                'email' => $data['email'],
+                'password' => $data['password'],
+                'address' => $data['address'] ?? null,
+                'type' => $type,
+                'status' => $status,
+            ]);
+
+            $this->ensureActorRelation($user, $type, $status);
+
+            if ($type === 'store-manager' && ! empty($data['store_id'])) {
+                Store::query()->whereKey($data['store_id'])->update([
+                    'store_manager_id' => $user->storeManager->id,
+                ]);
+            }
+
+            return $user->fresh(['admin', 'customer', 'storeManager.store']);
+        });
+
+        return $this->mapUser($user);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function showUser(int $userId): array
+    {
+        $user = User::query()
+            ->with(['admin', 'customer', 'storeManager.store'])
+            ->find($userId);
+
+        if (! $user) {
+            throw new HttpException(404, 'User not found.');
+        }
+
+        return $this->mapUser($user);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public function updateUser(int $userId, array $data): array
+    {
+        $user = User::query()->with(['admin', 'customer', 'storeManager.store'])->find($userId);
+
+        if (! $user) {
+            throw new HttpException(404, 'User not found.');
+        }
+
+        return DB::transaction(function () use ($user, $data): array {
+            $type = $this->normalizeRole((string) ($data['role'] ?? $user->type));
+            $status = ApiPresenter::normalizeUserStatus((string) ($data['status'] ?? $user->status));
+
+            $user->forceFill([
+                'first_name' => $data['first_name'] ?? $user->first_name,
+                'last_name' => $data['last_name'] ?? $user->last_name,
+                'phone' => $data['phone'] ?? $user->phone,
+                'email' => $data['email'] ?? $user->email,
+                'address' => $data['address'] ?? $user->address,
+                'type' => $type,
+                'status' => $status,
+            ])->save();
+
+            $this->ensureActorRelation($user, $type, $status);
+
+            if ($type === 'store-manager' && ! empty($data['store_id']) && $user->storeManager) {
+                Store::query()->whereKey($data['store_id'])->update([
+                    'store_manager_id' => $user->storeManager->id,
+                ]);
+            }
+
+            return $this->mapUser($user->fresh(['admin', 'customer', 'storeManager.store']));
+        });
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function updateUserStatus(int $userId, string $status): array
+    {
+        $user = User::query()->with('storeManager.store')->find($userId);
+
+        if (! $user) {
+            throw new HttpException(404, 'User not found.');
+        }
+
+        $normalizedStatus = ApiPresenter::normalizeUserStatus($status);
+
+        $user->forceFill([
+            'status' => $normalizedStatus,
+        ])->save();
+
+        if ($user->storeManager) {
+            $user->storeManager->forceFill([
+                'status' => $normalizedStatus,
+            ])->save();
+        }
+
+        return $this->mapUser($user->fresh(['admin', 'customer', 'storeManager.store']));
+    }
+
+    public function resetUserPassword(int $userId, string $password): void
+    {
+        $user = User::query()->find($userId);
+
+        if (! $user) {
+            throw new HttpException(404, 'User not found.');
+        }
+
+        $user->forceFill([
+            'password' => $password,
+        ])->save();
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function stores(): array
+    {
+        return Store::query()
+            ->with(['manager.user', 'products'])
+            ->latest('id')
+            ->get()
+            ->map(fn (Store $store): array => $this->mapStore($store))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public function createStore(array $data): array
+    {
+        $manager = StoreManager::query()->find($data['manager_id'] ?? null);
+
+        if (! $manager) {
+            throw new HttpException(422, 'A valid store manager is required.');
+        }
+
+        $store = Store::query()->create([
+            'store_manager_id' => $manager->id,
+            'name' => $data['name'],
+            'description' => $data['description'] ?? null,
+            'email' => $data['email'] ?? null,
+            'phone' => $data['phone'] ?? null,
+            'address' => $data['address'] ?? null,
+            'status' => ApiPresenter::normalizeStoreStatus((string) ($data['status'] ?? 'active')),
+        ]);
+
+        return $this->mapStore($store->fresh(['manager.user', 'products']));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function showStore(int $storeId): array
+    {
+        $store = Store::query()->with(['manager.user', 'products'])->find($storeId);
+
+        if (! $store) {
+            throw new HttpException(404, 'Store not found.');
+        }
+
+        return $this->mapStore($store);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public function updateStore(int $storeId, array $data): array
+    {
+        $store = Store::query()->with(['manager.user', 'products'])->find($storeId);
+
+        if (! $store) {
+            throw new HttpException(404, 'Store not found.');
+        }
+
+        if (! empty($data['manager_id'])) {
+            $manager = StoreManager::query()->find($data['manager_id']);
+
+            if (! $manager) {
+                throw new HttpException(422, 'A valid store manager is required.');
+            }
+
+            $store->store_manager_id = $manager->id;
+        }
+
+        $store->forceFill([
+            'name' => $data['name'] ?? $store->name,
+            'description' => $data['description'] ?? $store->description,
+            'email' => $data['email'] ?? $store->email,
+            'phone' => $data['phone'] ?? $store->phone,
+            'address' => $data['address'] ?? $store->address,
+            'status' => ApiPresenter::normalizeStoreStatus((string) ($data['status'] ?? $store->status)),
+        ])->save();
+
+        return $this->mapStore($store->fresh(['manager.user', 'products']));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function updateStoreStatus(int $storeId, string $status): array
+    {
+        return $this->updateStore($storeId, ['status' => $status]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return array<int, array<string, mixed>>
+     */
+    public function products(array $filters = [], ?Store $store = null): array
+    {
+        return Product::query()
+            ->with('category.store')
+            ->when($store, fn ($query) => $query->whereHas('category', fn ($categoryQuery) => $categoryQuery->where('store_id', $store->id)))
+            ->when($filters['search'] ?? null, fn ($query, string $search) => $query->where('name', 'like', '%'.$search.'%'))
+            ->when($filters['store_id'] ?? null, fn ($query, int $storeId) => $query->whereHas('category', fn ($categoryQuery) => $categoryQuery->where('store_id', $storeId)))
+            ->when($filters['category'] ?? null, fn ($query, string $category) => $query->whereHas('category', fn ($categoryQuery) => $categoryQuery->where('name', 'like', '%'.$category.'%')))
+            ->when($filters['status'] ?? null, fn ($query, string $status) => $query->where('status', ApiPresenter::normalizeProductStatus($status)))
+            ->latest('id')
+            ->get()
+            ->map(fn (Product $product): array => $this->mapProduct($product))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public function createProduct(array $data, ?Store $store = null): array
+    {
+        [$resolvedStore, $categoryId] = $this->resolveStoreAndCategory($data, $store);
+        $price = (float) ($data['price'] ?? $data['new_price'] ?? 0);
+        $quantity = (int) ($data['quantity'] ?? $data['amount'] ?? 0);
+        $status = $data['status'] ?? ($quantity > 0 ? 'active' : 'out_of_stock');
+
+        $product = Product::query()->create([
+            'category_id' => $categoryId,
+            'name' => $data['name'],
+            'old_price' => $data['old_price'] ?? $price,
+            'new_price' => $data['new_price'] ?? $price,
+            'amount' => $quantity,
+            'image' => $data['image'] ?? null,
+            'status' => ApiPresenter::normalizeProductStatus((string) $status),
+            'average_rate' => $data['average_rate'] ?? 0,
+        ]);
+
+        $this->notificationService->notifyLowStock($product->fresh('category.store'));
+
+        return $this->mapProduct($product->fresh('category.store'));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function showProduct(int $productId, ?Store $store = null): array
+    {
+        $product = $this->resolveProduct($productId, $store);
+
+        return $this->mapProduct($product);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public function updateProduct(int $productId, array $data, ?Store $store = null): array
+    {
+        $product = $this->resolveProduct($productId, $store);
+
+        [$resolvedStore, $categoryId] = $this->resolveStoreAndCategory($data, $store, $product);
+
+        $price = (float) ($data['price'] ?? $data['new_price'] ?? $product->new_price ?? 0);
+        $quantity = (int) ($data['quantity'] ?? $data['amount'] ?? $product->amount);
+        $status = $data['status'] ?? ($quantity > 0 ? $product->status : 'out_of_stock');
+
+        $product->forceFill([
+            'category_id' => $categoryId,
+            'name' => $data['name'] ?? $product->name,
+            'old_price' => $data['old_price'] ?? $product->old_price ?? $price,
+            'new_price' => $data['new_price'] ?? $price,
+            'amount' => $quantity,
+            'image' => $data['image'] ?? $product->image,
+            'status' => ApiPresenter::normalizeProductStatus((string) $status),
+            'average_rate' => $data['average_rate'] ?? $product->average_rate,
+        ])->save();
+
+        unset($resolvedStore);
+
+        $this->notificationService->notifyLowStock($product->fresh('category.store'));
+
+        return $this->mapProduct($product->fresh('category.store'));
+    }
+
+    public function deleteProduct(int $productId, ?Store $store = null): void
+    {
+        $product = $this->resolveProduct($productId, $store);
+        $product->delete();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function updateProductStatus(int $productId, string $status, ?Store $store = null): array
+    {
+        return $this->updateProduct($productId, ['status' => $status], $store);
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return array<int, array<string, mixed>>
+     */
+    public function orders(array $filters = [], ?Store $store = null): array
+    {
+        return $this->orderQuery($store)
+            ->when($filters['search'] ?? null, function ($query, string $search): void {
+                $query->where(function ($nested) use ($search): void {
+                    $nested
+                        ->where('order_number', 'like', '%'.$search.'%')
+                        ->orWhereHas('customer.user', fn ($userQuery) => $userQuery
+                            ->where('first_name', 'like', '%'.$search.'%')
+                            ->orWhere('last_name', 'like', '%'.$search.'%'));
+                });
+            })
+            ->when($filters['status'] ?? null, fn ($query, string $status) => $query->where('status', ApiPresenter::normalizeOrderStatus($status)))
+            ->when($filters['payment_method'] ?? null, fn ($query, string $paymentMethod) => $query->where('payment_method', ApiPresenter::normalizePaymentMethod($paymentMethod)))
+            ->get()
+            ->map(fn (Cart $cart): array => $this->mapOrder($cart, $store))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function showOrder(int $orderId, ?Store $store = null): array
+    {
+        $cart = $this->orderQuery($store)->whereKey($orderId)->first();
+
+        if (! $cart) {
+            throw new HttpException(404, 'Order not found.');
+        }
+
+        return $this->mapOrder($cart, $store);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function updateOrderStatus(int $orderId, string $status, ?Store $store = null): array
+    {
+        $cart = $this->orderQuery($store)->whereKey($orderId)->first();
+
+        if (! $cart) {
+            throw new HttpException(404, 'Order not found.');
+        }
+
+        $oldStatus = ApiPresenter::normalizeOrderStatus($cart->status);
+        $newStatus = ApiPresenter::normalizeOrderStatus($status);
+
+        DB::transaction(function () use ($cart, $oldStatus, $newStatus): void {
+            if (in_array($newStatus, ['cancelled', 'returned'], true) && ! in_array($oldStatus, ['cancelled', 'returned'], true)) {
+                foreach ($cart->productCarts as $productCart) {
+                    $product = $productCart->product;
+
+                    if (! $product) {
+                        continue;
+                    }
+
+                    $product->forceFill([
+                        'amount' => (int) $product->amount + (int) $productCart->count,
+                        'status' => 'active',
+                    ])->save();
+                }
+            }
+
+            if (! in_array($newStatus, ['cancelled', 'returned'], true) && in_array($oldStatus, ['cancelled', 'returned'], true)) {
+                foreach ($cart->productCarts as $productCart) {
+                    $product = $productCart->product;
+
+                    if (! $product) {
+                        continue;
+                    }
+
+                    $remainingStock = max(0, (int) $product->amount - (int) $productCart->count);
+
+                    $product->forceFill([
+                        'amount' => $remainingStock,
+                        'status' => $remainingStock > 0 ? $product->status : 'out_of_stock',
+                    ])->save();
+
+                    $this->notificationService->notifyLowStock($product);
+                }
+            }
+
+            $cart->forceFill([
+                'status' => $newStatus,
+            ])->save();
+        });
+
+        return $this->mapOrder($cart->fresh(['productCarts.product.category.store', 'shipping', 'customer.user']), $store);
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function coupons(): array
+    {
+        $publicCoupons = Coupon::query()
+            ->with('admin.user')
+            ->latest('id')
+            ->get()
+            ->map(fn (Coupon $coupon): array => $this->mapCoupon($coupon, 'public'));
+
+        $vipCoupons = SpecialCoupon::query()
+            ->with(['admin.user', 'customer.user'])
+            ->latest('id')
+            ->get()
+            ->map(fn (SpecialCoupon $coupon): array => $this->mapCoupon($coupon, 'vip'));
+
+        return $publicCoupons->concat($vipCoupons)->values()->all();
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public function createCoupon(Admin $admin, array $data): array
+    {
+        if (($data['audience'] ?? 'public') === 'vip') {
+            $customerId = $data['customer_ids'][0] ?? null;
+
+            if (! $customerId) {
+                throw new HttpException(422, 'A VIP coupon requires at least one customer.');
+            }
+
+            $coupon = SpecialCoupon::query()->create([
+                'admin_id' => $admin->id,
+                'customer_id' => $customerId,
+                'name' => $data['name'],
+                'code' => strtoupper($data['code']),
+                'type' => $data['type'],
+                'value' => $data['value'],
+                'is_active' => (bool) ($data['is_active'] ?? true),
+            ]);
+
+            return $this->mapCoupon($coupon->fresh(['admin.user', 'customer.user']), 'vip');
+        }
+
+        $coupon = Coupon::query()->create([
+            'admin_id' => $admin->id,
+            'name' => $data['name'],
+            'code' => strtoupper($data['code']),
+            'type' => $data['type'],
+            'value' => $data['value'],
+            'is_active' => (bool) ($data['is_active'] ?? true),
+        ]);
+
+        return $this->mapCoupon($coupon->fresh('admin.user'), 'public');
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public function updateCoupon(string $audience, int $couponId, array $data, Admin $admin): array
+    {
+        if ($audience === 'vip') {
+            $coupon = SpecialCoupon::query()->find($couponId);
+
+            if (! $coupon) {
+                throw new HttpException(404, 'Coupon not found.');
+            }
+
+            $coupon->forceFill([
+                'admin_id' => $admin->id,
+                'customer_id' => $data['customer_ids'][0] ?? $coupon->customer_id,
+                'name' => $data['name'] ?? $coupon->name,
+                'code' => strtoupper($data['code'] ?? $coupon->code),
+                'type' => $data['type'] ?? $coupon->type,
+                'value' => $data['value'] ?? $coupon->value,
+                'is_active' => $data['is_active'] ?? $coupon->is_active,
+            ])->save();
+
+            return $this->mapCoupon($coupon->fresh(['admin.user', 'customer.user']), 'vip');
+        }
+
+        $coupon = Coupon::query()->find($couponId);
+
+        if (! $coupon) {
+            throw new HttpException(404, 'Coupon not found.');
+        }
+
+        $coupon->forceFill([
+            'admin_id' => $admin->id,
+            'name' => $data['name'] ?? $coupon->name,
+            'code' => strtoupper($data['code'] ?? $coupon->code),
+            'type' => $data['type'] ?? $coupon->type,
+            'value' => $data['value'] ?? $coupon->value,
+            'is_active' => $data['is_active'] ?? $coupon->is_active,
+        ])->save();
+
+        return $this->mapCoupon($coupon->fresh('admin.user'), 'public');
+    }
+
+    public function deleteCoupon(string $audience, int $couponId): void
+    {
+        $deleted = $audience === 'vip'
+            ? SpecialCoupon::query()->whereKey($couponId)->delete()
+            : Coupon::query()->whereKey($couponId)->delete();
+
+        if (! $deleted) {
+            throw new HttpException(404, 'Coupon not found.');
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return array<int, array<string, mixed>>
+     */
+    public function messages(array $filters = [], ?Store $store = null): array
+    {
+        $messages = $this->messageItems($store)
+            ->when($filters['search'] ?? null, fn (Collection $collection, string $search) => $collection->filter(function (array $message) use ($search): bool {
+                $haystack = implode(' ', [$message['sender'], $message['subject'], $message['preview']]);
+
+                return str_contains(mb_strtolower($haystack), mb_strtolower($search));
+            }))
+            ->when($filters['type'] ?? null, fn (Collection $collection, string $type) => $collection->filter(fn (array $message) => $message['type'] === $type || $message['type_key'] === $type))
+            ->when(array_key_exists('unread', $filters), fn (Collection $collection) => $collection->filter(fn (array $message) => $message['unread'] === filter_var($filters['unread'], FILTER_VALIDATE_BOOLEAN)))
+            ->when($filters['status'] ?? null, fn (Collection $collection, string $status) => $collection->filter(fn (array $message) => $message['status'] === ApiPresenter::normalizeMessageStatus($status)))
+            ->values();
+
+        return $messages->all();
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public function updateMessageStatus(string $kind, int $messageId, array $data, ?Store $store = null): array
+    {
+        $model = $this->resolveMessageModel($kind, $messageId, $store);
+        $status = ApiPresenter::normalizeMessageStatus((string) ($data['status'] ?? 'replied'));
+
+        $model->forceFill([
+            'status' => $status,
+            'is_read' => true,
+            'reply' => $data['reply'] ?? $model->reply,
+        ])->save();
+
+        return $this->mapMessage($model->fresh(['customer.user', 'store']), $kind === 'special-order' ? 'special_order' : 'inquiry');
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return array<int, array<string, mixed>>
+     */
+    public function reviews(array $filters = [], ?Store $store = null): array
+    {
+        $reviews = $this->reviewItems($store)
+            ->when($filters['search'] ?? null, fn (Collection $collection, string $search) => $collection->filter(function (array $review) use ($search): bool {
+                $haystack = implode(' ', [$review['customer'], $review['product'], $review['text']]);
+
+                return str_contains(mb_strtolower($haystack), mb_strtolower($search));
+            }))
+            ->when($filters['status'] ?? null, fn (Collection $collection, string $status) => $collection->filter(fn (array $review) => $review['status'] === ApiPresenter::normalizeReviewStatus($status)))
+            ->when($filters['rating'] ?? null, fn (Collection $collection, $rating) => $collection->filter(fn (array $review) => (int) $review['rating'] === (int) $rating))
+            ->values();
+
+        return $reviews->all();
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public function updateReviewStatus(string $source, int $reviewId, array $data, ?Store $store = null): array
+    {
+        $status = ApiPresenter::normalizeReviewStatus((string) ($data['status'] ?? 'published'));
+
+        if ($source === 'customer') {
+            $review = RateFeedback::query()->with('customer.user')->find($reviewId);
+
+            if (! $review) {
+                throw new HttpException(404, 'Review not found.');
+            }
+
+            $review->forceFill([
+                'status' => $status,
+            ])->save();
+
+            return $this->mapGeneralReview($review);
+        }
+
+        $review = RateFeedbackProduct::query()
+            ->with(['product.category.store', 'customer.user'])
+            ->find($reviewId);
+
+        if (! $review || ($store && $review->product?->category?->store_id !== $store->id)) {
+            throw new HttpException(404, 'Review not found.');
+        }
+
+        $review->forceFill([
+            'status' => $status,
+        ])->save();
+
+        return $this->mapProductReview($review);
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function notifications(?Store $store = null): array
+    {
+        if ($store) {
+            $this->notificationService->ensureStoreNotifications($store);
+        } else {
+            $this->notificationService->ensureAdminNotifications();
+        }
+
+        return SystemNotification::query()
+            ->when($store, fn ($query) => $query->where('audience', 'store-manager')->where('store_id', $store->id))
+            ->when(! $store, fn ($query) => $query->where('audience', 'admin'))
+            ->latest('id')
+            ->get()
+            ->map(fn (SystemNotification $notification): array => $this->mapNotification($notification))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function markNotificationRead(int $notificationId, ?Store $store = null): array
+    {
+        $notification = SystemNotification::query()
+            ->when($store, fn ($query) => $query->where('audience', 'store-manager')->where('store_id', $store->id))
+            ->when(! $store, fn ($query) => $query->where('audience', 'admin'))
+            ->find($notificationId);
+
+        if (! $notification) {
+            throw new HttpException(404, 'Notification not found.');
+        }
+
+        $notification->forceFill([
+            'is_read' => true,
+        ])->save();
+
+        return $this->mapNotification($notification);
+    }
+
+    public function markAllNotificationsRead(?Store $store = null): void
+    {
+        $this->notificationService->markAllRead(
+            $store ? 'store-manager' : 'admin',
+            $store?->id,
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function inventory(Store $store): array
+    {
+        $products = Product::query()
+            ->with('category.store')
+            ->whereHas('category', fn ($query) => $query->where('store_id', $store->id))
+            ->latest('id')
+            ->get();
+
+        return [
+            'summary' => [
+                'total_products' => $products->count(),
+                'low_stock_count' => $products->filter(fn (Product $product) => (int) $product->amount > 0 && (int) $product->amount <= 5)->count(),
+                'out_of_stock_count' => $products->filter(fn (Product $product) => (int) $product->amount === 0)->count(),
+            ],
+            'alerts' => $products
+                ->filter(fn (Product $product) => (int) $product->amount <= 5)
+                ->map(fn (Product $product): array => [
+                    'product_id' => $product->id,
+                    'product_name' => $product->name,
+                    'category' => $product->category?->name,
+                    'current_quantity' => (int) $product->amount,
+                    'minimum_quantity' => 5,
+                    'status' => (int) $product->amount === 0 ? 'out_of_stock' : 'low_stock',
+                    'status_label' => (int) $product->amount === 0 ? 'نفد' : 'منخفض',
+                ])
+                ->values()
+                ->all(),
+            'movements' => ProductCart::query()
+                ->with('product.category.store')
+                ->whereHas('product.category', fn ($query) => $query->where('store_id', $store->id))
+                ->latest('id')
+                ->limit(20)
+                ->get()
+                ->map(fn (ProductCart $productCart): array => [
+                    'date' => $productCart->created_at,
+                    'product' => $productCart->product?->name,
+                    'type' => 'sale',
+                    'type_label' => 'خروج (بيع)',
+                    'quantity' => -1 * (int) $productCart->count,
+                    'by' => 'النظام',
+                ])
+                ->values()
+                ->all(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function reports(Store $store): array
+    {
+        $orders = $this->orderQuery($store)->get();
+        $products = Product::query()
+            ->with('category.store')
+            ->whereHas('category', fn ($query) => $query->where('store_id', $store->id))
+            ->get();
+
+        return [
+            'monthly_revenue' => $this->monthlyRevenue($orders, $store),
+            'category_sales' => $products
+                ->groupBy(fn (Product $product) => $product->category?->name ?? 'غير مصنف')
+                ->map(function (Collection $group): array {
+                    $soldCount = $group->sum(fn (Product $product) => (int) $product->productCarts()->sum('count'));
+
+                    return [
+                        'category' => $group->first()?->category?->name ?? 'غير مصنف',
+                        'sold_count' => $soldCount,
+                    ];
+                })
+                ->values()
+                ->all(),
+            'performance' => [
+                'monthly_revenue' => round($orders->sum(fn (Cart $cart) => $this->calculateScopedMerchandiseTotal($cart, $store)[1]), 2),
+                'average_order_value' => round((float) $orders->map(fn (Cart $cart) => $this->calculateScopedMerchandiseTotal($cart, $store)[1])->avg(), 2),
+                'return_rate' => $orders->isEmpty() ? 0 : round(($orders->filter(fn (Cart $cart) => ApiPresenter::normalizeOrderStatus($cart->status) === 'returned')->count() / max(1, $orders->count())) * 100, 2),
+                'customer_satisfaction' => round((float) RateFeedbackProduct::query()
+                    ->whereHas('product.category', fn ($query) => $query->where('store_id', $store->id))
+                    ->avg('rate'), 2),
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function profile(User $user): array
+    {
+        $user->loadMissing(['admin', 'customer', 'storeManager.store']);
+
+        return $this->mapUser($user);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public function updateProfile(User $user, array $data): array
+    {
+        $user->forceFill([
+            'first_name' => $data['first_name'] ?? $user->first_name,
+            'last_name' => $data['last_name'] ?? $user->last_name,
+            'email' => $data['email'] ?? $user->email,
+            'phone' => $data['phone'] ?? $user->phone,
+            'address' => $data['address'] ?? $user->address,
+        ])->save();
+
+        return $this->mapUser($user->fresh(['admin', 'customer', 'storeManager.store']));
+    }
+
+    public function updatePassword(User $user, string $currentPassword, string $password): void
+    {
+        if (! Hash::check($currentPassword, $user->password)) {
+            throw new HttpException(422, 'The current password is incorrect.');
+        }
+
+        $user->forceFill([
+            'password' => $password,
+        ])->save();
+    }
+
+    private function ensureActorRelation(User $user, string $type, string $status): void
+    {
+        if ($type === 'admin') {
+            $user->admin()->firstOrCreate([]);
+
+            return;
+        }
+
+        if ($type === 'store-manager') {
+            $user->storeManager()->updateOrCreate([], ['status' => $status]);
+
+            return;
+        }
+
+        $user->customer()->firstOrCreate([]);
+    }
+
+    private function normalizeRole(string $role): string
+    {
+        $normalized = mb_strtolower(trim($role));
+
+        return match ($normalized) {
+            'admin', 'أدمن' => 'admin',
+            'store-manager', 'store_manager', 'مدير متجر' => 'store-manager',
+            default => 'customers',
+        };
+    }
+
+    private function resolveProduct(int $productId, ?Store $store = null): Product
+    {
+        $product = Product::query()
+            ->with('category.store')
+            ->when($store, fn ($query) => $query->whereHas('category', fn ($categoryQuery) => $categoryQuery->where('store_id', $store->id)))
+            ->find($productId);
+
+        if (! $product) {
+            throw new HttpException(404, 'Product not found.');
+        }
+
+        return $product;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{0: Store, 1: int}
+     */
+    private function resolveStoreAndCategory(array $data, ?Store $scopedStore = null, ?Product $product = null): array
+    {
+        $store = $scopedStore;
+
+        if (! $store && ! empty($data['store_id'])) {
+            $store = Store::query()->find($data['store_id']);
+        }
+
+        if (! $store && ! empty($data['category_id'])) {
+            $store = Store::query()
+                ->whereHas('categories', fn ($query) => $query->where('id', $data['category_id']))
+                ->first();
+        }
+
+        if (! $store && $product) {
+            $store = $product->category?->store;
+        }
+
+        if (! $store) {
+            throw new HttpException(422, 'A valid store is required.');
+        }
+
+        if (! empty($data['category_id'])) {
+            $category = $store->categories()->find($data['category_id']);
+
+            if (! $category) {
+                throw new HttpException(422, 'The selected category does not belong to this store.');
+            }
+
+            return [$store, $category->id];
+        }
+
+        $categoryName = $data['category_name'] ?? $product?->category?->name ?? 'General';
+        $category = $store->categories()->firstOrCreate(['name' => $categoryName]);
+
+        return [$store, $category->id];
+    }
+
+    private function orderQuery(?Store $store = null)
+    {
+        return Cart::query()
+            ->whereNotNull('status')
+            ->where('status', '!=', 'in-progres')
+            ->with(['productCarts.product.category.store', 'shipping', 'customer.user'])
+            ->when($store, fn ($query) => $query->whereHas('productCarts.product.category', fn ($categoryQuery) => $categoryQuery->where('store_id', $store->id)))
+            ->latest('placed_at')
+            ->latest('id');
+    }
+
+    /**
+     * @return array{0: float, 1: float, 2: float}
+     */
+    private function calculateScopedMerchandiseTotal(Cart $cart, ?Store $store = null): array
+    {
+        $allSubtotal = (float) ($cart->total_price_before_coupon ?: $cart->productCarts->sum('sum_price'));
+        $allAfterDiscount = (float) ($cart->total_price_after_coupon ?? $allSubtotal);
+        $allDiscount = max(0, $allSubtotal - $allAfterDiscount);
+
+        if (! $store) {
+            return [$allSubtotal, $allAfterDiscount, $allDiscount];
+        }
+
+        $scopedSubtotal = (float) $cart->productCarts
+            ->filter(fn (ProductCart $productCart) => $productCart->product?->category?->store_id === $store->id)
+            ->sum('sum_price');
+
+        $scopedDiscount = $allSubtotal > 0 ? round($allDiscount * ($scopedSubtotal / $allSubtotal), 2) : 0.0;
+
+        return [$scopedSubtotal, max(0, $scopedSubtotal - $scopedDiscount), $scopedDiscount];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function mapUser(User $user): array
+    {
+        $store = $user->storeManager?->store;
+
+        return [
+            'id' => $user->id,
+            'first_name' => $user->first_name,
+            'last_name' => $user->last_name,
+            'full_name' => ApiPresenter::fullName($user->first_name, $user->last_name),
+            'email' => $user->email,
+            'phone' => $user->phone,
+            'address' => $user->address,
+            'role' => $user->type,
+            'role_label' => ApiPresenter::roleLabel($user->type),
+            'status' => ApiPresenter::normalizeUserStatus($user->status ?: $user->storeManager?->status),
+            'status_label' => ApiPresenter::userStatusLabel($user->status ?: $user->storeManager?->status),
+            'store' => $store ? [
+                'id' => $store->id,
+                'name' => $store->name,
+            ] : null,
+            'registered_at' => $user->created_at,
+            'last_active_at' => $user->last_active_at,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function mapStore(Store $store): array
+    {
+        $store->loadMissing(['manager.user', 'products']);
+        $ordersCount = $this->orderQuery($store)->count();
+        $monthlyRevenue = $this->orderQuery($store)
+            ->where('placed_at', '>=', now()->startOfMonth())
+            ->get()
+            ->sum(fn (Cart $cart) => $this->calculateScopedMerchandiseTotal($cart, $store)[1]);
+
+        return [
+            'id' => $store->id,
+            'name' => $store->name,
+            'description' => $store->description,
+            'email' => $store->email,
+            'phone' => $store->phone,
+            'address' => $store->address,
+            'status' => ApiPresenter::normalizeStoreStatus($store->status),
+            'status_label' => ApiPresenter::storeStatusLabel($store->status),
+            'manager' => $store->manager?->user ? [
+                'id' => $store->manager->user->id,
+                'name' => ApiPresenter::fullName($store->manager->user->first_name, $store->manager->user->last_name),
+                'email' => $store->manager->user->email,
+            ] : null,
+            'products_count' => $store->products->count(),
+            'orders_count' => $ordersCount,
+            'monthly_revenue' => round($monthlyRevenue, 2),
+            'employees_count' => $store->manager ? 1 : 0,
+            'created_at' => $store->created_at,
+            'updated_at' => $store->updated_at,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function mapProduct(Product $product): array
+    {
+        $product->loadMissing('category.store');
+
+        return [
+            'id' => $product->id,
+            'name' => $product->name,
+            'image' => $product->image,
+            'price' => (float) ($product->new_price ?? $product->old_price ?? 0),
+            'old_price' => $product->old_price,
+            'new_price' => $product->new_price,
+            'stock' => (int) $product->amount,
+            'status' => ApiPresenter::normalizeProductStatus($product->status),
+            'status_label' => ApiPresenter::productStatusLabel($product->status),
+            'rating' => (float) ($product->average_rate ?? 0),
+            'review_count' => $product->rateFeedbackProducts()->count(),
+            'store' => $product->category?->store ? [
+                'id' => $product->category->store->id,
+                'name' => $product->category->store->name,
+            ] : null,
+            'category' => $product->category ? [
+                'id' => $product->category->id,
+                'name' => $product->category->name,
+            ] : null,
+            'created_at' => $product->created_at,
+            'updated_at' => $product->updated_at,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function mapOrder(Cart $cart, ?Store $store = null): array
+    {
+        [$subtotal, $merchandiseTotal, $discount] = $this->calculateScopedMerchandiseTotal($cart, $store);
+        $shippingCost = $store ? 0.0 : $this->shippingCost(ApiPresenter::normalizeShippingType($cart->shipping?->shipping_type));
+        $wrappingCost = $store ? 0.0 : $this->wrappingCost(ApiPresenter::normalizeWrappingType($cart->shipping?->wrapping_type));
+        $items = $cart->productCarts
+            ->filter(fn (ProductCart $productCart) => ! $store || $productCart->product?->category?->store_id === $store->id)
+            ->values();
+        $stores = $cart->productCarts
+            ->map(fn (ProductCart $productCart) => $productCart->product?->category?->store)
+            ->filter()
+            ->unique('id')
+            ->values();
+        $customerName = ApiPresenter::fullName($cart->customer?->user?->first_name, $cart->customer?->user?->last_name);
+
+        return [
+            'id' => $cart->id,
+            'order_number' => ApiPresenter::orderNumber($cart),
+            'store' => $store?->name ?? ($stores->count() === 1 ? $stores->first()?->name : 'متعدد'),
+            'stores' => $stores->map(fn ($item) => ['id' => $item->id, 'name' => $item->name])->values()->all(),
+            'customer' => $customerName,
+            'email' => $cart->customer?->user?->email,
+            'products_count' => $items->count(),
+            'items_count' => (int) $items->sum('count'),
+            'amount' => round($merchandiseTotal + $shippingCost + $wrappingCost, 2),
+            'order_total' => round($this->calculateScopedMerchandiseTotal($cart)[1] + $this->shippingCost(ApiPresenter::normalizeShippingType($cart->shipping?->shipping_type)) + $this->wrappingCost(ApiPresenter::normalizeWrappingType($cart->shipping?->wrapping_type)), 2),
+            'subtotal' => round($subtotal, 2),
+            'discount' => round($discount, 2),
+            'payment_method' => ApiPresenter::normalizePaymentMethod($cart->payment_method),
+            'payment_method_label' => ApiPresenter::paymentMethodLabel($cart->payment_method),
+            'status' => ApiPresenter::normalizeOrderStatus($cart->status),
+            'status_label' => ApiPresenter::orderStatusLabel($cart->status),
+            'date' => $cart->placed_at ?? $cart->created_at,
+            'shipping' => ApiPresenter::mapShipping($cart->shipping),
+            'items' => $items
+                ->map(fn (ProductCart $productCart) => [
+                    'product_id' => $productCart->product_id,
+                    'product_name' => $productCart->product?->name,
+                    'store' => $productCart->product?->category?->store?->name,
+                    'quantity' => (int) $productCart->count,
+                    'price' => (float) ($productCart->sum_price ?? 0),
+                ])
+                ->values()
+                ->all(),
+            'created_at' => $cart->created_at,
+            'updated_at' => $cart->updated_at,
+        ];
+    }
+
+    /**
+     * @param  Coupon|SpecialCoupon  $coupon
+     * @return array<string, mixed>
+     */
+    private function mapCoupon(object $coupon, string $audience): array
+    {
+        return [
+            'id' => $coupon->id,
+            'resource_type' => $audience,
+            'name' => $coupon->name,
+            'code' => $coupon->code,
+            'type' => $coupon->type,
+            'value' => (float) $coupon->value,
+            'audience' => $audience,
+            'customer_ids' => $audience === 'vip' ? [$coupon->customer_id] : [],
+            'customers' => $audience === 'vip' && $coupon->customer?->user ? [[
+                'id' => $coupon->customer_id,
+                'name' => ApiPresenter::fullName($coupon->customer->user->first_name, $coupon->customer->user->last_name),
+            ]] : [],
+            'is_active' => (bool) $coupon->is_active,
+            'created_at' => $coupon->created_at,
+            'updated_at' => $coupon->updated_at,
+        ];
+    }
+
+    private function messageItems(?Store $store = null): Collection
+    {
+        $contactMessages = ContactUs::query()
+            ->with(['customer.user', 'store'])
+            ->latest('id')
+            ->get()
+            ->map(fn (ContactUs $contactUs): array => $this->mapMessage($contactUs, 'inquiry'));
+
+        $specialOrders = SpecialOrder::query()
+            ->with(['customer.user', 'store'])
+            ->latest('id')
+            ->get()
+            ->map(fn (SpecialOrder $specialOrder): array => $this->mapMessage($specialOrder, 'special_order'));
+
+        $messages = $contactMessages
+            ->concat($specialOrders)
+            ->sortByDesc('date')
+            ->values();
+
+        if (! $store) {
+            return $messages;
+        }
+
+        return $messages
+            ->filter(fn (array $message) => (int) ($message['store_id'] ?? 0) === $store->id)
+            ->values();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function mapMessage(ContactUs|SpecialOrder $message, string $typeKey): array
+    {
+        $isSpecialOrder = $message instanceof SpecialOrder;
+        $customerName = ApiPresenter::fullName($message->customer?->user?->first_name, $message->customer?->user?->last_name);
+        $subject = $isSpecialOrder
+            ? 'طلب مخصص: '.($message->category ?: 'غير محدد')
+            : ($message->subject ?: 'بدون عنوان');
+        $preview = $isSpecialOrder
+            ? $message->description
+            : ($message->message ?: $message->description);
+
+        return [
+            'id' => $message->id,
+            'kind' => $isSpecialOrder ? 'special-order' : 'contact',
+            'type_key' => $typeKey,
+            'type' => ApiPresenter::messageTypeLabel($typeKey),
+            'sender' => $customerName ?: 'عميل',
+            'subject' => $subject,
+            'preview' => $preview,
+            'store_id' => $message->store_id,
+            'store' => $message->store?->name,
+            'status' => ApiPresenter::normalizeMessageStatus($message->status),
+            'status_label' => ApiPresenter::messageStatusLabel($message->status),
+            'unread' => ! (bool) $message->is_read,
+            'urgent' => $typeKey === 'special_order',
+            'reply' => $message->reply,
+            'date' => $message->created_at,
+            'updated_at' => $message->updated_at,
+        ];
+    }
+
+    private function resolveMessageModel(string $kind, int $messageId, ?Store $store = null): ContactUs|SpecialOrder
+    {
+        if ($kind === 'special-order') {
+            $message = SpecialOrder::query()->with(['customer.user', 'store'])->find($messageId);
+
+            if (! $message || ($store && (int) $message->store_id !== $store->id)) {
+                throw new HttpException(404, 'Message not found.');
+            }
+
+            return $message;
+        }
+
+        $message = ContactUs::query()->with(['customer.user', 'store'])->find($messageId);
+
+        if (! $message || ($store && (int) $message->store_id !== $store->id)) {
+            throw new HttpException(404, 'Message not found.');
+        }
+
+        return $message;
+    }
+
+    private function reviewItems(?Store $store = null): Collection
+    {
+        $productReviews = RateFeedbackProduct::query()
+            ->with(['product.category.store', 'customer.user'])
+            ->when($store, fn ($query) => $query->whereHas('product.category', fn ($categoryQuery) => $categoryQuery->where('store_id', $store->id)))
+            ->latest('id')
+            ->get()
+            ->map(fn (RateFeedbackProduct $review): array => $this->mapProductReview($review));
+
+        if ($store) {
+            return $productReviews;
+        }
+
+        $generalReviews = RateFeedback::query()
+            ->with('customer.user')
+            ->latest('id')
+            ->get()
+            ->map(fn (RateFeedback $review): array => $this->mapGeneralReview($review));
+
+        return $productReviews->concat($generalReviews)->sortByDesc('date')->values();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function mapProductReview(RateFeedbackProduct $review): array
+    {
+        $customerName = $review->customer?->user
+            ? ApiPresenter::fullName($review->customer->user->first_name, $review->customer->user->last_name)
+            : 'عميل غير محدد';
+
+        return [
+            'id' => $review->id,
+            'source' => 'product',
+            'customer' => $customerName,
+            'product' => $review->product?->name ?? 'منتج محذوف',
+            'store' => $review->product?->category?->store?->name,
+            'rating' => (int) ($review->rate ?? 0),
+            'text' => $review->feedback,
+            'status' => ApiPresenter::normalizeReviewStatus($review->status),
+            'status_label' => ApiPresenter::reviewStatusLabel($review->status),
+            'date' => $review->created_at,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function mapGeneralReview(RateFeedback $review): array
+    {
+        return [
+            'id' => $review->id,
+            'source' => 'customer',
+            'customer' => ApiPresenter::fullName($review->customer?->user?->first_name, $review->customer?->user?->last_name) ?: 'عميل',
+            'product' => 'تقييم عام',
+            'store' => null,
+            'rating' => (int) ($review->rate ?? 0),
+            'text' => $review->feedback,
+            'status' => ApiPresenter::normalizeReviewStatus($review->status),
+            'status_label' => ApiPresenter::reviewStatusLabel($review->status),
+            'date' => $review->created_at,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function mapNotification(SystemNotification $notification): array
+    {
+        return [
+            'id' => $notification->id,
+            'type' => $notification->type,
+            'type_label' => ApiPresenter::notificationTypeLabel($notification->type),
+            'title' => $notification->title,
+            'description' => $notification->description,
+            'timestamp' => $notification->created_at,
+            'read' => (bool) $notification->is_read,
+            'link' => $notification->link,
+        ];
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function topProducts(?Store $store = null): Collection
+    {
+        return Product::query()
+            ->with(['category.store'])
+            ->withSum('productCarts as sold_count', 'count')
+            ->when($store, fn ($query) => $query->whereHas('category', fn ($categoryQuery) => $categoryQuery->where('store_id', $store->id)))
+            ->orderByDesc('sold_count')
+            ->limit(10)
+            ->get()
+            ->map(fn (Product $product): array => [
+                'id' => $product->id,
+                'name' => $product->name,
+                'store' => $product->category?->store?->name,
+                'sold_count' => (int) ($product->sold_count ?? 0),
+                'rating' => (float) ($product->average_rate ?? 0),
+            ]);
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function salesLastDays(int $days, ?Store $store = null): array
+    {
+        $orders = $this->orderQuery($store)
+            ->where('placed_at', '>=', now()->subDays($days))
+            ->get();
+
+        return collect(range($days - 1, 0))
+            ->map(function (int $offset) use ($orders, $store): array {
+                $day = now()->subDays($offset)->startOfDay();
+                $total = $orders
+                    ->filter(fn (Cart $cart) => ($cart->placed_at ?? $cart->created_at)?->isSameDay($day))
+                    ->sum(fn (Cart $cart) => $this->calculateScopedMerchandiseTotal($cart, $store)[1]);
+
+                return [
+                    'date' => $day->toDateString(),
+                    'day_label' => $day->translatedFormat('D'),
+                    'total' => round($total, 2),
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function monthlyRevenue(Collection $orders, ?Store $store = null): array
+    {
+        return collect(range(11, 0))
+            ->map(function (int $offset) use ($orders, $store): array {
+                $month = now()->subMonths($offset)->startOfMonth();
+                $total = $orders
+                    ->filter(fn (Cart $cart) => ($cart->placed_at ?? $cart->created_at)?->isSameMonth($month))
+                    ->sum(fn (Cart $cart) => $this->calculateScopedMerchandiseTotal($cart, $store)[1]);
+
+                return [
+                    'month' => $month->format('Y-m'),
+                    'label' => $month->translatedFormat('M'),
+                    'total' => round($total, 2),
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function ordersByStatus(Collection $orders): array
+    {
+        return $orders
+            ->groupBy(fn (Cart $cart) => ApiPresenter::normalizeOrderStatus($cart->status))
+            ->map(function (Collection $group, string $status): array {
+                return [
+                    'status' => $status,
+                    'status_label' => ApiPresenter::orderStatusLabel($status),
+                    'count' => $group->count(),
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function recentActivities(): array
+    {
+        $activities = collect();
+
+        User::query()->latest('id')->limit(5)->get()->each(function (User $user) use ($activities): void {
+            $activities->push([
+                'time' => $user->created_at,
+                'user' => ApiPresenter::fullName($user->first_name, $user->last_name),
+                'role' => ApiPresenter::roleLabel($user->type),
+                'action' => 'إنشاء مستخدم',
+                'details' => $user->email,
+            ]);
+        });
+
+        Cart::query()->where('status', '!=', 'in-progres')->latest('id')->limit(5)->get()->each(function (Cart $cart) use ($activities): void {
+            $activities->push([
+                'time' => $cart->placed_at ?? $cart->created_at,
+                'user' => ApiPresenter::fullName($cart->customer?->user?->first_name, $cart->customer?->user?->last_name),
+                'role' => 'طلب',
+                'action' => 'إنشاء طلب',
+                'details' => ApiPresenter::orderNumber($cart),
+            ]);
+        });
+
+        ContactUs::query()->latest('id')->limit(5)->get()->each(function (ContactUs $contactUs) use ($activities): void {
+            $activities->push([
+                'time' => $contactUs->created_at,
+                'user' => ApiPresenter::fullName($contactUs->customer?->user?->first_name, $contactUs->customer?->user?->last_name),
+                'role' => 'رسالة',
+                'action' => 'رسالة جديدة',
+                'details' => $contactUs->subject,
+            ]);
+        });
+
+        return $activities
+            ->sortByDesc('time')
+            ->take(10)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function mapTransaction(Cart $cart): array
+    {
+        $status = ApiPresenter::normalizeOrderStatus($cart->status);
+        $type = in_array($status, ['cancelled', 'returned'], true) ? 'استرداد' : 'دفعة';
+        $transactionStatus = match ($status) {
+            'completed', 'shipped' => 'مكتملة',
+            'cancelled', 'returned' => 'فاشلة',
+            default => 'معلقة',
+        };
+
+        return [
+            'id' => $cart->id,
+            'transaction_number' => 'TXN-'.str_pad((string) $cart->id, 6, '0', STR_PAD_LEFT),
+            'type' => $type,
+            'amount' => round($this->calculateScopedMerchandiseTotal($cart)[1], 2),
+            'payment_method' => ApiPresenter::paymentMethodLabel($cart->payment_method),
+            'order_id' => $cart->id,
+            'customer' => ApiPresenter::fullName($cart->customer?->user?->first_name, $cart->customer?->user?->last_name),
+            'store' => $cart->productCarts->first()?->product?->category?->store?->name,
+            'date' => $cart->placed_at ?? $cart->created_at,
+            'status' => $transactionStatus,
+        ];
+    }
+
+    private function shippingCost(string $shippingType): float
+    {
+        return match ($shippingType) {
+            'express' => 65.0,
+            default => 35.0,
+        };
+    }
+
+    private function wrappingCost(string $wrappingType): float
+    {
+        return match ($wrappingType) {
+            'wooden_box' => 20.0,
+            'gift' => 30.0,
+            default => 0.0,
+        };
+    }
+}

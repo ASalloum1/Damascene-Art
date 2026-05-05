@@ -1,0 +1,2815 @@
+# Damascene Junior API
+
+Postman-friendly reference for the current Laravel API in `backend/damascene-art-junior`.
+
+This file reflects the `95` API routes and validation rules currently implemented in code on `2026-05-05`. It also includes a frontend integration comment for every endpoint so the customer site, admin panel, and store manager dashboard can wire against the same source of truth.
+
+## Base URL
+
+Use one of these in Postman:
+
+- Local: `http://127.0.0.1:8000/api`
+- Variable form: `{{base_url}}`
+
+Recommended Postman environment variables:
+
+| Variable | Example value |
+| --- | --- |
+| `base_url` | `http://127.0.0.1:8000/api` |
+| `token` | `your-sanctum-token` |
+| `customer_email` | `customer@example.com` |
+| `customer_password` | `password123` |
+| `admin_email` | `admin@example.com` |
+| `admin_password` | `password123` |
+
+## Common Headers
+
+For all JSON endpoints:
+
+```http
+Accept: application/json
+Content-Type: application/json
+```
+
+For protected endpoints:
+
+```http
+Authorization: Bearer {{token}}
+```
+
+## Common Response Shapes
+
+Successful responses usually look like this:
+
+```json
+{
+  "message": "Human readable message",
+  "data": {}
+}
+```
+
+Validation errors use HTTP `422`:
+
+```json
+{
+  "message": "Validation failed.",
+  "errors": {
+    "field_name": [
+      "Validation message"
+    ]
+  }
+}
+```
+
+Unexpected server errors usually use HTTP `500`:
+
+```json
+{
+  "message": "Unable to ... right now."
+}
+```
+
+## Auth Notes
+
+- Customer-only endpoints require a token from a user with `type = customers`.
+- Admin-only endpoints require a token from a user with `type = admin`.
+- The returned token from `/login` should be copied into Postman as `{{token}}`.
+- The `password` field is hidden on the `user` model in API responses.
+
+## Quick Postman Flow
+
+1. Register a customer with `POST {{base_url}}/customers/register`.
+2. Log in with `POST {{base_url}}/login`.
+3. Save `data.token` into the Postman environment variable `token`.
+4. Call protected customer endpoints with `Authorization: Bearer {{token}}`.
+
+## Frontend Integration Map
+
+Each endpoint below includes the intended integration comment for the website or dashboard that should call it.
+
+### Auth + Shared
+
+| Method | Path | Integration note |
+| --- | --- | --- |
+| `POST` | `/login` | Main login page for the unified website entry point. Used for customer login and role-based redirect into `/admin/` or `/store/`. |
+| `POST` | `/customers/register` | Customer register page. The frontend currently calls `/login` immediately after this when no token is returned. |
+
+### Admin
+
+| Method | Path | Integration note |
+| --- | --- | --- |
+| `GET` | `/admin/tables` | Internal developer/admin database inspector. Not intended for the public website UI. |
+| `POST` | `/admin/tables` | Internal developer/admin schema helper. Not intended for normal website flows. |
+| `POST` | `/admin/insert` | Internal developer/admin seed helper. Not intended for normal website flows. |
+| `POST` | `/admin/store-managers` | Admin staff management page when creating a new store manager account. |
+| `GET` | `/admin/dashboard` | Admin dashboard landing page cards, recent orders widget, and top-product highlights. |
+| `GET` | `/admin/analytics` | Admin analytics page with monthly revenue, order status charts, and activity timeline. |
+| `GET` | `/admin/financials` | Admin finance page with transaction list, revenue totals, refunds, and payment overview. |
+| `GET` | `/admin/users` | Admin user management list with search and filters. |
+| `POST` | `/admin/users` | Admin create-user modal or full user creation form. |
+| `GET` | `/admin/users/{user}` | Admin user details drawer or edit page. |
+| `PUT` | `/admin/users/{user}` | Admin user edit form submit. |
+| `POST` | `/admin/users/{user}/status` | Admin quick activate/disable action in user tables. |
+| `POST` | `/admin/users/{user}/reset-password` | Admin reset-password action for support cases. |
+| `GET` | `/admin/stores` | Admin stores list page. |
+| `POST` | `/admin/stores` | Admin create-store form. |
+| `GET` | `/admin/stores/{store}` | Admin store details page or side panel. |
+| `PUT` | `/admin/stores/{store}` | Admin store edit form. |
+| `POST` | `/admin/stores/{store}/status` | Admin store status toggle in the stores list. |
+| `GET` | `/admin/products` | Admin catalog products page with search, category, store, and status filters. |
+| `POST` | `/admin/products` | Admin create-product form. |
+| `GET` | `/admin/products/{product}` | Admin product details view. |
+| `PUT` | `/admin/products/{product}` | Admin product edit form. |
+| `DELETE` | `/admin/products/{product}` | Admin delete-product action. |
+| `POST` | `/admin/products/{product}/status` | Admin quick product visibility/stock state action. |
+| `GET` | `/admin/orders` | Admin order list page with search, payment, and status filtering. |
+| `GET` | `/admin/orders/{order}` | Admin order details page. |
+| `POST` | `/admin/orders/{order}/status` | Admin order processing workflow buttons. |
+| `GET` | `/admin/coupons` | Admin coupons list page. |
+| `POST` | `/admin/coupons` | Admin create coupon flow for public or VIP customers. |
+| `PUT` | `/admin/coupons/{audience}/{coupon}` | Admin coupon edit form. |
+| `DELETE` | `/admin/coupons/{audience}/{coupon}` | Admin coupon delete action. |
+| `GET` | `/admin/messages` | Admin inbox for contact-us messages and special orders. |
+| `POST` | `/admin/messages/{kind}/{message}/status` | Admin reply/close workflow for support messages and special-order requests. |
+| `GET` | `/admin/reviews` | Admin review moderation page. |
+| `POST` | `/admin/reviews/{source}/{review}/status` | Admin publish/reject workflow for product or customer reviews. |
+| `GET` | `/admin/notifications` | Admin bell dropdown or notifications page. |
+| `POST` | `/admin/notifications/{notification}/read` | Admin mark-one-notification-as-read action. |
+| `POST` | `/admin/notifications/read-all` | Admin mark-all-notifications-as-read action. |
+| `GET` | `/admin/profile` | Admin profile/settings page load. |
+| `PUT` | `/admin/profile` | Admin profile/settings form save. |
+| `PUT` | `/admin/profile/password` | Admin password change form submit. |
+
+### Customer Public
+
+| Method | Path | Integration note |
+| --- | --- | --- |
+| `GET` | `/customers/categories` | Homepage category grid, navbar category list, and guest browsing entry points. |
+| `GET` | `/customers/products` | Main shop page product listing. |
+| `POST` | `/customers/products/details` | Product details page initial load. |
+| `POST` | `/customers/products/by-category` | Legacy category-specific listings and home sections that still post category ids. |
+| `GET` | `/customers/search` | Search page, header search modal, or autocomplete results. |
+| `GET` | `/customers/categories/{category}/products` | Dedicated category page with SEO-friendly category route. |
+
+### Customer Protected
+
+| Method | Path | Integration note |
+| --- | --- | --- |
+| `GET` | `/customers/account` | Customer account dashboard summary page with stats and recent orders. |
+| `GET` | `/customers/profile` | Customer profile/settings page load. |
+| `PUT` | `/customers/profile` | Customer profile/settings form save. |
+| `PUT` | `/customers/profile/password` | Customer password change form submit. |
+| `GET` | `/customers/cart-summary` | Cart badge, mini-cart, checkout totals, and order summary sidebar. |
+| `GET` | `/customers/orders` | Full order-history page. |
+| `GET` | `/customers/orders/latest` | Customer homepage/account “last orders” card like the recent-orders widget in the design. |
+| `GET` | `/customers/orders/{cart}` | Order details page or order confirmation details lookup. |
+| `GET` | `/customers/orders/{cart}/tracking` | Customer order tracking page and status timeline. |
+| `POST` | `/customers/checkout` | Checkout page submit action that converts the in-progress cart into an order. |
+| `GET` | `/customers/carts/in-progres` | Cart page initial load. |
+| `GET` | `/customers/carts/rate-feedbacks` | Account review history or “rate previous orders” pages. |
+| `POST` | `/customers/carts/apply-coupon` | Coupon field on the cart page or checkout step. |
+| `GET` | `/customers/addresses` | Address book page and checkout saved-address selector. |
+| `POST` | `/customers/addresses` | Add-address modal or address book form. |
+| `POST` | `/customers/addresses/delete` | Delete-address action in account or checkout. |
+| `GET` | `/customers/wish-lists` | Wishlist page load. |
+| `POST` | `/customers/wish-lists` | Heart/favorite button on product cards and product details page. |
+| `POST` | `/customers/product-carts` | Add-to-cart button on product cards and product details page. |
+| `POST` | `/customers/product-carts/delete` | Remove-line-item action on the cart page. |
+| `POST` | `/customers/product-carts/plus-one` | Cart page quantity increment control. |
+| `POST` | `/customers/product-carts/minus-one` | Cart page quantity decrement control. |
+| `POST` | `/customers/contact-us` | Logged-in customer contact page. |
+| `POST` | `/customers/special-orders` | Custom order / bespoke request page. |
+
+### Store Manager
+
+| Method | Path | Integration note |
+| --- | --- | --- |
+| `GET` | `/store-manager/dashboard` | Store manager dashboard home with scoped sales and order widgets. |
+| `GET` | `/store-manager/inventory` | Store inventory page with low-stock alerts and recent movements. |
+| `GET` | `/store-manager/reports` | Store manager reports page with revenue, category sales, and satisfaction metrics. |
+| `GET` | `/store-manager/products` | Store manager products list page. |
+| `POST` | `/store-manager/products` | Store manager create-product form. |
+| `GET` | `/store-manager/products/{product}` | Store manager product details page. |
+| `PUT` | `/store-manager/products/{product}` | Store manager edit-product form. |
+| `DELETE` | `/store-manager/products/{product}` | Store manager delete-product action for products in the assigned store only. |
+| `POST` | `/store-manager/products/{product}/status` | Store manager quick stock/visibility action. |
+| `GET` | `/store-manager/orders` | Store manager order list page scoped to the assigned store. |
+| `GET` | `/store-manager/orders/{order}` | Store manager order details page scoped to the assigned store. |
+| `POST` | `/store-manager/orders/{order}/status` | Store manager order workflow controls. |
+| `GET` | `/store-manager/reviews` | Store manager product-review moderation page. |
+| `POST` | `/store-manager/reviews/{source}/{review}/status` | Store manager publish/reject action for store product reviews. |
+| `GET` | `/store-manager/messages` | Store manager inbox for store-specific contact messages and special orders. |
+| `POST` | `/store-manager/messages/{kind}/{message}/status` | Store manager reply/close workflow for store-specific messages. |
+| `GET` | `/store-manager/notifications` | Store manager notification bell or notification center. |
+| `POST` | `/store-manager/notifications/{notification}/read` | Store manager mark-one-notification-as-read action. |
+| `POST` | `/store-manager/notifications/read-all` | Store manager mark-all-notifications-as-read action. |
+| `GET` | `/store-manager/profile` | Store manager profile/settings page load. |
+| `PUT` | `/store-manager/profile` | Store manager profile/settings form save. |
+| `PUT` | `/store-manager/profile/password` | Store manager password change form submit. |
+
+## Auth
+
+### POST `/login`
+
+Log in as `admin`, `customers`, or `store-manager`.
+
+Auth: none
+
+Body:
+
+```json
+{
+  "email": "customer@example.com",
+  "password": "password123"
+}
+```
+
+Success `200`:
+
+```json
+{
+  "message": "Logged in successfully.",
+  "data": {
+    "token": "1|long-sanctum-token",
+    "token_type": "Bearer",
+    "user": {
+      "id": 1,
+      "first_name": "Ahmad",
+      "last_name": "Ali",
+      "phone": "0999999999",
+      "email": "customer@example.com",
+      "address": "Damascus",
+      "type": "customers",
+      "customer": {
+        "id": 1,
+        "user_id": 1
+      }
+    }
+  }
+}
+```
+
+Possible errors:
+
+- `401` invalid credentials
+- `403` actor account is not configured correctly
+- `422` validation failed
+
+### POST `/customers/register`
+
+Create a customer user and linked customer record.
+
+Auth: none
+
+Body:
+
+```json
+{
+  "first_name": "Ahmad",
+  "last_name": "Ali",
+  "phone": "0999999999",
+  "email": "customer@example.com",
+  "password": "password123",
+  "password_confirmation": "password123",
+  "address": "Damascus, Syria"
+}
+```
+
+Also accepted:
+
+- `name` instead of separate `first_name` and `last_name`
+
+Success `201`:
+
+```json
+{
+  "message": "Customer registered successfully.",
+  "data": {
+    "customer": {
+      "id": 1,
+      "user_id": 1,
+      "user": {
+        "id": 1,
+        "first_name": "Ahmad",
+        "last_name": "Ali",
+        "phone": "0999999999",
+        "email": "customer@example.com",
+        "address": "Damascus, Syria",
+        "type": "customers"
+      }
+    }
+  }
+}
+```
+
+## Admin
+
+Important:
+
+- `POST /admin/store-managers` is protected by `auth:sanctum` and `actor:admin`.
+- `GET /admin/tables`, `POST /admin/tables`, and `POST /admin/insert` are currently public in the code.
+
+### GET `/admin/tables`
+
+Return all database tables and all rows from each table.
+
+Auth: none in current implementation
+
+Body: none
+
+Success `200`:
+
+```json
+{
+  "message": "Database tables retrieved successfully.",
+  "data": {
+    "table_names": [
+      "admins",
+      "addresses",
+      "carts"
+    ],
+    "tables": {
+      "admins": [],
+      "addresses": [],
+      "carts": []
+    }
+  }
+}
+```
+
+### POST `/admin/tables`
+
+Create a new database table dynamically.
+
+Auth: none in current implementation
+
+Body:
+
+```json
+{
+  "table_name": "customer_notes",
+  "columns": [
+    {
+      "name": "title",
+      "type": "string",
+      "length": 255,
+      "nullable": false,
+      "unique": false
+    },
+    {
+      "name": "body",
+      "type": "text",
+      "nullable": true
+    },
+    {
+      "name": "rating",
+      "type": "integer"
+    }
+  ],
+  "timestamps": true
+}
+```
+
+Allowed column types:
+
+- `string`
+- `text`
+- `integer`
+- `big_integer`
+- `boolean`
+- `decimal`
+- `date`
+- `date_time`
+- `timestamp`
+- `json`
+
+Validation notes:
+
+- `table_name` and each column `name` must match `^[a-z][a-z0-9_]*$`
+- `id` is created automatically
+- `created_at` and `updated_at` are added automatically when `timestamps` is `true`
+- decimal columns support `precision` and `scale`
+
+Success `201`:
+
+```json
+{
+  "message": "Table created successfully.",
+  "data": {
+    "table_name": "customer_notes",
+    "columns": [
+      "id",
+      "title",
+      "body",
+      "rating",
+      "created_at",
+      "updated_at"
+    ],
+    "rows": []
+  }
+}
+```
+
+### POST `/admin/insert`
+
+Insert one row into an allowed database table.
+
+Auth: none in current implementation
+
+Body:
+
+```json
+{
+  "table_name": "categories",
+  "data": {
+    "store_id": 1,
+    "name": "Woodwork"
+  }
+}
+```
+
+Notes:
+
+- The service blocks inserts into these tables: `cache`, `cache_locks`, `failed_jobs`, `job_batches`, `jobs`, `migrations`, `password_reset_tokens`, `personal_access_tokens`
+- `id`, `created_at`, and `updated_at` are managed automatically
+- If the target table is `users`, the `password` field is hashed automatically before insert
+
+Success `201`:
+
+```json
+{
+  "message": "Row inserted successfully.",
+  "data": {
+    "table_name": "categories",
+    "row": {
+      "id": 10,
+      "store_id": 1,
+      "name": "Woodwork",
+      "created_at": "2026-05-05T00:00:00.000000Z",
+      "updated_at": "2026-05-05T00:00:00.000000Z"
+    }
+  }
+}
+```
+
+### POST `/admin/store-managers`
+
+Create a store manager account.
+
+Auth: `Bearer {{token}}` from an admin login
+
+Body:
+
+```json
+{
+  "first_name": "Manager",
+  "last_name": "One",
+  "phone": "0988888888",
+  "email": "manager@example.com",
+  "password": "password123",
+  "password_confirmation": "password123",
+  "address": "Aleppo, Syria",
+  "status": "active"
+}
+```
+
+Also accepted:
+
+- `name` instead of separate `first_name` and `last_name`
+
+Success `201`:
+
+```json
+{
+  "message": "Store manager created successfully.",
+  "data": {
+    "store_manager": {
+      "id": 1,
+      "user_id": 2,
+      "status": "active",
+      "user": {
+        "id": 2,
+        "first_name": "Manager",
+        "last_name": "One",
+        "phone": "0988888888",
+        "email": "manager@example.com",
+        "address": "Aleppo, Syria",
+        "type": "store-manager"
+      }
+    }
+  }
+}
+```
+
+## Customer Public
+
+### GET `/customers/categories`
+
+List all categories.
+
+Auth: none
+
+Body: none
+
+Success `200`:
+
+```json
+{
+  "message": "Categories retrieved successfully.",
+  "data": {
+    "categories": [
+      {
+        "id": 1,
+        "store_id": 1,
+        "name": "Woodwork"
+      }
+    ]
+  }
+}
+```
+
+### GET `/customers/products`
+
+List all products with their category relation.
+
+Auth: none
+
+Body: none
+
+Success `200`:
+
+```json
+{
+  "message": "Products retrieved successfully.",
+  "data": {
+    "products": [
+      {
+        "id": 1,
+        "category_id": 1,
+        "name": "Handmade Table",
+        "old_price": "120.00",
+        "new_price": "95.00",
+        "amount": 10,
+        "image": "table.jpg",
+        "status": "available",
+        "average_rate": "4.50",
+        "category": {
+          "id": 1,
+          "store_id": 1,
+          "name": "Woodwork"
+        }
+      }
+    ]
+  }
+}
+```
+
+### POST `/customers/products/details`
+
+Get one product by id.
+
+Auth: none
+
+Body:
+
+```json
+{
+  "product_id": 1
+}
+```
+
+Also accepted:
+
+- `id` instead of `product_id`
+
+Success `200`:
+
+```json
+{
+  "message": "Product retrieved successfully.",
+  "data": {
+    "product": {
+      "id": 1,
+      "category_id": 1,
+      "name": "Handmade Table",
+      "category": {
+        "id": 1,
+        "name": "Woodwork"
+      }
+    }
+  }
+}
+```
+
+### POST `/customers/products/by-category`
+
+List products for one category.
+
+Auth: none
+
+Body:
+
+```json
+{
+  "category_id": 1
+}
+```
+
+Also accepted:
+
+- `id` instead of `category_id`
+
+Success `200`:
+
+```json
+{
+  "message": "Products retrieved successfully.",
+  "data": {
+    "category": {
+      "id": 1,
+      "store_id": 1,
+      "name": "Woodwork"
+    },
+    "products": [
+      {
+        "id": 1,
+        "category_id": 1,
+        "name": "Handmade Table"
+      }
+    ]
+  }
+}
+```
+
+## Customer Protected
+
+All endpoints in this section require:
+
+```http
+Authorization: Bearer {{token}}
+```
+
+The token must belong to a user with actor type `customers`.
+
+### GET `/customers/carts/in-progres`
+
+Get the latest cart for the logged-in customer where `status = in-progres`.
+
+Auth: customer token
+
+Body: none
+
+Success `200` when cart exists:
+
+```json
+{
+  "message": "In progress cart retrieved successfully.",
+  "data": {
+    "cart": {
+      "id": 5,
+      "customer_id": 1,
+      "status": "in-progres",
+      "coupon_name": null,
+      "total_price_before_coupon": "95.00",
+      "total_price_after_coupon": "95.00"
+    },
+    "product_carts": [
+      {
+        "id": 9,
+        "cart_id": 5,
+        "count": 1,
+        "sum_price": "95.00",
+        "product_id": 1,
+        "product": {
+          "id": 1,
+          "name": "Handmade Table"
+        }
+      }
+    ]
+  }
+}
+```
+
+Success `200` when no cart exists:
+
+```json
+{
+  "message": "No in progress cart found.",
+  "data": {
+    "cart": null,
+    "product_carts": []
+  }
+}
+```
+
+Note:
+
+- The route path is spelled `in-progres` in code, not `in-progress`
+
+### GET `/customers/orders/latest`
+
+Get the latest customer orders. This endpoint treats orders as carts whose status is not `in-progres`.
+
+Auth: customer token
+
+Query params:
+
+- `limit` optional integer from `1` to `20`
+- default `limit` is `3`
+- use `?limit=1` if the frontend only needs the single most recent order
+
+Body: none
+
+Success `200` when orders exist:
+
+```json
+{
+  "message": "Latest orders retrieved successfully.",
+  "data": {
+    "orders": [
+      {
+        "id": 3,
+        "order_number": "ORD-20260414-0003",
+        "status": "processing",
+        "status_label": "قيد التجهيز",
+        "payment_method": "credit_card",
+        "payment_method_label": "بطاقة ائتمان",
+        "coupon_name": "COAST5",
+        "feedback": "Order in progress.",
+        "rate": 4,
+        "note": "Deliver after 6 PM.",
+        "secondary_phone": "0999333333",
+        "items_count": 1,
+        "products_count": 1,
+        "subtotal": 94.99,
+        "discount": 5,
+        "shipping_cost": 35,
+        "wrapping_cost": 0,
+        "total_price": 124.99,
+        "total_price_before_coupon": "94.99",
+        "total_price_after_coupon": "89.99",
+        "shipping": {
+          "id": 3,
+          "recipient_name": "Ahmad Ali",
+          "recipient_phone": "0999333333",
+          "country": "Syria",
+          "street": "Port Avenue",
+          "city": "Tartus",
+          "zip_code": "30031",
+          "shipping_type": "standard",
+          "shipping_type_label": "شحن عادي",
+          "wrapping_type": "standard",
+          "wrapping_type_label": "تغليف عادي"
+        },
+        "product_carts": [
+          {
+            "id": 3,
+            "cart_id": 3,
+            "product_id": 5,
+            "count": 1,
+            "sum_price": "89.99",
+            "product": {
+              "id": 5,
+              "name": "Ceramic Vase",
+              "image": "ceramic-vase.jpg",
+              "status": "available",
+              "old_price": "48.00",
+              "new_price": "39.00"
+            }
+          }
+        ],
+        "created_at": "2026-04-14T20:44:39.000000Z",
+        "updated_at": "2026-04-14T20:44:39.000000Z"
+      }
+    ]
+  }
+}
+```
+
+Success `200` when the customer has no previous orders:
+
+```json
+{
+  "message": "No previous orders found.",
+  "data": {
+    "orders": []
+  }
+}
+```
+
+Notes:
+
+- The endpoint excludes carts with status `in-progres`
+- Orders are returned newest first
+- The response is scoped to the logged-in customer only
+- `order_number` uses the stored order number when available, otherwise it falls back to `ORD-YYYYMMDD-XXXX`
+
+### GET `/customers/carts/rate-feedbacks`
+
+List cart rate and feedback history.
+
+Auth: customer token
+
+Body: none
+
+Success `200`:
+
+```json
+{
+  "message": "Cart rates and feedback retrieved successfully.",
+  "data": {
+    "carts": [
+      {
+        "id": 3,
+        "customer_id": 1,
+        "customer_name": "Ahmad Ali",
+        "rate": 5,
+        "feedback": "Excellent",
+        "created_at": "2026-05-05T00:00:00.000000Z",
+        "updated_at": "2026-05-05T00:00:00.000000Z"
+      }
+    ]
+  }
+}
+```
+
+### POST `/customers/carts/apply-coupon`
+
+Apply a coupon to the current in-progress cart.
+
+Auth: customer token
+
+Body:
+
+```json
+{
+  "code": "SAVE10"
+}
+```
+
+Also accepted:
+
+- `coupon_code`
+- `coupon_name`
+
+Notes:
+
+- The code is uppercased automatically before validation
+- Returns `404` if the customer has no in-progress cart
+- Returns `404` if the coupon is not found for that customer
+
+Success `200`:
+
+```json
+{
+  "message": "Coupon applied successfully.",
+  "data": {
+    "cart": {
+      "id": 5,
+      "coupon_name": "SAVE10",
+      "total_price_before_coupon": "95.00",
+      "total_price_after_coupon": "85.50"
+    },
+    "product_carts": [
+      {
+        "id": 9,
+        "product_id": 1,
+        "count": 1,
+        "sum_price": "95.00"
+      }
+    ]
+  }
+}
+```
+
+### GET `/customers/addresses`
+
+List addresses owned by the logged-in customer.
+
+Auth: customer token
+
+Body: none
+
+Success `200`:
+
+```json
+{
+  "message": "Addresses retrieved successfully.",
+  "data": {
+    "addresses": [
+      {
+        "id": 1,
+        "customer_id": 1,
+        "country": "Syria",
+        "street": "Baghdad Street",
+        "city": "Damascus",
+        "zip_code": "1000"
+      }
+    ]
+  }
+}
+```
+
+### POST `/customers/addresses`
+
+Create a new address for the logged-in customer.
+
+Auth: customer token
+
+Body:
+
+```json
+{
+  "country": "Syria",
+  "street": "Baghdad Street",
+  "city": "Damascus",
+  "zip_code": "1000"
+}
+```
+
+Also accepted:
+
+- `zipCode` instead of `zip_code`
+
+Success `201`:
+
+```json
+{
+  "message": "Address created successfully.",
+  "data": {
+    "address": {
+      "id": 1,
+      "customer_id": 1,
+      "country": "Syria",
+      "street": "Baghdad Street",
+      "city": "Damascus",
+      "zip_code": "1000"
+    }
+  }
+}
+```
+
+### POST `/customers/addresses/delete`
+
+Delete one address owned by the logged-in customer.
+
+Auth: customer token
+
+Body:
+
+```json
+{
+  "address_id": 1
+}
+```
+
+Also accepted:
+
+- `id` instead of `address_id`
+
+Success `200`:
+
+```json
+{
+  "message": "Address deleted successfully.",
+  "data": {
+    "address": {
+      "id": 1,
+      "customer_id": 1,
+      "country": "Syria",
+      "street": "Baghdad Street",
+      "city": "Damascus",
+      "zip_code": "1000"
+    }
+  }
+}
+```
+
+Possible errors:
+
+- `404` address not found for this customer
+
+### GET `/customers/wish-lists`
+
+List wishlist rows for the logged-in customer.
+
+Auth: customer token
+
+Body: none
+
+Success `200`:
+
+```json
+{
+  "message": "Wishlist retrieved successfully.",
+  "data": {
+    "wish_lists": [
+      {
+        "id": 1,
+        "customer_id": 1,
+        "products_id": 1,
+        "product": {
+          "id": 1,
+          "name": "Handmade Table"
+        }
+      }
+    ]
+  }
+}
+```
+
+### POST `/customers/wish-lists`
+
+Add a product to wishlist.
+
+Auth: customer token
+
+Body:
+
+```json
+{
+  "product_id": 1
+}
+```
+
+Also accepted:
+
+- `products_id` instead of `product_id`
+
+Success `201` when created:
+
+```json
+{
+  "message": "Product added to wishlist successfully.",
+  "data": {
+    "wish_list": {
+      "id": 1,
+      "customer_id": 1,
+      "products_id": 1,
+      "product": {
+        "id": 1,
+        "name": "Handmade Table"
+      }
+    }
+  }
+}
+```
+
+Success `200` when already exists:
+
+```json
+{
+  "message": "Product is already in wishlist.",
+  "data": {
+    "wish_list": {
+      "id": 1,
+      "customer_id": 1,
+      "products_id": 1
+    }
+  }
+}
+```
+
+### POST `/customers/product-carts`
+
+Add one product to the current cart. If no in-progress cart exists, the service creates one.
+
+Auth: customer token
+
+Body:
+
+```json
+{
+  "product_id": 1,
+  "count": 2
+}
+```
+
+Also accepted:
+
+- `id` instead of `product_id`
+
+Success `201`:
+
+```json
+{
+  "message": "Product added to cart successfully.",
+  "data": {
+    "cart": {
+      "id": 5,
+      "customer_id": 1,
+      "status": "in-progres",
+      "total_price_before_coupon": "190.00",
+      "total_price_after_coupon": "190.00"
+    },
+    "product_cart": {
+      "id": 9,
+      "cart_id": 5,
+      "count": 2,
+      "sum_price": "190.00",
+      "product_id": 1,
+      "product": {
+        "id": 1,
+        "name": "Handmade Table"
+      }
+    }
+  }
+}
+```
+
+### POST `/customers/product-carts/plus-one`
+
+Increase a product cart row quantity by 1.
+
+Auth: customer token
+
+Body:
+
+```json
+{
+  "product_cart_id": 9
+}
+```
+
+Also accepted:
+
+- `id` instead of `product_cart_id`
+
+Success `200`:
+
+```json
+{
+  "message": "Product cart quantity increased successfully.",
+  "data": {
+    "cart": {
+      "id": 5,
+      "total_price_before_coupon": "285.00",
+      "total_price_after_coupon": "285.00"
+    },
+    "product_cart": {
+      "id": 9,
+      "count": 3,
+      "sum_price": "285.00",
+      "product_id": 1
+    }
+  }
+}
+```
+
+Possible errors:
+
+- `404` product cart row not found for the logged-in customer's in-progress cart
+
+### POST `/customers/product-carts/minus-one`
+
+Decrease a product cart row quantity by 1. If quantity reaches zero, the row is deleted.
+
+Auth: customer token
+
+Body:
+
+```json
+{
+  "product_cart_id": 9
+}
+```
+
+Also accepted:
+
+- `id` instead of `product_cart_id`
+
+Success `200` when row still exists:
+
+```json
+{
+  "message": "Product cart quantity decreased successfully.",
+  "data": {
+    "cart": {
+      "id": 5,
+      "total_price_before_coupon": "190.00",
+      "total_price_after_coupon": "190.00"
+    },
+    "product_cart": {
+      "id": 9,
+      "count": 2,
+      "sum_price": "190.00",
+      "product_id": 1
+    }
+  }
+}
+```
+
+Success `200` when row is removed:
+
+```json
+{
+  "message": "Product removed from cart successfully.",
+  "data": {
+    "cart": {
+      "id": 5,
+      "total_price_before_coupon": "0.00",
+      "total_price_after_coupon": "0.00"
+    },
+    "product_cart": null
+  }
+}
+```
+
+### POST `/customers/product-carts/delete`
+
+Remove one product cart row completely.
+
+Auth: customer token
+
+Body:
+
+```json
+{
+  "product_cart_id": 9
+}
+```
+
+Also accepted:
+
+- `id` instead of `product_cart_id`
+
+Success `200`:
+
+```json
+{
+  "message": "Product removed from cart successfully.",
+  "data": {
+    "cart": {
+      "id": 5,
+      "total_price_before_coupon": "0.00",
+      "total_price_after_coupon": "0.00"
+    },
+    "product_cart": null
+  }
+}
+```
+
+Possible errors:
+
+- `404` product cart row not found for the logged-in customer's in-progress cart
+
+### POST `/customers/contact-us`
+
+Create a contact-us message for the logged-in customer.
+
+Auth: customer token
+
+Body:
+
+```json
+{
+  "subject": "Question about my order",
+  "message": "Please call me back.",
+  "description": "Order number 123",
+  "type": "inquiry",
+  "store_id": 1
+}
+```
+
+Notes:
+
+- `type` is optional and defaults to `inquiry`
+- `store_id` is optional and lets the frontend attach the message to a specific store
+
+Success `201`:
+
+```json
+{
+  "message": "Contact message sent successfully.",
+  "data": {
+    "contact_us": {
+      "id": 1,
+      "customer_id": 1,
+      "store_id": 1,
+      "subject": "Question about my order",
+      "message": "Please call me back.",
+      "description": "Order number 123",
+      "type": "inquiry",
+      "status": "new",
+      "is_read": false,
+      "reply": null
+    }
+  }
+}
+```
+
+### POST `/customers/special-orders`
+
+Create a custom special order.
+
+Auth: customer token
+
+Body:
+
+```json
+{
+  "category": "Furniture",
+  "variants": "Walnut wood, dark finish",
+  "pudget": 500,
+  "description": "Custom dining table for 6 people",
+  "photo": "https://example.com/reference.jpg",
+  "store_id": 1
+}
+```
+
+Also accepted:
+
+- `budget` instead of `pudget`
+
+Important:
+
+- The stored field name in code is `pudget`, so that exact key will appear in saved data and validation output
+- `photo` may be a plain string URL/path or an uploaded file when the frontend switches to `multipart/form-data`
+- `store_id` is optional and lets the request target a specific store
+
+Success `201`:
+
+```json
+{
+  "message": "Special order created successfully.",
+  "data": {
+    "special_order": {
+      "id": 1,
+      "customer_id": 1,
+      "store_id": 1,
+      "category": "Furniture",
+      "variants": "Walnut wood, dark finish",
+      "pudget": 500,
+      "description": "Custom dining table for 6 people",
+      "photo": "https://example.com/reference.jpg",
+      "status": "new",
+      "is_read": false,
+      "reply": null
+    }
+  }
+}
+```
+
+## Portal APIs
+
+This section documents the newer portal APIs added to complete the full website flows for the customer account area, checkout, admin panel, and store manager dashboard.
+
+Common normalized values used in the portal APIs:
+
+- Order statuses: `new`, `processing`, `shipped`, `completed`, `cancelled`, `returned`
+- Payment methods: `credit_card`, `paypal`, `bank_transfer`, `cash_on_delivery`
+- User/store statuses: `active`, `disabled`
+- Product statuses: `active`, `hidden`, `out_of_stock`
+- Message statuses: `new`, `in_progress`, `replied`, `closed`
+- Review statuses: `pending`, `published`, `rejected`
+
+### GET `/customers/search`
+
+Search products across product name, category name, and store name.
+
+Integration note: use on the customer search page, header search modal, or shop filters.
+
+Auth: none
+
+Query params:
+
+- `q` optional free-text search
+- `category_id` optional category filter
+- `store_id` optional store filter
+
+Body: none
+
+Success `200`:
+
+```json
+{
+  "message": "Search results retrieved successfully.",
+  "data": {
+    "query": "mirror",
+    "products": [
+      {
+        "id": 1,
+        "name": "Mosaic Mirror",
+        "image": "mirror.jpg",
+        "price": 120,
+        "old_price": "120.00",
+        "new_price": "120.00",
+        "amount": 6,
+        "status": "active",
+        "status_label": "نشط",
+        "average_rate": "4.70",
+        "category": {
+          "id": 3,
+          "name": "Handmade Decor"
+        },
+        "store": {
+          "id": 1,
+          "name": "Damascene Art"
+        }
+      }
+    ]
+  }
+}
+```
+
+### GET `/customers/categories/{category}/products`
+
+List products for one category using a path parameter.
+
+Integration note: use on the customer category page and category-specific landing sections.
+
+Auth: none
+
+Path params:
+
+- `category` category id
+
+Body: none
+
+Success `200`:
+
+```json
+{
+  "message": "Category products retrieved successfully.",
+  "data": {
+    "category": {
+      "id": 3,
+      "name": "Handmade Decor",
+      "store": {
+        "id": 1,
+        "name": "Damascene Art"
+      }
+    },
+    "products": [
+      {
+        "id": 1,
+        "name": "Mosaic Mirror",
+        "price": 120
+      }
+    ]
+  }
+}
+```
+
+### GET `/customers/account`
+
+Return the customer account dashboard summary.
+
+Integration note: use on the account landing page that shows profile info, counts, and recent orders.
+
+Auth: customer token
+
+Body: none
+
+Success `200`:
+
+```json
+{
+  "message": "Account summary retrieved successfully.",
+  "data": {
+    "profile": {
+      "id": 1,
+      "first_name": "Rama",
+      "last_name": "Ali",
+      "full_name": "Rama Ali",
+      "email": "customer@example.com",
+      "phone": "0999555555",
+      "address": "Damascus",
+      "type": "customers",
+      "status": "active",
+      "status_label": "نشط"
+    },
+    "stats": {
+      "orders_count": 5,
+      "wish_list_count": 2,
+      "reviews_count": 1,
+      "addresses_count": 3
+    },
+    "latest_orders": []
+  }
+}
+```
+
+### GET `/customers/profile`
+
+Load the editable profile for the logged-in customer.
+
+Integration note: use on the account profile/settings page before opening the edit form.
+
+Auth: customer token
+
+Body: none
+
+Success `200`:
+
+```json
+{
+  "message": "Profile retrieved successfully.",
+  "data": {
+    "profile": {
+      "id": 1,
+      "first_name": "Rama",
+      "last_name": "Ali",
+      "full_name": "Rama Ali",
+      "email": "customer@example.com",
+      "phone": "0999555555",
+      "address": "Damascus",
+      "type": "customers",
+      "status": "active",
+      "status_label": "نشط"
+    }
+  }
+}
+```
+
+### PUT `/customers/profile`
+
+Update the logged-in customer profile.
+
+Integration note: use on the account profile edit form submit.
+
+Auth: customer token
+
+Body:
+
+```json
+{
+  "first_name": "Rama",
+  "last_name": "Ali",
+  "email": "customer@example.com",
+  "phone": "0999555555",
+  "address": "Bab Touma, Damascus"
+}
+```
+
+All fields are optional.
+
+Success `200`:
+
+```json
+{
+  "message": "Profile updated successfully.",
+  "data": {
+    "profile": {
+      "id": 1,
+      "full_name": "Rama Ali",
+      "email": "customer@example.com"
+    }
+  }
+}
+```
+
+### PUT `/customers/profile/password`
+
+Change the logged-in customer password.
+
+Integration note: use on the account password-change form.
+
+Auth: customer token
+
+Body:
+
+```json
+{
+  "current_password": "password123",
+  "password": "new-password123",
+  "password_confirmation": "new-password123"
+}
+```
+
+Success `200`:
+
+```json
+{
+  "message": "Password updated successfully."
+}
+```
+
+Possible errors:
+
+- `422` current password is incorrect
+
+### GET `/customers/cart-summary`
+
+Return a compact cart summary with computed totals, shipping cost, and wrapping cost.
+
+Integration note: use on the navbar cart badge, mini cart, checkout summary sidebar, and confirmation preview.
+
+Auth: customer token
+
+Body: none
+
+Success `200`:
+
+```json
+{
+  "message": "Cart summary retrieved successfully.",
+  "data": {
+    "cart": {
+      "id": 5,
+      "status": "in-progres"
+    },
+    "count": 2,
+    "items_count": 2,
+    "products_count": 1,
+    "subtotal": 120,
+    "discount": 10,
+    "shipping_cost": 35,
+    "wrapping_cost": 30,
+    "total": 175,
+    "product_carts": []
+  }
+}
+```
+
+### GET `/customers/orders`
+
+List all orders for the logged-in customer.
+
+Integration note: use on the full order-history page.
+
+Auth: customer token
+
+Body: none
+
+Success `200`:
+
+```json
+{
+  "message": "Orders retrieved successfully.",
+  "data": {
+    "orders": [
+      {
+        "id": 12,
+        "order_number": "ORD-20260505-0012",
+        "status": "completed",
+        "status_label": "تم التسليم",
+        "payment_method": "cash_on_delivery",
+        "payment_method_label": "دفع عند التسليم",
+        "total_price": 215,
+        "shipping": {
+          "shipping_type": "express",
+          "wrapping_type": "gift"
+        }
+      }
+    ]
+  }
+}
+```
+
+### GET `/customers/orders/{cart}`
+
+Return one order for the logged-in customer.
+
+Integration note: use on the order details page or order confirmation page.
+
+Auth: customer token
+
+Path params:
+
+- `cart` order/cart id
+
+Body: none
+
+Success `200`:
+
+```json
+{
+  "message": "Order retrieved successfully.",
+  "data": {
+    "order": {
+      "id": 12,
+      "order_number": "ORD-20260505-0012",
+      "status": "completed",
+      "shipping": {
+        "recipient_name": "Rama Ali"
+      },
+      "product_carts": []
+    }
+  }
+}
+```
+
+Possible errors:
+
+- `404` order not found for your account
+
+### GET `/customers/orders/{cart}/tracking`
+
+Return one order plus `tracking_steps`.
+
+Integration note: use on the dedicated tracking page and recent-order “track order” button.
+
+Auth: customer token
+
+Path params:
+
+- `cart` order/cart id
+
+Body: none
+
+Success `200`:
+
+```json
+{
+  "message": "Order tracking retrieved successfully.",
+  "data": {
+    "order": {
+      "id": 12,
+      "order_number": "ORD-20260505-0012",
+      "status": "processing",
+      "tracking_steps": [
+        {
+          "key": "new",
+          "label": "تم استلام الطلب",
+          "state": "completed",
+          "date": "2026-05-05T10:00:00.000000Z"
+        },
+        {
+          "key": "processing",
+          "label": "قيد التجهيز",
+          "state": "current",
+          "date": "2026-05-05T12:00:00.000000Z"
+        }
+      ]
+    }
+  }
+}
+```
+
+### POST `/customers/checkout`
+
+Convert the latest `in-progres` cart into an order and create/update shipping details.
+
+Integration note: use on the checkout page submit button and final confirmation flow.
+
+Auth: customer token
+
+Body:
+
+```json
+{
+  "first_name": "Rama",
+  "last_name": "Ali",
+  "country": "Syria",
+  "street": "Bab Touma Street",
+  "city": "Damascus",
+  "zip_code": "10011",
+  "phone": "0999555555",
+  "address_id": 1,
+  "shipping_type": "standard",
+  "wrapping_type": "gift",
+  "payment_method": "bank_transfer",
+  "note": "Handle with care"
+}
+```
+
+Notes:
+
+- `address_id` is optional. If omitted, the latest saved customer address is used when available.
+- `status` is optional and defaults to `new`.
+- Shipping totals are calculated in the backend: `standard = 35`, `express = 65`
+- Wrapping totals are calculated in the backend: `standard = 0`, `wooden_box = 20`, `gift = 30`
+
+Success `201`:
+
+```json
+{
+  "message": "Order placed successfully.",
+  "data": {
+    "order": {
+      "id": 5,
+      "order_number": "ORD-20260505-0005",
+      "status": "new",
+      "status_label": "جديد",
+      "payment_method": "bank_transfer",
+      "payment_method_label": "تحويل بنكي",
+      "shipping_cost": 35,
+      "wrapping_cost": 30,
+      "total_price": 175,
+      "shipping": {
+        "recipient_name": "Rama Ali",
+        "recipient_phone": "0999555555",
+        "shipping_type": "standard",
+        "wrapping_type": "gift"
+      },
+      "product_carts": []
+    }
+  }
+}
+```
+
+Possible errors:
+
+- `404` no in-progress cart found
+- `422` your cart is empty
+
+## Admin Portal APIs
+
+All endpoints in this section require:
+
+```http
+Authorization: Bearer {{token}}
+```
+
+The token must belong to a user with actor type `admin`.
+
+### GET `/admin/dashboard`
+
+Return the admin dashboard summary, recent orders, top products, and sales for the last 7 days.
+
+Integration note: use on the admin landing page cards and charts.
+
+Body: none
+
+Success `200`:
+
+```json
+{
+  "message": "Dashboard retrieved successfully.",
+  "data": {
+    "summary": {
+      "total_sales": 2400.5,
+      "new_orders_today": 4,
+      "active_products": 36,
+      "new_customers": 8
+    },
+    "recent_orders": [],
+    "top_products": [],
+    "sales_last_7_days": []
+  }
+}
+```
+
+### GET `/admin/analytics`
+
+Return platform-level analytics.
+
+Integration note: use on the admin analytics page.
+
+Body: none
+
+Success `200`:
+
+```json
+{
+  "message": "Analytics retrieved successfully.",
+  "data": {
+    "monthly_revenue": [],
+    "orders_by_status": [],
+    "top_products": [],
+    "recent_activities": []
+  }
+}
+```
+
+### GET `/admin/financials`
+
+Return revenue, refunds, average order value, and transactions.
+
+Integration note: use on the admin financial page and transaction table.
+
+Body: none
+
+Success `200`:
+
+```json
+{
+  "message": "Financial data retrieved successfully.",
+  "data": {
+    "summary": {
+      "total_revenue": 12000,
+      "refunds_total": 450,
+      "average_order_value": 230,
+      "completed_transactions": 31
+    },
+    "transactions": []
+  }
+}
+```
+
+### Admin user management
+
+Routes:
+
+- `GET /admin/users`
+- `POST /admin/users`
+- `GET /admin/users/{user}`
+- `PUT /admin/users/{user}`
+- `POST /admin/users/{user}/status`
+- `POST /admin/users/{user}/reset-password`
+
+Integration note: use on the admin user list, user details drawer, create-user modal, and quick status actions.
+
+Query params for `GET /admin/users`:
+
+- `search` optional text filter over first name, last name, and email
+- `role` optional role filter, for example `admin`, `customers`, or `store-manager`
+- `status` optional status filter
+
+Create body for `POST /admin/users`:
+
+```json
+{
+  "first_name": "New",
+  "last_name": "Customer",
+  "email": "new-customer@example.com",
+  "password": "password123",
+  "password_confirmation": "password123",
+  "phone": "0999000005",
+  "address": "Aleppo",
+  "role": "customers",
+  "status": "active",
+  "store_id": null
+}
+```
+
+Update body for `PUT /admin/users/{user}`:
+
+```json
+{
+  "first_name": "Updated",
+  "last_name": "User",
+  "role": "store-manager",
+  "status": "active",
+  "store_id": 2
+}
+```
+
+Status body for `POST /admin/users/{user}/status`:
+
+```json
+{
+  "status": "disabled"
+}
+```
+
+Reset password body for `POST /admin/users/{user}/reset-password`:
+
+```json
+{
+  "password": "new-password123",
+  "password_confirmation": "new-password123"
+}
+```
+
+Success shape:
+
+```json
+{
+  "message": "Users retrieved successfully.",
+  "data": {
+    "users": [
+      {
+        "id": 7,
+        "full_name": "Rama Ali",
+        "email": "customer@example.com",
+        "role": "customers",
+        "role_label": "عميل",
+        "status": "active",
+        "status_label": "نشط",
+        "store": null
+      }
+    ]
+  }
+}
+```
+
+### Admin store management
+
+Routes:
+
+- `GET /admin/stores`
+- `POST /admin/stores`
+- `GET /admin/stores/{store}`
+- `PUT /admin/stores/{store}`
+- `POST /admin/stores/{store}/status`
+
+Integration note: use on the admin store list, create/edit store form, and status toggle actions.
+
+Create body for `POST /admin/stores`:
+
+```json
+{
+  "name": "Damascene Art",
+  "description": "Main Damascus branch",
+  "manager_id": 1,
+  "email": "store@example.com",
+  "phone": "0111111111",
+  "address": "Damascus",
+  "status": "active"
+}
+```
+
+Update body for `PUT /admin/stores/{store}` is the same, but all fields may be partial.
+
+Status body for `POST /admin/stores/{store}/status`:
+
+```json
+{
+  "status": "disabled"
+}
+```
+
+Success shape:
+
+```json
+{
+  "message": "Stores retrieved successfully.",
+  "data": {
+    "stores": [
+      {
+        "id": 1,
+        "name": "Damascene Art",
+        "status": "active",
+        "status_label": "نشط",
+        "manager": {
+          "id": 2,
+          "name": "Store Manager"
+        },
+        "products_count": 18,
+        "orders_count": 11,
+        "monthly_revenue": 3200
+      }
+    ]
+  }
+}
+```
+
+### Admin product management
+
+Routes:
+
+- `GET /admin/products`
+- `POST /admin/products`
+- `GET /admin/products/{product}`
+- `PUT /admin/products/{product}`
+- `DELETE /admin/products/{product}`
+- `POST /admin/products/{product}/status`
+
+Integration note: use on the admin catalog page, product details screen, and product create/edit forms.
+
+Query params for `GET /admin/products`:
+
+- `search` optional text filter by product name
+- `store_id` optional store filter
+- `category` optional category-name filter
+- `status` optional product status filter
+
+Create body for `POST /admin/products`:
+
+```json
+{
+  "name": "Mosaic Mirror",
+  "store_id": 1,
+  "category_name": "Handmade Decor",
+  "price": 120,
+  "old_price": 130,
+  "new_price": 120,
+  "quantity": 6,
+  "image": "mirror.jpg",
+  "status": "active",
+  "average_rate": 4.7
+}
+```
+
+Notes:
+
+- Send either `store_id` or `category_id`
+- If `category_id` is omitted, the backend creates or reuses `category_name`
+
+Status body for `POST /admin/products/{product}/status`:
+
+```json
+{
+  "status": "hidden"
+}
+```
+
+Success shape:
+
+```json
+{
+  "message": "Products retrieved successfully.",
+  "data": {
+    "products": [
+      {
+        "id": 1,
+        "name": "Mosaic Mirror",
+        "price": 120,
+        "stock": 6,
+        "status": "active",
+        "status_label": "نشط",
+        "rating": 4.7,
+        "store": {
+          "id": 1,
+          "name": "Damascene Art"
+        },
+        "category": {
+          "id": 3,
+          "name": "Handmade Decor"
+        }
+      }
+    ]
+  }
+}
+```
+
+### Admin order management
+
+Routes:
+
+- `GET /admin/orders`
+- `GET /admin/orders/{order}`
+- `POST /admin/orders/{order}/status`
+
+Integration note: use on the admin orders table, order details page, and fulfillment workflow actions.
+
+Query params for `GET /admin/orders`:
+
+- `search` optional order-number or customer-name search
+- `status` optional order status filter
+- `payment_method` optional payment filter
+
+Status body for `POST /admin/orders/{order}/status`:
+
+```json
+{
+  "status": "processing"
+}
+```
+
+Success shape:
+
+```json
+{
+  "message": "Orders retrieved successfully.",
+  "data": {
+    "orders": [
+      {
+        "id": 12,
+        "order_number": "ORD-20260505-0012",
+        "store": "Damascene Art",
+        "customer": "Rama Ali",
+        "items_count": 2,
+        "amount": 175,
+        "order_total": 175,
+        "payment_method": "bank_transfer",
+        "status": "processing",
+        "status_label": "قيد التجهيز",
+        "shipping": {
+          "shipping_type": "standard"
+        },
+        "items": []
+      }
+    ]
+  }
+}
+```
+
+### Admin coupon management
+
+Routes:
+
+- `GET /admin/coupons`
+- `POST /admin/coupons`
+- `PUT /admin/coupons/{audience}/{coupon}`
+- `DELETE /admin/coupons/{audience}/{coupon}`
+
+Integration note: use on the admin coupons page for public campaigns and VIP customer-targeted offers.
+
+Notes:
+
+- `audience` path parameter must be `public` or `vip`
+- VIP coupons use `customer_ids[0]` as the customer that owns the coupon
+
+Create body for `POST /admin/coupons`:
+
+```json
+{
+  "name": "Welcome 10",
+  "code": "WELCOME10",
+  "type": "percentage",
+  "value": 10,
+  "audience": "public",
+  "customer_ids": [],
+  "is_active": true
+}
+```
+
+Success shape:
+
+```json
+{
+  "message": "Coupons retrieved successfully.",
+  "data": {
+    "coupons": [
+      {
+        "id": 1,
+        "resource_type": "public",
+        "name": "Welcome 10",
+        "code": "WELCOME10",
+        "type": "percentage",
+        "value": 10,
+        "audience": "public",
+        "customer_ids": [],
+        "customers": [],
+        "is_active": true
+      }
+    ]
+  }
+}
+```
+
+### Admin messages
+
+Routes:
+
+- `GET /admin/messages`
+- `POST /admin/messages/{kind}/{message}/status`
+
+Integration note: use on the admin inbox for contact-us tickets and special-order requests.
+
+Query params for `GET /admin/messages`:
+
+- `search` optional sender/subject/preview search
+- `type` optional type filter such as `inquiry` or `special_order`
+- `unread` optional boolean filter
+- `status` optional message status filter
+
+Path notes:
+
+- `kind` is `contact` or `special-order`
+
+Update body for `POST /admin/messages/{kind}/{message}/status`:
+
+```json
+{
+  "status": "replied",
+  "reply": "We will contact you today."
+}
+```
+
+Success shape:
+
+```json
+{
+  "message": "Messages retrieved successfully.",
+  "data": {
+    "messages": [
+      {
+        "id": 4,
+        "kind": "contact",
+        "type_key": "inquiry",
+        "type": "استفسارات",
+        "sender": "Rama Ali",
+        "subject": "Question about my order",
+        "preview": "Please call me back.",
+        "store_id": 1,
+        "store": "Damascene Art",
+        "status": "new",
+        "status_label": "جديد",
+        "unread": true,
+        "urgent": false,
+        "reply": null
+      }
+    ]
+  }
+}
+```
+
+### Admin reviews
+
+Routes:
+
+- `GET /admin/reviews`
+- `POST /admin/reviews/{source}/{review}/status`
+
+Integration note: use on the admin moderation page for both product reviews and general customer feedback.
+
+Query params for `GET /admin/reviews`:
+
+- `search` optional customer/product/text search
+- `status` optional review status filter
+- `rating` optional exact rating filter
+
+Path notes:
+
+- `source` is `product` or `customer`
+
+Update body for `POST /admin/reviews/{source}/{review}/status`:
+
+```json
+{
+  "status": "published"
+}
+```
+
+Success shape:
+
+```json
+{
+  "message": "Reviews retrieved successfully.",
+  "data": {
+    "reviews": [
+      {
+        "id": 8,
+        "source": "product",
+        "customer": "Rama Ali",
+        "product": "Mosaic Mirror",
+        "store": "Damascene Art",
+        "rating": 5,
+        "text": "Excellent quality",
+        "status": "pending",
+        "status_label": "بانتظار"
+      }
+    ]
+  }
+}
+```
+
+### Admin notifications
+
+Routes:
+
+- `GET /admin/notifications`
+- `POST /admin/notifications/{notification}/read`
+- `POST /admin/notifications/read-all`
+
+Integration note: use on the admin notification bell dropdown and notifications center page.
+
+Body for `POST /admin/notifications/read-all`: none
+
+Success shape:
+
+```json
+{
+  "message": "Notifications retrieved successfully.",
+  "data": {
+    "notifications": [
+      {
+        "id": 3,
+        "type": "order",
+        "type_label": "طلب",
+        "title": "طلب جديد",
+        "description": "تم إنشاء طلب جديد برقم ORD-20260505-0012",
+        "timestamp": "2026-05-05T09:20:00.000000Z",
+        "read": false,
+        "link": "/admin/orders/12"
+      }
+    ]
+  }
+}
+```
+
+### Admin profile and password
+
+Routes:
+
+- `GET /admin/profile`
+- `PUT /admin/profile`
+- `PUT /admin/profile/password`
+
+Integration note: use on the admin account settings page.
+
+Profile update body:
+
+```json
+{
+  "first_name": "Admin",
+  "last_name": "User",
+  "email": "admin@example.com",
+  "phone": "0999000001",
+  "address": "Damascus"
+}
+```
+
+Password update body:
+
+```json
+{
+  "current_password": "password123",
+  "password": "new-password123",
+  "password_confirmation": "new-password123"
+}
+```
+
+Success shape:
+
+```json
+{
+  "message": "Profile retrieved successfully.",
+  "data": {
+    "profile": {
+      "id": 1,
+      "full_name": "Admin User",
+      "email": "admin@example.com",
+      "role": "admin",
+      "status": "active"
+    }
+  }
+}
+```
+
+## Store Manager Portal APIs
+
+All endpoints in this section require:
+
+```http
+Authorization: Bearer {{token}}
+```
+
+The token must belong to a user with actor type `store-manager`.
+
+Important:
+
+- The authenticated store manager must be assigned to a store
+- All product, order, review, message, inventory, and notification data is automatically scoped to that assigned store
+
+### GET `/store-manager/dashboard`
+
+Return store-scoped dashboard metrics, recent orders, top products, and sales chart.
+
+Integration note: use on the store manager dashboard home.
+
+Body: none
+
+Success `200`:
+
+```json
+{
+  "message": "Dashboard retrieved successfully.",
+  "data": {
+    "summary": {
+      "total_sales": 4200,
+      "new_orders_today": 3,
+      "active_products": 12,
+      "new_customers": 8
+    },
+    "recent_orders": [],
+    "top_products": [],
+    "sales_last_7_days": []
+  }
+}
+```
+
+### GET `/store-manager/inventory`
+
+Return store inventory summary, low-stock alerts, and recent stock movements.
+
+Integration note: use on the store inventory page and low-stock widgets.
+
+Body: none
+
+Success `200`:
+
+```json
+{
+  "message": "Inventory retrieved successfully.",
+  "data": {
+    "summary": {
+      "total_products": 12,
+      "low_stock_count": 3,
+      "out_of_stock_count": 1
+    },
+    "alerts": [
+      {
+        "product_id": 5,
+        "product_name": "Mosaic Mirror",
+        "category": "Handmade Decor",
+        "current_quantity": 2,
+        "minimum_quantity": 5,
+        "status": "low_stock",
+        "status_label": "منخفض"
+      }
+    ],
+    "movements": []
+  }
+}
+```
+
+### GET `/store-manager/reports`
+
+Return store-scoped revenue, category sales, return rate, and customer satisfaction metrics.
+
+Integration note: use on the store manager reports page.
+
+Body: none
+
+Success `200`:
+
+```json
+{
+  "message": "Reports retrieved successfully.",
+  "data": {
+    "monthly_revenue": [],
+    "category_sales": [],
+    "performance": {
+      "monthly_revenue": 4200,
+      "average_order_value": 210,
+      "return_rate": 5,
+      "customer_satisfaction": 4.8
+    }
+  }
+}
+```
+
+### Store manager product management
+
+Routes:
+
+- `GET /store-manager/products`
+- `POST /store-manager/products`
+- `GET /store-manager/products/{product}`
+- `PUT /store-manager/products/{product}`
+- `DELETE /store-manager/products/{product}`
+- `POST /store-manager/products/{product}/status`
+
+Integration note: use on the store manager catalog page and product create/edit forms.
+
+Query params for `GET /store-manager/products`:
+
+- `search` optional product-name search
+- `category` optional category-name filter
+- `status` optional product status filter
+
+Create body for `POST /store-manager/products`:
+
+```json
+{
+  "name": "Copper Tray",
+  "category_name": "Handmade Decor",
+  "price": 90,
+  "old_price": 100,
+  "new_price": 90,
+  "quantity": 8,
+  "image": "tray.jpg",
+  "status": "active",
+  "average_rate": 4.5
+}
+```
+
+Notes:
+
+- `store_id` is not accepted here because the store is inferred from the logged-in manager
+- `category_id` is optional if `category_name` is supplied
+
+Status body for `POST /store-manager/products/{product}/status`:
+
+```json
+{
+  "status": "out_of_stock"
+}
+```
+
+Success shape:
+
+```json
+{
+  "message": "Products retrieved successfully.",
+  "data": {
+    "products": [
+      {
+        "id": 2,
+        "name": "Copper Tray",
+        "price": 90,
+        "stock": 8,
+        "status": "active",
+        "store": {
+          "id": 1,
+          "name": "Main Store"
+        }
+      }
+    ]
+  }
+}
+```
+
+### Store manager order management
+
+Routes:
+
+- `GET /store-manager/orders`
+- `GET /store-manager/orders/{order}`
+- `POST /store-manager/orders/{order}/status`
+
+Integration note: use on the store manager orders list, order details page, and fulfillment controls.
+
+Query params for `GET /store-manager/orders`:
+
+- `search` optional order-number or customer-name search
+- `status` optional status filter
+- `payment_method` optional payment method filter
+
+Status body for `POST /store-manager/orders/{order}/status`:
+
+```json
+{
+  "status": "shipped"
+}
+```
+
+Success shape:
+
+```json
+{
+  "message": "Orders retrieved successfully.",
+  "data": {
+    "orders": [
+      {
+        "id": 12,
+        "order_number": "ORD-20260505-0012",
+        "store": "Main Store",
+        "customer": "Rama Ali",
+        "items_count": 1,
+        "amount": 120,
+        "status": "processing",
+        "status_label": "قيد التجهيز"
+      }
+    ]
+  }
+}
+```
+
+### Store manager reviews
+
+Routes:
+
+- `GET /store-manager/reviews`
+- `POST /store-manager/reviews/{source}/{review}/status`
+
+Integration note: use on the store product-review moderation page.
+
+Notes:
+
+- `source` should normally be `product` for the store manager frontend
+
+Query params for `GET /store-manager/reviews`:
+
+- `search` optional text search
+- `status` optional review status filter
+- `rating` optional exact rating filter
+
+Update body:
+
+```json
+{
+  "status": "published"
+}
+```
+
+Success shape:
+
+```json
+{
+  "message": "Reviews retrieved successfully.",
+  "data": {
+    "reviews": [
+      {
+        "id": 8,
+        "source": "product",
+        "customer": "Rama Ali",
+        "product": "Mosaic Mirror",
+        "store": "Main Store",
+        "rating": 5,
+        "status": "pending"
+      }
+    ]
+  }
+}
+```
+
+### Store manager messages
+
+Routes:
+
+- `GET /store-manager/messages`
+- `POST /store-manager/messages/{kind}/{message}/status`
+
+Integration note: use on the store manager inbox for store-specific inquiries and special-order requests.
+
+Query params for `GET /store-manager/messages`:
+
+- `search` optional sender/subject/preview search
+- `type` optional message type filter
+- `unread` optional boolean filter
+- `status` optional message status filter
+
+Path notes:
+
+- `kind` is `contact` or `special-order`
+
+Update body:
+
+```json
+{
+  "status": "in_progress",
+  "reply": "Your request is being prepared."
+}
+```
+
+Success shape:
+
+```json
+{
+  "message": "Messages retrieved successfully.",
+  "data": {
+    "messages": [
+      {
+        "id": 4,
+        "kind": "special-order",
+        "type_key": "special_order",
+        "type": "طلبات مخصصة",
+        "sender": "Rama Ali",
+        "subject": "طلب مخصص: Furniture",
+        "status": "new",
+        "urgent": true
+      }
+    ]
+  }
+}
+```
+
+### Store manager notifications
+
+Routes:
+
+- `GET /store-manager/notifications`
+- `POST /store-manager/notifications/{notification}/read`
+- `POST /store-manager/notifications/read-all`
+
+Integration note: use on the store manager notification bell and notification center.
+
+Success shape:
+
+```json
+{
+  "message": "Notifications retrieved successfully.",
+  "data": {
+    "notifications": [
+      {
+        "id": 3,
+        "type": "alert",
+        "type_label": "تنبيه",
+        "title": "Low stock",
+        "description": "Mosaic Mirror is below the minimum quantity.",
+        "read": false,
+        "link": "/store/products/5"
+      }
+    ]
+  }
+}
+```
+
+### Store manager profile and password
+
+Routes:
+
+- `GET /store-manager/profile`
+- `PUT /store-manager/profile`
+- `PUT /store-manager/profile/password`
+
+Integration note: use on the store manager account settings page.
+
+Profile update body:
+
+```json
+{
+  "first_name": "Store",
+  "last_name": "Manager",
+  "email": "manager@example.com",
+  "phone": "0999000002",
+  "address": "Damascus"
+}
+```
+
+Password update body:
+
+```json
+{
+  "current_password": "password123",
+  "password": "new-password123",
+  "password_confirmation": "new-password123"
+}
+```
+
+Success shape:
+
+```json
+{
+  "message": "Profile retrieved successfully.",
+  "data": {
+    "profile": {
+      "id": 2,
+      "full_name": "Store Manager",
+      "email": "manager@example.com",
+      "role": "store-manager",
+      "status": "active",
+      "store": {
+        "id": 1,
+        "name": "Main Store"
+      }
+    }
+  }
+}
+```

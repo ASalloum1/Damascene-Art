@@ -1,0 +1,475 @@
+<?php
+
+namespace App\Http\Controllers\admins;
+
+use App\Http\Controllers\Concerns\ValidatesApiRequests;
+use App\Http\Controllers\Controller;
+use App\Services\backoffice\BackofficeService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Throwable;
+
+class PortalController extends Controller
+{
+    use ValidatesApiRequests;
+
+    public function __construct(
+        private readonly BackofficeService $backofficeService,
+    ) {
+    }
+
+    public function dashboard(): JsonResponse
+    {
+        return $this->respond(fn (): array => $this->backofficeService->dashboard(), 'Dashboard retrieved successfully.', 'Unable to retrieve dashboard right now.');
+    }
+
+    public function analytics(): JsonResponse
+    {
+        return $this->respond(fn (): array => $this->backofficeService->analytics(), 'Analytics retrieved successfully.', 'Unable to retrieve analytics right now.');
+    }
+
+    public function financials(): JsonResponse
+    {
+        return $this->respond(fn (): array => $this->backofficeService->financials(), 'Financial data retrieved successfully.', 'Unable to retrieve financial data right now.');
+    }
+
+    public function users(Request $request): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'users' => $this->backofficeService->users($request->query()),
+        ], 'Users retrieved successfully.', 'Unable to retrieve users right now.');
+    }
+
+    public function storeUser(Request $request): JsonResponse
+    {
+        return $this->respond(function () use ($request): array {
+            $data = $this->validateApiRequest($request, [
+                'first_name' => ['required', 'string', 'max:255'],
+                'last_name' => ['required', 'string', 'max:255'],
+                'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+                'password' => ['required', 'string', 'min:8', 'confirmed'],
+                'phone' => ['nullable', 'string', 'max:255'],
+                'address' => ['nullable', 'string'],
+                'role' => ['required', 'string', 'max:255'],
+                'status' => ['required', 'string', 'max:255'],
+                'store_id' => ['nullable', 'integer', 'exists:stores,id'],
+            ]);
+
+            return [
+                'user' => $this->backofficeService->createUser($data),
+            ];
+        }, 'User created successfully.', 'Unable to create user right now.', 201);
+    }
+
+    public function showUser(int $user): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'user' => $this->backofficeService->showUser($user),
+        ], 'User retrieved successfully.', 'Unable to retrieve user right now.');
+    }
+
+    public function updateUser(Request $request, int $user): JsonResponse
+    {
+        return $this->respond(function () use ($request, $user): array {
+            $data = $this->validateApiRequest($request, [
+                'first_name' => ['sometimes', 'string', 'max:255'],
+                'last_name' => ['sometimes', 'string', 'max:255'],
+                'email' => ['sometimes', 'email', 'max:255', 'unique:users,email,'.$user],
+                'phone' => ['sometimes', 'nullable', 'string', 'max:255'],
+                'address' => ['sometimes', 'nullable', 'string'],
+                'role' => ['sometimes', 'string', 'max:255'],
+                'status' => ['sometimes', 'string', 'max:255'],
+                'store_id' => ['sometimes', 'nullable', 'integer', 'exists:stores,id'],
+            ]);
+
+            return [
+                'user' => $this->backofficeService->updateUser($user, $data),
+            ];
+        }, 'User updated successfully.', 'Unable to update user right now.');
+    }
+
+    public function updateUserStatus(Request $request, int $user): JsonResponse
+    {
+        return $this->respond(function () use ($request, $user): array {
+            $data = $this->validateApiRequest($request, [
+                'status' => ['required', 'string', 'max:255'],
+            ]);
+
+            return [
+                'user' => $this->backofficeService->updateUserStatus($user, $data['status']),
+            ];
+        }, 'User status updated successfully.', 'Unable to update user status right now.');
+    }
+
+    public function resetUserPassword(Request $request, int $user): JsonResponse
+    {
+        return $this->respond(function () use ($request, $user): array {
+            $data = $this->validateApiRequest($request, [
+                'password' => ['required', 'string', 'min:8', 'confirmed'],
+            ]);
+
+            $this->backofficeService->resetUserPassword($user, $data['password']);
+
+            return [];
+        }, 'User password reset successfully.', 'Unable to reset user password right now.');
+    }
+
+    public function stores(): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'stores' => $this->backofficeService->stores(),
+        ], 'Stores retrieved successfully.', 'Unable to retrieve stores right now.');
+    }
+
+    public function storeStore(Request $request): JsonResponse
+    {
+        return $this->respond(function () use ($request): array {
+            $data = $this->validateApiRequest($request, [
+                'name' => ['required', 'string', 'max:255'],
+                'description' => ['nullable', 'string'],
+                'manager_id' => ['required', 'integer', 'exists:store_managers,id'],
+                'email' => ['nullable', 'email', 'max:255'],
+                'phone' => ['nullable', 'string', 'max:255'],
+                'address' => ['nullable', 'string'],
+                'status' => ['required', 'string', 'max:255'],
+            ]);
+
+            return [
+                'store' => $this->backofficeService->createStore($data),
+            ];
+        }, 'Store created successfully.', 'Unable to create store right now.', 201);
+    }
+
+    public function showStore(int $store): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'store' => $this->backofficeService->showStore($store),
+        ], 'Store retrieved successfully.', 'Unable to retrieve store right now.');
+    }
+
+    public function updateStore(Request $request, int $store): JsonResponse
+    {
+        return $this->respond(function () use ($request, $store): array {
+            $data = $this->validateApiRequest($request, [
+                'name' => ['sometimes', 'string', 'max:255'],
+                'description' => ['sometimes', 'nullable', 'string'],
+                'manager_id' => ['sometimes', 'integer', 'exists:store_managers,id'],
+                'email' => ['sometimes', 'nullable', 'email', 'max:255'],
+                'phone' => ['sometimes', 'nullable', 'string', 'max:255'],
+                'address' => ['sometimes', 'nullable', 'string'],
+                'status' => ['sometimes', 'string', 'max:255'],
+            ]);
+
+            return [
+                'store' => $this->backofficeService->updateStore($store, $data),
+            ];
+        }, 'Store updated successfully.', 'Unable to update store right now.');
+    }
+
+    public function updateStoreStatus(Request $request, int $store): JsonResponse
+    {
+        return $this->respond(function () use ($request, $store): array {
+            $data = $this->validateApiRequest($request, [
+                'status' => ['required', 'string', 'max:255'],
+            ]);
+
+            return [
+                'store' => $this->backofficeService->updateStoreStatus($store, $data['status']),
+            ];
+        }, 'Store status updated successfully.', 'Unable to update store status right now.');
+    }
+
+    public function products(Request $request): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'products' => $this->backofficeService->products($request->query()),
+        ], 'Products retrieved successfully.', 'Unable to retrieve products right now.');
+    }
+
+    public function storeProduct(Request $request): JsonResponse
+    {
+        return $this->respond(function () use ($request): array {
+            $data = $this->validateApiRequest($request, [
+                'name' => ['required', 'string', 'max:255'],
+                'store_id' => ['required_without:category_id', 'nullable', 'integer', 'exists:stores,id'],
+                'category_id' => ['nullable', 'integer', 'exists:categories,id'],
+                'category_name' => ['nullable', 'string', 'max:255'],
+                'price' => ['nullable', 'numeric', 'min:0'],
+                'old_price' => ['nullable', 'numeric', 'min:0'],
+                'new_price' => ['nullable', 'numeric', 'min:0'],
+                'quantity' => ['nullable', 'integer', 'min:0'],
+                'amount' => ['nullable', 'integer', 'min:0'],
+                'image' => ['nullable', 'string', 'max:255'],
+                'status' => ['nullable', 'string', 'max:255'],
+                'average_rate' => ['nullable', 'numeric', 'min:0'],
+            ]);
+
+            return [
+                'product' => $this->backofficeService->createProduct($data),
+            ];
+        }, 'Product created successfully.', 'Unable to create product right now.', 201);
+    }
+
+    public function showProduct(int $product): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'product' => $this->backofficeService->showProduct($product),
+        ], 'Product retrieved successfully.', 'Unable to retrieve product right now.');
+    }
+
+    public function updateProduct(Request $request, int $product): JsonResponse
+    {
+        return $this->respond(function () use ($request, $product): array {
+            $data = $this->validateApiRequest($request, [
+                'name' => ['sometimes', 'string', 'max:255'],
+                'store_id' => ['sometimes', 'nullable', 'integer', 'exists:stores,id'],
+                'category_id' => ['sometimes', 'nullable', 'integer', 'exists:categories,id'],
+                'category_name' => ['sometimes', 'nullable', 'string', 'max:255'],
+                'price' => ['sometimes', 'nullable', 'numeric', 'min:0'],
+                'old_price' => ['sometimes', 'nullable', 'numeric', 'min:0'],
+                'new_price' => ['sometimes', 'nullable', 'numeric', 'min:0'],
+                'quantity' => ['sometimes', 'nullable', 'integer', 'min:0'],
+                'amount' => ['sometimes', 'nullable', 'integer', 'min:0'],
+                'image' => ['sometimes', 'nullable', 'string', 'max:255'],
+                'status' => ['sometimes', 'nullable', 'string', 'max:255'],
+                'average_rate' => ['sometimes', 'nullable', 'numeric', 'min:0'],
+            ]);
+
+            return [
+                'product' => $this->backofficeService->updateProduct($product, $data),
+            ];
+        }, 'Product updated successfully.', 'Unable to update product right now.');
+    }
+
+    public function destroyProduct(int $product): JsonResponse
+    {
+        return $this->respond(function () use ($product): array {
+            $this->backofficeService->deleteProduct($product);
+
+            return [];
+        }, 'Product deleted successfully.', 'Unable to delete product right now.');
+    }
+
+    public function updateProductStatus(Request $request, int $product): JsonResponse
+    {
+        return $this->respond(function () use ($request, $product): array {
+            $data = $this->validateApiRequest($request, [
+                'status' => ['required', 'string', 'max:255'],
+            ]);
+
+            return [
+                'product' => $this->backofficeService->updateProductStatus($product, $data['status']),
+            ];
+        }, 'Product status updated successfully.', 'Unable to update product status right now.');
+    }
+
+    public function orders(Request $request): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'orders' => $this->backofficeService->orders($request->query()),
+        ], 'Orders retrieved successfully.', 'Unable to retrieve orders right now.');
+    }
+
+    public function showOrder(int $order): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'order' => $this->backofficeService->showOrder($order),
+        ], 'Order retrieved successfully.', 'Unable to retrieve order right now.');
+    }
+
+    public function updateOrderStatus(Request $request, int $order): JsonResponse
+    {
+        return $this->respond(function () use ($request, $order): array {
+            $data = $this->validateApiRequest($request, [
+                'status' => ['required', 'string', 'max:255'],
+            ]);
+
+            return [
+                'order' => $this->backofficeService->updateOrderStatus($order, $data['status']),
+            ];
+        }, 'Order status updated successfully.', 'Unable to update order status right now.');
+    }
+
+    public function coupons(): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'coupons' => $this->backofficeService->coupons(),
+        ], 'Coupons retrieved successfully.', 'Unable to retrieve coupons right now.');
+    }
+
+    public function storeCoupon(Request $request): JsonResponse
+    {
+        return $this->respond(function () use ($request): array {
+            $data = $this->validateApiRequest($request, [
+                'name' => ['required', 'string', 'max:255'],
+                'code' => ['required', 'string', 'max:255', 'unique:coupons,code'],
+                'type' => ['required', 'in:fixed,percentage'],
+                'value' => ['required', 'numeric', 'min:0'],
+                'audience' => ['required', 'in:public,vip'],
+                'customer_ids' => ['nullable', 'array'],
+                'customer_ids.*' => ['integer', 'exists:customers,id'],
+                'is_active' => ['nullable', 'boolean'],
+            ]);
+
+            return [
+                'coupon' => $this->backofficeService->createCoupon($request->user()->admin, $data),
+            ];
+        }, 'Coupon created successfully.', 'Unable to create coupon right now.', 201);
+    }
+
+    public function updateCoupon(Request $request, string $audience, int $coupon): JsonResponse
+    {
+        return $this->respond(function () use ($request, $audience, $coupon): array {
+            $data = $this->validateApiRequest($request, [
+                'name' => ['sometimes', 'string', 'max:255'],
+                'code' => ['sometimes', 'string', 'max:255'],
+                'type' => ['sometimes', 'in:fixed,percentage'],
+                'value' => ['sometimes', 'numeric', 'min:0'],
+                'customer_ids' => ['sometimes', 'array'],
+                'customer_ids.*' => ['integer', 'exists:customers,id'],
+                'is_active' => ['sometimes', 'boolean'],
+            ]);
+
+            return [
+                'coupon' => $this->backofficeService->updateCoupon($audience, $coupon, $data, $request->user()->admin),
+            ];
+        }, 'Coupon updated successfully.', 'Unable to update coupon right now.');
+    }
+
+    public function destroyCoupon(string $audience, int $coupon): JsonResponse
+    {
+        return $this->respond(function () use ($audience, $coupon): array {
+            $this->backofficeService->deleteCoupon($audience, $coupon);
+
+            return [];
+        }, 'Coupon deleted successfully.', 'Unable to delete coupon right now.');
+    }
+
+    public function messages(Request $request): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'messages' => $this->backofficeService->messages($request->query()),
+        ], 'Messages retrieved successfully.', 'Unable to retrieve messages right now.');
+    }
+
+    public function updateMessageStatus(Request $request, string $kind, int $message): JsonResponse
+    {
+        return $this->respond(function () use ($request, $kind, $message): array {
+            $data = $this->validateApiRequest($request, [
+                'status' => ['required', 'string', 'max:255'],
+                'reply' => ['nullable', 'string'],
+            ]);
+
+            return [
+                'message_item' => $this->backofficeService->updateMessageStatus($kind, $message, $data),
+            ];
+        }, 'Message updated successfully.', 'Unable to update message right now.');
+    }
+
+    public function reviews(Request $request): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'reviews' => $this->backofficeService->reviews($request->query()),
+        ], 'Reviews retrieved successfully.', 'Unable to retrieve reviews right now.');
+    }
+
+    public function updateReviewStatus(Request $request, string $source, int $review): JsonResponse
+    {
+        return $this->respond(function () use ($request, $source, $review): array {
+            $data = $this->validateApiRequest($request, [
+                'status' => ['required', 'string', 'max:255'],
+            ]);
+
+            return [
+                'review' => $this->backofficeService->updateReviewStatus($source, $review, $data),
+            ];
+        }, 'Review updated successfully.', 'Unable to update review right now.');
+    }
+
+    public function notifications(): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'notifications' => $this->backofficeService->notifications(),
+        ], 'Notifications retrieved successfully.', 'Unable to retrieve notifications right now.');
+    }
+
+    public function markNotificationRead(int $notification): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'notification' => $this->backofficeService->markNotificationRead($notification),
+        ], 'Notification marked as read successfully.', 'Unable to update notification right now.');
+    }
+
+    public function markAllNotificationsRead(): JsonResponse
+    {
+        return $this->respond(function (): array {
+            $this->backofficeService->markAllNotificationsRead();
+
+            return [];
+        }, 'All notifications marked as read successfully.', 'Unable to update notifications right now.');
+    }
+
+    public function profile(Request $request): JsonResponse
+    {
+        return $this->respond(fn () => [
+            'profile' => $this->backofficeService->profile($request->user()),
+        ], 'Profile retrieved successfully.', 'Unable to retrieve profile right now.');
+    }
+
+    public function updateProfile(Request $request): JsonResponse
+    {
+        return $this->respond(function () use ($request): array {
+            $data = $this->validateApiRequest($request, [
+                'first_name' => ['sometimes', 'string', 'max:255'],
+                'last_name' => ['sometimes', 'string', 'max:255'],
+                'email' => ['sometimes', 'email', 'max:255', 'unique:users,email,'.$request->user()->id],
+                'phone' => ['sometimes', 'nullable', 'string', 'max:255'],
+                'address' => ['sometimes', 'nullable', 'string'],
+            ]);
+
+            return [
+                'profile' => $this->backofficeService->updateProfile($request->user(), $data),
+            ];
+        }, 'Profile updated successfully.', 'Unable to update profile right now.');
+    }
+
+    public function updatePassword(Request $request): JsonResponse
+    {
+        return $this->respond(function () use ($request): array {
+            $data = $this->validateApiRequest($request, [
+                'current_password' => ['required', 'string'],
+                'password' => ['required', 'string', 'min:8', 'confirmed'],
+            ]);
+
+            $this->backofficeService->updatePassword($request->user(), $data['current_password'], $data['password']);
+
+            return [];
+        }, 'Password updated successfully.', 'Unable to update password right now.');
+    }
+
+    private function respond(callable $callback, string $message, string $errorMessage, int $status = 200): JsonResponse
+    {
+        try {
+            return response()->json([
+                'message' => $message,
+                'data' => $callback(),
+            ], $status);
+        } catch (HttpException $exception) {
+            return response()->json([
+                'message' => $exception->getMessage(),
+            ], $exception->getStatusCode());
+        } catch (Throwable $exception) {
+            Log::error($errorMessage, [
+                'message' => $exception->getMessage(),
+                'file' => $exception->getFile(),
+                'line' => $exception->getLine(),
+            ]);
+
+            return response()->json([
+                'message' => $errorMessage,
+            ], 500);
+        }
+    }
+}

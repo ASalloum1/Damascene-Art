@@ -19,6 +19,7 @@ class StoreManagerService
                 'password' => $data['password'],
                 'address' => $data['address'],
                 'type' => 'store-manager',
+                'status' => $data['status'],
             ]);
 
             $storeManager = StoreManager::create([

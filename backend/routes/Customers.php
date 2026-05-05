@@ -4,6 +4,7 @@ use App\Http\Controllers\customers\AddressController;
 use App\Http\Controllers\customers\CartController;
 use App\Http\Controllers\customers\CategoryController;
 use App\Http\Controllers\customers\ContactUsController;
+use App\Http\Controllers\customers\PortalController;
 use App\Http\Controllers\customers\ProductController;
 use App\Http\Controllers\customers\ProductCartController;
 use App\Http\Controllers\customers\SpecialOrderController;
@@ -14,8 +15,20 @@ Route::get('categories', [CategoryController::class, 'index']);
 Route::get('products', [ProductController::class, 'index']);
 Route::post('products/details', [ProductController::class, 'show']);
 Route::post('products/by-category', [ProductController::class, 'indexByCategory']);
+Route::get('search', [PortalController::class, 'search']);
+Route::get('categories/{category}/products', [PortalController::class, 'categoryProducts']);
 
 Route::middleware(['auth:sanctum', 'actor:customers'])->group(function (): void {
+    Route::get('account', [PortalController::class, 'account']);
+    Route::get('profile', [PortalController::class, 'showProfile']);
+    Route::put('profile', [PortalController::class, 'updateProfile']);
+    Route::put('profile/password', [PortalController::class, 'updatePassword']);
+    Route::get('cart-summary', [PortalController::class, 'cartSummary']);
+    Route::get('orders', [PortalController::class, 'orders']);
+    Route::get('orders/latest', [CartController::class, 'indexLatestOrders']);
+    Route::get('orders/{cart}', [PortalController::class, 'showOrder']);
+    Route::get('orders/{cart}/tracking', [PortalController::class, 'trackOrder']);
+    Route::post('checkout', [PortalController::class, 'checkout']);
     Route::get('carts/in-progres', [CartController::class, 'showInProgress']);
     Route::get('carts/rate-feedbacks', [CartController::class, 'indexRateFeedbacks']);
     Route::post('carts/apply-coupon', [CartController::class, 'applyCoupon']);

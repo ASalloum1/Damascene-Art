@@ -12,6 +12,9 @@ class Cart extends Model
     protected $fillable = [
         'customer_id',
         'status',
+        'order_number',
+        'payment_method',
+        'placed_at',
         'feedback',
         'rate',
         'note',
@@ -19,6 +22,10 @@ class Cart extends Model
         'coupon_name',
         'total_price_after_coupon',
         'total_price_before_coupon',
+    ];
+
+    protected $casts = [
+        'placed_at' => 'datetime',
     ];
 
     public function customer(): \Illuminate\Database\Eloquent\Relations\BelongsTo

@@ -22,6 +22,8 @@ class StoreContactUsRequest extends FormRequest
             'subject' => ['required', 'string', 'max:255'],
             'message' => ['required', 'string'],
             'description' => ['nullable', 'string'],
+            'type' => ['nullable', 'string', 'max:255'],
+            'store_id' => ['nullable', 'integer', 'exists:stores,id'],
         ];
     }
 

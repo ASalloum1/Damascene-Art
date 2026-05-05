@@ -1,0 +1,118 @@
+<?php
+
+namespace Tests\Concerns;
+
+use App\Models\Admin;
+use App\Models\Category;
+use App\Models\Customer;
+use App\Models\Product;
+use App\Models\Store;
+use App\Models\StoreManager;
+use App\Models\User;
+
+trait CreatesPortalFixtures
+{
+    protected function createAdmin(string $email = 'admin@example.com'): User
+    {
+        $user = User::query()->create([
+            'first_name' => 'Admin',
+            'last_name' => 'User',
+            'phone' => '0999000001',
+            'email' => $email,
+            'password' => 'password123',
+            'address' => 'Damascus',
+            'type' => 'admin',
+            'status' => 'active',
+        ]);
+
+        Admin::query()->create([
+            'user_id' => $user->id,
+        ]);
+
+        return $user;
+    }
+
+    /**
+     * @return array{0: User, 1: Customer}
+     */
+    protected function createCustomer(string $email = 'customer@example.com'): array
+    {
+        $user = User::query()->create([
+            'first_name' => 'Rama',
+            'last_name' => 'Ali',
+            'phone' => '0999000003',
+            'email' => $email,
+            'password' => 'password123',
+            'address' => 'Damascus',
+            'type' => 'customers',
+            'status' => 'active',
+        ]);
+
+        $customer = Customer::query()->create([
+            'user_id' => $user->id,
+        ]);
+
+        return [$user, $customer];
+    }
+
+    /**
+     * @return array{0: User, 1: StoreManager, 2: Store}
+     */
+    protected function createStoreManagerWithStore(
+        string $email = 'manager@example.com',
+        string $storeName = 'Main Store',
+    ): array {
+        $user = User::query()->create([
+            'first_name' => 'Store',
+            'last_name' => 'Manager',
+            'phone' => '0999000002',
+            'email' => $email,
+            'password' => 'password123',
+            'address' => 'Damascus',
+            'type' => 'store-manager',
+            'status' => 'active',
+        ]);
+
+        $storeManager = StoreManager::query()->create([
+            'user_id' => $user->id,
+            'status' => 'active',
+        ]);
+
+        $store = Store::query()->create([
+            'store_manager_id' => $storeManager->id,
+            'name' => $storeName,
+            'description' => 'Flagship handcrafted branch',
+            'email' => 'store@example.com',
+            'phone' => '0111111111',
+            'address' => 'Damascus',
+            'status' => 'active',
+        ]);
+
+        return [$user, $storeManager, $store];
+    }
+
+    protected function createProduct(
+        Store $store,
+        string $name = 'Mosaic Mirror',
+        float $oldPrice = 150,
+        float $newPrice = 120,
+        int $amount = 6,
+        string $categoryName = 'Handmade Decor',
+    ): Product {
+        $category = Category::query()->firstOrCreate([
+            'store_id' => $store->id,
+            'name' => $categoryName,
+        ]);
+
+        return Product::query()->create([
+            'category_id' => $category->id,
+            'name' => $name,
+            'old_price' => $oldPrice,
+            'new_price' => $newPrice,
+            'amount' => $amount,
+            'image' => 'mosaic-mirror.jpg',
+            'status' => 'active',
+            'average_rate' => 4.7,
+        ]);
+    }
+}

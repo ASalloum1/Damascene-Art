@@ -4,6 +4,7 @@ namespace App\Http\Controllers\customers;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\customers\ApplyCouponRequest;
+use App\Http\Requests\customers\GetLatestOrdersRequest;
 use App\Models\Customer;
 use App\Services\customers\CartService;
 use Illuminate\Http\JsonResponse;
@@ -46,6 +47,38 @@ class CartController extends Controller
 
             return response()->json([
                 'message' => 'Unable to retrieve in progress cart right now.',
+            ], 500);
+        }
+    }
+
+    public function indexLatestOrders(GetLatestOrdersRequest $request): JsonResponse
+    {
+        try {
+            /** @var Customer $customer */
+            $customer = $request->user()->customer;
+
+            $orders = $this->cartService->latestOrders(
+                $customer,
+                $request->integer('limit', 3),
+            );
+
+            return response()->json([
+                'message' => $orders->isNotEmpty()
+                    ? 'Latest orders retrieved successfully.'
+                    : 'No previous orders found.',
+                'data' => [
+                    'orders' => $orders,
+                ],
+            ]);
+        } catch (Throwable $exception) {
+            Log::error('Latest orders retrieval failed.', [
+                'message' => $exception->getMessage(),
+                'file' => $exception->getFile(),
+                'line' => $exception->getLine(),
+            ]);
+
+            return response()->json([
+                'message' => 'Unable to retrieve latest orders right now.',
             ], 500);
         }
     }

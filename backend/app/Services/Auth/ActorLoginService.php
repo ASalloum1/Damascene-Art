@@ -3,6 +3,7 @@
 namespace App\Services\Auth;
 
 use App\Models\User;
+use App\Support\ApiPresenter;
 use Illuminate\Support\Facades\Hash;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -21,6 +22,10 @@ class ActorLoginService
             throw new HttpException(401, 'Invalid credentials.');
         }
 
+        if (ApiPresenter::normalizeUserStatus($user->status) === 'disabled') {
+            throw new HttpException(403, 'This account has been disabled.');
+        }
+
         $relation = match ($user->type) {
             'admin' => 'admin',
             'customers' => 'customer',
@@ -33,6 +38,10 @@ class ActorLoginService
         if (! $user->{$relation}) {
             throw new HttpException(403, 'This actor account is not configured correctly.');
         }
+
+        $user->forceFill([
+            'last_active_at' => now(),
+        ])->save();
 
         $user->tokens()->delete();
 

@@ -32,7 +32,8 @@ class StoreSpecialOrderRequest extends FormRequest
             'variants' => ['required', 'string'],
             'pudget' => ['required', 'numeric', 'min:0'],
             'description' => ['required', 'string'],
-            'photo' => ['nullable', 'string', 'max:255'],
+            'store_id' => ['nullable', 'integer', 'exists:stores,id'],
+            'photo' => ['nullable'],
         ];
     }
 

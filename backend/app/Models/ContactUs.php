@@ -13,13 +13,27 @@ class ContactUs extends Model
 
     protected $fillable = [
         'customer_id',
+        'store_id',
         'subject',
         'message',
         'description',
+        'type',
+        'status',
+        'is_read',
+        'reply',
+    ];
+
+    protected $casts = [
+        'is_read' => 'boolean',
     ];
 
     public function customer(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    public function store(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Store::class);
     }
 }
