@@ -13,6 +13,7 @@ import Modal from '../components/ui/Modal.jsx';
 import Button from '../components/ui/Button.jsx';
 import InputField from '../components/ui/InputField.jsx';
 import { useToast } from '../components/ui/Toast.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import { apiBaseUrl } from '../config/index.js';
 
 const reviews = [
@@ -50,6 +51,7 @@ const reviews = [
 
 export function ReviewsPage() {
   const { showToast } = useToast();
+  const { token } = useAuth();
   const [replyTarget, setReplyTarget] = useState(null);
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
@@ -95,10 +97,10 @@ export function ReviewsPage() {
         `${apiBaseUrl}/api/store-manager/reviews/${replyTarget.id}/reply`,
         {
           method: 'POST',
-          credentials: 'include',
           headers: {
             Accept: 'application/json',
             'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
           body: JSON.stringify({ subject: subj, message: msg }),
         }

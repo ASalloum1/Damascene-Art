@@ -3,6 +3,7 @@ import { Save, Lock, Eye, EyeOff } from 'lucide-react';
 import Button from '../components/ui/Button';
 import InputField from '../components/ui/InputField';
 import { useToast } from '../components/ui/Toast';
+import { useAuth } from '../context/AuthContext.jsx';
 import { apiBaseUrl } from '../config/index.js';
 import styles from './ProfilePage.module.css';
 
@@ -45,6 +46,7 @@ function PasswordStrengthBar({ password }) {
 
 export default function ProfilePage() {
   const { showToast } = useToast();
+  const { token } = useAuth();
 
   const [personal, setPersonal] = useState(() => ({
     firstName: 'محمد',
@@ -104,8 +106,10 @@ export default function ProfilePage() {
       fd.append('avatar', file);
       const res = await fetch(`${apiBaseUrl}/api/store-manager/profile/avatar`, {
         method: 'POST',
-        credentials: 'include',
-        headers: { Accept: 'application/json' },
+        headers: {
+          Accept: 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: fd,
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);

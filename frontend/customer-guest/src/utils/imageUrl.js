@@ -14,6 +14,22 @@ import { API_CONFIG } from '../config/api.config.js';
 // Hoisted to module scope so we don't rebuild the regex on every call.
 const ABSOLUTE_URL_RE = /^(https?:|data:|blob:)/;
 
+function getAssetBase() {
+  const rawBase = String(API_CONFIG.BASE_URL || '').replace(/\/+$/, '');
+  if (!rawBase) return '';
+  try {
+    return new URL(rawBase).origin;
+  } catch {
+    return rawBase;
+  }
+}
+
+function joinWithAssetBase(pathname, search = '') {
+  const assetBase = getAssetBase();
+  if (!assetBase) return `${pathname}${search}`;
+  return `${assetBase}${pathname.startsWith('/') ? '' : '/'}${pathname}${search}`;
+}
+
 /**
  * Resolve a possibly-relative image URL against the API base URL.
  *
@@ -35,9 +51,26 @@ const ABSOLUTE_URL_RE = /^(https?:|data:|blob:)/;
  */
 export function resolveImageUrl(url) {
   if (!url) return null;
-  if (ABSOLUTE_URL_RE.test(url)) return url;
-  const base = String(API_CONFIG.BASE_URL || '').replace(/\/+$/, '');
-  return `${base}${url.startsWith('/') ? '' : '/'}${url}`;
+  if (ABSOLUTE_URL_RE.test(url)) {
+    if (!url.startsWith('http')) return url;
+
+    try {
+      const parsed = new URL(url);
+      if (parsed.pathname.startsWith('/storage/')) {
+        return joinWithAssetBase(parsed.pathname, parsed.search);
+      }
+      return url;
+    } catch {
+      return url;
+    }
+  }
+
+  const normalizedPath =
+    url.startsWith('/storage/') || url.startsWith('storage/')
+      ? url
+      : `/storage/${String(url).replace(/^\/+/, '')}`;
+
+  return joinWithAssetBase(normalizedPath);
 }
 
 export default resolveImageUrl;

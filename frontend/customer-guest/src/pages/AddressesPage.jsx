@@ -9,7 +9,7 @@ import styles from './AddressesPage.module.css';
 const emptyForm = { country: '', street: '', city: '', zip_code: '' };
 
 export function AddressesPage() {
-  const { baseUrl, bearerToken } = useApi();
+  const { baseUrl, buildRequestInit } = useApi();
   const [addresses, setAddresses] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
@@ -26,14 +26,13 @@ export function AddressesPage() {
     setIsLoading(true);
     setError('');
     try {
-      const response = await fetch(`${baseUrl}/api/customers/addresses`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true',
-          Authorization: `Bearer ${bearerToken}`,
-        },
-      });
+      const response = await fetch(
+        `${baseUrl}/api/customers/addresses`,
+        buildRequestInit({
+          method: 'GET',
+          includeAuth: true,
+        }),
+      );
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         throw new Error(data.message || `خطأ: ${response.status}`);
@@ -62,15 +61,14 @@ export function AddressesPage() {
 
     setIsSubmitting(true);
     try {
-      const response = await fetch(`${baseUrl}/api/customers/addresses`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true',
-          Authorization: `Bearer ${bearerToken}`,
-        },
-        body: JSON.stringify(form),
-      });
+      const response = await fetch(
+        `${baseUrl}/api/customers/addresses`,
+        buildRequestInit({
+          method: 'POST',
+          includeAuth: true,
+          body: JSON.stringify(form),
+        }),
+      );
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         throw new Error(data.message || `خطأ: ${response.status}`);
@@ -92,15 +90,14 @@ export function AddressesPage() {
   const handleDelete = async (addressId) => {
     setDeletingId(addressId);
     try {
-      const response = await fetch(`${baseUrl}/api/customers/addresses/delete`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true',
-          Authorization: `Bearer ${bearerToken}`,
-        },
-        body: JSON.stringify({ address_id: addressId }),
-      });
+      const response = await fetch(
+        `${baseUrl}/api/customers/addresses/delete`,
+        buildRequestInit({
+          method: 'POST',
+          includeAuth: true,
+          body: JSON.stringify({ address_id: addressId }),
+        }),
+      );
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         throw new Error(data.message || `خطأ: ${response.status}`);

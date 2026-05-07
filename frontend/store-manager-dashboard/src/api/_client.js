@@ -85,7 +85,6 @@ export async function apiFetch(path, opts = {}) {
   const init = {
     method,
     headers: finalHeaders,
-    credentials: 'include',
     signal,
   };
 

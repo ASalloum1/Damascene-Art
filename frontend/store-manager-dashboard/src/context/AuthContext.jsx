@@ -57,7 +57,6 @@ async function fetchMe(token, signal) {
       Accept: 'application/json',
       Authorization: `Bearer ${token}`,
     },
-    credentials: 'include',
     signal,
   });
   if (!response.ok) {

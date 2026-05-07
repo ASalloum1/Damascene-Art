@@ -5,6 +5,7 @@ import { SectionHeader } from '../components/SectionHeader.jsx';
 import { ProductCard } from '../components/ProductCard.jsx';
 import { Button } from '../components/Button.jsx';
 import { categories } from '../data/index.js';
+import { resolveImageUrl } from '../utils/imageUrl.js';
 import styles from './ShopPage.module.css';
 
 export function ShopPage({ onNavigate }) {
@@ -71,34 +72,12 @@ export function ShopPage({ onNavigate }) {
         
         // Map API response to match ProductCard component expectations
         const mappedProducts = data.data.products.map((product) => {
-          // Handle image URL - convert to use local proxy for ngrok requests
-          let imageUrl = product.image;
-          
-          if (imageUrl) {
-            // If it's a full ngrok URL, extract just the /storage/... part
-            if (imageUrl.includes('ngrok') && imageUrl.includes('/storage/')) {
-              const storageIndex = imageUrl.indexOf('/storage/');
-              imageUrl = imageUrl.substring(storageIndex);
-            } 
-            // If it's just a filename, add the /storage/ prefix
-            else if (imageUrl && !imageUrl.startsWith('/') && !imageUrl.startsWith('http')) {
-              imageUrl = `/storage/${imageUrl}`;
-            }
-            
-            // Decode URI-encoded characters in the URL
-            try {
-              imageUrl = decodeURIComponent(imageUrl);
-            } catch (e) {
-              // If decoding fails, use original URL
-            }
-          }
-          
           return {
             id: product.id,
             name: product.name,
             price: parseFloat(product.new_price),
             oldPrice: parseFloat(product.old_price),
-            image: imageUrl,
+            image: resolveImageUrl(product.image),
             rating: parseFloat(product.average_rate),
             cat: product.category.name,
             inStock: product.amount > 0,
