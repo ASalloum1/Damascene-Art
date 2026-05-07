@@ -67,8 +67,10 @@ const AUTH_REQUIRED_PAGES = new Set([
   'custom',
 ]);
 
-const readToken = () =>
-  typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+const hasStoredAuth = () => {
+  if (typeof window === 'undefined') return false;
+  return Boolean(localStorage.getItem('token') || localStorage.getItem('user'));
+};
 
 export default function App() {
   const [activePage, setActivePage] = useState('home');
@@ -78,7 +80,7 @@ export default function App() {
   const [chatbotOpen, setChatbotOpen] = useState(false);
   const handleToggleChatbot = useCallback(() => setChatbotOpen((v) => !v), []);
   const handleCloseChatbot = useCallback(() => setChatbotOpen(false), []);
-  const [isLoggedIn, setIsLoggedIn] = useState(() => !!readToken());
+  const [isLoggedIn, setIsLoggedIn] = useState(() => hasStoredAuth());
   const [loginRedirectInfo, setLoginRedirectInfo] = useState(null);
 
   useEffect(() => {
@@ -90,7 +92,7 @@ export default function App() {
   }, [activePage]);
 
   const handleNavigate = (pageId) => {
-    if (AUTH_REQUIRED_PAGES.has(pageId) && !readToken()) {
+    if (AUTH_REQUIRED_PAGES.has(pageId) && !hasStoredAuth()) {
       setLoginRedirectInfo({ intendedPage: pageId });
       startTransition(() => setActivePage('login'));
       setMobileNavOpen(false);

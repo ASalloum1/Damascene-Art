@@ -31,7 +31,7 @@ const orders = [
 ];
 
 export function AccountPage({ onNavigate, onLogout }) {
-  const { baseUrl, bearerToken } = useApi();
+  const { baseUrl, buildRequestInit } = useApi();
   const [counts, setCounts] = useState({
     orders: null,
     wishlist: null,
@@ -41,22 +41,21 @@ export function AccountPage({ onNavigate, onLogout }) {
   const [loadingCounts, setLoadingCounts] = useState(true);
 
   useEffect(() => {
-    if (!baseUrl || !bearerToken) {
+    if (!baseUrl) {
       setLoadingCounts(false);
       return;
     }
     const controller = new AbortController();
 
     const fetchCount = async ({ path, pick }) => {
-      const response = await fetch(`${baseUrl}${path}`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true',
-          Authorization: `Bearer ${bearerToken}`,
-        },
-        signal: controller.signal,
-      });
+      const response = await fetch(
+        `${baseUrl}${path}`,
+        buildRequestInit({
+          method: 'GET',
+          includeAuth: true,
+          signal: controller.signal,
+        }),
+      );
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
       return pick(data);
@@ -78,7 +77,7 @@ export function AccountPage({ onNavigate, onLogout }) {
     });
 
     return () => controller.abort();
-  }, [baseUrl, bearerToken]);
+  }, [baseUrl, buildRequestInit]);
 
   return (
     <div className={styles.page}>

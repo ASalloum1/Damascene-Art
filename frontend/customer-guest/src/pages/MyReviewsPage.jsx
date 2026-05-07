@@ -23,7 +23,7 @@ function formatArabicDate(iso) {
 }
 
 export function MyReviewsPage({ onNavigate }) {
-  const { baseUrl, bearerToken } = useApi();
+  const { baseUrl, buildRequestInit } = useApi();
   const [reviews, setReviews] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
@@ -33,15 +33,14 @@ export function MyReviewsPage({ onNavigate }) {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch(`${baseUrl}/api/customers/my-reviews`, {
-          method: 'GET',
-          signal: controller.signal,
-          headers: {
-            'Content-Type': 'application/json',
-            'ngrok-skip-browser-warning': 'true',
-            Authorization: `Bearer ${bearerToken}`,
-          },
-        });
+        const res = await fetch(
+          `${baseUrl}/api/customers/my-reviews`,
+          buildRequestInit({
+            method: 'GET',
+            includeAuth: true,
+            signal: controller.signal,
+          }),
+        );
         if (!res.ok) {
           if (!cancelled) setReviews([]);
           return;
@@ -63,7 +62,7 @@ export function MyReviewsPage({ onNavigate }) {
       cancelled = true;
       controller.abort();
     };
-  }, [baseUrl, bearerToken]);
+  }, [baseUrl, buildRequestInit]);
 
   const renderStars = (rate) => {
     const filled = Math.max(0, Math.min(5, Number(rate) || 0));

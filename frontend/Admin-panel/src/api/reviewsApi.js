@@ -20,6 +20,15 @@ function buildUrl(path) {
   return `${apiBaseUrl}${path.startsWith('/') ? '' : '/'}${path}`;
 }
 
+function getStoredToken() {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage.getItem('token');
+  } catch {
+    return null;
+  }
+}
+
 async function parseBody(response) {
   const ct = response.headers.get('content-type') || '';
   if (ct.includes('application/json')) {
@@ -38,7 +47,8 @@ async function parseBody(response) {
 }
 
 /**
- * Internal fetch helper. Always sends credentials and Accept: application/json.
+ * Internal fetch helper. Sends the stored bearer token when available and
+ * always asks for JSON.
  * Throws ApiError on non-2xx.
  */
 async function request(path, opts = {}) {
@@ -47,11 +57,14 @@ async function request(path, opts = {}) {
     'Content-Type': 'application/json',
     ...(opts.headers || {}),
   };
+  const token = getStoredToken();
+  if (token && !headers.Authorization) {
+    headers.Authorization = `Bearer ${token}`;
+  }
 
   const response = await fetch(buildUrl(path), {
     ...opts,
     headers,
-    credentials: 'include',
   });
 
   const body = await parseBody(response);

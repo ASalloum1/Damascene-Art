@@ -24,6 +24,15 @@ function buildUrl(path) {
   return `${apiBaseUrl}${path.startsWith('/') ? '' : '/'}${path}`;
 }
 
+function getStoredToken() {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage.getItem('token');
+  } catch {
+    return null;
+  }
+}
+
 function unwrap(payload) {
   if (payload && typeof payload === 'object' && 'data' in payload) {
     return payload.data;
@@ -49,7 +58,8 @@ async function parseBody(response) {
 }
 
 /**
- * Internal fetch helper. Always sends credentials and Accept: application/json.
+ * Internal fetch helper. Sends the stored bearer token when available and
+ * always asks for JSON.
  * Throws ApiError on non-2xx.
  *
  * @param {string} path
@@ -60,6 +70,10 @@ async function request(path, opts = {}) {
     Accept: 'application/json',
     ...(opts.headers || {}),
   };
+  const token = getStoredToken();
+  if (token && !headers.Authorization) {
+    headers.Authorization = `Bearer ${token}`;
+  }
 
   // Don't override Content-Type when body is FormData — the browser must set
   // the multipart boundary itself.
@@ -70,7 +84,6 @@ async function request(path, opts = {}) {
   const response = await fetch(buildUrl(path), {
     ...opts,
     headers,
-    credentials: 'include',
   });
 
   const body = await parseBody(response);
@@ -117,8 +130,11 @@ export async function upload(productId, files, options = {}) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', buildUrl(`/api/admin/products/${productId}/images`));
-    xhr.withCredentials = true;
     xhr.setRequestHeader('Accept', 'application/json');
+    const token = getStoredToken();
+    if (token) {
+      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    }
 
     let aborted = false;
     const onAbort = () => {

@@ -16,8 +16,35 @@ const PAGE_LABEL = {
   custom: 'لطلب قطعة مخصّصة',
 };
 
+function redirectForActor(user, onLoginSuccess) {
+  const type = String(user?.type || '').toLowerCase();
+  const actorType = String(user?.actor_type || '').toLowerCase();
+
+  if (type === 'admin' || actorType === 'admin') {
+    window.location.assign(new URL('/admin/', window.location.origin).toString());
+    return;
+  }
+
+  if (
+    type === 'store_manager' ||
+    type === 'store-manager' ||
+    actorType === 'store_manager' ||
+    actorType === 'store-manager'
+  ) {
+    window.location.assign(new URL('/store/', window.location.origin).toString());
+    return;
+  }
+
+  if (typeof onLoginSuccess === 'function') {
+    onLoginSuccess();
+    return;
+  }
+
+  window.location.assign(new URL('/', window.location.origin).toString());
+}
+
 export function LoginPage({ onNavigate, onLoginSuccess, requiredFor }) {
-  const { baseUrl } = useApi();
+  const { baseUrl, buildRequestInit } = useApi();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -40,45 +67,38 @@ export function LoginPage({ onNavigate, onLoginSuccess, requiredFor }) {
     setIsLoading(true);
 
     try {
-      const response = await fetch(`${baseUrl}/api/login`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true',
-        },
-        body: JSON.stringify({
-          email,
-          password,
+      const response = await fetch(
+        `${baseUrl}/api/login`,
+        buildRequestInit({
+          method: 'POST',
+          body: JSON.stringify({
+            email,
+            password,
+          }),
         }),
-      });
+      );
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
         setError(data.message || 'فشل تسجيل الدخول');
         return;
       }
 
-      // Store token and user data
-      localStorage.setItem('token', data.data.token);
-      localStorage.setItem('user', JSON.stringify(data.data.user));
+      const token = data?.data?.token;
+      const user = data?.data?.user;
 
-      // Navigate based on user type
-      const userType = data.data.user.type;
-      if (userType === 'admin') {
-        // Redirect to admin panel
-        window.location.href = 'http://localhost:5174/';
-      } else if (userType === 'store_manager') {
-        // Redirect to store manager dashboard
-        window.location.href = 'http://localhost:5175/';
+      if (token) {
+        localStorage.setItem('token', token);
       } else {
-        // Default to customer account page
-        if (typeof onLoginSuccess === 'function') {
-          onLoginSuccess();
-        } else {
-          window.location.href = 'http://localhost:5173/';
-        }
+        localStorage.removeItem('token');
       }
+
+      if (user) {
+        localStorage.setItem('user', JSON.stringify(user));
+      }
+
+      redirectForActor(user, onLoginSuccess);
     } catch (err) {
       setError('حدث خطأ في الاتصال بالخادم');
       console.error('Login error:', err);

@@ -43,7 +43,7 @@ function mapStatus(status) {
 }
 
 export function MyOrdersPage({ onNavigate }) {
-  const { baseUrl, bearerToken } = useApi();
+  const { baseUrl, buildRequestInit } = useApi();
   const [orders, setOrders] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
@@ -53,15 +53,14 @@ export function MyOrdersPage({ onNavigate }) {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch(`${baseUrl}/api/customers/orders`, {
-          method: 'GET',
-          signal: controller.signal,
-          headers: {
-            'Content-Type': 'application/json',
-            'ngrok-skip-browser-warning': 'true',
-            Authorization: `Bearer ${bearerToken}`,
-          },
-        });
+        const res = await fetch(
+          `${baseUrl}/api/customers/orders`,
+          buildRequestInit({
+            method: 'GET',
+            includeAuth: true,
+            signal: controller.signal,
+          }),
+        );
         if (!res.ok) {
           // Graceful: any 4xx/5xx ⇒ empty state, no error banner.
           if (!cancelled) setOrders([]);
@@ -86,7 +85,7 @@ export function MyOrdersPage({ onNavigate }) {
       cancelled = true;
       controller.abort();
     };
-  }, [baseUrl, bearerToken]);
+  }, [baseUrl, buildRequestInit]);
 
   return (
     <div className={styles.page}>

@@ -62,7 +62,7 @@ function StripePaymentForm({ totalLabel }) {
 }
 
 export function CheckoutPage() {
-  const { baseUrl, bearerToken } = useApi();
+  const { baseUrl, buildRequestInit } = useApi();
   const [addresses, setAddresses] = useState([]);
   const [selectedValue, setSelectedValue] = useState('');
   const [isLoadingAddresses, setIsLoadingAddresses] = useState(true);
@@ -110,15 +110,14 @@ export function CheckoutPage() {
     setIsLoadingAddresses(true);
     setLoadError('');
     try {
-      const response = await fetch(`${baseUrl}/api/customers/addresses`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true',
-          Authorization: `Bearer ${bearerToken}`,
-        },
-        signal,
-      });
+      const response = await fetch(
+        `${baseUrl}/api/customers/addresses`,
+        buildRequestInit({
+          method: 'GET',
+          includeAuth: true,
+          signal,
+        }),
+      );
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         throw new Error(data.message || `خطأ: ${response.status}`);
@@ -164,15 +163,14 @@ export function CheckoutPage() {
     }
     setIsSubmittingAddress(true);
     try {
-      const res = await fetch(`${baseUrl}/api/customers/addresses`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true',
-          Authorization: `Bearer ${bearerToken}`,
-        },
-        body: JSON.stringify({ street, city, zip_code, country }),
-      });
+      const res = await fetch(
+        `${baseUrl}/api/customers/addresses`,
+        buildRequestInit({
+          method: 'POST',
+          includeAuth: true,
+          body: JSON.stringify({ street, city, zip_code, country }),
+        }),
+      );
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.message || `خطأ: ${res.status}`);
       const created = data?.data?.address;
@@ -181,14 +179,13 @@ export function CheckoutPage() {
         setSelectedValue(formatAddressLabel(created));
       } else {
         // Fallback: re-fetch and select last entry
-        const r = await fetch(`${baseUrl}/api/customers/addresses`, {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            'ngrok-skip-browser-warning': 'true',
-            Authorization: `Bearer ${bearerToken}`,
-          },
-        });
+        const r = await fetch(
+          `${baseUrl}/api/customers/addresses`,
+          buildRequestInit({
+            method: 'GET',
+            includeAuth: true,
+          }),
+        );
         const d = await r.json().catch(() => ({}));
         const list = d?.data?.addresses ?? [];
         setAddresses(list);
@@ -216,20 +213,19 @@ export function CheckoutPage() {
     }
     setIsPreparingPayment(true);
     try {
-      const res = await fetch(`${baseUrl}/api/customers/payments/create-intent`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true',
-          Authorization: `Bearer ${bearerToken}`,
-        },
-        body: JSON.stringify({
-          shipping_speed: shippingSpeed,
-          secondary_phone: secondaryPhone || null,
-          address_id_or_label: selectedAddress.id ?? formatAddressLabel(selectedAddress),
-          order_notes: orderNotes || null,
+      const res = await fetch(
+        `${baseUrl}/api/customers/payments/create-intent`,
+        buildRequestInit({
+          method: 'POST',
+          includeAuth: true,
+          body: JSON.stringify({
+            shipping_speed: shippingSpeed,
+            secondary_phone: secondaryPhone || null,
+            address_id_or_label: selectedAddress.id ?? formatAddressLabel(selectedAddress),
+            order_notes: orderNotes || null,
+          }),
         }),
-      });
+      );
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(data?.message || 'تعذّر تحضير عملية الدفع');

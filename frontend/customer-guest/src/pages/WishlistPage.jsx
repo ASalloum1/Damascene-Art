@@ -3,6 +3,7 @@ import { useApi } from '../context/ApiContext.jsx';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { ProductCard } from '../components/ProductCard.jsx';
 import { Button } from '../components/Button.jsx';
+import { resolveImageUrl } from '../utils/imageUrl.js';
 import styles from './WishlistPage.module.css';
 
 export function WishlistPage({ onNavigate }) {
@@ -39,27 +40,6 @@ export function WishlistPage({ onNavigate }) {
 
       // Transform wish_lists into products format for ProductCard
       const transformedItems = data.data.wish_lists.map((item) => {
-        let imageUrl = item.product.image;
-
-        if (imageUrl) {
-          // If it's a full ngrok URL, extract just the /storage/... part
-          if (imageUrl.includes('ngrok') && imageUrl.includes('/storage/')) {
-            const storageIndex = imageUrl.indexOf('/storage/');
-            imageUrl = imageUrl.substring(storageIndex);
-          }
-          // If it's just a filename, add the /storage/ prefix
-          else if (imageUrl && !imageUrl.startsWith('/') && !imageUrl.startsWith('http')) {
-            imageUrl = `/storage/${imageUrl}`;
-          }
-
-          // Decode URI-encoded characters
-          try {
-            imageUrl = decodeURIComponent(imageUrl);
-          } catch (e) {
-            // If decoding fails, use original URL
-          }
-        }
-
         return {
           id: item.product.id,
           name: item.product.name,
@@ -67,7 +47,7 @@ export function WishlistPage({ onNavigate }) {
           price: parseFloat(item.product.new_price),
           oldPrice: parseFloat(item.product.old_price),
           rating: parseFloat(item.product.average_rate),
-          image: imageUrl,
+          image: resolveImageUrl(item.product.image),
           wishlistId: item.id, // Store wishlist entry id for delete operations
         };
       });
