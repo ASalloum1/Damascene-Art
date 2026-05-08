@@ -36,7 +36,8 @@ import {
   Plus,
   XCircle,
   FileText,
-  Pencil
+  Pencil,
+  Sparkles
 } from 'lucide-react';
 
 const iconsMap = {
@@ -73,6 +74,7 @@ const iconsMap = {
   xCircle: XCircle,
   fileText: FileText,
   pencil: Pencil,
+  sparkles: Sparkles,
 };
 
 export function Icon({ name, size = 18, className = '', style = {}, 'aria-hidden': ariaHidden = true }) {

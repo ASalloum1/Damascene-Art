@@ -37,6 +37,7 @@ export function ProductPage({ onNavigate }) {
   const { baseUrl, buildRequestInit, endpoints, selectedProductId } = useApi();
   const [quantity, setQuantity] = useState(1);
   const [productData, setProductData] = useState(null);
+  const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [isAddingToCart, setIsAddingToCart] = useState(false);
@@ -92,12 +93,16 @@ export function ProductPage({ onNavigate }) {
           name: product.name,
           price: parseFloat(product.new_price),
           oldPrice: parseFloat(product.old_price),
-          image: resolveImageUrl(product.image),
+          images: (Array.isArray(product.images) && product.images.length
+            ? product.images
+            : [product.image]
+          ).map(resolveImageUrl).filter(Boolean),
           rating: parseFloat(product.average_rate),
           category: product.category.name,
           inStock: product.amount > 0,
           amount: product.amount,
         });
+        setActiveImageIdx(0);
       } catch (err) {
         console.error('Error fetching product details:', err);
         setError(err.message || 'Failed to load product details');
@@ -288,10 +293,12 @@ export function ProductPage({ onNavigate }) {
         {/* ── Gallery ── */}
         <div>
           <div className={styles.mainImage}>
-            {productData.image ? (
+            {productData.images.length > 0 ? (
               <img
-                src={productData.image}
+                src={productData.images[activeImageIdx]}
                 alt={productData.name}
+                loading="eager"
+                decoding="async"
                 style={{
                   width: '100%',
                   height: '100%',
@@ -303,13 +310,21 @@ export function ProductPage({ onNavigate }) {
               <ImageIcon size={80} />
             )}
           </div>
-          <div className={styles.thumbnails}>
-            {[0].map((i) => (
-              <div key={i} className={`${styles.thumb} ${styles.thumbActive}`}>
-                {productData.image ? (
+          {productData.images.length > 1 && (
+            <div className={styles.thumbnails}>
+              {productData.images.map((src, i) => (
+                <button
+                  key={`${src}-${i}`}
+                  type="button"
+                  onClick={() => setActiveImageIdx(i)}
+                  aria-label={`صورة ${toArabicNumerals(i + 1)}`}
+                  className={i === activeImageIdx ? styles.thumbActive : styles.thumb}
+                >
                   <img
-                    src={productData.image}
-                    alt={productData.name}
+                    src={src}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
                     style={{
                       width: '100%',
                       height: '100%',
@@ -317,12 +332,10 @@ export function ProductPage({ onNavigate }) {
                       objectPosition: 'center',
                     }}
                   />
-                ) : (
-                  <ImageIcon size={24} />
-                )}
-              </div>
-            ))}
-          </div>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* ── Details ── */}

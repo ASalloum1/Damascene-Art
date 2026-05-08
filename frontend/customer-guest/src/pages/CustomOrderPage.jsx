@@ -1,10 +1,33 @@
-import { useState, useRef } from 'react';
-import { Paperclip, AlertCircle, CheckCircle } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { Paperclip, AlertCircle, CheckCircle, Sparkles } from 'lucide-react';
 import { useApi } from '../context/ApiContext.jsx';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { InputField } from '../components/InputField.jsx';
 import { Button } from '../components/Button.jsx';
+import { resolveImageUrl } from '../utils/imageUrl.js';
 import styles from './CustomOrderPage.module.css';
+
+const SCENE_KEYS = [
+  'damascene.scene.referenceImageUrl',
+  'damascene.scene.referenceImageId',
+  'damascene.scene.referenceImagePrompt',
+];
+
+const clearSceneKeys = () => {
+  SCENE_KEYS.forEach((k) => {
+    try { sessionStorage.removeItem(k); } catch (_) { /* ignore */ }
+  });
+};
+
+const deriveSceneFilename = (url) => {
+  try {
+    const path = new URL(url, 'http://x').pathname;
+    const base = path.split('/').pop() || 'scene-reference';
+    return base.includes('.') ? base : `${base}.jpg`;
+  } catch (_) {
+    return 'scene-reference.jpg';
+  }
+};
 
 export function CustomOrderPage() {
   const { baseUrl, bearerToken, endpoints } = useApi();
@@ -21,11 +44,68 @@ export function CustomOrderPage() {
   
   const [photoFile, setPhotoFile] = useState(null);
   const [photoFileName, setPhotoFileName] = useState('');
-  
+  const [fromSceneEditor, setFromSceneEditor] = useState(false);
+
   // UI state
   const [isLoading, setIsLoading] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+
+  useEffect(() => {
+    let mounted = true;
+    const controller = new AbortController();
+
+    const safeGet = (k) => {
+      try { return sessionStorage.getItem(k); } catch (_) { return null; }
+    };
+    const url = safeGet(SCENE_KEYS[0]);
+    const id = safeGet(SCENE_KEYS[1]);
+    const prompt = safeGet(SCENE_KEYS[2]) ?? '';
+
+    if (!url || !id) {
+      clearSceneKeys();
+      return () => {};
+    }
+
+    (async () => {
+      try {
+        const resolved = resolveImageUrl(url);
+        const res = await fetch(resolved, {
+          signal: controller.signal,
+          headers: { 'ngrok-skip-browser-warning': 'true' },
+        });
+        const ct = res.headers.get('content-type') || '';
+        if (!res.ok || !ct.startsWith('image/')) {
+          clearSceneKeys();
+          return;
+        }
+        const blob = await res.blob();
+        if (!mounted) return;
+        const file = new File([blob], deriveSceneFilename(url), {
+          type: blob.type || 'image/jpeg',
+        });
+        setPhotoFile(file);
+        setPhotoFileName(file.name);
+        setFromSceneEditor(true);
+        if (prompt && prompt.trim()) {
+          setFormData((prev) =>
+            prev.description && prev.description.trim()
+              ? prev
+              : { ...prev, description: prompt }
+          );
+        }
+        clearSceneKeys();
+      } catch (_) {
+        clearSceneKeys();
+      }
+    })();
+
+    return () => {
+      mounted = false;
+      controller.abort();
+      clearSceneKeys();
+    };
+  }, []);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -43,6 +123,7 @@ export function CustomOrderPage() {
     if (file) {
       setPhotoFile(file);
       setPhotoFileName(file.name);
+      setFromSceneEditor(false);
     }
   };
 
@@ -118,7 +199,9 @@ export function CustomOrderPage() {
       });
       setPhotoFile(null);
       setPhotoFileName('');
-      
+      setFromSceneEditor(false);
+      clearSceneKeys();
+
     } catch (error) {
       console.error('API Error:', error);
       setErrorMessage(error.message || 'فشل في إرسال الطلب. يرجى المحاولة مجددًا.');
@@ -209,6 +292,12 @@ export function CustomOrderPage() {
             disabled={isLoading}
           />
 
+          {fromSceneEditor && photoFileName && (
+            <div className={styles.sceneNotice}>
+              <Sparkles size={14} />
+              <span>تم استخدام الصورة من محرر المشاهد</span>
+            </div>
+          )}
           <div className={styles.uploadZone} onClick={handleUploadClick} role="button" tabIndex={0}>
             <Paperclip size={28} className={styles.uploadIcon} />
             <span className={styles.uploadText}>

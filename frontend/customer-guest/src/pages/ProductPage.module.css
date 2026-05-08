@@ -36,7 +36,8 @@
   gap: var(--space-3);
 }
 
-.thumb {
+.thumb,
+.thumbActive {
   height: 70px;
   flex: 1;
   background: var(--color-cream-mid);
@@ -47,6 +48,13 @@
   border: 2px solid transparent;
   cursor: pointer;
   color: var(--color-stone-light);
+  padding: 0;
+  overflow: hidden;
+  transition: border-color var(--transition-fast);
+}
+
+.thumb:hover {
+  border-color: var(--color-gold-light, var(--color-gold));
 }
 
 .thumbActive {

@@ -49,10 +49,23 @@ venv/
 coverage/
 *.lcov
 
-# Local agent / tooling state
+# Local agent / tooling state (AI assistants, never commit these)
 .agents/
 .claude/
+.claude-flow/
+.codex/
+.cursor/
+.aider*
+.continue/
+.cline/
+.windsurf/
+.cody/
+.copilot/
+.tabnine/
 skills-lock.json
+*.skill
+ai-instructions.md
+CLAUDE.md.local
 
 # Local test artifacts
 .chatbot-*-screenshot.png

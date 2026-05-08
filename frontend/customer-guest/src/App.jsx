@@ -26,6 +26,7 @@ import PrivacyPage from './pages/PrivacyPage.jsx';
 import ReturnPolicyPage from './pages/ReturnPolicyPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 import VisualSearchPage from './pages/VisualSearchPage.jsx';
+import SceneEditorPage from './pages/SceneEditor/SceneEditorPage.jsx';
 import { ChatbotFab } from './components/ChatbotFab.jsx';
 import { ChatbotDrawer } from './components/chatbot/ChatbotDrawer.jsx';
 import styles from './App.module.css';
@@ -46,6 +47,7 @@ const pages = {
   category: CategoryPage,
   search: SearchPage,
   visual: VisualSearchPage,
+  'scene-editor': SceneEditorPage,
   wishlist: WishlistPage,
   'my-orders': MyOrdersPage,
   'my-reviews': MyReviewsPage,
@@ -65,6 +67,7 @@ const AUTH_REQUIRED_PAGES = new Set([
   'my-orders',
   'my-reviews',
   'custom',
+  'scene-editor',
 ]);
 
 const hasStoredAuth = () => {

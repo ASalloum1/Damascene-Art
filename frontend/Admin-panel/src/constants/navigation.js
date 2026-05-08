@@ -11,6 +11,7 @@ import {
   Star,
   UserCircle,
   TicketPercent,
+  Sparkles,
 } from 'lucide-react';
 
 // Navigation items for the admin sidebar
@@ -78,5 +79,10 @@ export const NAV_ITEMS = [
     id: 'coupons',
     label: 'إدارة الكوبونات',
     icon: TicketPercent,
+  },
+  {
+    id: 'marketing-scene',
+    label: 'مشهد تسويقي',
+    icon: Sparkles,
   },
 ];

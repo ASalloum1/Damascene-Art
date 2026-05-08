@@ -12,6 +12,7 @@ import NotificationsPage from './pages/admin/Notifications.jsx';
 import ReviewsManagementPage from './pages/admin/ReviewsManagement.jsx';
 import AdminProfilePage from './pages/admin/AdminProfile.jsx';
 import CouponsManagementPage from './pages/admin/CouponsManagement.jsx';
+import MarketingScenePage from './pages/MarketingScenePage.jsx';
 
 const PAGES = {
   dashboard: DashboardPage,
@@ -26,6 +27,7 @@ const PAGES = {
   reviews: ReviewsManagementPage,
   profile: AdminProfilePage,
   coupons: CouponsManagementPage,
+  'marketing-scene': MarketingScenePage,
 };
 
 export default function App() {

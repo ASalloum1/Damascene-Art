@@ -67,6 +67,24 @@
   }
 }
 
+.sceneNotice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--color-gold-alpha-08, rgba(212, 175, 55, 0.10));
+  color: var(--color-gold-dark, #8a6d1a);
+  border: 1px solid var(--color-gold-alpha-20, rgba(212, 175, 55, 0.25));
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+  font-family: var(--font-arabic, inherit);
+  margin-bottom: var(--space-3);
+}
+
+.sceneNotice svg {
+  flex-shrink: 0;
+}
+
 .uploadZone {
   border: 2px dashed var(--color-cream-mid);
   border-radius: var(--radius-md);

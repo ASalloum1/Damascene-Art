@@ -16,6 +16,7 @@ const PAGE_TITLES = {
   reviews: 'إدارة التقييمات',
   profile: 'الملف الشخصي',
   coupons: 'إدارة الكوبونات',
+  'marketing-scene': 'مشهد تسويقي',
 };
 
 /**

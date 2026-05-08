@@ -12,6 +12,7 @@ import ReviewsPage from './pages/ReviewsPage';
 import NotificationsPage from './pages/NotificationsPage';
 import ProfilePage from './pages/ProfilePage';
 import MessagesPage from './pages/MessagesPage';
+import MarketingScenePage from './pages/MarketingScenePage';
 import styles from './App.module.css';
 
 const pages = {
@@ -21,6 +22,7 @@ const pages = {
   orders: OrdersPage,
   reports: ReportsPage,
   reviews: ReviewsPage,
+  'marketing-scene': MarketingScenePage,
   notifications: NotificationsPage,
   profile: ProfilePage,
   messages: MessagesPage,

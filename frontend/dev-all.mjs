@@ -99,6 +99,7 @@ for (const job of jobs) {
     cwd: process.cwd(),
     env: { ...process.env, ...job.env },
     stdio: ['inherit', 'pipe', 'pipe'],
+    shell: process.platform === 'win32',
   });
 
   children.add(child);

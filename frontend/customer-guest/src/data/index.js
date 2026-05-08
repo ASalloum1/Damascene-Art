@@ -27,6 +27,7 @@ export const testimonials = [
 export const navLinks = [
   { id: 'home', label: 'الرئيسية' },
   { id: 'shop', label: 'المتجر' },
+  { id: 'scene-editor', label: 'محرّر المشهد' },
   { id: 'custom', label: 'طلب مخصص' },
   { id: 'about', label: 'من نحن' },
   { id: 'contact', label: 'تواصل' },

@@ -5,6 +5,7 @@ export const menuItems = [
   { id: 'orders',        icon: 'orders',        label: 'إدارة الطلبات' },
   { id: 'reports',       icon: 'reports',       label: 'التقارير والإحصائيات' },
   { id: 'reviews',       icon: 'reviews',       label: 'التقييمات والمراجعات' },
+  { id: 'marketing-scene', icon: 'sparkles',    label: 'مشهد تسويقي' },
   { id: 'notifications', icon: 'notifications', label: 'الإشعارات' },
   { id: 'profile',       icon: 'user',          label: 'الملف الشخصي' },
   { id: 'messages',      icon: 'messages',      label: 'الرسائل' },

@@ -1,0 +1,257 @@
+/* ===================================================
+   ThemeStrip — horizontal scrollable theme picker
+   Cards ~180×220 px each, RTL-aware.
+   =================================================== */
+
+.stripLoading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+}
+
+.loadingHint {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--color-text-secondary, #7A7A7A);
+}
+
+.spinner {
+  animation: themeSpin 1s linear infinite;
+}
+
+@keyframes themeSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.strip {
+  display: flex;
+  flex-direction: row;
+  gap: 14px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 6px 4px 14px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+}
+
+.strip::-webkit-scrollbar {
+  height: 8px;
+}
+
+.strip::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.strip::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.18);
+  border-radius: 999px;
+}
+
+.card {
+  flex: 0 0 180px;
+  width: 180px;
+  height: 220px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-end;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: var(--color-white, #FFFFFF);
+  cursor: pointer;
+  overflow: hidden;
+  scroll-snap-align: start;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  transition: transform 200ms ease, box-shadow 200ms ease,
+    border-color 200ms ease;
+  font-family: inherit;
+  text-align: right;
+}
+
+.card:hover,
+.card:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.10);
+  border-color: rgba(200, 164, 90, 0.55);
+  outline: none;
+}
+
+.cardSelected {
+  border-color: var(--color-gold, #C8A45A);
+  box-shadow: 0 0 0 3px rgba(200, 164, 90, 0.18),
+    0 4px 14px rgba(0, 0, 0, 0.10);
+}
+
+.cardSelected:hover,
+.cardSelected:focus-visible {
+  border-color: var(--color-gold-dark, #A07830);
+}
+
+.swatch {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.swatchHighlight {
+  position: absolute;
+  top: 28%;
+  inset-inline-start: 18%;
+  width: 28%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  filter: blur(14px);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.cardLabel {
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 248, 240, 0) 0%,
+    rgba(20, 20, 20, 0.55) 60%,
+    rgba(20, 20, 20, 0.85) 100%
+  );
+  padding: 32px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  color: #FFFFFF;
+}
+
+.cardLabelAr {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.cardLabelEn {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  opacity: 0.85;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.checkBadge {
+  position: absolute;
+  top: 10px;
+  inset-inline-end: 10px;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-gold, #C8A45A);
+  color: #FFFFFF;
+  border-radius: 999px;
+  z-index: 2;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+/* ── Skeleton state ── */
+.skeletonCard {
+  flex: 0 0 180px;
+  width: 180px;
+  height: 220px;
+  border-radius: 14px;
+  padding: 12px;
+  background: var(--color-white, #FFFFFF);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  position: relative;
+  overflow: hidden;
+}
+
+.skeletonSwatch {
+  flex: 1;
+  border-radius: 10px;
+  background: linear-gradient(
+    100deg,
+    rgba(0, 0, 0, 0.06) 30%,
+    rgba(0, 0, 0, 0.10) 50%,
+    rgba(0, 0, 0, 0.06) 70%
+  );
+  background-size: 200% 100%;
+  animation: themeShimmer 1.4s ease-in-out infinite;
+}
+
+.skeletonLabel,
+.skeletonLabelSm {
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(
+    100deg,
+    rgba(0, 0, 0, 0.06) 30%,
+    rgba(0, 0, 0, 0.10) 50%,
+    rgba(0, 0, 0, 0.06) 70%
+  );
+  background-size: 200% 100%;
+  animation: themeShimmer 1.4s ease-in-out infinite;
+}
+
+.skeletonLabelSm {
+  width: 60%;
+  height: 10px;
+}
+
+@keyframes themeShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/* ── Error state ── */
+.errorBox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  background: rgba(192, 57, 43, 0.08);
+  border: 1px solid rgba(192, 57, 43, 0.25);
+  border-radius: 10px;
+  color: #8B2A1F;
+  font-size: 13px;
+}
+
+.errorMessage {
+  flex: 1;
+}
+
+.retryButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(192, 57, 43, 0.4);
+  background: var(--color-white, #FFFFFF);
+  color: #8B2A1F;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.retryButton:hover,
+.retryButton:focus-visible {
+  background: rgba(192, 57, 43, 0.10);
+  border-color: rgba(192, 57, 43, 0.6);
+  outline: none;
+}

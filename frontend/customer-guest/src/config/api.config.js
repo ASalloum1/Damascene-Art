@@ -20,6 +20,11 @@ export const API_CONFIG = {
     visualSearchClick: '/api/visual-search/click',
     chat: '/api/chat',
     chatHealth: '/api/chat/health',
+    // Scene generation — customer flow (§2.1, §2.2 of
+    // docs/scene-generation-integration.md). Strings are verbatim; do not
+    // edit without coordinated changes to the integration doc.
+    sceneCustomerEdit: '/api/scene/customer-edit',
+    sceneCustomerEditUsedInOrder: (id) => `/api/scene/customer-edit/${id}/used-in-order`,
   },
 
   // Bearer token for authenticated requests
