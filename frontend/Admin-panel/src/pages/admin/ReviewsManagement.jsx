@@ -21,9 +21,12 @@ import InputField from '../../components/ui/InputField.jsx';
 import TextArea from '../../components/ui/TextArea.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import { mockReviews, mockProducts, mockUsers } from '../../data/mockData.js';
-import { formatDate, formatCurrency } from '../../utils/formatters.js';
+import { formatDate, formatCurrency, toArabicNum } from '../../utils/formatters.js';
 import { replyToReview } from '../../api/reviewsApi.js';
 import styles from './ReviewsManagement.module.css';
+
+// B.8 — Surface unanswered low-rating reviews first
+const needsAttention = (r) => r.rating <= 3 && r.status === 'بانتظار';
 
 const STORE_OPTIONS = [
   { value: '', label: 'كل المتاجر' },
@@ -237,7 +240,7 @@ export default function ReviewsManagementPage() {
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
-    return reviews.filter((r) => {
+    const matched = reviews.filter((r) => {
       const matchSearch =
         !q ||
         r.customer.toLowerCase().includes(q) ||
@@ -248,7 +251,21 @@ export default function ReviewsManagementPage() {
       const matchStatus = !statusFilter || r.status === statusFilter;
       return matchSearch && matchStore && matchRating && matchStatus;
     });
+    // B.8 — Stable priority sort: needs-attention rows first, original order
+    // preserved within each priority group (don't mutate the source).
+    return [...matched].sort((a, b) => {
+      const aPriority = needsAttention(a) ? 1 : 0;
+      const bPriority = needsAttention(b) ? 1 : 0;
+      return bPriority - aPriority;
+    });
   }, [reviews, search, storeFilter, ratingFilter, statusFilter]);
+
+  // B.8 — Count of reviews that warrant a reply (low-rating + pending). Surfaced
+  // as a danger Badge in the page header so the admin sees the backlog at a glance.
+  const attentionCount = useMemo(
+    () => reviews.filter(needsAttention).length,
+    [reviews]
+  );
 
   const totalReviews = reviews.length;
   const pendingCount = reviews.filter((r) => r.status === 'بانتظار').length;
@@ -309,6 +326,12 @@ export default function ReviewsManagementPage() {
         <h1 className={styles.pageTitle}>إدارة التقييمات</h1>
           <p className={styles.pageSubtitle}>متابعة حالات الطلبات ومعالجتها من الاستلام حتى التسليم</p>
           </div>
+        {attentionCount > 0 ? (
+          <Badge
+            variant="danger"
+            text={`${toArabicNum(attentionCount)} بحاجة إلى رد`}
+          />
+        ) : null}
       </div>
 
       {/* Stats Row */}

@@ -175,9 +175,11 @@ export default function NotificationsPage() {
                 filtered.map((notif, index) => {
                   const Icon = getNotifIcon(notif.type);
                   return (
-                    <div
+                    <button
                       key={notif.id}
+                      type="button"
                       role="listitem"
+                      aria-label={`${notif.title} — ${notif.description}`}
                       className={[
                         styles.notifItem,
                         !notif.read ? styles.notifItemUnread : '',
@@ -211,7 +213,7 @@ export default function NotificationsPage() {
                       {!notif.read ? (
                         <span className={styles.unreadDot} aria-label="غير مقروء" />
                       ) : null}
-                    </div>
+                    </button>
                   );
                 })
               )}

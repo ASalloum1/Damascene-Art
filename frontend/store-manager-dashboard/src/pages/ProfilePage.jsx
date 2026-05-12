@@ -20,7 +20,7 @@ function PasswordStrengthBar({ password }) {
 
   const strength = getStrength(password);
   const labels = ['', 'ضعيفة', 'متوسطة', 'جيدة', 'قوية'];
-  const colors = ['', '#ff6b6b', '#ffa500', '#4a90e2', '#4caf50'];
+  const strengthClass = ['', styles.strengthWeak, styles.strengthMedium, styles.strengthGood, styles.strengthStrong][strength];
 
   if (!password) return null;
 
@@ -30,13 +30,12 @@ function PasswordStrengthBar({ password }) {
         {[1, 2, 3, 4].map((s) => (
           <div
             key={s}
-            className={styles.strengthSegment}
-            style={{ backgroundColor: s <= strength ? colors[strength] : '#e0e0e0' }}
+            className={`${styles.strengthSegment} ${s <= strength ? strengthClass : ''}`}
           />
         ))}
       </div>
       {strength > 0 ? (
-        <span className={styles.strengthLabel} style={{ color: colors[strength] }}>
+        <span className={`${styles.strengthLabel} ${strengthClass}`}>
           {labels[strength]}
         </span>
       ) : null}

@@ -285,9 +285,14 @@ export default function AnalyticsPage() {
     <div className={`${styles.page} page-enter`} role="main" aria-label="تحليلات النظام">
       {/* Top Filter Bar */}
       <div className={styles.topBar}>
-        <div>
-        <h1 className={styles.pageTitle}>التقارير والتحليلات</h1>
+        <div className={styles.headerTitleBlock}>
+          <div className={styles.headerIcon}>
+            <TrendingUp size={32} strokeWidth={2} />
+          </div>
+          <div>
+            <h1 className={styles.pageTitle}>التقارير والتحليلات</h1>
             <p className={styles.pageSubtitle}>استعراض مؤشرات الأداء والإحصائيات لاتخاذ قرارات مبنية على البيانات</p>
+          </div>
         </div>
         <div className={styles.topBarControls}>
           <SelectField

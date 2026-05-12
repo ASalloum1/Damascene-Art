@@ -1,7 +1,8 @@
-import { ImageIcon } from 'lucide-react';
+import { Heart, Eye, ImageIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from './Badge.jsx';
 import { StarRating } from './StarRating.jsx';
+import { Skeleton } from './Skeleton.jsx';
 import styles from './ProductCard.module.css';
 
 function getBadgeVariant(badgeText) {
@@ -11,39 +12,88 @@ function getBadgeVariant(badgeText) {
   return 'primary';
 }
 
-export function ProductCard({ product, onNavigate }) {
+// TODO(routing): convert article[role="button"] to <a href> once a URL contract
+// for product detail pages exists. Tracks audit 2.4 row 4.
+export function ProductCard({ product, onNavigate, onQuickView, onWishlistToggle }) {
   const { id, name, cat, category, price, oldPrice, originalPrice, rating, reviews, badge, image } = product;
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageError, setImageError] = useState(false);
 
+  const handleNavigate = () => onNavigate?.(id);
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onNavigate?.(id);
+    }
+  };
+
+  const stop = (e) => {
+    e.stopPropagation();
+  };
+
   return (
     <article
       className={styles.card}
-      onClick={() => onNavigate?.(id)}
+      onClick={handleNavigate}
       tabIndex={0}
-      onKeyDown={(e) => e.key === 'Enter' ? onNavigate?.(id) : null}
+      onKeyDown={handleKeyDown}
       role="button"
       aria-label={name}
     >
       <div className={styles.imageArea}>
         {image && !imageError ? (
-          <img 
-            src={image} 
-            alt={name} 
-            className={styles.productImage}
-            onLoad={() => setImageLoaded(true)}
-            onError={() => {
-              console.error('Image failed to load:', image);
-              setImageError(true);
-            }}
-          />
-        ) : null}
-        <ImageIcon size={48} className={`${styles.imagePlaceholder} ${imageLoaded ? styles.hidden : ''}`} />
+          <>
+            {!imageLoaded ? (
+              <div className={styles.skeletonWrap}>
+                <Skeleton variant="image" />
+              </div>
+            ) : null}
+            <img
+              src={image}
+              alt={name}
+              className={styles.productImage}
+              loading="lazy"
+              decoding="async"
+              onLoad={() => setImageLoaded(true)}
+              onError={() => setImageError(true)}
+            />
+          </>
+        ) : (
+          <ImageIcon size={48} className={styles.imagePlaceholder} />
+        )}
+
         {badge ? (
           <div className={styles.badgeOverlay}>
             <Badge text={badge} variant={getBadgeVariant(badge)} />
           </div>
         ) : null}
+
+        <div className={styles.quickActions} aria-hidden={false}>
+          <button
+            type="button"
+            className={styles.quickBtn}
+            aria-label="إضافة للمفضلة"
+            onClick={(e) => {
+              stop(e);
+              onWishlistToggle?.(id);
+            }}
+          >
+            <Heart size={16} strokeWidth={1.8} />
+          </button>
+          <button
+            type="button"
+            className={styles.quickBtn}
+            aria-label="معاينة سريعة"
+            onClick={(e) => {
+              stop(e);
+              if (onQuickView) onQuickView(id);
+              else onNavigate?.(id);
+            }}
+          >
+            <Eye size={16} strokeWidth={1.8} />
+          </button>
+        </div>
       </div>
 
       <div className={styles.body}>

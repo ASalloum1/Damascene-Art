@@ -12,7 +12,7 @@
 
 .ornament {
   display: flex;
-  gap: 6px;
+  gap: var(--space-2);
   color: var(--color-gold);
   margin-bottom: var(--space-3);
   fill: var(--color-gold);
@@ -27,10 +27,33 @@
 }
 
 .title {
+  position: relative;
   font-size: var(--font-size-2xl);
-  font-weight: 800;
+  font-weight: var(--font-weight-black);
   color: var(--color-navy);
   margin-bottom: var(--space-2);
+  padding-block-end: var(--space-3);
+}
+
+.title::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-end: 0;
+  width: 55px;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: linear-gradient(
+    90deg,
+    var(--color-gold-dark),
+    var(--color-gold),
+    var(--color-gold-light)
+  );
+}
+
+.center .title::after {
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
 }
 
 .light .title {

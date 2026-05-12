@@ -1,8 +1,27 @@
+import { useEffect, useRef, useState } from 'react';
 import { Gem, Search, Heart, ShoppingCart, Menu, X, User } from 'lucide-react';
 import { Button } from './Button.jsx';
 import { VisualSearchButton } from './VisualSearchButton.jsx';
 import { navLinks } from '../data/index.js';
 import styles from './Navbar.module.css';
+
+const FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(',');
+
+function isEditableTarget(el) {
+  if (!el) return false;
+  const tag = el.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+  if (el.isContentEditable) return true;
+  if (typeof el.closest === 'function' && el.closest('[role="textbox"]')) return true;
+  return false;
+}
 
 export function Navbar({
   activePage,
@@ -13,6 +32,115 @@ export function Navbar({
   onMobileMenuOpen,
   onMobileMenuClose,
 }) {
+  const drawerRef = useRef(null);
+  const previouslyFocusedRef = useRef(null);
+  const prevCartCountRef = useRef(undefined);
+  const cartBadgeRef = useRef(null);
+  const [cartBumpClass, setCartBumpClass] = useState('');
+
+  // ── Drawer manual focus-trap (mirrors admin Modal pattern) ──
+  useEffect(() => {
+    if (!mobileMenuOpen) return undefined;
+
+    // Stash the previously-focused element so we can restore on close.
+    previouslyFocusedRef.current = document.activeElement;
+
+    const drawer = drawerRef.current;
+    if (!drawer) return undefined;
+
+    // Apply `inert` to outside content so SR + Tab order stay inside the drawer.
+    const inertedNodes = [];
+    const bodyChildren = Array.from(document.body.children);
+    bodyChildren.forEach((node) => {
+      // Skip the drawer itself, the backdrop, and any node that already contains the drawer.
+      if (node === drawer) return;
+      if (node.contains(drawer)) return;
+      if (node.dataset && node.dataset.navbarBackdrop === 'true') return;
+      if (!node.hasAttribute('inert')) {
+        node.setAttribute('inert', '');
+        inertedNodes.push(node);
+      }
+    });
+
+    // Focus the drawer's close button as the natural first target.
+    const closeBtn = drawer.querySelector(`.${styles.drawerClose}`);
+    if (closeBtn && typeof closeBtn.focus === 'function') {
+      // Defer one frame to make sure transitions/visibility have settled.
+      requestAnimationFrame(() => closeBtn.focus());
+    }
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onMobileMenuClose?.();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const focusables = Array.from(drawer.querySelectorAll(FOCUSABLE_SELECTOR));
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey) {
+        if (document.activeElement === first || !drawer.contains(document.activeElement)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    drawer.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      drawer.removeEventListener('keydown', handleKeyDown);
+      inertedNodes.forEach((node) => node.removeAttribute('inert'));
+      const previouslyFocused = previouslyFocusedRef.current;
+      if (previouslyFocused && typeof previouslyFocused.focus === 'function') {
+        previouslyFocused.focus();
+      }
+    };
+  }, [mobileMenuOpen, onMobileMenuClose]);
+
+  // ── Cart-count micro-interaction (skip mount, fire only on increase) ──
+  useEffect(() => {
+    const prev = prevCartCountRef.current;
+    if (prev === undefined) {
+      prevCartCountRef.current = cartCount;
+      return undefined;
+    }
+    if (cartCount > prev) {
+      const reduced =
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const className = reduced ? styles.bumpingReduced : styles.bumping;
+      setCartBumpClass(className);
+      const t = setTimeout(() => setCartBumpClass(''), reduced ? 100 : 240);
+      prevCartCountRef.current = cartCount;
+      return () => clearTimeout(t);
+    }
+    prevCartCountRef.current = cartCount;
+    return undefined;
+  }, [cartCount]);
+
+  // ── `/` keyboard chord opens search (with editable-target + drawer guards) ──
+  useEffect(() => {
+    const handleSlash = (e) => {
+      if (e.key !== '/') return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (mobileMenuOpen) return;
+      if (isEditableTarget(e.target)) return;
+      e.preventDefault();
+      onNavigate?.('search');
+    };
+    document.addEventListener('keydown', handleSlash);
+    return () => document.removeEventListener('keydown', handleSlash);
+  }, [mobileMenuOpen, onNavigate]);
+
+  const cartBadgeClassName = [styles.cartBadge, cartBumpClass].filter(Boolean).join(' ');
+
   return (
     <>
       <header role="banner" className={styles.header}>
@@ -53,6 +181,7 @@ export function Navbar({
               className={styles.iconBtn}
               onClick={() => onNavigate?.('search')}
               aria-label="البحث"
+              aria-keyshortcuts="/"
             >
               <Search size={18} />
             </button>
@@ -76,7 +205,9 @@ export function Navbar({
             >
               <ShoppingCart size={18} />
               {cartCount > 0 ? (
-                <span className={styles.cartBadge}>{cartCount}</span>
+                <span ref={cartBadgeRef} className={cartBadgeClassName}>
+                  {cartCount > 99 ? '99+' : cartCount}
+                </span>
               ) : null}
             </button>
 
@@ -119,6 +250,7 @@ export function Navbar({
       {mobileMenuOpen ? (
         <div
           className={styles.backdrop}
+          data-navbar-backdrop="true"
           onClick={onMobileMenuClose}
           aria-hidden="true"
         />
@@ -126,6 +258,7 @@ export function Navbar({
 
       {/* Drawer */}
       <div
+        ref={drawerRef}
         className={`${styles.drawer} ${mobileMenuOpen ? styles.drawerOpen : ''}`}
         role="dialog"
         aria-modal="true"

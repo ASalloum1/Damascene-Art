@@ -2,7 +2,9 @@ import { useState, useEffect } from 'react';
 import { Star, MessageSquareText } from 'lucide-react';
 import { useApi } from '../context/ApiContext.jsx';
 import { SectionHeader } from '../components/SectionHeader.jsx';
-import { Button } from '../components/Button.jsx';
+import { Skeleton } from '../components/Skeleton.jsx';
+import { EmptyState } from '../components/EmptyState.jsx';
+import ConfirmModal from '../components/ConfirmModal.jsx';
 import styles from './MyReviewsPage.module.css';
 
 function toArabicNumerals(input) {
@@ -27,6 +29,7 @@ export function MyReviewsPage({ onNavigate }) {
   const [reviews, setReviews] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const [pendingDeleteId, setPendingDeleteId] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -99,19 +102,17 @@ export function MyReviewsPage({ onNavigate }) {
         </h3>
 
         {isLoading ? (
-          <p className={styles.stateMsg}>جاري تحميل التقييمات...</p>
+          <Skeleton variant="card" count={3} />
         ) : error ? (
           <p className={styles.errorMsg}>{error}</p>
         ) : reviews.length === 0 ? (
-          <div className={styles.emptyState}>
-            <p className={styles.emptyTitle}>لم تقم بتقييم أي منتج بعد</p>
-            <p className={styles.emptyDesc}>
-              شاركنا انطباعك عن قطعك المقتناة لإلهام الآخرين.
-            </p>
-            <Button variant="primary" onClick={() => onNavigate?.('shop')}>
-              تصفّح المتجر
-            </Button>
-          </div>
+          <EmptyState
+            icon={Star}
+            title="لم تقم بتقييم أي منتج بعد"
+            description="شاركنا انطباعك عن قطعك المقتناة لإلهام الآخرين."
+            actionLabel="تصفّح المتجر"
+            onAction={() => onNavigate?.('shop')}
+          />
         ) : (
           <ul className={styles.list}>
             {reviews.map((review) => (
@@ -130,7 +131,7 @@ export function MyReviewsPage({ onNavigate }) {
                       type="button"
                       className={styles.actionBtn}
                       onClick={() => {
-                        console.log('TODO: edit review', review.id);
+                        // TODO: open edit-review modal once review-edit endpoint exists.
                       }}
                     >
                       تعديل
@@ -138,9 +139,7 @@ export function MyReviewsPage({ onNavigate }) {
                     <button
                       type="button"
                       className={`${styles.actionBtn} ${styles.actionBtnDanger}`}
-                      onClick={() => {
-                        console.log('TODO: delete review', review.id);
-                      }}
+                      onClick={() => setPendingDeleteId(review.id)}
                     >
                       حذف
                     </button>
@@ -151,6 +150,19 @@ export function MyReviewsPage({ onNavigate }) {
           </ul>
         )}
       </div>
+
+      <ConfirmModal
+        isOpen={pendingDeleteId !== null}
+        onClose={() => setPendingDeleteId(null)}
+        onConfirm={() => {
+          // TODO: wire delete-review endpoint once available.
+          setPendingDeleteId(null);
+        }}
+        title="حذف التقييم"
+        message="حذف هذا التقييم؟"
+        confirmLabel="حذف"
+        cancelLabel="إلغاء"
+      />
     </div>
   );
 }

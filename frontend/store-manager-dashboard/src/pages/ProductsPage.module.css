@@ -29,6 +29,30 @@
   width: 155px;
 }
 
+.headerTitleBlock {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.headerIcon {
+  width: 60px;
+  height: 60px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-gold-bg);
+  color: var(--color-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform var(--transition-base), box-shadow var(--transition-base);
+}
+
+.pageHeader:hover .headerIcon {
+  transform: translateY(-2px);
+  box-shadow: var(--glow-gold);
+}
+
 .pageTitle {
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-black);
@@ -67,35 +91,6 @@
   padding: 4px;
   border-radius: var(--radius-md);
   gap: 2px;
-}
-
-.viewToggle button {
-  padding: var(--space-2);
-  border-radius: var(--radius-sm);
-  color: var(--color-text-secondary);
-  transition: all var(--transition-fast);
-}
-
-.viewToggle .activeView {
-  background: var(--color-white);
-  color: var(--color-gold);
-  box-shadow: var(--shadow-card);
-}
-
-.addBtn {
-  background: var(--color-gold);
-  color: var(--color-white);
-  padding: var(--space-2) var(--space-5);
-  border-radius: var(--radius-md);
-  font-weight: var(--font-weight-bold);
-  font-size: var(--font-size-sm);
-  transition: all var(--transition-base);
-}
-
-.addBtn:hover {
-  background: var(--color-gold-dark);
-  transform: translateY(-1px);
-  box-shadow: var(--glow-gold);
 }
 
 /* Table Card — gold top border */
@@ -149,10 +144,20 @@
   position: relative;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .cardImage {
+    transition: transform var(--transition-base);
+  }
+
+  .productCard:hover .cardImage {
+    transform: scale(1.04);
+  }
+}
+
 .cardBadge {
   position: absolute;
   top: var(--space-3);
-  right: var(--space-3);
+  inset-inline-end: var(--space-3);
 }
 
 .cardContent {
@@ -244,24 +249,6 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-}
-
-.backButton {
-  background: var(--color-cream);
-  border: none;
-  padding: var(--space-2);
-  border-radius: var(--radius-md);
-  color: var(--color-navy);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all var(--transition-base);
-}
-
-.backButton:hover {
-  background: var(--color-gold-light);
-  color: var(--color-gold);
 }
 
 .formContainer {

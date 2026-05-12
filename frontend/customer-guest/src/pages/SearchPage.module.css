@@ -41,13 +41,16 @@
   font-family: var(--font-arabic);
   direction: rtl;
   outline: none;
-  transition: border-color var(--transition-fast);
+  transition: border-color var(--transition-fast),
+              box-shadow var(--transition-fast);
   background: var(--color-white);
   color: var(--color-navy);
 }
 
-.searchInput:focus {
+.searchInput:focus-visible {
+  outline: none;
   border-color: var(--color-gold-dark);
+  box-shadow: var(--glow-gold);
 }
 
 .searchInput::placeholder {
@@ -61,7 +64,7 @@
 }
 
 .resultsKeyword {
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-navy);
 }
 

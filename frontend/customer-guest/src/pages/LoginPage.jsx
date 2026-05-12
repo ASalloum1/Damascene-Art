@@ -99,9 +99,8 @@ export function LoginPage({ onNavigate, onLoginSuccess, requiredFor }) {
       }
 
       redirectForActor(user, onLoginSuccess);
-    } catch (err) {
+    } catch {
       setError('حدث خطأ في الاتصال بالخادم');
-      console.error('Login error:', err);
     } finally {
       setIsLoading(false);
     }
@@ -121,20 +120,22 @@ export function LoginPage({ onNavigate, onLoginSuccess, requiredFor }) {
 
         {error ? <div className={styles.errorMessage}>{error}</div> : null}
 
-        <InputField
-          label="البريد الإلكتروني"
-          type="email"
-          placeholder="email@example.com"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-        <InputField
-          label="كلمة المرور"
-          type="password"
-          placeholder="••••••••"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
+        <div className={styles.fieldStack}>
+          <InputField
+            label="البريد الإلكتروني"
+            type="email"
+            placeholder="email@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <InputField
+            label="كلمة المرور"
+            type="password"
+            placeholder="••••••••"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </div>
 
         <div className={styles.rememberRow}>
           <label className={styles.rememberLabel}>

@@ -128,7 +128,7 @@
 
 .stateHeading {
   font-size: var(--font-size-xl);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-navy);
   margin: 0;
   font-family: var(--font-arabic);
@@ -165,7 +165,7 @@
 .dividerLabel {
   font-size: var(--font-size-xs);
   color: var(--color-stone-mid);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .fallbackLink {
@@ -173,7 +173,7 @@
   border: none;
   color: var(--color-gold-dark);
   font-size: var(--font-size-sm);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   font-family: var(--font-arabic);
   cursor: pointer;
   text-decoration: underline;

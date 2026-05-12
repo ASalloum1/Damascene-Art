@@ -2,12 +2,16 @@ import styles from './Header.module.css';
 import { Icon } from './SvgIcons';
 import { menuItems } from '../data/menuData';
 import { useAuth } from '../context/AuthContext.jsx';
+import { toArabicNum } from '../utils/formatters.js';
 
-export function Header({ activePage, onNavigate, onMobileMenuOpen }) {
+export function Header({ activePage, onNavigate, onMobileMenuOpen, notificationCount = 0 }) {
   const currentItem = menuItems.find((m) => m.id === activePage);
   const { user } = useAuth();
   const displayName = user && user.fullName ? user.fullName : 'مدير المتجر';
   const avatarLetter = displayName ? displayName.trim().charAt(0) : 'م';
+  const bellAriaLabel = notificationCount > 0
+    ? `الإشعارات — ${toArabicNum(notificationCount)} إشعارات جديدة`
+    : 'الإشعارات';
 
   return (
     <header className={styles.header} role="banner">
@@ -34,10 +38,12 @@ export function Header({ activePage, onNavigate, onMobileMenuOpen }) {
         <button
           className={styles.iconBtn}
           onClick={() => onNavigate('notifications')}
-          aria-label="الإشعارات — ٣ إشعارات جديدة"
+          aria-label={bellAriaLabel}
         >
           <Icon name="bell" size={18} />
-          <span className={styles.badge} aria-hidden="true">٣</span>
+          {notificationCount > 0 ? (
+            <span className={styles.badge} aria-hidden="true">{toArabicNum(notificationCount)}</span>
+          ) : null}
         </button>
 
         {/* User avatar */}

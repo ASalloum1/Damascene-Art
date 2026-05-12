@@ -84,6 +84,28 @@
   border-color: var(--color-cream-dark);
 }
 
+/* Optional icon inside dot — additive, only applies when icon is provided */
+.dotWithIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dotWithIcon > svg {
+  color: currentColor;
+  position: relative;
+  z-index: 1;
+}
+
+.done .dotWithIcon,
+.active .dotWithIcon {
+  color: var(--color-white);
+}
+
+.pending .dotWithIcon {
+  color: var(--color-cream-dark);
+}
+
 /* Pulse animation for active step */
 .pulse {
   position: absolute;

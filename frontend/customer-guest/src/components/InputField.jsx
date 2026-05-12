@@ -14,54 +14,106 @@ export function InputField({
   value = '',
   onChange,
   disabled = false,
+  error,
+  hint,
+  required = false,
+  suffix,
+  ...rest
 }) {
   const generatedId = useId();
   const fieldId = id || generatedId;
+  const errorId = `${fieldId}-error`;
+  const hintId = `${fieldId}-hint`;
+  const describedBy = error ? errorId : hint ? hintId : undefined;
 
   return (
     <div className={styles.wrapper}>
       {label ? (
         <label htmlFor={fieldId} className={styles.label}>
           {label}
+          {required ? <span className={styles.required} aria-hidden="true"> *</span> : null}
         </label>
       ) : null}
 
-      {textarea ? (
-        <textarea
-          id={fieldId}
-          name={name}
-          placeholder={placeholder}
-          rows={rows}
-          className={styles.field}
-          value={value}
-          onChange={onChange}
-          disabled={disabled}
-        />
-      ) : select ? (
-        <select id={fieldId} name={name} className={`${styles.field} ${styles.select}`} value={value} onChange={onChange} disabled={disabled}>
-          {placeholder ? (
-            <option value="" disabled>
-              {placeholder}
-            </option>
-          ) : null}
-          {options.map((opt) => (
-            <option key={opt} value={opt}>
-              {opt}
-            </option>
-          ))}
-        </select>
-      ) : (
-        <input
-          id={fieldId}
-          name={name}
-          type={type}
-          placeholder={placeholder}
-          className={styles.field}
-          value={value}
-          onChange={onChange}
-          disabled={disabled}
-        />
-      )}
+      <div className={styles.inputWrapper}>
+        {textarea ? (
+          <textarea
+            id={fieldId}
+            name={name}
+            placeholder={placeholder}
+            rows={rows}
+            className={[
+              styles.field,
+              error ? styles.inputError : '',
+            ].filter(Boolean).join(' ')}
+            value={value}
+            onChange={onChange}
+            disabled={disabled}
+            required={required}
+            aria-invalid={!!error}
+            aria-describedby={describedBy}
+            {...rest}
+          />
+        ) : select ? (
+          <select
+            id={fieldId}
+            name={name}
+            className={[
+              styles.field,
+              styles.select,
+              error ? styles.inputError : '',
+            ].filter(Boolean).join(' ')}
+            value={value}
+            onChange={onChange}
+            disabled={disabled}
+            required={required}
+            aria-invalid={!!error}
+            aria-describedby={describedBy}
+            {...rest}
+          >
+            {placeholder ? (
+              <option value="" disabled>
+                {placeholder}
+              </option>
+            ) : null}
+            {options.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <input
+            id={fieldId}
+            name={name}
+            type={type}
+            placeholder={placeholder}
+            className={[
+              styles.field,
+              error ? styles.inputError : '',
+              suffix ? styles.hasSuffix : '',
+            ].filter(Boolean).join(' ')}
+            value={value}
+            onChange={onChange}
+            disabled={disabled}
+            required={required}
+            aria-invalid={!!error}
+            aria-describedby={describedBy}
+            {...rest}
+          />
+        )}
+        {suffix ? <div className={styles.suffix}>{suffix}</div> : null}
+      </div>
+      {error ? (
+        <span id={errorId} className={styles.errorMsg} role="alert">
+          {error}
+        </span>
+      ) : null}
+      {hint && !error ? (
+        <span id={hintId} className={styles.hint}>
+          {hint}
+        </span>
+      ) : null}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ToastProvider } from './components/ui/Toast.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 import Sidebar from './components/Sidebar';
@@ -13,6 +13,7 @@ import NotificationsPage from './pages/NotificationsPage';
 import ProfilePage from './pages/ProfilePage';
 import MessagesPage from './pages/MessagesPage';
 import MarketingScenePage from './pages/MarketingScenePage';
+import { mockNotifications, mockOrders } from './data/mockData.js';
 import styles from './App.module.css';
 
 const pages = {
@@ -35,6 +36,14 @@ export default function App() {
 
   const ActivePage = pages[activePage];
 
+  // Derive sidebar nav badge counts from local mock data.
+  // TODO: lift Messages mock to data/mockData.js and wire `messages` here.
+  const badgeCounts = useMemo(() => ({
+    notifications: mockNotifications.filter((n) => !n.read).length,
+    orders: mockOrders.filter((o) => o.status === 'جديد').length,
+    messages: 0,
+  }), []);
+
   return (
     <AuthProvider>
     <ToastProvider>
@@ -46,12 +55,14 @@ export default function App() {
           onToggle={() => setSidebarCollapsed(c => !c)}
           mobileOpen={mobileOpen}
           onMobileClose={() => setMobileOpen(false)}
+          badgeCounts={badgeCounts}
         />
         <div className={styles.body}>
           <Header
             activePage={activePage}
             onNavigate={(page) => setActivePage(page)}
             onMobileMenuOpen={() => setMobileOpen(true)}
+            notificationCount={badgeCounts.notifications}
           />
           <main id="main-content" className={styles.content} aria-label="محتوى الصفحة">
             <div key={activePage} className={styles.pageWrapper}>

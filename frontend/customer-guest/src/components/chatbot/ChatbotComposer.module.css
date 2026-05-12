@@ -162,12 +162,12 @@
 
 .counterWarn {
   color: var(--color-warning);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .counterError {
   color: var(--color-error);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 @media (max-width: 767px) {

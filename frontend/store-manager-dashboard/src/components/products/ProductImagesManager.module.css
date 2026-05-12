@@ -41,14 +41,14 @@
 
 .headerTitle {
   font-size: var(--font-size-md);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-navy);
   letter-spacing: -0.01em;
 }
 
 .headerCount {
   font-size: var(--font-size-xs);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: var(--color-text-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -162,7 +162,7 @@
 
 .dropTitle {
   font-size: var(--font-size-md);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-navy);
   letter-spacing: -0.005em;
 }
@@ -183,7 +183,7 @@
   background: var(--color-navy);
   color: var(--color-text-on-navy);
   font-size: var(--font-size-sm);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   border: none;
   cursor: pointer;
   transition: background var(--transition-base), transform var(--transition-fast);
@@ -237,7 +237,7 @@
 
 .uploadName {
   font-size: var(--font-size-sm);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: var(--color-navy);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -283,7 +283,7 @@
 
 .uploadStatus {
   font-size: var(--font-size-xs);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: var(--color-text-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -404,7 +404,7 @@
   color: var(--color-text-on-gold);
   border-radius: var(--radius-full);
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   letter-spacing: -0.005em;
   box-shadow: var(--glow-gold);
   z-index: 2;
@@ -446,7 +446,7 @@
   background: var(--color-cream);
   color: var(--color-navy);
   font-size: var(--font-size-sm);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   font-family: inherit;
   cursor: pointer;
   transition: border-color var(--transition-fast), background var(--transition-fast);
@@ -490,7 +490,7 @@
   padding-inline: var(--space-3);
   border-radius: var(--radius-full);
   font-size: var(--font-size-xs);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   align-self: flex-start;
 }
 
@@ -532,7 +532,7 @@
 .embedRetry {
   margin-inline-start: var(--space-1);
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-red);
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -561,7 +561,7 @@
   padding-block: var(--space-2);
   padding-inline: var(--space-3);
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-navy);
   cursor: pointer;
   list-style: none;
@@ -657,7 +657,7 @@
   inline-size: auto;
   padding-inline: var(--space-3);
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-navy);
 }
 
@@ -738,7 +738,7 @@
 
 .emptyTitle {
   font-size: var(--font-size-md);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-navy);
 }
 

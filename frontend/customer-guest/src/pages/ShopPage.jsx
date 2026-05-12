@@ -1,9 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
-import { SlidersHorizontal, X, Star } from 'lucide-react';
+import { SlidersHorizontal, X, Star, ShoppingBag } from 'lucide-react';
 import { useApi } from '../context/ApiContext.jsx';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { ProductCard } from '../components/ProductCard.jsx';
 import { Button } from '../components/Button.jsx';
+import { Skeleton } from '../components/Skeleton.jsx';
+import { EmptyState } from '../components/EmptyState.jsx';
 import { categories } from '../data/index.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import styles from './ShopPage.module.css';
@@ -14,7 +16,7 @@ export function ShopPage({ onNavigate }) {
   const [products, setProducts] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
-  
+
   // Cache references for 2 minute debounce
   const lastFetchTime = useRef(null);
   const cachedProducts = useRef(null);
@@ -32,7 +34,6 @@ export function ShopPage({ onNavigate }) {
         lastFetchTime.current &&
         now - lastFetchTime.current < TWO_MINUTES
       ) {
-        console.log('Using cached products (within 2 minutes)');
         setProducts(cachedProducts.current);
         setIsLoading(false);
         return;
@@ -41,14 +42,10 @@ export function ShopPage({ onNavigate }) {
       // Fetch fresh data from API
       setIsLoading(true);
       setError('');
-      
+
       try {
-        // Debug: Log the configuration
-        console.log('API Config:', { baseUrl, endpoints });
-        
         const apiUrl = `${baseUrl}${endpoints.products}`;
-        console.log('Full API URL:', apiUrl);
-        
+
         const response = await fetch(apiUrl, {
           method: 'GET',
           headers: {
@@ -57,19 +54,16 @@ export function ShopPage({ onNavigate }) {
           },
         });
 
-        console.log('API Response Status:', response.status, response.statusText);
-
         if (!response.ok) {
           const errorData = await response.json().catch(() => ({}));
           throw new Error(
-            errorData.message || 
+            errorData.message ||
             `خطأ API: ${response.status} - ${response.statusText}`
           );
         }
 
         const data = await response.json();
-        console.log('API Data received:', data);
-        
+
         // Map API response to match ProductCard component expectations
         const mappedProducts = data.data.products.map((product) => {
           return {
@@ -83,20 +77,13 @@ export function ShopPage({ onNavigate }) {
             inStock: product.amount > 0,
           };
         });
-        
+
         // Update cache and timestamp
         cachedProducts.current = mappedProducts;
         lastFetchTime.current = now;
-        
+
         setProducts(mappedProducts);
-        console.log('✅ Products fetched and cached successfully:', mappedProducts.length, 'products');
       } catch (err) {
-        console.error('Error fetching products:', err);
-        console.error('Error details:', {
-          message: err.message,
-          stack: err.stack,
-        });
-        
         setError(err.message || 'حدث خطأ في تحميل المنتجات');
       } finally {
         setIsLoading(false);
@@ -186,7 +173,7 @@ export function ShopPage({ onNavigate }) {
           <div className={styles.bottomSheet} role="dialog" aria-modal="true" aria-label="الفلاتر">
             <button
               type="button"
-              style={{ background: 'none', border: 'none', cursor: 'pointer', float: 'inline-end' }}
+              className={styles.sheetClose}
               onClick={() => setFilterOpen(false)}
               aria-label="إغلاق الفلاتر"
             >
@@ -207,27 +194,15 @@ export function ShopPage({ onNavigate }) {
         <div className={styles.main}>
           {/* Error Message */}
           {error && (
-            <div style={{
-              padding: '16px',
-              marginBottom: '16px',
-              backgroundColor: '#FEE2E2',
-              borderLeft: '4px solid #DC2626',
-              borderRadius: '8px',
-              color: '#991B1B',
-            }}>
+            <div className={styles.errorBlock} role="alert">
               {error}
             </div>
           )}
 
           {/* Loading State */}
           {isLoading ? (
-            <div style={{
-              padding: '40px 20px',
-              textAlign: 'center',
-              color: 'var(--color-stone)',
-              fontSize: 'var(--font-size-base)',
-            }}>
-              جاري تحميل المنتجات...
+            <div className={styles.productGrid} aria-busy="true" aria-label="جاري تحميل المنتجات">
+              <Skeleton variant="card" count={8} />
             </div>
           ) : (
             <>
@@ -246,14 +221,11 @@ export function ShopPage({ onNavigate }) {
 
               {/* No Products Found */}
               {products.length === 0 ? (
-                <div style={{
-                  padding: '40px 20px',
-                  textAlign: 'center',
-                  color: 'var(--color-stone)',
-                  fontSize: 'var(--font-size-base)',
-                }}>
-                  لا توجد منتجات متاحة
-                </div>
+                <EmptyState
+                  icon={ShoppingBag}
+                  title="لا توجد منتجات"
+                  description="جرّب تغيير الفلاتر أو تصفّح تصنيفاً آخر"
+                />
               ) : (
                 <>
                   <div className={styles.productGrid}>

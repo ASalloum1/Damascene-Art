@@ -61,7 +61,7 @@
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-full);
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   font-family: var(--font-arabic);
 }
 
@@ -75,13 +75,13 @@
 .category {
   font-size: var(--font-size-xs);
   color: var(--color-gold);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   margin: 0;
 }
 
 .name {
   font-size: var(--font-size-base);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-navy);
   margin: 0;
   display: -webkit-box;
@@ -92,7 +92,7 @@
 
 .price {
   font-size: var(--font-size-lg);
-  font-weight: 800;
+  font-weight: var(--font-weight-black);
   color: var(--color-navy);
   margin: 0;
 }

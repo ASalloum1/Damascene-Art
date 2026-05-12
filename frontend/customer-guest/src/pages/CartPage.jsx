@@ -1,10 +1,13 @@
 import { useState, useEffect } from 'react';
-import { Trash2, ImageIcon, ShoppingCart } from 'lucide-react';
+import { Trash2, ImageIcon, ShoppingCart, AlertCircle, ArrowRight } from 'lucide-react';
 import { useApi } from '../context/ApiContext.jsx';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { QuantitySelector } from '../components/QuantitySelector.jsx';
 import { OrderSummary } from '../components/OrderSummary.jsx';
 import { Button } from '../components/Button.jsx';
+import { Skeleton } from '../components/Skeleton.jsx';
+import { EmptyState } from '../components/EmptyState.jsx';
+import ConfirmModal from '../components/ConfirmModal.jsx';
 import styles from './CartPage.module.css';
 
 export function CartPage({ onNavigate }) {
@@ -14,13 +17,17 @@ export function CartPage({ onNavigate }) {
   const [error, setError] = useState('');
   const [quantityMap, setQuantityMap] = useState({});
   const [quantityError, setQuantityError] = useState('');
+  const [quantityErrorVariant, setQuantityErrorVariant] = useState('error');
   const [couponCode, setCouponCode] = useState('');
   const [isApplyingCoupon, setIsApplyingCoupon] = useState(false);
   const [couponMessage, setCouponMessage] = useState('');
+  const [pendingDeleteId, setPendingDeleteId] = useState(null);
+  const [isDeletingItem, setIsDeletingItem] = useState(false);
 
   // Fetch cart data on mount
   useEffect(() => {
     fetchCart();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const fetchCart = async () => {
@@ -43,8 +50,6 @@ export function CartPage({ onNavigate }) {
       }
 
       const data = await response.json();
-      console.log('Cart data received:', data);
-
       setCartData(data.data);
 
       // Initialize quantity map
@@ -54,11 +59,22 @@ export function CartPage({ onNavigate }) {
       });
       setQuantityMap(qtyMap);
     } catch (err) {
-      console.error('Error fetching cart:', err);
       setError(err.message || 'فشل تحميل السلة');
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const showError = (msg) => {
+    setQuantityErrorVariant('error');
+    setQuantityError(msg);
+    setTimeout(() => setQuantityError(''), 3000);
+  };
+
+  const showSuccess = (msg, duration = 2000) => {
+    setQuantityErrorVariant('success');
+    setQuantityError(msg);
+    setTimeout(() => setQuantityError(''), duration);
   };
 
   const handleQuantityChange = async (cartItemId, newQtyOrFn) => {
@@ -66,14 +82,10 @@ export function CartPage({ onNavigate }) {
     // QuantitySelector passes a function, so we need to evaluate it
     const newQty = typeof newQtyOrFn === 'function' ? newQtyOrFn(currentQty) : newQtyOrFn;
 
-    console.log('handleQuantityChange called:', { cartItemId, currentQty, newQty });
-
     // Handle + button (increment)
     if (newQty > currentQty) {
       try {
         setQuantityError('');
-        console.log('Calling plus-one API with product_cart_id:', cartItemId);
-
         const response = await fetch(`${baseUrl}/api/customers/product-carts/plus-one`, {
           method: 'POST',
           headers: {
@@ -86,15 +98,12 @@ export function CartPage({ onNavigate }) {
           }),
         });
 
-        console.log('API response status:', response.status);
-
         if (!response.ok) {
           const errorData = await response.json().catch(() => ({}));
           throw new Error(errorData.message || `خطأ: ${response.status}`);
         }
 
         const data = await response.json();
-        console.log('Quantity increased successfully:', data);
 
         // Update cartData with new cart and product_carts
         setCartData((prev) => ({
@@ -111,16 +120,12 @@ export function CartPage({ onNavigate }) {
           [cartItemId]: data.data.product_cart.count,
         }));
       } catch (err) {
-        console.error('Error increasing quantity:', err);
-        setQuantityError(`خطأ: ${err.message}`);
-        setTimeout(() => setQuantityError(''), 3000);
+        showError(`خطأ: ${err.message}`);
       }
     } else if (newQty < currentQty) {
       // Handle - button (decrement)
       try {
         setQuantityError('');
-        console.log('Calling minus-one API with product_cart_id:', cartItemId);
-
         const response = await fetch(`${baseUrl}/api/customers/product-carts/minus-one`, {
           method: 'POST',
           headers: {
@@ -133,15 +138,12 @@ export function CartPage({ onNavigate }) {
           }),
         });
 
-        console.log('API response status:', response.status);
-
         if (!response.ok) {
           const errorData = await response.json().catch(() => ({}));
           throw new Error(errorData.message || `خطأ: ${response.status}`);
         }
 
         const data = await response.json();
-        console.log('Quantity decreased successfully:', data);
 
         // Update cartData with new cart and product_carts
         setCartData((prev) => ({
@@ -158,9 +160,7 @@ export function CartPage({ onNavigate }) {
           [cartItemId]: data.data.product_cart.count,
         }));
       } catch (err) {
-        console.error('Error decreasing quantity:', err);
-        setQuantityError(`خطأ: ${err.message}`);
-        setTimeout(() => setQuantityError(''), 3000);
+        showError(`خطأ: ${err.message}`);
       }
     }
   };
@@ -175,8 +175,6 @@ export function CartPage({ onNavigate }) {
     setCouponMessage('');
 
     try {
-      console.log('Applying coupon:', couponCode);
-
       const response = await fetch(`${baseUrl}/api/customers/carts/apply-coupon`, {
         method: 'POST',
         headers: {
@@ -195,7 +193,6 @@ export function CartPage({ onNavigate }) {
       }
 
       const data = await response.json();
-      console.log('Coupon applied successfully:', data);
 
       // Update cartData with new totals
       setCartData(data.data);
@@ -203,17 +200,27 @@ export function CartPage({ onNavigate }) {
       setCouponMessage('✓ تم تطبيق الكود بنجاح');
       setTimeout(() => setCouponMessage(''), 2000);
     } catch (err) {
-      console.error('Error applying coupon:', err);
       setCouponMessage(`خطأ: ${err.message}`);
     } finally {
       setIsApplyingCoupon(false);
     }
   };
 
-  const handleDeleteItem = async (cartItemId) => {
+  const requestDeleteItem = (cartItemId) => {
+    setPendingDeleteId(cartItemId);
+  };
+
+  const cancelDeleteItem = () => {
+    if (isDeletingItem) return;
+    setPendingDeleteId(null);
+  };
+
+  const confirmDeleteItem = async () => {
+    if (pendingDeleteId == null) return;
+    const cartItemId = pendingDeleteId;
+    setIsDeletingItem(true);
     try {
       setQuantityError('');
-      console.log('Deleting item:', cartItemId);
 
       const response = await fetch(`${baseUrl}/api/customers/product-carts/delete`, {
         method: 'POST',
@@ -233,7 +240,6 @@ export function CartPage({ onNavigate }) {
       }
 
       const data = await response.json();
-      console.log('Item deleted successfully:', data);
 
       // Update cartData - remove the deleted item and update cart totals
       setCartData((prev) => ({
@@ -249,11 +255,12 @@ export function CartPage({ onNavigate }) {
         return updated;
       });
 
-      setQuantityError('تم حذف المنتج من السلة بنجاح');
-      setTimeout(() => setQuantityError(''), 2000);
+      showSuccess('تم حذف المنتج من السلة بنجاح');
+      setPendingDeleteId(null);
     } catch (err) {
-      console.error('Error deleting item:', err);
-      setQuantityError(`خطأ: ${err.message}`);
+      showError(`خطأ: ${err.message}`);
+    } finally {
+      setIsDeletingItem(false);
     }
   };
 
@@ -283,16 +290,36 @@ export function CartPage({ onNavigate }) {
 
   if (isLoading) {
     return (
-      <div style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--color-stone)' }}>
-        جاري تحميل السلة...
+      <div className={styles.page}>
+        <SectionHeader title="سلة المشتريات" />
+        <div className={styles.loadingStack} aria-busy="true" aria-label="جاري تحميل السلة">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className={styles.skeletonRow}>
+              <Skeleton variant="card" width="80px" height="80px" />
+              <div className={styles.skeletonBody}>
+                <Skeleton variant="row" width="60%" height="18px" />
+                <Skeleton variant="row" width="40%" height="14px" />
+                <Skeleton variant="row" width="35%" height="32px" />
+              </div>
+              <Skeleton variant="row" width="60px" height="20px" />
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--color-red)' }}>
-        {error}
+      <div className={styles.page}>
+        <SectionHeader title="سلة المشتريات" />
+        <EmptyState
+          icon={AlertCircle}
+          title="تعذّر تحميل السلة"
+          description={error}
+          actionLabel="إعادة المحاولة"
+          onAction={fetchCart}
+        />
       </div>
     );
   }
@@ -331,15 +358,12 @@ export function CartPage({ onNavigate }) {
       ) : (
         <div className={styles.grid}>
           {quantityError && (
-            <div style={{
-              padding: 'var(--space-3)',
-              marginBottom: 'var(--space-3)',
-              backgroundColor: '#fee',
-              color: 'var(--color-red)',
-              borderRadius: 'var(--radius-md)',
-              fontSize: 'var(--font-size-sm)',
-              gridColumn: '1 / -1',
-            }}>
+            <div
+              className={styles.inlineMessage}
+              data-variant={quantityErrorVariant}
+              role="status"
+              aria-live="polite"
+            >
               {quantityError}
             </div>
           )}
@@ -353,7 +377,9 @@ export function CartPage({ onNavigate }) {
                     <img
                       src={item.product.image}
                       alt={item.product.name}
-                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      loading="lazy"
+                      decoding="async"
+                      className={styles.itemImageImg}
                     />
                   ) : (
                     <ImageIcon size={28} />
@@ -376,7 +402,7 @@ export function CartPage({ onNavigate }) {
                   type="button"
                   className={styles.deleteBtn}
                   aria-label="حذف المنتج"
-                  onClick={() => handleDeleteItem(item.id)}
+                  onClick={() => requestDeleteItem(item.id)}
                 >
                   <Trash2 size={18} />
                 </button>
@@ -392,7 +418,8 @@ export function CartPage({ onNavigate }) {
             subtotal={formatPrice(totals.subtotal)}
             discount={totals.discount > 0 ? formatPrice(totals.discount) : undefined}
             total={formatPrice(totals.total)}
-            actionLabel="متابعة الشراء ←"
+            actionLabel="متابعة الشراء"
+            actionIcon={ArrowRight}
             onAction={() => onNavigate?.('checkout')}
             couponCode={couponCode}
             onCouponChange={setCouponCode}
@@ -402,6 +429,17 @@ export function CartPage({ onNavigate }) {
           />
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={pendingDeleteId !== null}
+        onClose={cancelDeleteItem}
+        onConfirm={confirmDeleteItem}
+        title="إزالة من السلة"
+        message="إزالة هذه القطعة من السلة؟"
+        confirmLabel="إزالة"
+        cancelLabel="إلغاء"
+        loading={isDeletingItem}
+      />
     </div>
   );
 }

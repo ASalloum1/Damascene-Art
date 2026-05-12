@@ -1,6 +1,9 @@
 import { Layers } from 'lucide-react';
 import { PageHero } from '../components/PageHero.jsx';
 import { ProductCard } from '../components/ProductCard.jsx';
+// TODO(api-wiring): when this page swaps from mock `products` to a fetched
+// list, render <Skeleton variant="card" count={8} /> in `.grid` while loading,
+// matching the ShopPage pattern.
 import { products } from '../data/index.js';
 import styles from './CategoryPage.module.css';
 

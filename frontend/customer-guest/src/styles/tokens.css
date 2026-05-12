@@ -61,6 +61,7 @@
   --color-gold-alpha-25: color-mix(in srgb, var(--color-gold), transparent 75%);
   --color-gold-alpha-35: color-mix(in srgb, var(--color-gold), transparent 65%);
   --color-white-alpha-15: color-mix(in srgb, var(--color-white), transparent 85%);
+  --color-white-alpha-70: color-mix(in srgb, var(--color-white), transparent 30%);
   --color-white-alpha-85: color-mix(in srgb, var(--color-white), transparent 15%);
   --color-navy-alpha-60: color-mix(in srgb, var(--color-navy), transparent 40%);
   --color-black-alpha-15: color-mix(in srgb, #000000, transparent 85%);
@@ -78,6 +79,12 @@
   --font-size-3xl: 36px;
   --font-size-4xl: 44px;
   --font-size-5xl: 56px;
+
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold:   700;
+  --font-weight-black:  800;
 
   /* Spacing */
   --space-1: 4px;

@@ -21,9 +21,16 @@
 
 .heading {
   font-size: var(--font-size-xl);
-  font-weight: 800;
+  font-weight: var(--font-weight-black);
   color: var(--color-navy);
   margin-block-end: var(--space-6);
+}
+
+.fieldStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  text-align: start;
 }
 
 .twoCol {
@@ -39,6 +46,10 @@
   }
 }
 
+.submit {
+  margin-block-start: var(--space-5);
+}
+
 .loginLink {
   margin-block-start: var(--space-5);
   font-size: var(--font-size-sm);
@@ -49,26 +60,46 @@
   background: transparent;
   border: none;
   color: var(--color-gold);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
   font-family: var(--font-arabic);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-2);
+  margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-2));
+  transition: color var(--transition-fast);
+}
+
+.loginBtn:hover {
+  color: var(--color-gold-dark);
+}
+
+.loginBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--glow-gold);
 }
 
 .errorMessage {
-  background-color: #fee;
-  border: 1px solid #f99;
+  background-color: var(--color-error-bg);
+  border: 1px solid var(--color-error);
   border-radius: var(--radius-md);
   padding: var(--space-3) var(--space-4);
   margin-block-end: var(--space-5);
-  color: #c33;
+  color: var(--color-error);
   font-size: var(--font-size-sm);
   font-family: var(--font-arabic);
   text-align: center;
-  animation: shake 0.5s ease-in-out;
+  animation: shake 0.3s ease-in-out;
 }
 
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-5px); }
-  75% { transform: translateX(5px); }
+  16% { transform: translateX(-3px); }
+  33% { transform: translateX(3px); }
+  50% { transform: translateX(-3px); }
+  66% { transform: translateX(3px); }
+  83% { transform: translateX(-2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .errorMessage { animation: none; }
 }

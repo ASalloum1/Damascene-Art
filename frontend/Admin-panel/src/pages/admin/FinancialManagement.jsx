@@ -433,10 +433,15 @@ export default function FinancialManagementPage() {
   return (
     <div className={`${styles.page} page-enter`}>
       {/* Header */}
-      <div>
-        <h1 className={styles.pageTitle}>الإدارة المالية</h1>
-        <p className={styles.pageSubtitle}>مراقبة الإيرادات والمدفوعات والتسويات المالية بين المتاجر والمنصة</p>
-      </div>
+      <header className={styles.pageHeader}>
+        <div className={styles.headerIcon}>
+          <DollarSign size={32} strokeWidth={2} />
+        </div>
+        <div className={styles.headerTitleBlock}>
+          <h1 className={styles.pageTitle}>الإدارة المالية</h1>
+          <p className={styles.pageSubtitle}>مراقبة الإيرادات والمدفوعات والتسويات المالية بين المتاجر والمنصة</p>
+        </div>
+      </header>
 
       {/* Stats Row */}
       <div className={styles.statsRow}>

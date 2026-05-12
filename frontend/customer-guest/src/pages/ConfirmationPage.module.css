@@ -9,12 +9,12 @@
   display: block;
   margin-inline: auto;
   margin-block-end: var(--space-4);
-  color: var(--color-green);
+  color: var(--color-success);
 }
 
 .title {
   font-size: var(--font-size-2xl);
-  font-weight: 800;
+  font-weight: var(--font-weight-black);
   color: var(--color-navy);
   margin-block-end: var(--space-3);
 }
@@ -26,7 +26,7 @@
 }
 
 .orderNum span {
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-gold);
 }
 
@@ -42,7 +42,7 @@
 
 .detailsHeading {
   font-size: var(--font-size-md);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-navy);
   margin-block-end: var(--space-4);
 }
@@ -65,7 +65,7 @@
 }
 
 .detailValue {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-navy);
 }
 

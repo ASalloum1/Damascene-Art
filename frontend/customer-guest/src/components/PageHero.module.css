@@ -1,5 +1,5 @@
 .container {
-  background: linear-gradient(135deg, var(--color-navy), var(--color-gold));
+  background: var(--color-navy);
   padding: var(--space-12) var(--space-6);
   text-align: center;
   position: relative;
@@ -11,9 +11,24 @@
   margin-bottom: var(--space-4);
 }
 
+/* Quiet gold-gradient hairline beneath the icon — mirrors admin Modal R7. */
+.iconWrapper::after {
+  content: '';
+  display: block;
+  width: 64px;
+  height: 1px;
+  margin: var(--space-3) auto 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--color-gold-alpha-35),
+    transparent
+  );
+}
+
 .title {
   font-size: var(--font-size-3xl);
-  font-weight: 800;
+  font-weight: var(--font-weight-black);
   color: var(--color-white);
   margin-bottom: var(--space-2);
 }

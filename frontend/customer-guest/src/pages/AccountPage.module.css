@@ -32,11 +32,31 @@
   text-align: center;
   box-shadow: var(--shadow-xs);
   cursor: pointer;
-  transition: box-shadow var(--transition-fast);
+  border-block-start: 3px solid transparent;
+  transition:
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast),
+    border-block-start-color var(--transition-fast);
 }
 
 .statCard:hover {
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-3px);
+  border-block-start-color: var(--color-gold);
+}
+
+.statCard:focus-visible {
+  outline: none;
+  box-shadow: var(--glow-gold);
+  border-block-start-color: var(--color-gold);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .statCard,
+  .statCard:hover {
+    transform: none;
+    transition: none;
+  }
 }
 
 .statIcon {
@@ -45,7 +65,7 @@
 }
 
 .statLabel {
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-navy);
   font-size: var(--font-size-base);
   margin-block-end: var(--space-1);
@@ -70,7 +90,7 @@
   align-items: center;
   gap: var(--space-2);
   font-size: var(--font-size-md);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-navy);
   margin-block-end: var(--space-4);
 }
@@ -81,9 +101,20 @@
   justify-content: space-between;
   align-items: center;
   padding-block: var(--space-3);
+  padding-inline: var(--space-3);
+  margin-inline: calc(-1 * var(--space-3));
   border-block-end: 1px solid var(--color-cream-mid);
+  border-inline-start: 3px solid transparent;
   font-size: var(--font-size-sm);
   gap: var(--space-3);
+  transition:
+    background-color var(--transition-fast),
+    border-inline-start-color var(--transition-fast);
+}
+
+.orderRow:hover {
+  background: var(--color-gold-bg);
+  border-inline-start-color: var(--color-gold);
 }
 
 .orderRow:last-child {
@@ -91,7 +122,7 @@
 }
 
 .orderId {
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-navy);
   min-width: 60px;
 }
@@ -102,7 +133,7 @@
 }
 
 .orderTotal {
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-navy);
   min-width: 70px;
 }
@@ -112,10 +143,25 @@
   border: none;
   color: var(--color-gold);
   cursor: pointer;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   font-family: var(--font-arabic);
   font-size: var(--font-size-sm);
   white-space: nowrap;
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-2);
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.trackBtn:hover {
+  background: var(--color-gold-alpha-08);
+  color: var(--color-gold-dark);
+}
+
+.trackBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--glow-gold);
 }
 
 /* ── Profile form ────────────────────────────────────── */

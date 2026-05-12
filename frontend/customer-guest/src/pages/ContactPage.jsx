@@ -14,10 +14,22 @@ export function ContactPage({ onNavigate }) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({
+    description: '',
+    subject: '',
+    message: '',
+  });
 
   const handleSubmit = async () => {
     setError('');
     setSuccess('');
+
+    const nextFieldErrors = {
+      description: description ? '' : 'هذا الحقل مطلوب.',
+      subject: subject ? '' : 'هذا الحقل مطلوب.',
+      message: message ? '' : 'هذا الحقل مطلوب.',
+    };
+    setFieldErrors(nextFieldErrors);
 
     if (!description || !subject || !message) {
       setError('يرجى ملء جميع الحقول لإرسال الرسالة.');
@@ -51,6 +63,7 @@ export function ContactPage({ onNavigate }) {
       setDescription('');
       setSubject('');
       setMessage('');
+      setFieldErrors({ description: '', subject: '', message: '' });
     } catch (err) {
       console.error('Contact submit error:', err);
       setError('حدث خطأ في الاتصال بالخادم. حاول مرة أخرى لاحقاً.');
@@ -65,20 +78,34 @@ export function ContactPage({ onNavigate }) {
       <div className={styles.grid}>
         {/* Form Column */}
         <div className={styles.formCard}>
-          {error ? <div className={styles.errorMessage}>{error}</div> : null}
-          {success ? <div className={styles.successMessage}>{success}</div> : null}
+          {error ? <div className={styles.errorMessage} role="alert">{error}</div> : null}
+          {success ? <div className={styles.successMessage} role="status">{success}</div> : null}
 
           <InputField
             label="وصف"
             placeholder="اكتب وصفاً موجزاً لطلبك أو استفسارك"
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            onChange={(e) => {
+              setDescription(e.target.value);
+              if (fieldErrors.description) {
+                setFieldErrors((prev) => ({ ...prev, description: '' }));
+              }
+            }}
+            required
+            error={fieldErrors.description}
           />
           <InputField
             label="موضوع"
             placeholder="موضوع الرسالة"
             value={subject}
-            onChange={(e) => setSubject(e.target.value)}
+            onChange={(e) => {
+              setSubject(e.target.value);
+              if (fieldErrors.subject) {
+                setFieldErrors((prev) => ({ ...prev, subject: '' }));
+              }
+            }}
+            required
+            error={fieldErrors.subject}
           />
           <InputField
             label="رسالة"
@@ -86,7 +113,14 @@ export function ContactPage({ onNavigate }) {
             placeholder="اكتب رسالتك هنا..."
             rows={5}
             value={message}
-            onChange={(e) => setMessage(e.target.value)}
+            onChange={(e) => {
+              setMessage(e.target.value);
+              if (fieldErrors.message) {
+                setFieldErrors((prev) => ({ ...prev, message: '' }));
+              }
+            }}
+            required
+            error={fieldErrors.message}
           />
           <Button variant="primary" full onClick={handleSubmit} disabled={isLoading}>
             {isLoading ? 'جاري الإرسال...' : 'إرسال المراسلة'}

@@ -52,7 +52,7 @@
 
 .value {
   font-size: var(--font-size-3xl);
-  font-weight: 800;
+  font-weight: var(--font-weight-black);
   color: var(--color-ink);
   line-height: 1;
   margin-block-end: var(--space-1);

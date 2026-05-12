@@ -4,7 +4,10 @@
   overflow: hidden;
   box-shadow: var(--shadow-xs);
   cursor: pointer;
-  transition: transform var(--transition-base), box-shadow var(--transition-base);
+  border-block-start: 3px solid transparent;
+  transition: transform var(--transition-base),
+              box-shadow var(--transition-base),
+              border-color var(--transition-base);
   display: flex;
   flex-direction: column;
 }
@@ -12,6 +15,7 @@
 .card:hover {
   box-shadow: var(--shadow-card-hover);
   transform: translateY(-4px);
+  border-block-start-color: var(--color-gold);
 }
 
 .card:focus-visible {
@@ -20,7 +24,8 @@
 }
 
 .imageArea {
-  height: 220px;
+  aspect-ratio: 4 / 3;
+  width: 100%;
   background: linear-gradient(135deg, var(--color-cream-mid), var(--color-cream));
   display: flex;
   align-items: center;
@@ -36,20 +41,91 @@
   object-position: center;
 }
 
+.skeletonWrap {
+  position: absolute;
+  inset: 0;
+}
+
+.skeletonWrap > * {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+
 .imagePlaceholder {
   color: var(--color-stone-light);
   display: flex;
 }
 
-.imagePlaceholder.hidden {
-  display: none;
-}
-
 .badgeOverlay {
   position: absolute;
-  top: 12px;
-  inset-inline-end: 12px;
+  top: var(--space-3);
+  inset-inline-end: var(--space-3);
   z-index: 1;
+}
+
+/* ── Quick actions reveal (Part B.1) ─────────────────── */
+.quickActions {
+  position: absolute;
+  inset-inline-end: var(--space-3);
+  bottom: var(--space-3);
+  display: flex;
+  gap: var(--space-2);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 200ms ease, transform 200ms ease;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.card:hover .quickActions,
+.card:focus-within .quickActions {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.quickBtn {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--glass-border);
+  background: var(--color-white-alpha-85);
+  backdrop-filter: var(--backdrop-blur);
+  -webkit-backdrop-filter: var(--backdrop-blur);
+  color: var(--color-gold);
+  cursor: pointer;
+  transition: background-color var(--transition-fast),
+              color var(--transition-fast),
+              box-shadow var(--transition-fast),
+              transform var(--transition-fast);
+}
+
+.quickBtn:hover {
+  background: var(--color-white);
+  color: var(--color-gold-dark, var(--color-gold));
+  transform: scale(1.05);
+}
+
+.quickBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--glow-gold);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quickActions {
+    transition: none;
+    transform: none;
+  }
+  .quickBtn {
+    transition: none;
+  }
+  .quickBtn:hover {
+    transform: none;
+  }
 }
 
 .body {
@@ -62,14 +138,14 @@
 .category {
   font-size: var(--font-size-xs);
   color: var(--color-gold);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   margin-bottom: var(--space-1);
   margin-top: 0;
 }
 
 .name {
   font-size: var(--font-size-base);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-navy);
   margin-bottom: var(--space-2);
   line-height: 1.5;
@@ -95,7 +171,7 @@
 
 .price {
   font-size: var(--font-size-lg);
-  font-weight: 800;
+  font-weight: var(--font-weight-black);
   color: var(--color-navy);
 }
 

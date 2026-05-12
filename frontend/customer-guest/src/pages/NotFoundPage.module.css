@@ -5,32 +5,12 @@
   padding: var(--space-20) var(--space-6);
 }
 
-.icon {
-  display: block;
-  margin-inline: auto;
-  margin-block-end: var(--space-4);
-  color: var(--color-gold);
-  opacity: 0.6;
-}
-
 .code {
-  font-size: 72px;
+  font-size: clamp(56px, 8vw, 96px);
   color: var(--color-gold);
-  font-weight: 800;
+  font-weight: var(--font-weight-black);
   margin-block-end: var(--space-3);
   line-height: 1;
-}
-
-.heading {
-  font-size: var(--font-size-xl);
-  color: var(--color-navy);
-  margin-block-end: var(--space-3);
-}
-
-.message {
-  font-size: var(--font-size-base);
-  color: var(--color-stone);
-  margin-block-end: var(--space-8);
 }
 
 .actions {

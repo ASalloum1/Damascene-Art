@@ -2,6 +2,11 @@ import { useState, useMemo } from 'react';
 import {
   Eye,
   XCircle,
+  ShoppingCart,
+  FileText,
+  Package,
+  Truck,
+  CheckCircle2,
 } from 'lucide-react';
 import DataTable from '../../components/ui/DataTable.jsx';
 import Badge from '../../components/ui/Badge.jsx';
@@ -10,6 +15,7 @@ import FilterBar from '../../components/ui/FilterBar.jsx';
 import ActionMenu from '../../components/ui/ActionMenu.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import Button from '../../components/ui/Button.jsx';
+import Timeline from '../../components/ui/Timeline.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import { mockOrders, mockStores, mockProducts } from '../../data/mockData.js';
 import { formatCurrency, formatDate, toArabicNum } from '../../utils/formatters.js';
@@ -27,6 +33,19 @@ const STATUS_VARIANT = {
 const PAGE_SIZE = 10;
 const EMPTY_SELECTION = [];
 const NOOP = () => {};
+
+// B.6 — Order status → timeline step index mapping
+const STATUS_INDEX = {
+  'جديد': 0,
+  'قيد التجهيز': 1,
+  'تم الشحن': 2,
+  'مكتمل': 3,
+  'ملغي': -1,
+  'مرتجع': -1,
+};
+
+const TIMELINE_LABELS = ['جديد', 'قيد التجهيز', 'تم الشحن', 'مكتمل'];
+const TIMELINE_ICONS = [FileText, Package, Truck, CheckCircle2];
 
 // Compute counts per status
 function countByStatus(orders, status) {
@@ -174,9 +193,13 @@ export default function OrdersManagementPage() {
     <div className={`${styles.page} page-enter`} role="main" aria-labelledby="page-title">
       {/* Header */}
       <div className={styles.pageHeader}>
-        <h1 id="page-title" className={styles.pageTitle}>إدارة الطلبات</h1>
-                <p className={styles.pageSubtitle}>متابعة حالات الطلبات ومعالجتها من الاستلام حتى التسليم</p>
-
+        <div className={styles.headerIcon}>
+          <ShoppingCart size={32} strokeWidth={2} />
+        </div>
+        <div>
+          <h1 id="page-title" className={styles.pageTitle}>إدارة الطلبات</h1>
+          <p className={styles.pageSubtitle}>متابعة حالات الطلبات ومعالجتها من الاستلام حتى التسليم</p>
+        </div>
       </div>
 
       {/* Status Tabs */}
@@ -309,6 +332,28 @@ export default function OrdersManagementPage() {
               </div>
             </div>
           </div>
+
+          {/* B.6 — Order Status Timeline */}
+          {viewOrder ? (() => {
+            const currentIdx = STATUS_INDEX[viewOrder.status] ?? 0;
+            const isCancelled = currentIdx === -1;
+            const cancelLabel = viewOrder.status === 'ملغي' ? 'تم إلغاء الطلب' : 'تم إرجاع الطلب';
+            const steps = TIMELINE_LABELS.map((label, i) => ({
+              label,
+              icon: TIMELINE_ICONS[i],
+              done: !isCancelled && i < currentIdx,
+              active: !isCancelled && i === currentIdx,
+            }));
+            return (
+              <div className={styles.timelineSection}>
+                <h3 className={styles.sectionTitle}>مراحل الطلب</h3>
+                {isCancelled ? (
+                  <div className={styles.timelineCancelledNote} role="status">{cancelLabel}</div>
+                ) : null}
+                <Timeline steps={steps} />
+              </div>
+            );
+          })() : null}
 
           {/* Order Summary */}
           <div className={styles.orderSummarySection}>

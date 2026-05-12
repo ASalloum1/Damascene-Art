@@ -19,12 +19,12 @@
   justify-content: center;
   color: var(--color-white);
   font-size: var(--font-size-sm);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   flex-shrink: 0;
 }
 
 .done {
-  background-color: var(--color-green);
+  background-color: var(--color-success);
 }
 
 .active {
@@ -46,7 +46,7 @@
 }
 
 .lineDone {
-  background-color: var(--color-green);
+  background-color: var(--color-success);
 }
 
 .rightCol {
@@ -54,13 +54,13 @@
 }
 
 .label {
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   font-size: var(--font-size-base);
   margin: 0 0 4px;
 }
 
 .label_done {
-  color: var(--color-green);
+  color: var(--color-success);
 }
 
 .label_active {

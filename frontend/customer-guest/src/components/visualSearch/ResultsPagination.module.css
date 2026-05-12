@@ -14,7 +14,7 @@
   height: 36px;
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   font-family: var(--font-arabic);
   background: var(--color-white);
   border: 1px solid var(--color-cream-mid);

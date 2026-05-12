@@ -18,7 +18,7 @@
   align-items: center;
   gap: var(--space-2);
   font-size: var(--font-size-md);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-navy);
   margin-block-end: var(--space-4);
 }
@@ -39,8 +39,24 @@
   gap: var(--space-4);
   padding: var(--space-4);
   border: 1px solid var(--color-cream-mid);
+  border-inline-start: 3px solid transparent;
   border-radius: var(--radius-md);
   background: var(--color-cream);
+  transition:
+    background-color var(--transition-fast),
+    border-inline-start-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.item:hover {
+  background: var(--color-gold-bg);
+  border-inline-start-color: var(--color-gold);
+  box-shadow: var(--shadow-xs);
+}
+
+.item:focus-within {
+  border-inline-start-color: var(--color-gold);
+  box-shadow: var(--glow-gold);
 }
 
 @media (max-width: 640px) {
@@ -48,6 +64,10 @@
     flex-direction: column;
     align-items: stretch;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item { transition: none; }
 }
 
 .itemMain {
@@ -66,7 +86,7 @@
 }
 
 .orderNumber {
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-navy);
   font-size: var(--font-size-md);
   font-feature-settings: "tnum";
@@ -93,18 +113,18 @@
 
 .metaLabel {
   color: var(--color-stone);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   min-width: 70px;
 }
 
 .metaValue {
   color: var(--color-navy);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .metaTotal {
   color: var(--color-navy);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   font-feature-settings: "tnum";
 }
 
@@ -119,27 +139,4 @@
   color: var(--color-error);
   font-size: var(--font-size-sm);
   margin-block-end: var(--space-3);
-}
-
-.emptyState {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-3);
-  padding-block: var(--space-8);
-  text-align: center;
-}
-
-.emptyTitle {
-  color: var(--color-navy);
-  font-size: var(--font-size-lg);
-  font-weight: 700;
-  margin: 0;
-}
-
-.emptyDesc {
-  color: var(--color-stone);
-  font-size: var(--font-size-sm);
-  margin: 0;
-  margin-block-end: var(--space-2);
 }

@@ -42,7 +42,7 @@
 
 .infoHeading {
   color: var(--color-gold);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   margin-block-end: var(--space-5);
   margin-block-start: 0;
   font-size: var(--font-size-lg);
@@ -80,4 +80,15 @@
 .mapIcon {
   color: var(--color-stone);
   flex-shrink: 0;
+}
+
+/* ── Form-level banners (page-level error/success) ───────────────── */
+.errorMessage {
+  color: var(--color-error);
+  font-size: var(--font-size-sm);
+}
+
+.successMessage {
+  color: var(--color-success);
+  font-size: var(--font-size-sm);
 }

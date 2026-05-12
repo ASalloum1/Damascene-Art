@@ -35,7 +35,7 @@
   color: var(--color-stone-mid);
   font-family: var(--font-arabic);
   font-size: var(--font-size-sm);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   cursor: pointer;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
@@ -104,8 +104,8 @@
   display: inline-flex;
   background: var(--color-cream-mid);
   border-radius: var(--radius-md);
-  padding: 4px;
-  gap: 4px;
+  padding: var(--space-1);
+  gap: var(--space-1);
 }
 
 .tabBtn {
@@ -117,13 +117,16 @@
   background: transparent;
   border: none;
   border-radius: calc(var(--radius-md) - 2px);
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
   font-family: var(--font-arabic);
   font-size: var(--font-size-sm);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-stone-mid);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
 .tabBtn:hover:not(:disabled) {
@@ -183,7 +186,7 @@
 
 .uploadDropTitle {
   font-size: var(--font-size-sm);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-navy);
 }
 
@@ -246,8 +249,10 @@
 
 .thumbClear {
   position: absolute;
-  top: 8px;
-  inset-inline-end: 8px;
+  top: var(--space-2);
+  inset-inline-end: var(--space-2);
+  /* 28px sits between --space-7 (24px) and --space-8 (32px) — intentional
+     small affordance for an inline clear-icon control. */
   width: 28px;
   height: 28px;
   display: inline-flex;
@@ -255,7 +260,7 @@
   justify-content: center;
   background: var(--color-white);
   border: 1px solid var(--color-cream-mid);
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   color: var(--color-stone-mid);
   cursor: pointer;
   transition:
@@ -290,18 +295,20 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
   gap: var(--space-2);
+  /* 280px is a component-specific scroll budget — not a spacing-scale candidate. */
   max-height: 280px;
   overflow-y: auto;
-  padding: 4px;
+  padding: var(--space-1);
 }
 
 .catalogCard {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 6px;
+  gap: var(--space-2);
+  padding: var(--space-2);
   background: var(--color-white);
+  /* 1.5px is intentional half-pixel input border. */
   border: 1.5px solid var(--color-cream-mid);
   border-radius: var(--radius-sm);
   cursor: pointer;
@@ -329,6 +336,7 @@
   width: 100%;
   aspect-ratio: 1 / 1;
   object-fit: cover;
+  /* 4px is a sub-`--radius-sm` thumbnail crisp-edge — intentional. */
   border-radius: 4px;
   background: var(--color-cream-mid);
 }
@@ -341,6 +349,7 @@
   aspect-ratio: 1 / 1;
   background: var(--color-cream-mid);
   color: var(--color-stone);
+  /* 4px sub-`--radius-sm` crisp-edge — matches thumbnail. */
   border-radius: 4px;
 }
 
@@ -364,7 +373,7 @@
 .promptLabel {
   font-family: var(--font-arabic);
   font-size: var(--font-size-sm);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-navy);
 }
 
@@ -430,7 +439,7 @@
   border-radius: var(--radius-md);
   font-family: var(--font-arabic);
   font-size: var(--font-size-base);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
   transition: background-color var(--transition-fast);
 }
@@ -489,7 +498,7 @@
   margin: 0;
   font-family: var(--font-arabic);
   font-size: var(--font-size-base);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-navy);
 }
 
@@ -515,7 +524,7 @@
   margin: 0;
   font-family: var(--font-arabic);
   font-size: var(--font-size-base);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-error);
 }
 
@@ -559,10 +568,13 @@
   padding: 12px 18px;
   font-family: var(--font-arabic);
   font-size: var(--font-size-sm);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   border-radius: var(--radius-md);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
   min-width: 140px;
 }
 
@@ -609,7 +621,7 @@
   margin: 0;
   font-family: var(--font-arabic);
   font-size: var(--font-size-sm);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-navy);
 }
 
@@ -617,7 +629,7 @@
   display: flex;
   gap: var(--space-2);
   overflow-x: auto;
-  padding-block: 4px;
+  padding-block: var(--space-1);
   scroll-behavior: smooth;
 }
 

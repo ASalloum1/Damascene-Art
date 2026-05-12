@@ -7,7 +7,7 @@
 
 .pageHeader {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--space-4);
@@ -15,6 +15,31 @@
 
 .pageHeader:hover .pageTitle::after{
   width: 155px;
+}
+
+/* P7 — Icon tile + title block (admin parity) */
+.headerTitleGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.headerIcon {
+  width: 60px;
+  height: 60px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-gold-bg);
+  color: var(--color-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform var(--transition-base), box-shadow var(--transition-base);
+}
+
+.pageHeader:hover .headerIcon {
+  transform: translateY(-2px);
+  box-shadow: var(--glow-gold);
 }
 
 .headerTitle {

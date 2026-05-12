@@ -6,11 +6,11 @@
   background: var(--color-white-alpha-70);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  padding: 14px var(--space-6);
+  padding-block: var(--space-3);
+  padding-inline: var(--space-6);
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 1px solid var(--color-gold);
   flex-shrink: 0;
   gap: var(--space-4);
   min-height: 60px;
@@ -18,9 +18,16 @@
   z-index: 10;
 }
 
-/* Remove old gradient bottom border */
+/* Gold gradient bottom border (admin parity) */
 .header::after {
-  display: none;
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  height: 1px;
+  background: var(--gradient-gold);
+  opacity: 0.5;
+  pointer-events: none;
 }
 
 /* ─── Mobile Menu Button ─────────────────────────────────────── */
@@ -39,6 +46,11 @@
   color: var(--color-gold-dark);
 }
 
+.mobileMenuBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--glow-gold);
+}
+
 @media (max-width: 768px) {
   .mobileMenuBtn {
     display: flex;
@@ -53,7 +65,7 @@
   align-items: center;
   gap: var(--space-2);
   font-size: var(--font-size-lg);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-ink);
   margin: 0;
   font-family: var(--font-arabic);
@@ -92,22 +104,28 @@
   background: var(--color-gold-alpha-08);
 }
 
+.iconBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--glow-gold);
+}
+
 /* Notification badge with pulse-glow animation */
 .badge {
   position: absolute;
-  top: 0;
-  inset-inline-end: 0;
-  width: 16px;
+  inset-block-start: var(--space-1);
+  inset-inline-end: var(--space-1);
+  min-width: 16px;
   height: 16px;
   border-radius: var(--radius-full);
   background: var(--color-error);
   color: var(--color-white);
-  font-size: 9px;
-  font-weight: 700;
+  font-size: var(--font-size-tiny);
+  font-weight: var(--font-weight-bold);
   display: flex;
   align-items: center;
   justify-content: center;
   line-height: 1;
+  padding-inline: 2px;
   animation: pulse-glow 2s infinite;
 }
 
@@ -139,6 +157,11 @@
   background: var(--color-gold-alpha-08);
 }
 
+.userChip:focus-visible {
+  outline: none;
+  box-shadow: var(--glow-gold);
+}
+
 /* User avatar with gold ring */
 .avatar {
   width: 34px;
@@ -150,7 +173,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 800;
+  font-weight: var(--font-weight-black);
   font-size: var(--font-size-md);
   flex-shrink: 0;
   transition: transform var(--transition-fast), box-shadow var(--transition-fast);
@@ -162,7 +185,7 @@
 
 .userName {
   font-size: var(--font-size-sm);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-ink);
   white-space: nowrap;
 }

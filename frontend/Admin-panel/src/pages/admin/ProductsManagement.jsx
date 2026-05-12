@@ -395,9 +395,14 @@ export default function ProductsManagementPage() {
     <div className={`${styles.page} page-enter`}>
       {/* Header */}
       <div className={styles.pageHeader}>
-        <div>
-          <h1 className={styles.pageTitle}>إدارة المنتجات</h1>
-          <p className={styles.pageSubtitle}>عرض وتتبع كل المنتجات عبر جميع المتاجر</p>
+        <div className={styles.headerTitleBlock}>
+          <div className={styles.headerIcon}>
+            <Package size={32} strokeWidth={2} />
+          </div>
+          <div>
+            <h1 className={styles.pageTitle}>إدارة المنتجات</h1>
+            <p className={styles.pageSubtitle}>عرض وتتبع كل المنتجات عبر جميع المتاجر</p>
+          </div>
         </div>
         <div className={styles.headerActions}>
           <div className={styles.viewToggle}>

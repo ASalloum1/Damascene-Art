@@ -4,6 +4,8 @@ import { useApi } from '../context/ApiContext.jsx';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { Button } from '../components/Button.jsx';
 import { Badge } from '../components/Badge.jsx';
+import { Skeleton } from '../components/Skeleton.jsx';
+import { EmptyState } from '../components/EmptyState.jsx';
 import styles from './MyOrdersPage.module.css';
 
 const AR_LOCALE = 'ar-EG';
@@ -98,17 +100,17 @@ export function MyOrdersPage({ onNavigate }) {
         </h3>
 
         {isLoading ? (
-          <p className={styles.stateMsg}>جاري تحميل طلباتك...</p>
+          <Skeleton variant="row" count={4} />
         ) : error ? (
           <p className={styles.errorMsg}>{error}</p>
         ) : orders.length === 0 ? (
-          <div className={styles.emptyState}>
-            <p className={styles.emptyTitle}>لم تقم بأي طلب بعد</p>
-            <p className={styles.emptyDesc}>اكتشف مجموعتنا وابدأ تجربتك الأولى.</p>
-            <Button variant="primary" onClick={() => onNavigate?.('shop')}>
-              تصفّح المتجر
-            </Button>
-          </div>
+          <EmptyState
+            icon={Package}
+            title="لم تقم بأي طلب بعد"
+            description="اكتشف مجموعتنا وابدأ تجربتك الأولى."
+            actionLabel="تصفّح المتجر"
+            onAction={() => onNavigate?.('shop')}
+          />
         ) : (
           <ul className={styles.list}>
             {orders.map((order) => {
@@ -135,8 +137,7 @@ export function MyOrdersPage({ onNavigate }) {
                     variant="outline"
                     size="sm"
                     onClick={() => {
-                      // TODO: navigate to order details once backend lands
-                      console.log('View order details for', order.id);
+                      // TODO: navigate to order details once backend lands.
                     }}
                   >
                     عرض التفاصيل

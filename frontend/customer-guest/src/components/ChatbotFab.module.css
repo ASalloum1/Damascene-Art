@@ -95,7 +95,7 @@
   color: var(--color-white);
   font-family: var(--font-arabic);
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   line-height: 20px;
   text-align: center;
   box-shadow: var(--shadow-xs);

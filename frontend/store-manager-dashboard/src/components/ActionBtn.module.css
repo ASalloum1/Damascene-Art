@@ -7,7 +7,7 @@
   border: none;
   border-radius: var(--radius-sm);
   font-size: var(--font-size-sm);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   font-family: var(--font-arabic);
   cursor: pointer;
   /* Refined letter spacing */

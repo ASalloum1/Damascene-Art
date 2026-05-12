@@ -46,7 +46,7 @@
   margin: 0;
   font-family: var(--font-arabic);
   font-size: var(--font-size-lg);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-cream);
   letter-spacing: 0.01em;
   line-height: 1.2;
@@ -56,7 +56,7 @@
   margin: 0;
   font-family: var(--font-arabic);
   font-size: var(--font-size-xs);
-  font-weight: 400;
+  font-weight: var(--font-weight-normal);
   color: var(--color-gold-light);
   opacity: 0.85;
   line-height: 1.3;

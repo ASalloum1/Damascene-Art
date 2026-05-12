@@ -1,11 +1,12 @@
 import { useState, useEffect, useMemo } from 'react';
-import { MapPin, Truck, CreditCard, Plus } from 'lucide-react';
+import { MapPin, Truck, CreditCard, Plus, Check } from 'lucide-react';
 import { loadStripe } from '@stripe/stripe-js';
 import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { useApi } from '../context/ApiContext.jsx';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { InputField } from '../components/InputField.jsx';
 import { Button } from '../components/Button.jsx';
+import { Skeleton } from '../components/Skeleton.jsx';
 import { OrderSummary } from '../components/OrderSummary.jsx';
 import { products } from '../data/index.js';
 import styles from './CheckoutPage.module.css';
@@ -74,6 +75,7 @@ export function CheckoutPage() {
   const [secondaryPhone, setSecondaryPhone] = useState('');
   const [isSubmittingAddress, setIsSubmittingAddress] = useState(false);
   const [formError, setFormError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [shippingSpeed, setShippingSpeed] = useState('normal');
   const [clientSecret, setClientSecret] = useState('');
   // eslint-disable-next-line no-unused-vars -- retained for future order-status polling / support UI
@@ -81,6 +83,16 @@ export function CheckoutPage() {
   const [isPreparingPayment, setIsPreparingPayment] = useState(false);
   const [paymentError, setPaymentError] = useState('');
   const [orderNotes, setOrderNotes] = useState('');
+  // Keep this fallback in sync with --color-gold in tokens.css.
+  const [goldHex, setGoldHex] = useState('#C8A45A');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const value = getComputedStyle(document.documentElement)
+      .getPropertyValue('--color-gold')
+      .trim();
+    if (value) setGoldHex(value);
+  }, []);
 
   const summaryItems = [
     { name: products[0].name, price: '١,٢٠٠', qty: 1 },
@@ -93,11 +105,11 @@ export function CheckoutPage() {
     appearance: {
       theme: 'stripe',
       variables: {
-        colorPrimary: '#C8A45A',
+        colorPrimary: goldHex,
         fontFamily: 'Tajawal, system-ui, sans-serif',
       },
     },
-  }), [clientSecret]);
+  }), [clientSecret, goldHex]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -150,17 +162,32 @@ export function CheckoutPage() {
     if (v !== ADD_NEW_OPTION) setFormError('');
   };
 
-  const handleFieldChange = (e) =>
-    setAddressForm((p) => ({ ...p, [e.target.name]: e.target.value }));
+  const handleFieldChange = (e) => {
+    const { name, value } = e.target;
+    setAddressForm((p) => ({ ...p, [name]: value }));
+    setFieldErrors((prev) => {
+      if (!prev[name]) return prev;
+      const next = { ...prev };
+      delete next[name];
+      return next;
+    });
+  };
 
   const handleAddAddress = async (e) => {
     e.preventDefault?.();
     setFormError('');
     const { street, city, zip_code, country } = addressForm;
-    if (!street.trim() || !city.trim() || !zip_code.trim() || !country.trim()) {
-      setFormError('جميع الحقول مطلوبة');
+    const next = {};
+    if (!street.trim()) next.street = 'مطلوب';
+    if (!city.trim()) next.city = 'مطلوب';
+    if (!zip_code.trim()) next.zip_code = 'مطلوب';
+    if (!country.trim()) next.country = 'مطلوب';
+    if (Object.keys(next).length) {
+      setFieldErrors(next);
+      setFormError('يرجى تعبئة الحقول المطلوبة');
       return;
     }
+    setFieldErrors({});
     setIsSubmittingAddress(true);
     try {
       const res = await fetch(
@@ -257,7 +284,7 @@ export function CheckoutPage() {
             </h3>
 
             {isLoadingAddresses ? (
-              <p className={styles.stateMsg}>جاري تحميل العناوين...</p>
+              <Skeleton variant="row" count={3} />
             ) : loadError ? (
               <p className={styles.errorMsg} role="alert" aria-live="polite">{loadError}</p>
             ) : (
@@ -281,6 +308,8 @@ export function CheckoutPage() {
                         value={addressForm.street}
                         onChange={handleFieldChange}
                         disabled={isSubmittingAddress}
+                        required
+                        error={fieldErrors.street}
                       />
                       <InputField
                         label="المدينة"
@@ -289,6 +318,8 @@ export function CheckoutPage() {
                         value={addressForm.city}
                         onChange={handleFieldChange}
                         disabled={isSubmittingAddress}
+                        required
+                        error={fieldErrors.city}
                       />
                       <InputField
                         label="الرمز البريدي"
@@ -297,6 +328,8 @@ export function CheckoutPage() {
                         value={addressForm.zip_code}
                         onChange={handleFieldChange}
                         disabled={isSubmittingAddress}
+                        required
+                        error={fieldErrors.zip_code}
                       />
                       <InputField
                         label="البلد"
@@ -305,6 +338,8 @@ export function CheckoutPage() {
                         value={addressForm.country}
                         onChange={handleFieldChange}
                         disabled={isSubmittingAddress}
+                        required
+                        error={fieldErrors.country}
                       />
                     </div>
                     <InputField
@@ -349,7 +384,7 @@ export function CheckoutPage() {
               <Truck size={18} />
               طريقة الشحن
             </h3>
-            <label className={styles.radioCard}>
+            <label className={`${styles.radioCard} ${shippingSpeed === 'normal' ? styles.radioCardChecked : ''}`}>
               <input
                 type="radio"
                 name="shipping"
@@ -357,9 +392,12 @@ export function CheckoutPage() {
                 checked={shippingSpeed === 'normal'}
                 onChange={() => setShippingSpeed('normal')}
               />
-              شحن عادي — ٣٥$ (٧-١٢ يوم)
+              <span className={styles.radioCardLabel}>شحن عادي — ٣٥$ (٧-١٢ يوم)</span>
+              {shippingSpeed === 'normal' ? (
+                <Check size={14} className={styles.radioCheckGlyph} aria-hidden="true" />
+              ) : null}
             </label>
-            <label className={styles.radioCard}>
+            <label className={`${styles.radioCard} ${shippingSpeed === 'fast' ? styles.radioCardChecked : ''}`}>
               <input
                 type="radio"
                 name="shipping"
@@ -367,7 +405,10 @@ export function CheckoutPage() {
                 checked={shippingSpeed === 'fast'}
                 onChange={() => setShippingSpeed('fast')}
               />
-              شحن سريع — ٦٥$ (٣-٥ أيام)
+              <span className={styles.radioCardLabel}>شحن سريع — ٦٥$ (٣-٥ أيام)</span>
+              {shippingSpeed === 'fast' ? (
+                <Check size={14} className={styles.radioCheckGlyph} aria-hidden="true" />
+              ) : null}
             </label>
           </div>
 

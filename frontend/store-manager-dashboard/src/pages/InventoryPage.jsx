@@ -1,63 +1,190 @@
+import { Package, AlertTriangle, XCircle, Plus } from 'lucide-react';
+import StatCard from '../components/ui/StatCard.jsx';
+import DataTable from '../components/ui/DataTable.jsx';
+import Badge from '../components/ui/Badge.jsx';
+import Button from '../components/ui/Button.jsx';
+import { toArabicNum } from '../utils/formatters.js';
 import styles from './pages.module.css';
-import SectionTitle from '../components/SectionTitle';
-import StatCard from '../components/StatCard';
-import PageCard from '../components/PageCard';
-import Table from '../components/Table';
-import Badge from '../components/Badge';
-import ActionBtn from '../components/ActionBtn';
-import { Icon } from '../components/SvgIcons';
 
 const alertRows = [
-  [
-    'مزهرية زجاج منفوخ', 'زجاج منفوخ', '٠', '٥',
-    <Badge key="b1" text="نفد" variant="error" />,
-    <ActionBtn key="a1" text="طلب تعبئة" variant="info" onClick={() => {}} icon={<Icon name="plus" size={14} />} />,
-  ],
-  [
-    'طبق نحاس محفور', 'نحاسيات', '٣', '١٠',
-    <Badge key="b2" text="منخفض" variant="warning" />,
-    <ActionBtn key="a2" text="طلب تعبئة" variant="info" onClick={() => {}} icon={<Icon name="plus" size={14} />} />,
-  ],
-  [
-    'مرآة موزاييك صغيرة', 'فسيفساء', '٤', '٨',
-    <Badge key="b3" text="منخفض" variant="warning" />,
-    <ActionBtn key="a3" text="طلب تعبئة" variant="info" onClick={() => {}} icon={<Icon name="plus" size={14} />} />,
-  ],
+  {
+    id: 'inv-1',
+    name: 'مزهرية زجاج منفوخ',
+    category: 'زجاج منفوخ',
+    stock: 0,
+    threshold: 5,
+    status: 'نفد',
+    statusVariant: 'danger',
+  },
+  {
+    id: 'inv-2',
+    name: 'طبق نحاس محفور',
+    category: 'نحاسيات',
+    stock: 3,
+    threshold: 10,
+    status: 'منخفض',
+    statusVariant: 'warning',
+  },
+  {
+    id: 'inv-3',
+    name: 'مرآة موزاييك صغيرة',
+    category: 'فسيفساء',
+    stock: 4,
+    threshold: 8,
+    status: 'منخفض',
+    statusVariant: 'warning',
+  },
 ];
 
 const movementRows = [
-  ['٠٣/٠٤/٢٠٢٦', 'طاولة موزاييك', 'خروج (بيع)', '-١', 'النظام'],
-  ['٠٢/٠٤/٢٠٢٦', 'صندوق صدف', 'دخول (تعبئة)', '+٢٠', 'محمد'],
-  ['٠١/٠٤/٢٠٢٦', 'وشاح بروكار', 'خروج (بيع)', '-٣', 'النظام'],
+  {
+    id: 'mov-1',
+    date: '٠٣/٠٤/٢٠٢٦',
+    product: 'طاولة موزاييك',
+    type: 'خروج (بيع)',
+    qty: '-١',
+    actor: 'النظام',
+  },
+  {
+    id: 'mov-2',
+    date: '٠٢/٠٤/٢٠٢٦',
+    product: 'صندوق صدف',
+    type: 'دخول (تعبئة)',
+    qty: '+٢٠',
+    actor: 'محمد',
+  },
+  {
+    id: 'mov-3',
+    date: '٠١/٠٤/٢٠٢٦',
+    product: 'وشاح بروكار',
+    type: 'خروج (بيع)',
+    qty: '-٣',
+    actor: 'النظام',
+  },
+];
+
+// B.3 — low-stock hierarchy renderers
+function renderAlertNameCell(value, row) {
+  if (row.stock === 0) {
+    return (
+      <span className={styles.criticalNameCell}>
+        <AlertTriangle
+          size={18}
+          strokeWidth={1.8}
+          className={styles.criticalIcon}
+          aria-hidden="true"
+        />
+        {value}
+      </span>
+    );
+  }
+  return value;
+}
+
+function renderAlertStockCell(value, row) {
+  let cls = '';
+  if (row.stock === 0) cls = styles.qtyCritical;
+  else if (row.stock < row.threshold) cls = styles.qtyLow;
+  return <span className={cls}>{toArabicNum(value)}</span>;
+}
+
+function renderAlertThresholdCell(value) {
+  return toArabicNum(value);
+}
+
+function renderAlertStatusCell(value, row) {
+  return <Badge text={value} variant={row.statusVariant} />;
+}
+
+function renderAlertActionCell() {
+  return (
+    <Button variant="primary" size="sm" icon={Plus} onClick={() => {}}>
+      طلب تعبئة
+    </Button>
+  );
+}
+
+const alertHeaders = [
+  { key: 'name', label: 'المنتج', render: renderAlertNameCell },
+  { key: 'category', label: 'التصنيف' },
+  { key: 'stock', label: 'الكمية الحالية', render: renderAlertStockCell },
+  { key: 'threshold', label: 'الحد الأدنى', render: renderAlertThresholdCell },
+  { key: 'status', label: 'الحالة', render: renderAlertStatusCell },
+  { key: 'action', label: 'إجراء', render: renderAlertActionCell },
+];
+
+const movementHeaders = [
+  { key: 'date', label: 'التاريخ' },
+  { key: 'product', label: 'المنتج' },
+  { key: 'type', label: 'النوع' },
+  { key: 'qty', label: 'الكمية' },
+  { key: 'actor', label: 'بواسطة' },
 ];
 
 export function InventoryPage() {
+  const hasCritical = alertRows.some((r) => r.stock === 0);
+  const alertCount = alertRows.length;
+
   return (
     <div className={`${styles.page} page-enter`}>
-      <SectionTitle title="إدارة المخزون" />
+      <header className={styles.pageHeader}>
+        <div className={styles.headerIcon}>
+          <Package size={32} strokeWidth={2} />
+        </div>
+        <h1 className={styles.pageTitle}>إدارة المخزون</h1>
+        {alertCount > 0 ? (
+          <span
+            className={styles.headerBadge}
+            aria-label={`${alertCount} تنبيه مخزون`}
+          >
+            {toArabicNum(alertCount)}
+          </span>
+        ) : null}
+      </header>
+
       <div className={styles.statRow}>
-        <div className="stagger-1"><StatCard icon="products"       label="إجمالي المنتجات" value="١٥٤" accentVariant="info"    sub="في المخزن" /></div>
-        <div className="stagger-2"><StatCard icon="warning" label="مخزون منخفض"     value="١٢"  accentVariant="warning" sub="يحتاج تعبئة" /></div>
-        <div className="stagger-3"><StatCard icon="xCircle"       label="نفد المخزون"      value="٥"   accentVariant="error"   sub="غير متوفر" /></div>
-      </div>
-      <div className="stagger-2">
-        <PageCard>
-          <h3 className={styles.cardTitle}>تنبيهات المخزون</h3>
-          <Table
-            headers={['المنتج', 'التصنيف', 'الكمية الحالية', 'الحد الأدنى', 'الحالة', 'إجراء']}
-            rows={alertRows}
+        <div className="stagger-1">
+          <StatCard
+            icon={Package}
+            label="إجمالي المنتجات"
+            value="١٥٤"
+            color="blue"
+            subtitle="في المخزن"
           />
-        </PageCard>
-      </div>
-      <div className="stagger-3">
-        <PageCard>
-          <h3 className={styles.cardTitle}>سجل حركة المخزون</h3>
-          <Table
-            headers={['التاريخ', 'المنتج', 'النوع', 'الكمية', 'بواسطة']}
-            rows={movementRows}
+        </div>
+        <div className="stagger-2">
+          <StatCard
+            icon={AlertTriangle}
+            label="مخزون منخفض"
+            value="١٢"
+            color="orange"
+            subtitle="يحتاج تعبئة"
           />
-        </PageCard>
+        </div>
+        <div className="stagger-3">
+          <StatCard
+            icon={XCircle}
+            label="نفد المخزون"
+            value="٥"
+            color="red"
+            subtitle="غير متوفر"
+          />
+        </div>
       </div>
+
+      <section
+        className={`${styles.sectionCard} ${
+          hasCritical ? styles.criticalSection : ''
+        } stagger-2`}
+      >
+        <h3 className={styles.cardTitle}>تنبيهات المخزون</h3>
+        <DataTable headers={alertHeaders} rows={alertRows} />
+      </section>
+
+      <section className={`${styles.sectionCard} stagger-3`}>
+        <h3 className={styles.cardTitle}>سجل حركة المخزون</h3>
+        <DataTable headers={movementHeaders} rows={movementRows} />
+      </section>
     </div>
   );
 }

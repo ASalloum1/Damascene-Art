@@ -12,6 +12,7 @@ export function OrderSummary({
   showCoupon = false,
   onAction,
   actionLabel,
+  actionIcon,
   totalItems,
   couponCode = '',
   onCouponChange,
@@ -91,16 +92,15 @@ export function OrderSummary({
             </Button>
           </div>
           {couponMessage && (
-            <p style={{
-              marginTop: 'var(--space-2)',
-              padding: 'var(--space-2) var(--space-2)',
-              borderRadius: 'var(--radius-md)',
-              backgroundColor: couponMessage.includes('خطأ') ? '#fee' : '#f0fdf4',
-              color: couponMessage.includes('خطأ') ? 'var(--color-red)' : 'var(--color-green)',
-              fontSize: 'var(--font-size-xs)',
-              margin: '0',
-              marginTop: 'var(--space-2)',
-            }}>
+            <p
+              className={
+                couponMessage.includes('خطأ')
+                  ? styles.couponMessageError
+                  : styles.couponMessageSuccess
+              }
+              role="status"
+              aria-live="polite"
+            >
               {couponMessage}
             </p>
           )}
@@ -142,7 +142,14 @@ export function OrderSummary({
       ) : null}
 
       {actionLabel ? (
-        <Button variant="primary" full onClick={onAction} className={styles.actionBtn}>
+        <Button
+          variant="primary"
+          full
+          onClick={onAction}
+          className={styles.actionBtn}
+          icon={actionIcon}
+          iconPosition="end"
+        >
           {actionLabel}
         </Button>
       ) : null}

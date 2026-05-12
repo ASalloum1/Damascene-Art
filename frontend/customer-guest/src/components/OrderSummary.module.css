@@ -9,7 +9,7 @@
 
 .heading {
   font-size: var(--font-size-md);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-navy);
   margin-bottom: var(--space-4);
   margin-top: 0;
@@ -44,7 +44,7 @@
 
 .itemPrice {
   color: var(--color-navy);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   flex-shrink: 0;
   margin-inline-start: var(--space-4);
 }
@@ -74,14 +74,14 @@
 }
 
 .discount {
-  color: var(--color-green);
+  color: var(--color-success);
 }
 
 .totalRow {
   display: flex;
   justify-content: space-between;
   font-size: var(--font-size-xl);
-  font-weight: 800;
+  font-weight: var(--font-weight-black);
   color: var(--color-navy);
   border-top: 2px solid var(--color-cream-mid);
   padding-top: var(--space-4);
@@ -90,4 +90,22 @@
 
 .actionBtn {
   margin-top: var(--space-5);
+}
+
+.couponMessageError,
+.couponMessageSuccess {
+  margin: var(--space-2) 0 0 0;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-xs);
+}
+
+.couponMessageError {
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+.couponMessageSuccess {
+  background: var(--color-success-bg);
+  color: var(--color-success);
 }

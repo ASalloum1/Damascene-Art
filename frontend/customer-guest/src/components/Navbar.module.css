@@ -60,13 +60,14 @@
 
 .logoAr {
   color: var(--color-gold);
-  font-weight: 800;
+  font-weight: var(--font-weight-black);
   font-size: var(--font-size-md);
   font-family: var(--font-arabic);
 }
 
 .logoEn {
   color: var(--color-gold-light);
+  /* editorial hairline caption — intentional sub-12px (no token equivalent) */
   font-size: 9px;
   opacity: 0.7;
   letter-spacing: 0.05em;
@@ -92,7 +93,7 @@
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-sm);
   font-size: var(--font-size-sm);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   font-family: var(--font-arabic);
   cursor: pointer;
   transition:
@@ -122,6 +123,15 @@
   transform: scaleX(1);
 }
 
+.navBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--glow-gold);
+}
+
+.navBtn:focus-visible::after {
+  transform: scaleX(1);
+}
+
 .navBtnActive {
   color: var(--color-gold);
   background-color: var(--color-gold-alpha-10);
@@ -147,7 +157,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 4px;
+  padding: var(--space-1);
   border-radius: var(--radius-full);
   transition:
     color var(--transition-fast),
@@ -159,22 +169,54 @@
   background-color: var(--color-gold-alpha-08);
 }
 
+.iconBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--glow-gold);
+}
+
 .cartBadge {
   position: absolute;
   top: -8px;
   inset-inline-end: -8px;
   background-color: var(--color-error);
   color: var(--color-white);
-  font-size: 10px;
-  width: 16px;
+  font-size: var(--font-size-xs);
+  min-width: 16px;
   height: 16px;
+  padding-inline: 2px;
   border-radius: var(--radius-full);
+  /* 1.5px is intentional — half-pixel seam against icon at 16px badge */
   border: 1.5px solid var(--color-navy-deep);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   line-height: 1;
+}
+
+.cartBadge.bumping {
+  animation: cartBump 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes cartBump {
+  0%   { transform: scale(1); }
+  50%  { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+
+.cartBadge.bumpingReduced {
+  animation: cartPing 100ms ease-out;
+}
+
+@keyframes cartPing {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.6; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cartBadge.bumping {
+    animation: cartPing 100ms ease-out;
+  }
 }
 
 .loginBtn {
@@ -214,6 +256,11 @@
   background-color: var(--color-gold-alpha-10);
 }
 
+.accountBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--glow-gold);
+}
+
 @media (max-width: 1023px) {
   .accountBtn {
     display: none;
@@ -240,8 +287,8 @@
   position: fixed;
   inset: 0;
   background: var(--color-black-alpha-40);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: var(--backdrop-blur);
+  -webkit-backdrop-filter: var(--backdrop-blur);
   z-index: 200;
 }
 
@@ -288,6 +335,12 @@
   color: var(--color-gold);
 }
 
+.drawerClose:focus-visible {
+  outline: none;
+  box-shadow: var(--glow-gold);
+  border-radius: var(--radius-sm);
+}
+
 .drawerNav {
   display: flex;
   flex-direction: column;
@@ -300,7 +353,7 @@
   color: var(--color-gold-light);
   font-family: var(--font-arabic);
   font-size: var(--font-size-md);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   text-align: start;
   padding: var(--space-3) 0;
   cursor: pointer;
@@ -312,9 +365,15 @@
   color: var(--color-gold);
 }
 
+.drawerNavBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--glow-gold);
+  border-radius: var(--radius-sm);
+}
+
 .drawerNavBtnActive {
   color: var(--color-gold);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .drawerLogin {

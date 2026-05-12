@@ -6,7 +6,7 @@
   cursor: pointer;
   box-shadow: var(--shadow-xs);
   border: 1px solid var(--color-cream-mid);
-  transition: all var(--transition-base);
+  transition: box-shadow var(--transition-base), transform var(--transition-base), border-color var(--transition-base);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -32,7 +32,7 @@
 }
 
 .name {
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   font-size: var(--font-size-md);
   color: var(--color-navy);
   margin: 0;

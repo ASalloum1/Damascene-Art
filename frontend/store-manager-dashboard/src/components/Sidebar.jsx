@@ -2,7 +2,7 @@ import styles from './Sidebar.module.css';
 import { Icon } from './SvgIcons';
 import { menuItems } from '../data/menuData';
 
-export function Sidebar({ activePage, onNavigate, collapsed, onToggle, mobileOpen, onMobileClose }) {
+export function Sidebar({ activePage, onNavigate, collapsed, onToggle, mobileOpen, onMobileClose, badgeCounts = {} }) {
   return (
     <>
       {/* Mobile backdrop */}
@@ -35,6 +35,9 @@ export function Sidebar({ activePage, onNavigate, collapsed, onToggle, mobileOpe
         <nav className={styles.nav} aria-label="القائمة الرئيسية">
           {menuItems.map((item) => {
             const isActive = activePage === item.id;
+            const rawCount = badgeCounts ? badgeCounts[item.id] : undefined;
+            const hasBadge = typeof rawCount === 'number' && rawCount > 0;
+            const displayCount = hasBadge ? (rawCount > 99 ? '99+' : rawCount) : null;
             return (
               <button
                 key={item.id}
@@ -44,11 +47,15 @@ export function Sidebar({ activePage, onNavigate, collapsed, onToggle, mobileOpe
                   if (mobileOpen) onMobileClose();
                 }}
                 aria-current={isActive ? 'page' : undefined}
+                aria-label={hasBadge ? `${item.label} — ${rawCount} جديد` : undefined}
                 title={collapsed ? item.label : undefined}
               >
                 <Icon name={item.icon} size={25} className={styles.navIcon} />
                 {!collapsed ? (
                   <span className={styles.navLabel}>{item.label}</span>
+                ) : null}
+                {!collapsed && hasBadge ? (
+                  <span className={styles.badge} aria-hidden="true">{displayCount}</span>
                 ) : null}
               </button>
             );

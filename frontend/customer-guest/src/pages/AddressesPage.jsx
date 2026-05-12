@@ -4,6 +4,9 @@ import { useApi } from '../context/ApiContext.jsx';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { InputField } from '../components/InputField.jsx';
 import { Button } from '../components/Button.jsx';
+import { Skeleton } from '../components/Skeleton.jsx';
+import { EmptyState } from '../components/EmptyState.jsx';
+import ConfirmModal from '../components/ConfirmModal.jsx';
 import styles from './AddressesPage.module.css';
 
 const emptyForm = { country: '', street: '', city: '', zip_code: '' };
@@ -16,7 +19,9 @@ export function AddressesPage() {
   const [form, setForm] = useState(emptyForm);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [deletingId, setDeletingId] = useState(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState(null);
 
   useEffect(() => {
     fetchAddresses();
@@ -48,16 +53,29 @@ export function AddressesPage() {
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
+    setFieldErrors((prev) => {
+      if (!prev[name]) return prev;
+      const next = { ...prev };
+      delete next[name];
+      return next;
+    });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setFormError('');
 
-    if (!form.country.trim() || !form.street.trim() || !form.city.trim() || !form.zip_code.trim()) {
-      setFormError('جميع الحقول مطلوبة');
+    const next = {};
+    if (!form.country.trim()) next.country = 'مطلوب';
+    if (!form.street.trim()) next.street = 'مطلوب';
+    if (!form.city.trim()) next.city = 'مطلوب';
+    if (!form.zip_code.trim()) next.zip_code = 'مطلوب';
+    if (Object.keys(next).length) {
+      setFieldErrors(next);
+      setFormError('يرجى تعبئة الحقول المطلوبة');
       return;
     }
+    setFieldErrors({});
 
     setIsSubmitting(true);
     try {
@@ -87,7 +105,18 @@ export function AddressesPage() {
     }
   };
 
-  const handleDelete = async (addressId) => {
+  const requestDelete = (addressId) => {
+    setPendingDeleteId(addressId);
+  };
+
+  const cancelDelete = () => {
+    if (deletingId !== null) return;
+    setPendingDeleteId(null);
+  };
+
+  const confirmDelete = async () => {
+    if (pendingDeleteId == null) return;
+    const addressId = pendingDeleteId;
     setDeletingId(addressId);
     try {
       const response = await fetch(
@@ -103,6 +132,7 @@ export function AddressesPage() {
         throw new Error(data.message || `خطأ: ${response.status}`);
       }
       setAddresses((prev) => prev.filter((a) => a.id !== addressId));
+      setPendingDeleteId(null);
     } catch (err) {
       setError(err.message || 'فشل حذف العنوان');
     } finally {
@@ -122,11 +152,15 @@ export function AddressesPage() {
         </h3>
 
         {isLoading ? (
-          <p className={styles.stateMsg}>جاري تحميل العناوين...</p>
+          <Skeleton variant="row" count={3} />
         ) : error ? (
           <p className={styles.errorMsg}>{error}</p>
         ) : addresses.length === 0 ? (
-          <p className={styles.stateMsg}>لا توجد عناوين محفوظة بعد.</p>
+          <EmptyState
+            icon={MapPin}
+            title="لا توجد عناوين محفوظة"
+            description="أضف عنوان توصيل لتسهيل عمليات الشراء القادمة."
+          />
         ) : (
           <ul className={styles.list}>
             {addresses.map((address) => (
@@ -152,7 +186,7 @@ export function AddressesPage() {
                 <button
                   type="button"
                   className={styles.deleteBtn}
-                  onClick={() => handleDelete(address.id)}
+                  onClick={() => requestDelete(address.id)}
                   disabled={deletingId === address.id}
                   aria-label="حذف العنوان"
                 >
@@ -179,6 +213,8 @@ export function AddressesPage() {
               value={form.country}
               onChange={handleChange}
               disabled={isSubmitting}
+              required
+              error={fieldErrors.country}
             />
             <InputField
               label="المدينة"
@@ -187,6 +223,8 @@ export function AddressesPage() {
               value={form.city}
               onChange={handleChange}
               disabled={isSubmitting}
+              required
+              error={fieldErrors.city}
             />
             <InputField
               label="الشارع"
@@ -195,6 +233,8 @@ export function AddressesPage() {
               value={form.street}
               onChange={handleChange}
               disabled={isSubmitting}
+              required
+              error={fieldErrors.street}
             />
             <InputField
               label="الرمز البريدي"
@@ -203,6 +243,8 @@ export function AddressesPage() {
               value={form.zip_code}
               onChange={handleChange}
               disabled={isSubmitting}
+              required
+              error={fieldErrors.zip_code}
             />
           </div>
 
@@ -218,6 +260,17 @@ export function AddressesPage() {
           </Button>
         </form>
       </div>
+
+      <ConfirmModal
+        isOpen={pendingDeleteId !== null}
+        onClose={cancelDelete}
+        onConfirm={confirmDelete}
+        title="حذف العنوان"
+        message="حذف هذا العنوان؟"
+        confirmLabel="حذف"
+        cancelLabel="إلغاء"
+        loading={deletingId !== null}
+      />
     </div>
   );
 }

@@ -319,13 +319,13 @@ export default function ProductsPage() {
         {/* Add / Edit Product Page Header */}
         <div className={styles.pageHeader}>
           <div className={styles.headerTitleGroup}>
-            <button
-              className={styles.backButton}
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={ArrowRight}
               onClick={handleCancelAddProduct}
               aria-label="رجوع"
-            >
-              <ArrowRight size={20} />
-            </button>
+            />
             <div>
               <h1 className={styles.pageTitle}>{pageTitle}</h1>
               <p className={styles.pageSubtitle}>{pageSubtitle}</p>
@@ -403,36 +403,42 @@ export default function ProductsPage() {
   return (
     <div className={`${styles.page} page-enter`}>
       {/* Header */}
-      <div className={styles.pageHeader}>
-        <div>
-          <h1 className={styles.pageTitle}>إدارة المنتجات</h1>
-          <p className={styles.pageSubtitle}>عرض وتتبع كل المنتجات عبر جميع المتاجر</p>
+      <header className={styles.pageHeader}>
+        <div className={styles.headerTitleBlock}>
+          <div className={styles.headerIcon}>
+            <Package size={32} strokeWidth={2} />
+          </div>
+          <div>
+            <h1 className={styles.pageTitle}>إدارة المنتجات</h1>
+            <p className={styles.pageSubtitle}>عرض وتتبع كل المنتجات عبر جميع المتاجر</p>
+          </div>
         </div>
         <div className={styles.headerActions}>
           <div className={styles.viewToggle}>
-            <button
-              className={viewMode === 'table' ? styles.activeView : ''}
+            <Button
+              variant={viewMode === 'table' ? 'primary' : 'ghost'}
+              size="sm"
+              icon={Package}
               onClick={() => setViewMode('table')}
               aria-label="عرض الجدول"
-            >
-              <Package size={18} />
-            </button>
-            <button
-              className={viewMode === 'grid' ? styles.activeView : ''}
+            />
+            <Button
+              variant={viewMode === 'grid' ? 'primary' : 'ghost'}
+              size="sm"
+              icon={Star}
               onClick={() => setViewMode('grid')}
               aria-label="عرض الشبكة"
-            >
-              <Star size={18} />
-            </button>
+            />
           </div>
-          <button
-            className={styles.addBtn}
+          <Button
+            variant="primary"
+            size="md"
             onClick={handleAddProductClick}
           >
             إضافة منتج
-          </button>
+          </Button>
         </div>
-      </div>
+      </header>
 
       {/* Filter Bar */}
       <FilterBar

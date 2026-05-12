@@ -235,9 +235,14 @@ export default function UserManagementPage() {
     <div className={`${styles.page} page-enter`}>
       {/* Header */}
       <div className={styles.pageHeader}>
-        <div className={styles.headerTitle}>
-          <h1 className={styles.pageTitle}>إدارة المستخدمين</h1>
-          <p className={styles.pageSubtitle}>إدارة الصلاحيات، الأدوار، وحالات حسابات المستخدمين والمدراء.</p>
+        <div className={styles.headerTitleGroup}>
+          <div className={styles.headerIcon}>
+            <Users size={32} strokeWidth={2} />
+          </div>
+          <div className={styles.headerTitle}>
+            <h1 className={styles.pageTitle}>إدارة المستخدمين</h1>
+            <p className={styles.pageSubtitle}>إدارة الصلاحيات، الأدوار، وحالات حسابات المستخدمين والمدراء.</p>
+          </div>
         </div>
         <Button icon={UserPlus} onClick={() => setAddOpen(true)}>
           إضافة مستخدم جديد

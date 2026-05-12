@@ -3,6 +3,103 @@
  * Gold / Navy / Cream palette — RTL-first logical properties
  */
 
+/* ─── Page container ─────────────────────────────────────────── */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  direction: rtl;
+}
+
+/* Page header — admin parity (icon tile + title + grow-on-hover underline) */
+.pageHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.headerIcon {
+  width: 60px;
+  height: 60px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-gold-bg);
+  color: var(--color-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform var(--transition-base), box-shadow var(--transition-base);
+}
+
+.pageHeader:hover .headerIcon {
+  transform: translateY(-2px);
+  box-shadow: var(--glow-gold);
+}
+
+.pageTitle {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-navy);
+  margin: 0;
+  position: relative;
+  padding-block-end: var(--space-3);
+}
+
+.pageTitle::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-end: 0;
+  width: 55px;
+  height: 2.5px;
+  background: var(--gradient-gold);
+  border-radius: var(--radius-full);
+  transition: width var(--transition-base);
+}
+
+.pageHeader:hover .pageTitle::after {
+  width: 155px;
+}
+
+/* StatCards row */
+.statRow {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-5);
+}
+
+@media (max-width: 1024px) {
+  .statRow { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 640px) {
+  .statRow { grid-template-columns: 1fr; }
+}
+
+/* Reviews container card */
+.reviewsCard {
+  background: var(--glass-bg);
+  backdrop-filter: var(--backdrop-blur);
+  -webkit-backdrop-filter: var(--backdrop-blur);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-card);
+  position: relative;
+  border-block-start: 3px solid transparent;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  transition: box-shadow var(--transition-base), transform var(--transition-base), border-color var(--transition-base);
+}
+
+.reviewsCard:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-card-hover);
+  border-block-start-color: var(--color-gold);
+}
+
 /* ─── Keyframes ──────────────────────────────────────────────── */
 @keyframes fadeInUp {
   from {
@@ -15,11 +112,6 @@
   }
 }
 
-@keyframes ratingFill {
-  from { width: 0; }
-  to   { width: var(--bar-target, 100%); }
-}
-
 @keyframes textFade {
   from { opacity: 0; }
   to   { opacity: 1; }
@@ -28,7 +120,14 @@
 /* ─── Staggered Review Cards ─────────────────────────────────── */
 .reviewCard {
   opacity: 0;
-  animation: fadeInUp 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: fadeInUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  background: var(--color-white);
+  border: 1px solid var(--color-cream-dark);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
   border-inline-start: 3px solid transparent;
   transition:
     box-shadow var(--transition-base),
@@ -38,8 +137,8 @@
 
 .reviewCard:hover {
   box-shadow: var(--shadow-card-hover);
-  border-inline-start-color: var(--color-wood-mid);
-  background: var(--color-ivory);
+  border-inline-start-color: var(--color-gold);
+  background: var(--color-cream);
 }
 
 /* Stagger delays — nth-child 1..8 */
@@ -47,87 +146,82 @@
 .reviewCard:nth-child(2) { animation-delay: 120ms; }
 .reviewCard:nth-child(3) { animation-delay: 180ms; }
 .reviewCard:nth-child(4) { animation-delay: 240ms; }
-.reviewCard:nth-child(5) { animation-delay: 300ms; }
-.reviewCard:nth-child(6) { animation-delay: 360ms; }
-.reviewCard:nth-child(7) { animation-delay: 420ms; }
-.reviewCard:nth-child(8) { animation-delay: 480ms; }
+.reviewCard:nth-child(5) { animation-delay: 240ms; }
+.reviewCard:nth-child(6) { animation-delay: 240ms; }
+.reviewCard:nth-child(7) { animation-delay: 240ms; }
+.reviewCard:nth-child(8) { animation-delay: 240ms; }
+
+/* ─── Review header ──────────────────────────────────────────── */
+.reviewHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.reviewAuthor {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-navy);
+}
+
+.reviewProduct {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.reviewMeta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
 
 /* ─── Star Rating ────────────────────────────────────────────── */
 .stars {
-  color: var(--color-wood-mid);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--color-gold);
   font-size: var(--font-size-lg);
   letter-spacing: 2px;
-  text-shadow: 0 1px 4px var(--color-gold-alpha-35);
+  text-shadow: 0 1px 4px var(--color-gold-alpha-15);
   transition: text-shadow var(--transition-fast);
 }
 
-.reviewCard:hover .stars {
-  text-shadow: 0 0 10px var(--color-gold-alpha-70);
+.starFilled {
+  color: var(--color-gold);
+  fill: var(--color-gold);
+}
+
+.starEmpty {
+  color: var(--color-cream-dark);
 }
 
 /* ─── Review Text ────────────────────────────────────────────── */
 .reviewText {
-  animation: textFade 500ms ease forwards;
+  animation: textFade 0.24s ease forwards;
   animation-delay: 200ms;
   opacity: 0;
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.7;
+  color: var(--color-text-primary);
 }
 
-/* ─── Rating Bar (animated fill) ────────────────────────────── */
-.ratingBar {
-  height: 6px;
-  border-radius: var(--radius-full);
-  background: var(--color-ivory-dark);
-  overflow: hidden;
-  margin-block: var(--space-1);
+/* ─── Review Footer ──────────────────────────────────────────── */
+.reviewFooter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
 }
 
-.ratingBarFill {
-  height: 100%;
-  background: var(--gradient-gold);
-  border-radius: var(--radius-full);
-  width: 0;
-  animation: ratingFill 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  animation-delay: 300ms;
+.reviewDate {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
 }
 
-/* ─── Approve / Reject / Reply Button Glow Wrappers ───────────── */
-.btnApprove,
-.btnReject,
-.btnReply {
-  display: inline-flex;
-}
-
-.btnApprove > button {
-  transition:
-    box-shadow var(--transition-base),
-    transform var(--transition-fast);
-}
-.btnApprove > button:hover:not(:disabled) {
-  box-shadow: 0 0 0 3px var(--color-success-alpha-25), 0 4px 16px var(--color-success-bg);
-  transform: translateY(-1px);
-}
-
-.btnReject > button {
-  transition:
-    box-shadow var(--transition-base),
-    transform var(--transition-fast);
-}
-.btnReject > button:hover:not(:disabled) {
-  box-shadow: 0 0 0 3px var(--color-error-alpha-25), 0 4px 16px var(--color-error-alpha-20);
-  transform: translateY(-1px);
-}
-
-.btnReply > button {
-  transition:
-    box-shadow var(--transition-base),
-    transform var(--transition-fast);
-}
-.btnReply > button:hover:not(:disabled) {
-  box-shadow: var(--glow-gold);
-  transform: translateY(-1px);
-}
-
-/* ─── Review Actions wrapper ─────────────────────────────────── */
 .reviewActions {
   display: flex;
   gap: var(--space-2);
@@ -143,9 +237,9 @@
 
 .replyInfoBlock {
   background: var(--color-cream);
+  border: 1px solid var(--color-gold-bg);
   border-radius: var(--radius-md);
   padding: var(--space-4);
-  border-inline-start: 3px solid var(--color-gold);
 }
 
 .replyInfoRow {
@@ -161,13 +255,13 @@
 .replyInfoLabel {
   font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .replyInfoValue {
   font-size: var(--font-size-sm);
   color: var(--color-navy);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .replyInfoText {

@@ -19,7 +19,7 @@
   color: var(--color-navy);
   margin-block-end: var(--space-3);
   margin-block-start: var(--space-8);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .heading:first-child {

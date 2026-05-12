@@ -9,7 +9,7 @@
 
 .title {
   font-size: var(--font-size-3xl);
-  font-weight: 800;
+  font-weight: var(--font-weight-black);
   color: var(--color-ink);
   margin: 0;
   font-family: var(--font-arabic);

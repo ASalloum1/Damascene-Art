@@ -33,6 +33,9 @@
   height: 80px;
   border-radius: var(--radius-full);
   background: var(--color-gold-bg);
+  /* `--gradient-gold-subtle` layered over the gold-bg color produces the
+     audit-spec'd subtle radial flourish (B.5 pattern, mirrors store-manager). */
+  background-image: var(--gradient-gold-subtle);
   color: var(--color-gold-dark);
   display: flex;
   align-items: center;

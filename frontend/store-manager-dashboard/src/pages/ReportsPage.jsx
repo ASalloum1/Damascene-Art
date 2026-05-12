@@ -18,9 +18,18 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Download, RefreshCw, Sparkles } from 'lucide-react';
+import {
+  Download,
+  RefreshCw,
+  Sparkles,
+  DollarSign,
+  ShoppingCart,
+  TrendingUp,
+  Star,
+  BarChart3,
+} from 'lucide-react';
 
-import StatCard from '../components/StatCard.jsx';
+import StatCard from '../components/ui/StatCard.jsx';
 import Button from '../components/ui/Button.jsx';
 import DateRangePicker from '../components/ui/DateRangePicker.jsx';
 import Tabs from '../components/ui/Tabs.jsx';
@@ -183,8 +192,26 @@ function ChartError({ onRetry }) {
   );
 }
 
+// B.2 — derive a trend chip from a time series. Returns { trend, trendUp } where
+// trend is undefined when the series is too short or the previous value is 0
+// (so /ui/StatCard renders no chip rather than a misleading one).
+function computeTrend(series, key) {
+  if (!Array.isArray(series) || series.length < 2) {
+    return { trend: undefined, trendUp: undefined };
+  }
+  const last = series[series.length - 1]?.[key] ?? 0;
+  const prev = series[series.length - 2]?.[key] ?? 0;
+  if (prev === 0) {
+    return { trend: undefined, trendUp: undefined };
+  }
+  const pct = Math.round(((last - prev) / prev) * 100);
+  const trendUp = pct > 0 ? true : pct < 0 ? false : undefined;
+  const sign = pct > 0 ? '+' : '';
+  return { trend: `${sign}${toArabicNum(pct)}%`, trendUp };
+}
+
 // ── KPI band (paints first, no Suspense gate) ────────────────────────
-function KpiBand({ kpis, isLoading }) {
+function KpiBand({ kpis, salesTrend, isLoading }) {
   // Show pleasant placeholders while the first request resolves.
   const placeholder = isLoading || !kpis;
   const revenue = placeholder ? '—' : formatCurrency(kpis.revenue);
@@ -194,31 +221,40 @@ function KpiBand({ kpis, isLoading }) {
     ? '—'
     : `${toArabicNum(Number(kpis.avgRating).toFixed(1))} / ٥`;
 
+  // B.2 — revenue trend derived from existing salesTrend payload (no API change).
+  // Other KPIs have no time-series, so they render trendless (graceful fallback).
+  const revenueTrend = useMemo(
+    () => (placeholder ? { trend: undefined, trendUp: undefined } : computeTrend(salesTrend, 'sales')),
+    [placeholder, salesTrend],
+  );
+
   return (
     <div className={styles.statsRow}>
       <StatCard
-        icon="dollar"
+        icon={DollarSign}
         label="إيرادات الفترة"
         value={revenue}
-        accentVariant="success"
+        color="green"
+        trend={revenueTrend.trend}
+        trendUp={revenueTrend.trendUp}
       />
       <StatCard
-        icon="orders"
+        icon={ShoppingCart}
         label="عدد الطلبات"
         value={orders}
-        accentVariant="info"
+        color="blue"
       />
       <StatCard
-        icon="trendUp"
+        icon={TrendingUp}
         label="متوسط قيمة الطلب"
         value={aov}
-        accentVariant="primary"
+        color="gold"
       />
       <StatCard
-        icon="reviews"
+        icon={Star}
         label="متوسط التقييم"
         value={rating}
-        accentVariant="warning"
+        color="orange"
       />
     </div>
   );
@@ -422,6 +458,9 @@ export default function ReportsPage() {
       <div className={styles.topBar}>
         <div className={styles.topBarHead}>
           <div className={styles.titleRow}>
+            <div className={styles.headerIcon}>
+              <BarChart3 size={32} strokeWidth={2} />
+            </div>
             <h1 className={styles.pageTitle}>التقارير والتحليلات</h1>
             <span className={styles.storePill} aria-label={`متجر ${storeName}`}>
               <span className={styles.storePillDot} aria-hidden="true" />
@@ -458,7 +497,11 @@ export default function ReportsPage() {
       </div>
 
       {/* ── KPI Row (paints first) ──────────────────────────────────── */}
-      <KpiBand kpis={data?.kpis} isLoading={loading || authLoading} />
+      <KpiBand
+        kpis={data?.kpis}
+        salesTrend={data?.salesTrend}
+        isLoading={loading || authLoading}
+      />
 
       {/* ── Charts Grid ─────────────────────────────────────────────── */}
       <div className={styles.chartsGrid}>

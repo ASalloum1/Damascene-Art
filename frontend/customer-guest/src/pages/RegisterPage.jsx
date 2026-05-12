@@ -63,9 +63,8 @@ export function RegisterPage({ onNavigate }) {
 
       // Registration successful - redirect to login
       onNavigate?.('login');
-    } catch (err) {
+    } catch {
       setError('حدث خطأ في الاتصال بالخادم');
-      console.error('Registration error:', err);
     } finally {
       setIsLoading(false);
     }
@@ -79,60 +78,63 @@ export function RegisterPage({ onNavigate }) {
 
         {error ? <div className={styles.errorMessage}>{error}</div> : null}
 
-        <div className={styles.twoCol}>
-          <InputField 
-            label="الاسم الأول" 
-            placeholder="أحمد"
-            value={firstName}
-            onChange={(e) => setFirstName(e.target.value)}
+        <div className={styles.fieldStack}>
+          <div className={styles.twoCol}>
+            <InputField
+              label="الاسم الأول"
+              placeholder="أحمد"
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)}
+            />
+            <InputField
+              label="اسم العائلة"
+              placeholder="الشامي"
+              value={lastName}
+              onChange={(e) => setLastName(e.target.value)}
+            />
+          </div>
+
+          <InputField
+            label="البريد الإلكتروني"
+            type="email"
+            placeholder="email@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
           />
-          <InputField 
-            label="اسم العائلة" 
-            placeholder="الشامي"
-            value={lastName}
-            onChange={(e) => setLastName(e.target.value)}
+          <InputField
+            label="رقم الهاتف"
+            type="tel"
+            placeholder="0987654321"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+          />
+          <InputField
+            label="العنوان"
+            type="text"
+            placeholder="دمشق"
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+          />
+          <InputField
+            label="كلمة المرور"
+            type="password"
+            placeholder="٨ أحرف على الأقل"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <InputField
+            label="تأكيد كلمة المرور"
+            type="password"
+            placeholder="••••••••"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
           />
         </div>
 
-        <InputField
-          label="البريد الإلكتروني"
-          type="email"
-          placeholder="email@example.com"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-        <InputField
-          label="رقم الهاتف"
-          type="tel"
-          placeholder="0987654321"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-        />
-        <InputField
-          label="العنوان"
-          type="text"
-          placeholder="دمشق"
-          value={address}
-          onChange={(e) => setAddress(e.target.value)}
-        />
-        <InputField
-          label="كلمة المرور"
-          type="password"
-          placeholder="٨ أحرف على الأقل"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-        <InputField
-          label="تأكيد كلمة المرور"
-          type="password"
-          placeholder="••••••••"
-          value={confirmPassword}
-          onChange={(e) => setConfirmPassword(e.target.value)}
-        />
-
-        <Button 
-          variant="primary" 
-          full 
+        <Button
+          className={styles.submit}
+          variant="primary"
+          full
           onClick={handleRegister}
           disabled={isLoading}
         >

@@ -1,42 +1,53 @@
 .page {
-  padding: 24px;
+  padding: var(--space-6);
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--space-5);
 }
 
 .profileHeader {
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  padding: 24px;
+  background: var(--color-white);
+  background-image: var(--gradient-gold-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-6);
   display: flex;
   align-items: center;
-  gap: 24px;
-  border-top: 3px solid transparent;
-  transition: all 0.3s ease;
+  gap: var(--space-6);
+  border: 1px solid var(--glass-border);
+  border-block-start: 3px solid transparent;
+  transition: box-shadow var(--transition-base), transform var(--transition-base), border-color var(--transition-base);
 }
 
 .profileHeader:hover {
   transform: translateY(-3px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  border-top-color: #d4af37;
+  box-shadow: var(--shadow-card-hover);
+  border-block-start-color: var(--color-gold);
 }
 
 .avatarCircle {
   width: 80px;
   height: 80px;
-  border-radius: 50%;
-  background: #f5e6d3;
-  color: #8b7355;
+  border-radius: var(--radius-full);
+  background: var(--color-gold-bg);
+  /* `--gradient-gold-subtle` is a linear gradient (tokens.css); layered over
+     the gold-bg color it produces the audit-spec'd subtle radial-feel ring. */
+  background-image: var(--gradient-gold-subtle);
+  color: var(--color-gold-dark);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 24px;
-  font-weight: bold;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-black);
   flex-shrink: 0;
-  border: 3px solid #d4af37;
-  box-shadow: 0 4px 12px rgba(212, 175, 55, 0.3);
+  border: 3px solid var(--color-gold);
+  box-shadow: var(--glow-gold);
+  transition: transform var(--transition-base), box-shadow var(--transition-base);
+}
+
+.avatarCircle:hover {
+  transform: scale(1.05);
+  box-shadow: var(--glow-gold);
 }
 
 .avatarInitials {
@@ -46,160 +57,187 @@
 .profileInfo {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .profileName {
-  font-size: 18px;
-  font-weight: bold;
-  color: #1a1a1a;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-black);
+  color: var(--color-navy);
   margin: 0;
+  position: relative;
+}
+
+.profileName::after {
+  content: '';
+  display: block;
+  width: 32px;
+  height: 2.5px;
+  background: var(--gradient-gold);
+  border-radius: var(--radius-full);
+  margin-block-start: var(--space-1);
+  transition: width var(--transition-base);
+}
+
+.profileHeader:hover .profileName::after {
+  width: 90px;
 }
 
 .profileEmail {
-  font-size: 14px;
-  color: #666;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
   margin: 0;
 }
 
 .profileMeta {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-top: 8px;
+  gap: var(--space-3);
+  margin-block-start: var(--space-1);
 }
 
 .profileRole {
-  font-size: 12px;
-  font-weight: 600;
-  color: #d4af37;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-gold);
 }
 
 .profileSince {
-  font-size: 12px;
-  color: #999;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
 }
 
 .card {
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  background: var(--color-white);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
-  border-top: 3px solid transparent;
-  transition: all 0.3s ease;
+  border-block-start: 3px solid transparent;
+  transition: box-shadow var(--transition-base), transform var(--transition-base), border-color var(--transition-base);
 }
 
 .card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  border-top-color: #d4af37;
+  box-shadow: var(--shadow-card-hover);
+  border-block-start-color: var(--color-gold);
 }
 
 .cardHeader {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 16px 24px;
-  border-bottom: 1px solid #f0f0f0;
-  background: #fafafa;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-6);
+  border-block-end: 1px solid var(--color-cream-dark);
+  background: var(--color-cream);
 }
 
 .cardTitle {
-  font-size: 16px;
-  font-weight: 600;
-  color: #1a1a1a;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-navy);
   margin: 0;
 }
 
 .cardBody {
-  padding: 24px;
+  padding: var(--space-6);
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--space-5);
 }
 
 .cardFooter {
   display: flex;
   justify-content: flex-end;
-  padding-top: 8px;
+  padding-block-start: var(--space-1);
 }
 
 .formGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .uploadAvatar {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 16px;
-  border: 1.5px dashed #e0e0e0;
-  border-radius: 8px;
-  transition: border-color 0.3s ease;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1.5px dashed var(--color-cream-dark);
+  border-radius: var(--radius-md);
+  transition: border-color var(--transition-base), box-shadow var(--transition-base);
 }
 
 .uploadAvatar:hover {
-  border-color: #d4af37;
+  border-color: var(--color-gold);
+}
+
+.uploadAvatar:focus-within {
+  border-color: var(--color-gold);
+  box-shadow: 0 0 0 3px var(--color-gold-alpha-15);
 }
 
 .avatarSmall {
   width: 56px;
   height: 56px;
-  border-radius: 50%;
-  background: #f5e6d3;
-  color: #8b7355;
+  border-radius: var(--radius-full);
+  background: var(--color-gold-bg);
+  color: var(--color-gold-dark);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
   flex-shrink: 0;
-  border: 2px solid #e0e0e0;
+  border: 2px solid var(--glass-border);
 }
 
 .uploadInfo {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .uploadLabel {
-  font-size: 14px;
-  font-weight: 600;
-  color: #1a1a1a;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-navy);
 }
 
 .uploadHint {
-  font-size: 12px;
-  color: #999;
+  font-size: var(--font-size-tiny);
+  color: var(--color-text-secondary);
 }
 
 .eyeBtn {
   background: none;
   border: none;
   cursor: pointer;
-  color: #999;
+  color: var(--color-text-secondary);
   display: flex;
   align-items: center;
-  padding: 4px;
-  transition: color 0.2s ease;
+  padding: var(--space-1);
+  transition: color var(--transition-fast);
 }
 
 .eyeBtn:hover {
-  color: #1a1a1a;
+  color: var(--color-navy);
+}
+
+.eyeBtn:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
 }
 
 .strengthWrapper {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .strengthTrack {
   display: flex;
-  gap: 4px;
+  gap: var(--space-1);
   flex: 1;
   max-width: 200px;
 }
@@ -208,12 +246,33 @@
   height: 4px;
   flex: 1;
   border-radius: 2px;
-  transition: background-color 0.4s ease;
+  background: var(--color-cream-dark);
+  transition: background-color 0.4s ease, transform 0.3s ease;
+}
+
+.strengthWeak {
+  background-color: var(--color-red);
+  color: var(--color-red);
+}
+
+.strengthMedium {
+  background-color: var(--color-orange);
+  color: var(--color-orange);
+}
+
+.strengthGood {
+  background-color: var(--color-blue);
+  color: var(--color-blue);
+}
+
+.strengthStrong {
+  background-color: var(--color-green);
+  color: var(--color-green);
 }
 
 .strengthLabel {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
   min-width: 60px;
 }
 
@@ -227,19 +286,23 @@
   .profileMeta {
     justify-content: center;
   }
+
+  .profileName::after {
+    margin-inline: auto;
+  }
 }
 
 @media (max-width: 768px) {
   .page {
-    padding: 16px;
+    padding: var(--space-4);
   }
 
   .cardBody {
-    padding: 16px;
+    padding: var(--space-4);
   }
 
   .cardHeader {
-    padding: 12px 16px;
+    padding: var(--space-3) var(--space-4);
   }
 
   .formGrid {
@@ -247,21 +310,21 @@
   }
 
   .profileHeader {
-    padding: 16px;
-    gap: 16px;
+    padding: var(--space-4);
+    gap: var(--space-3);
   }
 
   .avatarCircle {
     width: 64px;
     height: 64px;
-    font-size: 18px;
+    font-size: var(--font-size-xl);
   }
 }
 
 .avatarImage {
   width: 100%;
   height: 100%;
-  border-radius: 50%;
+  border-radius: var(--radius-full);
   object-fit: cover;
   display: block;
 }

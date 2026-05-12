@@ -8,12 +8,32 @@
 
 .pageHeader {
     display: flex;
-    align-items: flex-start;
-    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    flex-wrap: wrap;
 }
 
 .pageHeader:hover .pageTitle::after{
   width: 155px;
+}
+
+/* P7 — Icon tile + title block (admin parity) */
+.headerIcon {
+  width: 60px;
+  height: 60px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-gold-bg);
+  color: var(--color-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform var(--transition-base), box-shadow var(--transition-base);
+}
+
+.pageHeader:hover .headerIcon {
+  transform: translateY(-2px);
+  box-shadow: var(--glow-gold);
 }
 
 .pageTitle {
@@ -90,6 +110,25 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
+}
+
+/* B.6 Timeline section — Order status progression */
+.timelineSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-block-end: var(--space-5);
+  padding-block-end: var(--space-4);
+  border-block-end: 1px solid var(--color-cream-dark);
+}
+
+.timelineCancelledNote {
+  font-size: var(--font-size-sm);
+  color: var(--color-red);
+  background: var(--color-red-bg);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  font-weight: var(--font-weight-bold);
 }
 
 .orderInfoSection,

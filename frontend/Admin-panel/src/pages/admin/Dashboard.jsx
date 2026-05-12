@@ -5,7 +5,8 @@ import {
   Store,
   Award,
   Clock,
-  ArrowLeft
+  ArrowLeft,
+  LayoutDashboard
 } from 'lucide-react';
 import StatCard from '../../components/ui/StatCard.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
@@ -82,6 +83,13 @@ export default function DashboardPage({ onNavigate = NOOP }) {
 
   return (
     <div className={`${styles.page} page-enter`}>
+      <header className={styles.pageHeader}>
+        <div className={styles.headerIcon}>
+          <LayoutDashboard size={32} strokeWidth={2} />
+        </div>
+        <h1 className={styles.pageTitle}>لوحة التحكم</h1>
+      </header>
+
       {/* Top Stats Row */}
       <section className={styles.statsRow} aria-label="إحصائيات عامة">
         <div className="stagger-1">

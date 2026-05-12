@@ -3,7 +3,7 @@
   padding: 3px 10px;
   border-radius: var(--radius-sm);
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   line-height: 1.4;
 }
 
@@ -13,8 +13,8 @@
 }
 
 .new {
-  background-color: var(--color-green-bg);
-  color: var(--color-green);
+  background-color: var(--color-success-bg);
+  color: var(--color-success);
 }
 
 .sale {
@@ -23,13 +23,13 @@
 }
 
 .success {
-  background-color: var(--color-green-bg);
-  color: var(--color-green);
+  background-color: var(--color-success-bg);
+  color: var(--color-success);
 }
 
 .warning {
-  background-color: var(--color-orange-bg);
-  color: var(--color-orange);
+  background-color: var(--color-warning-bg);
+  color: var(--color-warning);
 }
 
 .error {

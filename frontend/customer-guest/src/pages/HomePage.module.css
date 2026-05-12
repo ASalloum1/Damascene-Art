@@ -20,22 +20,43 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   margin-block-end: var(--space-4);
   color: var(--color-gold);
+  position: relative;
+}
+
+/* Quiet 1px gold-gradient hairline beneath the ornament row.
+   Mirrors PageHero's iconWrapper hairline. */
+.heroOrnament::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  width: 96px;
+  height: 1px;
+  margin-block-start: var(--space-2);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--color-gold-alpha-35),
+    transparent
+  );
 }
 
 .heroTagline {
   font-size: var(--font-size-sm);
   color: var(--color-gold);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
+  /* editorial caption tracking; intentional kicker spacing */
   letter-spacing: 3px;
   margin-block-end: var(--space-4);
 }
 
 .heroTitle {
   font-size: var(--font-size-4xl);
-  font-weight: 800;
+  font-weight: var(--font-weight-black);
   color: var(--color-white);
   margin-block-end: var(--space-4);
   line-height: 1.3;
@@ -120,7 +141,7 @@
 
 /* ── Story ───────────────────────────────────────────── */
 .story {
-  background: linear-gradient(135deg, var(--color-navy) 0%, #111528 100%);
+  background: linear-gradient(135deg, var(--color-navy) 0%, var(--color-navy-deep) 100%);
   padding: var(--space-16) var(--space-6);
   display: flex;
   justify-content: center;

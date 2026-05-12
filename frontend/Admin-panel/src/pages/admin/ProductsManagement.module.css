@@ -20,6 +20,31 @@
   border-block-start: 3px solid transparent;
   transition: box-shadow var(--transition-base), transform var(--transition-base), border-color var(--transition-base);
 }
+
+/* P7 — Header title group (icon tile + title block) */
+.headerTitleBlock {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.headerIcon {
+  width: 60px;
+  height: 60px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-gold-bg);
+  color: var(--color-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform var(--transition-base), box-shadow var(--transition-base);
+}
+
+.pageHeader:hover .headerIcon {
+  transform: translateY(-2px);
+  box-shadow: var(--glow-gold);
+}
 .pageHeader:hover {
   transform: translateY(-3px);
   box-shadow: var(--shadow-card-hover);
@@ -147,6 +172,17 @@
   justify-content: center;
   color: var(--color-gold-light);
   position: relative;
+}
+
+/* B.7 — Subtle image zoom on card hover. Wrapper has `overflow: hidden`. */
+@media (prefers-reduced-motion: no-preference) {
+  .productCard .cardImage {
+    transition: transform 200ms ease;
+  }
+
+  .productCard:hover .cardImage {
+    transform: scale(1.04);
+  }
 }
 
 .cardBadge {

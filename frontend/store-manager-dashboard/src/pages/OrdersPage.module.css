@@ -2,14 +2,37 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
-  background-color: var(--color-cream);
-  min-height: 100vh;
 }
 
 .pageHeader {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.headerIcon {
+  width: 60px;
+  height: 60px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-gold-bg);
+  color: var(--color-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform var(--transition-base), box-shadow var(--transition-base);
+}
+
+.pageHeader:hover .headerIcon {
+  transform: translateY(-2px);
+  box-shadow: var(--glow-gold);
+}
+
+.headerTitleBlock {
+  display: flex;
   flex-direction: column;
+  align-items: flex-start;
 }
 
 .pageHeader:hover .pageTitle::after {
@@ -92,6 +115,25 @@
   gap: var(--space-6);
 }
 
+/* B.6 Timeline section — Order status progression */
+.timelineSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-block-end: var(--space-5);
+  padding-block-end: var(--space-4);
+  border-block-end: 1px solid var(--color-cream-dark);
+}
+
+.timelineCancelledNote {
+  font-size: var(--font-size-sm);
+  color: var(--color-red);
+  background: var(--color-red-bg);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  font-weight: var(--font-weight-bold);
+}
+
 .orderInfoSection,
 .orderSummarySection {
   display: flex;
@@ -104,8 +146,8 @@
   font-weight: var(--font-weight-bold);
   color: var(--color-navy);
   margin: 0;
-  padding-bottom: var(--space-2);
-  border-bottom: 2px solid var(--color-gold-light);
+  padding-block-end: var(--space-2);
+  border-block-end: 2px solid var(--color-gold-light);
 }
 
 .infoGrid {
@@ -149,19 +191,19 @@
   padding: var(--space-3);
   font-weight: var(--font-weight-bold);
   color: var(--color-navy);
-  border-bottom: 1px solid var(--color-cream-dark);
+  border-block-end: 1px solid var(--color-cream-dark);
 }
 
 .tableRow {
   display: grid;
   grid-template-columns: 2fr 1fr 1fr 1fr;
   padding: var(--space-3);
-  border-bottom: 1px solid var(--color-cream);
+  border-block-end: 1px solid var(--color-cream);
   align-items: center;
 }
 
 .tableRow:last-child {
-  border-bottom: none;
+  border-block-end: none;
 }
 
 .colProduct,
@@ -184,7 +226,7 @@
   background: var(--color-gold-light);
   font-weight: var(--font-weight-bold);
   color: var(--color-navy);
-  border-top: 2px solid var(--color-gold);
+  border-block-start: 2px solid var(--color-gold);
 }
 
 .totalRow span:last-child {
@@ -217,7 +259,8 @@
   }
 
   .tableCard {
-    margin: 0 -1rem;
+    margin-inline: calc(var(--space-4) * -1);
+    margin-block: 0;
     border-radius: 0;
   }
 }

@@ -58,6 +58,11 @@
   transform: translateY(-1px);
 }
 
+.iconBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--glow-gold);
+}
+
 .badge {
   position: absolute;
   top: 4px;
@@ -92,6 +97,11 @@
 
 .profile:hover {
   background: var(--color-gold-bg);
+}
+
+.profile:focus-visible {
+  outline: none;
+  box-shadow: var(--glow-gold);
 }
 
 .avatar {

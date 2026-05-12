@@ -18,7 +18,7 @@
   align-items: center;
   gap: var(--space-2);
   font-size: var(--font-size-md);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-navy);
   margin-block-end: var(--space-4);
 }
@@ -64,7 +64,7 @@
 }
 
 .productName {
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-navy);
   font-size: var(--font-size-md);
 }
@@ -96,7 +96,7 @@
 .reviewDate {
   color: var(--color-stone);
   font-size: var(--font-size-xs);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .actions {
@@ -112,12 +112,13 @@
   color: var(--color-navy);
   font-family: var(--font-arabic);
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   cursor: pointer;
   transition:
     background-color var(--transition-fast),
     border-color var(--transition-fast),
-    color var(--transition-fast);
+    color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
 .actionBtn:hover {
@@ -126,34 +127,22 @@
   color: var(--color-gold-dark);
 }
 
+.actionBtn:focus-visible {
+  outline: none;
+  border-color: var(--color-gold);
+  box-shadow: var(--glow-gold);
+}
+
 .actionBtnDanger:hover {
   background: var(--color-error);
   color: var(--color-white);
   border-color: var(--color-error);
 }
 
-.emptyState {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: var(--space-3);
-  padding-block: var(--space-8);
-}
-
-.emptyTitle {
-  color: var(--color-navy);
-  font-size: var(--font-size-md);
-  font-weight: 700;
-  margin: 0;
-}
-
-.emptyDesc {
-  color: var(--color-stone);
-  font-size: var(--font-size-sm);
-  margin: 0;
-  margin-block-end: var(--space-2);
+.actionBtnDanger:focus-visible {
+  outline: none;
+  border-color: var(--color-error);
+  box-shadow: var(--glow-error);
 }
 
 @media (max-width: 640px) {

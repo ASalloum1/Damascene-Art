@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { ImageIcon, Heart, ShoppingCart, Check, Star } from 'lucide-react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { ImageIcon, Heart, ShoppingCart, Check, Star, AlertCircle } from 'lucide-react';
 import { useApi } from '../context/ApiContext.jsx';
 import { Breadcrumb } from '../components/Breadcrumb.jsx';
 import { Badge } from '../components/Badge.jsx';
@@ -9,6 +9,8 @@ import { Button } from '../components/Button.jsx';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { ProductCard } from '../components/ProductCard.jsx';
 import { InputField } from '../components/InputField.jsx';
+import { Skeleton } from '../components/Skeleton.jsx';
+import { EmptyState } from '../components/EmptyState.jsx';
 import { products } from '../data/index.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import styles from './ProductPage.module.css';
@@ -50,69 +52,67 @@ export function ProductPage({ onNavigate }) {
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const [reviewSubmitMessage, setReviewSubmitMessage] = useState('');
   const [reviewSubmitStatus, setReviewSubmitStatus] = useState('idle'); // 'idle' | 'success' | 'error'
+  const thumbnailsRef = useRef(null);
 
   const isLoggedIn = Boolean(localStorage.getItem('token') || localStorage.getItem('user'));
 
-  useEffect(() => {
+  const fetchProductDetails = useCallback(async () => {
     if (!selectedProductId) {
       setError('No product selected');
       setIsLoading(false);
       return;
     }
 
-    const fetchProductDetails = async () => {
-      setIsLoading(true);
-      setError('');
+    setIsLoading(true);
+    setError('');
 
-      try {
-        const apiUrl = `${baseUrl}${endpoints.productDetails}`;
-        console.log('Fetching product details from:', apiUrl, 'Product ID:', selectedProductId);
+    try {
+      const apiUrl = `${baseUrl}${endpoints.productDetails}`;
 
-        const response = await fetch(apiUrl, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'ngrok-skip-browser-warning': 'true',
-          },
-          body: JSON.stringify({ product_id: selectedProductId }),
-        });
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'ngrok-skip-browser-warning': 'true',
+        },
+        body: JSON.stringify({ product_id: selectedProductId }),
+      });
 
-        if (!response.ok) {
-          const errorData = await response.json().catch(() => ({}));
-          throw new Error(errorData.message || `API Error: ${response.status}`);
-        }
-
-        const data = await response.json();
-        console.log('Product details received:', data);
-
-        // Map API response
-        const product = data.data.product;
-
-        setProductData({
-          id: product.id,
-          name: product.name,
-          price: parseFloat(product.new_price),
-          oldPrice: parseFloat(product.old_price),
-          images: (Array.isArray(product.images) && product.images.length
-            ? product.images
-            : [product.image]
-          ).map(resolveImageUrl).filter(Boolean),
-          rating: parseFloat(product.average_rate),
-          category: product.category.name,
-          inStock: product.amount > 0,
-          amount: product.amount,
-        });
-        setActiveImageIdx(0);
-      } catch (err) {
-        console.error('Error fetching product details:', err);
-        setError(err.message || 'Failed to load product details');
-      } finally {
-        setIsLoading(false);
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || `API Error: ${response.status}`);
       }
-    };
 
-    fetchProductDetails();
+      const data = await response.json();
+
+      // Map API response
+      const product = data.data.product;
+
+      setProductData({
+        id: product.id,
+        name: product.name,
+        price: parseFloat(product.new_price),
+        oldPrice: parseFloat(product.old_price),
+        images: (Array.isArray(product.images) && product.images.length
+          ? product.images
+          : [product.image]
+        ).map(resolveImageUrl).filter(Boolean),
+        rating: parseFloat(product.average_rate),
+        category: product.category.name,
+        inStock: product.amount > 0,
+        amount: product.amount,
+      });
+      setActiveImageIdx(0);
+    } catch (err) {
+      setError(err.message || 'Failed to load product details');
+    } finally {
+      setIsLoading(false);
+    }
   }, [selectedProductId, baseUrl, endpoints]);
+
+  useEffect(() => {
+    fetchProductDetails();
+  }, [fetchProductDetails]);
 
   const handleAddToCart = async () => {
     if (!selectedProductId) {
@@ -142,8 +142,7 @@ export function ProductPage({ onNavigate }) {
         throw new Error(errorData.message || `خطأ: ${response.status}`);
       }
 
-      const data = await response.json();
-      console.log('Product added to cart:', data);
+      await response.json();
       setAddToCartMessage('✓ تم إضافة المنتج للسلة بنجاح');
 
       // Reset quantity after successful add
@@ -152,7 +151,6 @@ export function ProductPage({ onNavigate }) {
         setAddToCartMessage('');
       }, 2000);
     } catch (err) {
-      console.error('Error adding to cart:', err);
       setAddToCartMessage(`خطأ: ${err.message}`);
     } finally {
       setIsAddingToCart(false);
@@ -186,8 +184,7 @@ export function ProductPage({ onNavigate }) {
         throw new Error(errorData.message || `خطأ: ${response.status}`);
       }
 
-      const data = await response.json();
-      console.log('Product added to wishlist:', data);
+      await response.json();
       setWishlistMessage('✓ تم إضافة المنتج للمفضلة بنجاح');
 
       // Clear message after 2 seconds
@@ -195,7 +192,6 @@ export function ProductPage({ onNavigate }) {
         setWishlistMessage('');
       }, 2000);
     } catch (err) {
-      console.error('Error adding to wishlist:', err);
       setWishlistMessage(`خطأ: ${err.message}`);
     } finally {
       setIsAddingToWishlist(false);
@@ -229,7 +225,7 @@ export function ProductPage({ onNavigate }) {
         try {
           const errorData = await response.json();
           backendMessage = errorData?.message || '';
-        } catch (_parseErr) {
+        } catch {
           // ignore JSON parse failures
         }
 
@@ -253,8 +249,7 @@ export function ProductPage({ onNavigate }) {
       setReviewText('');
       setTimeout(() => setReviewSubmitMessage(''), 4000);
       // TODO: when GET reviews endpoint is available, trigger refetch here.
-    } catch (err) {
-      console.error('Error submitting review:', err);
+    } catch {
       setReviewSubmitStatus('error');
       setReviewSubmitMessage('تعذّر إرسال التقييم، حاول لاحقاً');
     } finally {
@@ -262,18 +257,61 @@ export function ProductPage({ onNavigate }) {
     }
   };
 
+  // Thumbnail keyboard navigation: ArrowLeft / ArrowRight (RTL-aware), Home, End
+  const handleThumbnailsKeyDown = (e) => {
+    if (!productData?.images?.length) return;
+    const isRTL = document.documentElement.dir === 'rtl' ||
+      getComputedStyle(thumbnailsRef.current || document.body).direction === 'rtl';
+    const last = productData.images.length - 1;
+
+    let next = activeImageIdx;
+    if (e.key === 'ArrowRight') {
+      next = isRTL ? activeImageIdx - 1 : activeImageIdx + 1;
+    } else if (e.key === 'ArrowLeft') {
+      next = isRTL ? activeImageIdx + 1 : activeImageIdx - 1;
+    } else if (e.key === 'Home') {
+      next = 0;
+    } else if (e.key === 'End') {
+      next = last;
+    } else {
+      return;
+    }
+    e.preventDefault();
+    next = Math.max(0, Math.min(last, next));
+    setActiveImageIdx(next);
+    // Move focus to the new active thumb
+    const buttons = thumbnailsRef.current?.querySelectorAll('button');
+    buttons?.[next]?.focus();
+  };
+
   if (isLoading) {
     return (
-      <div style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--color-stone)' }}>
-        جاري تحميل تفاصيل المنتج...
+      <div className={styles.page}>
+        <div className={styles.productGrid} aria-busy="true" aria-label="جاري تحميل المنتج">
+          <div>
+            <Skeleton variant="image" height="400px" />
+          </div>
+          <div className={styles.skeletonStack}>
+            <Skeleton variant="row" width="60%" height="32px" />
+            <Skeleton variant="row" width="40%" height="20px" />
+            <Skeleton variant="row" width="50%" height="28px" />
+            <Skeleton variant="card" height="120px" />
+          </div>
+        </div>
       </div>
     );
   }
 
   if (error || !productData) {
     return (
-      <div style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--color-red)' }}>
-        {error || 'Failed to load product'}
+      <div className={styles.page}>
+        <EmptyState
+          icon={AlertCircle}
+          title="تعذّر تحميل المنتج"
+          description={error || 'يرجى المحاولة مرة أخرى'}
+          actionLabel="إعادة المحاولة"
+          onAction={fetchProductDetails}
+        />
       </div>
     );
   }
@@ -299,25 +337,29 @@ export function ProductPage({ onNavigate }) {
                 alt={productData.name}
                 loading="eager"
                 decoding="async"
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'cover',
-                  objectPosition: 'center',
-                }}
+                className={styles.mainImageImg}
               />
             ) : (
               <ImageIcon size={80} />
             )}
           </div>
           {productData.images.length > 1 && (
-            <div className={styles.thumbnails}>
+            <div
+              className={styles.thumbnails}
+              ref={thumbnailsRef}
+              onKeyDown={handleThumbnailsKeyDown}
+              role="tablist"
+              aria-label="صور المنتج"
+            >
               {productData.images.map((src, i) => (
                 <button
                   key={`${src}-${i}`}
                   type="button"
                   onClick={() => setActiveImageIdx(i)}
                   aria-label={`صورة ${toArabicNumerals(i + 1)}`}
+                  aria-selected={i === activeImageIdx}
+                  role="tab"
+                  tabIndex={i === activeImageIdx ? 0 : -1}
                   className={i === activeImageIdx ? styles.thumbActive : styles.thumb}
                 >
                   <img
@@ -325,12 +367,7 @@ export function ProductPage({ onNavigate }) {
                     alt=""
                     loading="lazy"
                     decoding="async"
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                      objectFit: 'cover',
-                      objectPosition: 'center',
-                    }}
+                    className={styles.thumbImg}
                   />
                 </button>
               ))}
@@ -380,27 +417,29 @@ export function ProductPage({ onNavigate }) {
           </div>
 
           {addToCartMessage && (
-            <p style={{
-              marginTop: 'var(--space-3)',
-              padding: 'var(--space-2) var(--space-3)',
-              borderRadius: 'var(--radius-md)',
-              backgroundColor: addToCartMessage.includes('خطأ') ? '#fee' : '#f0fdf4',
-              color: addToCartMessage.includes('خطأ') ? 'var(--color-red)' : 'var(--color-green)',
-              fontSize: 'var(--font-size-sm)',
-            }}>
+            <p
+              className={
+                addToCartMessage.includes('خطأ')
+                  ? styles.statusError
+                  : styles.statusSuccess
+              }
+              role="status"
+              aria-live="polite"
+            >
               {addToCartMessage}
             </p>
           )}
 
           {wishlistMessage && (
-            <p style={{
-              marginTop: 'var(--space-3)',
-              padding: 'var(--space-2) var(--space-3)',
-              borderRadius: 'var(--radius-md)',
-              backgroundColor: wishlistMessage.includes('خطأ') ? '#fee' : '#f0fdf4',
-              color: wishlistMessage.includes('خطأ') ? 'var(--color-red)' : 'var(--color-green)',
-              fontSize: 'var(--font-size-sm)',
-            }}>
+            <p
+              className={
+                wishlistMessage.includes('خطأ')
+                  ? styles.statusError
+                  : styles.statusSuccess
+              }
+              role="status"
+              aria-live="polite"
+            >
               {wishlistMessage}
             </p>
           )}

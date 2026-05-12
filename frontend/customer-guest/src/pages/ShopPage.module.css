@@ -26,7 +26,7 @@
 
 .sidebarHeading {
   font-size: var(--font-size-md);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-navy);
   margin-block-end: var(--space-5);
 }
@@ -37,7 +37,7 @@
 
 .filterLabel {
   font-size: var(--font-size-sm);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-navy);
   margin-block-end: var(--space-3);
   display: block;
@@ -51,6 +51,14 @@
   font-size: var(--font-size-sm);
   color: var(--color-navy-light);
   cursor: pointer;
+  border-radius: var(--radius-sm);
+  transition: background-color var(--transition-fast);
+}
+
+.checkboxRow:focus-within {
+  background: var(--color-gold-alpha-08);
+  padding: var(--space-1) var(--space-2);
+  margin-inline: calc(-1 * var(--space-2));
 }
 
 .checkboxRow input {
@@ -160,6 +168,45 @@
   color: var(--color-navy);
   background: var(--color-white);
   cursor: pointer;
+  transition: border-color var(--transition-fast),
+              box-shadow var(--transition-fast);
+}
+
+.sortSelect:focus-visible {
+  outline: none;
+  border-color: var(--color-gold);
+  box-shadow: var(--glow-gold);
+}
+
+/* ── Error block (full-bordered, no side-stripe) ─────── */
+.errorBlock {
+  padding: var(--space-4);
+  margin-block-end: var(--space-4);
+  background: var(--color-error-bg);
+  color: var(--color-error);
+  border: 1px solid var(--color-error);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+}
+
+.sheetClose {
+  background: none;
+  border: none;
+  cursor: pointer;
+  float: inline-end;
+  color: var(--color-navy);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  transition: background-color var(--transition-fast);
+}
+
+.sheetClose:hover {
+  background: var(--color-cream-dark);
+}
+
+.sheetClose:focus-visible {
+  outline: none;
+  box-shadow: var(--glow-gold);
 }
 
 .productGrid {
@@ -196,17 +243,29 @@
   justify-content: center;
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   font-family: var(--font-arabic);
   cursor: pointer;
   border: 1px solid var(--color-cream-mid);
   background: var(--color-white);
   color: var(--color-navy);
-  transition: background var(--transition-fast);
+  transition: background-color var(--transition-fast),
+              color var(--transition-fast),
+              border-color var(--transition-fast),
+              box-shadow var(--transition-fast),
+              transform var(--transition-fast);
 }
 
 .pageBtn:hover {
-  background: var(--color-cream-dark);
+  transform: scale(1.05);
+  border-color: var(--color-gold-light);
+  background: var(--color-gold-bg);
+  box-shadow: var(--shadow-xs);
+}
+
+.pageBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--glow-gold);
 }
 
 .pageBtnActive {
@@ -217,6 +276,8 @@
 
 .pageBtnActive:hover {
   background: var(--color-gold);
+  transform: none;
+  border-color: var(--color-gold);
 }
 
 /* ── Responsive ──────────────────────────────────────── */

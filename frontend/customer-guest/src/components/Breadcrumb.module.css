@@ -29,6 +29,12 @@
   text-decoration: underline;
 }
 
+.link:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
 .separator {
   color: var(--color-stone-light);
   flex-shrink: 0;
@@ -36,5 +42,5 @@
 
 .current {
   color: var(--color-navy);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }

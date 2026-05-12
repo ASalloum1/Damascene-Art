@@ -50,6 +50,7 @@ export function CustomOrderPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
 
   useEffect(() => {
     let mounted = true;
@@ -113,6 +114,12 @@ export function CustomOrderPage() {
       ...prev,
       [name]: value,
     }));
+    setFieldErrors((prev) => {
+      if (!prev[name]) return prev;
+      const next = { ...prev };
+      delete next[name];
+      return next;
+    });
     // Clear messages when user starts editing
     setErrorMessage('');
     setSuccessMessage('');
@@ -132,18 +139,16 @@ export function CustomOrderPage() {
   };
 
   const validateForm = () => {
-    if (!formData.category) {
-      setErrorMessage('يرجى اختيار نوع المنتج');
+    const next = {};
+    if (!formData.category) next.category = 'مطلوب';
+    if (!formData.budget.trim()) next.budget = 'مطلوب';
+    if (!formData.description.trim()) next.description = 'مطلوب';
+    if (Object.keys(next).length) {
+      setFieldErrors(next);
+      setErrorMessage('يرجى تعبئة الحقول المطلوبة');
       return false;
     }
-    if (!formData.budget.trim()) {
-      setErrorMessage('يرجى إدخال الميزانية التقريبية');
-      return false;
-    }
-    if (!formData.description.trim()) {
-      setErrorMessage('يرجى إدخال وصف القطعة المطلوبة');
-      return false;
-    }
+    setFieldErrors({});
     return true;
   };
 
@@ -203,7 +208,6 @@ export function CustomOrderPage() {
       clearSceneKeys();
 
     } catch (error) {
-      console.error('API Error:', error);
       setErrorMessage(error.message || 'فشل في إرسال الطلب. يرجى المحاولة مجددًا.');
     } finally {
       setIsLoading(false);
@@ -251,6 +255,8 @@ export function CustomOrderPage() {
             value={formData.category}
             onChange={handleInputChange}
             disabled={isLoading}
+            required
+            error={fieldErrors.category}
           />
 
           <div className={styles.twoCol}>
@@ -269,6 +275,9 @@ export function CustomOrderPage() {
               value={formData.budget}
               onChange={handleInputChange}
               disabled={isLoading}
+              required
+              error={fieldErrors.budget}
+              hint="أدخل المبلغ بالدولار الأمريكي"
             />
           </div>
 
@@ -290,6 +299,8 @@ export function CustomOrderPage() {
             value={formData.description}
             onChange={handleInputChange}
             disabled={isLoading}
+            required
+            error={fieldErrors.description}
           />
 
           {fromSceneEditor && photoFileName && (
@@ -298,7 +309,18 @@ export function CustomOrderPage() {
               <span>تم استخدام الصورة من محرر المشاهد</span>
             </div>
           )}
-          <div className={styles.uploadZone} onClick={handleUploadClick} role="button" tabIndex={0}>
+          <div
+            className={styles.uploadZone}
+            onClick={handleUploadClick}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                handleUploadClick();
+              }
+            }}
+          >
             <Paperclip size={28} className={styles.uploadIcon} />
             <span className={styles.uploadText}>
               {photoFileName ? `تم اختيار: ${photoFileName}` : 'ارفع صورة مرجعية (اختياري)'}

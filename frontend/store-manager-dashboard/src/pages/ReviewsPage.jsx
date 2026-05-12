@@ -1,20 +1,16 @@
-import React, { useState } from 'react';
-import { Send } from 'lucide-react';
-import styles from './pages.module.css';
-import reviewStyles from './ReviewsPage.module.css';
-import textareaStyles from '../components/ui/TextArea.module.css';
-import SectionTitle from '../components/SectionTitle';
-import StatCard from '../components/StatCard';
-import PageCard from '../components/PageCard';
-import Badge from '../components/Badge';
-import ActionBtn from '../components/ActionBtn';
-import { Icon } from '../components/SvgIcons';
-import Modal from '../components/ui/Modal.jsx';
+import { useState, useMemo } from 'react';
+import { Star, Check, X, Reply, Send, FileText } from 'lucide-react';
+import StatCard from '../components/ui/StatCard.jsx';
+import Badge from '../components/ui/Badge.jsx';
 import Button from '../components/ui/Button.jsx';
+import Modal from '../components/ui/Modal.jsx';
 import InputField from '../components/ui/InputField.jsx';
+import TextArea from '../components/ui/TextArea.jsx';
 import { useToast } from '../components/ui/Toast.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { apiBaseUrl } from '../config/index.js';
+import { toArabicNum } from '../utils/formatters.js';
+import styles from './ReviewsPage.module.css';
 
 const reviews = [
   {
@@ -49,6 +45,9 @@ const reviews = [
   },
 ];
 
+// B.8 — Surface unanswered low-rating reviews first
+const needsAttention = (r) => r.rating <= 3 && r.status === 'بانتظار';
+
 export function ReviewsPage() {
   const { showToast } = useToast();
   const { token } = useAuth();
@@ -57,6 +56,19 @@ export function ReviewsPage() {
   const [message, setMessage] = useState('');
   const [messageError, setMessageError] = useState('');
   const [sending, setSending] = useState(false);
+
+  const sortedReviews = useMemo(() => {
+    return [...reviews].sort((a, b) => {
+      const aPriority = needsAttention(a) ? 1 : 0;
+      const bPriority = needsAttention(b) ? 1 : 0;
+      return bPriority - aPriority;
+    });
+  }, []);
+
+  const attentionCount = useMemo(
+    () => reviews.filter(needsAttention).length,
+    []
+  );
 
   function openReply(review) {
     setReplyTarget(review);
@@ -122,65 +134,103 @@ export function ReviewsPage() {
 
   return (
     <div className={`${styles.page} page-enter`}>
-      <SectionTitle title="التقييمات والمراجعات" />
+      <header className={styles.pageHeader}>
+        <div className={styles.headerIcon}>
+          <Star size={32} strokeWidth={2} />
+        </div>
+        <h1 className={styles.pageTitle}>التقييمات والمراجعات</h1>
+        {attentionCount > 0 ? (
+          <Badge
+            variant="danger"
+            text={`${toArabicNum(attentionCount)} بحاجة إلى رد`}
+          />
+        ) : null}
+      </header>
+
       <div className={styles.statRow}>
-        <div className="stagger-1"><StatCard icon="star"     label="متوسط التقييم"  value="٤.٧ / ٥" accentVariant="primary" sub="إجمالي" /></div>
-        <div className="stagger-2"><StatCard icon="fileText" label="تقييمات جديدة"  value="٨"        accentVariant="info"    sub="بانتظار المراجعة" /></div>
+        <div className="stagger-1">
+          <StatCard
+            icon={Star}
+            label="متوسط التقييم"
+            value="٤.٧ / ٥"
+            color="gold"
+            subtitle="إجمالي"
+          />
+        </div>
+        <div className="stagger-2">
+          <StatCard
+            icon={FileText}
+            label="تقييمات جديدة"
+            value="٨"
+            color="blue"
+            subtitle="بانتظار المراجعة"
+          />
+        </div>
       </div>
-      <div className="stagger-2">
-        <PageCard>
-          {reviews.map((r) => (
-            <div key={r.id} className={`${styles.reviewCard} ${reviewStyles.reviewCard}`}>
-              <div className={styles.reviewHeader}>
-                <div>
-                  <span className={styles.reviewAuthor}>{r.customer}</span>
-                  <span className={styles.reviewProduct}> — {r.product}</span>
-                </div>
-                <div className={styles.reviewMeta}>
-                  <span
-                    className={`${styles.stars} ${reviewStyles.stars}`}
-                    aria-label={`تقييم ${r.rating} من ٥`}
-                  >
-                    {[...Array(5)].map((_, si) => (
-                      <Icon
-                        key={si}
-                        name="star"
-                        size={14}
-                        style={{
-                          color: si < r.rating ? 'var(--color-gold)' : 'var(--color-ivory-dark)',
-                          fill: si < r.rating ? 'var(--color-gold)' : 'none'
-                        }}
-                      />
-                    ))}
-                  </span>
-                  <Badge
-                    text={r.status}
-                    variant={r.status === 'منشور' ? 'success' : 'warning'}
-                  />
-                </div>
+
+      <div className={`${styles.reviewsCard} stagger-2`}>
+        {sortedReviews.map((r) => (
+          <div key={r.id} className={styles.reviewCard}>
+            <div className={styles.reviewHeader}>
+              <div>
+                <span className={styles.reviewAuthor}>{r.customer}</span>
+                <span className={styles.reviewProduct}> — {r.product}</span>
               </div>
-              <p className={`${styles.reviewText} ${reviewStyles.reviewText}`}>{r.text}</p>
-              <div className={`${styles.reviewFooter}`}>
-                <span className={styles.reviewDate}>{r.date}</span>
-                <div className={`${styles.reviewActions} ${reviewStyles.reviewActions}`}>
-                  {r.status === 'بانتظار' ? (
-                    <>
-                      <span className={reviewStyles.btnApprove}>
-                        <ActionBtn text="موافقة" variant="success" onClick={() => {}} icon={<Icon name="check" size={14} />} />
-                      </span>
-                      <span className={reviewStyles.btnReject}>
-                        <ActionBtn text="رفض" variant="error" onClick={() => {}} icon={<Icon name="x" size={14} />} />
-                      </span>
-                    </>
-                  ) : null}
-                  <span className={reviewStyles.btnReply}>
-                    <ActionBtn text="رد" variant="info" onClick={() => openReply(r)} icon={<Icon name="reply" size={14} />} />
-                  </span>
-                </div>
+              <div className={styles.reviewMeta}>
+                <span
+                  className={styles.stars}
+                  aria-label={`تقييم ${r.rating} من ٥`}
+                >
+                  {[...Array(5)].map((_, si) => (
+                    <Star
+                      key={si}
+                      size={14}
+                      className={si < r.rating ? styles.starFilled : styles.starEmpty}
+                    />
+                  ))}
+                </span>
+                <Badge
+                  text={r.status}
+                  variant={r.status === 'منشور' ? 'success' : 'warning'}
+                />
               </div>
             </div>
-          ))}
-        </PageCard>
+            <p className={styles.reviewText}>{r.text}</p>
+            <div className={styles.reviewFooter}>
+              <span className={styles.reviewDate}>{r.date}</span>
+              <div className={styles.reviewActions}>
+                {r.status === 'بانتظار' ? (
+                  <>
+                    <Button
+                      variant="success"
+                      icon={Check}
+                      size="sm"
+                      onClick={() => {}}
+                    >
+                      موافقة
+                    </Button>
+                    <Button
+                      variant="danger"
+                      icon={X}
+                      size="sm"
+                      onClick={() => {}}
+                    >
+                      رفض
+                    </Button>
+                  </>
+                ) : null}
+                <Button
+                  variant="outline"
+                  icon={Reply}
+                  size="sm"
+                  onClick={() => openReply(r)}
+                >
+                  رد
+                </Button>
+              </div>
+            </div>
+          </div>
+        ))}
       </div>
 
       <Modal
@@ -197,23 +247,23 @@ export function ReviewsPage() {
         }
       >
         {replyTarget ? (
-          <div className={reviewStyles.replyForm}>
-            <div className={reviewStyles.replyInfoBlock}>
-              <div className={reviewStyles.replyInfoRow}>
-                <span className={reviewStyles.replyInfoLabel}>العميل</span>
-                <span className={reviewStyles.replyInfoValue}>{replyTarget.customer}</span>
+          <div className={styles.replyForm}>
+            <div className={styles.replyInfoBlock}>
+              <div className={styles.replyInfoRow}>
+                <span className={styles.replyInfoLabel}>العميل</span>
+                <span className={styles.replyInfoValue}>{replyTarget.customer}</span>
               </div>
-              <div className={reviewStyles.replyInfoRow}>
-                <span className={reviewStyles.replyInfoLabel}>البريد الإلكتروني</span>
-                <span className={reviewStyles.replyInfoValue}>{replyTarget.email}</span>
+              <div className={styles.replyInfoRow}>
+                <span className={styles.replyInfoLabel}>البريد الإلكتروني</span>
+                <span className={styles.replyInfoValue}>{replyTarget.email}</span>
               </div>
-              <div className={reviewStyles.replyInfoRow}>
-                <span className={reviewStyles.replyInfoLabel}>المنتج</span>
-                <span className={reviewStyles.replyInfoValue}>{replyTarget.product}</span>
+              <div className={styles.replyInfoRow}>
+                <span className={styles.replyInfoLabel}>المنتج</span>
+                <span className={styles.replyInfoValue}>{replyTarget.product}</span>
               </div>
-              <div className={reviewStyles.replyInfoRow}>
-                <span className={reviewStyles.replyInfoLabel}>نص التقييم</span>
-                <p className={reviewStyles.replyInfoText}>{replyTarget.text}</p>
+              <div className={styles.replyInfoRow}>
+                <span className={styles.replyInfoLabel}>نص التقييم</span>
+                <p className={styles.replyInfoText}>{replyTarget.text}</p>
               </div>
             </div>
 
@@ -225,37 +275,19 @@ export function ReviewsPage() {
               disabled={sending}
             />
 
-            <div className={textareaStyles.fieldGroup}>
-              <label htmlFor="reply-message" className={textareaStyles.label}>
-                نص الرد <span className={textareaStyles.required} aria-hidden="true"> *</span>
-              </label>
-              <textarea
-                id="reply-message"
-                rows={6}
-                value={message}
-                onChange={(e) => {
-                  setMessage(e.target.value);
-                  if (messageError) setMessageError('');
-                }}
-                disabled={sending}
-                aria-invalid={!!messageError}
-                className={[
-                  textareaStyles.textarea,
-                  messageError ? textareaStyles.textareaError : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-                placeholder="اكتب رسالتك للعميل (١٠ أحرف على الأقل)"
-              />
-              <div className={textareaStyles.footer}>
-                {messageError ? (
-                  <span className={textareaStyles.errorMsg} role="alert">{messageError}</span>
-                ) : (
-                  <span />
-                )}
-                <span className={textareaStyles.counter}>{message.length} حرف</span>
-              </div>
-            </div>
+            <TextArea
+              label="نص الرد"
+              required
+              rows={6}
+              value={message}
+              onChange={(e) => {
+                setMessage(e.target.value);
+                if (messageError) setMessageError('');
+              }}
+              disabled={sending}
+              error={messageError || undefined}
+              placeholder="اكتب رسالتك للعميل (١٠ أحرف على الأقل)"
+            />
           </div>
         ) : null}
       </Modal>
