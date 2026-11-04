@@ -777,7 +777,7 @@ The codebase shall follow industry best practices and be easy to understand and 
 **Code Reviews:**
 - All code reviewed before merge
 - PR review checklist used
-- No direct commits to main/develop
+- No direct commits to main/sandbox
 - At least one approval required
 
 **Acceptance Criteria:**
@@ -858,11 +858,12 @@ All code shall be version controlled with clear commit history and branching str
 **Specific Requirements:**
 
 **Branching Strategy:**
-- main: stable production code
-- develop: integration branch
-- feature/: feature branches
-- fix/: bug fix branches
-- docs/: documentation branches
+- main: production only
+- sandbox: integration branch where features are merged
+- feature/: feature branches (created from sandbox, PRs target sandbox)
+- fix/: bug fix branches (created from sandbox, PRs target sandbox)
+- docs/: documentation branches (created from sandbox, PRs target sandbox)
+- Release PRs go from sandbox to main
 
 **Commit Standards:**
 - Conventional Commits format

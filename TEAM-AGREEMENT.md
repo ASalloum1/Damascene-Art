@@ -17,7 +17,7 @@
 - Overall planning and coordination
 - Task assignment and prioritization
 - Reviewing Pull Requests
-- Merging changes into `main`
+- Merging Pull Requests into `sandbox` and release Pull Requests into `main`
 - Ensuring documentation completeness
 
 ### Backend Developer
@@ -36,9 +36,11 @@
 - Ensure responsive and clean design
 
 ## Git Workflow Rules
-- `main` branch represents the stable version.
-- `develop` branch is used for active development.
-- No direct push is allowed to `main`.
+- `main` branch is production only.
+- `sandbox` branch is the integration branch where features are merged.
+- Every change is made on a task branch created from `sandbox`, and its Pull Request targets `sandbox`.
+- Release Pull Requests go from `sandbox` to `main`.
+- No direct push is allowed to `main` or `sandbox`.
 - All changes must go through Pull Requests.
 - Pull Requests must follow the PR Template.
 
