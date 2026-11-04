@@ -4,7 +4,7 @@ Laravel 13 API that serves the customer site, the admin panel, and the store-man
 
 ## Requirements
 
-- PHP 8.4+ (`composer.json` allows 8.3, but `composer.lock` pins Symfony 8, which needs 8.4)
+- PHP 8.4 or newer, such as 8.5. `composer.json` requires `^8.4`, which matches the Symfony 8 packages pinned in `composer.lock`.
 - Composer
 
 ## Setup
