@@ -13,6 +13,8 @@ build/
 .env
 .env.local
 .env.*.local
+.env.backup
+.env.production
 *.local
 
 # Logs
@@ -76,3 +78,27 @@ ai-services/visual-search/wheels/
 # Generated FAISS indices
 ai-services/visual-search/data/faiss_index/
 
+# PHP dependencies (Composer)
+vendor/
+
+# SQLite databases (Laravel creates backend/database/database.sqlite)
+**/database/*.sqlite
+**/database/*.sqlite-*
+
+# Laravel backend (merged from backend/.gitignore)
+/backend/.phpunit.cache/
+/backend/.phpunit.result.cache
+/backend/.phpactor.json
+/backend/auth.json
+/backend/public/build/
+/backend/public/hot
+/backend/public/storage
+/backend/storage/*.key
+/backend/storage/pail/
+/backend/_ide_helper.php
+/backend/.vscode/
+/backend/.fleet/
+/backend/.nova/
+/backend/.zed/
+Homestead.json
+Homestead.yaml
