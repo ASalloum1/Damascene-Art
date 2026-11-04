@@ -12,7 +12,7 @@ This repository holds the whole platform: the Laravel API, the three React front
 
 | Part | Stack |
 | --- | --- |
-| Backend | Laravel 13 (PHP 8.3+), Sanctum token auth, SQLite by default |
+| Backend | Laravel 13 (PHP 8.4+), Sanctum token auth, SQLite by default |
 | Frontend | Three React + Vite apps (customer site, admin panel, store-manager dashboard) |
 | AI services | Python 3.12 + FastAPI: RAG chatbot (ChromaDB, OpenAI), visual search (PyTorch, FAISS), scene generation (Google Gemini) |
 
@@ -39,7 +39,7 @@ Each part runs on its own. Start the backend first, since the frontends call it.
 
 ### Backend (Laravel)
 
-Requirements: PHP 8.3+, Composer.
+Requirements: PHP 8.4+ (the locked Symfony 8 packages need it), Composer.
 
 ```bash
 cd backend
