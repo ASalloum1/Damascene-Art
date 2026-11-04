@@ -1,0 +1,343 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Cart;
+use App\Models\Shipping;
+use Illuminate\Support\Str;
+
+class ApiPresenter
+{
+    public static function fullName(?string $firstName, ?string $lastName): string
+    {
+        return trim(implode(' ', array_filter([$firstName, $lastName])));
+    }
+
+    public static function roleLabel(?string $type): string
+    {
+        return match ($type) {
+            'admin' => 'أدمن',
+            'store-manager' => 'مدير متجر',
+            'customers' => 'عميل',
+            default => 'غير معروف',
+        };
+    }
+
+    public static function normalizeUserStatus(?string $status): string
+    {
+        return self::normalizeMappedValue($status, [
+            'active' => ['active', 'نشط', 'enabled', 'open'],
+            'disabled' => ['disabled', 'inactive', 'معطل', 'معطّل', 'closed'],
+        ], 'active');
+    }
+
+    public static function userStatusLabel(?string $status): string
+    {
+        return match (self::normalizeUserStatus($status)) {
+            'disabled' => 'معطّل',
+            default => 'نشط',
+        };
+    }
+
+    public static function normalizeStoreStatus(?string $status): string
+    {
+        return self::normalizeMappedValue($status, [
+            'active' => ['active', 'open', 'نشط'],
+            'disabled' => ['disabled', 'closed', 'معطل', 'معطّل'],
+        ], 'active');
+    }
+
+    public static function storeStatusLabel(?string $status): string
+    {
+        return match (self::normalizeStoreStatus($status)) {
+            'disabled' => 'معطّل',
+            default => 'نشط',
+        };
+    }
+
+    public static function normalizeProductStatus(?string $status): string
+    {
+        return self::normalizeMappedValue($status, [
+            'active' => ['active', 'available', 'نشط'],
+            'hidden' => ['hidden', 'مخفي'],
+            'out_of_stock' => ['out_of_stock', 'out-of-stock', 'نفد المخزون', 'sold_out'],
+        ], 'active');
+    }
+
+    public static function productStatusLabel(?string $status): string
+    {
+        return match (self::normalizeProductStatus($status)) {
+            'hidden' => 'مخفي',
+            'out_of_stock' => 'نفد المخزون',
+            default => 'نشط',
+        };
+    }
+
+    public static function normalizeOrderStatus(?string $status): string
+    {
+        return self::normalizeMappedValue($status, [
+            'cart' => ['in-progres', 'in_progress', 'cart'],
+            'new' => ['new', 'pending', 'جديد'],
+            'processing' => ['processing', 'preparing', 'قيد التجهيز'],
+            'shipped' => ['shipped', 'تم الشحن'],
+            'completed' => ['completed', 'delivered', 'تم التسليم', 'مكتمل'],
+            'cancelled' => ['cancelled', 'canceled', 'ملغي'],
+            'returned' => ['returned', 'مرتجع'],
+        ], 'new');
+    }
+
+    public static function orderStatusLabel(?string $status): string
+    {
+        return match (self::normalizeOrderStatus($status)) {
+            'processing' => 'قيد التجهيز',
+            'shipped' => 'تم الشحن',
+            'completed' => 'تم التسليم',
+            'cancelled' => 'ملغي',
+            'returned' => 'مرتجع',
+            default => 'جديد',
+        };
+    }
+
+    public static function normalizePaymentMethod(?string $paymentMethod): string
+    {
+        return self::normalizeMappedValue($paymentMethod, [
+            'credit_card' => ['credit_card', 'card', 'بطاقة ائتمان', 'visa', 'mastercard'],
+            'paypal' => ['paypal', 'باي بال'],
+            'bank_transfer' => ['bank_transfer', 'bank', 'تحويل بنكي'],
+            'cash_on_delivery' => ['cash_on_delivery', 'cod', 'دفع عند التسليم'],
+        ], 'credit_card');
+    }
+
+    public static function paymentMethodLabel(?string $paymentMethod): string
+    {
+        return match (self::normalizePaymentMethod($paymentMethod)) {
+            'paypal' => 'PayPal',
+            'bank_transfer' => 'تحويل بنكي',
+            'cash_on_delivery' => 'دفع عند التسليم',
+            default => 'بطاقة ائتمان',
+        };
+    }
+
+    public static function normalizeShippingType(?string $shippingType): string
+    {
+        return self::normalizeMappedValue($shippingType, [
+            'standard' => ['standard', 'economy', 'عادي'],
+            'express' => ['express', 'سريع'],
+        ], 'standard');
+    }
+
+    public static function shippingTypeLabel(?string $shippingType): string
+    {
+        return match (self::normalizeShippingType($shippingType)) {
+            'express' => 'شحن سريع',
+            default => 'شحن عادي',
+        };
+    }
+
+    public static function normalizeWrappingType(?string $wrappingType): string
+    {
+        return self::normalizeMappedValue($wrappingType, [
+            'standard' => ['standard', 'normal', 'عادي'],
+            'wooden_box' => ['wooden_box', 'wooden', 'صندوق خشبي فاخر'],
+            'gift' => ['gift', 'gift_wrap', 'تغليف هدايا مزخرف'],
+        ], 'standard');
+    }
+
+    public static function wrappingTypeLabel(?string $wrappingType): string
+    {
+        return match (self::normalizeWrappingType($wrappingType)) {
+            'wooden_box' => 'صندوق خشبي فاخر',
+            'gift' => 'تغليف هدايا مزخرف',
+            default => 'تغليف عادي',
+        };
+    }
+
+    public static function normalizeMessageStatus(?string $status): string
+    {
+        return self::normalizeMappedValue($status, [
+            'new' => ['new', 'جديد'],
+            'in_progress' => ['in_progress', 'processing', 'قيد المعالجة'],
+            'replied' => ['replied', 'answered', 'تم الرد'],
+            'closed' => ['closed', 'مغلق'],
+        ], 'new');
+    }
+
+    public static function messageStatusLabel(?string $status): string
+    {
+        return match (self::normalizeMessageStatus($status)) {
+            'in_progress' => 'قيد المعالجة',
+            'replied' => 'تم الرد',
+            'closed' => 'مغلق',
+            default => 'جديد',
+        };
+    }
+
+    public static function normalizeReviewStatus(?string $status): string
+    {
+        return self::normalizeMappedValue($status, [
+            'published' => ['published', 'approved', 'منشور'],
+            'pending' => ['pending', 'بانتظار'],
+            'rejected' => ['rejected', 'مرفوض'],
+        ], 'pending');
+    }
+
+    public static function reviewStatusLabel(?string $status): string
+    {
+        return match (self::normalizeReviewStatus($status)) {
+            'published' => 'منشور',
+            'rejected' => 'مرفوض',
+            default => 'بانتظار',
+        };
+    }
+
+    public static function messageTypeLabel(string $type): string
+    {
+        return match ($type) {
+            'special_order' => 'طلبات مخصصة',
+            'complaint' => 'شكاوى',
+            'suggestion' => 'اقتراحات',
+            default => 'استفسارات',
+        };
+    }
+
+    public static function notificationTypeLabel(string $type): string
+    {
+        return match ($type) {
+            'order' => 'طلب',
+            'alert' => 'تنبيه',
+            'message' => 'رسالة',
+            'financial' => 'مالية',
+            'user' => 'مستخدم',
+            default => $type,
+        };
+    }
+
+    public static function orderNumber(Cart $cart): string
+    {
+        if ($cart->order_number) {
+            return $cart->order_number;
+        }
+
+        $date = ($cart->placed_at ?? $cart->created_at ?? now())->format('Ymd');
+
+        return 'ORD-'.$date.'-'.str_pad((string) $cart->id, 4, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public static function mapShipping(?Shipping $shipping): ?array
+    {
+        if (! $shipping) {
+            return null;
+        }
+
+        return [
+            'id' => $shipping->id,
+            'recipient_name' => $shipping->recipient_name,
+            'recipient_phone' => $shipping->recipient_phone,
+            'country' => $shipping->country,
+            'street' => $shipping->street,
+            'city' => $shipping->city,
+            'zip_code' => $shipping->zip_code,
+            'shipping_type' => self::normalizeShippingType($shipping->shipping_type),
+            'shipping_type_label' => self::shippingTypeLabel($shipping->shipping_type),
+            'wrapping_type' => self::normalizeWrappingType($shipping->wrapping_type),
+            'wrapping_type_label' => self::wrappingTypeLabel($shipping->wrapping_type),
+            'created_at' => $shipping->created_at,
+            'updated_at' => $shipping->updated_at,
+        ];
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public static function trackingSteps(Cart $cart): array
+    {
+        $status = self::normalizeOrderStatus($cart->status);
+        $baseDate = $cart->placed_at ?? $cart->created_at ?? now();
+        $resolvedAt = $cart->updated_at ?? $baseDate;
+
+        $steps = [
+            ['key' => 'new', 'label' => 'تم استلام الطلب'],
+            ['key' => 'processing', 'label' => 'قيد التجهيز'],
+            ['key' => 'shipped', 'label' => 'تم الشحن'],
+            ['key' => 'completed', 'label' => 'تم التسليم'],
+        ];
+
+        if ($status === 'cancelled') {
+            $steps[] = ['key' => 'cancelled', 'label' => 'تم إلغاء الطلب'];
+        }
+
+        if ($status === 'returned') {
+            $steps[] = ['key' => 'returned', 'label' => 'تم إرجاع الطلب'];
+        }
+
+        $progressMap = [
+            'new' => 0,
+            'processing' => 1,
+            'shipped' => 2,
+            'completed' => 3,
+            'cancelled' => 1,
+            'returned' => 3,
+        ];
+
+        $currentIndex = $progressMap[$status] ?? 0;
+
+        return collect($steps)
+            ->values()
+            ->map(function (array $step, int $index) use ($currentIndex, $baseDate, $resolvedAt, $status): array {
+                $state = 'upcoming';
+
+                if ($index < $currentIndex) {
+                    $state = 'completed';
+                } elseif ($index === $currentIndex) {
+                    $state = 'current';
+                }
+
+                if (in_array($status, ['cancelled', 'returned'], true) && $step['key'] === $status) {
+                    $state = 'current';
+                }
+
+                return [
+                    'key' => $step['key'],
+                    'label' => $step['label'],
+                    'state' => $state,
+                    'date' => $index === 0 ? $baseDate : $resolvedAt,
+                ];
+            })
+            ->all();
+    }
+
+    private static function normalizeMappedValue(?string $value, array $map, string $default): string
+    {
+        if ($value === null || trim($value) === '') {
+            return $default;
+        }
+
+        $normalizedInput = self::normalizeString($value);
+
+        foreach ($map as $normalized => $aliases) {
+            if ($normalizedInput === self::normalizeString($normalized)) {
+                return $normalized;
+            }
+
+            foreach ($aliases as $alias) {
+                if ($normalizedInput === self::normalizeString($alias)) {
+                    return $normalized;
+                }
+            }
+        }
+
+        return Str::snake($normalizedInput);
+    }
+
+    private static function normalizeString(string $value): string
+    {
+        return Str::of($value)
+            ->trim()
+            ->lower()
+            ->replace(['-', ' '], '_')
+            ->__toString();
+    }
+}

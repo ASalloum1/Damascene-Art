@@ -1,0 +1,138 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Address;
+use App\Models\Cart;
+use App\Models\ContactUs;
+use App\Models\Customer;
+use App\Models\Product;
+use App\Models\ProductCart;
+use App\Models\RateFeedback;
+use App\Models\Shipping;
+use App\Models\SpecialOrder;
+use App\Models\WishList;
+use Illuminate\Database\Seeder;
+
+class CustomerActivitySeeder extends Seeder
+{
+    public function run(): void
+    {
+        $activities = [
+            'customer1@example.com' => [
+                'address' => ['country' => 'Syria', 'street' => 'Bab Touma Street', 'city' => 'Damascus', 'zip_code' => '10011'],
+                'cart' => [
+                    'status' => 'completed',
+                    'feedback' => 'Smooth checkout and fast delivery.',
+                    'rate' => 5,
+                    'note' => 'Please call before delivery.',
+                    'secondary_phone' => '0999111111',
+                    'coupon_name' => 'WELCOME10',
+                    'total_price_after_coupon' => 175.50,
+                    'total_price_before_coupon' => 185.50,
+                ],
+                'product_name' => 'Mosaic Mirror',
+                'product_cart' => ['count' => 3, 'sum_price' => 175.50],
+                'shipping' => ['country' => 'Syria', 'street' => 'Bab Touma Street', 'city' => 'Damascus', 'zip_code' => '10011', 'shipping_type' => 'express'],
+                'wishlist_product_name' => 'Copper Tray',
+                'rate_feedback' => ['feedback' => 'Excellent quality and packaging.', 'rate' => 5],
+                'special_order' => ['category' => 'Handmade Decor', 'variants' => 'Blue, Gold', 'pudget' => 250, 'description' => 'Custom handcrafted mirror frame', 'photo' => 'special-order-1.jpg'],
+                'contact_us' => ['subject' => 'Delivery Question', 'message' => 'When will my next order arrive?', 'description' => 'Need delivery estimate for a repeat order.'],
+            ],
+            'customer2@example.com' => [
+                'address' => ['country' => 'Syria', 'street' => 'Corniche Street', 'city' => 'Latakia', 'zip_code' => '20021'],
+                'cart' => [
+                    'status' => 'pending',
+                    'feedback' => 'Waiting for confirmation.',
+                    'rate' => 4,
+                    'note' => 'Gift wrap requested.',
+                    'secondary_phone' => '0999222222',
+                    'coupon_name' => 'SPRING15',
+                    'total_price_after_coupon' => 132.00,
+                    'total_price_before_coupon' => 147.00,
+                ],
+                'product_name' => 'Damascus Lantern',
+                'product_cart' => ['count' => 2, 'sum_price' => 132.00],
+                'shipping' => ['country' => 'Syria', 'street' => 'Corniche Street', 'city' => 'Latakia', 'zip_code' => '20021', 'shipping_type' => 'standard'],
+                'wishlist_product_name' => 'Gift Basket',
+                'rate_feedback' => ['feedback' => 'Nice products, looking for more offers.', 'rate' => 4],
+                'special_order' => ['category' => 'Traditional Gifts', 'variants' => 'Silver', 'pudget' => 180, 'description' => 'Custom engraved tray', 'photo' => 'special-order-2.jpg'],
+                'contact_us' => ['subject' => 'Custom Order', 'message' => 'Can I customize the engraving text?', 'description' => 'Asking about tray customization.'],
+            ],
+            'customer3@example.com' => [
+                'address' => ['country' => 'Syria', 'street' => 'Port Avenue', 'city' => 'Tartus', 'zip_code' => '30031'],
+                'cart' => [
+                    'status' => 'processing',
+                    'feedback' => 'Order in progress.',
+                    'rate' => 4,
+                    'note' => 'Deliver after 6 PM.',
+                    'secondary_phone' => '0999333333',
+                    'coupon_name' => 'COAST5',
+                    'total_price_after_coupon' => 89.99,
+                    'total_price_before_coupon' => 94.99,
+                ],
+                'product_name' => 'Ceramic Vase',
+                'product_cart' => ['count' => 1, 'sum_price' => 89.99],
+                'shipping' => ['country' => 'Syria', 'street' => 'Port Avenue', 'city' => 'Tartus', 'zip_code' => '30031', 'shipping_type' => 'economy'],
+                'wishlist_product_name' => 'Ramadan Candle Set',
+                'rate_feedback' => ['feedback' => 'Very nice customer support.', 'rate' => 4],
+                'special_order' => ['category' => 'Seasonal Collection', 'variants' => 'Family bundle', 'pudget' => 140, 'description' => 'Holiday gift basket with custom note', 'photo' => 'special-order-3.jpg'],
+                'contact_us' => ['subject' => 'Bulk Purchase', 'message' => 'I want a discount for bulk baskets.', 'description' => 'Inquiry about larger order pricing.'],
+            ],
+        ];
+
+        foreach ($activities as $email => $activity) {
+            $customer = Customer::query()
+                ->whereHas('user', fn ($query) => $query->where('email', $email))
+                ->firstOrFail();
+
+            $product = Product::query()
+                ->where('name', $activity['product_name'])
+                ->firstOrFail();
+
+            $wishListProduct = Product::query()
+                ->where('name', $activity['wishlist_product_name'])
+                ->firstOrFail();
+
+            Address::updateOrCreate(
+                ['customer_id' => $customer->id],
+                $activity['address']
+            );
+
+            $cart = Cart::updateOrCreate(
+                ['customer_id' => $customer->id],
+                $activity['cart']
+            );
+
+            ProductCart::updateOrCreate(
+                ['cart_id' => $cart->id],
+                $activity['product_cart'] + ['product_id' => $product->id]
+            );
+
+            Shipping::updateOrCreate(
+                ['cart_id' => $cart->id],
+                $activity['shipping']
+            );
+
+            WishList::updateOrCreate(
+                ['customer_id' => $customer->id],
+                ['products_id' => $wishListProduct->id]
+            );
+
+            RateFeedback::updateOrCreate(
+                ['customer_id' => $customer->id],
+                $activity['rate_feedback']
+            );
+
+            SpecialOrder::updateOrCreate(
+                ['customer_id' => $customer->id],
+                $activity['special_order']
+            );
+
+            ContactUs::updateOrCreate(
+                ['customer_id' => $customer->id],
+                $activity['contact_us']
+            );
+        }
+    }
+}

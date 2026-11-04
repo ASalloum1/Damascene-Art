@@ -1,0 +1,108 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\RateFeedbackProduct;
+use App\Models\Store;
+use App\Models\StoreManager;
+use Illuminate\Database\Seeder;
+
+class CatalogSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $stores = [
+            [
+                'manager_email' => 'manager1@example.com',
+                'name' => 'Damascene Art Downtown',
+                'address' => 'Downtown Damascus',
+                'status' => 'open',
+                'categories' => [
+                    [
+                        'name' => 'Handmade Decor',
+                        'products' => [
+                            ['name' => 'Mosaic Mirror', 'old_price' => 120, 'new_price' => 95, 'amount' => 10, 'image' => 'mosaic-mirror.jpg', 'status' => 'available', 'average_rate' => 4.6, 'feedback' => 'Beautiful craftsmanship and premium finish.', 'rate' => 5],
+                            ['name' => 'Wooden Box', 'old_price' => 55, 'new_price' => 42, 'amount' => 18, 'image' => 'wooden-box.jpg', 'status' => 'available', 'average_rate' => 4.3, 'feedback' => 'Elegant design with practical storage.', 'rate' => 4],
+                        ],
+                    ],
+                    [
+                        'name' => 'Traditional Gifts',
+                        'products' => [
+                            ['name' => 'Copper Tray', 'old_price' => 80, 'new_price' => 65, 'amount' => 12, 'image' => 'copper-tray.jpg', 'status' => 'available', 'average_rate' => 4.7, 'feedback' => 'Customers love the engraved details.', 'rate' => 5],
+                            ['name' => 'Damascus Lantern', 'old_price' => 95, 'new_price' => 79, 'amount' => 9, 'image' => 'damascus-lantern.jpg', 'status' => 'available', 'average_rate' => 4.8, 'feedback' => 'Warm lighting and authentic style.', 'rate' => 5],
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'manager_email' => 'manager2@example.com',
+                'name' => 'Damascene Art Coast',
+                'address' => 'Latakia Seaside Road',
+                'status' => 'open',
+                'categories' => [
+                    [
+                        'name' => 'Home Accessories',
+                        'products' => [
+                            ['name' => 'Ceramic Vase', 'old_price' => 48, 'new_price' => 39, 'amount' => 22, 'image' => 'ceramic-vase.jpg', 'status' => 'available', 'average_rate' => 4.4, 'feedback' => 'Clean shapes and soft colors.', 'rate' => 4],
+                            ['name' => 'Wall Hanging', 'old_price' => 70, 'new_price' => 58, 'amount' => 14, 'image' => 'wall-hanging.jpg', 'status' => 'available', 'average_rate' => 4.5, 'feedback' => 'Adds a strong traditional touch to rooms.', 'rate' => 4],
+                        ],
+                    ],
+                    [
+                        'name' => 'Seasonal Collection',
+                        'products' => [
+                            ['name' => 'Ramadan Candle Set', 'old_price' => 35, 'new_price' => 29, 'amount' => 30, 'image' => 'ramadan-candle-set.jpg', 'status' => 'available', 'average_rate' => 4.2, 'feedback' => 'Popular seasonal bundle with solid demand.', 'rate' => 4],
+                            ['name' => 'Gift Basket', 'old_price' => 110, 'new_price' => 92, 'amount' => 7, 'image' => 'gift-basket.jpg', 'status' => 'available', 'average_rate' => 4.9, 'feedback' => 'High-value gift option for premium buyers.', 'rate' => 5],
+                        ],
+                    ],
+                ],
+            ],
+        ];
+
+        foreach ($stores as $storeData) {
+            $manager = StoreManager::query()
+                ->whereHas('user', fn ($query) => $query->where('email', $storeData['manager_email']))
+                ->firstOrFail();
+
+            $store = Store::updateOrCreate(
+                ['name' => $storeData['name']],
+                [
+                    'store_manager_id' => $manager->id,
+                    'address' => $storeData['address'],
+                    'status' => $storeData['status'],
+                ]
+            );
+
+            foreach ($storeData['categories'] as $categoryData) {
+                $category = Category::updateOrCreate(
+                    [
+                        'store_id' => $store->id,
+                        'name' => $categoryData['name'],
+                    ],
+                    []
+                );
+
+                foreach ($categoryData['products'] as $productData) {
+                    $feedback = $productData['feedback'];
+                    $rate = $productData['rate'];
+                    unset($productData['feedback']);
+                    unset($productData['rate']);
+
+                    $product = Product::updateOrCreate(
+                        [
+                            'category_id' => $category->id,
+                            'name' => $productData['name'],
+                        ],
+                        $productData
+                    );
+
+                    RateFeedbackProduct::updateOrCreate(
+                        ['product_id' => $product->id],
+                        ['feedback' => $feedback, 'rate' => $rate]
+                    );
+                }
+            }
+        }
+    }
+}

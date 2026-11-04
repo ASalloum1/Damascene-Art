@@ -1,39 +1,120 @@
-# Damascene Art - E-commerce Platform
+# Damascene Art: E-commerce Platform
 
-## Project Overview
-Damascene Art is a premium handcrafted brand selling Damascus-style wooden boxes inlaid with mother-of-pearl.  
-This repository contains an academic junior project and a future commercial-ready platform.
+Damascene Art is a premium handcrafted brand selling Damascus-style wooden boxes inlaid with mother-of-pearl.
+This repository holds the whole platform: the Laravel API, the three React frontends, the Python AI services, and the project documentation. It started as an academic junior project and is meant to grow into a production e-commerce platform for the brand.
 
 ## Goals
+
 - **Academic:** deliver a complete junior project with solid requirements, architecture, and documentation.
 - **Business:** evolve into a production e-commerce platform for the brand.
 
+## Tech stack
+
+| Part | Stack |
+| --- | --- |
+| Backend | Laravel 13 (PHP 8.3+), Sanctum token auth, SQLite by default |
+| Frontend | Three React + Vite apps (customer site, admin panel, store-manager dashboard) |
+| AI services | Python 3.12 + FastAPI: RAG chatbot (ChromaDB, OpenAI), visual search (PyTorch, FAISS), scene generation (Google Gemini) |
+
+## Repository layout
+
+| Path | What it holds |
+| --- | --- |
+| `backend/` | Laravel API: app code, migrations, seeders, tests ([backend/README.md](backend/README.md)) |
+| `frontend/customer-guest/` | Customer and guest storefront |
+| `frontend/Admin-panel/` | Admin panel |
+| `frontend/store-manager-dashboard/` | Store-manager dashboard |
+| `frontend/dev-all.mjs`, `frontend/dev-gateway.mjs` | Run all three frontends behind one local port |
+| `ai-services/damascene-chatbot/` | RAG chatbot service |
+| `ai-services/visual-search/` | Image similarity search service |
+| `ai-services/scene-generation/` | Marketing scene generation service |
+| `ai-services/serve_all.py` | Starts the three AI services behind one gateway port |
+| `docs/` | Requirements, architecture, brand identity, academic report, and the API reference ([docs/api.md](docs/api.md)) |
+| `decisions/` | Architecture decision records |
+| `.github/` | Issue and PR templates, CI workflow |
+
+## Getting started
+
+Each part runs on its own. Start the backend first, since the frontends call it.
+
+### Backend (Laravel)
+
+Requirements: PHP 8.3+, Composer.
+
+```bash
+cd backend
+composer install
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
+php artisan migrate --seed
+php artisan serve            # http://127.0.0.1:8000
+```
+
+Run the tests (they use an in-memory SQLite database, no setup needed):
+
+```bash
+cd backend
+php artisan test
+```
+
+See [backend/TESTING.md](backend/TESTING.md) for the test layers and [docs/api.md](docs/api.md) for every endpoint.
+
+### Frontend (React + Vite)
+
+Requirements: Node.js 22 and npm.
+
+```bash
+cd frontend
+npm ci --prefix customer-guest
+npm ci --prefix Admin-panel
+npm ci --prefix store-manager-dashboard
+cp customer-guest/.env.example customer-guest/.env   # repeat for the other apps that have one
+npm run dev
+```
+
+`npm run dev` serves all three apps behind one gateway at `http://127.0.0.1:5173`: the customer site at `/`, the admin panel at `/admin/`, and the store-manager dashboard at `/store/`. Use `npm run dev:ports` to run each app on its own port instead, or `npm run dev:customer`, `npm run dev:admin`, `npm run dev:store` for a single app.
+
+The apps read the backend URL from `VITE_API_BASE_URL` (default `http://127.0.0.1:8000`).
+
+### AI services (Python)
+
+Requirements: Python 3.12. Each service has its own virtual environment and `requirements.txt`, and its own README with setup steps and the API keys it needs:
+
+- [ai-services/damascene-chatbot/README.md](ai-services/damascene-chatbot/README.md)
+- [ai-services/scene-generation/README.md](ai-services/scene-generation/README.md)
+- `ai-services/visual-search/` (install from `requirements.txt`; tests live in `tests/` and `scripts/`)
+
+To run all three behind one gateway:
+
+```bash
+py -3.12 ai-services/serve_all.py
+```
+
+The gateway listens on port 8000 and routes `/chatbot/`, `/visual-search/`, and `/scene/` to the services on ports 18001, 18002, and 18003. `serve_all.py` and `start-ai-services.bat` currently expect Windows-style virtual environments (`.venv/Scripts/python.exe`).
+
+> **Port clash:** the AI gateway and `php artisan serve` both default to port 8000, so they cannot run side by side as-is. Move one of them, for example `php artisan serve --port=8001` (then point `VITE_API_BASE_URL` at it) or start the gateway with `PUBLIC_PORT=8100`.
+
+## Branching and contributing
+
+- `main`: production only. No direct pushes.
+- `sandbox`: integration branch where features are merged.
+- Create a task branch from `sandbox` for every change and open the pull request against `sandbox`.
+- Release pull requests go from `sandbox` to `main`.
+- CI runs on every pull request to `sandbox` and `main`: lint and build for the three frontends, the Laravel test suite, and a Python syntax check for the AI services.
+- Every feature needs its documentation updated alongside the code.
+
+See [TEAM-AGREEMENT.md](TEAM-AGREEMENT.md) for team rules and [CLAUDE.md](CLAUDE.md) for the rules AI coding agents follow in this repository.
+
+## History
+
+This repository merges two earlier repositories with their full git history:
+
+- `ASalloum1/Damascene-Art-old`: frontend, AI services, docs (imported from its `develop` branch).
+- `ASalloum1/Damascene-junior-backend`: the Laravel backend (imported from its `main` branch, with the app moved from `backend/damascene-art-junior/` to `backend/` and `api.md` moved to `docs/api.md`).
+
+The reasoning is recorded in [decisions/0001-monorepo.md](decisions/0001-monorepo.md).
+
 ## Team
+
 - **Project Lead:** Ahmed Salloum
-- **Backend Developer:** TBD
-- **AI Engineers:** TBD, TBD
-- **Frontend Developer:** TBD
-
-## Tech Stack (Current)
-- Backend: Laravel (API-first)
-- AI: Python (TensorFlow/PyTorch - TBD)
-- Frontend: TBD
-- Database: TBD
-
-## Repository Structure
-- `/backend` Laravel project
-- `/ai-services` Python AI services (visual search, recommendation, chatbot)
-- `/docs` All documentation
-- `/.github` Issue/PR templates and workflows
-
-## Getting Started
-- [Backend Setup Guide](docs/guides/backend-setup.md)
-- [AI Setup Guide](docs/guides/ai-setup.md)
-
-## Documentation
-All documentation is maintained under `/docs`.
-
-## Contribution Guidelines
-- Use feature branches from `develop`
-- Open Pull Requests to `develop`
-- Every feature requires documentation

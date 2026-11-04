@@ -1,0 +1,213 @@
+<?php
+
+namespace App\Services\admins;
+
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+
+class DatabaseTableService
+{
+    /**
+     * @var array<int, string>
+     */
+    private const INSERT_TABLE_BLOCKLIST = [
+        'cache',
+        'cache_locks',
+        'failed_jobs',
+        'job_batches',
+        'jobs',
+        'migrations',
+        'password_reset_tokens',
+        'personal_access_tokens',
+    ];
+
+    /**
+     * @param  array{
+     *     table_name: string,
+     *     columns: array<int, array{name: string, type: string, nullable?: bool, unique?: bool, length?: int, precision?: int, scale?: int}>,
+     *     timestamps?: bool
+     * }  $data
+     * @return array{
+     *     table_name: string,
+     *     columns: array<int, string>,
+     *     rows: array<int, array<string, mixed>>
+     * }
+     */
+    public function createTable(array $data): array
+    {
+        $tableName = $data['table_name'];
+        $columns = $data['columns'];
+        $timestamps = (bool) ($data['timestamps'] ?? true);
+
+        Schema::create($tableName, function (Blueprint $table) use ($columns, $timestamps): void {
+            $table->id();
+
+            foreach ($columns as $column) {
+                $columnDefinition = $this->addColumn($table, $column);
+
+                if (! empty($column['nullable'])) {
+                    $columnDefinition->nullable();
+                }
+
+                if (! empty($column['unique'])) {
+                    $columnDefinition->unique();
+                }
+            }
+
+            if ($timestamps) {
+                $table->timestamps();
+            }
+        });
+
+        return [
+            'table_name' => $tableName,
+            'columns' => Schema::getColumnListing($tableName),
+            'rows' => [],
+        ];
+    }
+
+    /**
+     * @param  array{table_name: string, data: array<string, mixed>}  $data
+     * @return array{table_name: string, row: array<string, mixed>}
+     */
+    public function insertRow(array $data): array
+    {
+        $tableName = $data['table_name'];
+        $row = $this->prepareInsertPayload($tableName, $data['data']);
+
+        $insertedId = DB::table($tableName)->insertGetId($row);
+
+        $insertedRow = DB::table($tableName)
+            ->where('id', $insertedId)
+            ->first();
+
+        return [
+            'table_name' => $tableName,
+            'row' => $insertedRow ? (array) $insertedRow : ['id' => $insertedId] + $row,
+        ];
+    }
+
+    /**
+     * @return array{table_names: array<int, string>, tables: array<string, array<int, array<string, mixed>>>}
+     */
+    public function allTablesWithContent(): array
+    {
+        $tables = [];
+
+        foreach (Schema::getTableListing() as $rawTableName) {
+            $tableName = $this->normalizeTableName((string) $rawTableName);
+
+            $tables[$tableName] = DB::table($rawTableName)
+                ->get()
+                ->map(fn (object $row): array => (array) $row)
+                ->all();
+        }
+
+        $tableNames = collect(array_keys($tables))
+            ->sort()
+            ->values()
+            ->all();
+
+        return [
+            'table_names' => $tableNames,
+            'tables' => $tables,
+        ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function allowedInsertTables(): array
+    {
+        return collect(Schema::getTableListing())
+            ->map(fn ($tableName) => $this->normalizeTableName((string) $tableName))
+            ->reject(fn (string $tableName): bool => in_array($tableName, self::INSERT_TABLE_BLOCKLIST, true))
+            ->sort()
+            ->values()
+            ->all();
+    }
+
+    public function isInsertTableAllowed(string $tableName): bool
+    {
+        return in_array($tableName, $this->allowedInsertTables(), true);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function allowedInsertColumns(string $tableName): array
+    {
+        if (! Schema::hasTable($tableName)) {
+            return [];
+        }
+
+        return collect(Schema::getColumnListing($tableName))
+            ->reject(fn (string $columnName): bool => in_array($columnName, ['id', 'created_at', 'updated_at'], true))
+            ->values()
+            ->all();
+    }
+
+    private function normalizeTableName(string $tableName): string
+    {
+        return Str::contains($tableName, '.')
+            ? Str::afterLast($tableName, '.')
+            : $tableName;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function prepareInsertPayload(string $tableName, array $data): array
+    {
+        $payload = [];
+
+        foreach ($data as $columnName => $value) {
+            if ($tableName === 'users' && $columnName === 'password' && is_string($value)) {
+                $payload[$columnName] = Hash::make($value);
+
+                continue;
+            }
+
+            $payload[$columnName] = is_array($value) ? json_encode($value) : $value;
+        }
+
+        $now = now();
+
+        if (Schema::hasColumn($tableName, 'created_at') && ! array_key_exists('created_at', $payload)) {
+            $payload['created_at'] = $now;
+        }
+
+        if (Schema::hasColumn($tableName, 'updated_at') && ! array_key_exists('updated_at', $payload)) {
+            $payload['updated_at'] = $now;
+        }
+
+        return $payload;
+    }
+
+    /**
+     * @param  array{name: string, type: string, length?: int, precision?: int, scale?: int}  $column
+     */
+    private function addColumn(Blueprint $table, array $column): \Illuminate\Database\Schema\ColumnDefinition
+    {
+        return match ($column['type']) {
+            'string' => $table->string($column['name'], (int) ($column['length'] ?? 255)),
+            'text' => $table->text($column['name']),
+            'integer' => $table->integer($column['name']),
+            'big_integer' => $table->bigInteger($column['name']),
+            'boolean' => $table->boolean($column['name']),
+            'decimal' => $table->decimal(
+                $column['name'],
+                (int) ($column['precision'] ?? 12),
+                (int) ($column['scale'] ?? 2),
+            ),
+            'date' => $table->date($column['name']),
+            'date_time' => $table->dateTime($column['name']),
+            'timestamp' => $table->timestamp($column['name']),
+            'json' => $table->json($column['name']),
+        };
+    }
+}
