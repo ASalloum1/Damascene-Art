@@ -8,10 +8,10 @@ This backend now has three test layers for the website APIs:
 
 ## Added Test Files
 
-- [tests/Unit/Support/ApiPresenterTest.php](/Users/yazanmaksoud/Damascene-junior-backend/backend/damascene-art-junior/tests/Unit/Support/ApiPresenterTest.php)
-- [tests/Feature/Api/ApiAccessMatrixTest.php](/Users/yazanmaksoud/Damascene-junior-backend/backend/damascene-art-junior/tests/Feature/Api/ApiAccessMatrixTest.php)
-- [tests/Feature/System/WholeSystemFlowTest.php](/Users/yazanmaksoud/Damascene-junior-backend/backend/damascene-art-junior/tests/Feature/System/WholeSystemFlowTest.php)
-- Shared fixtures: [tests/Concerns/CreatesPortalFixtures.php](/Users/yazanmaksoud/Damascene-junior-backend/backend/damascene-art-junior/tests/Concerns/CreatesPortalFixtures.php)
+- [tests/Unit/Support/ApiPresenterTest.php](tests/Unit/Support/ApiPresenterTest.php)
+- [tests/Feature/Api/ApiAccessMatrixTest.php](tests/Feature/Api/ApiAccessMatrixTest.php)
+- [tests/Feature/System/WholeSystemFlowTest.php](tests/Feature/System/WholeSystemFlowTest.php)
+- Shared fixtures: [tests/Concerns/CreatesPortalFixtures.php](tests/Concerns/CreatesPortalFixtures.php)
 
 ## What Each Layer Covers
 
@@ -49,7 +49,7 @@ This backend now has three test layers for the website APIs:
 
 ## Run Commands
 
-Run one layer at a time from `backend/damascene-art-junior`:
+Run one layer at a time from `backend/`:
 
 ```bash
 php artisan test tests/Unit/Support/ApiPresenterTest.php

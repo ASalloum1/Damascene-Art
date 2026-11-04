@@ -1,6 +1,6 @@
 # Damascene Junior API
 
-Postman-friendly reference for the current Laravel API in `backend/damascene-art-junior`.
+Postman-friendly reference for the current Laravel API in `backend/`.
 
 This file reflects the `95` API routes and validation rules currently implemented in code on `2026-05-05`. It also includes a frontend integration comment for every endpoint so the customer site, admin panel, and store manager dashboard can wire against the same source of truth.
 
