@@ -1,10 +1,10 @@
 # Damascene Art: handoff
 
-Snapshot of 2026-11-05. Written so another Claude account, Codex, or any coding agent can pick up the work without the original chat.
+Snapshot of 2026-11-05, after PR #26. Written so another Claude account, Codex, or any coding agent can pick up the work without the original chat.
 
 Read this file first, then `CLAUDE.md` and `docs/status/PROJECT-STATUS.md` in the repo. No secrets are in this file.
 
-**First thing to do:** check open PRs on GitHub and the latest `sandbox` to see what changed after this snapshot. The next task is item 5 (section 9).
+**First thing to do:** check open PRs on GitHub and the latest `sandbox` to see what changed after this snapshot. Item 6 checkout and the admin Orders and Reviews pages were in progress at snapshot time (section 5); the next task after them is item 7, catalog discovery (section 6).
 
 ---
 
@@ -32,7 +32,7 @@ Tag `archive/frontend-panels-backend-api` points at an earlier, never-merged att
   - `Frontend (store-manager-dashboard)`
   - `Backend (Laravel tests)`
   - `AI services (Python syntax)`
-- A sixth CI job, `E2E (customer-guest)`, runs on every PR and has passed on every PR since #8, but is **not required yet**. Make it required after a few more green PRs.
+- Two more CI jobs run on every PR but are **not required yet**: `E2E (customer-guest)` (green on every PR since #8) and `E2E (Admin-panel)` (since #19). Make them required after a few more green PRs. The store-manager e2e suite (#20) is not in CI.
 - Every task: new branch from the latest `sandbox`, one PR to `sandbox`. The owner reviews and merges.
 - **Task agents must not follow a PR** after opening it: no PR subscriptions, no check-ins, no scheduled tasks. Put this sentence in every task prompt; one session did it anyway when not told.
 - If a PR fails CI on errors unrelated to its change, its branch is behind `sandbox`: press **Update branch** on the PR, CI reruns.
@@ -60,10 +60,26 @@ Tag `archive/frontend-panels-backend-api` points at an earlier, never-merged att
 | #15 | `HANDOFF.md` added at the repo root (this file), then updated after #14 merged |
 | #16 | `docs/status/PROJECT-STATUS.md` refreshed after #6 to #14 (not a full re-inventory): findings 1, 2 and 6 marked fixed, panel status, screen, route and requirement rows, items 1, 2, 3, 4, 8 and 9 marked done, custom order bugs noted, e2e setup described |
 | #17 | Follow-up docs to #16: `PROJECT-STATUS.md` notes that #2 fixed the dev gateway crash; rows #15 to #17 added here |
+| #18 | Item 5, account page: profile form on `GET/PUT profile`, password form on `PUT profile/password`, recent orders from `orders/latest`, My reviews (read-only) and the reviews count from `carts/rate-feedbacks` filtered to the customer's own orders; `tests/account.e2e.ts` |
+| #19 | CI: new `E2E (Admin-panel)` job, mirroring `E2E (customer-guest)`; not a required check |
+| #20 | Store manager: product create, edit, delete, hide/show and order cancel call the real routes; field errors under the form; store-manager e2e suite (`frontend/store-manager-dashboard`, `npm run test:e2e`, 1 test; also needs `npm ci` in customer-guest), not in CI |
+| #21 | Item 10, backend half: Laravel chatbot proxy `POST /api/chat` (throttle 10/min) and `GET /api/chat/health` (30/min), public routes, `CHATBOT_URL` / `CHATBOT_API_KEY`, 503 when the service is down; 11 feature tests. A real question from the drawer through Laravel to the running service is **not verified yet** |
+| #22 | Admin Users and Stores pages on live data (list, create, edit, status, reset password); `store_manager_id` added to the admin user and store lists; admin e2e runs with `workers: 1`; `tests/users-stores.e2e.ts` |
+| #23 | Backend: customer validation errors return 422 instead of 500 (profile, password, checkout; rethrow added in every customer controller) |
+| #24 | Chatbot on Gemini's OpenAI-compatible endpoint, default model `gemini-3.5-flash`; Skywork removed from every default; verified end to end in the cloud (`/health`, `/ingest` of 2,035 documents, `/chat` answered in Arabic) |
+| #25 | Custom order: reference image uploaded as `multipart/form-data` and stored on the public disk (`special-orders/`, max 2 MB, jpg/png/webp); `variants` now optional; `tests/custom-order.e2e.ts` |
+| #26 | Backend: admin and store-manager validation errors return 422 instead of 500; 131 backend tests pass |
+| (this PR) | `HANDOFF.md` and `PROJECT-STATUS.md` refreshed after #18 to #26 |
 
 ## 5. In progress at snapshot time
 
-Nothing. Every PR up to #17 is merged and no task session is running.
+Every PR up to #26 is merged. Three task sessions were running, one task each, with no PR open yet:
+
+- **Item 6 checkout** (customer-guest).
+- **Admin Orders page.**
+- **Admin Reviews page.**
+
+Check open PRs before starting anything that touches the same files.
 
 ## 6. Remaining work, in order
 
@@ -71,18 +87,20 @@ Nothing. Every PR up to #17 is merged and no task session is running.
 
 1. ~~Item 3 cart~~ (done, #12)
 2. ~~Item 4 order history~~ (done, #14)
-3. **Item 5 account page:** profile form on `GET/PUT /api/customers/profile` and `PUT profile/password`, recent orders from `orders/latest`, My reviews on `carts/rate-feedbacks` (the page calls `/api/customers/my-reviews`, which does not exist). Reference: archive tag `AccountPage.jsx`.
-4. **Custom order fixes** (small, frontend + backend): the page sends only the file name of the reference image (`CustomOrderPage.jsx`, around line 170), so it needs a real `multipart/form-data` upload on both sides; and the "colors and details" field (`variants`) looks optional but the backend returns 422 when it is empty: make the form and the backend agree.
-5. **Item 6 checkout:** summary from `cart-summary`, submit `POST /api/customers/checkout`, show the result on the confirmation page, hide the Stripe step until payments exist; full purchase e2e test (FR-004, FR-007). This completes the MVP buying flow.
+3. ~~Item 5 account page~~ (done, #18)
+4. ~~Custom order fixes~~ (done, #25)
+5. **Item 6 checkout** (in progress, section 5): summary from `cart-summary`, submit `POST /api/customers/checkout`, show the result on the confirmation page, hide the Stripe step until payments exist; full purchase e2e test (FR-004, FR-007). This completes the MVP buying flow.
 6. **Item 7 catalog discovery:** categories from `GET categories`, Category page from `categories/{category}/products`, Search from `GET search`, Shop filters and sort (FR-001, FR-003, FR-009).
 
 ### Can run in parallel with the list above (other apps or backend only)
 
-- **Admin e2e in CI:** add an `E2E (Admin-panel)` job to `.github/workflows/ci.yml`, mirroring the customer-guest job. Not required at first.
-- **Store-manager product actions:** create, edit, delete and hide on the Products page only change local state; wire them to the existing store-manager routes. Same for order cancel.
-- **Further admin pages:** one or two per PR (Users, Stores, Orders, Finance, Analytics, Reviews, Coupons), using the archive tag as reference.
-- **Chatbot on Gemini:** point the chatbot at Gemini's OpenAI-compatible endpoint through env vars only (`LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/`, `LLM_API_KEY`, `LLM_MODEL`), no code change if possible.
-- **Item 10 chatbot end to end:** Laravel proxy `POST /api/chat`, `GET /api/chat/health` per `ai-services/damascene-chatbot/INTEGRATION.md` section 7. The chatbot service itself works on the laptop; finish the proxy there or in the cloud once Hugging Face hosts are allowed (section 7).
+- ~~Admin e2e in CI~~ (done, #19)
+- ~~Store-manager product actions and order cancel~~ (done, #20)
+- ~~Chatbot on Gemini~~ (done, #24)
+- **Further admin pages:** one or two per PR, using the archive tag as reference. ~~Users, Stores~~ (done, #22); Orders and Reviews in progress (section 5); Finance, Analytics and Coupons left.
+- **Item 10 chatbot end to end:** the Laravel proxy is merged (#21) and the service runs on Gemini (#24). What remains: send a real question from the chat drawer through Laravel to the running service, and fix anything that breaks on the way. Both halves can now run in the cloud (section 7).
+- **E2E (store-manager-dashboard) CI job:** add it to `.github/workflows/ci.yml`, mirroring `E2E (Admin-panel)`, plus `npm ci` in `frontend/customer-guest` (the suite signs the manager in through the customer login page). Not required at first.
+- **Scene-generation Laravel proxy:** `/api/scene/*` routes for the scene editor and both Marketing scene pages. Now possible: the environment's Gemini key is on a billed Google project with a 5 USD budget alert. Re-test image edit first (section 7).
 
 ### After that
 
@@ -90,7 +108,7 @@ Admin category CRUD and product image upload (FR-012, FR-013, `product_images` t
 
 ### Then: redesign
 
-Redesign `customer-guest` on a separate trial branch (never merged unless the owner likes it; delete the branch otherwise). Design skill: `impeccable` (already recorded in `decisions/frontend-skill.md`). Animations: GSAP with the official `greensock/gsap-skills` skills. Start with the home page plus one or two pages. Wait until items 5 and 6 are merged, since the redesign touches the same files.
+Redesign `customer-guest` on a separate trial branch (never merged unless the owner likes it; delete the branch otherwise). Design skill: `impeccable` (already recorded in `decisions/frontend-skill.md`). Animations: GSAP with the official `greensock/gsap-skills` skills. Start with the home page plus one or two pages. Wait until item 6 is merged, since the redesign touches the same files.
 
 ### Known bugs not yet assigned
 
@@ -99,27 +117,25 @@ Redesign `customer-guest` on a separate trial branch (never merged unless the ow
 - `src/data/index.js` still holds the unused mock `trackingSteps`; remove it in a later cleanup.
 - `CustomerPortalService::orderQuery()` still sorts by `latest('placed_at')`; after #13's seeder fix this only affects old rows with null `placed_at`.
 - e2e tests all log in as `customer1@example.com`, and the backend revokes a user's earlier tokens on each login, so tests must run with `workers: 1`. Seed one customer per test file if the suite gets slow.
+- `GET /api/customers/carts/rate-feedbacks` returns every customer's ratings and names to any signed-in customer (`CartRateFeedbackIndexTest` asserts it). My reviews filters the list on the client, but the data still leaves the server.
+- `GET /api/customers/orders/latest` returns `order_number` as `#<id>` and the raw `status`, while `GET orders` returns `ORD-` numbers and `status_label`.
+- Phone and address cannot be cleared in the customer profile: the service keeps the old value when the field is empty.
+- The order `status` rule (admin and store manager) accepts any string, and unknown values are normalized to `new`. An `in:` rule is a behavior change for its own PR.
+- `CustomOrderPage.jsx` sends `variants || dimensions`, so when both are filled the dimensions are dropped.
+- Special-order images are stored on the public disk, but admins or store managers can see them only after `php artisan storage:link` (or a URL accessor).
+- `ai-services/damascene-chatbot/INTEGRATION.md` and `PROJECT-STATUS.md` used to say `CHATBOT_SERVICE_URL`; the code uses `CHATBOT_URL` (`backend/config/services.php`). `INTEGRATION.md` still has the old name.
 
 ## 7. AI services: providers, keys and cloud status
 
-Smoke test of 2026-11-05 (PR #9):
+Smoke test of 2026-11-05 (PR #9), updated after PR #24:
 
 | Service | Needs | Status |
 | --- | --- | --- |
-| `scene-generation` (port 18003) | `GEMINI_API_KEY`, `SCENE_SERVICE_API_KEY` (shared secret with Laravel) | Starts; `/health` and `/themes` work. Image edit returns 502 because Google answers `429 RESOURCE_EXHAUSTED`: the free tier has zero quota for the image model. **Turn on billing in the key's Google project.** Not wired into Laravel (`/api/scene/*` missing). |
-| `visual-search` (port 18002) | `facebook/dinov2-large` weights from Hugging Face (about 1.2 GB), no key | Installs, fails at startup downloading the weights: the cloud proxy blocks the Hugging Face CDN hosts below. Never run end to end. Not wired into Laravel. |
-| `damascene-chatbot` (port 18001) | `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`; `intfloat/multilingual-e5-large` from Hugging Face | Works on the laptop. In the cloud: default `LLM_BASE_URL` (`skywork-proxy.onrender.com`) is blocked and the weights hit the same CDN block. Plan: Gemini's OpenAI-compatible endpoint (section 6). Not wired into Laravel. |
+| `scene-generation` (port 18003) | `GEMINI_API_KEY`, `SCENE_SERVICE_API_KEY` (shared secret with Laravel) | Starts; `/health` and `/themes` work. On 2026-11-05 image edit returned 502 because Google answered `429 RESOURCE_EXHAUSTED` (free tier, zero quota for the image model). Billing is now on for the key's project (5 USD budget alert); image edit **not re-tested yet**. Not wired into Laravel (`/api/scene/*` missing). |
+| `visual-search` (port 18002) | `facebook/dinov2-large` weights from Hugging Face (about 1.2 GB), no key | On 2026-11-05 it failed at startup downloading the weights (Hugging Face CDN blocked then). The CDN is reachable now, but the service has not been re-run since. Never run end to end. Not wired into Laravel. |
+| `damascene-chatbot` (port 18001) | `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`; `intfloat/multilingual-e5-large` from Hugging Face | **Works**, in the cloud too: Gemini through its OpenAI-compatible endpoint, model `gemini-3.5-flash` (PR #24). Laravel proxy merged (PR #21); the path from the drawer through Laravel is not verified yet. |
 
-Hosts the cloud proxy refused (CONNECT 403). Add them under the environment's allowed domains to run visual search and the chatbot in the cloud:
-
-```
-us.aws.cdn.hf.co
-transfer.xethub.hf.co
-cdn-lfs.hf.co
-cdn-lfs-us-1.hf.co
-```
-
-`skywork-proxy.onrender.com` is also blocked; drop it rather than allow it, by moving the chatbot to Gemini.
+The Hugging Face CDN hosts (`us.aws.cdn.hf.co`, `transfer.xethub.hf.co`, `cdn-lfs.hf.co`, `cdn-lfs-us-1.hf.co`) are now reachable from the cloud: PR #24 downloaded the chatbot's embedding weights and ran ingest there (2,035 documents, about 16 minutes on CPU). Ingest builds `chroma_db/` locally; point `CHROMA_DB_PATH` and `HF_HOME` outside the repo.
 
 `ai-services/serve_all.py` assumes Windows (`.venv/Scripts/python.exe`) and port 8000, which clashes with `php artisan serve`. On Linux, run each service with `python3.12 -m uvicorn app.main:app --port <port>` from its folder. The two Hugging Face services pull about 5 GB of packages each; in the cloud, run them one at a time and delete the venv between them.
 
@@ -140,7 +156,7 @@ Keys live only in environment settings (cloud) or local `.env` files (laptop), n
 ### Claude cloud environment (to recreate on another Claude account)
 
 1. GitHub access: connect GitHub at claude.ai and install the Claude GitHub App on `ASalloum1/Damascene-Art`.
-2. Network access: package managers allowed, plus these extra domains (the last four are new, from the smoke test):
+2. Network access: package managers allowed, plus these extra domains (the last four are the Hugging Face CDN hosts the AI services need):
    ```
    ppa.launchpadcontent.net
    api.launchpad.net
@@ -198,47 +214,7 @@ Keys live only in environment settings (cloud) or local `.env` files (laptop), n
 
 ## 9. Ready-to-paste task prompts
 
-Every prompt ends with the same rule. Use medium effort for these routine tasks.
-
-### Item 5: account page
-
-```text
-Task: wire the customer account page (item 5 in docs/status/PROJECT-STATUS.md, "Next 10 pieces of work").
-
-Read CLAUDE.md, HANDOFF.md, docs/status/PROJECT-STATUS.md (the "Account" and "My reviews" rows) and frontend/customer-guest/README.md first.
-
-Branch: new branch from latest origin/sandbox. PR target: sandbox. Touch only frontend/customer-guest.
-
-Scope:
-1. Profile form in AccountPage.jsx: load from GET /api/customers/profile, save with PUT /api/customers/profile, change password with PUT /api/customers/profile/password. Show validation errors from the backend.
-2. Replace the hard-coded recent orders (#1084) with GET /api/customers/orders/latest.
-3. Point My reviews at GET /api/customers/carts/rate-feedbacks (it calls /api/customers/my-reviews, which does not exist), and fix the reviews count on the account page.
-Check every response shape against the backend controllers and tests. Reference: git show archive/frontend-panels-backend-api:frontend/customer-guest/src/pages/AccountPage.jsx (adapt, do not copy blindly).
-
-Tests: one e2e test: sign in, open the account page, change the first name, reload, see the new name. Exact locator assertions only.
-Checks: npm run lint, npm run build, npm run test:e2e in frontend/customer-guest.
-
-Commit, push, open the PR to sandbox with the repo's PR template, then stop. Do not subscribe to PR activity, do not create check-ins or scheduled tasks, and do not follow the PR.
-```
-
-### Custom order fixes
-
-```text
-Task: fix two bugs on the customer custom order page.
-
-Read CLAUDE.md, HANDOFF.md, the "Custom order" row of docs/status/PROJECT-STATUS.md and frontend/customer-guest/README.md first.
-
-Branch: new branch from latest origin/sandbox. PR target: sandbox. Touch frontend/customer-guest/src/pages/CustomOrderPage.jsx (and its API helper) and the backend special-orders request, controller/service, storage and tests only.
-
-Bugs:
-1. The reference image is never uploaded: the page sends only the file name as a string (CustomOrderPage.jsx, around line 170). Send it as multipart/form-data, and make POST /api/customers/special-orders validate (image types, size limit) and store it on the public disk, saving the path on the special order. Add a migration only if no column exists for it.
-2. The "colors and details" field (variants) looks optional in the form, but the backend returns 422 when it is empty. Decide from the requirements in docs/ whether it is required; then either mark it required in the form with a clear Arabic message, or make it nullable in the backend. Keep both sides consistent.
-
-Tests: backend feature tests for the upload (stored file, path saved, wrong type rejected) and for the variants rule; one e2e test that submits a custom order with an image. Exact locator assertions only.
-Checks: cd backend && php artisan test; npm run lint, npm run build, npm run test:e2e in frontend/customer-guest.
-
-Commit, push, open the PR to sandbox with the repo's PR template, then stop. Do not subscribe to PR activity, do not create check-ins or scheduled tasks, and do not follow the PR.
-```
+Every prompt names the skills to load and ends with the same rule. Use medium effort for these routine tasks. Item 5 and the custom order fixes are done, so their prompts were removed.
 
 ### Item 6: checkout
 
@@ -257,13 +233,14 @@ Scope:
 
 Tests: one e2e test for the whole purchase: sign in, add a product, open the cart, checkout with a seeded address, see the confirmation with an ORD- number, see the order in My orders. Exact locator assertions only.
 Checks: npm run lint, npm run build, npm run test:e2e in frontend/customer-guest.
+Skills: load the e2e skill before writing the e2e test, impeccable before any visual change, and the pr skill before writing the PR body.
 
 Commit, push, open the PR to sandbox with the repo's PR template, then stop. Do not subscribe to PR activity, do not create check-ins or scheduled tasks, and do not follow the PR.
 ```
 
 ### Item 7 and the parallel tasks
 
-Write them in the same shape: the item text from section 6, files allowed, files not to touch, checks from `CLAUDE.md`, one e2e test with exact locators for user-facing changes, and the closing rule about not following the PR.
+Write them in the same shape: the item text from section 6, files allowed, files not to touch, checks from `CLAUDE.md`, one e2e test with exact locators for user-facing changes, the skills to load, and the closing rule about not following the PR.
 
 ## 10. How to continue with another agent
 
@@ -283,6 +260,8 @@ Codex reads `AGENTS.md`, not `CLAUDE.md`. Either tell it to read `CLAUDE.md` fir
 
 - One item per session. State the item, the files or app it may touch, what not to touch, how to verify, and that the result is a PR to `sandbox`.
 - Ask for model-free e2e steps in cloud sessions; live-model steps only on the laptop.
+- Name the skills to load: `e2e` for e2e tests, `pr` for the PR body, `impeccable` for visual changes.
+- Ask for the repo's PR template, but know that `.github/PULL_REQUEST_TEMPLATE.md` is an empty file; the `pr` skill's layout (Summary, Evidence, Merge Danger) fills the gap.
 - Tell it not to follow the PR, not to subscribe to PR events and not to create check-ins.
 
 ## 11. Credit and cost notes
