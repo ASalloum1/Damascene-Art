@@ -5,8 +5,10 @@ namespace App\Http\Controllers\customers;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\customers\StoreSpecialOrderRequest;
 use App\Services\customers\SpecialOrderService;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class SpecialOrderController extends Controller
@@ -30,6 +32,8 @@ class SpecialOrderController extends Controller
                     'special_order' => $specialOrder,
                 ],
             ], 201);
+        } catch (HttpResponseException|ValidationException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             Log::error('Special order store failed.', [
                 'message' => $exception->getMessage(),
