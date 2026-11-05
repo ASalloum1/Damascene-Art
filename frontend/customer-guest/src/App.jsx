@@ -1,5 +1,5 @@
 import { useState, useEffect, useTransition, useCallback } from 'react';
-import { ApiProvider } from './context/ApiContext.jsx';
+import { ApiProvider } from './context/ApiProvider.jsx';
 import { Navbar } from './components/Navbar.jsx';
 import { Footer } from './components/Footer.jsx';
 import HomePage from './pages/HomePage.jsx';

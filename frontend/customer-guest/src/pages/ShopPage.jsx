@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { SlidersHorizontal, X, Star, ShoppingBag } from 'lucide-react';
-import { useApi } from '../context/ApiContext.jsx';
+import { useApi } from '../context/apiContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { ProductCard } from '../components/ProductCard.jsx';
 import { Button } from '../components/Button.jsx';

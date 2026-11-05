@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Paperclip, AlertCircle, CheckCircle, Sparkles } from 'lucide-react';
-import { useApi } from '../context/ApiContext.jsx';
+import { useApi } from '../context/apiContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { InputField } from '../components/InputField.jsx';
 import { Button } from '../components/Button.jsx';

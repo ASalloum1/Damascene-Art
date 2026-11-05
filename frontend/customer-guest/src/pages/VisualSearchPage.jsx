@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { useApi } from '../context/ApiContext.jsx';
+import { useApi } from '../context/apiContext.js';
 import { useVisualSearch } from '../hooks/useVisualSearch.js';
 import ImageDropZone from '../components/visualSearch/ImageDropZone.jsx';
 import QueryImagePreview from '../components/visualSearch/QueryImagePreview.jsx';

@@ -16,7 +16,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Upload, ImageIcon, X } from 'lucide-react';
 import { resolveImageUrl } from '../../../utils/imageUrl.js';
 import { products as fallbackProducts } from '../../../data/index.js';
-import { useApi } from '../../../context/ApiContext.jsx';
+import { useApi } from '../../../context/apiContext.js';
 import styles from '../SceneEditor.module.css';
 
 const ACCEPT_MIMES = 'image/jpeg,image/png,image/webp';

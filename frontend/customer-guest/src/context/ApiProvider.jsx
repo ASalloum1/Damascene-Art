@@ -1,7 +1,6 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { API_CONFIG } from '../config/api.config.js';
-
-const ApiContext = createContext(null);
+import { ApiContext } from './apiContext.js';
 
 export function ApiProvider({ children }) {
   const [selectedProductId, setSelectedProductId] = useState(null);
@@ -62,13 +61,3 @@ export function ApiProvider({ children }) {
 
   return <ApiContext.Provider value={apiConfig}>{children}</ApiContext.Provider>;
 }
-
-export function useApi() {
-  const context = useContext(ApiContext);
-  if (!context) {
-    throw new Error('useApi must be used within ApiProvider');
-  }
-  return context;
-}
-
-export default ApiContext;

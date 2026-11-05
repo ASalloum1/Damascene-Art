@@ -27,7 +27,7 @@ VITE_SPECIAL_ORDERS_BEARER_TOKEN=your_actual_token_here
 Import the hook and use it in any component:
 
 ```jsx
-import { useApi } from '../context/ApiContext.jsx';
+import { useApi } from '../context/apiContext.js';
 
 export function MyPage() {
   const { baseUrl, bearerToken, endpoints } = useApi();
@@ -72,7 +72,7 @@ The `useApi()` hook returns an object with:
 
 ## Adding New Endpoints
 
-To add a new endpoint, edit [ApiContext.jsx](src/context/ApiContext.jsx):
+To add a new endpoint, edit [ApiProvider.jsx](src/context/ApiProvider.jsx):
 
 ```jsx
 export function ApiProvider({ children }) {
@@ -126,7 +126,7 @@ export function MyPage() {
 
 ### After (New Way)
 ```jsx
-import { useApi } from '../context/ApiContext.jsx';
+import { useApi } from '../context/apiContext.js';
 
 export function MyPage() {
   const { baseUrl, bearerToken } = useApi();
@@ -143,7 +143,7 @@ export function MyPage() {
 
 ```jsx
 import { useState } from 'react';
-import { useApi } from '../context/ApiContext.jsx';
+import { useApi } from '../context/apiContext.js';
 import { Button } from '../components/Button.jsx';
 import styles from './MyPage.module.css';
 
@@ -229,7 +229,8 @@ export default MyPage;
 customer-guest/
 ├── src/
 │   ├── context/
-│   │   └── ApiContext.jsx          # Global API configuration
+│   │   ├── apiContext.js           # Context object and useApi() hook
+│   │   └── ApiProvider.jsx         # Global API configuration
 │   ├── pages/
 │   │   ├── CustomOrderPage.jsx     # ✅ Uses useApi()
 │   │   ├── ContactPage.jsx         # ✅ Uses useApi()
