@@ -21,7 +21,10 @@ test('a signed-in customer changes their first name and it survives a reload', a
   // Login lands on the account page. The reviews count comes from
   // GET carts/rate-feedbacks, the recent orders from GET orders/latest.
   await expect(main.getByRole('button', /^تقييماتي\s*١$/)).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('list', 'آخر الطلبات').getByRole('listitem')).toHaveCount(1, { timeout: 10_000 });
+  // tests/checkout.e2e.ts may have added a "new" order; the seeded one is delivered.
+  await expect(
+    main.getByRole('list', 'آخر الطلبات').getByRole('listitem').filter({ hasText: 'تم التسليم' }),
+  ).toHaveCount(1, { timeout: 10_000 });
 
   // The profile form loads from GET /api/customers/profile.
   const firstName = main.getByLabel('الاسم الأول');

@@ -2,14 +2,36 @@ import { CheckCircle2 } from 'lucide-react';
 import { Button } from '../components/Button.jsx';
 import styles from './ConfirmationPage.module.css';
 
-const orderDetails = [
-  { label: 'المنتجات', value: 'طاولة موزاييك + صندوق صدف' },
-  { label: 'الإجمالي', value: '١,٤٧٥ $' },
-  { label: 'طريقة الدفع', value: 'بطاقة ائتمان' },
-  { label: 'التوصيل المتوقع', value: '١٠-١٥ أبريل ٢٠٢٦' },
-];
+const formatPrice = (value) => `${(Number(value) || 0).toFixed(2)} $`;
 
-export function ConfirmationPage({ onNavigate }) {
+// Shows the order returned by POST /api/customers/checkout, which CheckoutPage
+// passes in as params.order.
+export function ConfirmationPage({ onNavigate, params }) {
+  const order = params?.order ?? null;
+
+  if (!order) {
+    return (
+      <div className={styles.page}>
+        <h1 className={styles.title}>لا يوجد طلب لعرضه</h1>
+        <p className={styles.orderNum}>تجد كل طلباتك في صفحة طلباتي.</p>
+        <div className={styles.ctaRow}>
+          <Button variant="primary" onClick={() => onNavigate?.('my-orders')}>
+            طلباتي
+          </Button>
+          <Button variant="outline" onClick={() => onNavigate?.('shop')}>
+            متابعة التسوق
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const items = order.product_carts ?? [];
+  const shipping = order.shipping;
+  const address = shipping
+    ? [shipping.street, shipping.city, shipping.country].filter(Boolean).join('، ')
+    : '';
+
   return (
     <div className={styles.page}>
       <CheckCircle2 size={64} className={styles.icon} />
@@ -17,22 +39,57 @@ export function ConfirmationPage({ onNavigate }) {
       <h1 className={styles.title}>شكراً لك! تم تأكيد طلبك</h1>
 
       <p className={styles.orderNum}>
-        رقم الطلب: <span>#1084</span>
+        رقم الطلب: <span>{order.order_number}</span>
       </p>
 
-      <div className={styles.detailsCard}>
-        <h3 className={styles.detailsHeading}>تفاصيل الطلب</h3>
-        {orderDetails.map((row) => (
-          <div key={row.label} className={styles.detailRow}>
-            <span className={styles.detailLabel}>{row.label}</span>
-            <span className={styles.detailValue}>{row.value}</span>
+      <section className={styles.detailsCard} aria-labelledby="confirmation-details-heading">
+        <h2 id="confirmation-details-heading" className={styles.detailsHeading}>تفاصيل الطلب</h2>
+
+        <ul className={styles.itemList} aria-label="منتجات الطلب">
+          {items.map((item) => (
+            <li key={item.id} className={styles.detailRow}>
+              <span className={styles.detailLabel}>
+                {item.product?.name ?? `#${item.product_id}`} × {item.count}
+              </span>
+              <span className={styles.detailValue}>{formatPrice(item.sum_price)}</span>
+            </li>
+          ))}
+        </ul>
+
+        <dl className={styles.detailList}>
+          <div className={styles.detailRow}>
+            <dt className={styles.detailLabel}>الشحن</dt>
+            <dd className={styles.detailValue}>{formatPrice(order.shipping_cost)}</dd>
           </div>
-        ))}
-      </div>
+          {Number(order.discount) > 0 ? (
+            <div className={styles.detailRow}>
+              <dt className={styles.detailLabel}>الخصم</dt>
+              <dd className={styles.detailValue}>−{formatPrice(order.discount)}</dd>
+            </div>
+          ) : null}
+          <div className={styles.detailRow}>
+            <dt className={styles.detailLabel}>الإجمالي</dt>
+            <dd className={styles.detailValue}>{formatPrice(order.total_price)}</dd>
+          </div>
+          <div className={styles.detailRow}>
+            <dt className={styles.detailLabel}>طريقة الدفع</dt>
+            <dd className={styles.detailValue}>{order.payment_method_label}</dd>
+          </div>
+          {address ? (
+            <div className={styles.detailRow}>
+              <dt className={styles.detailLabel}>عنوان التوصيل</dt>
+              <dd className={styles.detailValue}>{address}</dd>
+            </div>
+          ) : null}
+        </dl>
+      </section>
 
       <div className={styles.ctaRow}>
-        <Button variant="primary" onClick={() => onNavigate?.('tracking')}>
+        <Button variant="primary" onClick={() => onNavigate?.('tracking', { orderId: order.id })}>
           تتبع الطلب
+        </Button>
+        <Button variant="outline" onClick={() => onNavigate?.('my-orders')}>
+          طلباتي
         </Button>
         <Button variant="outline" onClick={() => onNavigate?.('shop')}>
           متابعة التسوق
