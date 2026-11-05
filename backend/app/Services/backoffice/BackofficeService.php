@@ -1015,8 +1015,17 @@ class BackofficeService
             ->where('status', '!=', 'in-progres')
             ->with(['productCarts.product.category.store', 'shipping', 'customer.user'])
             ->when($store, fn ($query) => $query->whereHas('productCarts.product.category', fn ($categoryQuery) => $categoryQuery->where('store_id', $store->id)))
-            ->latest('placed_at')
+            ->orderByRaw('COALESCE(placed_at, created_at) DESC')
             ->latest('id');
+    }
+
+    /**
+     * Orders placed on or after $since. Seeded and legacy orders have no
+     * placed_at, so fall back to created_at like the rest of this service.
+     */
+    private function placedSince($query, $since)
+    {
+        return $query->whereRaw('COALESCE(placed_at, created_at) >= ?', [$since]);
     }
 
     /**
@@ -1076,8 +1085,7 @@ class BackofficeService
     {
         $store->loadMissing(['manager.user', 'products']);
         $ordersCount = $this->orderQuery($store)->count();
-        $monthlyRevenue = $this->orderQuery($store)
-            ->where('placed_at', '>=', now()->startOfMonth())
+        $monthlyRevenue = $this->placedSince($this->orderQuery($store), now()->startOfMonth())
             ->get()
             ->sum(fn (Cart $cart) => $this->calculateScopedMerchandiseTotal($cart, $store)[1]);
 
@@ -1403,8 +1411,7 @@ class BackofficeService
      */
     private function salesLastDays(int $days, ?Store $store = null): array
     {
-        $orders = $this->orderQuery($store)
-            ->where('placed_at', '>=', now()->subDays($days))
+        $orders = $this->placedSince($this->orderQuery($store), now()->subDays($days - 1)->startOfDay())
             ->get();
 
         return collect(range($days - 1, 0))

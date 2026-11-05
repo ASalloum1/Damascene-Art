@@ -101,7 +101,7 @@ class CustomerActivitySeeder extends Seeder
 
             $cart = Cart::updateOrCreate(
                 ['customer_id' => $customer->id],
-                $activity['cart']
+                $activity['cart'] + ['placed_at' => now()]
             );
 
             ProductCart::updateOrCreate(
