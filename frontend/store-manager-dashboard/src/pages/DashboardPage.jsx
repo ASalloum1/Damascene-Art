@@ -1,42 +1,21 @@
-import { DollarSign, ShoppingCart, Package, Users, LayoutDashboard } from 'lucide-react';
+import { DollarSign, ShoppingCart, Package, Users, LayoutDashboard, AlertTriangle } from 'lucide-react';
 import StatCard from '../components/ui/StatCard.jsx';
 import DataTable from '../components/ui/DataTable.jsx';
 import Badge from '../components/ui/Badge.jsx';
 import MiniBar from '../components/ui/MiniBar.jsx';
+import EmptyState from '../components/ui/EmptyState.jsx';
+import { useStoreResource } from '../context/StoreManagerContext.jsx';
+import { formatCurrency, formatDate, formatNumber, toArabicNum } from '../utils/formatters.js';
 import styles from './Dashboard.module.css';
 
-const recentOrders = [
-  {
-    id: '#1084',
-    orderNumber: '#1084',
-    customer: 'أحمد الشامي',
-    items: 'طاولة موزاييك × ١',
-    amount: '١,٢٠٠ $',
-    status: 'جديد',
-    statusVariant: 'info',
-    date: '٢٠٢٦/٠٤/٠٣',
-  },
-  {
-    id: '#1083',
-    orderNumber: '#1083',
-    customer: 'سارة مولر',
-    items: 'صندوق صدف × ٢',
-    amount: '٨٠٠ $',
-    status: 'قيد التجهيز',
-    statusVariant: 'warning',
-    date: '٢٠٢٦/٠٤/٠٢',
-  },
-  {
-    id: '#1082',
-    orderNumber: '#1082',
-    customer: 'جون سميث',
-    items: 'مزهرية زجاج × ١',
-    amount: '٣٥٠ $',
-    status: 'تم الشحن',
-    statusVariant: 'success',
-    date: '٢٠٢٦/٠٤/٠١',
-  },
-];
+const ORDER_STATUS = {
+  new:        { label: 'جديد',         variant: 'info' },
+  processing: { label: 'قيد التجهيز',  variant: 'warning' },
+  shipped:    { label: 'تم الشحن',     variant: 'success' },
+  completed:  { label: 'مكتمل',        variant: 'success' },
+  cancelled:  { label: 'ملغي',         variant: 'danger' },
+  returned:   { label: 'مرتجع',        variant: 'default' },
+};
 
 const recentOrderHeaders = [
   { key: 'orderNumber', label: 'رقم الطلب' },
@@ -51,17 +30,47 @@ const recentOrderHeaders = [
   { key: 'date', label: 'التاريخ' },
 ];
 
-const topProducts = [
-  { name: 'طاولة موزاييك دمشقية', sold: 48, pct: 90 },
-  { name: 'صندوق خشب مطعّم بالصدف', sold: 35, pct: 70 },
-  { name: 'مزهرية زجاج منفوخ', sold: 28, pct: 55 },
-  { name: 'وشاح بروكار حريري', sold: 22, pct: 44 },
-];
+const weekdayFormat = new Intl.DateTimeFormat('ar', { weekday: 'short' });
 
-const weekDays = ['سبت', 'أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة'];
-const weekData = [65, 45, 80, 55, 90, 70, 85];
+function toRecentOrderRow(order) {
+  const status = ORDER_STATUS[order.status] || { label: order.status_label, variant: 'default' };
+  return {
+    id: order.id,
+    orderNumber: order.order_number,
+    customer: order.customer || '—',
+    items: (order.items || [])
+      .map((item) => `${item.product_name} × ${toArabicNum(item.quantity)}`)
+      .join('، ') || '—',
+    amount: formatCurrency(order.amount),
+    status: status.label,
+    statusVariant: status.variant,
+    date: formatDate(order.date),
+  };
+}
 
 export default function DashboardPage() {
+  const { data, error, isLoading } = useStoreResource('dashboard');
+
+  const summary = data?.summary || {};
+  const sales = data?.sales_last_7_days || [];
+  const maxSale = Math.max(0, ...sales.map((d) => d.total));
+  const topProducts = data?.top_products || [];
+  const maxSold = Math.max(0, ...topProducts.map((p) => p.sold_count));
+  const recentOrders = (data?.recent_orders || []).map(toRecentOrderRow);
+  const statValue = (val, format = formatNumber) => (isLoading ? '…' : format(val ?? 0));
+
+  if (error) {
+    return (
+      <div className={`${styles.page} page-enter`}>
+        <EmptyState
+          icon={AlertTriangle}
+          title="تعذّر تحميل لوحة التحكم"
+          description="تحقق من اتصالك بالخادم ثم حدّث الصفحة"
+        />
+      </div>
+    );
+  }
+
   return (
     <div className={`${styles.page} page-enter`}>
       <header className={styles.pageHeader}>
@@ -74,16 +83,16 @@ export default function DashboardPage() {
       {/* الصف الأول: بطاقات الإحصائيات */}
       <div className={styles.statsRow}>
         <div className="stagger-1">
-          <StatCard icon={DollarSign} label="إجمالي المبيعات" value="٤٥,٢٣٠ $" color="green" subtitle="هذا الشهر" />
+          <StatCard icon={DollarSign} label="إجمالي المبيعات" value={statValue(summary.total_sales, formatCurrency)} color="green" subtitle="الإجمالي" />
         </div>
         <div className="stagger-2">
-          <StatCard icon={ShoppingCart} label="طلبات جديدة" value="٣٨" color="blue" subtitle="اليوم" />
+          <StatCard icon={ShoppingCart} label="طلبات جديدة" value={statValue(summary.new_orders_today)} color="blue" subtitle="اليوم" />
         </div>
         <div className="stagger-3">
-          <StatCard icon={Package} label="منتجات نشطة" value="١٥٤" color="gold" subtitle="إجمالي" />
+          <StatCard icon={Package} label="منتجات نشطة" value={statValue(summary.active_products)} color="gold" subtitle="إجمالي" />
         </div>
         <div className="stagger-4">
-          <StatCard icon={Users} label="عملاء جدد" value="٢٧" color="orange" subtitle="هذا الأسبوع" />
+          <StatCard icon={Users} label="عملاء جدد" value={statValue(summary.new_customers)} color="orange" subtitle="هذا الأسبوع" />
         </div>
       </div>
 
@@ -94,16 +103,16 @@ export default function DashboardPage() {
         <section className={`${styles.chartCard} stagger-2`}>
           <h3 className={styles.cardTitle}>المبيعات الأخيرة (آخر ٧ أيام)</h3>
           <div className={styles.barChart}>
-            {weekData.map((h, i) => (
-              <div key={i} className={styles.barCol}>
+            {sales.map((day, i) => (
+              <div key={day.date} className={styles.barCol} title={formatCurrency(day.total)}>
                 <div
                   className={styles.bar}
                   style={{
-                    height: `${h}%`, // هنا نطبق النسبة المئوية للارتفاع
+                    height: `${maxSale > 0 ? (day.total / maxSale) * 100 : 0}%`,
                     animationDelay: `${i * 0.05}s`,
                   }}
                 />
-                <span className={styles.barLabel}>{weekDays[i]}</span>
+                <span className={styles.barLabel}>{weekdayFormat.format(new Date(`${day.date}T00:00:00`))}</span>
               </div>
             ))}
           </div>
@@ -114,13 +123,13 @@ export default function DashboardPage() {
           <h3 className={styles.cardTitle}>المنتجات الأكثر مبيعاً</h3>
           <div className={styles.productList}>
             {topProducts.map((p, i) => (
-              <div key={i} className={styles.productRow} style={{ animationDelay: `${i * 0.1}s` }}>
-                <span className={styles.rank}>{i + 1}</span>
+              <div key={p.id} className={styles.productRow} style={{ animationDelay: `${i * 0.1}s` }}>
+                <span className={styles.rank}>{toArabicNum(i + 1)}</span>
                 <div className={styles.productInfo}>
                   <div className={styles.productName}>{p.name}</div>
-                  <MiniBar percentage={p.pct} />
+                  <MiniBar percentage={maxSold > 0 ? (p.sold_count / maxSold) * 100 : 0} />
                 </div>
-                <span className={styles.soldCount}>{p.sold} قطعة</span>
+                <span className={styles.soldCount}>{toArabicNum(p.sold_count)} قطعة</span>
               </div>
             ))}
           </div>
@@ -130,7 +139,7 @@ export default function DashboardPage() {
       {/* الصف الثالث: جدول الطلبات */}
       <section className={`${styles.tableCard} stagger-4`}>
         <h3 className={styles.cardTitle}>أحدث الطلبيات</h3>
-        <DataTable headers={recentOrderHeaders} rows={recentOrders} />
+        <DataTable headers={recentOrderHeaders} rows={recentOrders} loading={isLoading} />
       </section>
     </div>
   );

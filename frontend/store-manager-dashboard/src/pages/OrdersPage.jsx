@@ -7,6 +7,7 @@ import {
   Truck,
   CheckCircle2,
   ShoppingCart,
+  AlertTriangle,
 } from 'lucide-react';
 import DataTable from '../components/ui/DataTable.jsx';
 import Badge from '../components/ui/Badge.jsx';
@@ -17,7 +18,8 @@ import Modal from '../components/ui/Modal.jsx';
 import Button from '../components/ui/Button.jsx';
 import Timeline from '../components/ui/Timeline.jsx';
 import { useToast } from '../components/ui/toastContext.js';
-import { mockOrders, mockStores } from '../data/mockData.js';
+import EmptyState from '../components/ui/EmptyState.jsx';
+import { useStoreResource } from '../context/StoreManagerContext.jsx';
 import { formatCurrency, formatDate, toArabicNum } from '../utils/formatters.js';
 import styles from './OrdersPage.module.css';
 
@@ -51,23 +53,41 @@ function countByStatus(orders, status) {
   return orders.filter((o) => o.status === status).length;
 }
 
-// Generate sample order items from products
-function getOrderItems(orderId) {
-  const sampleItems = [
-    { productId: 'p1', productName: 'طاولة موزاييك دمشقية', quantity: 1, price: 12500 },
-    { productId: 'p2', productName: 'صندوق خشب مطعّم بالصدف', quantity: 2, price: 4800 },
-    { productId: 'p3', productName: 'مرآة زجاج منفوخ', quantity: 1, price: 3200 },
-  ];
+// Backend status codes → the Arabic labels this page filters and badges by.
+const STATUS_LABEL = {
+  new:        'جديد',
+  processing: 'قيد التجهيز',
+  shipped:    'تم الشحن',
+  completed:  'مكتمل',
+  cancelled:  'ملغي',
+  returned:   'مرتجع',
+};
 
-  if (orderId === 'o1') return sampleItems.slice(0, 2);
-  if (orderId === 'o2') return sampleItems.slice(1, 2);
-  if (orderId === 'o3') return sampleItems.slice(2, 3);
-
-  return sampleItems.slice(0, 1);
+function toOrderRow(order) {
+  return {
+    id: order.id,
+    orderNumber: order.order_number,
+    store: order.store,
+    customer: order.customer || '—',
+    email: order.email || '',
+    productsCount: order.products_count,
+    amount: order.amount,
+    paymentMethod: order.payment_method_label,
+    status: STATUS_LABEL[order.status] || order.status_label,
+    date: order.date,
+    // sum_price on the backend is the line total, not the unit price.
+    items: (order.items || []).map((item) => ({
+      productName: item.product_name,
+      quantity: item.quantity,
+      lineTotal: item.price,
+    })),
+  };
 }
 
 export default function OrdersPage() {
   const { showToast } = useToast();
+  const { data, error, isLoading } = useStoreResource('orders');
+  const orders = useMemo(() => (data?.orders || []).map(toOrderRow), [data]);
 
   const [activeTab, setActiveTab]       = useState(() => 'الكل');
   const [search, setSearch]             = useState(() => '');
@@ -79,22 +99,23 @@ export default function OrdersPage() {
   const [viewOrder, setViewOrder]       = useState(null);
 
   const storeOptions = useMemo(() =>
-    mockStores.map((s) => ({ value: s.name, label: s.name })),
-    []
+    [...new Set(orders.map((o) => o.store).filter(Boolean))]
+      .map((name) => ({ value: name, label: name })),
+    [orders]
   );
 
   const TABS = useMemo(() => [
-    { id: 'الكل',          label: 'الكل',          count: countByStatus(mockOrders, 'الكل') },
-    { id: 'جديد',          label: 'جديد',          count: countByStatus(mockOrders, 'جديد') },
-    { id: 'قيد التجهيز',   label: 'قيد التجهيز',   count: countByStatus(mockOrders, 'قيد التجهيز') },
-    { id: 'تم الشحن',      label: 'تم الشحن',      count: countByStatus(mockOrders, 'تم الشحن') },
-    { id: 'مكتمل',         label: 'مكتمل',         count: countByStatus(mockOrders, 'مكتمل') },
-    { id: 'ملغي',          label: 'ملغي',          count: countByStatus(mockOrders, 'ملغي') },
-    { id: 'مرتجع',         label: 'مرتجع',         count: countByStatus(mockOrders, 'مرتجع') },
-  ], []);
+    { id: 'الكل',          label: 'الكل',          count: countByStatus(orders, 'الكل') },
+    { id: 'جديد',          label: 'جديد',          count: countByStatus(orders, 'جديد') },
+    { id: 'قيد التجهيز',   label: 'قيد التجهيز',   count: countByStatus(orders, 'قيد التجهيز') },
+    { id: 'تم الشحن',      label: 'تم الشحن',      count: countByStatus(orders, 'تم الشحن') },
+    { id: 'مكتمل',         label: 'مكتمل',         count: countByStatus(orders, 'مكتمل') },
+    { id: 'ملغي',          label: 'ملغي',          count: countByStatus(orders, 'ملغي') },
+    { id: 'مرتجع',         label: 'مرتجع',         count: countByStatus(orders, 'مرتجع') },
+  ], [orders]);
 
   const filtered = useMemo(() => {
-    return mockOrders.filter((o) => {
+    return orders.filter((o) => {
       const matchTab     = activeTab === 'الكل' || o.status === activeTab;
       const matchSearch  = !search ||
         o.orderNumber.toLowerCase().includes(search.toLowerCase()) ||
@@ -103,7 +124,7 @@ export default function OrdersPage() {
       const matchPayment = !paymentFilter || o.paymentMethod === paymentFilter;
       return matchTab && matchSearch && matchStore && matchPayment;
     });
-  }, [activeTab, search, storeFilter, paymentFilter]);
+  }, [orders, activeTab, search, storeFilter, paymentFilter]);
 
   const pagedRows = useMemo(() =>
     filtered.slice((page - 1) * pageSize, page * pageSize),
@@ -257,10 +278,18 @@ export default function OrdersPage() {
       />
 
       {/* Table */}
-      <div className={styles.tableCard}>
+      {error ? (
+        <EmptyState
+          icon={AlertTriangle}
+          title="تعذّر تحميل الطلبات"
+          description="تحقق من اتصالك بالخادم ثم حدّث الصفحة"
+        />
+      ) : null}
+      <div className={styles.tableCard} hidden={Boolean(error)}>
         <DataTable
           headers={headers}
           rows={pagedRows}
+          loading={isLoading}
           pagination={{
             page,
             pageSize,
@@ -360,12 +389,14 @@ export default function OrdersPage() {
                 <span className={styles.colPrice}>السعر</span>
                 <span className={styles.colTotal}>الإجمالي</span>
               </div>
-              {getOrderItems(viewOrder?.id).map((item, idx) => (
+              {(viewOrder?.items || []).map((item, idx) => (
                 <div key={idx} className={styles.tableRow}>
                   <span className={styles.colProduct}>{item.productName}</span>
                   <span className={styles.colQuantity}>{toArabicNum(item.quantity)}</span>
-                  <span className={styles.colPrice}>{formatCurrency(item.price)}</span>
-                  <span className={styles.colTotal}>{formatCurrency(item.price * item.quantity)}</span>
+                  <span className={styles.colPrice}>
+                    {formatCurrency(item.quantity > 0 ? item.lineTotal / item.quantity : item.lineTotal)}
+                  </span>
+                  <span className={styles.colTotal}>{formatCurrency(item.lineTotal)}</span>
                 </div>
               ))}
               <div className={styles.totalRow}>
