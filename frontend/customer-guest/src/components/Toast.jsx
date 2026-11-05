@@ -1,17 +1,8 @@
-import { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { CheckCircle2, XCircle, AlertTriangle, Info, X } from 'lucide-react';
+import { ToastContext } from './toastContext.js';
 import styles from './Toast.module.css';
-
-// ── Context ──────────────────────────────────────────────────────────────────
-const ToastContext = createContext(null);
-
-// ── Hook ─────────────────────────────────────────────────────────────────────
-export function useToast() {
-  const ctx = useContext(ToastContext);
-  if (!ctx) throw new Error('useToast must be used within ToastProvider');
-  return ctx;
-}
 
 // ── Single Toast Item ─────────────────────────────────────────────────────────
 const ICONS = {
