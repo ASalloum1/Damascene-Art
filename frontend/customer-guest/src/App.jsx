@@ -67,6 +67,7 @@ const AUTH_REQUIRED_PAGES = new Set([
   'addresses',
   'my-orders',
   'my-reviews',
+  'tracking',
   'custom',
   'scene-editor',
 ]);
@@ -78,6 +79,8 @@ const hasStoredAuth = () => {
 
 export default function App() {
   const [activePage, setActivePage] = useState('home');
+  // Optional data for the active page, e.g. { orderId } for order tracking.
+  const [pageParams, setPageParams] = useState(null);
   const [isPending, startTransition] = useTransition();
   const [cartCount, setCartCount] = useState(0);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -123,7 +126,8 @@ export default function App() {
     }
   }, [activePage]);
 
-  const handleNavigate = (pageId) => {
+  const handleNavigate = (pageId, params = null) => {
+    setPageParams(params);
     if (AUTH_REQUIRED_PAGES.has(pageId) && !hasStoredAuth()) {
       setLoginRedirectInfo({ intendedPage: pageId });
       startTransition(() => setActivePage('login'));
@@ -185,6 +189,7 @@ export default function App() {
               onNavigate={handleNavigate}
               onLogout={handleLogout}
               onCartChange={refreshCartCount}
+              params={pageParams}
             />
           )}
         </main>
