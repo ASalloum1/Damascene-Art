@@ -238,4 +238,98 @@ class InsertDatabaseRowTest extends TestCase
             ])
             ->assertJsonValidationErrors(['data.country_code']);
     }
+
+    public function test_insert_into_users_table_is_blocked(): void
+    {
+        $adminUser = User::create([
+            'first_name' => 'Admin',
+            'last_name' => 'User',
+            'phone' => '0999999999',
+            'email' => 'admin@example.com',
+            'password' => bcrypt('password123'),
+            'address' => 'Damascus',
+            'type' => 'admin',
+        ]);
+
+        Admin::create([
+            'user_id' => $adminUser->id,
+        ]);
+
+        Sanctum::actingAs($adminUser);
+
+        $response = $this->postJson('/api/admin/insert', [
+            'table_name' => 'users',
+            'data' => [
+                'first_name' => 'Raw',
+                'last_name' => 'Insert',
+                'phone' => '0999111111',
+                'email' => 'raw-admin@example.com',
+                'password' => 'password123',
+                'address' => 'Damascus',
+                'type' => 'admin',
+            ],
+        ]);
+
+        $response
+            ->assertStatus(422)
+            ->assertJson([
+                'message' => 'Validation failed.',
+            ])
+            ->assertJsonValidationErrors([
+                'table_name' => 'The selected table is not allowed for admin inserts.',
+            ]);
+
+        $this->assertDatabaseMissing('users', [
+            'email' => 'raw-admin@example.com',
+        ]);
+    }
+
+    public function test_insert_into_admins_table_is_blocked(): void
+    {
+        $adminUser = User::create([
+            'first_name' => 'Admin',
+            'last_name' => 'User',
+            'phone' => '0999999999',
+            'email' => 'admin@example.com',
+            'password' => bcrypt('password123'),
+            'address' => 'Damascus',
+            'type' => 'admin',
+        ]);
+
+        Admin::create([
+            'user_id' => $adminUser->id,
+        ]);
+
+        $customerUser = User::create([
+            'first_name' => 'Customer',
+            'last_name' => 'User',
+            'phone' => '0999000000',
+            'email' => 'customer@example.com',
+            'password' => bcrypt('password123'),
+            'address' => 'Damascus',
+            'type' => 'customers',
+        ]);
+
+        Sanctum::actingAs($adminUser);
+
+        $response = $this->postJson('/api/admin/insert', [
+            'table_name' => 'admins',
+            'data' => [
+                'user_id' => $customerUser->id,
+            ],
+        ]);
+
+        $response
+            ->assertStatus(422)
+            ->assertJson([
+                'message' => 'Validation failed.',
+            ])
+            ->assertJsonValidationErrors([
+                'table_name' => 'The selected table is not allowed for admin inserts.',
+            ]);
+
+        $this->assertDatabaseMissing('admins', [
+            'user_id' => $customerUser->id,
+        ]);
+    }
 }

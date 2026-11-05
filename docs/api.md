@@ -435,9 +435,9 @@ Body:
 
 Notes:
 
-- The service blocks inserts into these tables: `cache`, `cache_locks`, `failed_jobs`, `job_batches`, `jobs`, `migrations`, `password_reset_tokens`, `personal_access_tokens`
+- The service blocks inserts into these tables, in every environment: `admins`, `cache`, `cache_locks`, `failed_jobs`, `job_batches`, `jobs`, `migrations`, `password_reset_tokens`, `personal_access_tokens`, `users`. A blocked table returns `422` with `errors.table_name`: `The selected table is not allowed for admin inserts.`
+- Create users and admins through the normal flows instead (`POST /customers/register`, `POST /admin/users`, `POST /admin/store-managers`), which validate the input and hash the password.
 - `id`, `created_at`, and `updated_at` are managed automatically
-- If the target table is `users`, the `password` field is hashed automatically before insert
 
 Success `201`:
 

@@ -4,7 +4,6 @@ namespace App\Services\admins;
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
@@ -14,6 +13,7 @@ class DatabaseTableService
      * @var array<int, string>
      */
     private const INSERT_TABLE_BLOCKLIST = [
+        'admins',
         'cache',
         'cache_locks',
         'failed_jobs',
@@ -22,6 +22,7 @@ class DatabaseTableService
         'migrations',
         'password_reset_tokens',
         'personal_access_tokens',
+        'users',
     ];
 
     /**
@@ -183,12 +184,6 @@ class DatabaseTableService
         $payload = [];
 
         foreach ($data as $columnName => $value) {
-            if ($tableName === 'users' && $columnName === 'password' && is_string($value)) {
-                $payload[$columnName] = Hash::make($value);
-
-                continue;
-            }
-
             $payload[$columnName] = is_array($value) ? json_encode($value) : $value;
         }
 
