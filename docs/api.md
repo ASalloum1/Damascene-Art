@@ -306,14 +306,14 @@ Success `201`:
 
 Important:
 
-- `POST /admin/store-managers` is protected by `auth:sanctum` and `actor:admin`.
-- `GET /admin/tables`, `POST /admin/tables`, and `POST /admin/insert` are currently public in the code.
+- Every admin route, including `GET /admin/tables`, `POST /admin/tables`, and `POST /admin/insert`, is protected by `auth:sanctum` and `actor:admin`.
+- Without a token these routes return `401` (`Unauthenticated.`); with a token from a non-admin account they return `403` (`This action is not allowed for your account type.`).
 
 ### GET `/admin/tables`
 
 Return all database tables and all rows from each table.
 
-Auth: none in current implementation
+Auth: `Bearer {{token}}` from an admin login
 
 Body: none
 
@@ -341,7 +341,7 @@ Success `200`:
 
 Create a new database table dynamically.
 
-Auth: none in current implementation
+Auth: `Bearer {{token}}` from an admin login
 
 Body:
 
@@ -414,7 +414,7 @@ Success `201`:
 
 Insert one row into an allowed database table.
 
-Auth: none in current implementation
+Auth: `Bearer {{token}}` from an admin login
 
 Body:
 
