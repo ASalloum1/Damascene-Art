@@ -102,7 +102,11 @@ class DatabaseTableService
 
             $tables[$tableName] = DB::table($rawTableName)
                 ->get()
-                ->map(fn (object $row): array => (array) $row)
+                ->map(fn (object $row): array => array_filter(
+                    (array) $row,
+                    fn (string $columnName): bool => ! $this->isSecretColumn($columnName),
+                    ARRAY_FILTER_USE_KEY,
+                ))
                 ->all();
         }
 
@@ -148,6 +152,19 @@ class DatabaseTableService
             ->reject(fn (string $columnName): bool => in_array($columnName, ['id', 'created_at', 'updated_at'], true))
             ->values()
             ->all();
+    }
+
+    /**
+     * Password and token columns (password, remember_token, token, api_token, ...)
+     * are never returned, whatever the table.
+     */
+    private function isSecretColumn(string $columnName): bool
+    {
+        $columnName = strtolower($columnName);
+
+        return str_contains($columnName, 'password')
+            || $columnName === 'token'
+            || str_ends_with($columnName, '_token');
     }
 
     private function normalizeTableName(string $tableName): string

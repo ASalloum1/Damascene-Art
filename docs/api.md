@@ -316,6 +316,10 @@ Return all database tables and all rows from each table.
 
 Auth: `Bearer {{token}}` from an admin login. Local environment only (`404` elsewhere).
 
+Notes:
+
+- Password and token columns are never returned, in any table: a column is left out when its name contains `password`, is `token`, or ends in `_token` (for example `users.password`, `users.remember_token`, `personal_access_tokens.token`, `password_reset_tokens.token`). The rest of each row is returned.
+
 Body: none
 
 Success `200`:
