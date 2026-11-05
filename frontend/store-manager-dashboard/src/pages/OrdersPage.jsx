@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import {
   Eye,
   XCircle,
@@ -19,7 +19,7 @@ import Button from '../components/ui/Button.jsx';
 import Timeline from '../components/ui/Timeline.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import EmptyState from '../components/ui/EmptyState.jsx';
-import { useStoreResource } from '../context/StoreManagerContext.jsx';
+import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { formatCurrency, formatDate, toArabicNum } from '../utils/formatters.js';
 import styles from './OrdersPage.module.css';
 
@@ -74,6 +74,8 @@ function toOrderRow(order) {
     amount: order.amount,
     paymentMethod: order.payment_method_label,
     status: STATUS_LABEL[order.status] || order.status_label,
+    // Backend code: new, processing, shipped, completed, cancelled, returned
+    statusKey: order.status,
     date: order.date,
     // sum_price on the backend is the line total, not the unit price.
     items: (order.items || []).map((item) => ({
@@ -86,7 +88,8 @@ function toOrderRow(order) {
 
 export default function OrdersPage() {
   const { showToast } = useToast();
-  const { data, error, isLoading } = useStoreResource('orders');
+  const { request } = useStoreManager();
+  const { data, error, isLoading, refresh } = useStoreResource('orders');
   const orders = useMemo(() => (data?.orders || []).map(toOrderRow), [data]);
 
   const [activeTab, setActiveTab]       = useState(() => 'الكل');
@@ -142,6 +145,23 @@ export default function OrdersPage() {
     setViewOrder(order);
     setViewOpen(true);
   };
+
+  // POST /orders/{id}/status with `cancelled`; the backend puts the
+  // cancelled items back in stock.
+  const handleCancelOrder = useCallback(async (order) => {
+    try {
+      await request('updateOrderStatus', order.id, 'cancelled');
+      showToast({ message: `تم إلغاء الطلب ${order.orderNumber}`, type: 'success' });
+      refresh();
+    } catch (err) {
+      console.error('OrdersPage.handleCancelOrder: cancel failed', {
+        orderId: order.id,
+        status: err?.status,
+        message: err?.message,
+      });
+      showToast({ message: `تعذّر إلغاء الطلب ${order.orderNumber}، حاول مرة أخرى`, type: 'error' });
+    }
+  }, [request, refresh, showToast]);
 
   const headers = useMemo(() => [
     { key: 'orderNumber', label: 'رقم الطلب' },
@@ -200,13 +220,14 @@ export default function OrdersPage() {
               label: 'إلغاء',
               icon: XCircle,
               danger: true,
-              onClick: () => showToast({ message: `تم إلغاء الطلب ${row.orderNumber}`, type: 'warning' })
+              disabled: row.statusKey === 'cancelled' || row.statusKey === 'returned',
+              onClick: () => handleCancelOrder(row),
             },
           ]}
         />
       ),
     },
-  ], [showToast]);
+  ], [handleCancelOrder]);
 
   return (
     <div className={`${styles.page} page-enter`} role="main" aria-labelledby="page-title">
