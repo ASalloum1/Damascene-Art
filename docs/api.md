@@ -98,9 +98,9 @@ Each endpoint below includes the intended integration comment for the website or
 
 | Method | Path | Integration note |
 | --- | --- | --- |
-| `GET` | `/admin/tables` | Internal developer/admin database inspector. Not intended for the public website UI. |
-| `POST` | `/admin/tables` | Internal developer/admin schema helper. Not intended for normal website flows. |
-| `POST` | `/admin/insert` | Internal developer/admin seed helper. Not intended for normal website flows. |
+| `GET` | `/admin/tables` | Internal developer/admin database inspector. Local environment only; not intended for the public website UI. |
+| `POST` | `/admin/tables` | Internal developer/admin schema helper. Local environment only; not intended for normal website flows. |
+| `POST` | `/admin/insert` | Internal developer/admin seed helper. Local environment only; not intended for normal website flows. |
 | `POST` | `/admin/store-managers` | Admin staff management page when creating a new store manager account. |
 | `GET` | `/admin/dashboard` | Admin dashboard landing page cards, recent orders widget, and top-product highlights. |
 | `GET` | `/admin/analytics` | Admin analytics page with monthly revenue, order status charts, and activity timeline. |
@@ -308,12 +308,13 @@ Important:
 
 - Every admin route, including `GET /admin/tables`, `POST /admin/tables`, and `POST /admin/insert`, is protected by `auth:sanctum` and `actor:admin`.
 - Without a token these routes return `401` (`Unauthenticated.`); with a token from a non-admin account they return `403` (`This action is not allowed for your account type.`).
+- `GET /admin/tables`, `POST /admin/tables`, and `POST /admin/insert` (the database inspector) exist only when `APP_ENV=local`. In every other environment they are not registered, so any request to them returns `404` (`The route api/admin/tables could not be found.`), the same as an unknown path.
 
 ### GET `/admin/tables`
 
 Return all database tables and all rows from each table.
 
-Auth: `Bearer {{token}}` from an admin login
+Auth: `Bearer {{token}}` from an admin login. Local environment only (`404` elsewhere).
 
 Body: none
 
@@ -341,7 +342,7 @@ Success `200`:
 
 Create a new database table dynamically.
 
-Auth: `Bearer {{token}}` from an admin login
+Auth: `Bearer {{token}}` from an admin login. Local environment only (`404` elsewhere).
 
 Body:
 
@@ -414,7 +415,7 @@ Success `201`:
 
 Insert one row into an allowed database table.
 
-Auth: `Bearer {{token}}` from an admin login
+Auth: `Bearer {{token}}` from an admin login. Local environment only (`404` elsewhere).
 
 Body:
 
