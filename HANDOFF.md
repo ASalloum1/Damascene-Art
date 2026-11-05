@@ -57,6 +57,7 @@ Tag `archive/frontend-panels-backend-api` points at an earlier, never-merged att
 | #12 | Item 3, cart: fixed the crash (`Button` now renders `forwardRef` icons), navbar badge from `GET /api/customers/cart-summary`, cart e2e test; e2e runs with `workers: 1` |
 | #13 | Backend: store-manager weekly sales chart was flat because orders with null `placed_at` were dropped; now falls back to `created_at`; seeder sets `placed_at`; 110 tests pass |
 | #14 | Item 4, order history: My orders reads `data.orders`, order details view on `GET /api/customers/orders/{cart}`, Tracking on `orders/{cart}/tracking` (falls back to the latest order when opened without an id, now requires login), Account orders count fixed; orders e2e test (3 customer-guest e2e tests total) |
+| #16 | `docs/status/PROJECT-STATUS.md` refreshed after #6 to #14 (not a full re-inventory): findings 1, 2 and 6 marked fixed, panel status, screen, route and requirement rows, items 1, 2, 3, 4, 8 and 9 marked done, custom order bugs noted, e2e setup described |
 
 ## 5. In progress at snapshot time
 
