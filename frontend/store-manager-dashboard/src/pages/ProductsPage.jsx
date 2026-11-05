@@ -16,7 +16,7 @@ import ConfirmModal from '../components/ui/ConfirmModal.jsx';
 import Button from '../components/ui/Button.jsx';
 import InputField from '../components/ui/InputField.jsx';
 import Modal from '../components/ui/Modal.jsx';
-import { useToast } from '../components/ui/Toast.jsx';
+import { useToast } from '../components/ui/toastContext.js';
 import ProductImagesManager from '../components/products/ProductImagesManager.jsx';
 import * as productImagesApi from '../api';
 import { mockProducts, mockStores } from '../data/mockData.js';

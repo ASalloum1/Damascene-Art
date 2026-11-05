@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Gem } from 'lucide-react';
-import { useApi } from '../context/ApiContext.jsx';
+import { useApi } from '../context/apiContext.js';
 import { InputField } from '../components/InputField.jsx';
 import { Button } from '../components/Button.jsx';
 import styles from './LoginPage.module.css';

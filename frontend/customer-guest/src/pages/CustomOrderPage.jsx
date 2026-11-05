@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Paperclip, AlertCircle, CheckCircle, Sparkles } from 'lucide-react';
-import { useApi } from '../context/ApiContext.jsx';
+import { useApi } from '../context/apiContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { InputField } from '../components/InputField.jsx';
 import { Button } from '../components/Button.jsx';
@@ -15,7 +15,7 @@ const SCENE_KEYS = [
 
 const clearSceneKeys = () => {
   SCENE_KEYS.forEach((k) => {
-    try { sessionStorage.removeItem(k); } catch (_) { /* ignore */ }
+    try { sessionStorage.removeItem(k); } catch { /* ignore */ }
   });
 };
 
@@ -24,7 +24,7 @@ const deriveSceneFilename = (url) => {
     const path = new URL(url, 'http://x').pathname;
     const base = path.split('/').pop() || 'scene-reference';
     return base.includes('.') ? base : `${base}.jpg`;
-  } catch (_) {
+  } catch {
     return 'scene-reference.jpg';
   }
 };
@@ -42,7 +42,6 @@ export function CustomOrderPage() {
     variants: '',
   });
   
-  const [photoFile, setPhotoFile] = useState(null);
   const [photoFileName, setPhotoFileName] = useState('');
   const [fromSceneEditor, setFromSceneEditor] = useState(false);
 
@@ -57,7 +56,7 @@ export function CustomOrderPage() {
     const controller = new AbortController();
 
     const safeGet = (k) => {
-      try { return sessionStorage.getItem(k); } catch (_) { return null; }
+      try { return sessionStorage.getItem(k); } catch { return null; }
     };
     const url = safeGet(SCENE_KEYS[0]);
     const id = safeGet(SCENE_KEYS[1]);
@@ -85,7 +84,6 @@ export function CustomOrderPage() {
         const file = new File([blob], deriveSceneFilename(url), {
           type: blob.type || 'image/jpeg',
         });
-        setPhotoFile(file);
         setPhotoFileName(file.name);
         setFromSceneEditor(true);
         if (prompt && prompt.trim()) {
@@ -96,7 +94,7 @@ export function CustomOrderPage() {
           );
         }
         clearSceneKeys();
-      } catch (_) {
+      } catch {
         clearSceneKeys();
       }
     })();
@@ -128,7 +126,6 @@ export function CustomOrderPage() {
   const handleFileUpload = (e) => {
     const file = e.target.files?.[0];
     if (file) {
-      setPhotoFile(file);
       setPhotoFileName(file.name);
       setFromSceneEditor(false);
     }
@@ -202,7 +199,6 @@ export function CustomOrderPage() {
         description: '',
         variants: '',
       });
-      setPhotoFile(null);
       setPhotoFileName('');
       setFromSceneEditor(false);
       clearSceneKeys();
