@@ -111,10 +111,21 @@ function proxyHttp(req, res) {
   );
 
   upstreamReq.on('error', (error) => {
+    // Once the response has started (or the client is gone), a 502 can no
+    // longer be sent: writeHead would throw ERR_HTTP_HEADERS_SENT.
+    if (res.headersSent || res.destroyed) {
+      res.destroy();
+      return;
+    }
     res.writeHead(502, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end(
       `Unable to reach the ${route.name} dev server on ${route.targetPort}.\n${error.message}\n`,
     );
+  });
+
+  // The client disconnected before the response finished: stop the upstream request.
+  res.on('close', () => {
+    if (!res.writableFinished) upstreamReq.destroy();
   });
 
   req.pipe(upstreamReq);
@@ -143,6 +154,12 @@ function proxyUpgrade(req, socket, head) {
     socket.pipe(upstreamSocket).pipe(socket);
   });
 
+  // Either side can reset the connection (a browser tab closing often does).
+  // An 'error' event without a listener crashes the gateway, so close the
+  // other side instead.
+  socket.on('error', () => {
+    upstreamSocket.destroy();
+  });
   upstreamSocket.on('error', () => {
     socket.destroy();
   });
