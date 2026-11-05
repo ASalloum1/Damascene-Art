@@ -48,9 +48,10 @@ cd backend && php artisan test                          # in-memory SQLite, see 
 python -m compileall -q ai-services                     # syntax check
 cd frontend/customer-guest && npm run test:e2e          # TesterArmy e2e; needs `composer install` in backend/
 cd frontend/Admin-panel && npm run test:e2e             # same setup for the admin panel (not in CI yet)
+cd frontend/store-manager-dashboard && npm run test:e2e # same setup; also needs `npm ci` in customer-guest (its login page signs the manager in); not in CI yet
 ```
 
-Each app's e2e config starts the whole stack itself (`scripts/e2e-stack.js` in the app: a fresh seeded SQLite database, `backend/database/e2e.sqlite` for the customer site and `e2e-admin.sqlite` for the admin panel, then `php artisan serve` and Vite on free ports), so start nothing by hand; see `frontend/customer-guest/README.md`. In cloud sessions the proxy blocks `cdn.playwright.dev`, so the engine cannot download its pinned Chromium; point `PLAYWRIGHT_BROWSERS_PATH` at a scratch folder whose `chromium-<rev>` and `chromium_headless_shell-<rev>` entries (the revision in `node_modules/playwright-core/browsers.json`) link to the preinstalled builds in `/opt/pw-browsers`. CI downloads the exact build.
+Each app's e2e config starts the whole stack itself (`scripts/e2e-stack.js` in the app: a fresh seeded SQLite database, `backend/database/e2e.sqlite` for the customer site, `e2e-admin.sqlite` for the admin panel and `e2e-store.sqlite` for the store-manager dashboard, then `php artisan serve` and Vite on free ports), so start nothing by hand; see `frontend/customer-guest/README.md`. In cloud sessions the proxy blocks `cdn.playwright.dev`, so the engine cannot download its pinned Chromium; point `PLAYWRIGHT_BROWSERS_PATH` at a scratch folder whose `chromium-<rev>` and `chromium_headless_shell-<rev>` entries (the revision in `node_modules/playwright-core/browsers.json`) link to the preinstalled builds in `/opt/pw-browsers`. CI downloads the exact build.
 
 ## Git
 

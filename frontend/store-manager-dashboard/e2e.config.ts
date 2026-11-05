@@ -1,0 +1,34 @@
+import type { E2EConfig } from 'e2e';
+import { web } from '@e2e-dev/web';
+
+export default {
+  tests: 'tests/**/*.e2e.ts',
+  // Each backend login revokes the account's earlier tokens, so tests that
+  // sign in as the same manager must not run in parallel.
+  workers: 1,
+  targets: [
+    {
+      engine: web(),
+      app: {
+        // Port 0: the runner picks a free port and passes it to the command as {port}.
+        url: 'http://127.0.0.1:0',
+        // scripts/e2e-stack.js seeds a fresh SQLite database, starts the Laravel
+        // backend on its own free port, then serves the customer site's login
+        // at / and this app at /store/ on that one port.
+        command: {
+          executable: process.execPath,
+          args: ['scripts/e2e-stack.js'],
+          env: { PORT: '{port}' },
+          startupTimeout: 120_000,
+          log: '.e2e/logs/app.log',
+        },
+      },
+    },
+  ],
+  credentials: {
+    // The demo store manager from backend/database/seeders/UserRoleSeeder.php,
+    // who runs "Damascene Art Downtown". Its password is public seed data;
+    // E2E_USER_MANAGER_PASSWORD overrides it.
+    manager: { username: 'manager1@example.com', password: 'password123' },
+  },
+} satisfies E2EConfig;
