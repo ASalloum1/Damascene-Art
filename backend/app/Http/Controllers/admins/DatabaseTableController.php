@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\admins\CreateDatabaseTableRequest;
 use App\Http\Requests\admins\InsertDatabaseRowRequest;
 use App\Services\admins\DatabaseTableService;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class DatabaseTableController extends Controller
@@ -29,6 +31,8 @@ class DatabaseTableController extends Controller
                     'tables' => $payload['tables'],
                 ],
             ]);
+        } catch (HttpResponseException|ValidationException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             Log::error('Database tables retrieval failed.', [
                 'message' => $exception->getMessage(),
@@ -51,6 +55,8 @@ class DatabaseTableController extends Controller
                 'message' => 'Table created successfully.',
                 'data' => $payload,
             ], 201);
+        } catch (HttpResponseException|ValidationException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             Log::error('Database table creation failed.', [
                 'message' => $exception->getMessage(),
@@ -73,6 +79,8 @@ class DatabaseTableController extends Controller
                 'message' => 'Row inserted successfully.',
                 'data' => $payload,
             ], 201);
+        } catch (HttpResponseException|ValidationException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             Log::error('Database row insert failed.', [
                 'message' => $exception->getMessage(),
