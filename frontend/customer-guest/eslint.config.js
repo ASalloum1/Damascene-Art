@@ -27,8 +27,8 @@ export default defineConfig([
     },
   },
   {
-    // Vite loads its config in Node, not the browser.
-    files: ['vite.config.js'],
+    // Vite loads its config in Node, not the browser; scripts/ runs in Node too.
+    files: ['vite.config.js', 'scripts/**/*.js'],
     languageOptions: {
       globals: globals.node,
     },
