@@ -1,12 +1,12 @@
 # Project status inventory
 
 - **Date:** 2026-11-05
-- **Code checked:** `sandbox` at `b603bc1`. Most runtime checks ran at `dffed65`; the only commits since then are the frontend lint fixes of [PR #3](https://github.com/ASalloum1/Damascene-Art/pull/3), so lint and build were rerun and the cart and order-history failures were rechecked at `b603bc1`. The AI services were smoke-tested again on 2026-11-05 at `dccb146`, with `GEMINI_API_KEY` and `LLM_API_KEY` set (see [AI services](#ai-services)). Last application-code commits before this month: backend 2026-05-05, frontends 2026-05-12, AI services 2026-05-08.
-- **Where it was checked:** a Linux cloud container (PHP 8.4.27, Node 22.23.4, Python 3.12) with an outbound proxy that blocks some hosts. No application code was changed for this report.
+- **Code checked:** `sandbox` at `1a1e232`. This is a **refresh after PRs [#6](https://github.com/ASalloum1/Damascene-Art/pull/6) to [#14](https://github.com/ASalloum1/Damascene-Art/pull/14)**, not a full re-inventory: the rows those PRs changed were re-read against the merged code and the PR descriptions; everything else still reflects the original inventory. That inventory ran most runtime checks at `dffed65` and rechecked lint, build, the cart and order history at `b603bc1` (after the lint fixes of [PR #3](https://github.com/ASalloum1/Damascene-Art/pull/3)). The AI services were smoke-tested again on 2026-11-05 at `dccb146`, with `GEMINI_API_KEY` and `LLM_API_KEY` set (see [AI services](#ai-services)). Last application-code commits before this month: backend 2026-05-05, frontends 2026-05-12, AI services 2026-05-08.
+- **Where it was checked:** a Linux cloud container (PHP 8.4.27, Node 22.23.4, Python 3.12) with an outbound proxy that blocks some hosts. No application code was changed for this report. The refresh read code only; it did not rerun the tests, lint, build or Playwright script (CI ran them on each PR).
 
 ## Summary
 
-The Laravel backend is the most complete part: it exposes 95 routes for customers, admins and store managers, its 99 tests pass (725 assertions), and the customer catalog, cart, addresses, wishlist, contact and special-order flows work against it. Everything around it is far behind. The customer site is the only frontend that talks to the backend, and only partly: product listing, product details, cart, addresses, wishlist, login and register are wired, but the cart page crashes as soon as it holds an item, checkout never calls the backend's checkout route (it calls a payment route that does not exist), and order history reads the wrong field so it is always empty. The admin panel and the store-manager dashboard run entirely on mock data; none of the 63 admin and store-manager routes is called by any screen today. The three AI services were never connected to the backend: the frontends call `/api/chat`, `/api/visual-search` and `/api/scene/*` on Laravel, and none of those routes exists. Scene generation starts and reaches Google (it only needs a real key); the chatbot and visual search could not start here because their model weights are on a blocked host, so visual search has still never run end to end. The most urgent finding is a security hole: three admin "database inspector" routes need no login, so anyone can read every table (including password hashes) and insert rows. A May 2026 integration attempt kept under the tag `archive/frontend-panels-backend-api` already wires the admin and store-manager panels to the backend routes that exist today, and is the best starting point for that work.
+The Laravel backend is the most complete part: it exposes 95 routes for customers, admins and store managers (92 outside `APP_ENV=local`, where the database inspector is not registered), its tests pass (110 after [PR #13](https://github.com/ASalloum1/Damascene-Art/pull/13)), and the customer catalog, cart, addresses, wishlist, contact and special-order flows work against it. The frontends are catching up. On the customer site, product listing, product details, cart (fixed in [PR #12](https://github.com/ASalloum1/Damascene-Art/pull/12)), My orders, order details and tracking (fixed in [PR #14](https://github.com/ASalloum1/Damascene-Art/pull/14)), addresses, wishlist, login and register are wired; checkout still never calls the backend's checkout route (it calls a payment route that does not exist), and the account profile, My reviews and catalog discovery are still mock or broken. The admin panel now has a login screen and role guard, and its Dashboard and Products pages run on live data ([PR #11](https://github.com/ASalloum1/Damascene-Art/pull/11)); the store-manager dashboard authenticates through `GET /api/store-manager/profile` and reads Dashboard, Products and Orders live ([PR #10](https://github.com/ASalloum1/Damascene-Art/pull/10)). Every other panel page is still mock. The three AI services were never connected to the backend: the frontends call `/api/chat`, `/api/visual-search` and `/api/scene/*` on Laravel, and none of those routes exists. Scene generation starts and reaches Google (it only needs a billed key); the chatbot and visual search could not start here because their model weights are on a blocked host, so visual search has still never run end to end. The security hole found first (public "database inspector" routes) is closed ([PR #6](https://github.com/ASalloum1/Damascene-Art/pull/6), [PR #7](https://github.com/ASalloum1/Damascene-Art/pull/7)). End-to-end tests now exist for the customer site ([PR #8](https://github.com/ASalloum1/Damascene-Art/pull/8)) and the admin panel ([PR #11](https://github.com/ASalloum1/Damascene-Art/pull/11)). The tag `archive/frontend-panels-backend-api` remains the reference for wiring the remaining panel pages.
 
 ## How this was checked
 
@@ -19,12 +19,12 @@ The Laravel backend is the most complete part: it exposes 95 routes for customer
 
 | # | Finding | Evidence |
 | --- | --- | --- |
-| 1 | **Unauthenticated database access.** `GET /api/admin/tables` returns every table with all rows, `POST /api/admin/tables` creates tables, and `POST /api/admin/insert` inserts rows. No login is needed, and the tests assert that (`test_public_admin_tables_route_does_not_require_authentication`). The `users` and `admins` tables are not on the insert blocklist. | `backend/routes/Admin.php:8-10` (outside the `auth:sanctum` group); `backend/app/Services/admins/DatabaseTableService.php:16-25` (blocklist); `backend/tests/Feature/admins/ShowDatabaseTablesTest.php`. Run against the scratch database: unauthenticated `GET` returned 28 tables, including `users.password` (bcrypt hashes) and `personal_access_tokens`; unauthenticated `POST /api/admin/tables` returned 201; `POST /api/admin/insert` into the new table returned 201. |
-| 2 | **Cart page crashes when the cart has items.** React throws "Objects are not valid as a React child". `CartPage` passes the `ArrowRight` icon to `OrderSummary`, which passes it to `Button`; `Button` only renders icons whose `typeof` is `function`, but lucide-react icons are `forwardRef` objects, so the object is rendered as a child. The crash takes down the whole customer app, so checkout cannot be reached from the cart. | `frontend/customer-guest/src/pages/CartPage.jsx:422`, `src/components/OrderSummary.jsx:150`, `src/components/Button.jsx:34-37`. Playwright: `PAGEERROR Objects are not valid as a React child (found: object with keys {$$typeof, render})` on the cart page after adding a product. |
+| 1 | **Fixed in [PR #6](https://github.com/ASalloum1/Damascene-Art/pull/6) and [PR #7](https://github.com/ASalloum1/Damascene-Art/pull/7).** The three routes now sit inside the `auth:sanctum` + `actor:admin` group and are registered only when `APP_ENV=local` (`backend/routes/Admin.php:8-15`); password and token columns are hidden and `users`, `admins` and the token tables are on the insert blocklist (`DatabaseTableService.php:16-25`, `:159-168`); `tests/Feature/admins/DatabaseInspectorEnvironmentTest.php` covers the environment rule. Original finding: **Unauthenticated database access.** `GET /api/admin/tables` returns every table with all rows, `POST /api/admin/tables` creates tables, and `POST /api/admin/insert` inserts rows. No login is needed, and the tests assert that (`test_public_admin_tables_route_does_not_require_authentication`). The `users` and `admins` tables are not on the insert blocklist. | `backend/routes/Admin.php:8-10` (outside the `auth:sanctum` group); `backend/app/Services/admins/DatabaseTableService.php:16-25` (blocklist); `backend/tests/Feature/admins/ShowDatabaseTablesTest.php`. Run against the scratch database: unauthenticated `GET` returned 28 tables, including `users.password` (bcrypt hashes) and `personal_access_tokens`; unauthenticated `POST /api/admin/tables` returned 201; `POST /api/admin/insert` into the new table returned 201. |
+| 2 | **Fixed in [PR #12](https://github.com/ASalloum1/Damascene-Art/pull/12).** `Button` now renders `forwardRef`/`memo` icon objects as components (`src/components/Button.jsx:33-45`), the navbar badge comes from `GET /api/customers/cart-summary` (`App.jsx:93-101`), and `tests/cart.e2e.ts` covers add to cart and open the cart. Original finding: **Cart page crashes when the cart has items.** React throws "Objects are not valid as a React child". `CartPage` passes the `ArrowRight` icon to `OrderSummary`, which passes it to `Button`; `Button` only renders icons whose `typeof` is `function`, but lucide-react icons are `forwardRef` objects, so the object is rendered as a child. The crash takes down the whole customer app, so checkout cannot be reached from the cart. | `frontend/customer-guest/src/pages/CartPage.jsx:422`, `src/components/OrderSummary.jsx:150`, `src/components/Button.jsx:34-37`. Playwright: `PAGEERROR Objects are not valid as a React child (found: object with keys {$$typeof, render})` on the cart page after adding a product. |
 | 3 | **Checkout cannot place an order.** The page never calls `POST /api/customers/checkout` (which exists and is tested). It calls `POST /api/customers/payments/create-intent`, which does not exist (404), and its order summary is two hard-coded mock products. | `frontend/customer-guest/src/pages/CheckoutPage.jsx:97-100`, `:243-244`. curl: `POST /api/customers/payments/create-intent` → 404. |
-| 4 | **Admin and store-manager panels are all mock.** No screen in either app calls any of the 63 admin and store-manager routes. Neither app has a login screen or an auth guard; opening `/admin/` or `/store/` shows mock data to anyone. | `frontend/Admin-panel/src/pages/admin/*.jsx` import `data/mockData.js`; `frontend/store-manager-dashboard/src/context/AuthContext.jsx:53` calls `/api/store-manager/me` (404) and falls back to a mock user. Playwright after a real admin or manager login: no seeded record appears on any page. |
+| 4 | **Admin and store-manager panels are mostly mock.** *Now live:* the admin panel has its own login screen and a role guard that mounts the panel only after `GET /api/admin/profile` confirms an admin; Dashboard (`dashboard`, `analytics`) and Products (list, create, edit, delete, hide, with `stores` and `categories` for the form) use the real API ([PR #11](https://github.com/ASalloum1/Damascene-Art/pull/11)). The store-manager dashboard loads the manager from `GET /api/store-manager/profile` with no mock fallback (no token or wrong role sends the user to the customer login), and Dashboard, Products and Orders read live data ([PR #10](https://github.com/ASalloum1/Damascene-Art/pull/10)). *Still mock:* the other 10 admin pages and 6 store-manager pages, the store-manager product actions (create, edit, delete, hide) and order cancel (toasts only), the sidebar and bell badge counts in both panels, and both Marketing scene pages. Logout in both panels only forgets the token locally. | Admin: `frontend/Admin-panel/src/App.jsx:55-63` (guard), `src/api/adminApi.js`, `src/context/AdminContext.jsx`; nine pages under `src/pages/admin/` still import `data/mockData.js`; `src/components/layout/AdminLayout.jsx:57` hard-codes badge counts. Store manager: `src/context/AuthContext.jsx`, `src/utils/storeApi.js:64-69` (4 routes), `src/context/StoreManagerContext.jsx`; `pages/ProductsPage.jsx:139-143`, `:319` and `pages/OrdersPage.jsx:203` only show toasts; `App.jsx:40-45` badge counts from `data/mockData.js`. |
 | 5 | **AI features are not connected.** The frontends call Laravel routes that were never written: `/api/chat`, `/api/chat/health`, `/api/visual-search`, `/api/visual-search/click`, `/api/scene/customer-edit`, `/api/scene/themes`, `/api/scene/marketing` and their sub-routes. | `frontend/customer-guest/src/config/api.config.js:19-27`; Playwright: `POST /api/chat` → 404, `POST /api/visual-search` → 404, `GET /api/scene/themes` → 404. No chatbot, visual-search or scene code under `backend/app`. |
-| 6 | **Order history is always empty.** My orders reads `data.data` as a list, but `GET /api/customers/orders` returns `data.orders`, so the page shows "you have not placed any order yet" for a customer who has orders. | `frontend/customer-guest/src/pages/MyOrdersPage.jsx:72`. Playwright at `b603bc1`: `GET /api/customers/orders` → 200, no `ORD-` number on the page, empty-state text shown. |
+| 6 | **Fixed in [PR #14](https://github.com/ASalloum1/Damascene-Art/pull/14).** My orders reads `data.orders` (`MyOrdersPage.jsx:214-215`), opens an order details view on `GET /api/customers/orders/{cart}`, and `tests/orders.e2e.ts` covers the list. Original finding: **Order history is always empty.** My orders reads `data.data` as a list, but `GET /api/customers/orders` returns `data.orders`, so the page shows "you have not placed any order yet" for a customer who has orders. | `frontend/customer-guest/src/pages/MyOrdersPage.jsx:72`. Playwright at `b603bc1`: `GET /api/customers/orders` → 200, no `ORD-` number on the page, empty-state text shown. |
 
 ## Backend (Laravel)
 
@@ -40,20 +40,21 @@ The Laravel backend is the most complete part: it exposes 95 routes for customer
 
 95 routes: 2 shared routes in `routes/Api.php` (login, customer register), 30 customer routes, 41 admin routes, 22 store-manager routes. `routes/web.php` only serves the Laravel welcome page.
 
-- **Tested** means at least one feature test sends a request to that method and path. 40 of 95 routes are tested this way; 55 have no test. Several tested routes are only checked for their status code (`tests/Feature/Api/ApiAccessMatrixTest.php`).
-- **Used by a screen today** reflects the current frontend code on `sandbox`. Only 18 routes are used, all by the customer site (CG). The archived tag uses most of the others (see [the archive section](#archived-tag-archivefrontend-panels-backend-api)).
+- **Tested** means at least one feature test sends a request to that method and path. 40 of 95 routes were tested this way at the original inventory; 55 had no test (the refresh did not recount). Several tested routes are only checked for their status code (`tests/Feature/Api/ApiAccessMatrixTest.php`).
+- **Used by a screen today** reflects the current frontend code on `sandbox`. At the original inventory only 18 routes were used, all by the customer site (CG); after PRs #10 to #14 it is 35: 22 shared and customer routes (`categories` is used by the admin panel), 9 admin and 4 store-manager routes. The archived tag uses most of the others (see [the archive section](#archived-tag-archivefrontend-panels-backend-api)).
 - Auth **none** means the route is outside the `auth:sanctum` group.
+- The "Used by a screen today" column was updated for the routes that PRs #10, #11, #12 and #14 wired; the counts in [Backend routes no screen uses](#backend-routes-no-screen-uses) were updated to match.
 
 | Method | Path | Controller | Auth | Tested by (tests/Feature/…) | Used by a screen today |
 | --- | --- | --- | --- | --- | --- |
 | POST | `/api/login` | `Auth/LoginController@store` | **none** | Auth/ActorLoginTest, Auth/AdminLoginTest, System/WholeSystemFlowTest | CG Login |
 | POST | `/api/customers/register` | `Auth/CustomerRegisterController@store` | **none** | Auth/CustomerRegisterTest, System/WholeSystemFlowTest | CG Register |
-| GET | `/api/admin/tables` | `admins/DatabaseTableController@index` | **none** | admins/ShowDatabaseTablesTest | — |
-| POST | `/api/admin/tables` | `admins/DatabaseTableController@store` | **none** | admins/CreateDatabaseTableTest | — |
-| POST | `/api/admin/insert` | `admins/DatabaseTableController@insert` | **none** | admins/InsertDatabaseRowTest | — |
+| GET | `/api/admin/tables` | `admins/DatabaseTableController@index` | admin, `APP_ENV=local` only | admins/ShowDatabaseTablesTest, admins/DatabaseInspectorEnvironmentTest | — |
+| POST | `/api/admin/tables` | `admins/DatabaseTableController@store` | admin, `APP_ENV=local` only | admins/CreateDatabaseTableTest, admins/DatabaseInspectorEnvironmentTest | — |
+| POST | `/api/admin/insert` | `admins/DatabaseTableController@insert` | admin, `APP_ENV=local` only | admins/InsertDatabaseRowTest, admins/DatabaseInspectorEnvironmentTest | — |
 | POST | `/api/admin/store-managers` | `admins/StoreManagerController@store` | admin | admins/CreateStoreManagerTest | — |
-| GET | `/api/admin/dashboard` | `admins/PortalController@dashboard` | admin | Api/ApiAccessMatrixTest, admins/AdminPortalTest | — |
-| GET | `/api/admin/analytics` | `admins/PortalController@analytics` | admin | **none** | — |
+| GET | `/api/admin/dashboard` | `admins/PortalController@dashboard` | admin | Api/ApiAccessMatrixTest, admins/AdminPortalTest | Admin Dashboard |
+| GET | `/api/admin/analytics` | `admins/PortalController@analytics` | admin | **none** | Admin Dashboard |
 | GET | `/api/admin/financials` | `admins/PortalController@financials` | admin | **none** | — |
 | GET | `/api/admin/users` | `admins/PortalController@users` | admin | **none** | — |
 | POST | `/api/admin/users` | `admins/PortalController@storeUser` | admin | admins/AdminPortalTest | — |
@@ -61,17 +62,17 @@ The Laravel backend is the most complete part: it exposes 95 routes for customer
 | PUT | `/api/admin/users/{user}` | `admins/PortalController@updateUser` | admin | **none** | — |
 | POST | `/api/admin/users/{user}/status` | `admins/PortalController@updateUserStatus` | admin | **none** | — |
 | POST | `/api/admin/users/{user}/reset-password` | `admins/PortalController@resetUserPassword` | admin | **none** | — |
-| GET | `/api/admin/stores` | `admins/PortalController@stores` | admin | **none** | — |
+| GET | `/api/admin/stores` | `admins/PortalController@stores` | admin | **none** | Admin Products (store picker) |
 | POST | `/api/admin/stores` | `admins/PortalController@storeStore` | admin | **none** | — |
 | GET | `/api/admin/stores/{store}` | `admins/PortalController@showStore` | admin | **none** | — |
 | PUT | `/api/admin/stores/{store}` | `admins/PortalController@updateStore` | admin | **none** | — |
 | POST | `/api/admin/stores/{store}/status` | `admins/PortalController@updateStoreStatus` | admin | **none** | — |
-| GET | `/api/admin/products` | `admins/PortalController@products` | admin | **none** | — |
-| POST | `/api/admin/products` | `admins/PortalController@storeProduct` | admin | **none** | — |
+| GET | `/api/admin/products` | `admins/PortalController@products` | admin | **none** | Admin Products |
+| POST | `/api/admin/products` | `admins/PortalController@storeProduct` | admin | **none** | Admin Products |
 | GET | `/api/admin/products/{product}` | `admins/PortalController@showProduct` | admin | **none** | — |
-| PUT | `/api/admin/products/{product}` | `admins/PortalController@updateProduct` | admin | **none** | — |
-| DELETE | `/api/admin/products/{product}` | `admins/PortalController@destroyProduct` | admin | **none** | — |
-| POST | `/api/admin/products/{product}/status` | `admins/PortalController@updateProductStatus` | admin | **none** | — |
+| PUT | `/api/admin/products/{product}` | `admins/PortalController@updateProduct` | admin | **none** | Admin Products |
+| DELETE | `/api/admin/products/{product}` | `admins/PortalController@destroyProduct` | admin | **none** | Admin Products |
+| POST | `/api/admin/products/{product}/status` | `admins/PortalController@updateProductStatus` | admin | **none** | Admin Products |
 | GET | `/api/admin/orders` | `admins/PortalController@orders` | admin | System/WholeSystemFlowTest | — |
 | GET | `/api/admin/orders/{order}` | `admins/PortalController@showOrder` | admin | **none** | — |
 | POST | `/api/admin/orders/{order}/status` | `admins/PortalController@updateOrderStatus` | admin | **none** | — |
@@ -86,10 +87,10 @@ The Laravel backend is the most complete part: it exposes 95 routes for customer
 | GET | `/api/admin/notifications` | `admins/PortalController@notifications` | admin | System/WholeSystemFlowTest | — |
 | POST | `/api/admin/notifications/{notification}/read` | `admins/PortalController@markNotificationRead` | admin | **none** | — |
 | POST | `/api/admin/notifications/read-all` | `admins/PortalController@markAllNotificationsRead` | admin | **none** | — |
-| GET | `/api/admin/profile` | `admins/PortalController@profile` | admin | **none** | — |
+| GET | `/api/admin/profile` | `admins/PortalController@profile` | admin | **none** | Admin login guard |
 | PUT | `/api/admin/profile` | `admins/PortalController@updateProfile` | admin | **none** | — |
 | PUT | `/api/admin/profile/password` | `admins/PortalController@updatePassword` | admin | **none** | — |
-| GET | `/api/customers/categories` | `customers/CategoryController@index` | **none** | Api/ApiAccessMatrixTest, System/WholeSystemFlowTest, customers/CategoryIndexTest | — |
+| GET | `/api/customers/categories` | `customers/CategoryController@index` | **none** | Api/ApiAccessMatrixTest, System/WholeSystemFlowTest, customers/CategoryIndexTest | Admin Products (category picker) |
 | GET | `/api/customers/products` | `customers/ProductController@index` | **none** | Api/ApiAccessMatrixTest, System/WholeSystemFlowTest, customers/ProductIndexTest | CG Shop, Scene editor picker |
 | POST | `/api/customers/products/details` | `customers/ProductController@show` | **none** | System/WholeSystemFlowTest, customers/ProductShowTest | CG Product, Scene editor |
 | POST | `/api/customers/products/by-category` | `customers/ProductController@indexByCategory` | **none** | customers/CategoryProductsTest, customers/ProductByCategoryTest | — |
@@ -99,11 +100,11 @@ The Laravel backend is the most complete part: it exposes 95 routes for customer
 | GET | `/api/customers/profile` | `customers/PortalController@showProfile` | customer | Api/ApiAccessMatrixTest | — |
 | PUT | `/api/customers/profile` | `customers/PortalController@updateProfile` | customer | **none** | — |
 | PUT | `/api/customers/profile/password` | `customers/PortalController@updatePassword` | customer | **none** | — |
-| GET | `/api/customers/cart-summary` | `customers/PortalController@cartSummary` | customer | System/WholeSystemFlowTest | — |
-| GET | `/api/customers/orders` | `customers/PortalController@orders` | customer | **none** | CG My orders, Account (shape mismatch) |
+| GET | `/api/customers/cart-summary` | `customers/PortalController@cartSummary` | customer | System/WholeSystemFlowTest | CG navbar cart badge |
+| GET | `/api/customers/orders` | `customers/PortalController@orders` | customer | **none** | CG My orders, Account count, Tracking (latest order) |
 | GET | `/api/customers/orders/latest` | `customers/CartController@indexLatestOrders` | customer | System/WholeSystemFlowTest, customers/LatestOrdersTest | — |
-| GET | `/api/customers/orders/{cart}` | `customers/PortalController@showOrder` | customer | **none** | — |
-| GET | `/api/customers/orders/{cart}/tracking` | `customers/PortalController@trackOrder` | customer | customers/CustomerPortalTest | — |
+| GET | `/api/customers/orders/{cart}` | `customers/PortalController@showOrder` | customer | **none** | CG My orders (details) |
+| GET | `/api/customers/orders/{cart}/tracking` | `customers/PortalController@trackOrder` | customer | customers/CustomerPortalTest | CG Tracking |
 | POST | `/api/customers/checkout` | `customers/PortalController@checkout` | customer | System/WholeSystemFlowTest, customers/CustomerPortalTest | — |
 | GET | `/api/customers/carts/in-progres` | `customers/CartController@showInProgress` | customer | customers/ShowInProgressCartTest | CG Cart |
 | GET | `/api/customers/carts/rate-feedbacks` | `customers/CartController@indexRateFeedbacks` | customer | customers/CartRateFeedbackIndexTest | — |
@@ -119,16 +120,16 @@ The Laravel backend is the most complete part: it exposes 95 routes for customer
 | POST | `/api/customers/wish-lists` | `customers/WishListController@store` | customer | customers/StoreWishListTest | CG Product |
 | POST | `/api/customers/contact-us` | `customers/ContactUsController@store` | customer | System/WholeSystemFlowTest, customers/StoreContactUsTest | CG Contact |
 | POST | `/api/customers/special-orders` | `customers/SpecialOrderController@store` | customer | System/WholeSystemFlowTest, customers/StoreSpecialOrderTest | CG Custom order |
-| GET | `/api/store-manager/dashboard` | `StoreManagers/PortalController@dashboard` | store-manager | Api/ApiAccessMatrixTest, storeManagers/StoreManagerPortalTest | — |
+| GET | `/api/store-manager/dashboard` | `StoreManagers/PortalController@dashboard` | store-manager | Api/ApiAccessMatrixTest, storeManagers/StoreManagerPortalTest | Store Dashboard |
 | GET | `/api/store-manager/inventory` | `StoreManagers/PortalController@inventory` | store-manager | **none** | — |
 | GET | `/api/store-manager/reports` | `StoreManagers/PortalController@reports` | store-manager | **none** | — |
-| GET | `/api/store-manager/products` | `StoreManagers/PortalController@products` | store-manager | **none** | — |
+| GET | `/api/store-manager/products` | `StoreManagers/PortalController@products` | store-manager | **none** | Store Products |
 | POST | `/api/store-manager/products` | `StoreManagers/PortalController@storeProduct` | store-manager | **none** | — |
 | GET | `/api/store-manager/products/{product}` | `StoreManagers/PortalController@showProduct` | store-manager | **none** | — |
 | PUT | `/api/store-manager/products/{product}` | `StoreManagers/PortalController@updateProduct` | store-manager | **none** | — |
 | DELETE | `/api/store-manager/products/{product}` | `StoreManagers/PortalController@destroyProduct` | store-manager | **none** | — |
 | POST | `/api/store-manager/products/{product}/status` | `StoreManagers/PortalController@updateProductStatus` | store-manager | **none** | — |
-| GET | `/api/store-manager/orders` | `StoreManagers/PortalController@orders` | store-manager | System/WholeSystemFlowTest, storeManagers/StoreManagerPortalTest | — |
+| GET | `/api/store-manager/orders` | `StoreManagers/PortalController@orders` | store-manager | System/WholeSystemFlowTest, storeManagers/StoreManagerPortalTest | Store Orders |
 | GET | `/api/store-manager/orders/{order}` | `StoreManagers/PortalController@showOrder` | store-manager | **none** | — |
 | POST | `/api/store-manager/orders/{order}/status` | `StoreManagers/PortalController@updateOrderStatus` | store-manager | **none** | — |
 | GET | `/api/store-manager/reviews` | `StoreManagers/PortalController@reviews` | store-manager | **none** | — |
@@ -138,7 +139,7 @@ The Laravel backend is the most complete part: it exposes 95 routes for customer
 | GET | `/api/store-manager/notifications` | `StoreManagers/PortalController@notifications` | store-manager | System/WholeSystemFlowTest | — |
 | POST | `/api/store-manager/notifications/{notification}/read` | `StoreManagers/PortalController@markNotificationRead` | store-manager | **none** | — |
 | POST | `/api/store-manager/notifications/read-all` | `StoreManagers/PortalController@markAllNotificationsRead` | store-manager | **none** | — |
-| GET | `/api/store-manager/profile` | `StoreManagers/PortalController@profile` | store-manager | **none** | — |
+| GET | `/api/store-manager/profile` | `StoreManagers/PortalController@profile` | store-manager | **none** | Store auth (`AuthContext`) |
 | PUT | `/api/store-manager/profile` | `StoreManagers/PortalController@updateProfile` | store-manager | **none** | — |
 | PUT | `/api/store-manager/profile/password` | `StoreManagers/PortalController@updatePassword` | store-manager | **none** | — |
 
@@ -171,18 +172,18 @@ Navigation is in-app state (no URL routing), so every screen lives at `/`. 25 sc
 | Product detail | partial | `POST /api/customers/products/details` → 200; add to cart (`POST product-carts` → 201) and add to wishlist work. "Related products" are mock (`ProductPage.jsx:576`). Submitting a review calls `POST /api/customers/products/{id}/reviews` → 404. |
 | Category | mock | Mock products filtered by an Arabic category name (`CategoryPage.jsx:4-12`, `TODO(api-wiring)`). `GET /api/customers/categories/{category}/products` exists and is unused. |
 | Search | mock | Mock results (`SearchPage.jsx:8-16`, `TODO(api-wiring)`). `GET /api/customers/search` exists and is unused. |
-| Cart | broken | Wired to `carts/in-progres`, `plus-one`, `minus-one`, `product-carts/delete`, `carts/apply-coupon`, but crashes when the cart has items (critical finding 2). The navbar cart badge is hard-coded to 2 (`App.jsx:81`). |
+| Cart | done | Wired to `carts/in-progres`, `plus-one`, `minus-one`, `product-carts/delete`, `carts/apply-coupon`; renders with items since [PR #12](https://github.com/ASalloum1/Damascene-Art/pull/12) fixed the `Button` icon crash. The navbar badge comes from `GET /api/customers/cart-summary` and is 0 when logged out (`App.jsx:85-101`, `:169`). Covered by `tests/cart.e2e.ts`. |
 | Checkout | broken | Loads and adds addresses (wired), but never places an order (critical finding 3). Stripe Elements is mounted, but Stripe.js did not load here and no backend route creates a payment intent. |
 | Order confirmation | mock | Static content, no order data (`ConfirmationPage.jsx`, no API call). |
 | Login | done | `POST /api/login` → 200; token and user stored; admins are sent to `/admin/` and store managers to `/store/` (`LoginPage.jsx:19-42`). Playwright confirmed with all three seeded roles. |
 | Register | done | `POST /api/customers/register`, then sends the user to login (`RegisterPage.jsx`). Covered by `tests/Feature/Auth/CustomerRegisterTest.php`; not clicked through in the browser. |
-| Account | partial | Fetches counts, but the orders count reads `data.length` while the API returns `data.orders` (always 0), and the reviews count calls `/api/customers/my-reviews` → 404. The profile form has no state or submit handler (`AccountPage.jsx:151-156`) and "recent orders" are hard-coded (`#1084`, `:28-30`). `GET/PUT /api/customers/profile`, `profile/password` and `account` exist and are unused. |
+| Account | partial | Fetches counts; the orders count now reads `data.orders` ([PR #14](https://github.com/ASalloum1/Damascene-Art/pull/14)), but the reviews count still calls `/api/customers/my-reviews` → 404 (`AccountPage.jsx:20`). The profile form has no state or submit handler and "recent orders" are hard-coded (`#1084`, `AccountPage.jsx:27-30`). `GET/PUT /api/customers/profile`, `profile/password` and `account` exist and are unused. |
 | Addresses | done | `GET` → 200, add and delete wired (`AddressesPage.jsx:34-123`). Delete has no confirmation step. |
-| My orders | broken | `GET /api/customers/orders` → 200, but the page reads `data.data` as a list while the API returns `data.orders`, so the list is always empty (`MyOrdersPage.jsx:72`). Playwright: no `ORD-` order number shown although the seeded customer has orders. "View details" is a TODO (`:140`). |
+| My orders | done | `GET /api/customers/orders` → list from `data.orders` (`MyOrdersPage.jsx:201-215`); "View details" opens the order on `GET /api/customers/orders/{cart}` (`:68`). Fixed in [PR #14](https://github.com/ASalloum1/Damascene-Art/pull/14); covered by `tests/orders.e2e.ts`. |
 | My reviews | broken | `GET /api/customers/my-reviews` → 404 (no such route). `GET /api/customers/carts/rate-feedbacks` exists and is unused. Edit and delete are TODOs. |
 | Wishlist | partial | `GET /api/customers/wish-lists` → 200 and seeded items render. Removing an item only changes local state; there is no delete route (`WishlistPage.jsx:67`). |
-| Order tracking | mock | Steps come from `src/data/index.js` (`TrackingPage.jsx:3`). `GET /api/customers/orders/{cart}/tracking` exists, is tested, and is unused. |
-| Custom order | partial | `POST /api/customers/special-orders` with the right fields (backend maps `budget` to `pudget`). The photo is sent as a file name string, not uploaded (`CustomOrderPage.jsx:170`). |
+| Order tracking | done | `GET /api/customers/orders/{cart}/tracking`; opened without an order id it falls back to the latest order from `GET orders` (`TrackingPage.jsx:43-50`). Now requires login (in `AUTH_REQUIRED_PAGES`). Wired in [PR #14](https://github.com/ASalloum1/Damascene-Art/pull/14). The unused mock `trackingSteps` is still in `src/data/index.js`. |
+| Custom order | partial | `POST /api/customers/special-orders` with the right fields (backend maps `budget` to `pudget`). The photo is sent as a file name string, not uploaded (`CustomOrderPage.jsx:170`). The "colors and details" field (`variants`) looks optional, but `StoreSpecialOrderRequest.php:32` requires it, so an empty value returns 422. See the note under [Next 10 pieces of work](#next-10-pieces-of-work). |
 | Contact | partial | `POST /api/customers/contact-us` works for a logged-in customer (curl → 201), but the page is open to guests (not in `AUTH_REQUIRED_PAGES`, `App.jsx:61-71`) and the route requires login, so a guest's message would be rejected with 401. |
 | About, FAQ, Privacy, Return policy, 404 | done | Static content; no data needed. |
 | Visual search | broken | Calls `POST /api/visual-search` → 404 (`src/api/visualSearchApi.js:52`). A mock client exists behind `VITE_VISUAL_SEARCH_USE_MOCK=true`. |
@@ -191,14 +192,14 @@ Navigation is in-app state (no URL routing), so every screen lives at `/`. 25 sc
 
 ## Frontend: admin panel (`frontend/Admin-panel`)
 
-No login screen and no auth check: the panel relies on the customer site's login redirect and the shared `localStorage` token on the same origin, but no screen reads data with it. 13 screens.
+Since [PR #11](https://github.com/ASalloum1/Damascene-Art/pull/11) the panel has its own login screen (`pages/LoginPage.jsx`, `POST /api/login`) and a role guard: `AdminContext` checks the stored token with `GET /api/admin/profile` and mounts the panel only for a confirmed admin, showing a session screen while it checks or when the backend is unreachable (`App.jsx:55-63`). Logout only clears the token locally (no backend logout route). The API helper is `src/api/adminApi.js`; `.env.example` now sets `VITE_API_BASE_URL=http://127.0.0.1:8000`. Covered by `tests/admin.e2e.ts` (login, dashboard, product CRUD). Sidebar badge counts are hard-coded (`components/layout/AdminLayout.jsx:57`). 13 screens.
 
 | Screen | Status | Evidence |
 | --- | --- | --- |
-| Dashboard | mock | `pages/admin/Dashboard.jsx:23` imports `data/mockData.js`. Backend `GET /api/admin/dashboard` exists. |
+| Dashboard | done | `GET /api/admin/dashboard` and `GET /api/admin/analytics` (`pages/admin/Dashboard.jsx:96-153`). Wired in [PR #11](https://github.com/ASalloum1/Damascene-Art/pull/11). |
 | Users | mock | `UserManagement.jsx:25`. Backend has list, create, show, update, status and reset-password routes. |
 | Stores | mock | `StoresManagement.jsx:21`. Backend has the stores routes. |
-| Products | mock | `ProductsManagement.jsx:23`. The image manager calls `/api/admin/products/{id}/images*` (no such routes), and `.env.example` sets `VITE_PRODUCT_IMAGES_USE_MOCK=true`. |
+| Products | done | List, create, edit, delete and hide on `/api/admin/products*`; the form loads stores (`GET /api/admin/stores`) and categories (`GET /api/customers/categories`) (`ProductsManagement.jsx:155-311`). Wired in [PR #11](https://github.com/ASalloum1/Damascene-Art/pull/11). The image manager is no longer mounted on this page; images cannot be uploaded (no product image routes, FR-013). |
 | Orders | mock | `OrdersManagement.jsx:20`. |
 | Finance | mock | `FinancialManagement.jsx:24`. Backend `GET /api/admin/financials` exists. |
 | Analytics | mock | `Analytics.jsx:26`. Backend `GET /api/admin/analytics` exists. |
@@ -211,14 +212,14 @@ No login screen and no auth check: the panel relies on the customer site's login
 
 ## Frontend: store-manager dashboard (`frontend/store-manager-dashboard`)
 
-No login screen. `AuthContext` reads the shared token, calls `GET /api/store-manager/me` (404), and falls back to a mock manager. 10 screens.
+No login screen of its own: it uses the token written by the customer-site login. Since [PR #10](https://github.com/ASalloum1/Damascene-Art/pull/10) `AuthContext` loads the manager from `GET /api/store-manager/profile` instead of the missing `/me`, with no mock fallback: no token, a non-manager user or a 401/403 sends the browser to the customer login (`context/AuthContext.jsx:45-75`). Data comes through `src/utils/storeApi.js` and `context/StoreManagerContext.jsx`; `.env.example` sets `VITE_API_BASE_URL=http://127.0.0.1:8000`. Sidebar badge counts still come from `data/mockData.js` (`App.jsx:40-45`). No e2e tests yet. 10 screens.
 
 | Screen | Status | Evidence |
 | --- | --- | --- |
-| Dashboard | mock | Hard-coded arrays in `pages/DashboardPage.jsx:7-40`. |
-| Products | mock | `ProductsPage.jsx:22`; new products get `Date.now()` as id; the store name is hard-coded; image manager calls the admin image routes that do not exist. |
+| Dashboard | done | `GET /api/store-manager/dashboard` (summary, recent orders, top products, last-7-days sales). Wired in [PR #10](https://github.com/ASalloum1/Damascene-Art/pull/10); the flat weekly chart was fixed in the backend by [PR #13](https://github.com/ASalloum1/Damascene-Art/pull/13). |
+| Products | partial | List reads `GET /api/store-manager/products` ([PR #10](https://github.com/ASalloum1/Damascene-Art/pull/10)). Create, edit, delete and hide only change the screen or show a toast (`ProductsPage.jsx:139-143`, `:163-215`, `:319`); the image manager still calls the admin image routes that do not exist. |
 | Inventory | mock | Hard-coded arrays (`InventoryPage.jsx:8-30`); "request restock" button does nothing. |
-| Orders | mock | `OrdersPage.jsx:20`. |
+| Orders | partial | List and order view read `GET /api/store-manager/orders` ([PR #10](https://github.com/ASalloum1/Damascene-Art/pull/10)). Cancel only shows a toast (`OrdersPage.jsx:200-203`); order status routes are unused. |
 | Reports | mock | Mock by default (`api/reportsApi.js`: live only when `VITE_REPORTS_USE_MOCK=false`). In live mode it calls 8 sub-routes such as `/api/store-manager/reports/kpis`, all 404 in Playwright; the backend has one `GET /api/store-manager/reports`. |
 | Reviews | mock | List is hard-coded (`ReviewsPage.jsx:14-50`); "reply" calls `POST /api/store-manager/reviews/{id}/reply`, which does not exist. |
 | Messages | mock | `MessagesPage.jsx:10`. |
@@ -239,19 +240,18 @@ No login screen. `AuthContext` reads the shared token, calls `GET /api/store-man
 | `POST /api/scene/customer-edit`, `POST /api/scene/customer-edit/{id}/used-in-order` | CG Scene editor | 404 |
 | `GET /api/scene/themes`, `POST /api/scene/marketing`, `POST /api/scene/marketing/{id}/save` | Admin and store Marketing scene | 404 |
 | `POST /api/admin/reviews/{id}/reply` | Admin Reviews | 404 |
-| `/api/admin/products/{id}/images` (upload, patch, delete, `reorder`, `set-cover`) | Admin and store Products (image manager) | 404 |
-| `GET /api/store-manager/me` | Store `AuthContext` | 404 |
+| `/api/admin/products/{id}/images` (upload, patch, delete, `reorder`, `set-cover`) | Store Products (image manager). The admin Products page rewritten in [PR #11](https://github.com/ASalloum1/Damascene-Art/pull/11) no longer mounts the image manager. | 404 |
 | `GET /api/store-manager/reports/{kpis,sales-trend,sales-by-category,geographic,customer-acquisition,products,customers,orders}` | Store Reports (live mode) | 404 |
 | `POST /api/store-manager/reviews/{id}/reply` | Store Reviews | 404 |
 | `POST /api/store-manager/profile/avatar` | Store Profile | 404 |
 
 ## Backend routes no screen uses
 
-77 of 95 routes. Grouped:
+60 of 95 routes (77 at the original inventory). Grouped:
 
-- **Customer (14):** `GET categories`, `POST products/by-category`, `GET search`, `GET categories/{category}/products`, `GET account`, `GET profile`, `PUT profile`, `PUT profile/password`, `GET cart-summary`, `GET orders/latest`, `GET orders/{cart}`, `GET orders/{cart}/tracking`, `POST checkout`, `GET carts/rate-feedbacks`.
-- **Admin (all 41):** the database inspector (`tables`, `insert`), `store-managers`, and every dashboard, analytics, financials, users, stores, products, orders, coupons, messages, reviews, notifications and profile route.
-- **Store manager (all 22):** dashboard, inventory, reports, products, orders, reviews, messages, notifications and profile routes.
+- **Customer (10):** `POST products/by-category`, `GET search`, `GET categories/{category}/products`, `GET account`, `GET profile`, `PUT profile`, `PUT profile/password`, `GET orders/latest`, `POST checkout`, `GET carts/rate-feedbacks`.
+- **Admin (32 of 41):** the database inspector (`tables`, `insert`, local only), `store-managers`, `GET products/{product}`, `PUT profile`, `PUT profile/password`, the `stores` writes and show, and every financials, users, orders, coupons, messages, reviews and notifications route. Used today: `dashboard`, `analytics`, `GET stores`, `GET/POST products`, `PUT/DELETE products/{product}`, `products/{product}/status` and `GET profile`.
+- **Store manager (18 of 22):** inventory, reports, product writes and show (`POST`, `GET/PUT/DELETE products/{product}`, `products/{product}/status`), order show and status, reviews, messages, notifications, `PUT profile` and `profile/password`. Used today: `dashboard`, `GET products`, `GET orders`, `GET profile`.
 
 ## AI services
 
@@ -300,19 +300,19 @@ Priorities from `docs/requirements/functional-requirements.md` (P1 = MVP).
 | FR-001 Product browsing | P1 | done | Shop wired, Home mock | partial |
 | FR-002 Product detail | P1 | done | wired; related products mock; review submit 404 | partial |
 | FR-003 Category filter | P1 | done (3 routes) | mock category list; filters not wired | partial |
-| FR-004 Cart | P1 | done, tested | wired but crashes with items | broken |
+| FR-004 Cart | P1 | done, tested | wired; crash fixed and navbar badge live ([PR #12](https://github.com/ASalloum1/Damascene-Art/pull/12)); e2e test | done |
 | FR-005 Registration | P1 | done, tested | wired | done |
 | FR-006 Login / logout | P1 | login done; no logout route; no rate limit | wired; logout only clears local storage | partial |
 | FR-007 Checkout | P1 | done, tested | never calls checkout | broken |
 | FR-008 Payment | P2 | missing | Stripe UI started, no backend | missing |
 | FR-009 Search | P2 | done | mock | partial |
-| FR-018 Order history | P3 | done | My orders always empty; tracking mock | broken |
-| FR-010 Admin login | P1 | done (role in login response, actor middleware) | redirect works; no guard or session in the panel | partial |
-| FR-011 Product CRUD (admin) | P1 | done, untested | mock | mock |
+| FR-018 Order history | P3 | done | My orders, order details and tracking wired ([PR #14](https://github.com/ASalloum1/Damascene-Art/pull/14)); e2e test | done |
+| FR-010 Admin login | P1 | done (role in login response, actor middleware) | admin login screen and role guard on `GET /api/admin/profile` ([PR #11](https://github.com/ASalloum1/Damascene-Art/pull/11)); e2e test; logout only clears the token locally | done |
+| FR-011 Product CRUD (admin) | P1 | done; backend feature tests still missing | admin Products: list, create, edit, delete, hide ([PR #11](https://github.com/ASalloum1/Damascene-Art/pull/11)), covered by the admin e2e suite; store-manager Products list only, actions local ([PR #10](https://github.com/ASalloum1/Damascene-Art/pull/10)) | partial |
 | FR-012 Category management | P1 | missing | missing | missing |
 | FR-013 Image upload | P1 | missing | image manager targets missing routes | missing |
-| FR-014 Order management | P2 | done, mostly untested | mock | mock |
-| FR-016 Analytics dashboard | P3 | done, untested | mock | mock |
+| FR-014 Order management | P2 | done, mostly untested | store-manager Orders list live ([PR #10](https://github.com/ASalloum1/Damascene-Art/pull/10)), status changes not wired; admin Orders mock | partial |
+| FR-016 Analytics dashboard | P3 | done, untested | admin Dashboard on `dashboard` + `analytics` ([PR #11](https://github.com/ASalloum1/Damascene-Art/pull/11)), store-manager Dashboard live ([PR #10](https://github.com/ASalloum1/Damascene-Art/pull/10), chart fixed in [PR #13](https://github.com/ASalloum1/Damascene-Art/pull/13)); admin Analytics page and store Reports mock | partial |
 | FR-017 Inventory | P3 | store inventory route, untested | mock | mock |
 | FR-020 AI chatbot | P1 | no proxy route | drawer built, calls 404 | untested |
 | FR-021 Rule-based recommendations | P1 | missing | related products mock | missing |
@@ -327,7 +327,7 @@ MVP non-functional requirements that this check touched:
 
 | NFR | Status | Evidence |
 | --- | --- | --- |
-| NFR-S01 Auth and RBAC, login rate limit | broken | Sanctum and `EnsureUserHasActor` work and are tested, but the public database routes bypass them and there is no rate limit. |
+| NFR-S01 Auth and RBAC, login rate limit | partial | Sanctum and `EnsureUserHasActor` work and are tested, and the database routes now sit behind them and exist only locally ([PR #6](https://github.com/ASalloum1/Damascene-Art/pull/6), [PR #7](https://github.com/ASalloum1/Damascene-Art/pull/7)). There is still no login rate limit. |
 | NFR-S02 / NFR-D03 Secrets and `.env` | done | `.env` files are git-ignored; `.env.example` files exist for the backend, all three frontends, the chatbot and scene generation (none for visual search). |
 | NFR-S03 Validation and safe uploads | partial | Validation is in place; there is no product image upload to secure yet. |
 | NFR-S05 No stack traces | partial | Off only if `APP_DEBUG=false` is set in production. |
@@ -354,8 +354,8 @@ The tag cannot be merged as it is: after it, the same pages were rewritten by th
 - **The dev gateway crashed during the run** with an unhandled `ECONNRESET`: in `frontend/dev-gateway.mjs:123-149` only the upstream socket of a WebSocket upgrade has an error handler, so a reset on the browser side kills the process. The customer dev server also stopped during the run and had to be restarted by hand. The open [PR #2](https://github.com/ASalloum1/Damascene-Art/pull/2) targets this crash; it was not reviewed for this report.
 - **Seeded product images do not exist.** `database/seeders/CatalogSeeder.php` stores names such as `mosaic-mirror.jpg`; `storage/app/public/` is empty, so every product image request fails.
 - **`frontend/*.md` reports are stale.** `BACKEND_INTEGRATION.md` and `BACKEND_FOLLOWUPS.md` were written before the backend existed and ask for endpoints that differ from what was built (for example eight `/reports/*` routes instead of one `/reports`). Treat them as history, not as the contract; `docs/api.md` matches the code.
-- **No frontend tests and no E2E framework** exist in the repository.
-- **The admin and store-manager `.env.example` files leave `VITE_API_BASE_URL` blank**, so requests go to the dev gateway's origin, which does not proxy `/api`. Set it to the backend URL when wiring these apps.
+- **E2E tests exist since [PR #8](https://github.com/ASalloum1/Damascene-Art/pull/8).** TesterArmy e2e runs model-free tests against a seeded stack that each app's e2e config starts itself (`npm run test:e2e`; `decisions/0002-e2e-testing.md`). customer-guest has 3 tests (`tests/shop.e2e.ts`, `cart.e2e.ts` from [PR #12](https://github.com/ASalloum1/Damascene-Art/pull/12), `orders.e2e.ts` from [PR #14](https://github.com/ASalloum1/Damascene-Art/pull/14)) and runs in the `E2E (customer-guest)` CI job (not a required check yet); the Admin-panel suite (`tests/admin.e2e.ts`, 3 tests, [PR #11](https://github.com/ASalloum1/Damascene-Art/pull/11)) runs locally only, not in CI yet. The store-manager dashboard has no e2e tests. Tests run with `workers: 1` because every test logs in as `customer1@example.com` and each login revokes that user's earlier tokens. There are still no unit or component tests in the frontends.
+- **The admin and store-manager `.env.example` files now set `VITE_API_BASE_URL=http://127.0.0.1:8000`** ([PR #10](https://github.com/ASalloum1/Damascene-Art/pull/10), [PR #11](https://github.com/ASalloum1/Damascene-Art/pull/11)); before that they left it blank, so requests went to the dev gateway's origin, which does not proxy `/api`.
 
 ## Could not verify
 
@@ -366,25 +366,30 @@ The tag cannot be merged as it is: after it, the same pages were rewritten by th
 | Scene generation producing an image | No `GEMINI_API_KEY`. The request reached Google and was rejected only for the key. |
 | The `serve_all.py` gateway and `start-ai-services.bat` | Windows-only: hard-coded `.venv/Scripts/python.exe`. |
 | Stripe payment element | No publishable key here, Stripe.js did not load, and there is no backend payment route. |
-| Customer pages after a cart has items, in one browser session | The cart crash takes down the app; later screens were checked in fresh browser sessions instead. |
+| Customer pages after a cart has items, in one browser session | At the original inventory the cart crash took down the app, so later screens were checked in fresh sessions. The crash is fixed ([PR #12](https://github.com/ASalloum1/Damascene-Art/pull/12)); this refresh did not rerun the browser walk-through. |
 | Registration, custom order and contact submitted from the browser | Checked by code reading, backend tests and curl, not by clicking through. |
 | The archived tag's code | Read and diffed only; not built or run. |
 | Visual design, responsive layout, accessibility, performance | Out of scope for this inventory. |
-| CI on GitHub for this state | CI has run only twice, both by manual dispatch on the lint-fix branch (one success, one cancelled). The local runs above are the evidence for `b603bc1`. |
+| CI on GitHub for this state | At the original inventory CI had run only twice (manual dispatch on the lint-fix branch), so the local runs above were the evidence for `b603bc1`. Since then CI has run on every PR, and PRs #6 to #14 merged with the five required checks green; this refresh relies on those runs and did not rerun the checks. |
 
 ## Next 10 pieces of work
 
 Smallest useful first. Each fits one session and one PR to `sandbox`.
 
-1. **Close the public database routes.** Move `GET/POST /api/admin/tables` and `POST /api/admin/insert` into the `auth:sanctum` + `actor:admin` group (or remove them) and turn the three "does not require authentication" tests into 401/403 tests. *Done when* an unauthenticated request gets 401 and `php artisan test` passes.
-2. **Set up E2E testing.** Add TesterArmy e2e (allowed by `CLAUDE.md`; there is no E2E framework today) with a seeded backend and one replayable test on a path that already works: log in as `customer1@example.com`, open the shop, open a product. *Done when* the test runs locally and in CI.
-3. **Fix the cart.** Make `Button` render `forwardRef` icons (or pass an element from `OrderSummary`), drive the navbar badge from `GET /api/customers/cart-summary`, and add an E2E test: add to cart, open the cart, see the item. *Done when* the cart page renders with items.
-4. **Fix order history.** Read `data.orders` in My orders and in the Account counts, add the order details view on `GET /api/customers/orders/{cart}`, and wire Tracking to `orders/{cart}/tracking` (FR-018). Use the archived tag's `TrackingPage.jsx` as reference.
+1. ~~**Close the public database routes.**~~ **Done** in [PR #6](https://github.com/ASalloum1/Damascene-Art/pull/6) and [PR #7](https://github.com/ASalloum1/Damascene-Art/pull/7). Move `GET/POST /api/admin/tables` and `POST /api/admin/insert` into the `auth:sanctum` + `actor:admin` group (or remove them) and turn the three "does not require authentication" tests into 401/403 tests. *Done when* an unauthenticated request gets 401 and `php artisan test` passes.
+2. ~~**Set up E2E testing.**~~ **Done** in [PR #8](https://github.com/ASalloum1/Damascene-Art/pull/8) (customer-guest, in CI); admin suite added in [PR #11](https://github.com/ASalloum1/Damascene-Art/pull/11). Add TesterArmy e2e (allowed by `CLAUDE.md`; there was no E2E framework then) with a seeded backend and one replayable test on a path that already works: log in as `customer1@example.com`, open the shop, open a product. *Done when* the test runs locally and in CI.
+3. ~~**Fix the cart.**~~ **Done** in [PR #12](https://github.com/ASalloum1/Damascene-Art/pull/12). Make `Button` render `forwardRef` icons (or pass an element from `OrderSummary`), drive the navbar badge from `GET /api/customers/cart-summary`, and add an E2E test: add to cart, open the cart, see the item. *Done when* the cart page renders with items.
+4. ~~**Fix order history.**~~ **Done** in [PR #14](https://github.com/ASalloum1/Damascene-Art/pull/14). Read `data.orders` in My orders and in the Account counts, add the order details view on `GET /api/customers/orders/{cart}`, and wire Tracking to `orders/{cart}/tracking` (FR-018). Use the archived tag's `TrackingPage.jsx` as reference.
 5. **Wire the account page.** Connect the profile form to `GET/PUT /api/customers/profile` and `PUT profile/password`, replace the hard-coded recent orders with `orders/latest`, and point My reviews at `carts/rate-feedbacks`. Use the archived tag's `AccountPage.jsx` as reference.
 6. **Make checkout place an order.** Build the summary from `cart-summary`, submit `POST /api/customers/checkout`, show the result on the confirmation page, and hide the Stripe step until payments exist. Add an E2E test for the whole purchase. This completes the MVP buying flow (FR-004, FR-007).
 7. **Wire catalog discovery.** Home and Shop categories from `GET categories`, the Category page from `categories/{category}/products`, Search from `GET search`, and the Shop filters and sort (FR-001, FR-003, FR-009).
-8. **Admin panel foundation.** Port `adminApi.js`, `AdminContext.jsx` and the role guard from the archived tag, set `VITE_API_BASE_URL`, and wire Dashboard and Products to the existing routes (FR-010, FR-011). Further admin pages follow one or two per PR.
-9. **Store-manager foundation.** Replace the `/me` call with `GET /api/store-manager/profile`, port `storeApi.js` and `StoreManagerContext.jsx` from the tag, and wire Dashboard, Products and Orders.
+8. ~~**Admin panel foundation.**~~ **Done** in [PR #11](https://github.com/ASalloum1/Damascene-Art/pull/11). Port `adminApi.js`, `AdminContext.jsx` and the role guard from the archived tag, set `VITE_API_BASE_URL`, and wire Dashboard and Products to the existing routes (FR-010, FR-011). Further admin pages follow one or two per PR.
+9. ~~**Store-manager foundation.**~~ **Done** in [PR #10](https://github.com/ASalloum1/Damascene-Art/pull/10) (product actions and order cancel are still local only). Replace the `/me` call with `GET /api/store-manager/profile`, port `storeApi.js` and `StoreManagerContext.jsx` from the tag, and wire Dashboard, Products and Orders.
 10. **Chatbot end to end (FR-020, MVP).** Add the Laravel proxy described in `ai-services/damascene-chatbot/INTEGRATION.md` §7 (`POST /api/chat`, `GET /api/chat/health`, rate-limited, `CHATBOT_SERVICE_URL` and `CHATBOT_API_KEY` in config), run the service on the laptop with real keys, and send one real question from the drawer. It has to be finished on the laptop because of the blocked hosts above.
+
+Two custom order bugs, found while planning item 5, are not in the list yet and fit one small PR (frontend and backend):
+
+- **The reference image is never uploaded.** `CustomOrderPage.jsx` sends only the file name as a string (around line 170); the page and `POST /api/customers/special-orders` need a real `multipart/form-data` upload, stored on the public disk.
+- **The "colors and details" field (`variants`) looks optional, but the backend returns 422 when it is empty.** Make the form and the backend validation agree.
 
 After these: admin category CRUD and product image upload (FR-012, FR-013, plus a `product_images` table), the visual-search bridge and indexing job (FR-022), the scene-generation proxy and storage, rule-based recommendations (FR-021), login rate limiting, logout, email notifications (FR-015), and filling the empty architecture and academic docs.
