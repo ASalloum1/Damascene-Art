@@ -98,9 +98,9 @@ Each endpoint below includes the intended integration comment for the website or
 
 | Method | Path | Integration note |
 | --- | --- | --- |
-| `GET` | `/admin/tables` | Internal developer/admin database inspector. Not intended for the public website UI. |
-| `POST` | `/admin/tables` | Internal developer/admin schema helper. Not intended for normal website flows. |
-| `POST` | `/admin/insert` | Internal developer/admin seed helper. Not intended for normal website flows. |
+| `GET` | `/admin/tables` | Internal developer/admin database inspector. Local environment only; not intended for the public website UI. |
+| `POST` | `/admin/tables` | Internal developer/admin schema helper. Local environment only; not intended for normal website flows. |
+| `POST` | `/admin/insert` | Internal developer/admin seed helper. Local environment only; not intended for normal website flows. |
 | `POST` | `/admin/store-managers` | Admin staff management page when creating a new store manager account. |
 | `GET` | `/admin/dashboard` | Admin dashboard landing page cards, recent orders widget, and top-product highlights. |
 | `GET` | `/admin/analytics` | Admin analytics page with monthly revenue, order status charts, and activity timeline. |
@@ -308,12 +308,17 @@ Important:
 
 - Every admin route, including `GET /admin/tables`, `POST /admin/tables`, and `POST /admin/insert`, is protected by `auth:sanctum` and `actor:admin`.
 - Without a token these routes return `401` (`Unauthenticated.`); with a token from a non-admin account they return `403` (`This action is not allowed for your account type.`).
+- `GET /admin/tables`, `POST /admin/tables`, and `POST /admin/insert` (the database inspector) exist only when `APP_ENV=local`. In every other environment they are not registered, so any request to them returns `404` (`The route api/admin/tables could not be found.`), the same as an unknown path.
 
 ### GET `/admin/tables`
 
 Return all database tables and all rows from each table.
 
-Auth: `Bearer {{token}}` from an admin login
+Auth: `Bearer {{token}}` from an admin login. Local environment only (`404` elsewhere).
+
+Notes:
+
+- Password and token columns are never returned, in any table: a column is left out when its name contains `password`, is `token`, or ends in `_token` (for example `users.password`, `users.remember_token`, `personal_access_tokens.token`, `password_reset_tokens.token`). The rest of each row is returned.
 
 Body: none
 
@@ -341,7 +346,7 @@ Success `200`:
 
 Create a new database table dynamically.
 
-Auth: `Bearer {{token}}` from an admin login
+Auth: `Bearer {{token}}` from an admin login. Local environment only (`404` elsewhere).
 
 Body:
 
@@ -414,7 +419,7 @@ Success `201`:
 
 Insert one row into an allowed database table.
 
-Auth: `Bearer {{token}}` from an admin login
+Auth: `Bearer {{token}}` from an admin login. Local environment only (`404` elsewhere).
 
 Body:
 
@@ -430,9 +435,9 @@ Body:
 
 Notes:
 
-- The service blocks inserts into these tables: `cache`, `cache_locks`, `failed_jobs`, `job_batches`, `jobs`, `migrations`, `password_reset_tokens`, `personal_access_tokens`
+- The service blocks inserts into these tables, in every environment: `admins`, `cache`, `cache_locks`, `failed_jobs`, `job_batches`, `jobs`, `migrations`, `password_reset_tokens`, `personal_access_tokens`, `users`. A blocked table returns `422` with `errors.table_name`: `The selected table is not allowed for admin inserts.`
+- Create users and admins through the normal flows instead (`POST /customers/register`, `POST /admin/users`, `POST /admin/store-managers`), which validate the input and hash the password.
 - `id`, `created_at`, and `updated_at` are managed automatically
-- If the target table is `users`, the `password` field is hashed automatically before insert
 
 Success `201`:
 

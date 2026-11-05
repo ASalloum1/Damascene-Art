@@ -6,9 +6,14 @@ use App\Http\Controllers\admins\StoreManagerController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth:sanctum', 'actor:admin'])->group(function (): void {
-    Route::get('tables', [DatabaseTableController::class, 'index']);
-    Route::post('tables', [DatabaseTableController::class, 'store']);
-    Route::post('insert', [DatabaseTableController::class, 'insert']);
+    // Database inspector: a local development tool. In every other environment
+    // the routes are not registered, so they answer 404 like any unknown path.
+    if (app()->environment('local')) {
+        Route::get('tables', [DatabaseTableController::class, 'index']);
+        Route::post('tables', [DatabaseTableController::class, 'store']);
+        Route::post('insert', [DatabaseTableController::class, 'insert']);
+    }
+
     Route::post('store-managers', [StoreManagerController::class, 'store']);
     Route::get('dashboard', [PortalController::class, 'dashboard']);
     Route::get('analytics', [PortalController::class, 'analytics']);

@@ -7,11 +7,18 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\BootsApplicationInEnvironment;
 use Tests\TestCase;
 
 class CreateDatabaseTableTest extends TestCase
 {
+    use BootsApplicationInEnvironment;
     use RefreshDatabase;
+
+    protected function applicationEnvironment(): string
+    {
+        return 'local';
+    }
 
     public function test_admin_can_create_a_new_database_table(): void
     {
