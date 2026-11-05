@@ -47,7 +47,7 @@ cd frontend/<app> && npm run lint && npm run build      # customer-guest, Admin-
 cd backend && php artisan test                          # in-memory SQLite, see phpunit.xml
 python -m compileall -q ai-services                     # syntax check
 cd frontend/customer-guest && npm run test:e2e          # TesterArmy e2e; needs `composer install` in backend/
-cd frontend/store-manager-dashboard && npm run test:e2e # same setup; also needs `npm ci` in customer-guest (its login page signs the manager in); not in CI yet
+cd frontend/store-manager-dashboard && npm run test:e2e # same setup; also needs `npm ci` in customer-guest (its login page signs the manager in); CI job "E2E (store-manager-dashboard)", not required
 cd frontend/Admin-panel && npm run test:e2e             # same setup for the admin panel; CI job "E2E (Admin-panel)", not required
 ```
 
