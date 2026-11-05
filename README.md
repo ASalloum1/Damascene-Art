@@ -77,6 +77,8 @@ npm run dev
 
 The apps read the backend URL from `VITE_API_BASE_URL` (default `http://127.0.0.1:8000`).
 
+The admin panel opens only for an admin account: it shows its own login screen, and also accepts an admin session started from the customer site's login on the same origin. With the seeded database, log in as `admin@example.com` / `password123`.
+
 The customer site has end-to-end browser tests that start a seeded backend themselves: `npm run test:e2e` in `frontend/customer-guest`. See [frontend/customer-guest/README.md](frontend/customer-guest/README.md#end-to-end-tests).
 
 ### AI services (Python)
