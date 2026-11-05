@@ -13,7 +13,7 @@ class ShowDatabaseTablesTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_public_user_can_retrieve_all_table_names_and_content(): void
+    public function test_admin_can_retrieve_all_table_names_and_content(): void
     {
         $adminUser = User::create([
             'first_name' => 'Admin',
@@ -42,6 +42,8 @@ class ShowDatabaseTablesTest extends TestCase
         $customer = Customer::create([
             'user_id' => $customerUser->id,
         ]);
+
+        Sanctum::actingAs($adminUser);
 
         $response = $this->getJson('/api/admin/tables');
 
@@ -73,18 +75,19 @@ class ShowDatabaseTablesTest extends TestCase
         $this->assertIsArray($response->json('data.tables.addresses'));
     }
 
-    public function test_public_admin_tables_route_does_not_require_authentication(): void
+    public function test_tables_route_requires_authentication(): void
     {
         $response = $this->getJson('/api/admin/tables');
 
         $response
-            ->assertOk()
-            ->assertJsonFragment([
-                'message' => 'Database tables retrieved successfully.',
-            ]);
+            ->assertUnauthorized()
+            ->assertJson([
+                'message' => 'Unauthenticated.',
+            ])
+            ->assertJsonMissingPath('data');
     }
 
-    public function test_non_admin_user_can_access_public_admin_tables_route(): void
+    public function test_non_admin_user_cannot_retrieve_tables(): void
     {
         $user = User::create([
             'first_name' => 'Customer',
@@ -101,9 +104,10 @@ class ShowDatabaseTablesTest extends TestCase
         $response = $this->getJson('/api/admin/tables');
 
         $response
-            ->assertOk()
-            ->assertJsonFragment([
-                'message' => 'Database tables retrieved successfully.',
-            ]);
+            ->assertForbidden()
+            ->assertJson([
+                'message' => 'This action is not allowed for your account type.',
+            ])
+            ->assertJsonMissingPath('data');
     }
 }

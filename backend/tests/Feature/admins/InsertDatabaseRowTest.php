@@ -77,7 +77,7 @@ class InsertDatabaseRowTest extends TestCase
         ]);
     }
 
-    public function test_insert_database_row_route_is_accessible_without_authentication(): void
+    public function test_insert_database_row_route_requires_authentication(): void
     {
         $customerUser = User::create([
             'first_name' => 'Public',
@@ -105,16 +105,17 @@ class InsertDatabaseRowTest extends TestCase
         ]);
 
         $response
-            ->assertCreated()
-            ->assertJsonFragment([
-                'message' => 'Row inserted successfully.',
-                'table_name' => 'addresses',
-                'country' => 'Syria',
-                'street' => 'Public Street',
+            ->assertUnauthorized()
+            ->assertJson([
+                'message' => 'Unauthenticated.',
             ]);
+
+        $this->assertDatabaseMissing('addresses', [
+            'street' => 'Public Street',
+        ]);
     }
 
-    public function test_non_admin_user_can_insert_database_row_when_route_is_public(): void
+    public function test_non_admin_user_cannot_insert_database_row(): void
     {
         $user = User::create([
             'first_name' => 'Customer',
@@ -154,13 +155,14 @@ class InsertDatabaseRowTest extends TestCase
         ]);
 
         $response
-            ->assertCreated()
-            ->assertJsonFragment([
-                'message' => 'Row inserted successfully.',
-                'table_name' => 'addresses',
-                'country' => 'Syria',
-                'street' => 'Token Street',
+            ->assertForbidden()
+            ->assertJson([
+                'message' => 'This action is not allowed for your account type.',
             ]);
+
+        $this->assertDatabaseMissing('addresses', [
+            'street' => 'Token Street',
+        ]);
     }
 
     public function test_insert_database_row_returns_validation_errors_for_disallowed_table(): void

@@ -13,7 +13,7 @@ class CreateDatabaseTableTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_public_user_can_create_a_new_database_table(): void
+    public function test_admin_can_create_a_new_database_table(): void
     {
         $adminUser = User::create([
             'first_name' => 'Admin',
@@ -28,6 +28,8 @@ class CreateDatabaseTableTest extends TestCase
         Admin::create([
             'user_id' => $adminUser->id,
         ]);
+
+        Sanctum::actingAs($adminUser);
 
         $response = $this->postJson('/api/admin/tables', [
             'table_name' => 'custom_reports',
@@ -76,7 +78,7 @@ class CreateDatabaseTableTest extends TestCase
         ]));
     }
 
-    public function test_public_create_database_table_route_does_not_require_authentication(): void
+    public function test_create_database_table_route_requires_authentication(): void
     {
         $response = $this->postJson('/api/admin/tables', [
             'table_name' => 'custom_reports',
@@ -86,13 +88,15 @@ class CreateDatabaseTableTest extends TestCase
         ]);
 
         $response
-            ->assertCreated()
-            ->assertJsonFragment([
-                'message' => 'Table created successfully.',
+            ->assertUnauthorized()
+            ->assertJson([
+                'message' => 'Unauthenticated.',
             ]);
+
+        $this->assertFalse(Schema::hasTable('custom_reports'));
     }
 
-    public function test_non_admin_user_can_create_a_database_table_on_public_route(): void
+    public function test_non_admin_user_cannot_create_a_database_table(): void
     {
         $user = User::create([
             'first_name' => 'Customer',
@@ -114,13 +118,15 @@ class CreateDatabaseTableTest extends TestCase
         ]);
 
         $response
-            ->assertCreated()
-            ->assertJsonFragment([
-                'message' => 'Table created successfully.',
+            ->assertForbidden()
+            ->assertJson([
+                'message' => 'This action is not allowed for your account type.',
             ]);
+
+        $this->assertFalse(Schema::hasTable('custom_reports'));
     }
 
-    public function test_public_create_database_table_returns_validation_errors(): void
+    public function test_create_database_table_returns_validation_errors(): void
     {
         $adminUser = User::create([
             'first_name' => 'Admin',
@@ -135,6 +141,8 @@ class CreateDatabaseTableTest extends TestCase
         Admin::create([
             'user_id' => $adminUser->id,
         ]);
+
+        Sanctum::actingAs($adminUser);
 
         $response = $this->postJson('/api/admin/tables', [
             'table_name' => 'users',
