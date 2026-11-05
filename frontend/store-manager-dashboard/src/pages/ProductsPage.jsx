@@ -22,7 +22,8 @@ import ProductImagesManager from '../components/products/ProductImagesManager.js
 import * as productImagesApi from '../api';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
-import { useStoreResource } from '../context/StoreManagerContext.jsx';
+import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
+import { validationErrors } from '../utils/storeApi.js';
 import { formatCurrency, toArabicNum } from '../utils/formatters.js';
 import styles from './ProductsPage.module.css';
 
@@ -43,6 +44,9 @@ const CATEGORY_VARIANT = {
 
 const PAGE_SIZE = 10;
 
+// Fields the backend validates under the same names (PortalController).
+const FORM_FIELDS = ['name', 'price', 'quantity'];
+
 const INITIAL_PRODUCT_FORM = {
   name: '',
   store: '',         // locked to the manager's store; not user-editable
@@ -62,13 +66,16 @@ function toProductRow(product) {
     rating: product.rating || 0,
     // status_label is already one of: نشط، مخفي، نفد المخزون
     status: product.status_label,
+    // status is the backend code: active, hidden or out_of_stock
+    statusKey: product.status,
   };
 }
 
 export default function ProductsPage() {
   const { showToast } = useToast();
   const { storeName } = useAuth();
-  const { data, error, isLoading: isFetching } = useStoreResource('products');
+  const { request } = useStoreManager();
+  const { data, error, isLoading: isFetching, refresh } = useStoreResource('products');
   const products = useMemo(() => (data?.products || []).map(toProductRow), [data]);
 
   const [search, setSearch]           = useState('');
@@ -88,6 +95,9 @@ export default function ProductsPage() {
   const [editingProductId, setEditingProductId] = useState(null);
   const [initialImages, setInitialImages] = useState(undefined);
   const [isSubmittingProduct, setIsSubmittingProduct] = useState(false);
+  // Field messages keyed by form field, plus `form` for errors with no field.
+  const [formErrors, setFormErrors]   = useState({});
+  const [isDeleting, setIsDeleting]   = useState(false);
   const [viewOpen, setViewOpen]       = useState(false);
   const [viewProduct, setViewProduct] = useState(null);
 
@@ -136,16 +146,64 @@ export default function ProductsPage() {
     setConfirmOpen(true);
   }
 
-  function handleDelete() {
+  function closeDelete() {
+    if (isDeleting) return;
     setConfirmOpen(false);
-    showToast({ message: `تم حذف المنتج: ${targetProduct?.name}`, type: 'success' });
     setTarget(null);
+  }
+
+  async function handleDelete() {
+    if (!targetProduct) return;
+    setIsDeleting(true);
+    try {
+      await request('deleteProduct', targetProduct.id);
+      showToast({ message: `تم حذف المنتج: ${targetProduct.name}`, type: 'success' });
+      refresh();
+    } catch (err) {
+      console.error('ProductsPage.handleDelete: delete failed', {
+        productId: targetProduct.id,
+        status: err?.status,
+        message: err?.message,
+      });
+      showToast({ message: 'تعذّر حذف المنتج، حاول مرة أخرى', type: 'error' });
+    } finally {
+      setIsDeleting(false);
+      setConfirmOpen(false);
+      setTarget(null);
+    }
+  }
+
+  // Hide sends `hidden`; show sends `active`, or `out_of_stock` when the
+  // product has no stock, because the status endpoint stores it as given.
+  async function handleToggleVisibility(product) {
+    const isHidden = product.statusKey === 'hidden';
+    const nextStatus = isHidden ? (product.stock > 0 ? 'active' : 'out_of_stock') : 'hidden';
+    try {
+      await request('updateProductStatus', product.id, nextStatus);
+      showToast({
+        message: `تم ${isHidden ? 'إظهار' : 'إخفاء'} المنتج: ${product.name}`,
+        type: 'success',
+      });
+      refresh();
+    } catch (err) {
+      console.error('ProductsPage.handleToggleVisibility: status update failed', {
+        productId: product.id,
+        nextStatus,
+        status: err?.status,
+        message: err?.message,
+      });
+      showToast({
+        message: `تعذّر ${isHidden ? 'إظهار' : 'إخفاء'} المنتج، حاول مرة أخرى`,
+        type: 'error',
+      });
+    }
   }
 
   function handleAddProductClick() {
     setEditingProductId(null);
     setInitialImages([]);
     setProductForm({ ...INITIAL_PRODUCT_FORM, store: storeName });
+    setFormErrors({});
     setIsAddingProduct(true);
   }
 
@@ -154,6 +212,31 @@ export default function ProductsPage() {
     setEditingProductId(null);
     setInitialImages([]);
     setProductForm({ ...INITIAL_PRODUCT_FORM, store: storeName });
+    setFormErrors({});
+  }
+
+  function updateField(field, value) {
+    setProductForm((f) => ({ ...f, [field]: value }));
+    setFormErrors((errors) => (errors[field] ? { ...errors, [field]: undefined } : errors));
+  }
+
+  // Maps a failed save onto the form: 422 field messages next to their
+  // fields, a 422 without fields (e.g. no store) above the buttons. Returns
+  // false for any other error, which the caller reports as a toast.
+  function showSaveErrors(err) {
+    if (err?.status !== 422) return false;
+    const fieldErrors = validationErrors(err);
+    const next = {};
+    const other = [];
+    for (const [field, message] of Object.entries(fieldErrors)) {
+      if (FORM_FIELDS.includes(field)) next[field] = message;
+      else other.push(message);
+    }
+    if (other.length > 0 || Object.keys(next).length === 0) {
+      next.form = other.join(' ') || err.message;
+    }
+    setFormErrors(next);
+    return true;
   }
 
   const handleImagesChange = useCallback((images) => {
@@ -163,18 +246,35 @@ export default function ProductsPage() {
   async function handleSaveProduct() {
     // Note: store is always populated (locked to the manager's store), so it
     // is intentionally NOT part of the empty-fields check.
-    if (!productForm.name || !productForm.price || !productForm.quantity) {
-      showToast({ message: 'يرجى ملء جميع الحقول', type: 'error' });
+    // Same rules as PortalController::storeProduct. Checked here as well
+    // because the store-manager routes currently answer a failed validation
+    // with 500 instead of 422 (see showSaveErrors).
+    const invalid = {};
+    const name = String(productForm.name).trim();
+    const price = Number(productForm.price);
+    const quantity = Number(productForm.quantity);
+    if (!name) invalid.name = 'اسم المنتج مطلوب';
+    else if (name.length > 255) invalid.name = 'اسم المنتج أطول من ٢٥٥ حرفًا';
+    if (productForm.price === '') invalid.price = 'السعر مطلوب';
+    else if (!Number.isFinite(price) || price < 0) invalid.price = 'أدخل سعرًا صحيحًا لا يقل عن صفر';
+    if (productForm.quantity === '') invalid.quantity = 'الكمية مطلوبة';
+    else if (!Number.isInteger(quantity) || quantity < 0) invalid.quantity = 'أدخل كمية بعدد صحيح لا يقل عن صفر';
+    if (Object.keys(invalid).length > 0) {
+      setFormErrors(invalid);
       return;
     }
+
+    const body = { name, price, quantity };
+
+    setFormErrors({});
     setIsSubmittingProduct(true);
     try {
       if (editingProductId === null) {
-        // CREATE MODE — text fields would be POSTed first, then images uploaded
-        // against the returned productId. No real product CRUD backend exists
-        // yet, so we synthesize an id with Date.now().
-        // TODO: replace with real productsApi.create() when backend lands
-        const productId = Date.now();
+        // CREATE MODE — POST the text fields, then upload images against
+        // the id the backend returns.
+        const created = await request('createProduct', body);
+        const productId = created.product.id;
+        refresh();
         if (productForm.images.length > 0) {
           try {
             await productImagesApi.upload(productId, productForm.images);
@@ -199,9 +299,9 @@ export default function ProductsPage() {
         handleCancelAddProduct();
       } else {
         // EDIT MODE — image mutations are committed live by ProductImagesManager
-        // through the dedicated API endpoints. Only text fields would be
-        // PATCHed here.
-        // TODO: replace with real productsApi.update(editingProductId, fields) when backend lands
+        // through the dedicated API endpoints; only text fields are PUT here.
+        await request('updateProduct', editingProductId, body);
+        refresh();
         showToast({
           message: `تم تحديث المنتج "${productForm.name}" بنجاح`,
           type: 'success',
@@ -209,8 +309,14 @@ export default function ProductsPage() {
         handleCancelAddProduct();
       }
     } catch (err) {
+      if (showSaveErrors(err)) return;
+      console.error('ProductsPage.handleSaveProduct: save failed', {
+        productId: editingProductId,
+        status: err?.status,
+        message: err?.message,
+      });
       showToast({
-        message: err?.message || 'حدث خطأ غير متوقع',
+        message: editingProductId === null ? 'تعذّر إضافة المنتج، حاول مرة أخرى' : 'تعذّر حفظ التغييرات، حاول مرة أخرى',
         type: 'error',
       });
     } finally {
@@ -225,6 +331,7 @@ export default function ProductsPage() {
 
   function handleEditProduct(product) {
     setEditingProductId(product.id);
+    setFormErrors({});
     setProductForm({
       name: product.name,
       // Store is locked to the manager's store; fall back to the profile's
@@ -314,9 +421,9 @@ export default function ProductsPage() {
             { label: 'عرض', icon: Eye, onClick: () => handleViewProduct(row) },
             { label: 'تعديل', icon: Pencil, onClick: () => handleEditProduct(row) },
             {
-              label: row.status === 'مخفي' ? 'إظهار' : 'إخفاء',
-              icon: EyeOff,
-              onClick: () => showToast({ message: `تم ${row.status === 'مخفي' ? 'إظهار' : 'إخفاء'} المنتج`, type: 'warning' }),
+              label: row.statusKey === 'hidden' ? 'إظهار' : 'إخفاء',
+              icon: row.statusKey === 'hidden' ? Eye : EyeOff,
+              onClick: () => handleToggleVisibility(row),
             },
             { label: 'حذف', icon: Trash2, danger: true, onClick: () => openDelete(row) },
           ]}
@@ -371,7 +478,8 @@ export default function ProductsPage() {
                 label="اسم المنتج"
                 placeholder="أدخل اسم المنتج"
                 value={productForm.name}
-                onChange={(e) => setProductForm((f) => ({ ...f, name: e.target.value }))}
+                onChange={(e) => updateField('name', e.target.value)}
+                error={formErrors.name}
                 required
               />
               {/* Store — read-only display. The store-manager only has access
@@ -385,7 +493,10 @@ export default function ProductsPage() {
                 type="number"
                 placeholder="أدخل سعر المنتج"
                 value={productForm.price}
-                onChange={(e) => setProductForm((f) => ({ ...f, price: e.target.value }))}
+                onChange={(e) => updateField('price', e.target.value)}
+                error={formErrors.price}
+                min="0"
+                step="0.01"
                 required
               />
               <InputField
@@ -393,10 +504,17 @@ export default function ProductsPage() {
                 type="number"
                 placeholder="أدخل كمية المنتج"
                 value={productForm.quantity}
-                onChange={(e) => setProductForm((f) => ({ ...f, quantity: e.target.value }))}
+                onChange={(e) => updateField('quantity', e.target.value)}
+                error={formErrors.quantity}
+                min="0"
+                step="1"
                 required
               />
             </div>
+
+            {formErrors.form ? (
+              <p className={styles.formError} role="alert">{formErrors.form}</p>
+            ) : null}
 
             {/* Action Buttons */}
             <div className={styles.formActions}>
@@ -618,8 +736,9 @@ export default function ProductsPage() {
       {/* Confirm Delete */}
       <ConfirmModal
         isOpen={confirmOpen}
-        onClose={() => setConfirmOpen(false)}
+        onClose={closeDelete}
         onConfirm={handleDelete}
+        loading={isDeleting}
         title="تأكيد الحذف"
         message={`هل أنت متأكد من حذف المنتج "${targetProduct?.name}"؟ لا يمكن التراجع عن هذا الإجراء.`}
         confirmLabel="حذف"

@@ -383,3 +383,13 @@
     justify-content: center;
   }
 }
+
+.formError {
+  margin: 0;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-md);
+  background-color: var(--color-error-bg);
+  color: var(--color-error);
+  font-size: var(--font-size-md);
+}

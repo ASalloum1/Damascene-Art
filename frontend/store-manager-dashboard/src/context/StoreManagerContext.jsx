@@ -20,10 +20,12 @@ export function StoreManagerProvider({ children }) {
     redirectToLogin();
   }, []);
 
+  // request('products', signal) or request('updateProduct', id, body):
+  // the token is added in front of the other arguments.
   const request = useCallback(
-    async (endpoint, signal) => {
+    async (endpoint, ...args) => {
       try {
-        return await storeApi[endpoint](token, signal);
+        return await storeApi[endpoint](token, ...args);
       } catch (err) {
         if (isAuthError(err)) logout();
         throw err;
@@ -48,12 +50,16 @@ export function useStoreManager() {
  * useStoreResource — loads one store-manager endpoint on mount.
  *
  * @param {'dashboard'|'products'|'orders'} endpoint  key of storeApi
- * @returns {{ data: object|null, error: Error|null, isLoading: boolean }}
+ * @returns {{ data: object|null, error: Error|null, isLoading: boolean, refresh: () => void }}
+ *   refresh() reloads from the server; the previous data stays on screen
+ *   until the new response arrives.
  */
 // eslint-disable-next-line react-refresh/only-export-components
 export function useStoreResource(endpoint) {
   const { request } = useStoreManager();
   const [state, setState] = useState({ data: null, error: null, isLoading: true });
+  const [version, setVersion] = useState(0);
+  const refresh = useCallback(() => setVersion((v) => v + 1), []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -68,9 +74,9 @@ export function useStoreResource(endpoint) {
         setState({ data: null, error: err, isLoading: false });
       });
     return () => controller.abort();
-  }, [request, endpoint]);
+  }, [request, endpoint, version]);
 
-  return state;
+  return useMemo(() => ({ ...state, refresh }), [state, refresh]);
 }
 
 export default StoreManagerContext;
