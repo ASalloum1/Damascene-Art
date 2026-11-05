@@ -17,7 +17,7 @@ import Modal from '../components/ui/Modal.jsx';
 import Button from '../components/ui/Button.jsx';
 import Timeline from '../components/ui/Timeline.jsx';
 import { useToast } from '../components/ui/toastContext.js';
-import { mockOrders, mockStores, mockProducts } from '../data/mockData.js';
+import { mockOrders, mockStores } from '../data/mockData.js';
 import { formatCurrency, formatDate, toArabicNum } from '../utils/formatters.js';
 import styles from './OrdersPage.module.css';
 
