@@ -95,6 +95,9 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/customers/register` | Customer register page. The frontend currently calls `/login` immediately after this when no token is returned. |
 | `POST` | `/chat` | Customer site chatbot drawer (`src/api/chatbotApi.js`, `sendMessage`). Open to guests, rate-limited. |
 | `GET` | `/chat/health` | Customer site chatbot drawer (`checkHealth`), called after three failed messages to decide whether to show the "service down" state. |
+| `GET` | `/scene/themes` | Marketing scene pages in both panels (`ThemeStrip`). Any signed-in user. |
+| `POST` | `/scene/customer-edit` | Customer site scene editor (`src/api/sceneEditor.js`, `generateCustomerEdit`). Customers only, rate-limited. |
+| `POST` | `/scene/customer-edit/{id}/used-in-order` | Customer site scene editor, "use for custom order" hand-off (fire-and-forget). Customers only. |
 
 ### Admin
 
@@ -400,6 +403,118 @@ Success `200`:
 `kb_size` of `0` means the knowledge base has not been ingested yet.
 
 Service unavailable `503`: same body as `POST /chat`.
+
+## Scene generation
+
+Proxy to the scene-generation service (`ai-services/scene-generation`, see its `README.md`). Laravel calls `SCENE_SERVICE_URL` with the `X-API-Key` header, stores generated images on the `public` disk under `scenes/customer-edits/`, and returns only their URL. The service URL, the key, the model name and token counts never reach the browser (the model and token counts are kept in `customer_scene_edits` for cost tracking).
+
+The store-manager and admin marketing routes (`/scene/marketing*`) are not built yet.
+
+Configuration in `backend/.env`:
+
+| Variable | Meaning |
+| --- | --- |
+| `SCENE_SERVICE_URL` | Base URL of the service, for example `http://127.0.0.1:18003`. Empty means the feature is off and the routes return `503`. |
+| `SCENE_SERVICE_API_KEY` | Same value as the service's `SCENE_SERVICE_API_KEY`. Required: the service refuses `/themes` and `/customer-edit` without it. |
+| `SCENE_SERVICE_TIMEOUT` | Optional, seconds, default `120`. The lite model answers in about 4 s. |
+| `SCENE_CUSTOMER_EDIT_PER_MINUTE` | Optional, default `5`: image edits per customer per minute. |
+| `SCENE_CUSTOMER_EDIT_PER_DAY` | Optional, default `30`: image edits per customer per day. Every edit is billed by Google. |
+
+Setup notes:
+
+- Run `php artisan storage:link` once, or the returned `image_url` answers 404/403.
+- The editor accepts images up to 10 MB, but PHP's defaults are `upload_max_filesize=2M` and `post_max_size=8M`. Raise both, or larger photos fail with `422`.
+
+These routes do not use the usual `{message, data}` envelope: they return the shapes `frontend/customer-guest/src/api/sceneEditor.js` and `SceneEditorPage.jsx` read. Errors carry an `error_code` and an Arabic `message`:
+
+| Status | `error_code` | When |
+| --- | --- | --- |
+| `401` | none (common shape) | No or invalid token |
+| `403` | none (common shape) | Signed in, but not a customer (customer-edit routes) |
+| `404` | `not_found` | used-in-order: the scene does not exist or belongs to another customer |
+| `422` | `validation` | Invalid upload or fields; `message` is the first Arabic error, `errors` lists them all |
+| `429` | `rate_limited` | Per-customer limit reached; see the `Retry-After` header |
+| `503` | `scene.unavailable` | Service not configured, down, timed out, or returned an error or no usable image |
+
+`503` body (the service URL, key and upstream error are never returned):
+
+```json
+{
+  "error_code": "scene.unavailable",
+  "message": "خدمة توليد المشاهد غير متاحة حالياً. يرجى المحاولة بعد قليل."
+}
+```
+
+### GET `/scene/themes`
+
+The curated marketing themes, passed through from the service.
+
+Auth: `Bearer` token, any actor (the store-manager and admin marketing pages read it; the customer editor does not)
+
+Rate limit: 30 requests per minute.
+
+Success `200`:
+
+```json
+{
+  "themes": [
+    { "id": "old_damascus_wall", "name_en": "Old Damascus Wall", "name_ar": "جدار دمشقي عتيق" },
+    { "id": "linen_and_daylight", "name_en": "Linen and Daylight", "name_ar": "كتّان ونور النهار" }
+  ]
+}
+```
+
+Possible errors: `401`, `429`, `503`.
+
+### POST `/scene/customer-edit`
+
+Edit a product photo from a free-text prompt (Gemini image model behind the service). The scene editor is a login-only page in the storefront, so this route is for signed-in customers.
+
+Auth: `Bearer` token, actor `customers`
+
+Rate limit: `SCENE_CUSTOMER_EDIT_PER_MINUTE` (default 5) and `SCENE_CUSTOMER_EDIT_PER_DAY` (default 30) per customer. Failed validations count too.
+
+Body: `multipart/form-data`
+
+| Field | Rules |
+| --- | --- |
+| `image` | required file, JPEG, PNG or WebP (checked by extension and content), max 10 MB |
+| `prompt` | required string, 1 to 1000 characters |
+| `source_type` | required, `upload` or `catalog` |
+| `source_product_id` | required when `source_type` is `catalog`; must be an existing product id |
+
+The catalog flow still sends the image itself: the editor downloads the product photo and uploads it. `source_product_id` is only recorded.
+
+Success `200` (exactly these two fields):
+
+```json
+{
+  "id": 12,
+  "image_url": "http://127.0.0.1:8000/storage/scenes/customer-edits/35327596-95f9-4db8-9339-c2cc6c3da847.jpg"
+}
+```
+
+The stored file keeps the real image type of the returned bytes (the lite model returns JPEG although the service labels it `image/png`).
+
+Possible errors: `401`, `403`, `422`, `429`, `503`.
+
+### POST `/scene/customer-edit/{id}/used-in-order`
+
+Mark a generated scene as used for a custom order. The editor calls it fire-and-forget when the customer picks "use for custom order". Idempotent: calling it again still answers `{ "ok": true }` and keeps the first `used_in_order_at`.
+
+Auth: `Bearer` token, actor `customers` (only the scene's owner)
+
+Rate limit: 30 requests per minute.
+
+Body: none
+
+Success `200`:
+
+```json
+{ "ok": true }
+```
+
+Possible errors: `401`, `403`, `404` (`not_found`), `429`.
 
 ## Admin
 
