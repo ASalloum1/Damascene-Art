@@ -5,12 +5,17 @@ namespace Tests\Feature\customers;
 use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class StoreSpecialOrderTest extends TestCase
 {
     use RefreshDatabase;
+
+    /** An 8x8 PNG; the test environment has no GD, so UploadedFile::fake()->image() is unavailable. */
+    private const PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGPY0mODFTEMLQkAPPNfATOleX8AAAAASUVORK5CYII=';
 
     public function test_customer_can_create_special_order(): void
     {
@@ -23,7 +28,6 @@ class StoreSpecialOrderTest extends TestCase
             'variants' => 'Blue, Gold',
             'budget' => 250,
             'description' => 'Custom handcrafted mirror frame',
-            'photo' => 'special-order-1.jpg',
         ]);
 
         $response
@@ -37,7 +41,7 @@ class StoreSpecialOrderTest extends TestCase
                 'variants' => 'Blue, Gold',
                 'pudget' => 250,
                 'description' => 'Custom handcrafted mirror frame',
-                'photo' => 'special-order-1.jpg',
+                'photo' => null,
             ]);
 
         $this->assertDatabaseHas('special_orders', [
@@ -46,7 +50,95 @@ class StoreSpecialOrderTest extends TestCase
             'variants' => 'Blue, Gold',
             'pudget' => 250,
             'description' => 'Custom handcrafted mirror frame',
-            'photo' => 'special-order-1.jpg',
+            'photo' => null,
+        ]);
+    }
+
+    public function test_reference_image_is_stored_on_the_public_disk(): void
+    {
+        Storage::fake('public');
+        [$user, $customer] = $this->createCustomer();
+
+        Sanctum::actingAs($user);
+
+        $response = $this->post('/api/customers/special-orders', [
+            'category' => 'Handmade Decor',
+            'variants' => 'Blue, Gold',
+            'budget' => 250,
+            'description' => 'Custom handcrafted mirror frame',
+            'photo' => UploadedFile::fake()->createWithContent('reference.png', base64_decode(self::PNG_BASE64)),
+        ], ['Accept' => 'application/json']);
+
+        $response->assertCreated();
+
+        $path = $response->json('data.special_order.photo');
+
+        $this->assertIsString($path);
+        $this->assertStringStartsWith('special-orders/', $path);
+        Storage::disk('public')->assertExists($path);
+        $this->assertDatabaseHas('special_orders', [
+            'customer_id' => $customer->id,
+            'photo' => $path,
+        ]);
+    }
+
+    public function test_reference_image_rejects_non_image_files(): void
+    {
+        Storage::fake('public');
+        [$user] = $this->createCustomer();
+
+        Sanctum::actingAs($user);
+
+        $this->post('/api/customers/special-orders', [
+            'category' => 'Handmade Decor',
+            'budget' => 250,
+            'description' => 'Custom handcrafted mirror frame',
+            'photo' => UploadedFile::fake()->createWithContent('reference.pdf', '%PDF-1.4 not an image'),
+        ], ['Accept' => 'application/json'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['photo']);
+
+        $this->assertDatabaseCount('special_orders', 0);
+        $this->assertSame([], Storage::disk('public')->allFiles());
+    }
+
+    public function test_reference_image_rejects_files_over_two_megabytes(): void
+    {
+        Storage::fake('public');
+        [$user] = $this->createCustomer();
+
+        Sanctum::actingAs($user);
+
+        $this->post('/api/customers/special-orders', [
+            'category' => 'Handmade Decor',
+            'budget' => 250,
+            'description' => 'Custom handcrafted mirror frame',
+            'photo' => UploadedFile::fake()
+                ->createWithContent('reference.png', base64_decode(self::PNG_BASE64))
+                ->size(2049),
+        ], ['Accept' => 'application/json'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['photo']);
+    }
+
+    public function test_variants_are_optional(): void
+    {
+        [$user, $customer] = $this->createCustomer();
+
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/customers/special-orders', [
+            'category' => 'Handmade Decor',
+            'variants' => '',
+            'budget' => 250,
+            'description' => 'Custom handcrafted mirror frame',
+        ])
+            ->assertCreated()
+            ->assertJsonPath('data.special_order.variants', null);
+
+        $this->assertDatabaseHas('special_orders', [
+            'customer_id' => $customer->id,
+            'variants' => null,
         ]);
     }
 
@@ -80,7 +172,8 @@ class StoreSpecialOrderTest extends TestCase
             ->assertJsonFragment([
                 'message' => 'Validation failed.',
             ])
-            ->assertJsonValidationErrors(['category', 'variants', 'pudget', 'description']);
+            ->assertJsonValidationErrors(['category', 'pudget', 'description'])
+            ->assertJsonMissingValidationErrors(['variants']);
     }
 
     /**
