@@ -38,13 +38,12 @@ export function AccountPage({ onNavigate, onLogout }) {
     reviews: null,
     addresses: null,
   });
-  const [loadingCounts, setLoadingCounts] = useState(true);
+  const [countsSettled, setCountsSettled] = useState(false);
+  // Without a base URL nothing is fetched, so there is nothing to wait for.
+  const loadingCounts = Boolean(baseUrl) && !countsSettled;
 
   useEffect(() => {
-    if (!baseUrl) {
-      setLoadingCounts(false);
-      return;
-    }
+    if (!baseUrl) return undefined;
     const controller = new AbortController();
 
     const fetchCount = async ({ path, pick }) => {
@@ -73,7 +72,7 @@ export function AccountPage({ onNavigate, onLogout }) {
         }
       });
       setCounts(next);
-      setLoadingCounts(false);
+      setCountsSettled(true);
     });
 
     return () => controller.abort();

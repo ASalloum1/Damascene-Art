@@ -44,10 +44,14 @@ export function HistoryStrip({ items = [], onRestore }) {
   // changes; do not mutate during render to avoid cascading renders.
   useEffect(() => {
     buttonRefs.current = buttonRefs.current.slice(0, items.length);
-    if (focusedIdx > items.length - 1) {
-      setFocusedIdx(Math.max(0, items.length - 1));
-    }
-  }, [items.length, focusedIdx]);
+  }, [items.length]);
+
+  // If the list shrank past the roving tab stop, pull it back to the last
+  // item. Done during render so no frame is painted without a tab stop.
+  const lastIdx = Math.max(0, items.length - 1);
+  if (focusedIdx > lastIdx) {
+    setFocusedIdx(lastIdx);
+  }
 
   if (!items.length) return null;
 
