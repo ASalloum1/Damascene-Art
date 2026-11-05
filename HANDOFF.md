@@ -4,7 +4,7 @@ Snapshot taken 2026-11-05, about 03:20 UTC. Replaces the earlier handoffs from 0
 
 Read this file first, then `CLAUDE.md` and `docs/status/PROJECT-STATUS.md` in the repo. No secrets are in this file.
 
-**First thing to do:** check open PRs on GitHub and the latest `sandbox`. At snapshot time no task session was running and the only open PR was #16, which carries this version of the file (so if you read it on `sandbox`, #16 is merged); the next task is item 5 (section 9).
+**First thing to do:** check open PRs on GitHub and the latest `sandbox`. At snapshot time no task session was running and the only open PR was #17, which carries this version of the file (so if you read it on `sandbox`, #17 is merged); the next task is item 5 (section 9).
 
 ---
 
@@ -58,11 +58,12 @@ Tag `archive/frontend-panels-backend-api` points at an earlier, never-merged att
 | #13 | Backend: store-manager weekly sales chart was flat because orders with null `placed_at` were dropped; now falls back to `created_at`; seeder sets `placed_at`; 110 tests pass |
 | #14 | Item 4, order history: My orders reads `data.orders`, order details view on `GET /api/customers/orders/{cart}`, Tracking on `orders/{cart}/tracking` (falls back to the latest order when opened without an id, now requires login), Account orders count fixed; orders e2e test (3 customer-guest e2e tests total) |
 | #15 | `HANDOFF.md` added at the repo root (this file), then updated after #14 merged |
-| #16 | `docs/status/PROJECT-STATUS.md` refreshed after #6 to #14 (not a full re-inventory): findings 1, 2 and 6 marked fixed, panel status, screen, route and requirement rows, items 1, 2, 3, 4, 8 and 9 marked done, custom order bugs noted, e2e setup described, #2 noted as merged; rows #15 and #16 added here |
+| #16 | `docs/status/PROJECT-STATUS.md` refreshed after #6 to #14 (not a full re-inventory): findings 1, 2 and 6 marked fixed, panel status, screen, route and requirement rows, items 1, 2, 3, 4, 8 and 9 marked done, custom order bugs noted, e2e setup described |
+| #17 | Follow-up to #16 (pushed after #16 merged): `PROJECT-STATUS.md` notes that #2 fixed the dev gateway crash; this file gets rows #15 to #17 and an updated snapshot |
 
 ## 5. In progress at snapshot time
 
-Nothing. All task sessions had finished, every PR up to #15 was merged, and #16 (docs only) was open and waiting for CI and review.
+Nothing. All task sessions had finished, every PR up to #16 was merged, and #17 (docs only) was open and waiting for CI and review.
 
 ## 6. Remaining work, in order
 
