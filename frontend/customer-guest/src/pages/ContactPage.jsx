@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { Mail, Phone, Smartphone, MapPin, Clock, Map } from 'lucide-react';
-import { useApi } from '../context/ApiContext.jsx';
+import { useApi } from '../context/apiContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { InputField } from '../components/InputField.jsx';
 import { Button } from '../components/Button.jsx';
 import styles from './ContactPage.module.css';
 
-export function ContactPage({ onNavigate }) {
-  const { baseUrl, bearerToken, endpoints } = useApi();
+export function ContactPage() {
+  const { baseUrl, bearerToken } = useApi();
   const [description, setDescription] = useState('');
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');

@@ -12,7 +12,7 @@ import Tabs from '../components/ui/Tabs.jsx';
 import Badge from '../components/ui/Badge.jsx';
 import Button from '../components/ui/Button.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
-import { useToast } from '../components/ui/Toast.jsx';
+import { useToast } from '../components/ui/toastContext.js';
 import { mockNotifications } from '../data/mockData.js';
 import { relativeTime } from '../utils/formatters.js';
 import styles from './NotificationsPage.module.css';

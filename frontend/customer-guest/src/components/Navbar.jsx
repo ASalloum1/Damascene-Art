@@ -34,9 +34,23 @@ export function Navbar({
 }) {
   const drawerRef = useRef(null);
   const previouslyFocusedRef = useRef(null);
-  const prevCartCountRef = useRef(undefined);
   const cartBadgeRef = useRef(null);
+  const [prevCartCount, setPrevCartCount] = useState(cartCount);
   const [cartBumpClass, setCartBumpClass] = useState('');
+
+  // ── Cart-count micro-interaction (skip mount, fire only on increase) ──
+  // Compared during render, so the bump class lands in the same commit as
+  // the new count instead of in a second render triggered from an effect.
+  if (cartCount !== prevCartCount) {
+    setPrevCartCount(cartCount);
+    if (cartCount > prevCartCount) {
+      const reduced =
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      setCartBumpClass(reduced ? styles.bumpingReduced : styles.bumping);
+    }
+  }
 
   // ── Drawer manual focus-trap (mirrors admin Modal pattern) ──
   useEffect(() => {
@@ -103,27 +117,13 @@ export function Navbar({
     };
   }, [mobileMenuOpen, onMobileMenuClose]);
 
-  // ── Cart-count micro-interaction (skip mount, fire only on increase) ──
+  // Clear the bump class once its animation has played.
   useEffect(() => {
-    const prev = prevCartCountRef.current;
-    if (prev === undefined) {
-      prevCartCountRef.current = cartCount;
-      return undefined;
-    }
-    if (cartCount > prev) {
-      const reduced =
-        typeof window !== 'undefined' &&
-        typeof window.matchMedia === 'function' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const className = reduced ? styles.bumpingReduced : styles.bumping;
-      setCartBumpClass(className);
-      const t = setTimeout(() => setCartBumpClass(''), reduced ? 100 : 240);
-      prevCartCountRef.current = cartCount;
-      return () => clearTimeout(t);
-    }
-    prevCartCountRef.current = cartCount;
-    return undefined;
-  }, [cartCount]);
+    if (!cartBumpClass) return undefined;
+    const duration = cartBumpClass === styles.bumpingReduced ? 100 : 240;
+    const t = setTimeout(() => setCartBumpClass(''), duration);
+    return () => clearTimeout(t);
+  }, [cartBumpClass]);
 
   // ── `/` keyboard chord opens search (with editable-target + drawer guards) ──
   useEffect(() => {

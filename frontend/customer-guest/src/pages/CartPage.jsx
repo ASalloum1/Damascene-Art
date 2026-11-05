@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Trash2, ImageIcon, ShoppingCart, AlertCircle, ArrowRight } from 'lucide-react';
-import { useApi } from '../context/ApiContext.jsx';
+import { useApi } from '../context/apiContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { QuantitySelector } from '../components/QuantitySelector.jsx';
 import { OrderSummary } from '../components/OrderSummary.jsx';

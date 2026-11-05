@@ -16,7 +16,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Upload, ImageIcon, X } from 'lucide-react';
 import { resolveImageUrl } from '../../../utils/imageUrl.js';
 import { products as fallbackProducts } from '../../../data/index.js';
-import { useApi } from '../../../context/ApiContext.jsx';
+import { useApi } from '../../../context/apiContext.js';
 import styles from '../SceneEditor.module.css';
 
 const ACCEPT_MIMES = 'image/jpeg,image/png,image/webp';
@@ -31,50 +31,35 @@ export function SourceImagePicker({
   disabled = false,
 }) {
   const fileInputRef = useRef(null);
-  const objectUrlRef = useRef(null);
-  const [previewUrl, setPreviewUrl] = useState(null);
+  // { file, url } for the thumbnail, or null. The object URL is created in
+  // the change handler, not in an effect.
+  const [preview, setPreview] = useState(null);
+  // The page can clear uploadFile on its own (switching to the catalog
+  // tab), so only show the URL while it still belongs to the current file.
+  const previewUrl = preview && preview.file === uploadFile ? preview.url : null;
 
-  const [catalogProducts, setCatalogProducts] = useState([]);
-  const [catalogLoading, setCatalogLoading] = useState(false);
-  const [catalogError, setCatalogError] = useState(null);
+  // null until the catalog request settles, then { products, error }.
+  const [catalog, setCatalog] = useState(null);
+  const catalogProducts = catalog?.products ?? [];
+  const catalogError = catalog?.error ?? null;
+  const catalogLoading = sourceType === 'catalog' && catalog === null;
   const { baseUrl, endpoints } = useApi();
 
-  // Object-URL lifecycle. We only allocate when a fresh File arrives, and
-  // we revoke on the next allocation + on unmount. Without this, every
-  // file pick leaks a few hundred KB of memory until the tab closes.
+  // Object-URL lifecycle. Each URL is revoked when the next pick replaces
+  // it and on unmount. Without this, every file pick leaks a few hundred
+  // KB of memory until the tab closes.
   useEffect(() => {
-    if (!uploadFile) {
-      if (objectUrlRef.current) {
-        URL.revokeObjectURL(objectUrlRef.current);
-        objectUrlRef.current = null;
-      }
-      setPreviewUrl(null);
-      return;
-    }
-    const next = URL.createObjectURL(uploadFile);
-    if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
-    objectUrlRef.current = next;
-    setPreviewUrl(next);
-  }, [uploadFile]);
-
-  useEffect(() => {
-    return () => {
-      if (objectUrlRef.current) {
-        URL.revokeObjectURL(objectUrlRef.current);
-        objectUrlRef.current = null;
-      }
-    };
-  }, []);
+    if (!preview) return undefined;
+    return () => URL.revokeObjectURL(preview.url);
+  }, [preview]);
 
   // Fetch a small product list for the Catalog tab. We keep this best-effort
   // — if the endpoint fails, fall back to the static products in
   // data/index.js so the UI still has something selectable. Mock products
   // do not have a real backend image, so they remain demo-only.
   useEffect(() => {
-    if (sourceType !== 'catalog' || catalogProducts.length > 0) return;
+    if (sourceType !== 'catalog' || catalog !== null) return undefined;
     let aborted = false;
-    setCatalogLoading(true);
-    setCatalogError(null);
     fetch(`${baseUrl}${endpoints.products}`, {
       method: 'GET',
       headers: {
@@ -86,38 +71,40 @@ export function SourceImagePicker({
       .then((data) => {
         if (aborted) return;
         const list = data?.data?.products ?? [];
-        setCatalogProducts(
-          list.map((p) => ({
+        setCatalog({
+          products: list.map((p) => ({
             id: p.id,
             name: p.name,
             image: resolveImageUrl(p.image),
           })),
-        );
+          error: null,
+        });
       })
       .catch(() => {
         if (aborted) return;
-        setCatalogProducts(
-          fallbackProducts.map((p) => ({ id: p.id, name: p.name, image: null })),
-        );
-        setCatalogError('تعذّر تحميل المنتجات — يتم عرض قائمة احتياطية');
-      })
-      .finally(() => {
-        if (!aborted) setCatalogLoading(false);
+        setCatalog({
+          products: fallbackProducts.map((p) => ({ id: p.id, name: p.name, image: null })),
+          error: 'تعذّر تحميل المنتجات — يتم عرض قائمة احتياطية',
+        });
       });
     return () => {
       aborted = true;
     };
-  }, [sourceType, baseUrl, endpoints, catalogProducts.length]);
+  }, [sourceType, baseUrl, endpoints, catalog]);
 
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
-    if (file) onUploadFileChange?.(file);
+    if (file) {
+      setPreview({ file, url: URL.createObjectURL(file) });
+      onUploadFileChange?.(file);
+    }
     // Reset the input value so picking the SAME file twice still triggers
     // a change event (the File object's identity is what we key on).
     e.target.value = '';
   };
 
   const handleClearUpload = () => {
+    setPreview(null);
     onUploadFileChange?.(null);
   };
 

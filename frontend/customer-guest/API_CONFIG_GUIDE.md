@@ -36,7 +36,7 @@ export const API_CONFIG = {
 
 ### Files Using Global Configuration
 
-1. **src/context/ApiContext.jsx** - Main API context provider
+1. **src/context/ApiProvider.jsx** - Main API context provider (`useApi()` lives in `src/context/apiContext.js`)
 2. **src/pages/RegisterPage.jsx** - User registration
 3. **src/pages/ShopPage.jsx** - Product listing
 4. **src/pages/ProductPage.jsx** - Product details
@@ -58,7 +58,7 @@ VITE_API_BASE_URL=https://abc123-1.2.3.4.ngrok-free.app
 
 ### In Components
 ```javascript
-import { useApi } from '../context/ApiContext.jsx';
+import { useApi } from '../context/apiContext.js';
 
 export function MyComponent() {
   const { baseUrl, endpoints } = useApi();
