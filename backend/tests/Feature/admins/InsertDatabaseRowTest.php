@@ -7,11 +7,18 @@ use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\BootsApplicationInEnvironment;
 use Tests\TestCase;
 
 class InsertDatabaseRowTest extends TestCase
 {
+    use BootsApplicationInEnvironment;
     use RefreshDatabase;
+
+    protected function applicationEnvironment(): string
+    {
+        return 'local';
+    }
 
     public function test_admin_can_insert_row_into_allowed_table(): void
     {
