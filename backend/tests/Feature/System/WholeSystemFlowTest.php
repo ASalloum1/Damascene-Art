@@ -109,7 +109,6 @@ class WholeSystemFlowTest extends TestCase
             'variants' => 'Walnut, dark finish',
             'budget' => 500,
             'description' => 'Custom console table',
-            'photo' => 'reference-photo.jpg',
             'store_id' => $store->id,
         ])->assertCreated()
             ->assertJsonFragment([

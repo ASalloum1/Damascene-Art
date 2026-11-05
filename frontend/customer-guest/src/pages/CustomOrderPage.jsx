@@ -19,6 +19,11 @@ const clearSceneKeys = () => {
   });
 };
 
+// Must match StoreSpecialOrderRequest: jpg, png or webp, at most 2 MB.
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const PHOTO_MAX_BYTES = 2 * 1024 * 1024;
+const PHOTO_ERROR = 'الصورة يجب أن تكون بصيغة JPG أو PNG أو WEBP وبحجم لا يتجاوز ٢ ميغابايت';
+
 const deriveSceneFilename = (url) => {
   try {
     const path = new URL(url, 'http://x').pathname;
@@ -42,7 +47,7 @@ export function CustomOrderPage() {
     variants: '',
   });
   
-  const [photoFileName, setPhotoFileName] = useState('');
+  const [photoFile, setPhotoFile] = useState(null);
   const [fromSceneEditor, setFromSceneEditor] = useState(false);
 
   // UI state
@@ -84,7 +89,7 @@ export function CustomOrderPage() {
         const file = new File([blob], deriveSceneFilename(url), {
           type: blob.type || 'image/jpeg',
         });
-        setPhotoFileName(file.name);
+        setPhotoFile(file);
         setFromSceneEditor(true);
         if (prompt && prompt.trim()) {
           setFormData((prev) =>
@@ -126,8 +131,9 @@ export function CustomOrderPage() {
   const handleFileUpload = (e) => {
     const file = e.target.files?.[0];
     if (file) {
-      setPhotoFileName(file.name);
+      setPhotoFile(file);
       setFromSceneEditor(false);
+      setErrorMessage('');
     }
   };
 
@@ -143,6 +149,11 @@ export function CustomOrderPage() {
     if (Object.keys(next).length) {
       setFieldErrors(next);
       setErrorMessage('يرجى تعبئة الحقول المطلوبة');
+      return false;
+    }
+    if (photoFile && (!PHOTO_TYPES.includes(photoFile.type) || photoFile.size > PHOTO_MAX_BYTES)) {
+      setFieldErrors({});
+      setErrorMessage(PHOTO_ERROR);
       return false;
     }
     setFieldErrors({});
@@ -161,29 +172,32 @@ export function CustomOrderPage() {
     setSuccessMessage('');
 
     try {
-      // Prepare the request body
-      const requestBody = {
-        category: formData.category,
-        variants: formData.variants || formData.dimensions,
-        budget: parseInt(formData.budget, 10),
-        description: formData.description,
-        photo: photoFileName || 'no-photo.jpg',
-      };
+      // multipart/form-data so the reference image travels as a file; the
+      // browser sets the Content-Type header with its boundary.
+      const body = new FormData();
+      body.append('category', formData.category);
+      const variants = formData.variants || formData.dimensions;
+      if (variants) body.append('variants', variants);
+      body.append('budget', String(parseInt(formData.budget, 10)));
+      body.append('description', formData.description);
+      if (photoFile) body.append('photo', photoFile, photoFile.name);
 
-      // Make the API call
       const response = await fetch(`${baseUrl}${endpoints.specialOrders}`, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
+          Accept: 'application/json',
           'Authorization': `Bearer ${bearerToken}`,
           'ngrok-skip-browser-warning': 'true',
         },
-        body: JSON.stringify(requestBody),
+        body,
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'حدث خطأ في إرسال الطلب');
+        const errorData = await response.json().catch(() => ({}));
+        if (errorData.errors?.photo) throw new Error(PHOTO_ERROR);
+        throw new Error(
+          response.status === 422 ? 'يرجى مراجعة الحقول المطلوبة' : 'حدث خطأ في إرسال الطلب'
+        );
       }
 
       const data = await response.json();
@@ -199,7 +213,8 @@ export function CustomOrderPage() {
         description: '',
         variants: '',
       });
-      setPhotoFileName('');
+      setPhotoFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
       setFromSceneEditor(false);
       clearSceneKeys();
 
@@ -299,7 +314,7 @@ export function CustomOrderPage() {
             error={fieldErrors.description}
           />
 
-          {fromSceneEditor && photoFileName && (
+          {fromSceneEditor && photoFile && (
             <div className={styles.sceneNotice}>
               <Sparkles size={14} />
               <span>تم استخدام الصورة من محرر المشاهد</span>
@@ -319,13 +334,14 @@ export function CustomOrderPage() {
           >
             <Paperclip size={28} className={styles.uploadIcon} />
             <span className={styles.uploadText}>
-              {photoFileName ? `تم اختيار: ${photoFileName}` : 'ارفع صورة مرجعية (اختياري)'}
+              {photoFile ? `تم اختيار: ${photoFile.name}` : 'ارفع صورة مرجعية (اختياري)'}
             </span>
           </div>
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/*"
+            accept={PHOTO_TYPES.join(',')}
+            aria-label="صورة مرجعية"
             onChange={handleFileUpload}
             style={{ display: 'none' }}
           />

@@ -1,0 +1,36 @@
+import { test } from '@e2e-dev/web';
+import { credentials, expect } from 'e2e';
+
+// An 8x8 PNG kept with the tests; POST /api/customers/special-orders stores it
+// on the public disk. Paths resolve from the project root.
+const REFERENCE_IMAGE = 'tests/fixtures/reference.png';
+
+test('a signed-in customer sends a custom order with a reference image', async ({ app, screen }) => {
+  const customer = credentials.user('customer');
+  const header = screen.getByRole('banner');
+  const main = screen.getByRole('main');
+
+  await app.open('/');
+  await header.getByRole('button', 'الدخول').tap();
+  await main.getByLabel('البريد الإلكتروني').fill(customer.username);
+  await main.getByLabel('كلمة المرور').fill(customer.password);
+  await main.getByRole('button', 'تسجيل الدخول').tap();
+  await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
+
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'طلب مخصص').tap();
+  await expect(main.getByRole('heading', 'طلب مخصص')).toBeVisible({ timeout: 10_000 });
+
+  // Only the required fields; "colors and details" (variants) stays empty.
+  await main.getByLabel('نوع المنتج').selectOption('خشب مطعّم بالصدف');
+  await main.getByLabel('الميزانية التقريبية ($)').fill('500');
+  await main.getByLabel('وصف القطعة المطلوبة').fill('صندوق مجوهرات صغير مطعّم بالصدف');
+
+  // The upload zone opens the hidden file input's chooser.
+  await main.getByRole('button', 'ارفع صورة مرجعية (اختياري)').setInputFiles(REFERENCE_IMAGE);
+  await expect(main.getByRole('button', 'تم اختيار: reference.png')).toBeVisible();
+
+  await main.getByRole('button', 'إرسال الطلب').tap();
+  await expect(main.getByText(/^تم إنشاء طلبك بنجاح! رقم الطلب: \d+$/)).toBeVisible({ timeout: 10_000 });
+  // The form resets after a successful request.
+  await expect(main.getByRole('button', 'ارفع صورة مرجعية (اختياري)')).toBeVisible();
+});
