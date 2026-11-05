@@ -1067,6 +1067,8 @@ class BackofficeService
             'address' => $user->address,
             'role' => $user->type,
             'role_label' => ApiPresenter::roleLabel($user->type),
+            // stores.manager_id expects this id, not users.id.
+            'store_manager_id' => $user->storeManager?->id,
             'status' => ApiPresenter::normalizeUserStatus($user->status ?: $user->storeManager?->status),
             'status_label' => ApiPresenter::userStatusLabel($user->status ?: $user->storeManager?->status),
             'store' => $store ? [
@@ -1100,6 +1102,7 @@ class BackofficeService
             'status_label' => ApiPresenter::storeStatusLabel($store->status),
             'manager' => $store->manager?->user ? [
                 'id' => $store->manager->user->id,
+                'store_manager_id' => $store->manager->id,
                 'name' => ApiPresenter::fullName($store->manager->user->first_name, $store->manager->user->last_name),
                 'email' => $store->manager->user->email,
             ] : null,
