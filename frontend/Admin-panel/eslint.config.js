@@ -18,4 +18,9 @@ export default [
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
     },
   },
+  {
+    // scripts/ runs in Node (with top-level await), not the browser.
+    files: ['scripts/**/*.js'],
+    languageOptions: { ecmaVersion: 'latest', globals: globals.node },
+  },
 ];
