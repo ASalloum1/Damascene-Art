@@ -93,6 +93,8 @@ Each endpoint below includes the intended integration comment for the website or
 | --- | --- | --- |
 | `POST` | `/login` | Main login page for the unified website entry point. Used for customer login and role-based redirect into `/admin/` or `/store/`. |
 | `POST` | `/customers/register` | Customer register page. The frontend currently calls `/login` immediately after this when no token is returned. |
+| `POST` | `/chat` | Customer site chatbot drawer (`src/api/chatbotApi.js`, `sendMessage`). Open to guests, rate-limited. |
+| `GET` | `/chat/health` | Customer site chatbot drawer (`checkHealth`), called after three failed messages to decide whether to show the "service down" state. |
 
 ### Admin
 
@@ -301,6 +303,103 @@ Success `201`:
   }
 }
 ```
+
+## Chatbot
+
+Proxy to the AI chatbot service (`ai-services/damascene-chatbot`, see its `INTEGRATION.md`). Laravel forwards the request to `CHATBOT_URL` with the `X-API-Key` header (only when `CHATBOT_API_KEY` is set) and returns the service's answer.
+
+Configuration in `backend/.env`:
+
+| Variable | Meaning |
+| --- | --- |
+| `CHATBOT_URL` | Base URL of the chatbot service, for example `http://127.0.0.1:18001`. Empty means the chatbot is off and both routes return `503`. |
+| `CHATBOT_API_KEY` | Same value as the service's `API_KEY`. Leave both empty to turn auth off locally. |
+| `CHATBOT_TIMEOUT` | Optional, seconds, default `55`: just under the chat widget's own 60 s abort. |
+
+These two routes do not use the usual `{message, data}` envelope: the success bodies are the chatbot service's own shapes, because the chat widget reads them as is.
+
+### POST `/chat`
+
+Send one customer message with the recent conversation and get the assistant's answer.
+
+Auth: none (guests and logged-in customers alike; the widget sends no token)
+
+Rate limit: 10 requests per minute per IP (`429` after that).
+
+Body:
+
+```json
+{
+  "message": "هل تشحنون للخارج؟",
+  "session_id": "6f1c2a7e-3b0d-4c55-9a1e-2f0e8f1d4b11",
+  "conversation_history": [
+    { "role": "user", "content": "مرحبا" },
+    { "role": "assistant", "content": "أهلاً بكم في Damascene Art..." }
+  ]
+}
+```
+
+Validation:
+
+| Field | Rules |
+| --- | --- |
+| `message` | required, string, 1 to 500 characters (whitespace-only counts as empty) |
+| `session_id` | required, string, max 100 characters (the widget sends a UUID it keeps in `localStorage`) |
+| `conversation_history` | optional array, at most 20 items, oldest first |
+| `conversation_history.*.role` | required, `user` or `assistant` |
+| `conversation_history.*.content` | required, string, max 10000 characters |
+
+Notes:
+
+- The chatbot service is stateless and the backend stores no chat history yet: the widget keeps the transcript and sends its last 20 turns with every message, and Laravel forwards them unchanged.
+- Laravel does not forward the client's `session_id`. It sends a stable id derived from it with an HMAC of the app key (`web-...`), as `INTEGRATION.md` section 10 asks, and returns the client's own id in the response.
+
+Success `200`:
+
+```json
+{
+  "response": "نعم، نوفّر خدمة الشحن إلى جميع أنحاء العالم...",
+  "session_id": "6f1c2a7e-3b0d-4c55-9a1e-2f0e8f1d4b11"
+}
+```
+
+Service unavailable `503` (not configured, timeout, connection refused, or an error from the service; the service URL, key and error body are never returned):
+
+```json
+{
+  "message": "المساعد الذكي غير متاح حالياً. يرجى المحاولة بعد قليل."
+}
+```
+
+Possible errors:
+
+- `422` validation failed (common validation shape)
+- `429` too many requests
+- `503` chatbot service unavailable
+
+### GET `/chat/health`
+
+Check whether the chatbot service is up.
+
+Auth: none
+
+Rate limit: 30 requests per minute per IP.
+
+Body: none
+
+Success `200`:
+
+```json
+{
+  "status": "ok",
+  "kb_size": 2035,
+  "model": "gemini-2.5-flash"
+}
+```
+
+`kb_size` of `0` means the knowledge base has not been ingested yet.
+
+Service unavailable `503`: same body as `POST /chat`.
 
 ## Admin
 
