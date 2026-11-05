@@ -1,10 +1,10 @@
 # Damascene Art: handoff
 
-Snapshot taken 2026-11-05, about 02:55 UTC. Replaces the earlier handoff from 02:35. Written so another Claude account, Codex, or any coding agent can pick up the work without the original chat.
+Snapshot taken 2026-11-05, about 03:05 UTC. Replaces the earlier handoff from 02:35. Written so another Claude account, Codex, or any coding agent can pick up the work without the original chat.
 
 Read this file first, then `CLAUDE.md` and `docs/status/PROJECT-STATUS.md` in the repo. No secrets are in this file.
 
-**First thing to do:** check open PRs on GitHub. One task (item 4, order history) was still running at snapshot time; see section 5.
+**First thing to do:** check open PRs on GitHub and the latest `sandbox`. At snapshot time no task session was running and no PR was open; the next task is item 5 (section 9).
 
 ---
 
@@ -56,25 +56,18 @@ Tag `archive/frontend-panels-backend-api` points at an earlier, never-merged att
 | #11 | Item 8, admin panel foundation: admin login screen and role guard, `adminApi.js`, `AdminContext.jsx`; Dashboard and Products (full CRUD + hide) on live data; admin e2e suite (`frontend/Admin-panel`, `npm run test:e2e`, 3 tests); `decisions/frontend-skill.md` records `impeccable` |
 | #12 | Item 3, cart: fixed the crash (`Button` now renders `forwardRef` icons), navbar badge from `GET /api/customers/cart-summary`, cart e2e test; e2e runs with `workers: 1` |
 | #13 | Backend: store-manager weekly sales chart was flat because orders with null `placed_at` were dropped; now falls back to `created_at`; seeder sets `placed_at`; 110 tests pass |
+| #14 | Item 4, order history: My orders reads `data.orders`, order details view on `GET /api/customers/orders/{cart}`, Tracking on `orders/{cart}/tracking` (falls back to the latest order when opened without an id, now requires login), Account orders count fixed; orders e2e test (3 customer-guest e2e tests total) |
 
 ## 5. In progress at snapshot time
 
-| Session title | Task | State at snapshot |
-| --- | --- | --- |
-| `Order history API integration` | Item 4: My orders reads `data.orders`, Account orders count, order details view on `GET /api/customers/orders/{cart}`, Tracking on `orders/{cart}/tracking`, e2e test | Branch pushed; was waiting for `composer install` to run the e2e suite, then open the PR |
-
-**What to do with it:**
-
-- If a PR for item 4 is open: review it and merge if CI is green.
-- If no PR exists and the session is dead: look for its pushed branch (`git branch -r | grep -i order`). If the branch exists, open a new session that checks it out, runs `npm run lint`, `npm run build` and `npm run test:e2e` in `frontend/customer-guest`, fixes failures, and opens the PR. If there is no branch, rerun the item 4 prompt in section 9.
-- Do not start item 5 until item 4 is merged (both touch customer-guest).
+Nothing. All task sessions had finished and every PR up to #14 was merged.
 
 ## 6. Remaining work, in order
 
 ### Customer-guest buying flow (one at a time, merge each before the next)
 
 1. ~~Item 3 cart~~ (done, #12)
-2. **Item 4 order history** (in progress, see section 5)
+2. ~~Item 4 order history~~ (done, #14)
 3. **Item 5 account page:** profile form on `GET/PUT /api/customers/profile` and `PUT profile/password`, recent orders from `orders/latest`, My reviews on `carts/rate-feedbacks` (the page calls `/api/customers/my-reviews`, which does not exist). Reference: archive tag `AccountPage.jsx`.
 4. **Custom order fixes** (small, frontend + backend): the page sends only the file name of the reference image (`CustomOrderPage.jsx`, around line 170), so it needs a real `multipart/form-data` upload on both sides; and the "colors and details" field (`variants`) looks optional but the backend returns 422 when it is empty: make the form and the backend agree.
 5. **Item 6 checkout:** summary from `cart-summary`, submit `POST /api/customers/checkout`, show the result on the confirmation page, hide the Stripe step until payments exist; full purchase e2e test (FR-004, FR-007). This completes the MVP buying flow.
@@ -94,12 +87,13 @@ Admin category CRUD and product image upload (FR-012, FR-013, `product_images` t
 
 ### Then: redesign
 
-Redesign `customer-guest` on a separate trial branch (never merged unless the owner likes it; delete the branch otherwise). Design skill: `impeccable` (already recorded in `decisions/frontend-skill.md`). Animations: GSAP with the official `greensock/gsap-skills` skills. Start with the home page plus one or two pages. Wait until items 4 to 6 are merged, since the redesign touches the same files.
+Redesign `customer-guest` on a separate trial branch (never merged unless the owner likes it; delete the branch otherwise). Design skill: `impeccable` (already recorded in `decisions/frontend-skill.md`). Animations: GSAP with the official `greensock/gsap-skills` skills. Start with the home page plus one or two pages. Wait until items 5 and 6 are merged, since the redesign touches the same files.
 
 ### Known bugs not yet assigned
 
 - Scene editor to custom order hand-off fails in `npm run dev` only (React StrictMode runs the effect twice and clears the session keys); works in production builds.
 - `GET /api/admin/tables` (local only) still returns `sessions`, `cache` and `jobs` payloads.
+- `src/data/index.js` still holds the unused mock `trackingSteps`; remove it in a later cleanup.
 - `CustomerPortalService::orderQuery()` still sorts by `latest('placed_at')`; after #13's seeder fix this only affects old rows with null `placed_at`.
 - e2e tests all log in as `customer1@example.com`, and the backend revokes a user's earlier tokens on each login, so tests must run with `workers: 1`. Seed one customer per test file if the suite gets slow.
 
@@ -202,27 +196,6 @@ Keys live only in environment settings (cloud) or local `.env` files (laptop), n
 ## 9. Ready-to-paste task prompts
 
 Every prompt ends with the same rule. Use medium effort for these routine tasks.
-
-### Item 4: order history (only if the running session left nothing usable)
-
-```text
-Task: fix order history (item 4 in docs/status/PROJECT-STATUS.md, "Next 10 pieces of work"; critical finding 6).
-
-Read CLAUDE.md, HANDOFF.md, docs/status/PROJECT-STATUS.md (critical finding 6, the "My orders", "Account" and "Order tracking" rows) and frontend/customer-guest/README.md first. First check whether a remote branch for this task already exists (git branch -r); if it does, continue from it.
-
-Branch: new branch from latest origin/sandbox. PR target: sandbox. Touch only frontend/customer-guest.
-
-Scope:
-1. MyOrdersPage.jsx reads data.data, but GET /api/customers/orders returns data.orders. Fix it, and the orders count on AccountPage.jsx (reads data.length). Check the real response shape in the backend.
-2. Replace the "View details" TODO with an order details view on GET /api/customers/orders/{cart}.
-3. Wire TrackingPage.jsx to GET /api/customers/orders/{cart}/tracking (FR-018). Reference: git show archive/frontend-panels-backend-api:frontend/customer-guest/src/pages/TrackingPage.jsx (adapt, do not copy blindly).
-Do not touch the rest of the account page.
-
-Tests: one e2e test: sign in as customer1@example.com, open My orders, see a seeded ORD- number, open details, open tracking. Exact locator assertions only.
-Checks: npm run lint, npm run build, npm run test:e2e in frontend/customer-guest.
-
-Commit, push, open the PR to sandbox with the repo's PR template, then stop. Do not subscribe to PR activity, do not create check-ins or scheduled tasks, and do not follow the PR.
-```
 
 ### Item 5: account page
 
