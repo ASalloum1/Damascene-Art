@@ -72,6 +72,11 @@ CLAUDE.md.local
 # Local test artifacts
 .chatbot-*-screenshot.png
 
+# e2e runner output (reports, traces, logs, sessions). .e2e/cache/ stays
+# tracked: it holds recorded agent.act steps that CI replays without a model.
+frontend/*/.e2e/*
+!frontend/*/.e2e/cache/
+
 # Vendored Python wheels (re-downloaded from a wheelhouse, not in VCS)
 ai-services/visual-search/wheels/
 

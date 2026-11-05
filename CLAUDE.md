@@ -46,7 +46,10 @@ Run the checks that CI runs for the parts you change:
 cd frontend/<app> && npm run lint && npm run build      # customer-guest, Admin-panel, store-manager-dashboard
 cd backend && php artisan test                          # in-memory SQLite, see phpunit.xml
 python -m compileall -q ai-services                     # syntax check
+cd frontend/customer-guest && npm run test:e2e          # TesterArmy e2e; needs `composer install` in backend/
 ```
+
+The e2e config starts the whole stack itself (`frontend/customer-guest/scripts/e2e-stack.js`: a fresh seeded `backend/database/e2e.sqlite`, `php artisan serve` and Vite on free ports), so start nothing by hand; see `frontend/customer-guest/README.md`. In cloud sessions the proxy blocks `cdn.playwright.dev`, so the engine cannot download its pinned Chromium; point `PLAYWRIGHT_BROWSERS_PATH` at a scratch folder whose `chromium-<rev>` and `chromium_headless_shell-<rev>` entries (the revision in `node_modules/playwright-core/browsers.json`) link to the preinstalled builds in `/opt/pw-browsers`. CI downloads the exact build.
 
 ## Git
 
