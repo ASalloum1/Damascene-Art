@@ -32,10 +32,14 @@
 }
 
 .filterSection {
-  margin-block-end: var(--space-5);
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
 }
 
 .filterLabel {
+  padding: 0;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-bold);
   color: var(--color-navy);
@@ -43,7 +47,7 @@
   display: block;
 }
 
-.checkboxRow {
+.choiceRow {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -55,22 +59,22 @@
   transition: background-color var(--transition-fast);
 }
 
-.checkboxRow:focus-within {
+.choiceRow:focus-within {
   background: var(--color-gold-alpha-08);
   padding: var(--space-1) var(--space-2);
   margin-inline: calc(-1 * var(--space-2));
 }
 
-.checkboxRow input {
+.choiceRow:hover {
+  color: var(--color-navy);
+}
+
+.choiceRow input {
+  flex-shrink: 0;
   accent-color: var(--color-gold);
   cursor: pointer;
 }
 
-.catCount {
-  margin-inline-start: auto;
-  color: var(--color-stone);
-  font-size: var(--font-size-xs);
-}
 
 .priceRow {
   display: flex;
@@ -151,12 +155,39 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
   margin-block-end: var(--space-5);
 }
 
 .resultCount {
   font-size: var(--font-size-sm);
   color: var(--color-stone);
+  min-height: 1lh;
+}
+
+.sortGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sortLabel {
+  font-size: var(--font-size-sm);
+  color: var(--color-navy-light);
+}
+
+.activeDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-gold);
+}
+
+.priceInput:focus-visible {
+  outline: none;
+  border-color: var(--color-gold);
+  box-shadow: var(--glow-gold);
 }
 
 .sortSelect {
@@ -210,6 +241,9 @@
 }
 
 .productGrid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: var(--space-5);
@@ -225,6 +259,15 @@
   .productGrid {
     grid-template-columns: 1fr;
   }
+}
+
+.productItem {
+  display: flex;
+  min-width: 0;
+}
+
+.productItem > * {
+  flex: 1;
 }
 
 /* ── Pagination ──────────────────────────────────────── */

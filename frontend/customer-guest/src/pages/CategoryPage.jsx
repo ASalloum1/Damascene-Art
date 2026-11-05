@@ -1,36 +1,149 @@
-import { Layers } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Layers, PackageOpen, AlertCircle } from 'lucide-react';
+import { useApi } from '../context/apiContext.js';
 import { PageHero } from '../components/PageHero.jsx';
 import { ProductCard } from '../components/ProductCard.jsx';
-// TODO(api-wiring): when this page swaps from mock `products` to a fetched
-// list, render <Skeleton variant="card" count={8} /> in `.grid` while loading,
-// matching the ShopPage pattern.
-import { products } from '../data/index.js';
+import { CategoryCard } from '../components/CategoryCard.jsx';
+import { EmptyState } from '../components/EmptyState.jsx';
+import { Skeleton } from '../components/Skeleton.jsx';
+import { fetchCategories, fetchCategoryProducts } from '../api/catalogApi.js';
 import styles from './CategoryPage.module.css';
 
-export function CategoryPage({ onNavigate }) {
-  const mosaicProducts = products.filter((p) => p.cat === 'فسيفساء');
-  const fillerProducts = products.slice(0, 2);
-  const displayProducts = [...mosaicProducts, ...fillerProducts].slice(0, 8);
+/**
+ * One category's products from GET categories/{category}/products.
+ * Opened without a category (params.categoryId), for example from a product's
+ * breadcrumb, it lists the categories to choose from instead.
+ */
+export function CategoryPage({ onNavigate, params }) {
+  const { baseUrl, setSelectedProductId } = useApi();
+  const categoryId = params?.categoryId ?? null;
+  // The last finished request: { key, status, category, products, categories }.
+  const [loaded, setLoaded] = useState({ key: null });
+  const [reloadKey, setReloadKey] = useState(0);
+  const requestKey = `${categoryId ?? ''}|${reloadKey}`;
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const request = categoryId
+      ? fetchCategoryProducts(baseUrl, categoryId, controller.signal).then(({ category, products }) => ({
+          key: requestKey,
+          status: 'ready',
+          category,
+          products,
+          categories: [],
+        }))
+      : fetchCategories(baseUrl, controller.signal).then((categories) => ({
+          key: requestKey,
+          status: 'ready',
+          category: null,
+          products: [],
+          categories,
+        }));
+
+    request
+      .then((next) => setLoaded(next))
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        console.error('CategoryPage: request failed', { categoryId, err });
+        setLoaded({
+          key: requestKey,
+          status: err.status === 404 ? 'missing' : 'error',
+          category: null,
+          products: [],
+          categories: [],
+        });
+      });
+    return () => controller.abort();
+  }, [baseUrl, categoryId, requestKey]);
+
+  const retry = useCallback(() => setReloadKey((key) => key + 1), []);
+
+  const openProduct = (productId) => {
+    setSelectedProductId(productId);
+    onNavigate?.('product');
+  };
+
+  const current = loaded.key === requestKey;
+  const status = current ? loaded.status : 'loading';
+  const category = current ? loaded.category : null;
+  const products = current ? loaded.products : [];
+  const categories = current ? loaded.categories : [];
+  const title = categoryId
+    ? category?.name ?? params?.categoryName ?? 'التصنيف'
+    : 'التصنيفات';
+  const subtitle = categoryId
+    ? category?.store?.name
+      ? `قطع من ${category.store.name}`
+      : null
+    : 'اختر تصنيفًا لتتصفّح قطعه';
+
+  let body;
+  if (status === 'loading') {
+    body = (
+      <div className={styles.grid} aria-busy="true" aria-label="جاري تحميل المنتجات">
+        <Skeleton variant="card" count={categoryId ? 8 : 4} />
+      </div>
+    );
+  } else if (status === 'missing') {
+    body = (
+      <EmptyState
+        icon={AlertCircle}
+        title="هذا التصنيف غير موجود"
+        description="ربما حُذف أو تغيّر رابطه، تصفّح المتجر لتجد ما تبحث عنه"
+        actionLabel="الذهاب إلى المتجر"
+        onAction={() => onNavigate?.('shop')}
+      />
+    );
+  } else if (status === 'error') {
+    body = (
+      <EmptyState
+        icon={AlertCircle}
+        title="تعذّر تحميل التصنيف"
+        description="حدث خطأ في الاتصال بالمتجر، حاول مرة أخرى بعد قليل"
+        actionLabel="إعادة المحاولة"
+        onAction={retry}
+      />
+    );
+  } else if (!categoryId) {
+    body = categories.length === 0 ? (
+      <EmptyState icon={Layers} title="لا توجد تصنيفات بعد" />
+    ) : (
+      <div className={styles.grid}>
+        {categories.map((cat) => (
+          <CategoryCard
+            key={cat.id}
+            name={cat.name}
+            icon={Layers}
+            onClick={() => onNavigate?.('category', { categoryId: cat.id, categoryName: cat.name })}
+          />
+        ))}
+      </div>
+    );
+  } else if (products.length === 0) {
+    body = (
+      <EmptyState
+        icon={PackageOpen}
+        title="لا توجد منتجات في هذا التصنيف"
+        description="لم تُضف قطع إلى هذا التصنيف بعد، تصفّح بقية المتجر"
+        actionLabel="الذهاب إلى المتجر"
+        onAction={() => onNavigate?.('shop')}
+      />
+    );
+  } else {
+    body = (
+      <div className={styles.grid}>
+        {products.map((product) => (
+          <ProductCard key={product.id} product={product} onNavigate={() => openProduct(product.id)} />
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div className={styles.page}>
-      <PageHero
-        icon={Layers}
-        title="فسيفساء / موزاييك"
-        subtitle="فن الفسيفساء الدمشقي — آلاف القطع الصغيرة تتحد لتشكل تحفة فنية خالدة"
-      />
-      <div className={styles.container}>
-        <div className={styles.grid}>
-          {displayProducts.map((product) => (
-            <ProductCard
-              key={product.id}
-              product={product}
-              onNavigate={() => onNavigate?.('product')}
-              onAddToCart={() => onNavigate?.('cart')}
-            />
-          ))}
-        </div>
-      </div>
+      <PageHero icon={Layers} title={title} subtitle={subtitle} />
+      <div className={styles.container}>{body}</div>
     </div>
   );
 }
