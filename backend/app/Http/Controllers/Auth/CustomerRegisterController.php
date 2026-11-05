@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\CustomerRegisterRequest;
 use App\Services\Auth\CustomerRegisterService;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class CustomerRegisterController extends Controller
@@ -27,6 +29,8 @@ class CustomerRegisterController extends Controller
                     'customer' => $customer,
                 ],
             ], 201);
+        } catch (HttpResponseException|ValidationException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             Log::error('Customer registration failed.', [
                 'message' => $exception->getMessage(),

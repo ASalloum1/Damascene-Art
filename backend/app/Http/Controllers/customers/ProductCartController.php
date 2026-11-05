@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\customers\IncrementProductCartRequest;
 use App\Http\Requests\customers\StoreProductCartRequest;
 use App\Services\customers\ProductCartService;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class ProductCartController extends Controller
@@ -38,6 +40,8 @@ class ProductCartController extends Controller
                     'product_cart' => $result['product_cart'],
                 ],
             ]);
+        } catch (HttpResponseException|ValidationException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             Log::error('Product cart increment failed.', [
                 'message' => $exception->getMessage(),
@@ -72,6 +76,8 @@ class ProductCartController extends Controller
                     'product_cart' => null,
                 ],
             ]);
+        } catch (HttpResponseException|ValidationException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             Log::error('Product cart delete failed.', [
                 'message' => $exception->getMessage(),
@@ -108,6 +114,8 @@ class ProductCartController extends Controller
                     'product_cart' => $result['product_cart'],
                 ],
             ]);
+        } catch (HttpResponseException|ValidationException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             Log::error('Product cart decrement failed.', [
                 'message' => $exception->getMessage(),
@@ -137,6 +145,8 @@ class ProductCartController extends Controller
                     'product_cart' => $result['product_cart'],
                 ],
             ], 201);
+        } catch (HttpResponseException|ValidationException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             Log::error('Product cart store failed.', [
                 'message' => $exception->getMessage(),

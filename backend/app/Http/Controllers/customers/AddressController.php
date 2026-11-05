@@ -7,9 +7,11 @@ use App\Http\Requests\customers\DeleteAddressRequest;
 use App\Http\Requests\customers\StoreAddressRequest;
 use App\Models\Customer;
 use App\Services\customers\AddressService;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class AddressController extends Controller
@@ -31,6 +33,8 @@ class AddressController extends Controller
                     'addresses' => $this->addressService->index($customer),
                 ],
             ]);
+        } catch (HttpResponseException|ValidationException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             Log::error('Address index failed.', [
                 'message' => $exception->getMessage(),
@@ -58,6 +62,8 @@ class AddressController extends Controller
                     'address' => $address,
                 ],
             ], 201);
+        } catch (HttpResponseException|ValidationException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             Log::error('Address store failed.', [
                 'message' => $exception->getMessage(),
@@ -91,6 +97,8 @@ class AddressController extends Controller
                     'address' => $address,
                 ],
             ]);
+        } catch (HttpResponseException|ValidationException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             Log::error('Address delete failed.', [
                 'message' => $exception->getMessage(),
