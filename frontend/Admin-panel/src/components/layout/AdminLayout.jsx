@@ -25,8 +25,10 @@ const PAGE_TITLES = {
  * @param {React.ReactNode} children
  * @param {string} activePage
  * @param {function} setActivePage
+ * @param {string} adminName — signed-in admin's name from GET /api/admin/profile
+ * @param {function} onLogout
  */
-export default function AdminLayout({ children, activePage, setActivePage }) {
+export default function AdminLayout({ children, activePage, setActivePage, adminName, onLogout }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try {
       return localStorage.getItem('sidebarCollapsed') === 'true';
@@ -58,9 +60,10 @@ export default function AdminLayout({ children, activePage, setActivePage }) {
         <TopBar
           title={PAGE_TITLES[activePage] || 'لوحة التحكم'}
           notificationCount={5}
-          adminName="المشرف العام"
+          adminName={adminName}
           onNotificationClick={() => setActivePage('notifications')}
           onProfileClick={() => setActivePage('profile')}
+          onLogout={onLogout}
         />
         <main id="main-content" className={styles.content}>
           {children}

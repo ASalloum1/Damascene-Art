@@ -13,6 +13,10 @@ import ReviewsManagementPage from './pages/admin/ReviewsManagement.jsx';
 import AdminProfilePage from './pages/admin/AdminProfile.jsx';
 import CouponsManagementPage from './pages/admin/CouponsManagement.jsx';
 import MarketingScenePage from './pages/MarketingScenePage.jsx';
+import LoginPage from './pages/LoginPage.jsx';
+import SessionScreen from './pages/SessionScreen.jsx';
+import { AdminProvider } from './context/AdminContext.jsx';
+import { useAdmin } from './context/adminContext.js';
 
 const PAGES = {
   dashboard: DashboardPage,
@@ -30,14 +34,39 @@ const PAGES = {
   'marketing-scene': MarketingScenePage,
 };
 
-export default function App() {
+function AdminShell() {
   const [activePage, setActivePage] = useState('dashboard');
+  const { profile, logout } = useAdmin();
 
   const Page = PAGES[activePage] || DashboardPage;
 
   return (
-    <AdminLayout activePage={activePage} setActivePage={setActivePage}>
+    <AdminLayout
+      activePage={activePage}
+      setActivePage={setActivePage}
+      adminName={profile?.full_name || 'المشرف العام'}
+      onLogout={logout}
+    >
       <Page onNavigate={setActivePage} />
     </AdminLayout>
+  );
+}
+
+// Role guard: the panel mounts only after the server confirms an admin session.
+function AdminGate() {
+  const { status, retry } = useAdmin();
+
+  if (status === 'ready') return <AdminShell />;
+  if (status === 'checking' || status === 'unreachable') {
+    return <SessionScreen state={status} onRetry={retry} />;
+  }
+  return <LoginPage />;
+}
+
+export default function App() {
+  return (
+    <AdminProvider>
+      <AdminGate />
+    </AdminProvider>
   );
 }

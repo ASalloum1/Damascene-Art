@@ -127,6 +127,14 @@
   margin: 0;
 }
 
+/* Shown inside a card when the backend has nothing to list yet */
+.emptyNote {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  padding-block: var(--space-4);
+  margin: 0;
+}
+
 /* Top Products — staggered slideInRight */
 .productsList {
   display: flex;

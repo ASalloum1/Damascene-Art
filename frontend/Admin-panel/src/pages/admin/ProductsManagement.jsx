@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Eye,
   Pencil,
@@ -7,6 +7,7 @@ import {
   Star,
   Package,
   ArrowRight,
+  AlertTriangle,
 } from 'lucide-react';
 import DataTable from '../../components/ui/DataTable.jsx';
 import Badge from '../../components/ui/Badge.jsx';
@@ -17,40 +18,114 @@ import Button from '../../components/ui/Button.jsx';
 import InputField from '../../components/ui/InputField.jsx';
 import SelectField from '../../components/ui/SelectField.jsx';
 import Modal from '../../components/ui/Modal.jsx';
+import EmptyState from '../../components/ui/EmptyState.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
-import ProductImagesManager from '../../components/products/ProductImagesManager.jsx';
-import * as productImagesApi from '../../api';
-import { mockProducts, mockStores } from '../../data/mockData.js';
+import {
+  ApiError,
+  createProduct,
+  deleteProduct,
+  describeApiError,
+  fetchCategories,
+  fetchProducts,
+  fetchStores,
+  updateProduct,
+  updateProductStatus,
+} from '../../api/adminApi.js';
 import { formatCurrency, toArabicNum } from '../../utils/formatters.js';
 import styles from './ProductsManagement.module.css';
 
+// Keyed by the backend's normalized product status (ApiPresenter::normalizeProductStatus).
 const STATUS_VARIANT = {
-  'نشط':           'success',
-  'مخفي':          'default',
-  'نفد المخزون':   'danger',
+  active:       'success',
+  hidden:       'default',
+  out_of_stock: 'danger',
 };
 
-const CATEGORY_VARIANT = {
-  'فسيفساء':    'info',
-  'خشب مطعّم':  'gold',
-  'زجاج منفوخ': 'purple',
-  'بروكار':     'warning',
-  'نحاسيات':    'default',
-  'فخار':       'danger',
-};
+const STATUS_OPTIONS = [
+  { value: 'active',       label: 'نشط' },
+  { value: 'hidden',       label: 'مخفي' },
+  { value: 'out_of_stock', label: 'نفد المخزون' },
+];
+
+// Categories are free text per store, so badges cycle through variants by id.
+const CATEGORY_VARIANTS = ['info', 'gold', 'purple', 'warning', 'default'];
 
 const PAGE_SIZE = 10;
 
 const INITIAL_PRODUCT_FORM = {
   name: '',
-  store: '',
+  storeId: '',
+  categoryId: '',
   price: '',
   quantity: '',
-  images: [],
+  status: 'active',
 };
+
+// Backend validation keys → form fields.
+const SERVER_FIELD = {
+  name: 'name',
+  store_id: 'storeId',
+  category_id: 'categoryId',
+  price: 'price',
+  new_price: 'price',
+  old_price: 'price',
+  quantity: 'quantity',
+  amount: 'quantity',
+  status: 'status',
+};
+
+/** One item of GET /api/admin/products → a table row. */
+function toRow(product) {
+  return {
+    id: product.id,
+    name: product.name,
+    storeId: product.store?.id ?? '',
+    store: product.store?.name || '—',
+    categoryId: product.category?.id ?? '',
+    category: product.category?.name || '—',
+    price: Number(product.price || 0),
+    oldPrice: Number(product.old_price ?? product.price ?? 0),
+    stock: Number(product.stock || 0),
+    rating: Number(product.rating || 0),
+    status: product.status_label,
+    statusKey: product.status,
+  };
+}
+
+function validateForm(form) {
+  const errors = {};
+  if (!form.name.trim()) errors.name = 'أدخل اسم المنتج';
+  if (!form.storeId) errors.storeId = 'اختر المتجر';
+  if (!form.categoryId) errors.categoryId = 'اختر التصنيف';
+  if (form.price === '' || !(Number(form.price) >= 0)) {
+    errors.price = 'أدخل سعرًا صالحًا (صفر أو أكثر)';
+  }
+  if (form.quantity === '' || !Number.isInteger(Number(form.quantity)) || Number(form.quantity) < 0) {
+    errors.quantity = 'أدخل كمية صحيحة (صفر أو أكثر)';
+  }
+  return errors;
+}
+
+function serverFieldErrors(error) {
+  const errors = error instanceof ApiError && error.status === 422 ? error.body?.errors : null;
+  if (!errors || typeof errors !== 'object') return {};
+  const mapped = {};
+  for (const key of Object.keys(errors)) {
+    const field = SERVER_FIELD[key];
+    if (field) mapped[field] = 'القيمة غير مقبولة، راجعها';
+  }
+  return mapped;
+}
 
 export default function ProductsManagementPage() {
   const { showToast } = useToast();
+
+  const [products, setProducts]       = useState([]);
+  const [stores, setStores]           = useState([]);
+  const [categories, setCategories]   = useState([]);
+  const [isLoading, setIsLoading]     = useState(true);
+  const [loadError, setLoadError]     = useState(null);
+  const [reloadKey, setReloadKey]     = useState(0);
 
   const [search, setSearch]           = useState('');
   const [storeFilter, setStore]       = useState('');
@@ -61,28 +136,72 @@ export default function ProductsManagementPage() {
   const [pageSize, setPageSize]       = useState(PAGE_SIZE);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [targetProduct, setTarget]    = useState(null);
+  const [isDeleting, setIsDeleting]   = useState(false);
   const [selectedIds, setSelectedIds] = useState([]);
   const [viewMode, setViewMode]       = useState('table'); // 'table' | 'grid'
-  const [isLoading, setIsLoading]     = useState(false);
   const [isAddingProduct, setIsAddingProduct] = useState(false);
   const [productForm, setProductForm] = useState({ ...INITIAL_PRODUCT_FORM });
-  const [editingProductId, setEditingProductId] = useState(null);
-  const [initialImages, setInitialImages] = useState(undefined);
+  const [formErrors, setFormErrors]   = useState({});
+  const [editingProduct, setEditingProduct] = useState(null);
   const [isSubmittingProduct, setIsSubmittingProduct] = useState(false);
   const [viewOpen, setViewOpen]       = useState(false);
   const [viewProduct, setViewProduct] = useState(null);
 
-  const storeOptions = useMemo(() =>
-    mockStores.map((s) => ({ value: s.name, label: s.name })),
-    []
+  // Products, stores and categories load together; a mutation bumps reloadKey.
+  useEffect(() => {
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+
+    Promise.all([fetchProducts(options), fetchStores(options), fetchCategories(options)])
+      .then(([productsData, storesData, categoriesData]) => {
+        setProducts((productsData?.products || []).map(toRow));
+        setStores(storesData?.stores || []);
+        setCategories(categoriesData?.categories || []);
+        setLoadError(null);
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        console.error('ProductsManagementPage: loading products failed', error);
+        setLoadError(error);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [reloadKey]);
+
+  const reload = useCallback(() => {
+    setIsLoading(true);
+    setReloadKey((key) => key + 1);
+  }, []);
+
+  const storeOptions = useMemo(
+    () => stores.map((s) => ({ value: String(s.id), label: s.name })),
+    [stores]
+  );
+
+  const categoryFilterOptions = useMemo(
+    () =>
+      Array.from(new Set(products.map((p) => p.category).filter((c) => c && c !== '—')))
+        .map((c) => ({ value: c, label: c })),
+    [products]
+  );
+
+  const formCategoryOptions = useMemo(
+    () =>
+      categories
+        .filter((c) => String(c.store_id) === String(productForm.storeId))
+        .map((c) => ({ value: String(c.id), label: c.name })),
+    [categories, productForm.storeId]
   );
 
   const filtered = useMemo(() => {
-    return mockProducts.filter((p) => {
-      const matchSearch   = !search || p.name.includes(search);
-      const matchStore    = !storeFilter || p.store === storeFilter;
+    return products.filter((p) => {
+      const matchSearch   = !search || p.name.toLowerCase().includes(search.trim().toLowerCase());
+      const matchStore    = !storeFilter || String(p.storeId) === storeFilter;
       const matchCategory = !categoryFilter || p.category === categoryFilter;
-      const matchStatus   = !statusFilter || p.status === statusFilter;
+      const matchStatus   = !statusFilter || p.statusKey === statusFilter;
       const matchPrice    = !priceFilter || (() => {
         if (priceFilter === 'lt100')       return p.price < 100;
         if (priceFilter === '100-500')     return p.price >= 100 && p.price <= 500;
@@ -92,15 +211,13 @@ export default function ProductsManagementPage() {
       })();
       return matchSearch && matchStore && matchCategory && matchStatus && matchPrice;
     });
-  }, [search, storeFilter, categoryFilter, statusFilter, priceFilter]);
+  }, [products, search, storeFilter, categoryFilter, statusFilter, priceFilter]);
 
   const pagedRows = filtered.slice((page - 1) * pageSize, page * pageSize);
 
   function resetFilters() {
     setSearch(''); setStore(''); setCategory(''); setStatus(''); setPrice('');
     setPage(1);
-    setIsLoading(true);
-    setTimeout(() => setIsLoading(false), 800);
   }
 
   function openDelete(product) {
@@ -108,79 +225,100 @@ export default function ProductsManagementPage() {
     setConfirmOpen(true);
   }
 
-  function handleDelete() {
-    setConfirmOpen(false);
-    showToast({ message: `تم حذف المنتج: ${targetProduct?.name}`, type: 'success' });
-    setTarget(null);
+  async function handleDelete() {
+    if (!targetProduct) return;
+    setIsDeleting(true);
+    try {
+      await deleteProduct(targetProduct.id);
+      showToast({ message: `تم حذف المنتج: ${targetProduct.name}`, type: 'success' });
+      setSelectedIds((ids) => ids.filter((id) => id !== targetProduct.id));
+      setConfirmOpen(false);
+      setTarget(null);
+      reload();
+    } catch (error) {
+      console.error(`ProductsManagementPage.handleDelete: product ${targetProduct.id}`, error);
+      showToast({ message: describeApiError(error, 'تعذّر حذف المنتج'), type: 'error' });
+    } finally {
+      setIsDeleting(false);
+    }
+  }
+
+  async function handleToggleHidden(product) {
+    const nextStatus = product.statusKey === 'hidden' ? 'active' : 'hidden';
+    try {
+      await updateProductStatus(product.id, nextStatus);
+      showToast({
+        message: nextStatus === 'hidden' ? `تم إخفاء المنتج: ${product.name}` : `تم إظهار المنتج: ${product.name}`,
+        type: 'success',
+      });
+      reload();
+    } catch (error) {
+      console.error(`ProductsManagementPage.handleToggleHidden: product ${product.id}`, error);
+      showToast({ message: describeApiError(error, 'تعذّر تغيير حالة المنتج'), type: 'error' });
+    }
   }
 
   function handleAddProductClick() {
-    setEditingProductId(null);
-    setInitialImages([]);
+    setEditingProduct(null);
+    setFormErrors({});
     setProductForm({ ...INITIAL_PRODUCT_FORM });
     setIsAddingProduct(true);
   }
 
   function handleCancelAddProduct() {
     setIsAddingProduct(false);
-    setEditingProductId(null);
-    setInitialImages([]);
+    setEditingProduct(null);
+    setFormErrors({});
     setProductForm({ ...INITIAL_PRODUCT_FORM });
   }
 
-  const handleImagesChange = useCallback((images) => {
-    setProductForm((f) => ({ ...f, images }));
-  }, []);
+  function updateField(field, value) {
+    setProductForm((f) => ({
+      ...f,
+      [field]: value,
+      // Categories belong to one store: picking another store clears the category.
+      ...(field === 'storeId' ? { categoryId: '' } : null),
+    }));
+    setFormErrors((errors) => ({ ...errors, [field]: undefined }));
+  }
 
-  async function handleSaveProduct() {
-    if (!productForm.name || !productForm.store || !productForm.price || !productForm.quantity) {
-      showToast({ message: 'يرجى ملء جميع الحقول', type: 'error' });
-      return;
-    }
+  async function handleSaveProduct(event) {
+    event?.preventDefault();
+    const errors = validateForm(productForm);
+    setFormErrors(errors);
+    if (Object.keys(errors).length > 0) return;
+
+    const price = Number(productForm.price);
+    const fields = {
+      name: productForm.name.trim(),
+      store_id: Number(productForm.storeId),
+      category_id: Number(productForm.categoryId),
+      price,
+      quantity: Number(productForm.quantity),
+      status: productForm.status,
+    };
+
     setIsSubmittingProduct(true);
     try {
-      if (editingProductId === null) {
-        // CREATE MODE — text fields would be POSTed first, then images uploaded
-        // against the returned productId. No real product CRUD backend exists
-        // yet, so we synthesize an id with Date.now().
-        // TODO: replace with real productsApi.create() when backend lands
-        const productId = Date.now();
-        if (productForm.images.length > 0) {
-          try {
-            await productImagesApi.upload(productId, productForm.images);
-          } catch (uploadErr) {
-            // Recovery: the product "exists" but images failed. Pivot to
-            // edit mode in place so the user can retry without re-typing
-            // any fields. Their work is preserved.
-            console.error('Image upload failed after product creation', uploadErr);
-            setEditingProductId(productId);
-            setInitialImages([]);
-            showToast({
-              message: 'تم إنشاء المنتج، لكن فشل رفع الصور — يمكنك إعادة المحاولة',
-              type: 'warning',
-            });
-            return;
-          }
-        }
-        showToast({
-          message: `تم إضافة المنتج "${productForm.name}" بنجاح`,
-          type: 'success',
-        });
-        handleCancelAddProduct();
+      if (editingProduct === null) {
+        await createProduct(fields);
+        showToast({ message: `تم إضافة المنتج "${fields.name}" بنجاح`, type: 'success' });
       } else {
-        // EDIT MODE — image mutations are committed live by ProductImagesManager
-        // through the dedicated API endpoints. Only text fields would be
-        // PATCHed here.
-        // TODO: replace with real productsApi.update(editingProductId, fields) when backend lands
-        showToast({
-          message: `تم تحديث المنتج "${productForm.name}" بنجاح`,
-          type: 'success',
-        });
-        handleCancelAddProduct();
+        // `price` sets new_price. A product with no discount (old = new)
+        // keeps old_price in step so the edit does not invent a discount;
+        // a discounted product keeps its old_price.
+        const hadDiscount = editingProduct.oldPrice > editingProduct.price;
+        await updateProduct(editingProduct.id, hadDiscount ? fields : { ...fields, old_price: price });
+        showToast({ message: `تم تحديث المنتج "${fields.name}" بنجاح`, type: 'success' });
       }
-    } catch (err) {
+      handleCancelAddProduct();
+      reload();
+    } catch (error) {
+      const action = editingProduct === null ? 'create' : `update ${editingProduct.id}`;
+      console.error(`ProductsManagementPage.handleSaveProduct: ${action} failed`, error);
+      setFormErrors(serverFieldErrors(error));
       showToast({
-        message: err?.message || 'حدث خطأ غير متوقع',
+        message: describeApiError(error, editingProduct === null ? 'تعذّر إضافة المنتج' : 'تعذّر تحديث المنتج'),
         type: 'error',
       });
     } finally {
@@ -194,20 +332,23 @@ export default function ProductsManagementPage() {
   }
 
   function handleEditProduct(product) {
-    setEditingProductId(product.id);
+    setEditingProduct(product);
+    setFormErrors({});
     setProductForm({
       name: product.name,
-      store: product.store,
-      price: product.price,
-      quantity: product.stock, // mockData calls this field "stock"
-      images: [],
+      storeId: String(product.storeId),
+      categoryId: String(product.categoryId),
+      price: String(product.price),
+      quantity: String(product.stock),
+      status: product.statusKey || 'active',
     });
-    // No real product GET endpoint exists yet; render the empty grid + a
-    // functional drop zone immediately rather than spin a never-resolving
-    // skeleton.
-    // TODO: replace with productsApi.get(product.id) when backend lands.
-    setInitialImages([]);
     setIsAddingProduct(true);
+  }
+
+  function categoryBadge(row) {
+    if (!row?.category || row.category === '—') return '—';
+    const variant = CATEGORY_VARIANTS[Number(row.categoryId) % CATEGORY_VARIANTS.length] || 'default';
+    return <Badge text={row.category} variant={variant} />;
   }
 
   function renderStars(rating) {
@@ -246,7 +387,7 @@ export default function ProductsManagementPage() {
     {
       key: 'category',
       label: 'التصنيف',
-      render: (val) => <Badge text={val} variant={CATEGORY_VARIANT[val] || 'default'} />,
+      render: (_, row) => categoryBadge(row),
     },
     {
       key: 'price',
@@ -271,7 +412,7 @@ export default function ProductsManagementPage() {
     {
       key: 'status',
       label: 'الحالة',
-      render: (val) => <Badge text={val} variant={STATUS_VARIANT[val] || 'default'} />,
+      render: (val, row) => <Badge text={val} variant={STATUS_VARIANT[row.statusKey] || 'default'} />,
     },
     {
       key: 'actions',
@@ -282,9 +423,9 @@ export default function ProductsManagementPage() {
             { label: 'عرض', icon: Eye, onClick: () => handleViewProduct(row) },
             { label: 'تعديل', icon: Pencil, onClick: () => handleEditProduct(row) },
             {
-              label: row.status === 'مخفي' ? 'إظهار' : 'إخفاء',
+              label: row.statusKey === 'hidden' ? 'إظهار' : 'إخفاء',
               icon: EyeOff,
-              onClick: () => showToast({ message: `تم ${row.status === 'مخفي' ? 'إظهار' : 'إخفاء'} المنتج`, type: 'warning' }),
+              onClick: () => handleToggleHidden(row),
             },
             { label: 'حذف', icon: Trash2, danger: true, onClick: () => openDelete(row) },
           ]}
@@ -294,14 +435,15 @@ export default function ProductsManagementPage() {
   ];
 
   if (isAddingProduct) {
-    const isEditMode = editingProductId !== null;
+    const isEditMode = editingProduct !== null;
     const pageTitle = isEditMode
-      ? `تعديل المنتج: ${productForm.name}`
+      ? `تعديل المنتج: ${editingProduct.name}`
       : 'إضافة منتج جديد';
     const pageSubtitle = isEditMode
-      ? 'حدّث بيانات المنتج وصوره'
+      ? 'حدّث بيانات المنتج'
       : 'أدخل بيانات المنتج الكاملة';
     const submitLabel = isEditMode ? 'حفظ التغييرات' : 'إضافة المنتج';
+    const noCategories = Boolean(productForm.storeId) && formCategoryOptions.length === 0;
 
     return (
       <div className={`${styles.page} page-enter`}>
@@ -323,47 +465,64 @@ export default function ProductsManagementPage() {
         </div>
 
         {/* Add / Edit Product Form */}
-        <div className={styles.formContainer}>
+        <form className={styles.formContainer} onSubmit={handleSaveProduct} noValidate>
           <div className={styles.formContent}>
-            {/* Image Manager (drop zone + grid) */}
-            <ProductImagesManager
-              productId={editingProductId}
-              initialImages={initialImages}
-              onImagesChange={handleImagesChange}
-              maxImages={10}
-            />
-
-            {/* Form Fields */}
             <div className={styles.formFields}>
               <InputField
                 label="اسم المنتج"
                 placeholder="أدخل اسم المنتج"
                 value={productForm.name}
-                onChange={(e) => setProductForm((f) => ({ ...f, name: e.target.value }))}
+                onChange={(e) => updateField('name', e.target.value)}
+                error={formErrors.name}
                 required
               />
               <SelectField
                 label="اسم المتجر"
                 placeholder="اختر المتجر"
-                value={productForm.store}
-                onChange={(e) => setProductForm((f) => ({ ...f, store: e.target.value }))}
+                value={productForm.storeId}
+                onChange={(e) => updateField('storeId', e.target.value)}
                 options={storeOptions}
+                error={formErrors.storeId}
+                required
+              />
+              <SelectField
+                label="التصنيف"
+                placeholder={productForm.storeId ? 'اختر التصنيف' : 'اختر المتجر أولًا'}
+                value={productForm.categoryId}
+                onChange={(e) => updateField('categoryId', e.target.value)}
+                options={formCategoryOptions}
+                error={formErrors.categoryId || (noCategories ? 'لا توجد تصنيفات لهذا المتجر بعد' : undefined)}
+                disabled={!productForm.storeId || noCategories}
+                required
+              />
+              <SelectField
+                label="الحالة"
+                value={productForm.status}
+                onChange={(e) => updateField('status', e.target.value)}
+                options={STATUS_OPTIONS}
+                error={formErrors.status}
                 required
               />
               <InputField
                 label="السعر"
                 type="number"
+                min="0"
+                step="0.01"
                 placeholder="أدخل سعر المنتج"
                 value={productForm.price}
-                onChange={(e) => setProductForm((f) => ({ ...f, price: e.target.value }))}
+                onChange={(e) => updateField('price', e.target.value)}
+                error={formErrors.price}
                 required
               />
               <InputField
                 label="الكمية"
                 type="number"
+                min="0"
+                step="1"
                 placeholder="أدخل كمية المنتج"
                 value={productForm.quantity}
-                onChange={(e) => setProductForm((f) => ({ ...f, quantity: e.target.value }))}
+                onChange={(e) => updateField('quantity', e.target.value)}
+                error={formErrors.quantity}
                 required
               />
             </div>
@@ -378,7 +537,7 @@ export default function ProductsManagementPage() {
                 إلغاء
               </Button>
               <Button
-                onClick={handleSaveProduct}
+                type="submit"
                 loading={isSubmittingProduct}
                 disabled={isSubmittingProduct}
               >
@@ -386,7 +545,7 @@ export default function ProductsManagementPage() {
               </Button>
             </div>
           </div>
-        </div>
+        </form>
       </div>
     );
   }
@@ -424,6 +583,7 @@ export default function ProductsManagementPage() {
           <button
             className={styles.addBtn}
             onClick={handleAddProductClick}
+            disabled={Boolean(loadError) || isLoading}
           >
             إضافة منتج
           </button>
@@ -437,14 +597,14 @@ export default function ProductsManagementPage() {
             type: 'search',
             placeholder: 'بحث عن منتج...',
             value: search,
-            onChange: setSearch,
+            onChange: (v) => { setSearch(v); setPage(1); },
           },
           {
             type: 'select',
             label: 'المتجر',
             placeholder: 'الكل',
             value: storeFilter,
-            onChange: setStore,
+            onChange: (v) => { setStore(v); setPage(1); },
             options: storeOptions,
           },
           {
@@ -452,34 +612,23 @@ export default function ProductsManagementPage() {
             label: 'التصنيف',
             placeholder: 'الكل',
             value: categoryFilter,
-            onChange: setCategory,
-            options: [
-              { value: 'فسيفساء',    label: 'فسيفساء' },
-              { value: 'خشب مطعّم',  label: 'خشب مطعّم' },
-              { value: 'زجاج منفوخ', label: 'زجاج منفوخ' },
-              { value: 'بروكار',     label: 'بروكار' },
-              { value: 'نحاسيات',    label: 'نحاسيات' },
-              { value: 'فخار',       label: 'فخار' },
-            ],
+            onChange: (v) => { setCategory(v); setPage(1); },
+            options: categoryFilterOptions,
           },
           {
             type: 'select',
             label: 'الحالة',
             placeholder: 'الكل',
             value: statusFilter,
-            onChange: setStatus,
-            options: [
-              { value: 'نشط',         label: 'نشط' },
-              { value: 'مخفي',        label: 'مخفي' },
-              { value: 'نفد المخزون', label: 'نفد المخزون' },
-            ],
+            onChange: (v) => { setStatus(v); setPage(1); },
+            options: STATUS_OPTIONS,
           },
           {
             type: 'select',
             label: 'السعر',
             placeholder: 'الكل',
             value: priceFilter,
-            onChange: setPrice,
+            onChange: (v) => { setPrice(v); setPage(1); },
             options: [
               { value: 'lt100',    label: 'أقل من ١٠٠ $' },
               { value: '100-500',  label: '١٠٠ - ٥٠٠ $' },
@@ -494,7 +643,17 @@ export default function ProductsManagementPage() {
 
       {/* Table / Grid */}
       <div className={styles.tableCard}>
-        {viewMode === 'table' ? (
+        {loadError ? (
+          <div role="alert">
+            <EmptyState
+              icon={AlertTriangle}
+              title="تعذّر تحميل المنتجات"
+              description={describeApiError(loadError)}
+              actionLabel="إعادة المحاولة"
+              onAction={reload}
+            />
+          </div>
+        ) : viewMode === 'table' ? (
           <DataTable
             headers={headers}
             rows={pagedRows}
@@ -502,6 +661,17 @@ export default function ProductsManagementPage() {
             selected={selectedIds}
             onSelectChange={setSelectedIds}
             loading={isLoading}
+            emptyState={
+              products.length === 0 ? (
+                <EmptyState
+                  icon={Package}
+                  title="لا توجد منتجات بعد"
+                  description="أضف أول منتج ليظهر هنا."
+                  actionLabel="إضافة منتج"
+                  onAction={handleAddProductClick}
+                />
+              ) : undefined
+            }
             pagination={{
               page,
               pageSize,
@@ -509,6 +679,12 @@ export default function ProductsManagementPage() {
               onPageChange: (p) => setPage(p),
               onPageSizeChange: (s) => { setPageSize(s); setPage(1); },
             }}
+          />
+        ) : pagedRows.length === 0 ? (
+          <EmptyState
+            icon={Package}
+            title={isLoading ? 'جارٍ تحميل المنتجات' : 'لا توجد بيانات'}
+            description={isLoading ? undefined : 'لا توجد نتائج تطابق معايير البحث أو التصفية.'}
           />
         ) : (
           <div className={styles.productGrid}>
@@ -518,14 +694,14 @@ export default function ProductsManagementPage() {
                   <Package size={32} strokeWidth={1} />
                   <Badge
                     text={p.status}
-                    variant={STATUS_VARIANT[p.status] || 'default'}
+                    variant={STATUS_VARIANT[p.statusKey] || 'default'}
                     className={styles.cardBadge}
                   />
                 </div>
                 <div className={styles.cardContent}>
                   <h3 className={styles.cardName}>{p.name}</h3>
                   <div className={styles.cardMeta}>
-                    <Badge text={p.category} variant={CATEGORY_VARIANT[p.category] || 'default'} />
+                    {categoryBadge(p)}
                     <span className={styles.cardPrice}>{formatCurrency(p.price)}</span>
                   </div>
                   <div className={styles.cardFooter}>
@@ -559,9 +735,7 @@ export default function ProductsManagementPage() {
           </div>
           <div className={styles.viewField}>
             <label>التصنيف</label>
-            <p>
-              <Badge text={viewProduct?.category} variant={CATEGORY_VARIANT[viewProduct?.category] || 'default'} />
-            </p>
+            <p>{categoryBadge(viewProduct)}</p>
           </div>
           <div className={styles.viewField}>
             <label>السعر</label>
@@ -578,7 +752,7 @@ export default function ProductsManagementPage() {
           <div className={styles.viewField}>
             <label>الحالة</label>
             <p>
-              <Badge text={viewProduct?.status} variant={STATUS_VARIANT[viewProduct?.status] || 'default'} />
+              <Badge text={viewProduct?.status} variant={STATUS_VARIANT[viewProduct?.statusKey] || 'default'} />
             </p>
           </div>
         </div>
@@ -587,12 +761,13 @@ export default function ProductsManagementPage() {
       {/* Confirm Delete */}
       <ConfirmModal
         isOpen={confirmOpen}
-        onClose={() => setConfirmOpen(false)}
+        onClose={() => { if (!isDeleting) setConfirmOpen(false); }}
         onConfirm={handleDelete}
         title="تأكيد الحذف"
         message={`هل أنت متأكد من حذف المنتج "${targetProduct?.name}"؟ لا يمكن التراجع عن هذا الإجراء.`}
         confirmLabel="حذف"
         danger
+        loading={isDeleting}
       />
     </div>
   );
