@@ -10,3 +10,14 @@
   padding: var(--space-10);
   box-shadow: var(--shadow-md);
 }
+
+.steps {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.errorMsg {
+  color: var(--color-error);
+  font-size: var(--font-size-sm);
+}

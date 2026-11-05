@@ -15,7 +15,7 @@ const STATS = [
 ];
 
 const COUNT_REQUESTS = [
-  { key: 'orders',    path: '/api/customers/orders',     pick: (d) => d?.data?.length ?? 0 },
+  { key: 'orders',    path: '/api/customers/orders',     pick: (d) => d?.data?.orders?.length ?? 0 },
   { key: 'wishlist',  path: '/api/customers/wish-lists', pick: (d) => d?.data?.wish_lists?.length ?? 0 },
   { key: 'reviews',   path: '/api/customers/my-reviews', pick: (d) => d?.data?.length ?? 0 },
   { key: 'addresses', path: '/api/customers/addresses',  pick: (d) => d?.data?.addresses?.length ?? 0 },
