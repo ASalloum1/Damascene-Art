@@ -34,7 +34,13 @@ export const ENDPOINTS = {
   profile: '/api/admin/profile',
   dashboard: '/api/admin/dashboard',
   analytics: '/api/admin/analytics',
+  users: '/api/admin/users',
+  user: (userId) => `/api/admin/users/${userId}`,
+  userStatus: (userId) => `/api/admin/users/${userId}/status`,
+  userPassword: (userId) => `/api/admin/users/${userId}/reset-password`,
   stores: '/api/admin/stores',
+  store: (storeId) => `/api/admin/stores/${storeId}`,
+  storeStatus: (storeId) => `/api/admin/stores/${storeId}/status`,
   products: '/api/admin/products',
   product: (productId) => `/api/admin/products/${productId}`,
   productStatus: (productId) => `/api/admin/products/${productId}/status`,
@@ -184,9 +190,92 @@ export function updateProductStatus(productId, status) {
   });
 }
 
+// ── Users ──────────────────────────────────────────────────────────────
+//
+// A user is { id, first_name, last_name, full_name, email, phone, address,
+// role ('admin' | 'store-manager' | 'customers'), role_label, status
+// ('active' | 'disabled'), status_label, store_manager_id, store: { id, name }
+// | null, registered_at, last_active_at }.
+
+/**
+ * GET /api/admin/users → { users }
+ * @param {{ role?: string, status?: string, search?: string }} [filters]
+ */
+export function fetchUsers(filters = {}, options) {
+  const query = new URLSearchParams(
+    Object.entries(filters).filter(([, value]) => value),
+  ).toString();
+  return request(query ? `${ENDPOINTS.users}?${query}` : ENDPOINTS.users, options);
+}
+
+/** POST /api/admin/users → { user }. Needs password + password_confirmation. */
+export function createUser(fields) {
+  return request(ENDPOINTS.users, { method: 'POST', body: fields });
+}
+
+/** PUT /api/admin/users/{id} → { user } */
+export function updateUser(userId, fields) {
+  return request(ENDPOINTS.user(userId), { method: 'PUT', body: fields });
+}
+
+/** POST /api/admin/users/{id}/status → { user } */
+export function updateUserStatus(userId, status) {
+  return request(ENDPOINTS.userStatus(userId), { method: 'POST', body: { status } });
+}
+
+/** POST /api/admin/users/{id}/reset-password → [] */
+export function resetUserPassword(userId, password, passwordConfirmation) {
+  return request(ENDPOINTS.userPassword(userId), {
+    method: 'POST',
+    body: { password, password_confirmation: passwordConfirmation },
+  });
+}
+
+// ── Stores ─────────────────────────────────────────────────────────────
+//
+// A store is { id, name, description, email, phone, address, status
+// ('active' | 'disabled'), status_label, manager: { id (users.id),
+// store_manager_id, name, email } | null, products_count, orders_count,
+// monthly_revenue, employees_count }. Writes take `manager_id`, which is
+// the store_managers.id (`store_manager_id` above), not the users.id.
+
 /** GET /api/admin/stores → { stores } */
 export function fetchStores(options) {
   return request(ENDPOINTS.stores, options);
+}
+
+/** POST /api/admin/stores → { store } */
+export function createStore(fields) {
+  return request(ENDPOINTS.stores, { method: 'POST', body: fields });
+}
+
+/** PUT /api/admin/stores/{id} → { store } */
+export function updateStore(storeId, fields) {
+  return request(ENDPOINTS.store(storeId), { method: 'PUT', body: fields });
+}
+
+/** POST /api/admin/stores/{id}/status → { store } */
+export function updateStoreStatus(storeId, status) {
+  return request(ENDPOINTS.storeStatus(storeId), { method: 'POST', body: { status } });
+}
+
+/**
+ * Laravel 422 `errors` ({ field: [message] }) as { formField: Arabic text }.
+ * `fieldMap` maps backend field names to form field names; `messages`
+ * gives a specific Arabic text per backend field (default: a generic one).
+ */
+export function serverFieldErrors(error, fieldMap, messages = {}) {
+  const errors = error instanceof ApiError && error.status === 422 ? error.body?.errors : null;
+  if (!errors || typeof errors !== 'object') return {};
+  const mapped = {};
+  for (const [key, list] of Object.entries(errors)) {
+    const field = fieldMap[key];
+    if (!field || mapped[field]) continue;
+    const text = Array.isArray(list) ? list.join(' ') : String(list ?? '');
+    const pick = messages[key];
+    mapped[field] = (typeof pick === 'function' ? pick(text) : pick) || 'القيمة غير مقبولة، راجعها';
+  }
+  return mapped;
 }
 
 /** GET /api/customers/categories → { categories } (public route) */
