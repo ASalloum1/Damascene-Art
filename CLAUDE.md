@@ -30,9 +30,11 @@ touch database/database.sqlite && php artisan migrate --seed && php artisan serv
 cd frontend && npm ci --prefix customer-guest && npm ci --prefix Admin-panel && npm ci --prefix store-manager-dashboard
 npm run dev
 
-# AI services: gateway on port 8000 (expects Windows-style .venv/Scripts/python.exe per service)
+# AI services on my laptop: gateway on port 8000 (expects Windows-style .venv/Scripts/python.exe per service)
 py -3.12 ai-services/serve_all.py
 ```
+
+Start the AI gateway with `serve_all.py` on my laptop; in cloud sessions it cannot start (it hardcodes the Windows `.venv/Scripts/python.exe`), so install the service's `requirements.txt` and run it from its folder with `python3.12 -m uvicorn app.main:app --host 127.0.0.1 --port <port>` (chatbot 18001, visual-search 18002, scene-generation 18003).
 
 The AI gateway and `php artisan serve` both default to port 8000. Move one of them when running both.
 
@@ -52,7 +54,7 @@ python -m compileall -q ai-services                     # syntax check
 - `main` is production only. `sandbox` is the integration branch.
 - Create task branches from `sandbox` and target their PRs at `sandbox`. Release PRs go from `sandbox` to `main`. Ask if a required branch is absent.
 - Commit, push, or create PRs only when requested. Keep commits atomic.
-- Use `gh` for GitHub operations.
+- Use `gh` for GitHub operations on my laptop; in cloud sessions use the GitHub MCP tools (`gh` is limited to search there).
 
 ## Permissions and reporting
 
@@ -80,6 +82,7 @@ Applies only to customer-facing UI, marketing, and emails:
 
 - Verify every new user-facing feature or changed end-to-end flow by reusing, updating, or adding tests in the project's existing E2E framework and running them. Run relevant checks for other changes.
 - When project work needs E2E coverage and no E2E framework exists, setting up TesterArmy e2e is authorized. Preserve existing suites; ask before replacing a framework.
+- Run e2e steps that need a live model (`agent.assert`, `agent.waitFor`, `agent.extract`, new or stale `agent.act` steps) on my laptop, where the ChatGPT Plus login lives; in cloud sessions run tests that need no model and replay recorded `agent.act` steps from `.e2e/cache/`, then report the live-model steps as unverified.
 - Preserve replay cache between runs. Fix task-caused failures without weakening required assertions, then rerun affected checks. Include dependent flows when shared behavior changes.
 - Verification is complete when affected checks pass. If blocked, report the failing or unrun checks, evidence, relationship to the change, and blocker; distinguish incomplete verification from a passing result.
 - Keep secrets outside committed files; use test environments for mutating flows. Commit `.env.example` files, never `.env`.
