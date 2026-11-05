@@ -44,6 +44,11 @@ export const ENDPOINTS = {
   products: '/api/admin/products',
   product: (productId) => `/api/admin/products/${productId}`,
   productStatus: (productId) => `/api/admin/products/${productId}/status`,
+  orders: '/api/admin/orders',
+  order: (orderId) => `/api/admin/orders/${orderId}`,
+  orderStatus: (orderId) => `/api/admin/orders/${orderId}/status`,
+  reviews: '/api/admin/reviews',
+  reviewStatus: (source, reviewId) => `/api/admin/reviews/${source}/${reviewId}/status`,
   // The only category listing the backend has. It is public and returns
   // every category with its `store_id`; admin category routes (FR-012) do
   // not exist yet.
@@ -257,6 +262,55 @@ export function updateStore(storeId, fields) {
 /** POST /api/admin/stores/{id}/status → { store } */
 export function updateStoreStatus(storeId, status) {
   return request(ENDPOINTS.storeStatus(storeId), { method: 'POST', body: { status } });
+}
+
+// ── Orders ─────────────────────────────────────────────────────────────
+//
+// An order is { id, order_number ('ORD-…'), store (name, or 'متعدد'),
+// stores: [{ id, name }], customer, email, products_count, items_count,
+// amount, subtotal, discount, payment_method ('credit_card' | 'paypal' |
+// 'bank_transfer' | 'cash_on_delivery'), payment_method_label, status
+// ('new' | 'processing' | 'shipped' | 'completed' | 'cancelled' |
+// 'returned'), status_label, date, shipping: { recipient_name,
+// recipient_phone, country, city, street, zip_code, shipping_type_label,
+// wrapping_type_label } | null, items: [{ product_id, product_name, store,
+// quantity, price }] }. An item's `price` is the line total, not the unit
+// price. Moving an order to or from 'cancelled'/'returned' restocks or
+// de-stocks its products on the server.
+
+/** GET /api/admin/orders → { orders } */
+export function fetchOrders(options) {
+  return request(ENDPOINTS.orders, options);
+}
+
+/** GET /api/admin/orders/{id} → { order } */
+export function fetchOrder(orderId, options) {
+  return request(ENDPOINTS.order(orderId), options);
+}
+
+/** POST /api/admin/orders/{id}/status → { order } */
+export function updateOrderStatus(orderId, status) {
+  return request(ENDPOINTS.orderStatus(orderId), { method: 'POST', body: { status } });
+}
+
+// ── Reviews ────────────────────────────────────────────────────────────
+//
+// A review is { id, source ('product' | 'customer'), customer, product
+// (name, or 'تقييم عام' for a general store review), store (name | null),
+// rating (1-5), text, status ('published' | 'pending' | 'rejected'),
+// status_label, date }. `id` is only unique within its `source`.
+
+/** GET /api/admin/reviews → { reviews } */
+export function fetchReviews(options) {
+  return request(ENDPOINTS.reviews, options);
+}
+
+/** POST /api/admin/reviews/{source}/{id}/status → { review } */
+export function updateReviewStatus(source, reviewId, status) {
+  return request(ENDPOINTS.reviewStatus(source, reviewId), {
+    method: 'POST',
+    body: { status },
+  });
 }
 
 /**

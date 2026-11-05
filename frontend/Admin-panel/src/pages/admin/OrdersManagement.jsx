@@ -1,12 +1,13 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import {
   Eye,
-  XCircle,
   ShoppingCart,
   FileText,
   Package,
   Truck,
   CheckCircle2,
+  AlertTriangle,
+  Save,
 } from 'lucide-react';
 import DataTable from '../../components/ui/DataTable.jsx';
 import Badge from '../../components/ui/Badge.jsx';
@@ -15,101 +16,180 @@ import FilterBar from '../../components/ui/FilterBar.jsx';
 import ActionMenu from '../../components/ui/ActionMenu.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import Button from '../../components/ui/Button.jsx';
+import SelectField from '../../components/ui/SelectField.jsx';
+import EmptyState from '../../components/ui/EmptyState.jsx';
 import Timeline from '../../components/ui/Timeline.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
-import { mockOrders, mockStores, mockProducts } from '../../data/mockData.js';
+import {
+  describeApiError,
+  fetchOrder,
+  fetchOrders,
+  serverFieldErrors,
+  updateOrderStatus,
+} from '../../api/adminApi.js';
 import { formatCurrency, formatDate, toArabicNum } from '../../utils/formatters.js';
 import styles from './OrdersManagement.module.css';
 
-const STATUS_VARIANT = {
-  'مكتمل':       'success',
-  'قيد التجهيز': 'info',
-  'تم الشحن':    'purple',
-  'جديد':        'warning',
-  'ملغي':        'danger',
-  'مرتجع':       'default',
-};
+// Backend status keys (ApiPresenter::normalizeOrderStatus) and their labels.
+const STATUSES = [
+  { value: 'new',        label: 'جديد',        variant: 'warning' },
+  { value: 'processing', label: 'قيد التجهيز', variant: 'info' },
+  { value: 'shipped',    label: 'تم الشحن',    variant: 'purple' },
+  { value: 'completed',  label: 'تم التسليم',  variant: 'success' },
+  { value: 'cancelled',  label: 'ملغي',        variant: 'danger' },
+  { value: 'returned',   label: 'مرتجع',       variant: 'default' },
+];
+const STATUS_BY_KEY = Object.fromEntries(STATUSES.map((s) => [s.value, s]));
+const STATUS_OPTIONS = STATUSES.map(({ value, label }) => ({ value, label }));
+
+// ApiPresenter::normalizePaymentMethod keys and their labels.
+const PAYMENT_OPTIONS = [
+  { value: 'credit_card',      label: 'بطاقة ائتمان' },
+  { value: 'cash_on_delivery', label: 'دفع عند التسليم' },
+  { value: 'bank_transfer',    label: 'تحويل بنكي' },
+  { value: 'paypal',           label: 'PayPal' },
+];
 
 const PAGE_SIZE = 10;
 const EMPTY_SELECTION = [];
 const NOOP = () => {};
 
-// B.6 — Order status → timeline step index mapping
-const STATUS_INDEX = {
-  'جديد': 0,
-  'قيد التجهيز': 1,
-  'تم الشحن': 2,
-  'مكتمل': 3,
-  'ملغي': -1,
-  'مرتجع': -1,
-};
-
-const TIMELINE_LABELS = ['جديد', 'قيد التجهيز', 'تم الشحن', 'مكتمل'];
+// Order status → timeline step index; cancelled and returned leave the line.
+const TIMELINE_STEPS = ['new', 'processing', 'shipped', 'completed'];
 const TIMELINE_ICONS = [FileText, Package, Truck, CheckCircle2];
 
-// Compute counts per status
-function countByStatus(orders, status) {
-  if (status === 'الكل') return orders.length;
-  return orders.filter((o) => o.status === status).length;
+const SERVER_FIELD = { status: 'status' };
+const SERVER_MESSAGES = { status: 'اختر حالة صالحة للطلب' };
+
+function statusLabel(order) {
+  return STATUS_BY_KEY[order?.status]?.label || order?.status_label || '—';
 }
 
-// Generate sample order items from products
-function getOrderItems(orderId) {
-  const sampleItems = [
-    { productId: 'p1', productName: 'طاولة موزاييك دمشقية', quantity: 1, price: 12500 },
-    { productId: 'p2', productName: 'صندوق خشب مطعّم بالصدف', quantity: 2, price: 4800 },
-    { productId: 'p3', productName: 'مرآة زجاج منفوخ', quantity: 1, price: 3200 },
-  ];
+/** Backend order → table row (keeps the raw order for the details view). */
+function toRow(order) {
+  return {
+    id: order.id,
+    orderNumber: order.order_number || `#${order.id}`,
+    store: order.store || '—',
+    storeNames: (order.stores || []).map((s) => s.name),
+    customer: order.customer || order.shipping?.recipient_name || '—',
+    email: order.email || '',
+    productsCount: Number(order.products_count || 0),
+    amount: Number(order.amount || 0),
+    paymentMethod: order.payment_method,
+    paymentLabel: order.payment_method_label || '—',
+    status: order.status,
+    date: order.date || order.created_at,
+    raw: order,
+  };
+}
 
-  if (orderId === 'o1') return sampleItems.slice(0, 2);
-  if (orderId === 'o2') return sampleItems.slice(1, 2);
-  if (orderId === 'o3') return sampleItems.slice(2, 3);
-
-  return sampleItems.slice(0, 1);
+function StatusBadge({ status }) {
+  const meta = STATUS_BY_KEY[status];
+  return <Badge text={meta?.label || status || '—'} variant={meta?.variant || 'default'} />;
 }
 
 export default function OrdersManagementPage() {
   const { showToast } = useToast();
 
-  const [activeTab, setActiveTab]       = useState(() => 'الكل');
-  const [search, setSearch]             = useState(() => '');
-  const [storeFilter, setStore]         = useState(() => '');
-  const [paymentFilter, setPayment]     = useState(() => '');
-  const [page, setPage]                 = useState(() => 1);
-  const [pageSize, setPageSize]         = useState(() => PAGE_SIZE);
-  const [viewOpen, setViewOpen]         = useState(false);
+  // Data
+  const [orders, setOrders]       = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  // Filters
+  const [activeTab, setActiveTab]   = useState('all');
+  const [search, setSearch]         = useState('');
+  const [storeFilter, setStore]     = useState('');
+  const [paymentFilter, setPayment] = useState('');
+  const [page, setPage]             = useState(1);
+  const [pageSize, setPageSize]     = useState(PAGE_SIZE);
+
+  // Details modal
   const [viewOrder, setViewOrder]       = useState(null);
+  const [detailsLoading, setDetailsLoading] = useState(false);
+  const [detailsError, setDetailsError] = useState(null);
+  const [detailsKey, setDetailsKey]     = useState(0);
+  const [nextStatus, setNextStatus]     = useState('');
+  const [statusError, setStatusError]   = useState('');
+  const [isSaving, setIsSaving]         = useState(false);
 
-  const storeOptions = useMemo(() => 
-    mockStores.map((s) => ({ value: s.name, label: s.name })),
-    []
-  );
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchOrders({ signal: controller.signal })
+      .then((data) => {
+        setOrders((data?.orders || []).map(toRow));
+        setLoadError(null);
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        console.error('OrdersManagementPage: loading orders failed', error);
+        setLoadError(error);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoading(false);
+      });
+    return () => controller.abort();
+  }, [reloadKey]);
 
-  const TABS = useMemo(() => [
-    { id: 'الكل',          label: 'الكل',          count: countByStatus(mockOrders, 'الكل') },
-    { id: 'جديد',          label: 'جديد',          count: countByStatus(mockOrders, 'جديد') },
-    { id: 'قيد التجهيز',   label: 'قيد التجهيز',   count: countByStatus(mockOrders, 'قيد التجهيز') },
-    { id: 'تم الشحن',      label: 'تم الشحن',      count: countByStatus(mockOrders, 'تم الشحن') },
-    { id: 'مكتمل',         label: 'مكتمل',         count: countByStatus(mockOrders, 'مكتمل') },
-    { id: 'ملغي',          label: 'ملغي',          count: countByStatus(mockOrders, 'ملغي') },
-    { id: 'مرتجع',         label: 'مرتجع',         count: countByStatus(mockOrders, 'مرتجع') },
-  ], []);
+  const reload = useCallback(() => {
+    setIsLoading(true);
+    setReloadKey((key) => key + 1);
+  }, []);
+
+  // Fresh details for the open order: GET /api/admin/orders/{id}.
+  const viewOrderId = viewOrder?.id;
+  useEffect(() => {
+    if (!viewOrderId) return undefined;
+    const controller = new AbortController();
+    setDetailsLoading(true);
+    setDetailsError(null);
+    fetchOrder(viewOrderId, { signal: controller.signal })
+      .then((data) => {
+        if (data?.order) setViewOrder(data.order);
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        console.error(`OrdersManagementPage: loading order ${viewOrderId} failed`, error);
+        setDetailsError(error);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setDetailsLoading(false);
+      });
+    return () => controller.abort();
+  }, [viewOrderId, detailsKey]);
+
+  const storeOptions = useMemo(() => {
+    const names = new Set(orders.flatMap((o) => o.storeNames));
+    return [...names].sort().map((name) => ({ value: name, label: name }));
+  }, [orders]);
+
+  const tabs = useMemo(() => [
+    { id: 'all', label: 'الكل', count: orders.length },
+    ...STATUSES.map((s) => ({
+      id: s.value,
+      label: s.label,
+      count: orders.filter((o) => o.status === s.value).length,
+    })),
+  ], [orders]);
 
   const filtered = useMemo(() => {
-    return mockOrders.filter((o) => {
-      const matchTab     = activeTab === 'الكل' || o.status === activeTab;
-      const matchSearch  = !search || 
-        o.orderNumber.toLowerCase().includes(search.toLowerCase()) || 
-        o.customer.toLowerCase().includes(search.toLowerCase());
-      const matchStore   = !storeFilter || o.store === storeFilter;
+    const q = search.trim().toLowerCase();
+    return orders.filter((o) => {
+      const matchTab     = activeTab === 'all' || o.status === activeTab;
+      const matchSearch  = !q
+        || o.orderNumber.toLowerCase().includes(q)
+        || o.customer.toLowerCase().includes(q);
+      const matchStore   = !storeFilter || o.storeNames.includes(storeFilter);
       const matchPayment = !paymentFilter || o.paymentMethod === paymentFilter;
       return matchTab && matchSearch && matchStore && matchPayment;
     });
-  }, [activeTab, search, storeFilter, paymentFilter]);
+  }, [orders, activeTab, search, storeFilter, paymentFilter]);
 
-  const pagedRows = useMemo(() => 
-    filtered.slice((page - 1) * pageSize, page * pageSize),
-    [filtered, page, pageSize]
+  const pagedRows = useMemo(
+    () => filtered.slice((page - 1) * pageSize, page * pageSize),
+    [filtered, page, pageSize],
   );
 
   const resetFilters = () => {
@@ -119,10 +199,55 @@ export default function OrdersManagementPage() {
     setPage(1);
   };
 
-  const handleViewOrder = (order) => {
-    setViewOrder(order);
-    setViewOpen(true);
-  };
+  const openDetails = useCallback((row) => {
+    setViewOrder(row.raw);
+    setNextStatus(row.status);
+    setStatusError('');
+  }, []);
+
+  const closeDetails = useCallback(() => {
+    if (isSaving) return;
+    setViewOrder(null);
+    setDetailsError(null);
+  }, [isSaving]);
+
+  async function handleSaveStatus(event) {
+    event.preventDefault();
+    if (!viewOrder) return;
+    if (!STATUS_BY_KEY[nextStatus]) {
+      setStatusError('اختر حالة الطلب');
+      return;
+    }
+    if (nextStatus === viewOrder.status) {
+      setStatusError('هذه هي حالة الطلب الحالية، اختر حالة أخرى');
+      return;
+    }
+
+    setIsSaving(true);
+    setStatusError('');
+    try {
+      const data = await updateOrderStatus(viewOrder.id, nextStatus);
+      const updated = data?.order;
+      if (updated) {
+        setOrders((prev) => prev.map((o) => (o.id === updated.id ? toRow(updated) : o)));
+      }
+      showToast({
+        message: `تم تغيير حالة الطلب ${viewOrder.order_number} إلى «${STATUS_BY_KEY[nextStatus].label}»`,
+        type: 'success',
+      });
+      setViewOrder(null);
+    } catch (error) {
+      console.error(`OrdersManagementPage.handleSaveStatus: order ${viewOrder.id}`, error);
+      // A 422 names the invalid field; anything else (a 500 included) gets
+      // the generic Arabic message under the select.
+      const fieldErrors = serverFieldErrors(error, SERVER_FIELD, SERVER_MESSAGES);
+      const message = describeApiError(error, 'تعذّر تحديث حالة الطلب، حاول مرة أخرى');
+      setStatusError(fieldErrors.status || message);
+      showToast({ message, type: 'error' });
+    } finally {
+      setIsSaving(false);
+    }
+  }
 
   const headers = useMemo(() => [
     { key: 'orderNumber', label: 'رقم الطلب' },
@@ -131,9 +256,9 @@ export default function OrdersManagementPage() {
       key: 'customer',
       label: 'العميل',
       render: (val, row) => (
-        <div className={styles.customerCell} aria-label={`العميل: ${val}`}>
+        <div className={styles.customerCell}>
           <span className={styles.customerName}>{val}</span>
-          <span className={styles.customerEmail}>{row.email}</span>
+          {row.email ? <span className={styles.customerEmail}>{row.email}</span> : null}
         </div>
       ),
     },
@@ -148,17 +273,11 @@ export default function OrdersManagementPage() {
       sortable: true,
       render: (val) => formatCurrency(val),
     },
-    { key: 'paymentMethod', label: 'طريقة الدفع' },
+    { key: 'paymentLabel', label: 'طريقة الدفع' },
     {
       key: 'status',
       label: 'الحالة',
-      render: (val) => (
-        <Badge 
-          text={val} 
-          variant={STATUS_VARIANT[val] || 'default'} 
-          aria-label={`حالة الطلب: ${val}`}
-        />
-      ),
+      render: (val) => <StatusBadge status={val} />,
     },
     {
       key: 'date',
@@ -172,25 +291,35 @@ export default function OrdersManagementPage() {
       render: (_, row) => (
         <ActionMenu
           actions={[
-            {
-              label: 'عرض التفاصيل',
-              icon: Eye,
-              onClick: () => handleViewOrder(row)
-            },
-            {
-              label: 'إلغاء',
-              icon: XCircle,
-              danger: true,
-              onClick: () => showToast({ message: `تم إلغاء الطلب ${row.orderNumber}`, type: 'warning' })
-            },
+            { label: 'عرض التفاصيل', icon: Eye, onClick: () => openDetails(row) },
           ]}
         />
       ),
     },
-  ], [showToast]);
+  ], [openDetails]);
+
+  const timeline = useMemo(() => {
+    if (!viewOrder) return null;
+    const currentIdx = TIMELINE_STEPS.indexOf(viewOrder.status);
+    const leftLine = currentIdx === -1;
+    return {
+      note: leftLine
+        ? (viewOrder.status === 'cancelled' ? 'تم إلغاء الطلب' : 'تم إرجاع الطلب')
+        : null,
+      steps: TIMELINE_STEPS.map((key, i) => ({
+        label: STATUS_BY_KEY[key].label,
+        icon: TIMELINE_ICONS[i],
+        done: !leftLine && i < currentIdx,
+        active: !leftLine && i === currentIdx,
+      })),
+    };
+  }, [viewOrder]);
+
+  const shipping = viewOrder?.shipping;
+  const items = viewOrder?.items || [];
 
   return (
-    <div className={`${styles.page} page-enter`} role="main" aria-labelledby="page-title">
+    <div className={`${styles.page} page-enter`} aria-labelledby="page-title">
       {/* Header */}
       <div className={styles.pageHeader}>
         <div className={styles.headerIcon}>
@@ -203,13 +332,13 @@ export default function OrdersManagementPage() {
       </div>
 
       {/* Status Tabs */}
-      <div className={styles.tabsContainer} role="navigation" aria-label="تصفية حسب الحالة">
+      <div className={styles.tabsContainer} role="group" aria-label="تصفية حسب الحالة">
         <Tabs
-          tabs={TABS}
+          tabs={tabs}
           activeTab={activeTab}
-          onChange={(id) => { 
-            setActiveTab(id); 
-            setPage(1); 
+          onChange={(id) => {
+            setActiveTab(id);
+            setPage(1);
           }}
           variant="pills"
         />
@@ -247,11 +376,7 @@ export default function OrdersManagementPage() {
               setPayment(val);
               setPage(1);
             },
-            options: [
-              { value: 'بطاقة ائتمان',   label: 'بطاقة ائتمان' },
-              { value: 'دفع عند التسليم', label: 'دفع عند التسليم' },
-              { value: 'تحويل بنكي',     label: 'تحويل بنكي' },
-            ],
+            options: PAYMENT_OPTIONS,
           },
         ]}
         onReset={resetFilters}
@@ -260,126 +385,225 @@ export default function OrdersManagementPage() {
 
       {/* Table */}
       <div className={styles.tableCard}>
-        <DataTable
-          headers={headers}
-          rows={pagedRows}
-          selectable
-          selected={EMPTY_SELECTION}
-          onSelectChange={NOOP}
-          pagination={{
-            page,
-            pageSize,
-            total: filtered.length,
-            onPageChange: (p) => setPage(p),
-            onPageSizeChange: (s) => {
-              setPageSize(s);
-              setPage(1);
-            },
-          }}
-          ariaLabel="جدول الطلبات"
-        />
+        {loadError ? (
+          <div role="alert">
+            <EmptyState
+              icon={AlertTriangle}
+              title="تعذّر تحميل الطلبات"
+              description={describeApiError(loadError)}
+              actionLabel="إعادة المحاولة"
+              onAction={reload}
+            />
+          </div>
+        ) : (
+          <DataTable
+            headers={headers}
+            rows={pagedRows}
+            selectable
+            selected={EMPTY_SELECTION}
+            onSelectChange={NOOP}
+            loading={isLoading}
+            emptyState={
+              orders.length === 0 ? (
+                <EmptyState
+                  icon={ShoppingCart}
+                  title="لا توجد طلبات بعد"
+                  description="ستظهر الطلبات هنا فور أن يُتمّ العملاء أول عملية شراء."
+                />
+              ) : (
+                <EmptyState
+                  icon={ShoppingCart}
+                  title="لا توجد نتائج"
+                  description="لا يوجد طلب يطابق البحث أو التصفية."
+                />
+              )
+            }
+            pagination={{
+              page,
+              pageSize,
+              total: filtered.length,
+              onPageChange: (p) => setPage(p),
+              onPageSizeChange: (s) => {
+                setPageSize(s);
+                setPage(1);
+              },
+            }}
+            ariaLabel="جدول الطلبات"
+          />
+        )}
       </div>
 
-      {/* View Order Details Modal */}
+      {/* Order Details Modal */}
       <Modal
-        isOpen={viewOpen}
-        onClose={() => setViewOpen(false)}
-        title={`تفاصيل الطلب: ${viewOrder?.orderNumber}`}
+        isOpen={Boolean(viewOrder)}
+        onClose={closeDetails}
+        title={`تفاصيل الطلب: ${viewOrder?.order_number || ''}`}
         size="md"
+        closeOnBackdrop={!isSaving}
         footer={
           <div className={styles.modalFooter}>
-            <Button variant="ghost" onClick={() => setViewOpen(false)}>إغلاق</Button>
+            <Button variant="ghost" onClick={closeDetails} disabled={isSaving}>إغلاق</Button>
           </div>
         }
       >
-        <div className={styles.orderDetailsContent}>
-          {/* Order Information */}
-          <div className={styles.orderInfoSection}>
-            <h3 className={styles.sectionTitle}>معلومات الطلب</h3>
-            <div className={styles.infoGrid}>
-              <div className={styles.infoItem}>
-                <label>رقم الطلب</label>
-                <p>{viewOrder?.orderNumber}</p>
+        {viewOrder ? (
+          <div className={styles.orderDetailsContent}>
+            {detailsError ? (
+              <div role="alert">
+                <EmptyState
+                  icon={AlertTriangle}
+                  title="تعذّر تحميل تفاصيل الطلب"
+                  description={describeApiError(detailsError)}
+                  actionLabel="إعادة المحاولة"
+                  onAction={() => setDetailsKey((key) => key + 1)}
+                />
               </div>
-              <div className={styles.infoItem}>
-                <label>العميل</label>
-                <p>{viewOrder?.customer}</p>
-              </div>
-              <div className={styles.infoItem}>
-                <label>البريد الإلكتروني</label>
-                <p>{viewOrder?.email}</p>
-              </div>
-              <div className={styles.infoItem}>
-                <label>المتجر</label>
-                <p>{viewOrder?.store}</p>
-              </div>
-              <div className={styles.infoItem}>
-                <label>تاريخ الطلب</label>
-                <p>{formatDate(viewOrder?.date)}</p>
-              </div>
-              <div className={styles.infoItem}>
-                <label>طريقة الدفع</label>
-                <p>{viewOrder?.paymentMethod}</p>
-              </div>
-              <div className={styles.infoItem}>
-                <label>الحالة</label>
-                <p>
-                  <Badge
-                    text={viewOrder?.status}
-                    variant={STATUS_VARIANT[viewOrder?.status] || 'default'}
-                  />
-                </p>
+            ) : null}
+
+            {/* Order Information */}
+            <div className={styles.orderInfoSection}>
+              <h3 className={styles.sectionTitle}>معلومات الطلب</h3>
+              <div className={styles.infoGrid}>
+                <div className={styles.infoItem}>
+                  <label>رقم الطلب</label>
+                  <p>{viewOrder.order_number}</p>
+                </div>
+                <div className={styles.infoItem}>
+                  <label>العميل</label>
+                  <p>{viewOrder.customer || '—'}</p>
+                </div>
+                <div className={styles.infoItem}>
+                  <label>البريد الإلكتروني</label>
+                  <p>{viewOrder.email || '—'}</p>
+                </div>
+                <div className={styles.infoItem}>
+                  <label>المتجر</label>
+                  <p>{viewOrder.store || '—'}</p>
+                </div>
+                <div className={styles.infoItem}>
+                  <label>تاريخ الطلب</label>
+                  <p>{formatDate(viewOrder.date || viewOrder.created_at)}</p>
+                </div>
+                <div className={styles.infoItem}>
+                  <label>طريقة الدفع</label>
+                  <p>{viewOrder.payment_method_label || '—'}</p>
+                </div>
+                <div className={styles.infoItem}>
+                  <label>الحالة</label>
+                  <p><StatusBadge status={viewOrder.status} /></p>
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* B.6 — Order Status Timeline */}
-          {viewOrder ? (() => {
-            const currentIdx = STATUS_INDEX[viewOrder.status] ?? 0;
-            const isCancelled = currentIdx === -1;
-            const cancelLabel = viewOrder.status === 'ملغي' ? 'تم إلغاء الطلب' : 'تم إرجاع الطلب';
-            const steps = TIMELINE_LABELS.map((label, i) => ({
-              label,
-              icon: TIMELINE_ICONS[i],
-              done: !isCancelled && i < currentIdx,
-              active: !isCancelled && i === currentIdx,
-            }));
-            return (
+            {/* Change status: POST /api/admin/orders/{id}/status */}
+            <form className={styles.orderInfoSection} onSubmit={handleSaveStatus} noValidate>
+              <h3 className={styles.sectionTitle}>تغيير الحالة</h3>
+              <SelectField
+                label="حالة الطلب"
+                options={STATUS_OPTIONS}
+                value={nextStatus}
+                onChange={(e) => {
+                  setNextStatus(e.target.value);
+                  setStatusError('');
+                }}
+                error={statusError}
+                disabled={isSaving}
+              />
+              {nextStatus === 'cancelled' || nextStatus === 'returned' ? (
+                <p className={styles.pageSubtitle}>
+                  {`ستعود كميات منتجات هذا الطلب إلى المخزون عند حفظ حالة «${statusLabel({ status: nextStatus })}»`}
+                </p>
+              ) : null}
+              <div className={styles.modalFooter}>
+                <Button type="submit" icon={Save} loading={isSaving}>حفظ الحالة</Button>
+              </div>
+            </form>
+
+            {/* Status timeline */}
+            {timeline ? (
               <div className={styles.timelineSection}>
                 <h3 className={styles.sectionTitle}>مراحل الطلب</h3>
-                {isCancelled ? (
-                  <div className={styles.timelineCancelledNote} role="status">{cancelLabel}</div>
+                {timeline.note ? (
+                  <div className={styles.timelineCancelledNote}>{timeline.note}</div>
                 ) : null}
-                <Timeline steps={steps} />
+                <Timeline steps={timeline.steps} />
               </div>
-            );
-          })() : null}
+            ) : null}
 
-          {/* Order Summary */}
-          <div className={styles.orderSummarySection}>
-            <h3 className={styles.sectionTitle}>ملخص الطلب</h3>
-            <div className={styles.itemsTable}>
-              <div className={styles.tableHeader}>
-                <span className={styles.colProduct}>المنتج</span>
-                <span className={styles.colQuantity}>الكمية</span>
-                <span className={styles.colPrice}>السعر</span>
-                <span className={styles.colTotal}>الإجمالي</span>
-              </div>
-              {getOrderItems(viewOrder?.id).map((item, idx) => (
-                <div key={idx} className={styles.tableRow}>
-                  <span className={styles.colProduct}>{item.productName}</span>
-                  <span className={styles.colQuantity}>{toArabicNum(item.quantity)}</span>
-                  <span className={styles.colPrice}>{formatCurrency(item.price)}</span>
-                  <span className={styles.colTotal}>{formatCurrency(item.price * item.quantity)}</span>
+            {/* Shipping */}
+            {shipping ? (
+              <div className={styles.orderInfoSection}>
+                <h3 className={styles.sectionTitle}>الشحن</h3>
+                <div className={styles.infoGrid}>
+                  <div className={styles.infoItem}>
+                    <label>المستلم</label>
+                    <p>{shipping.recipient_name || viewOrder.customer || '—'}</p>
+                  </div>
+                  <div className={styles.infoItem}>
+                    <label>الهاتف</label>
+                    <p>{shipping.recipient_phone || '—'}</p>
+                  </div>
+                  <div className={styles.infoItem}>
+                    <label>العنوان</label>
+                    <p>{[shipping.country, shipping.city, shipping.street].filter(Boolean).join('، ') || '—'}</p>
+                  </div>
+                  <div className={styles.infoItem}>
+                    <label>نوع الشحن</label>
+                    <p>{shipping.shipping_type_label || '—'}</p>
+                  </div>
+                  <div className={styles.infoItem}>
+                    <label>التغليف</label>
+                    <p>{shipping.wrapping_type_label || '—'}</p>
+                  </div>
                 </div>
-              ))}
-              <div className={styles.totalRow}>
-                <span>الإجمالي الكلي:</span>
-                <span>{formatCurrency(viewOrder?.amount)}</span>
+              </div>
+            ) : null}
+
+            {/* Order Summary */}
+            <div className={styles.orderSummarySection}>
+              <h3 className={styles.sectionTitle}>ملخص الطلب</h3>
+              <div className={styles.itemsTable}>
+                <div className={styles.tableHeader}>
+                  <span className={styles.colProduct}>المنتج</span>
+                  <span className={styles.colQuantity}>الكمية</span>
+                  <span className={styles.colPrice}>سعر القطعة</span>
+                  <span className={styles.colTotal}>الإجمالي</span>
+                </div>
+                {detailsLoading && items.length === 0 ? (
+                  <div className={styles.tableRow} role="status">جارٍ تحميل منتجات الطلب…</div>
+                ) : null}
+                {!detailsLoading && items.length === 0 ? (
+                  <div className={styles.tableRow}>لا توجد منتجات في هذا الطلب</div>
+                ) : null}
+                {items.map((item, idx) => {
+                  // `price` is the line total (product_carts.sum_price).
+                  const lineTotal = Number(item.price || 0);
+                  const quantity = Number(item.quantity || 0);
+                  return (
+                    <div key={`${item.product_id}-${idx}`} className={styles.tableRow}>
+                      <span className={styles.colProduct}>{item.product_name || 'منتج محذوف'}</span>
+                      <span className={styles.colQuantity}>{toArabicNum(quantity)}</span>
+                      <span className={styles.colPrice}>
+                        {quantity > 0 ? formatCurrency(lineTotal / quantity) : '—'}
+                      </span>
+                      <span className={styles.colTotal}>{formatCurrency(lineTotal)}</span>
+                    </div>
+                  );
+                })}
+                {Number(viewOrder.discount) > 0 ? (
+                  <div className={styles.totalRow}>
+                    <span>الخصم:</span>
+                    <span>{formatCurrency(viewOrder.discount)}</span>
+                  </div>
+                ) : null}
+                <div className={styles.totalRow}>
+                  <span>الإجمالي الكلي:</span>
+                  <span>{formatCurrency(viewOrder.amount)}</span>
+                </div>
               </div>
             </div>
           </div>
-        </div>
+        ) : null}
       </Modal>
     </div>
   );
