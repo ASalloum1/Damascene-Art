@@ -1,0 +1,360 @@
+<?php
+
+namespace Tests\Feature\Scene;
+
+use App\Http\Controllers\SceneController;
+use App\Models\CustomerSceneEdit;
+use App\Services\shared\SceneGenerationService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\CreatesPortalFixtures;
+use Tests\TestCase;
+
+class SceneProxyTest extends TestCase
+{
+    use CreatesPortalFixtures;
+    use RefreshDatabase;
+
+    private const SERVICE_URL = 'http://scene.internal:18003';
+
+    private const API_KEY = 'test-scene-secret';
+
+    /** An 8x8 PNG; the test environment has no GD, so UploadedFile::fake()->image() is unavailable. */
+    private const PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGPY0mODFTEMLQkAPPNfATOleX8AAAAASUVORK5CYII=';
+
+    /** An 8x8 JPEG: what the lite model actually returns, although the service labels it image/png. */
+    private const JPEG_BASE64 = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCzRRRXAdZ//9k=';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config([
+            'services.scene.url' => self::SERVICE_URL,
+            'services.scene.api_key' => self::API_KEY,
+            'services.scene.customer_edit_per_minute' => 5,
+            'services.scene.customer_edit_per_day' => 30,
+        ]);
+
+        Http::preventStrayRequests();
+        Storage::fake('public');
+    }
+
+    public function test_themes_are_passed_through_with_the_api_key(): void
+    {
+        [$user] = $this->createCustomer();
+        Sanctum::actingAs($user);
+
+        Http::fake([
+            self::SERVICE_URL.'/themes' => Http::response(['themes' => [
+                ['id' => 'old_damascus_wall', 'name_en' => 'Old Damascus Wall', 'name_ar' => 'جدار دمشقي عتيق'],
+                ['id' => 'polished_marble', 'name_en' => 'Polished Marble', 'name_ar' => 'رخام مصقول'],
+            ]]),
+        ]);
+
+        $this->getJson('/api/scene/themes')
+            ->assertOk()
+            ->assertExactJson(['themes' => [
+                ['id' => 'old_damascus_wall', 'name_en' => 'Old Damascus Wall', 'name_ar' => 'جدار دمشقي عتيق'],
+                ['id' => 'polished_marble', 'name_en' => 'Polished Marble', 'name_ar' => 'رخام مصقول'],
+            ]]);
+
+        Http::assertSent(fn (Request $request): bool => $request->url() === self::SERVICE_URL.'/themes'
+            && $request->method() === 'GET'
+            && $request->hasHeader('X-API-Key', self::API_KEY));
+    }
+
+    public function test_themes_are_open_to_store_managers_for_the_marketing_pages(): void
+    {
+        [$user] = $this->createStoreManagerWithStore();
+        Sanctum::actingAs($user);
+
+        Http::fake([self::SERVICE_URL.'/themes' => Http::response(['themes' => []])]);
+
+        $this->getJson('/api/scene/themes')->assertOk()->assertExactJson(['themes' => []]);
+    }
+
+    public function test_scene_routes_require_login(): void
+    {
+        Http::fake();
+
+        $this->getJson('/api/scene/themes')->assertUnauthorized();
+        $this->post('/api/scene/customer-edit', [], ['Accept' => 'application/json'])->assertUnauthorized();
+        $this->postJson('/api/scene/customer-edit/1/used-in-order')->assertUnauthorized();
+
+        Http::assertNothingSent();
+    }
+
+    public function test_customer_edit_is_for_customers_only(): void
+    {
+        [$user] = $this->createStoreManagerWithStore();
+        Sanctum::actingAs($user);
+        Http::fake();
+
+        $this->post('/api/scene/customer-edit', $this->validPayload(), ['Accept' => 'application/json'])
+            ->assertForbidden();
+
+        Http::assertNothingSent();
+    }
+
+    public function test_customer_edit_is_stored_and_returns_only_id_and_url(): void
+    {
+        [$user, $customer] = $this->createCustomer();
+        Sanctum::actingAs($user);
+
+        Http::fake([
+            self::SERVICE_URL.'/customer-edit' => Http::response([
+                'image_base64' => self::JPEG_BASE64,
+                'image_mime' => 'image/png',
+                'input_tokens' => 1274,
+                'output_tokens' => 1439,
+                'model' => 'gemini-3.1-flash-lite-image',
+            ]),
+        ]);
+
+        $response = $this->post('/api/scene/customer-edit', $this->validPayload(), ['Accept' => 'application/json'])
+            ->assertOk();
+
+        $this->assertSame(['id', 'image_url'], array_keys($response->json()));
+
+        $scene = CustomerSceneEdit::query()->sole();
+        $this->assertSame($response->json('id'), $scene->id);
+        $this->assertSame($customer->id, $scene->customer_id);
+        $this->assertSame('ضع الطاولة في صالون دمشقي', $scene->prompt);
+        $this->assertSame('upload', $scene->source_type);
+        $this->assertNull($scene->source_product_id);
+        $this->assertSame('gemini-3.1-flash-lite-image', $scene->model);
+        $this->assertSame(1439, $scene->output_tokens);
+        $this->assertFalse($scene->used_in_order);
+
+        // Stored as .jpg because the bytes are JPEG, whatever the label says.
+        $this->assertStringStartsWith(SceneGenerationService::STORAGE_DIRECTORY.'/', $scene->image_path);
+        $this->assertStringEndsWith('.jpg', $scene->image_path);
+        Storage::disk('public')->assertExists($scene->image_path);
+        $this->assertSame(base64_decode(self::JPEG_BASE64), Storage::disk('public')->get($scene->image_path));
+        $this->assertSame(Storage::disk('public')->url($scene->image_path), $response->json('image_url'));
+
+        Http::assertSent(function (Request $request): bool {
+            $parts = collect($request->data())->keyBy('name');
+
+            return $request->url() === self::SERVICE_URL.'/customer-edit'
+                && $request->method() === 'POST'
+                && $request->isMultipart()
+                && $request->hasHeader('X-API-Key', self::API_KEY)
+                && $parts->get('prompt')['contents'] === 'ضع الطاولة في صالون دمشقي'
+                && $parts->get('image')['contents'] === base64_decode(self::PNG_BASE64)
+                && ($parts->get('image')['headers']['Content-Type'] ?? null) === 'image/png'
+                && ! $parts->has('source_type');
+        });
+    }
+
+    public function test_catalog_source_records_the_product(): void
+    {
+        [$user] = $this->createCustomer();
+        [, , $store] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($store);
+        Sanctum::actingAs($user);
+
+        Http::fake([
+            self::SERVICE_URL.'/customer-edit' => Http::response(['image_base64' => self::PNG_BASE64, 'model' => 'm']),
+        ]);
+
+        $this->post('/api/scene/customer-edit', $this->validPayload([
+            'source_type' => 'catalog',
+            'source_product_id' => (string) $product->id,
+        ]), ['Accept' => 'application/json'])->assertOk();
+
+        $scene = CustomerSceneEdit::query()->sole();
+        $this->assertSame($product->id, $scene->source_product_id);
+        $this->assertStringEndsWith('.png', $scene->image_path);
+    }
+
+    public function test_service_down_returns_arabic_503_without_leaking_details(): void
+    {
+        [$user] = $this->createCustomer();
+        Sanctum::actingAs($user);
+
+        Http::fake(fn () => throw new ConnectionException('cURL error 7: Failed to connect to scene.internal port 18003'));
+
+        $edit = $this->post('/api/scene/customer-edit', $this->validPayload(), ['Accept' => 'application/json']);
+        $themes = $this->getJson('/api/scene/themes');
+
+        foreach ([$edit, $themes] as $response) {
+            $response->assertStatus(503)->assertExactJson([
+                'error_code' => 'scene.unavailable',
+                'message' => SceneController::UNAVAILABLE_MESSAGE,
+            ]);
+            $this->assertStringNotContainsString('scene.internal', $response->getContent());
+            $this->assertStringNotContainsString(self::API_KEY, $response->getContent());
+        }
+
+        $this->assertSame(0, CustomerSceneEdit::query()->count());
+        $this->assertSame([], Storage::disk('public')->allFiles());
+    }
+
+    public function test_upstream_model_error_returns_503(): void
+    {
+        [$user] = $this->createCustomer();
+        Sanctum::actingAs($user);
+
+        Http::fake([
+            self::SERVICE_URL.'/customer-edit' => Http::response(['detail' => 'upstream model error: 429 RESOURCE_EXHAUSTED'], 502),
+        ]);
+
+        $response = $this->post('/api/scene/customer-edit', $this->validPayload(), ['Accept' => 'application/json'])
+            ->assertStatus(503)
+            ->assertJsonPath('error_code', 'scene.unavailable');
+
+        $this->assertStringNotContainsString('RESOURCE_EXHAUSTED', $response->getContent());
+        $this->assertSame(0, CustomerSceneEdit::query()->count());
+    }
+
+    public function test_response_without_a_valid_image_returns_503(): void
+    {
+        [$user] = $this->createCustomer();
+        Sanctum::actingAs($user);
+
+        Http::fake([
+            self::SERVICE_URL.'/customer-edit' => Http::response(['image_base64' => base64_encode('not an image')]),
+        ]);
+
+        $this->post('/api/scene/customer-edit', $this->validPayload(), ['Accept' => 'application/json'])
+            ->assertStatus(503);
+
+        $this->assertSame(0, CustomerSceneEdit::query()->count());
+    }
+
+    public function test_missing_service_url_returns_503_without_calling_out(): void
+    {
+        config(['services.scene.url' => '']);
+        [$user] = $this->createCustomer();
+        Sanctum::actingAs($user);
+        Http::fake();
+
+        $this->post('/api/scene/customer-edit', $this->validPayload(), ['Accept' => 'application/json'])
+            ->assertStatus(503);
+
+        Http::assertNothingSent();
+    }
+
+    public function test_invalid_upload_returns_422_with_arabic_message(): void
+    {
+        // Failed validations count toward the throttle too; lift it for the loop.
+        config(['services.scene.customer_edit_per_minute' => 100]);
+        [$user] = $this->createCustomer();
+        Sanctum::actingAs($user);
+        Http::fake();
+
+        $cases = [
+            'missing image' => [['image' => null], 'image'],
+            'not an image' => [['image' => UploadedFile::fake()->createWithContent('notes.txt', 'hello')], 'image'],
+            'too large' => [['image' => UploadedFile::fake()->create('big.png', 10241, 'image/png')], 'image'],
+            'empty prompt' => [['prompt' => ''], 'prompt'],
+            'long prompt' => [['prompt' => str_repeat('م', 1001)], 'prompt'],
+            'bad source' => [['source_type' => 'camera'], 'source_type'],
+            'catalog without product' => [['source_type' => 'catalog'], 'source_product_id'],
+            'unknown product' => [['source_type' => 'catalog', 'source_product_id' => '999'], 'source_product_id'],
+        ];
+
+        foreach ($cases as $name => [$overrides, $field]) {
+            $payload = array_filter($this->validPayload($overrides), fn ($value) => $value !== null);
+
+            $response = $this->post('/api/scene/customer-edit', $payload, ['Accept' => 'application/json']);
+
+            $response->assertStatus(422)
+                ->assertJsonPath('error_code', 'validation')
+                ->assertJsonValidationErrors([$field]);
+            $this->assertMatchesRegularExpression('/\p{Arabic}/u', (string) $response->json('message'), $name);
+        }
+
+        Http::assertNothingSent();
+    }
+
+    public function test_customer_edit_is_throttled_per_customer(): void
+    {
+        config(['services.scene.customer_edit_per_minute' => 2]);
+        [$user] = $this->createCustomer();
+        Sanctum::actingAs($user);
+
+        Http::fake([
+            self::SERVICE_URL.'/customer-edit' => Http::response(['image_base64' => self::PNG_BASE64, 'model' => 'm']),
+        ]);
+
+        $this->post('/api/scene/customer-edit', $this->validPayload(), ['Accept' => 'application/json'])->assertOk();
+        $this->post('/api/scene/customer-edit', $this->validPayload(), ['Accept' => 'application/json'])->assertOk();
+
+        $this->post('/api/scene/customer-edit', $this->validPayload(), ['Accept' => 'application/json'])
+            ->assertStatus(429)
+            ->assertJsonPath('error_code', 'rate_limited')
+            ->assertHeader('Retry-After');
+
+        Http::assertSentCount(2);
+    }
+
+    public function test_used_in_order_marks_the_scene_and_is_idempotent(): void
+    {
+        [$user, $customer] = $this->createCustomer();
+        Sanctum::actingAs($user);
+        $scene = $this->createScene($customer->id);
+
+        $this->postJson("/api/scene/customer-edit/{$scene->id}/used-in-order")
+            ->assertOk()
+            ->assertExactJson(['ok' => true]);
+
+        $scene->refresh();
+        $this->assertTrue($scene->used_in_order);
+        $markedAt = $scene->used_in_order_at;
+        $this->assertNotNull($markedAt);
+
+        $this->travel(5)->minutes();
+
+        $this->postJson("/api/scene/customer-edit/{$scene->id}/used-in-order")
+            ->assertOk()
+            ->assertExactJson(['ok' => true]);
+
+        $this->assertEquals($markedAt, $scene->refresh()->used_in_order_at);
+    }
+
+    public function test_used_in_order_cannot_touch_another_customers_scene(): void
+    {
+        [, $owner] = $this->createCustomer('owner@example.com');
+        [$other] = $this->createCustomer('other@example.com');
+        $scene = $this->createScene($owner->id);
+        Sanctum::actingAs($other);
+
+        $this->postJson("/api/scene/customer-edit/{$scene->id}/used-in-order")
+            ->assertNotFound()
+            ->assertJsonPath('error_code', 'not_found');
+
+        $this->assertFalse($scene->refresh()->used_in_order);
+        $this->postJson('/api/scene/customer-edit/abc/used-in-order')->assertNotFound();
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    private function validPayload(array $overrides = []): array
+    {
+        return array_merge([
+            'image' => UploadedFile::fake()->createWithContent('table.png', base64_decode(self::PNG_BASE64)),
+            'prompt' => 'ضع الطاولة في صالون دمشقي',
+            'source_type' => 'upload',
+        ], $overrides);
+    }
+
+    private function createScene(int $customerId): CustomerSceneEdit
+    {
+        return CustomerSceneEdit::query()->create([
+            'customer_id' => $customerId,
+            'image_path' => SceneGenerationService::STORAGE_DIRECTORY.'/existing.jpg',
+            'prompt' => 'مشهد',
+            'source_type' => 'upload',
+        ]);
+    }
+}
