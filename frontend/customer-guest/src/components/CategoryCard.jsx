@@ -2,7 +2,8 @@ import styles from './CategoryCard.module.css';
 
 export function CategoryCard({ name, icon: Icon, count, onClick }) {
   const handleKeyDown = (e) => {
-    if (e.key === 'Enter') {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
       onClick?.();
     }
   };
@@ -20,7 +21,9 @@ export function CategoryCard({ name, icon: Icon, count, onClick }) {
         <Icon size={44} className={styles.icon} />
       ) : null}
       <p className={styles.name}>{name}</p>
-      <p className={styles.count}>{count} منتج</p>
+      {count !== undefined && count !== null ? (
+        <p className={styles.count}>{count} منتج</p>
+      ) : null}
     </article>
   );
 }

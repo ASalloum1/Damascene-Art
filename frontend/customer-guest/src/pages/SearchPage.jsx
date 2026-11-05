@@ -1,43 +1,68 @@
-import { useState } from 'react';
-import { Search, SearchX } from 'lucide-react';
-import { SectionHeader } from '../components/SectionHeader.jsx';
+import { useEffect, useState } from 'react';
+import { Search, SearchX, AlertCircle } from 'lucide-react';
+import { useApi } from '../context/apiContext.js';
 import { ProductCard } from '../components/ProductCard.jsx';
 import { Button } from '../components/Button.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
-import { products } from '../data/index.js';
+import { formatCount, searchProducts } from '../api/catalogApi.js';
 import styles from './SearchPage.module.css';
 
-const mosaic = products.filter((p) => p.cat.includes('فسيفساء'));
-const filler = products.slice(0, 4);
-const initialResults = [...new Map([...mosaic, ...filler].map((p) => [p.id, p])).values()];
+/**
+ * Searches GET /api/customers/search?q=, which matches product, category and
+ * store names. Opened with params.query, it searches for it right away.
+ */
+export function SearchPage({ onNavigate, params }) {
+  const { baseUrl, setSelectedProductId } = useApi();
+  const initialQuery = (params?.query ?? '').trim();
+  const [inputValue, setInputValue] = useState(initialQuery);
+  // `attempt` makes a repeated search for the same words run again.
+  const [submitted, setSubmitted] = useState({ query: initialQuery, attempt: 0 });
+  // The last finished search: { key: submitted, status: 'ready' | 'error', results }.
+  const [loaded, setLoaded] = useState({ key: null, results: [] });
 
-export function SearchPage({ onNavigate }) {
-  // TODO(api-wiring): swap to fetched results; render Skeleton grid while loading.
-  const [query, setQuery] = useState('موزاييك');
-  const [inputValue, setInputValue] = useState('موزاييك');
-  const [isLoading] = useState(false);
-  const [results] = useState(initialResults);
+  useEffect(() => {
+    if (!submitted.query) return undefined;
+    const controller = new AbortController();
+    searchProducts(baseUrl, { q: submitted.query }, controller.signal)
+      .then((results) => setLoaded({ key: submitted, status: 'ready', results }))
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        console.error('SearchPage: search request failed', { query: submitted.query, err });
+        setLoaded({ key: submitted, status: 'error', results: [] });
+      });
+    return () => controller.abort();
+  }, [baseUrl, submitted]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    setQuery(inputValue);
+    setSubmitted((prev) => ({ query: inputValue.trim(), attempt: prev.attempt + 1 }));
   };
+
+  const openProduct = (productId) => {
+    setSelectedProductId(productId);
+    onNavigate?.('product');
+  };
+
+  const query = submitted.query;
+  let status = 'idle';
+  if (query) status = loaded.key === submitted ? loaded.status : 'loading';
+  const results = loaded.key === submitted ? loaded.results : [];
 
   return (
     <div className={styles.container}>
       {/* Search Hero */}
       <div className={styles.hero}>
-        <h2 className={styles.heroTitle}>
-          <Search size={24} className={styles.heroIcon} />
+        <h1 className={styles.heroTitle}>
+          <Search size={24} className={styles.heroIcon} aria-hidden="true" />
           البحث في المتجر
-        </h2>
+        </h1>
         <form className={styles.searchRow} onSubmit={handleSubmit} role="search">
           <input
             type="search"
             className={styles.searchInput}
-            placeholder="ابحث عن منتج، تصنيف، حرفي..."
-            dir="rtl"
+            placeholder="ابحث باسم القطعة أو التصنيف أو المتجر"
+            dir="auto"
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
             aria-label="ابحث عن منتج"
@@ -46,35 +71,39 @@ export function SearchPage({ onNavigate }) {
         </form>
       </div>
 
-      {/* Results info */}
-      {results.length > 0 ? (
-        <p className={styles.resultsMeta}>
-          نتائج البحث عن:{' '}
-          <span className={styles.resultsKeyword}>"{query}"</span>
-          {' '}— {results.length} نتائج
+      {status === 'ready' && results.length > 0 ? (
+        <p className={styles.resultsMeta} aria-live="polite">
+          {formatCount(results.length)} {results.length === 1 ? 'نتيجة' : 'نتائج'} للبحث عن{' '}
+          <span className={styles.resultsKeyword} dir="auto">«{query}»</span>
         </p>
       ) : null}
 
-      {/* Grid / Loading / Empty */}
-      {isLoading ? (
+      {status === 'idle' ? (
+        <p className={styles.hint}>اكتب اسم قطعة أو تصنيف أو متجر ثم اضغط بحث</p>
+      ) : status === 'loading' ? (
         <div className={styles.grid} aria-busy="true" aria-label="جاري البحث">
           <Skeleton variant="card" count={6} />
         </div>
+      ) : status === 'error' ? (
+        <EmptyState
+          icon={AlertCircle}
+          title="تعذّر البحث الآن"
+          description="حدث خطأ في الاتصال بالمتجر، حاول مرة أخرى بعد قليل"
+          actionLabel="إعادة المحاولة"
+          onAction={() => setSubmitted((prev) => ({ ...prev, attempt: prev.attempt + 1 }))}
+        />
       ) : results.length === 0 ? (
         <EmptyState
           icon={SearchX}
           title="لا توجد نتائج"
-          description={`لا توجد قطع تطابق "${query}" — جرّب كلمة أخرى`}
+          description={`لا توجد قطع تطابق «${query}»، جرّب كلمة أخرى أو تصفّح المتجر`}
+          actionLabel="تصفّح المتجر"
+          onAction={() => onNavigate?.('shop')}
         />
       ) : (
         <div className={styles.grid}>
           {results.map((product) => (
-            <ProductCard
-              key={product.id}
-              product={product}
-              onNavigate={() => onNavigate?.('product')}
-              onAddToCart={() => onNavigate?.('cart')}
-            />
+            <ProductCard key={product.id} product={product} onNavigate={() => openProduct(product.id)} />
           ))}
         </div>
       )}

@@ -1,152 +1,310 @@
-import { useState, useEffect, useRef } from 'react';
-import { SlidersHorizontal, X, Star, ShoppingBag } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { SlidersHorizontal, X, Star, ShoppingBag, AlertCircle } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { ProductCard } from '../components/ProductCard.jsx';
 import { Button } from '../components/Button.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
-import { categories } from '../data/index.js';
-import { resolveImageUrl } from '../utils/imageUrl.js';
+import { fetchCategories, formatCount, searchProducts } from '../api/catalogApi.js';
 import styles from './ShopPage.module.css';
 
+const PAGE_SIZE = 9;
+
+// Store and category filter on the server (GET search?store_id=&category_id=);
+// price, rating, stock and sort apply to the loaded list, since the backend
+// has no parameters for them.
+const DEFAULT_FILTERS = {
+  storeId: '',
+  categoryId: '',
+  minPrice: '',
+  maxPrice: '',
+  minRating: 0,
+  inStockOnly: false,
+  sort: 'newest',
+};
+
+const SORTS = [
+  { value: 'newest', label: 'الأحدث', compare: (a, b) => b.createdAt - a.createdAt || b.id - a.id },
+  { value: 'price-asc', label: 'السعر: من الأقل إلى الأعلى', compare: (a, b) => a.price - b.price || a.id - b.id },
+  { value: 'price-desc', label: 'السعر: من الأعلى إلى الأقل', compare: (a, b) => b.price - a.price || a.id - b.id },
+  { value: 'rating', label: 'الأعلى تقييمًا', compare: (a, b) => b.rating - a.rating || a.id - b.id },
+];
+
+const RATINGS = [
+  { value: 0, label: 'كل التقييمات' },
+  { value: 4, label: '٤ فأكثر' },
+  { value: 3, label: '٣ فأكثر' },
+];
+
+function parsePrice(value) {
+  if (value === '') return null;
+  const number = Number(value);
+  return Number.isFinite(number) && number >= 0 ? number : null;
+}
+
 export function ShopPage({ onNavigate }) {
-  const { baseUrl, endpoints, setSelectedProductId } = useApi();
+  const { baseUrl, setSelectedProductId } = useApi();
   const [filterOpen, setFilterOpen] = useState(false);
-  const [products, setProducts] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
+  const [page, setPage] = useState(1);
+  const [categories, setCategories] = useState([]);
+  const [stores, setStores] = useState([]);
+  // The last finished products request: { key, status: 'ready' | 'error', products }.
+  const [loaded, setLoaded] = useState({ key: null, status: 'loading', products: [] });
+  const [reloadKey, setReloadKey] = useState(0);
 
-  // Cache references for 2 minute debounce
-  const lastFetchTime = useRef(null);
-  const cachedProducts = useRef(null);
-  const fetchTimeoutRef = useRef(null);
+  const { storeId, categoryId } = filters;
+  const requestKey = `${storeId}|${categoryId}|${reloadKey}`;
+  const status = loaded.key === requestKey ? loaded.status : 'loading';
+  const products = loaded.key === requestKey ? loaded.products : [];
 
-  // Fetch products from API
+  // Categories for the filter list; the shop still works without them.
   useEffect(() => {
-    const fetchProducts = async () => {
-      const now = Date.now();
-      const TWO_MINUTES = 2 * 60 * 1000; // 2 minutes in milliseconds
+    const controller = new AbortController();
+    fetchCategories(baseUrl, controller.signal)
+      .then(setCategories)
+      .catch((err) => {
+        if (!controller.signal.aborted) console.error('ShopPage: categories request failed', err);
+      });
+    return () => controller.abort();
+  }, [baseUrl]);
 
-      // Check if we have cached data and it's less than 2 minutes old
-      if (
-        cachedProducts.current &&
-        lastFetchTime.current &&
-        now - lastFetchTime.current < TWO_MINUTES
-      ) {
-        setProducts(cachedProducts.current);
-        setIsLoading(false);
-        return;
-      }
-
-      // Fetch fresh data from API
-      setIsLoading(true);
-      setError('');
-
-      try {
-        const apiUrl = `${baseUrl}${endpoints.products}`;
-
-        const response = await fetch(apiUrl, {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            'ngrok-skip-browser-warning': 'true',
-          },
-        });
-
-        if (!response.ok) {
-          const errorData = await response.json().catch(() => ({}));
-          throw new Error(
-            errorData.message ||
-            `خطأ API: ${response.status} - ${response.statusText}`
-          );
+  // Products, filtered on the server by store and category.
+  useEffect(() => {
+    const controller = new AbortController();
+    searchProducts(baseUrl, { storeId, categoryId }, controller.signal)
+      .then((nextProducts) => {
+        setLoaded({ key: requestKey, status: 'ready', products: nextProducts });
+        // There is no public stores route: take the stores from the full list.
+        if (!storeId && !categoryId) {
+          const byId = new Map();
+          nextProducts.forEach((product) => {
+            if (product.store) byId.set(product.store.id, product.store);
+          });
+          setStores([...byId.values()]);
         }
+      })
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        console.error('ShopPage: products request failed', { storeId, categoryId, err });
+        setLoaded({ key: requestKey, status: 'error', products: [] });
+      });
+    return () => controller.abort();
+  }, [baseUrl, storeId, categoryId, requestKey]);
 
-        const data = await response.json();
+  const updateFilters = useCallback((patch) => {
+    setFilters((prev) => ({ ...prev, ...patch }));
+    setPage(1);
+  }, []);
 
-        // Map API response to match ProductCard component expectations
-        const mappedProducts = data.data.products.map((product) => {
-          return {
-            id: product.id,
-            name: product.name,
-            price: parseFloat(product.new_price),
-            oldPrice: parseFloat(product.old_price),
-            image: resolveImageUrl(product.image),
-            rating: parseFloat(product.average_rate),
-            cat: product.category.name,
-            inStock: product.amount > 0,
-          };
-        });
+  const resetFilters = () => {
+    setFilters((prev) => ({ ...DEFAULT_FILTERS, sort: prev.sort }));
+    setPage(1);
+  };
 
-        // Update cache and timestamp
-        cachedProducts.current = mappedProducts;
-        lastFetchTime.current = now;
+  const visibleCategories = storeId
+    ? categories.filter((cat) => String(cat.storeId) === storeId)
+    : categories;
 
-        setProducts(mappedProducts);
-      } catch (err) {
-        setError(err.message || 'حدث خطأ في تحميل المنتجات');
-      } finally {
-        setIsLoading(false);
-      }
-    };
+  const selectStore = (nextStoreId) => {
+    const category = categories.find((cat) => String(cat.id) === categoryId);
+    const keepCategory = !nextStoreId || !category || String(category.storeId) === nextStoreId;
+    updateFilters({ storeId: nextStoreId, categoryId: keepCategory ? categoryId : '' });
+  };
 
-    fetchProducts();
+  const shown = useMemo(() => {
+    const min = parsePrice(filters.minPrice);
+    const max = parsePrice(filters.maxPrice);
+    const sort = SORTS.find((option) => option.value === filters.sort) ?? SORTS[0];
+    return products
+      .filter((product) => min === null || product.price >= min)
+      .filter((product) => max === null || product.price <= max)
+      .filter((product) => product.rating >= filters.minRating)
+      .filter((product) => !filters.inStockOnly || product.inStock)
+      .sort(sort.compare);
+  }, [products, filters]);
 
-    // Cleanup timeout on unmount
-    return () => {
-      if (fetchTimeoutRef.current) {
-        clearTimeout(fetchTimeoutRef.current);
-      }
-    };
-  }, [baseUrl, endpoints]);
+  const pageCount = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const pageItems = shown.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const firstShown = shown.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
+  const lastShown = (currentPage - 1) * PAGE_SIZE + pageItems.length;
 
-  const filterSidebarContent = (
+  const hasActiveFilters =
+    storeId !== '' ||
+    categoryId !== '' ||
+    filters.minPrice !== '' ||
+    filters.maxPrice !== '' ||
+    filters.minRating !== 0 ||
+    filters.inStockOnly;
+
+  const openProduct = (productId) => {
+    setSelectedProductId(productId);
+    onNavigate?.('product');
+  };
+
+  // The sidebar and the mobile sheet can both be in the page, so each copy
+  // gets its own radio group names and input ids.
+  const renderFilters = (idPrefix) => (
     <>
-      <h3 className={styles.sidebarHeading}>الفلاتر</h3>
+      <h2 className={styles.sidebarHeading}>الفلاتر</h2>
 
-      {/* Category */}
-      <div className={styles.filterSection}>
-        <span className={styles.filterLabel}>التصنيف</span>
-        {categories.map((cat) => (
-          <label key={cat.id} className={styles.checkboxRow}>
-            <input type="checkbox" />
-            {cat.name}
-            <span className={styles.catCount}>{cat.count}</span>
+      {stores.length > 1 ? (
+        <fieldset className={styles.filterSection}>
+          <legend className={styles.filterLabel}>المتجر</legend>
+          {[{ id: '', name: 'كل المتاجر' }, ...stores].map((store) => (
+            <label key={store.id || 'all'} className={styles.choiceRow}>
+              <input
+                type="radio"
+                name={`${idPrefix}-store`}
+                value={String(store.id)}
+                checked={storeId === String(store.id)}
+                onChange={() => selectStore(String(store.id))}
+              />
+              <span dir="auto">{store.name}</span>
+            </label>
+          ))}
+        </fieldset>
+      ) : null}
+
+      <fieldset className={styles.filterSection}>
+        <legend className={styles.filterLabel}>التصنيف</legend>
+        {[{ id: '', name: 'كل التصنيفات' }, ...visibleCategories].map((cat) => (
+          <label key={cat.id || 'all'} className={styles.choiceRow}>
+            <input
+              type="radio"
+              name={`${idPrefix}-category`}
+              value={String(cat.id)}
+              checked={categoryId === String(cat.id)}
+              onChange={() => updateFilters({ categoryId: String(cat.id) })}
+            />
+            <span dir="auto">{cat.name}</span>
           </label>
         ))}
-      </div>
+      </fieldset>
 
-      {/* Price */}
-      <div className={styles.filterSection}>
-        <span className={styles.filterLabel}>نطاق السعر</span>
+      <fieldset className={styles.filterSection}>
+        <legend className={styles.filterLabel}>نطاق السعر ($)</legend>
         <div className={styles.priceRow}>
-          <input className={styles.priceInput} type="number" placeholder="من" />
-          <span className={styles.priceSep}>—</span>
-          <input className={styles.priceInput} type="number" placeholder="إلى" />
+          <input
+            className={styles.priceInput}
+            type="number"
+            inputMode="decimal"
+            min="0"
+            placeholder="من"
+            aria-label="أدنى سعر"
+            value={filters.minPrice}
+            onChange={(e) => updateFilters({ minPrice: e.target.value })}
+          />
+          <span className={styles.priceSep} aria-hidden="true">إلى</span>
+          <input
+            className={styles.priceInput}
+            type="number"
+            inputMode="decimal"
+            min="0"
+            placeholder="إلى"
+            aria-label="أعلى سعر"
+            value={filters.maxPrice}
+            onChange={(e) => updateFilters({ maxPrice: e.target.value })}
+          />
         </div>
-      </div>
+      </fieldset>
 
-      {/* Rating */}
-      <div className={styles.filterSection}>
-        <span className={styles.filterLabel}>التقييم</span>
-        {[5, 4, 3].map((r) => (
-          <label key={r} className={styles.checkboxRow}>
-            <input type="checkbox" />
+      <fieldset className={styles.filterSection}>
+        <legend className={styles.filterLabel}>التقييم</legend>
+        {RATINGS.map((rating) => (
+          <label key={rating.value} className={styles.choiceRow}>
+            <input
+              type="radio"
+              name={`${idPrefix}-rating`}
+              checked={filters.minRating === rating.value}
+              onChange={() => updateFilters({ minRating: rating.value })}
+            />
             <span className={styles.starsLabel}>
-              {Array.from({ length: r }, (_, i) => (
-                <Star key={i} size={12} fill="var(--color-gold)" stroke="var(--color-gold)" strokeWidth={1.5} />
-              ))}
-              {r < 5 ? ' فأكثر' : null}
+              {rating.value > 0 ? (
+                <Star size={12} fill="var(--color-gold)" stroke="var(--color-gold)" strokeWidth={1.5} aria-hidden="true" />
+              ) : null}
+              {rating.label}
             </span>
           </label>
         ))}
+      </fieldset>
+
+      <div className={styles.filterSection}>
+        <label className={styles.choiceRow}>
+          <input
+            type="checkbox"
+            checked={filters.inStockOnly}
+            onChange={(e) => updateFilters({ inStockOnly: e.target.checked })}
+          />
+          المتوفر فقط
+        </label>
       </div>
 
-      <Button variant="primary" full size="sm">
-        تطبيق الفلاتر
+      <Button variant="outline" full size="sm" onClick={resetFilters} disabled={!hasActiveFilters}>
+        مسح الفلاتر
       </Button>
     </>
   );
+
+  let results;
+  if (status === 'loading') {
+    results = (
+      <div className={styles.productGrid} aria-busy="true" aria-label="جاري تحميل المنتجات">
+        <Skeleton variant="card" count={6} />
+      </div>
+    );
+  } else if (status === 'error') {
+    results = (
+      <EmptyState
+        icon={AlertCircle}
+        title="تعذّر تحميل المنتجات"
+        description="حدث خطأ في الاتصال بالمتجر، حاول مرة أخرى بعد قليل"
+        actionLabel="إعادة المحاولة"
+        onAction={() => setReloadKey((key) => key + 1)}
+      />
+    );
+  } else if (shown.length === 0) {
+    results = (
+      <EmptyState
+        icon={ShoppingBag}
+        title="لا توجد منتجات"
+        description="لا تطابق أي قطعة هذه الفلاتر، جرّب تغييرها أو امسحها"
+        actionLabel={hasActiveFilters ? 'مسح الفلاتر' : undefined}
+        onAction={hasActiveFilters ? resetFilters : undefined}
+      />
+    );
+  } else {
+    results = (
+      <>
+        <ul className={styles.productGrid} aria-label="المنتجات">
+          {pageItems.map((product) => (
+            <li key={product.id} className={styles.productItem}>
+              <ProductCard product={product} onNavigate={() => openProduct(product.id)} />
+            </li>
+          ))}
+        </ul>
+
+        {pageCount > 1 ? (
+          <nav className={styles.pagination} aria-label="صفحات المنتجات">
+            {Array.from({ length: pageCount }, (_, i) => i + 1).map((number) => (
+              <button
+                key={number}
+                type="button"
+                className={`${styles.pageBtn} ${number === currentPage ? styles.pageBtnActive : ''}`}
+                aria-current={number === currentPage ? 'page' : undefined}
+                aria-label={`الصفحة ${formatCount(number)}`}
+                onClick={() => setPage(number)}
+              >
+                {formatCount(number)}
+              </button>
+            ))}
+          </nav>
+        ) : null}
+      </>
+    );
+  }
 
   return (
     <div className={styles.page}>
@@ -158,8 +316,9 @@ export function ShopPage({ onNavigate }) {
         className={styles.mobileFilterBtn}
         onClick={() => setFilterOpen(true)}
       >
-        <SlidersHorizontal size={16} />
+        <SlidersHorizontal size={16} aria-hidden="true" />
         الفلاتر
+        {hasActiveFilters ? <span className={styles.activeDot} aria-hidden="true" /> : null}
       </button>
 
       {/* Mobile backdrop + bottom sheet */}
@@ -179,87 +338,50 @@ export function ShopPage({ onNavigate }) {
             >
               <X size={20} />
             </button>
-            {filterSidebarContent}
+            {renderFilters('sheet')}
+            <Button variant="primary" full size="sm" onClick={() => setFilterOpen(false)}>
+              عرض النتائج
+            </Button>
           </div>
         </>
       ) : null}
 
       <div className={styles.layout}>
         {/* Desktop sidebar */}
-        <aside className={styles.sidebar}>
-          {filterSidebarContent}
+        <aside className={styles.sidebar} aria-label="فلاتر المتجر">
+          {renderFilters('sidebar')}
         </aside>
 
         {/* Main */}
         <div className={styles.main}>
-          {/* Error Message */}
-          {error && (
-            <div className={styles.errorBlock} role="alert">
-              {error}
+          <div className={styles.sortRow}>
+            <span className={styles.resultCount} role="status">
+              {status === 'ready'
+                ? shown.length === 0
+                  ? 'لا نتائج'
+                  : `عرض ${formatCount(firstShown)}–${formatCount(lastShown)} من ${formatCount(shown.length)} منتج`
+                : ''}
+            </span>
+            <div className={styles.sortGroup}>
+              <label className={styles.sortLabel} htmlFor="shop-sort">
+                ترتيب حسب
+              </label>
+              <select
+                id="shop-sort"
+                className={styles.sortSelect}
+                value={filters.sort}
+                onChange={(e) => updateFilters({ sort: e.target.value })}
+              >
+                {SORTS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
             </div>
-          )}
+          </div>
 
-          {/* Loading State */}
-          {isLoading ? (
-            <div className={styles.productGrid} aria-busy="true" aria-label="جاري تحميل المنتجات">
-              <Skeleton variant="card" count={8} />
-            </div>
-          ) : (
-            <>
-              <div className={styles.sortRow}>
-                <span className={styles.resultCount}>
-                  عرض ١-{Math.min(8, products.length)} من {products.length} منتج
-                </span>
-                <select className={styles.sortSelect}>
-                  <option>الأكثر مبيعاً</option>
-                  <option>الأحدث</option>
-                  <option>السعر: من الأقل</option>
-                  <option>السعر: من الأعلى</option>
-                  <option>التقييم</option>
-                </select>
-              </div>
-
-              {/* No Products Found */}
-              {products.length === 0 ? (
-                <EmptyState
-                  icon={ShoppingBag}
-                  title="لا توجد منتجات"
-                  description="جرّب تغيير الفلاتر أو تصفّح تصنيفاً آخر"
-                />
-              ) : (
-                <>
-                  <div className={styles.productGrid}>
-                    {products.slice(0, 8).map((product) => (
-                      <ProductCard
-                        key={product.id}
-                        product={product}
-                        onNavigate={() => {
-                          setSelectedProductId(product.id);
-                          onNavigate?.('product');
-                        }}
-                        onAddToCart={() => onNavigate?.('cart')}
-                      />
-                    ))}
-                  </div>
-
-                  {/* Pagination */}
-                  {products.length > 8 && (
-                    <div className={styles.pagination}>
-                      {['1', '2', '3', '...', '12'].map((p, i) => (
-                        <button
-                          key={i}
-                          type="button"
-                          className={`${styles.pageBtn} ${p === '1' ? styles.pageBtnActive : ''}`}
-                        >
-                          {p}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </>
-              )}
-            </>
-          )}
+          {results}
         </div>
       </div>
     </div>

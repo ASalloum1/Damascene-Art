@@ -63,6 +63,12 @@
   margin-block-end: var(--space-4);
 }
 
+.hint {
+  text-align: center;
+  color: var(--color-stone);
+  font-size: var(--font-size-sm);
+}
+
 .resultsKeyword {
   font-weight: var(--font-weight-bold);
   color: var(--color-navy);
