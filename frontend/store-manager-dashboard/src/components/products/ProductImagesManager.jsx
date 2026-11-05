@@ -45,7 +45,7 @@ import {
 import * as productImagesApi from '../../api';
 import { resolveImageUrl } from '../../utils/imageUrl.js';
 import { useFileUpload } from '../../hooks/useFileUpload.js';
-import { useToast } from '../ui/Toast.jsx';
+import { useToast } from '../ui/toastContext.js';
 
 import styles from './ProductImagesManager.module.css';
 

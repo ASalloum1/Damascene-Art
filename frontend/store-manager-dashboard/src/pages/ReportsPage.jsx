@@ -36,7 +36,7 @@ import Tabs from '../components/ui/Tabs.jsx';
 import DataTable from '../components/ui/DataTable.jsx';
 import Badge from '../components/ui/Badge.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
-import { useToast } from '../components/ui/Toast.jsx';
+import { useToast } from '../components/ui/toastContext.js';
 import { useAuth } from '../context/AuthContext.jsx';
 
 import { getReports, isMockMode } from '../api/reportsApi.js';
