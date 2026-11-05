@@ -1,4 +1,5 @@
 import { useState, useEffect, useTransition, useCallback } from 'react';
+import { API_CONFIG } from './config/api.config.js';
 import { ApiProvider } from './context/ApiProvider.jsx';
 import { Navbar } from './components/Navbar.jsx';
 import { Footer } from './components/Footer.jsx';
@@ -78,13 +79,41 @@ const hasStoredAuth = () => {
 export default function App() {
   const [activePage, setActivePage] = useState('home');
   const [isPending, startTransition] = useTransition();
-  const [cartCount] = useState(2);
+  const [cartCount, setCartCount] = useState(0);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [chatbotOpen, setChatbotOpen] = useState(false);
   const handleToggleChatbot = useCallback(() => setChatbotOpen((v) => !v), []);
   const handleCloseChatbot = useCallback(() => setChatbotOpen(false), []);
   const [isLoggedIn, setIsLoggedIn] = useState(() => hasStoredAuth());
   const [loginRedirectInfo, setLoginRedirectInfo] = useState(null);
+
+  // Number of items in the customer's in-progress cart, for the navbar badge.
+  const refreshCartCount = useCallback(async () => {
+    const token = localStorage.getItem('token');
+    if (!token) {
+      setCartCount(0);
+      return;
+    }
+    try {
+      const response = await fetch(`${API_CONFIG.BASE_URL}/api/customers/cart-summary`, {
+        headers: {
+          Accept: 'application/json',
+          'ngrok-skip-browser-warning': 'true',
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      setCartCount(Number(data?.data?.items_count) || 0);
+    } catch (err) {
+      console.error('refreshCartCount: cart summary request failed', err);
+      setCartCount(0);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isLoggedIn) refreshCartCount();
+  }, [isLoggedIn, refreshCartCount]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -133,7 +162,7 @@ export default function App() {
         <Navbar
           activePage={activePage}
           onNavigate={handleNavigate}
-          cartCount={cartCount}
+          cartCount={isLoggedIn ? cartCount : 0}
           isLoggedIn={isLoggedIn}
           mobileMenuOpen={mobileNavOpen}
           onMobileMenuOpen={() => setMobileNavOpen(true)}
@@ -152,7 +181,11 @@ export default function App() {
               requiredFor={loginRedirectInfo?.intendedPage ?? null}
             />
           ) : (
-            <ActivePage onNavigate={handleNavigate} onLogout={handleLogout} />
+            <ActivePage
+              onNavigate={handleNavigate}
+              onLogout={handleLogout}
+              onCartChange={refreshCartCount}
+            />
           )}
         </main>
         <Footer onNavigate={handleNavigate} />

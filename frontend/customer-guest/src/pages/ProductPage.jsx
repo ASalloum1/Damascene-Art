@@ -35,7 +35,7 @@ const reviews = [
   },
 ];
 
-export function ProductPage({ onNavigate }) {
+export function ProductPage({ onNavigate, onCartChange }) {
   const { baseUrl, buildRequestInit, endpoints, selectedProductId } = useApi();
   const [quantity, setQuantity] = useState(1);
   const [productData, setProductData] = useState(null);
@@ -143,6 +143,7 @@ export function ProductPage({ onNavigate }) {
       }
 
       await response.json();
+      onCartChange?.();
       setAddToCartMessage('✓ تم إضافة المنتج للسلة بنجاح');
 
       // Reset quantity after successful add
