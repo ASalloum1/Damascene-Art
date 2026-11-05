@@ -1,10 +1,10 @@
 # Damascene Art: handoff
 
-Snapshot taken 2026-11-05, about 03:05 UTC. Replaces the earlier handoff from 02:35. Written so another Claude account, Codex, or any coding agent can pick up the work without the original chat.
+Snapshot of 2026-11-05. Written so another Claude account, Codex, or any coding agent can pick up the work without the original chat.
 
 Read this file first, then `CLAUDE.md` and `docs/status/PROJECT-STATUS.md` in the repo. No secrets are in this file.
 
-**First thing to do:** check open PRs on GitHub and the latest `sandbox`. At snapshot time no task session was running and no PR was open; the next task is item 5 (section 9).
+**First thing to do:** check open PRs on GitHub and the latest `sandbox` to see what changed after this snapshot. The next task is item 5 (section 9).
 
 ---
 
@@ -57,10 +57,13 @@ Tag `archive/frontend-panels-backend-api` points at an earlier, never-merged att
 | #12 | Item 3, cart: fixed the crash (`Button` now renders `forwardRef` icons), navbar badge from `GET /api/customers/cart-summary`, cart e2e test; e2e runs with `workers: 1` |
 | #13 | Backend: store-manager weekly sales chart was flat because orders with null `placed_at` were dropped; now falls back to `created_at`; seeder sets `placed_at`; 110 tests pass |
 | #14 | Item 4, order history: My orders reads `data.orders`, order details view on `GET /api/customers/orders/{cart}`, Tracking on `orders/{cart}/tracking` (falls back to the latest order when opened without an id, now requires login), Account orders count fixed; orders e2e test (3 customer-guest e2e tests total) |
+| #15 | `HANDOFF.md` added at the repo root (this file), then updated after #14 merged |
+| #16 | `docs/status/PROJECT-STATUS.md` refreshed after #6 to #14 (not a full re-inventory): findings 1, 2 and 6 marked fixed, panel status, screen, route and requirement rows, items 1, 2, 3, 4, 8 and 9 marked done, custom order bugs noted, e2e setup described |
+| #17 | Follow-up docs to #16: `PROJECT-STATUS.md` notes that #2 fixed the dev gateway crash; rows #15 to #17 added here |
 
 ## 5. In progress at snapshot time
 
-Nothing. All task sessions had finished and every PR up to #14 was merged.
+Nothing. Every PR up to #17 is merged and no task session is running.
 
 ## 6. Remaining work, in order
 
