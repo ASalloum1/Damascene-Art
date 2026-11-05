@@ -1,10 +1,10 @@
 # Damascene Art: handoff
 
-Snapshot of 2026-11-05, after PR #26. Written so another Claude account, Codex, or any coding agent can pick up the work without the original chat.
+Snapshot of 2026-11-05, after PR #32. Written so another Claude account, Codex, or any coding agent can pick up the work without the original chat.
 
 Read this file first, then `CLAUDE.md` and `docs/status/PROJECT-STATUS.md` in the repo. No secrets are in this file.
 
-**First thing to do:** check open PRs on GitHub and the latest `sandbox` to see what changed after this snapshot. Item 6 checkout and the admin Orders and Reviews pages were in progress at snapshot time (section 5); the next task after them is item 7, catalog discovery (section 6).
+**First thing to do:** check open PRs on GitHub and the latest `sandbox` to see what changed after this snapshot. The customer buying flow (items 3 to 7 in section 6) is complete. The next work is the parallel list and "After that" in section 6, and the redesign is now unblocked.
 
 ---
 
@@ -32,7 +32,7 @@ Tag `archive/frontend-panels-backend-api` points at an earlier, never-merged att
   - `Frontend (store-manager-dashboard)`
   - `Backend (Laravel tests)`
   - `AI services (Python syntax)`
-- Two more CI jobs run on every PR but are **not required yet**: `E2E (customer-guest)` (green on every PR since #8) and `E2E (Admin-panel)` (since #19). Make them required after a few more green PRs. The store-manager e2e suite (#20) is not in CI.
+- Three more CI jobs run on every PR but are **not required yet**: `E2E (customer-guest)` (since #8), `E2E (Admin-panel)` (since #19) and `E2E (store-manager-dashboard)` (since #30). Each has passed on every PR since it was added, so the owner can decide to make them required. The store-manager job has run on one PR so far (#30; #31 and #32 branched before it merged).
 - Every task: new branch from the latest `sandbox`, one PR to `sandbox`. The owner reviews and merges.
 - **Task agents must not follow a PR** after opening it: no PR subscriptions, no check-ins, no scheduled tasks. Put this sentence in every task prompt; one session did it anyway when not told.
 - If a PR fails CI on errors unrelated to its change, its branch is behind `sandbox`: press **Update branch** on the PR, CI reruns.
@@ -69,17 +69,17 @@ Tag `archive/frontend-panels-backend-api` points at an earlier, never-merged att
 | #24 | Chatbot on Gemini's OpenAI-compatible endpoint, default model `gemini-3.5-flash`; Skywork removed from every default; verified end to end in the cloud (`/health`, `/ingest` of 2,035 documents, `/chat` answered in Arabic) |
 | #25 | Custom order: reference image uploaded as `multipart/form-data` and stored on the public disk (`special-orders/`, max 2 MB, jpg/png/webp); `variants` now optional; `tests/custom-order.e2e.ts` |
 | #26 | Backend: admin and store-manager validation errors return 422 instead of 500; 131 backend tests pass |
-| (this PR) | `HANDOFF.md` and `PROJECT-STATUS.md` refreshed after #18 to #26 |
+| #27 | `HANDOFF.md` and `PROJECT-STATUS.md` refreshed after #18 to #26 |
+| #28 | Admin Orders (list, details, status change) and Reviews (publish, hide) pages on live data; `tests/orders-reviews.e2e.ts`. Reply and delete review removed (no backend routes) |
+| #29 | Item 6, checkout: summary from `cart-summary`, `POST /api/customers/checkout` places a real order, confirmation page shows it, navbar badge back to 0. Cash on delivery only; the Stripe step stays in code behind `PAYMENTS_ENABLED = false`. `tests/checkout.e2e.ts` |
+| #30 | CI: new `E2E (store-manager-dashboard)` job, mirroring `E2E (Admin-panel)` plus `npm ci` in customer-guest; not a required check |
+| #31 | Scene editor Laravel proxy: `GET /api/scene/themes` (any signed-in actor), `POST /api/scene/customer-edit` and `POST /api/scene/customer-edit/{id}/used-in-order` (customers only); new `customer_scene_edits` table; images stored on the public disk; 5 edits per minute and 30 per day per customer. Scene service default model now `gemini-3.1-flash-lite-image`. 149 backend tests pass |
+| #32 | Item 7, catalog discovery: Home, Shop, Category and Search on live data (`categories`, `categories/{category}/products`, `search`); Shop store and category filters on the server, price, rating, stock and sort in the browser; `tests/catalog.e2e.ts` (3 tests) |
+| (this PR) | `HANDOFF.md` and `PROJECT-STATUS.md` refreshed after #27 to #32 |
 
 ## 5. In progress at snapshot time
 
-Every PR up to #26 is merged. Three task sessions were running, one task each, with no PR open yet:
-
-- **Item 6 checkout** (customer-guest).
-- **Admin Orders page.**
-- **Admin Reviews page.**
-
-Check open PRs before starting anything that touches the same files.
+Nothing. Every PR up to #32 is merged and no task session was running. Check open PRs before starting anything anyway.
 
 ## 6. Remaining work, in order
 
@@ -89,26 +89,28 @@ Check open PRs before starting anything that touches the same files.
 2. ~~Item 4 order history~~ (done, #14)
 3. ~~Item 5 account page~~ (done, #18)
 4. ~~Custom order fixes~~ (done, #25)
-5. **Item 6 checkout** (in progress, section 5): summary from `cart-summary`, submit `POST /api/customers/checkout`, show the result on the confirmation page, hide the Stripe step until payments exist; full purchase e2e test (FR-004, FR-007). This completes the MVP buying flow.
-6. **Item 7 catalog discovery:** categories from `GET categories`, Category page from `categories/{category}/products`, Search from `GET search`, Shop filters and sort (FR-001, FR-003, FR-009).
+5. ~~Item 6 checkout~~ (done, #29)
+6. ~~Item 7 catalog discovery~~ (done, #32)
+
+The MVP buying flow is complete.
 
 ### Can run in parallel with the list above (other apps or backend only)
 
 - ~~Admin e2e in CI~~ (done, #19)
 - ~~Store-manager product actions and order cancel~~ (done, #20)
 - ~~Chatbot on Gemini~~ (done, #24)
-- **Further admin pages:** one or two per PR, using the archive tag as reference. ~~Users, Stores~~ (done, #22); Orders and Reviews in progress (section 5); Finance, Analytics and Coupons left.
-- **Item 10 chatbot end to end:** the Laravel proxy is merged (#21) and the service runs on Gemini (#24). What remains: send a real question from the chat drawer through Laravel to the running service, and fix anything that breaks on the way. Both halves can now run in the cloud (section 7).
-- **E2E (store-manager-dashboard) CI job:** add it to `.github/workflows/ci.yml`, mirroring `E2E (Admin-panel)`, plus `npm ci` in `frontend/customer-guest` (the suite signs the manager in through the customer login page). Not required at first.
-- **Scene-generation Laravel proxy:** `/api/scene/*` routes for the scene editor and both Marketing scene pages. Now possible: the environment's Gemini key is on a billed Google project with a 5 USD budget alert. Re-test image edit first (section 7).
+- ~~E2E (store-manager-dashboard) CI job~~ (done, #30)
+- **Further admin pages:** one or two per PR, using the archive tag as reference. ~~Users, Stores~~ (done, #22); ~~Orders, Reviews~~ (done, #28); Finance, Analytics and Coupons left.
+- **Item 10 chatbot end to end:** the Laravel proxy is merged (#21) and the service runs on Gemini (#24). Still to do: send a real question from the chat drawer through Laravel to the running service, and fix anything that breaks on the way. Both halves can run in the cloud (section 7).
+- **Scene-generation Laravel proxy:** ~~customer half~~ (done, #31: themes, customer edit, used-in-order). What remains: `/api/scene/marketing` and `/api/scene/marketing/{id}/save` for the admin and store-manager Marketing scene pages, plus their product pickers (still mock). Each image edit is billed (section 7).
 
 ### After that
 
-Admin category CRUD and product image upload (FR-012, FR-013, `product_images` table), visual-search bridge and indexing job (FR-022), scene-generation proxy and storage, rule-based recommendations (FR-021), login rate limiting, a logout route (both panels only forget the token locally today), email notifications (FR-015), sidebar and bell badge counts in both panels (still mock), and filling the empty architecture and academic docs.
+Admin category CRUD and product image upload (FR-012, FR-013, `product_images` table), visual-search bridge and indexing job (FR-022), rule-based recommendations (FR-021), login rate limiting, a logout route (both panels only forget the token locally today), email notifications (FR-015), sidebar and bell badge counts in both panels (still mock), and filling the empty architecture and academic docs.
 
 ### Then: redesign
 
-Redesign `customer-guest` on a separate trial branch (never merged unless the owner likes it; delete the branch otherwise). Design skill: `impeccable` (already recorded in `decisions/frontend-skill.md`). Animations: GSAP with the official `greensock/gsap-skills` skills. Start with the home page plus one or two pages. Wait until item 6 is merged, since the redesign touches the same files.
+Redesign `customer-guest` on a separate trial branch (never merged unless the owner likes it; delete the branch otherwise). Design skill: `impeccable` (already recorded in `decisions/frontend-skill.md`). Animations: GSAP with the official `greensock/gsap-skills` skills. Start with the home page plus one or two pages. Unblocked now that items 6 and 7 are merged.
 
 ### Known bugs not yet assigned
 
@@ -124,14 +126,24 @@ Redesign `customer-guest` on a separate trial branch (never merged unless the ow
 - `CustomOrderPage.jsx` sends `variants || dimensions`, so when both are filled the dimensions are dropped.
 - Special-order images are stored on the public disk, but admins or store managers can see them only after `php artisan storage:link` (or a URL accessor).
 - `ai-services/damascene-chatbot/INTEGRATION.md` and `PROJECT-STATUS.md` used to say `CHATBOT_SERVICE_URL`; the code uses `CHATBOT_URL` (`backend/config/services.php`). `INTEGRATION.md` still has the old name.
+- Checkout says "الدفع عند الاستلام" (`CheckoutPage.jsx`), but the confirmation page shows the backend label "دفع عند التسليم" (`ApiPresenter.php`). Pick one wording.
+- `POST /api/customers/checkout` writes `first_name`, `last_name`, `phone` and `address` back onto the user (`CustomerPortalService`). The form pre-fills them from the profile, so an unchanged form leaves the profile as it was.
+- `frontend/Admin-panel/src/api/reviewsApi.js` is unused since #28 (no reply route). Delete it, or add a reply route.
+- The review `status` rule (admin and store manager) accepts any string, and unknown values become `pending`. Same fix as the order status rule: an `in:` rule in its own PR.
+- Sidebar and bell badge counts are still mock in both panels; the admin Reviews sidebar button reads "إدارة التقييمات 2" (`AdminLayout.jsx`).
+- The breadcrumb in `ProductPage.jsx` opens the category page without an id, so it lands on the category picker instead of the product's category.
+- Seeded product image files do not exist, so product images fail to load everywhere.
+- Shop price, rating and stock filters and the sort run in the browser on the full product list (#32). Move them to the server when the catalog grows.
+- Scene routes answer 401/403 with the app's common English `Unauthenticated.` message, without an `error_code`, so the scene editor shows English text.
+- Scene editor uploads above 2 MB (the app allows up to 10 MB) need PHP's `upload_max_filesize` and `post_max_size` raised from their defaults (2M/8M); until then they get a 422.
 
 ## 7. AI services: providers, keys and cloud status
 
-Smoke test of 2026-11-05 (PR #9), updated after PR #24:
+Smoke test of 2026-11-05 (PR #9), updated after PRs #24 and #31:
 
 | Service | Needs | Status |
 | --- | --- | --- |
-| `scene-generation` (port 18003) | `GEMINI_API_KEY`, `SCENE_SERVICE_API_KEY` (shared secret with Laravel) | Starts; `/health` and `/themes` work. On 2026-11-05 image edit returned 502 because Google answered `429 RESOURCE_EXHAUSTED` (free tier, zero quota for the image model). Billing is now on for the key's project (5 USD budget alert); image edit **not re-tested yet**. Not wired into Laravel (`/api/scene/*` missing). |
+| `scene-generation` (port 18003) | `GEMINI_API_KEY`, `SCENE_SERVICE_API_KEY` (shared secret with Laravel) | **Works through Laravel**, in the cloud too (PR #31): default model `gemini-3.1-flash-lite-image`, about 0.034 USD per 1K image, 1K (1024×1024) output only; an edit takes about 4 s. Billing is on for the key's project, with a 5 USD budget alert. Laravel needs `SCENE_SERVICE_URL`, `SCENE_SERVICE_API_KEY` and `php artisan storage:link`. The marketing routes (`/api/scene/marketing*`) are not wired yet. |
 | `visual-search` (port 18002) | `facebook/dinov2-large` weights from Hugging Face (about 1.2 GB), no key | On 2026-11-05 it failed at startup downloading the weights (Hugging Face CDN blocked then). The CDN is reachable now, but the service has not been re-run since. Never run end to end. Not wired into Laravel. |
 | `damascene-chatbot` (port 18001) | `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`; `intfloat/multilingual-e5-large` from Hugging Face | **Works**, in the cloud too: Gemini through its OpenAI-compatible endpoint, model `gemini-3.5-flash` (PR #24). Laravel proxy merged (PR #21); the path from the drawer through Laravel is not verified yet. |
 
@@ -149,7 +161,7 @@ Keys live only in environment settings (cloud) or local `.env` files (laptop), n
 - Old frontend clone renamed to `~/projects/Damascene-Art-old`.
 - GitHub: SSH key for `ASalloum1` works. The `gh` CLI token lacks the `workflow` scope, so pushes that change `.github/workflows/` must go over SSH or after `gh auth refresh -h github.com -s workflow`.
 - GitHub email privacy is on: commits must use `176403681+ASalloum1@users.noreply.github.com`.
-- After merging PRs: `cd ~/projects/Damascene-Art && git switch sandbox && git pull`. PRs #8, #11 and #12 added e2e dev dependencies, so run `npm ci` in `frontend/customer-guest` and `frontend/Admin-panel`; #13 changed the seeder, so rerun `php artisan migrate:fresh --seed` on a scratch database if you want the new data.
+- After merging PRs: `cd ~/projects/Damascene-Art && git switch sandbox && git pull`. PRs #8, #11 and #12 added e2e dev dependencies, so run `npm ci` in `frontend/customer-guest` and `frontend/Admin-panel`; #13 changed the seeder, so rerun `php artisan migrate:fresh --seed` on a scratch database if you want the new data. After pulling #31, run `php artisan migrate` (new `customer_scene_edits` table) and, once, `php artisan storage:link` in `backend/`.
 - e2e with live-model steps: run on the laptop after `npx e2e login openai` (ChatGPT Plus). Commit the replay cache in `.e2e/cache/` so CI and cloud sessions can replay recorded `agent.act` steps. On Windows the e2e runner must run inside WSL.
 - Personal skills live in `~/.agents/skills` (pushed to `ASalloum1/agent-skills`). Global Codex rules: `~/.codex` / `AGENTS.md` on the laptop.
 
@@ -214,33 +226,11 @@ Keys live only in environment settings (cloud) or local `.env` files (laptop), n
 
 ## 9. Ready-to-paste task prompts
 
-Every prompt names the skills to load and ends with the same rule. Use medium effort for these routine tasks. Item 5 and the custom order fixes are done, so their prompts were removed.
+Every prompt names the skills to load and ends with the same rule. Use medium effort for these routine tasks. The item 6 prompt was removed now that checkout is done (#29); no ready-made prompt is left.
 
-### Item 6: checkout
+### Writing the next prompts
 
-```text
-Task: make checkout place an order (item 6 in docs/status/PROJECT-STATUS.md, "Next 10 pieces of work"; critical finding 3).
-
-Read CLAUDE.md, HANDOFF.md, docs/status/PROJECT-STATUS.md (critical finding 3, the "Checkout" and "Order confirmation" rows) and frontend/customer-guest/README.md first.
-
-Branch: new branch from latest origin/sandbox. PR target: sandbox. Touch only frontend/customer-guest.
-
-Scope:
-1. CheckoutPage.jsx: build the order summary from GET /api/customers/cart-summary instead of the two hard-coded mock products.
-2. Submit POST /api/customers/checkout with the selected address and the fields the backend expects (check the request class and tests). Remove the call to /api/customers/payments/create-intent (404).
-3. Hide the Stripe step until a payments backend exists; do not delete the Stripe code.
-4. Show the real order (number, total, items) on ConfirmationPage.jsx, refresh the navbar cart badge to 0.
-
-Tests: one e2e test for the whole purchase: sign in, add a product, open the cart, checkout with a seeded address, see the confirmation with an ORD- number, see the order in My orders. Exact locator assertions only.
-Checks: npm run lint, npm run build, npm run test:e2e in frontend/customer-guest.
-Skills: load the e2e skill before writing the e2e test, impeccable before any visual change, and the pr skill before writing the PR body.
-
-Commit, push, open the PR to sandbox with the repo's PR template, then stop. Do not subscribe to PR activity, do not create check-ins or scheduled tasks, and do not follow the PR.
-```
-
-### Item 7 and the parallel tasks
-
-Write them in the same shape: the item text from section 6, files allowed, files not to touch, checks from `CLAUDE.md`, one e2e test with exact locators for user-facing changes, the skills to load, and the closing rule about not following the PR.
+Write them in the same shape: the item text from section 6, files allowed, files not to touch, checks from `CLAUDE.md`, one e2e test with exact locators for user-facing changes, the skills to load (`e2e`, `impeccable`, `pr`), and the closing rule: "Commit, push, open the PR to sandbox with the repo's PR template, then stop. Do not subscribe to PR activity, do not create check-ins or scheduled tasks, and do not follow the PR."
 
 ## 10. How to continue with another agent
 
