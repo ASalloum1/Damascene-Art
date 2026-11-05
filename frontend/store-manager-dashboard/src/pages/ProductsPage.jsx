@@ -7,6 +7,7 @@ import {
   Star,
   Package,
   ArrowRight,
+  AlertTriangle,
 } from 'lucide-react';
 import DataTable from '../components/ui/DataTable.jsx';
 import Badge from '../components/ui/Badge.jsx';
@@ -19,7 +20,9 @@ import Modal from '../components/ui/Modal.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import ProductImagesManager from '../components/products/ProductImagesManager.jsx';
 import * as productImagesApi from '../api';
-import { mockProducts, mockStores } from '../data/mockData.js';
+import EmptyState from '../components/ui/EmptyState.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
+import { useStoreResource } from '../context/StoreManagerContext.jsx';
 import { formatCurrency, toArabicNum } from '../utils/formatters.js';
 import styles from './ProductsPage.module.css';
 
@@ -40,22 +43,33 @@ const CATEGORY_VARIANT = {
 
 const PAGE_SIZE = 10;
 
-// TODO: replace with logged-in user's store when auth lands.
-// The store-manager only has access to his own store, so this is hardcoded
-// to the first store in mockStores ("المتجر الرئيسي" — managed by "فاطمة الحسن"
-// per mockUsers). When auth context exists, read it from there instead.
-const CURRENT_STORE_NAME = 'المتجر الرئيسي';
-
 const INITIAL_PRODUCT_FORM = {
   name: '',
-  store: CURRENT_STORE_NAME, // locked to the manager's store; not user-editable
+  store: '',         // locked to the manager's store; not user-editable
   price: '',
   quantity: '',
   images: [],        // populated by ProductImagesManager
 };
 
+function toProductRow(product) {
+  return {
+    id: product.id,
+    name: product.name,
+    store: product.store?.name || '',
+    category: product.category?.name || '—',
+    price: product.price,
+    stock: product.stock,
+    rating: product.rating || 0,
+    // status_label is already one of: نشط، مخفي، نفد المخزون
+    status: product.status_label,
+  };
+}
+
 export default function ProductsPage() {
   const { showToast } = useToast();
+  const { storeName } = useAuth();
+  const { data, error, isLoading: isFetching } = useStoreResource('products');
+  const products = useMemo(() => (data?.products || []).map(toProductRow), [data]);
 
   const [search, setSearch]           = useState('');
   const [storeFilter, setStore]       = useState('');
@@ -80,12 +94,19 @@ export default function ProductsPage() {
   // Filter-only store options (the products-table store filter is out of
   // scope for the form-store-readonly change; left intact deliberately).
   const storeOptions = useMemo(() =>
-    mockStores.map((s) => ({ value: s.name, label: s.name })),
-    []
+    [...new Set(products.map((p) => p.store).filter(Boolean))]
+      .map((name) => ({ value: name, label: name })),
+    [products]
+  );
+
+  const categoryOptions = useMemo(() =>
+    [...new Set(products.map((p) => p.category).filter((c) => c && c !== '—'))]
+      .map((name) => ({ value: name, label: name })),
+    [products]
   );
 
   const filtered = useMemo(() => {
-    return mockProducts.filter((p) => {
+    return products.filter((p) => {
       const matchSearch   = !search || p.name.includes(search);
       const matchStore    = !storeFilter || p.store === storeFilter;
       const matchCategory = !categoryFilter || p.category === categoryFilter;
@@ -99,7 +120,7 @@ export default function ProductsPage() {
       })();
       return matchSearch && matchStore && matchCategory && matchStatus && matchPrice;
     });
-  }, [search, storeFilter, categoryFilter, statusFilter, priceFilter]);
+  }, [products, search, storeFilter, categoryFilter, statusFilter, priceFilter]);
 
   const pagedRows = filtered.slice((page - 1) * pageSize, page * pageSize);
 
@@ -124,7 +145,7 @@ export default function ProductsPage() {
   function handleAddProductClick() {
     setEditingProductId(null);
     setInitialImages([]);
-    setProductForm({ ...INITIAL_PRODUCT_FORM });
+    setProductForm({ ...INITIAL_PRODUCT_FORM, store: storeName });
     setIsAddingProduct(true);
   }
 
@@ -132,7 +153,7 @@ export default function ProductsPage() {
     setIsAddingProduct(false);
     setEditingProductId(null);
     setInitialImages([]);
-    setProductForm({ ...INITIAL_PRODUCT_FORM });
+    setProductForm({ ...INITIAL_PRODUCT_FORM, store: storeName });
   }
 
   const handleImagesChange = useCallback((images) => {
@@ -206,11 +227,11 @@ export default function ProductsPage() {
     setEditingProductId(product.id);
     setProductForm({
       name: product.name,
-      // Store is locked to the manager's store; fall back to the hardcoded
-      // value if the product (somehow) lacks one.
-      store: product.store || CURRENT_STORE_NAME,
+      // Store is locked to the manager's store; fall back to the profile's
+      // store if the product (somehow) lacks one.
+      store: product.store || storeName,
       price: product.price,
-      quantity: product.stock, // mockData calls this field "stock"
+      quantity: product.stock, // the API calls this field "stock"
       images: [],
     });
     // No real product GET endpoint exists yet; render the empty grid + a
@@ -410,7 +431,7 @@ export default function ProductsPage() {
           </div>
           <div>
             <h1 className={styles.pageTitle}>إدارة المنتجات</h1>
-            <p className={styles.pageSubtitle}>عرض وتتبع كل المنتجات عبر جميع المتاجر</p>
+            <p className={styles.pageSubtitle}>عرض وتتبع منتجات متجرك</p>
           </div>
         </div>
         <div className={styles.headerActions}>
@@ -463,14 +484,7 @@ export default function ProductsPage() {
             placeholder: 'الكل',
             value: categoryFilter,
             onChange: setCategory,
-            options: [
-              { value: 'فسيفساء',    label: 'فسيفساء' },
-              { value: 'خشب مطعّم',  label: 'خشب مطعّم' },
-              { value: 'زجاج منفوخ', label: 'زجاج منفوخ' },
-              { value: 'بروكار',     label: 'بروكار' },
-              { value: 'نحاسيات',    label: 'نحاسيات' },
-              { value: 'فخار',       label: 'فخار' },
-            ],
+            options: categoryOptions,
           },
           {
             type: 'select',
@@ -503,7 +517,14 @@ export default function ProductsPage() {
       />
 
       {/* Table / Grid */}
-      <div className={styles.tableCard}>
+      {error ? (
+        <EmptyState
+          icon={AlertTriangle}
+          title="تعذّر تحميل المنتجات"
+          description="تحقق من اتصالك بالخادم ثم حدّث الصفحة"
+        />
+      ) : null}
+      <div className={styles.tableCard} hidden={Boolean(error)}>
         {viewMode === 'table' ? (
           <DataTable
             headers={headers}
@@ -511,7 +532,7 @@ export default function ProductsPage() {
             selectable
             selected={selectedIds}
             onSelectChange={setSelectedIds}
-            loading={isLoading}
+            loading={isLoading || isFetching}
             pagination={{
               page,
               pageSize,
