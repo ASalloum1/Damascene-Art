@@ -3,6 +3,9 @@ import { web } from '@e2e-dev/web';
 
 export default {
   tests: 'tests/**/*.e2e.ts',
+  // Every test signs in as the same customer, and each backend login revokes
+  // that user's earlier tokens, so parallel tests would sign each other out.
+  workers: 1,
   targets: [
     {
       engine: web(),

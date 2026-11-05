@@ -10,7 +10,7 @@ import { EmptyState } from '../components/EmptyState.jsx';
 import ConfirmModal from '../components/ConfirmModal.jsx';
 import styles from './CartPage.module.css';
 
-export function CartPage({ onNavigate }) {
+export function CartPage({ onNavigate, onCartChange }) {
   const { baseUrl, bearerToken } = useApi();
   const [cartData, setCartData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -104,6 +104,7 @@ export function CartPage({ onNavigate }) {
         }
 
         const data = await response.json();
+        onCartChange?.();
 
         // Update cartData with new cart and product_carts
         setCartData((prev) => ({
@@ -144,6 +145,7 @@ export function CartPage({ onNavigate }) {
         }
 
         const data = await response.json();
+        onCartChange?.();
 
         // Update cartData with new cart and product_carts
         setCartData((prev) => ({
@@ -240,6 +242,7 @@ export function CartPage({ onNavigate }) {
       }
 
       const data = await response.json();
+      onCartChange?.();
 
       // Update cartData - remove the deleted item and update cart totals
       setCartData((prev) => ({
