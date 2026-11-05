@@ -86,6 +86,57 @@ class StoreManagerPortalTest extends TestCase
             ->assertJsonPath('data.summary.new_orders_today', 1);
     }
 
+    public function test_dashboard_sales_include_today_order_without_placed_at(): void
+    {
+        [$managerUser, $store] = $this->createStoreManagerWithStore('manager@example.com', 'Main Store');
+        $product = $this->createProduct($store, 'Mosaic Mirror');
+        $customer = $this->createCustomer();
+
+        $cart = Cart::query()->create([
+            'customer_id' => $customer->id,
+            'status' => 'completed',
+            'total_price_before_coupon' => 120,
+            'total_price_after_coupon' => 120,
+        ]);
+
+        ProductCart::query()->create([
+            'cart_id' => $cart->id,
+            'count' => 1,
+            'sum_price' => 120,
+            'product_id' => $product->id,
+        ]);
+
+        $this->assertNull($cart->fresh()->placed_at);
+
+        Sanctum::actingAs($managerUser);
+
+        $sales = $this->getJson('/api/store-manager/dashboard')
+            ->assertOk()
+            ->json('data.sales_last_7_days');
+
+        $this->assertCount(7, $sales);
+        $this->assertSame(now()->toDateString(), $sales[6]['date']);
+        $this->assertEquals(120, $sales[6]['total']);
+    }
+
+    public function test_seeded_orders_appear_in_dashboard_sales_last_7_days(): void
+    {
+        $this->seed();
+
+        $managerUser = User::query()->where('email', 'manager1@example.com')->firstOrFail();
+        Sanctum::actingAs($managerUser);
+
+        $data = $this->getJson('/api/store-manager/dashboard')
+            ->assertOk()
+            ->json('data');
+
+        $this->assertGreaterThan(0, $data['summary']['total_sales']);
+        $this->assertEquals(
+            $data['summary']['total_sales'],
+            collect($data['sales_last_7_days'])->sum('total'),
+        );
+    }
+
     /**
      * @return array{0: User, 1: Store}
      */
