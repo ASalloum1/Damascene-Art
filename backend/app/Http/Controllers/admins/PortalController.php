@@ -5,9 +5,11 @@ namespace App\Http\Controllers\admins;
 use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
 use App\Services\backoffice\BackofficeService;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Throwable;
 
@@ -460,6 +462,8 @@ class PortalController extends Controller
             return response()->json([
                 'message' => $exception->getMessage(),
             ], $exception->getStatusCode());
+        } catch (HttpResponseException|ValidationException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             Log::error($errorMessage, [
                 'message' => $exception->getMessage(),
