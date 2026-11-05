@@ -5,10 +5,12 @@ load_dotenv()
 
 
 class Settings:
-    # LLM Provider (OpenAI-compatible — works with Skywork, OpenRouter, etc.)
-    LLM_BASE_URL: str = os.getenv("LLM_BASE_URL", "https://skywork-proxy.onrender.com/v1")
+    # LLM Provider (OpenAI-compatible: Gemini by default, or OpenRouter, vLLM, etc.)
+    LLM_BASE_URL: str = os.getenv(
+        "LLM_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai/"
+    )
     LLM_API_KEY: str = os.getenv("LLM_API_KEY", "")
-    LLM_MODEL: str = os.getenv("LLM_MODEL", "gemini-3.1-pro")
+    LLM_MODEL: str = os.getenv("LLM_MODEL", "gemini-3.5-flash")
 
     # Embedding
     EMBEDDING_MODEL: str = os.getenv("EMBEDDING_MODEL", "intfloat/multilingual-e5-large")
