@@ -12,8 +12,7 @@ class ProductCartController extends Controller
 {
     public function __construct(
         private readonly ProductCartService $productCartService,
-    ) {
-    }
+    ) {}
 
     public function increment(IncrementProductCartRequest $request): JsonResponse
     {

@@ -10,8 +10,7 @@ class ContactUsService
 {
     public function __construct(
         private readonly NotificationService $notificationService,
-    ) {
-    }
+    ) {}
 
     /**
      * @param  array{subject: string, message: string, description?: string|null, type?: string|null, store_id?: int|null}  $data

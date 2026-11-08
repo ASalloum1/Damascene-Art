@@ -14,8 +14,7 @@ class CartController extends Controller
 {
     public function __construct(
         private readonly CartService $cartService,
-    ) {
-    }
+    ) {}
 
     public function showInProgress(Request $request): JsonResponse
     {

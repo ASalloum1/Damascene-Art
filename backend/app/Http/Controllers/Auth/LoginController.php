@@ -11,8 +11,7 @@ class LoginController extends Controller
 {
     public function __construct(
         private readonly ActorLoginService $actorLoginService,
-    ) {
-    }
+    ) {}
 
     public function store(LoginRequest $request): JsonResponse
     {

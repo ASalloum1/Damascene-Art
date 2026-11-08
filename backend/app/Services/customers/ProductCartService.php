@@ -12,8 +12,7 @@ class ProductCartService
 {
     public function __construct(
         private readonly CartPricingService $cartPricingService,
-    ) {
-    }
+    ) {}
 
     /**
      * @return array{cart: Cart}|null

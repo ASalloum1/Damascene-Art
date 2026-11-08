@@ -12,7 +12,6 @@ use App\Models\Shipping;
 use App\Models\User;
 use App\Services\shared\NotificationService;
 use App\Support\ApiPresenter;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -21,8 +20,7 @@ class CustomerPortalService
 {
     public function __construct(
         private readonly NotificationService $notificationService,
-    ) {
-    }
+    ) {}
 
     /**
      * @return array<string, mixed>

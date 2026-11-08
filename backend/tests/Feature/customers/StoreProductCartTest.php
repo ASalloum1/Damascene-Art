@@ -189,8 +189,7 @@ class StoreProductCartTest extends TestCase
         string $name = 'Mosaic Mirror',
         float $oldPrice = 100,
         float $newPrice = 80,
-    ): Product
-    {
+    ): Product {
         $storeManagerUser = User::create([
             'first_name' => 'Store',
             'last_name' => 'Manager',

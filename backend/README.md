@@ -24,6 +24,14 @@ The AI gateway in `ai-services/serve_all.py` also defaults to port 8000. If you 
 
 ## Tests
 
+PHP formatting follows Pint's default Laravel preset. Check the entire backend without changing files:
+
+```bash
+composer lint
+```
+
+Apply formatting locally with `vendor/bin/pint`, then rerun the check. CI runs the same Composer lint command before the backend tests. Keep formatting changes separate from behavioral changes where possible.
+
 ```bash
 php artisan test
 ```

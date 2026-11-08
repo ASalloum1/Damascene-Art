@@ -11,8 +11,7 @@ class SpecialOrderController extends Controller
 {
     public function __construct(
         private readonly SpecialOrderService $specialOrderService,
-    ) {
-    }
+    ) {}
 
     public function store(StoreSpecialOrderRequest $request): JsonResponse
     {

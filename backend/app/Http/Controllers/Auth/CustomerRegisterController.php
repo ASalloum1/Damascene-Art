@@ -11,8 +11,7 @@ class CustomerRegisterController extends Controller
 {
     public function __construct(
         private readonly CustomerRegisterService $customerRegisterService,
-    ) {
-    }
+    ) {}
 
     public function store(CustomerRegisterRequest $request): JsonResponse
     {

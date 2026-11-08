@@ -13,8 +13,7 @@ class WishListController extends Controller
 {
     public function __construct(
         private readonly WishListService $wishListService,
-    ) {
-    }
+    ) {}
 
     public function index(Request $request): JsonResponse
     {

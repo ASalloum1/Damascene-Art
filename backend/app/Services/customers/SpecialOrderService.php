@@ -6,14 +6,12 @@ use App\Models\Customer;
 use App\Models\SpecialOrder;
 use App\Services\shared\NotificationService;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 
 class SpecialOrderService
 {
     public function __construct(
         private readonly NotificationService $notificationService,
-    ) {
-    }
+    ) {}
 
     /**
      * @param  array{category: string, variants?: string|null, pudget: int|float|string, description: string, photo?: UploadedFile|null, store_id?: int|null}  $data

@@ -12,8 +12,7 @@ class DatabaseTableController extends Controller
 {
     public function __construct(
         private readonly DatabaseTableService $databaseTableService,
-    ) {
-    }
+    ) {}
 
     public function index(): JsonResponse
     {
