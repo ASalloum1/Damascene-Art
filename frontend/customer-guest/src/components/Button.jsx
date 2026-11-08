@@ -1,3 +1,4 @@
+import { isValidElement } from 'react';
 import { Loader2 } from 'lucide-react';
 import styles from './Button.module.css';
 
@@ -29,10 +30,16 @@ export function Button({
     .filter(Boolean)
     .join(' ');
 
+  // `icon` is either a component (a function, or a forwardRef/memo object
+  // such as a lucide icon) or an already-rendered element.
+  const isIconComponent =
+    typeof Icon === 'function' ||
+    (typeof Icon === 'object' && Icon !== null && !isValidElement(Icon) && '$$typeof' in Icon);
+
   const iconEl = loading ? (
     <Loader2 size={16} strokeWidth={1.8} className={styles.spinner} />
   ) : Icon ? (
-    typeof Icon === 'function'
+    isIconComponent
       ? <Icon size={16} strokeWidth={1.8} className={styles.icon} />
       : <span className={styles.icon}>{Icon}</span>
   ) : null;

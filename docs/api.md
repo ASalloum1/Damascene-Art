@@ -93,14 +93,19 @@ Each endpoint below includes the intended integration comment for the website or
 | --- | --- | --- |
 | `POST` | `/login` | Main login page for the unified website entry point. Used for customer login and role-based redirect into `/admin/` or `/store/`. |
 | `POST` | `/customers/register` | Customer register page. The frontend currently calls `/login` immediately after this when no token is returned. |
+| `POST` | `/chat` | Customer site chatbot drawer (`src/api/chatbotApi.js`, `sendMessage`). Open to guests, rate-limited. |
+| `GET` | `/chat/health` | Customer site chatbot drawer (`checkHealth`), called after three failed messages to decide whether to show the "service down" state. |
+| `GET` | `/scene/themes` | Marketing scene pages in both panels (`ThemeStrip`). Any signed-in user. |
+| `POST` | `/scene/customer-edit` | Customer site scene editor (`src/api/sceneEditor.js`, `generateCustomerEdit`). Customers only, rate-limited. |
+| `POST` | `/scene/customer-edit/{id}/used-in-order` | Customer site scene editor, "use for custom order" hand-off (fire-and-forget). Customers only. |
 
 ### Admin
 
 | Method | Path | Integration note |
 | --- | --- | --- |
-| `GET` | `/admin/tables` | Internal developer/admin database inspector. Not intended for the public website UI. |
-| `POST` | `/admin/tables` | Internal developer/admin schema helper. Not intended for normal website flows. |
-| `POST` | `/admin/insert` | Internal developer/admin seed helper. Not intended for normal website flows. |
+| `GET` | `/admin/tables` | Internal developer/admin database inspector. Local environment only; not intended for the public website UI. |
+| `POST` | `/admin/tables` | Internal developer/admin schema helper. Local environment only; not intended for normal website flows. |
+| `POST` | `/admin/insert` | Internal developer/admin seed helper. Local environment only; not intended for normal website flows. |
 | `POST` | `/admin/store-managers` | Admin staff management page when creating a new store manager account. |
 | `GET` | `/admin/dashboard` | Admin dashboard landing page cards, recent orders widget, and top-product highlights. |
 | `GET` | `/admin/analytics` | Admin analytics page with monthly revenue, order status charts, and activity timeline. |
@@ -302,18 +307,232 @@ Success `201`:
 }
 ```
 
+## Chatbot
+
+Proxy to the AI chatbot service (`ai-services/damascene-chatbot`, see its `INTEGRATION.md`). Laravel forwards the request to `CHATBOT_URL` with the `X-API-Key` header (only when `CHATBOT_API_KEY` is set) and returns the service's answer.
+
+Configuration in `backend/.env`:
+
+| Variable | Meaning |
+| --- | --- |
+| `CHATBOT_URL` | Base URL of the chatbot service, for example `http://127.0.0.1:18001`. Empty means the chatbot is off and both routes return `503`. |
+| `CHATBOT_API_KEY` | Same value as the service's `API_KEY`. Leave both empty to turn auth off locally. |
+| `CHATBOT_TIMEOUT` | Optional, seconds, default `55`: just under the chat widget's own 60 s abort. |
+
+These two routes do not use the usual `{message, data}` envelope: the success bodies are the chatbot service's own shapes, because the chat widget reads them as is.
+
+### POST `/chat`
+
+Send one customer message with the recent conversation and get the assistant's answer.
+
+Auth: none (guests and logged-in customers alike; the widget sends no token)
+
+Rate limit: 10 requests per minute per IP (`429` after that).
+
+Body:
+
+```json
+{
+  "message": "هل تشحنون للخارج؟",
+  "session_id": "6f1c2a7e-3b0d-4c55-9a1e-2f0e8f1d4b11",
+  "conversation_history": [
+    { "role": "user", "content": "مرحبا" },
+    { "role": "assistant", "content": "أهلاً بكم في Damascene Art..." }
+  ]
+}
+```
+
+Validation:
+
+| Field | Rules |
+| --- | --- |
+| `message` | required, string, 1 to 500 characters (whitespace-only counts as empty) |
+| `session_id` | required, string, max 100 characters (the widget sends a UUID it keeps in `localStorage`) |
+| `conversation_history` | optional array, at most 20 items, oldest first |
+| `conversation_history.*.role` | required, `user` or `assistant` |
+| `conversation_history.*.content` | required, string, max 10000 characters |
+
+Notes:
+
+- The chatbot service is stateless and the backend stores no chat history yet: the widget keeps the transcript and sends its last 20 turns with every message, and Laravel forwards them unchanged.
+- Laravel does not forward the client's `session_id`. It sends a stable id derived from it with an HMAC of the app key (`web-...`), as `INTEGRATION.md` section 10 asks, and returns the client's own id in the response.
+
+Success `200`:
+
+```json
+{
+  "response": "نعم، نوفّر خدمة الشحن إلى جميع أنحاء العالم...",
+  "session_id": "6f1c2a7e-3b0d-4c55-9a1e-2f0e8f1d4b11"
+}
+```
+
+Service unavailable `503` (not configured, timeout, connection refused, or an error from the service; the service URL, key and error body are never returned):
+
+```json
+{
+  "message": "المساعد الذكي غير متاح حالياً. يرجى المحاولة بعد قليل."
+}
+```
+
+Possible errors:
+
+- `422` validation failed (common validation shape)
+- `429` too many requests
+- `503` chatbot service unavailable
+
+### GET `/chat/health`
+
+Check whether the chatbot service is up.
+
+Auth: none
+
+Rate limit: 30 requests per minute per IP.
+
+Body: none
+
+Success `200`:
+
+```json
+{
+  "status": "ok",
+  "kb_size": 2035,
+  "model": "gemini-2.5-flash"
+}
+```
+
+`kb_size` of `0` means the knowledge base has not been ingested yet.
+
+Service unavailable `503`: same body as `POST /chat`.
+
+## Scene generation
+
+Proxy to the scene-generation service (`ai-services/scene-generation`, see its `README.md`). Laravel calls `SCENE_SERVICE_URL` with the `X-API-Key` header, stores generated images on the `public` disk under `scenes/customer-edits/`, and returns only their URL. The service URL, the key, the model name and token counts never reach the browser (the model and token counts are kept in `customer_scene_edits` for cost tracking).
+
+The store-manager and admin marketing routes (`/scene/marketing*`) are not built yet.
+
+Configuration in `backend/.env`:
+
+| Variable | Meaning |
+| --- | --- |
+| `SCENE_SERVICE_URL` | Base URL of the service, for example `http://127.0.0.1:18003`. Empty means the feature is off and the routes return `503`. |
+| `SCENE_SERVICE_API_KEY` | Same value as the service's `SCENE_SERVICE_API_KEY`. Required: the service refuses `/themes` and `/customer-edit` without it. |
+| `SCENE_SERVICE_TIMEOUT` | Optional, seconds, default `120`. The lite model answers in about 4 s. |
+| `SCENE_CUSTOMER_EDIT_PER_MINUTE` | Optional, default `5`: image edits per customer per minute. |
+| `SCENE_CUSTOMER_EDIT_PER_DAY` | Optional, default `30`: image edits per customer per day. Every edit is billed by Google. |
+
+Setup notes:
+
+- Run `php artisan storage:link` once, or the returned `image_url` answers 404/403.
+- The editor accepts images up to 10 MB, but PHP's defaults are `upload_max_filesize=2M` and `post_max_size=8M`. Raise both, or larger photos fail with `422`.
+
+These routes do not use the usual `{message, data}` envelope: they return the shapes `frontend/customer-guest/src/api/sceneEditor.js` and `SceneEditorPage.jsx` read. Errors carry an `error_code` and an Arabic `message`:
+
+| Status | `error_code` | When |
+| --- | --- | --- |
+| `401` | none (common shape) | No or invalid token |
+| `403` | none (common shape) | Signed in, but not a customer (customer-edit routes) |
+| `404` | `not_found` | used-in-order: the scene does not exist or belongs to another customer |
+| `422` | `validation` | Invalid upload or fields; `message` is the first Arabic error, `errors` lists them all |
+| `429` | `rate_limited` | Per-customer limit reached; see the `Retry-After` header |
+| `503` | `scene.unavailable` | Service not configured, down, timed out, or returned an error or no usable image |
+
+`503` body (the service URL, key and upstream error are never returned):
+
+```json
+{
+  "error_code": "scene.unavailable",
+  "message": "خدمة توليد المشاهد غير متاحة حالياً. يرجى المحاولة بعد قليل."
+}
+```
+
+### GET `/scene/themes`
+
+The curated marketing themes, passed through from the service.
+
+Auth: `Bearer` token, any actor (the store-manager and admin marketing pages read it; the customer editor does not)
+
+Rate limit: 30 requests per minute.
+
+Success `200`:
+
+```json
+{
+  "themes": [
+    { "id": "old_damascus_wall", "name_en": "Old Damascus Wall", "name_ar": "جدار دمشقي عتيق" },
+    { "id": "linen_and_daylight", "name_en": "Linen and Daylight", "name_ar": "كتّان ونور النهار" }
+  ]
+}
+```
+
+Possible errors: `401`, `429`, `503`.
+
+### POST `/scene/customer-edit`
+
+Edit a product photo from a free-text prompt (Gemini image model behind the service). The scene editor is a login-only page in the storefront, so this route is for signed-in customers.
+
+Auth: `Bearer` token, actor `customers`
+
+Rate limit: `SCENE_CUSTOMER_EDIT_PER_MINUTE` (default 5) and `SCENE_CUSTOMER_EDIT_PER_DAY` (default 30) per customer. Failed validations count too.
+
+Body: `multipart/form-data`
+
+| Field | Rules |
+| --- | --- |
+| `image` | required file, JPEG, PNG or WebP (checked by extension and content), max 10 MB |
+| `prompt` | required string, 1 to 1000 characters |
+| `source_type` | required, `upload` or `catalog` |
+| `source_product_id` | required when `source_type` is `catalog`; must be an existing product id |
+
+The catalog flow still sends the image itself: the editor downloads the product photo and uploads it. `source_product_id` is only recorded.
+
+Success `200` (exactly these two fields):
+
+```json
+{
+  "id": 12,
+  "image_url": "http://127.0.0.1:8000/storage/scenes/customer-edits/35327596-95f9-4db8-9339-c2cc6c3da847.jpg"
+}
+```
+
+The stored file keeps the real image type of the returned bytes (the lite model returns JPEG although the service labels it `image/png`).
+
+Possible errors: `401`, `403`, `422`, `429`, `503`.
+
+### POST `/scene/customer-edit/{id}/used-in-order`
+
+Mark a generated scene as used for a custom order. The editor calls it fire-and-forget when the customer picks "use for custom order". Idempotent: calling it again still answers `{ "ok": true }` and keeps the first `used_in_order_at`.
+
+Auth: `Bearer` token, actor `customers` (only the scene's owner)
+
+Rate limit: 30 requests per minute.
+
+Body: none
+
+Success `200`:
+
+```json
+{ "ok": true }
+```
+
+Possible errors: `401`, `403`, `404` (`not_found`), `429`.
+
 ## Admin
 
 Important:
 
-- `POST /admin/store-managers` is protected by `auth:sanctum` and `actor:admin`.
-- `GET /admin/tables`, `POST /admin/tables`, and `POST /admin/insert` are currently public in the code.
+- Every admin route, including `GET /admin/tables`, `POST /admin/tables`, and `POST /admin/insert`, is protected by `auth:sanctum` and `actor:admin`.
+- Without a token these routes return `401` (`Unauthenticated.`); with a token from a non-admin account they return `403` (`This action is not allowed for your account type.`).
+- `GET /admin/tables`, `POST /admin/tables`, and `POST /admin/insert` (the database inspector) exist only when `APP_ENV=local`. In every other environment they are not registered, so any request to them returns `404` (`The route api/admin/tables could not be found.`), the same as an unknown path.
 
 ### GET `/admin/tables`
 
 Return all database tables and all rows from each table.
 
-Auth: none in current implementation
+Auth: `Bearer {{token}}` from an admin login. Local environment only (`404` elsewhere).
+
+Notes:
+
+- Password and token columns are never returned, in any table: a column is left out when its name contains `password`, is `token`, or ends in `_token` (for example `users.password`, `users.remember_token`, `personal_access_tokens.token`, `password_reset_tokens.token`). The rest of each row is returned.
 
 Body: none
 
@@ -341,7 +560,7 @@ Success `200`:
 
 Create a new database table dynamically.
 
-Auth: none in current implementation
+Auth: `Bearer {{token}}` from an admin login. Local environment only (`404` elsewhere).
 
 Body:
 
@@ -414,7 +633,7 @@ Success `201`:
 
 Insert one row into an allowed database table.
 
-Auth: none in current implementation
+Auth: `Bearer {{token}}` from an admin login. Local environment only (`404` elsewhere).
 
 Body:
 
@@ -430,9 +649,9 @@ Body:
 
 Notes:
 
-- The service blocks inserts into these tables: `cache`, `cache_locks`, `failed_jobs`, `job_batches`, `jobs`, `migrations`, `password_reset_tokens`, `personal_access_tokens`
+- The service blocks inserts into these tables, in every environment: `admins`, `cache`, `cache_locks`, `failed_jobs`, `job_batches`, `jobs`, `migrations`, `password_reset_tokens`, `personal_access_tokens`, `users`. A blocked table returns `422` with `errors.table_name`: `The selected table is not allowed for admin inserts.`
+- Create users and admins through the normal flows instead (`POST /customers/register`, `POST /admin/users`, `POST /admin/store-managers`), which validate the input and hash the password.
 - `id`, `created_at`, and `updated_at` are managed automatically
-- If the target table is `users`, the `password` field is hashed automatically before insert
 
 Success `201`:
 

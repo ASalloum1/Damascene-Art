@@ -77,6 +77,10 @@ npm run dev
 
 The apps read the backend URL from `VITE_API_BASE_URL` (default `http://127.0.0.1:8000`).
 
+The admin panel opens only for an admin account: it shows its own login screen, and also accepts an admin session started from the customer site's login on the same origin. With the seeded database, log in as `admin@example.com` / `password123`.
+
+The customer site and the admin panel have end-to-end browser tests that start a seeded backend themselves: `npm run test:e2e` in `frontend/customer-guest` or `frontend/Admin-panel`. See [frontend/customer-guest/README.md](frontend/customer-guest/README.md#end-to-end-tests); the admin panel's setup is the same. CI runs the customer site's suite only for now.
+
 ### AI services (Python)
 
 Requirements: Python 3.12. Each service has its own virtual environment and `requirements.txt`, and its own README with setup steps and the API keys it needs:
@@ -101,7 +105,7 @@ The gateway listens on port 8000 and routes `/chatbot/`, `/visual-search/`, and 
 - `sandbox`: integration branch where features are merged.
 - Create a task branch from `sandbox` for every change and open the pull request against `sandbox`.
 - Release pull requests go from `sandbox` to `main`.
-- CI runs on every pull request to `sandbox` and `main`: lint and build for the three frontends, the Laravel test suite, and a Python syntax check for the AI services.
+- CI runs on every pull request to `sandbox` and `main`: lint and build for the three frontends, the Laravel test suite, a Python syntax check for the AI services, and the customer site's end-to-end tests (a separate `E2E (customer-guest)` job).
 - Every feature needs its documentation updated alongside the code.
 
 See [TEAM-AGREEMENT.md](TEAM-AGREEMENT.md) for team rules and [CLAUDE.md](CLAUDE.md) for the rules AI coding agents follow in this repository.

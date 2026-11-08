@@ -1,0 +1,111 @@
+{
+  "schemaVersion": "trace-1",
+  "createdAt": "2026-11-08T16:51:28.643Z",
+  "payload": {
+    "actions": [
+      {
+        "name": "tap",
+        "summary": "tap button \"Mosaic Mirror\" in \"Handmade Decor\"",
+        "target": {
+          "role": "button",
+          "name": "Mosaic Mirror",
+          "within": "Handmade Decor"
+        }
+      }
+    ],
+    "executor": {
+      "name": "e2e-default-agent",
+      "version": "2"
+    },
+    "recordedFor": {
+      "testId": "tests/shop.e2e.ts::a%20signed-in%20customer%20opens%20a%20product%20from%20the%20shop",
+      "targetId": "web",
+      "instructionDigest": "75d7f5e656a5994c9b32b2c033d3503963d1da1014a7d190c05fe925104a57bd",
+      "paramsDigest": "f93d5cbed2f6f046862b6b4c718b69a6496a534d097191ae878c90a5f7b35a55",
+      "callIndex": 0,
+      "agent": "default"
+    },
+    "recordedBy": {
+      "provider": "chatgpt.responses",
+      "model": "gpt-6-luna"
+    },
+    "summary": "Opened the Mosaic Mirror product details. The details page shows Mosaic Mirror, its price of $95, availability, rating, and add-to-cart controls.",
+    "startPath": "/",
+    "endPath": "/",
+    "endAnchors": [
+      {
+        "role": "button",
+        "name": "Handmade Decor"
+      },
+      {
+        "text": "Mosaic Mirror"
+      },
+      {
+        "role": "image",
+        "name": "Mosaic Mirror"
+      },
+      {
+        "text": "متوفر"
+      },
+      {
+        "text": "(48)"
+      },
+      {
+        "role": "button",
+        "name": "تقليل الكمية"
+      },
+      {
+        "role": "button",
+        "name": "زيادة الكمية"
+      },
+      {
+        "text": "أضف للسلة"
+      }
+    ],
+    "goneAnchors": [
+      {
+        "role": "status",
+        "name": "عرض ١–٨ من ٨ منتج"
+      },
+      {
+        "role": "heading",
+        "name": "المتجر"
+      },
+      {
+        "text": "اكتشف كل قطع الفن الدمشقي الأصيل"
+      },
+      {
+        "role": "heading",
+        "name": "الفلاتر"
+      },
+      {
+        "text": "المتجر"
+      },
+      {
+        "role": "radio",
+        "name": "كل المتاجر",
+        "states": [
+          "checked"
+        ]
+      },
+      {
+        "text": "كل المتاجر"
+      },
+      {
+        "role": "radio",
+        "name": "Damascene Art Downtown"
+      }
+    ],
+    "endWaitMs": 12739,
+    "keyedBy": {
+      "cacheSchema": "trace-1",
+      "policyVersion": "conservative/6",
+      "project": "751c0686f8f85866a9e6d8d6f27a1c2a339963b23dd3ee4b9d317696663cb93b",
+      "platform": "web",
+      "engineName": "web",
+      "engineSpiVersion": 1,
+      "appIdentity": "f9f49ed79c2662c7f6e0522da33af26cd0588919fce8b674530ba7c83e5d217c",
+      "agentContextDigest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  }
+}

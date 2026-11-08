@@ -4,7 +4,6 @@ namespace App\Services\admins;
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
@@ -14,6 +13,7 @@ class DatabaseTableService
      * @var array<int, string>
      */
     private const INSERT_TABLE_BLOCKLIST = [
+        'admins',
         'cache',
         'cache_locks',
         'failed_jobs',
@@ -22,6 +22,7 @@ class DatabaseTableService
         'migrations',
         'password_reset_tokens',
         'personal_access_tokens',
+        'users',
     ];
 
     /**
@@ -102,7 +103,11 @@ class DatabaseTableService
 
             $tables[$tableName] = DB::table($rawTableName)
                 ->get()
-                ->map(fn (object $row): array => (array) $row)
+                ->map(fn (object $row): array => array_filter(
+                    (array) $row,
+                    fn (string $columnName): bool => ! $this->isSecretColumn($columnName),
+                    ARRAY_FILTER_USE_KEY,
+                ))
                 ->all();
         }
 
@@ -150,6 +155,19 @@ class DatabaseTableService
             ->all();
     }
 
+    /**
+     * Password and token columns (password, remember_token, token, api_token, ...)
+     * are never returned, whatever the table.
+     */
+    private function isSecretColumn(string $columnName): bool
+    {
+        $columnName = strtolower($columnName);
+
+        return str_contains($columnName, 'password')
+            || $columnName === 'token'
+            || str_ends_with($columnName, '_token');
+    }
+
     private function normalizeTableName(string $tableName): string
     {
         return Str::contains($tableName, '.')
@@ -166,12 +184,6 @@ class DatabaseTableService
         $payload = [];
 
         foreach ($data as $columnName => $value) {
-            if ($tableName === 'users' && $columnName === 'password' && is_string($value)) {
-                $payload[$columnName] = Hash::make($value);
-
-                continue;
-            }
-
             $payload[$columnName] = is_array($value) ? json_encode($value) : $value;
         }
 

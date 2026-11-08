@@ -1,4 +1,4 @@
-import { Bell } from 'lucide-react';
+import { Bell, LogOut } from 'lucide-react';
 import styles from './TopBar.module.css';
 
 /**
@@ -9,6 +9,7 @@ import styles from './TopBar.module.css';
  * @param {string} adminName
  * @param {function} onNotificationClick
  * @param {function} onProfileClick
+ * @param {function} [onLogout]
  */
 export default function TopBar({
   title,
@@ -16,6 +17,7 @@ export default function TopBar({
   adminName,
   onNotificationClick,
   onProfileClick,
+  onLogout,
 }) {
   return (
     <header className={styles.topbar}>
@@ -35,6 +37,16 @@ export default function TopBar({
           <span className={styles.avatar}>{adminName?.charAt(0) || 'م'}</span>
           <span className={styles.adminName}>{adminName}</span>
         </button>
+        {onLogout ? (
+          <button
+            className={styles.iconBtn}
+            onClick={onLogout}
+            aria-label="تسجيل الخروج"
+            title="تسجيل الخروج"
+          >
+            <LogOut size={20} strokeWidth={1.8} />
+          </button>
+        ) : null}
       </div>
     </header>
   );

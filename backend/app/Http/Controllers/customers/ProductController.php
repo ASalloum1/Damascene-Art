@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\customers\GetProductByIdRequest;
 use App\Http\Requests\customers\GetProductsByCategoryRequest;
 use App\Services\customers\ProductService;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class ProductController extends Controller
@@ -26,6 +28,8 @@ class ProductController extends Controller
                     'products' => $this->productService->allWithCategories(),
                 ],
             ]);
+        } catch (HttpResponseException|ValidationException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             Log::error('Product retrieval failed.', [
                 'message' => $exception->getMessage(),
@@ -48,6 +52,8 @@ class ProductController extends Controller
                     'product' => $this->productService->findProductOrFail($request->validated('product_id')),
                 ],
             ]);
+        } catch (HttpResponseException|ValidationException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             Log::error('Single product retrieval failed.', [
                 'message' => $exception->getMessage(),
@@ -73,6 +79,8 @@ class ProductController extends Controller
                     'products' => $this->productService->byCategory($category),
                 ],
             ]);
+        } catch (HttpResponseException|ValidationException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             Log::error('Product retrieval by category failed.', [
                 'message' => $exception->getMessage(),

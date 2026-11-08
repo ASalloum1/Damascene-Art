@@ -21,7 +21,7 @@ const COLOR_MAP = {
  * @param {boolean} [trendUp] — true=green, false=red
  */
 export default function StatCard({
-  icon: Icon,
+  icon,
   label,
   value,
   color = 'gold',
@@ -29,6 +29,8 @@ export default function StatCard({
   trend,
   trendUp,
 }) {
+  // JSX needs a capitalised name to render a component held in a variable.
+  const Icon = icon;
   const colors = COLOR_MAP[color] || COLOR_MAP.gold;
 
   return (

@@ -6,7 +6,7 @@ import Button from '../components/ui/Button.jsx';
 import SearchInput from '../components/ui/SearchInput.jsx';
 import TextArea from '../components/ui/TextArea.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
-import { useToast } from '../components/ui/Toast.jsx';
+import { useToast } from '../components/ui/toastContext.js';
 import { mockMessages } from '../data/mockData.js';
 import { messageStatusMap } from '../constants/statusMaps.js';
 import { relativeTime, formatDate } from '../utils/formatters.js';

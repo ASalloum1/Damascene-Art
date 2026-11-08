@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { ImageIcon, Heart, ShoppingCart, Check, Star, AlertCircle } from 'lucide-react';
-import { useApi } from '../context/ApiContext.jsx';
+import { useApi } from '../context/apiContext.js';
 import { Breadcrumb } from '../components/Breadcrumb.jsx';
 import { Badge } from '../components/Badge.jsx';
 import { StarRating } from '../components/StarRating.jsx';
@@ -35,7 +35,7 @@ const reviews = [
   },
 ];
 
-export function ProductPage({ onNavigate }) {
+export function ProductPage({ onNavigate, onCartChange }) {
   const { baseUrl, buildRequestInit, endpoints, selectedProductId } = useApi();
   const [quantity, setQuantity] = useState(1);
   const [productData, setProductData] = useState(null);
@@ -143,6 +143,7 @@ export function ProductPage({ onNavigate }) {
       }
 
       await response.json();
+      onCartChange?.();
       setAddToCartMessage('✓ تم إضافة المنتج للسلة بنجاح');
 
       // Reset quantity after successful add

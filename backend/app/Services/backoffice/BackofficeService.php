@@ -1015,8 +1015,17 @@ class BackofficeService
             ->where('status', '!=', 'in-progres')
             ->with(['productCarts.product.category.store', 'shipping', 'customer.user'])
             ->when($store, fn ($query) => $query->whereHas('productCarts.product.category', fn ($categoryQuery) => $categoryQuery->where('store_id', $store->id)))
-            ->latest('placed_at')
+            ->orderByRaw('COALESCE(placed_at, created_at) DESC')
             ->latest('id');
+    }
+
+    /**
+     * Orders placed on or after $since. Seeded and legacy orders have no
+     * placed_at, so fall back to created_at like the rest of this service.
+     */
+    private function placedSince($query, $since)
+    {
+        return $query->whereRaw('COALESCE(placed_at, created_at) >= ?', [$since]);
     }
 
     /**
@@ -1058,6 +1067,8 @@ class BackofficeService
             'address' => $user->address,
             'role' => $user->type,
             'role_label' => ApiPresenter::roleLabel($user->type),
+            // stores.manager_id expects this id, not users.id.
+            'store_manager_id' => $user->storeManager?->id,
             'status' => ApiPresenter::normalizeUserStatus($user->status ?: $user->storeManager?->status),
             'status_label' => ApiPresenter::userStatusLabel($user->status ?: $user->storeManager?->status),
             'store' => $store ? [
@@ -1076,8 +1087,7 @@ class BackofficeService
     {
         $store->loadMissing(['manager.user', 'products']);
         $ordersCount = $this->orderQuery($store)->count();
-        $monthlyRevenue = $this->orderQuery($store)
-            ->where('placed_at', '>=', now()->startOfMonth())
+        $monthlyRevenue = $this->placedSince($this->orderQuery($store), now()->startOfMonth())
             ->get()
             ->sum(fn (Cart $cart) => $this->calculateScopedMerchandiseTotal($cart, $store)[1]);
 
@@ -1092,6 +1102,7 @@ class BackofficeService
             'status_label' => ApiPresenter::storeStatusLabel($store->status),
             'manager' => $store->manager?->user ? [
                 'id' => $store->manager->user->id,
+                'store_manager_id' => $store->manager->id,
                 'name' => ApiPresenter::fullName($store->manager->user->first_name, $store->manager->user->last_name),
                 'email' => $store->manager->user->email,
             ] : null,
@@ -1403,8 +1414,7 @@ class BackofficeService
      */
     private function salesLastDays(int $days, ?Store $store = null): array
     {
-        $orders = $this->orderQuery($store)
-            ->where('placed_at', '>=', now()->subDays($days))
+        $orders = $this->placedSince($this->orderQuery($store), now()->subDays($days - 1)->startOfDay())
             ->get();
 
         return collect(range($days - 1, 0))

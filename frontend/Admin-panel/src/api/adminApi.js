@@ -1,0 +1,338 @@
+// Admin API client (talks to the Laravel backend).
+//
+// Ported from the `archive/frontend-panels-backend-api` tag and checked
+// against backend/routes/Api.php and backend/routes/Admin.php. Only the
+// routes the panel calls today are listed; later pages add theirs here.
+//
+// Every backend response is `{ message, data }`. `request` returns `data`
+// and throws ApiError (with `status` and the parsed `body`) on non-2xx or
+// when the server cannot be reached (`status` 0).
+//
+// Session handling: a 401 from an admin route means the stored token is no
+// longer valid, so the session is cleared. A 403 means the token belongs to
+// a non-admin account. Both raise SESSION_EXPIRED_EVENT so AdminProvider
+// sends the user back to the login screen.
+
+import { apiBaseUrl } from '../config/index.js';
+import {
+  SESSION_EXPIRED_EVENT,
+  clearStoredSession,
+  readStoredToken,
+} from '../utils/session.js';
+
+export class ApiError extends Error {
+  constructor(message, status, body) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.body = body;
+  }
+}
+
+export const ENDPOINTS = {
+  login: '/api/login',
+  profile: '/api/admin/profile',
+  dashboard: '/api/admin/dashboard',
+  analytics: '/api/admin/analytics',
+  users: '/api/admin/users',
+  user: (userId) => `/api/admin/users/${userId}`,
+  userStatus: (userId) => `/api/admin/users/${userId}/status`,
+  userPassword: (userId) => `/api/admin/users/${userId}/reset-password`,
+  stores: '/api/admin/stores',
+  store: (storeId) => `/api/admin/stores/${storeId}`,
+  storeStatus: (storeId) => `/api/admin/stores/${storeId}/status`,
+  products: '/api/admin/products',
+  product: (productId) => `/api/admin/products/${productId}`,
+  productStatus: (productId) => `/api/admin/products/${productId}/status`,
+  orders: '/api/admin/orders',
+  order: (orderId) => `/api/admin/orders/${orderId}`,
+  orderStatus: (orderId) => `/api/admin/orders/${orderId}/status`,
+  reviews: '/api/admin/reviews',
+  reviewStatus: (source, reviewId) => `/api/admin/reviews/${source}/${reviewId}/status`,
+  // The only category listing the backend has. It is public and returns
+  // every category with its `store_id`; admin category routes (FR-012) do
+  // not exist yet.
+  categories: '/api/customers/categories',
+};
+
+function buildUrl(path) {
+  return `${apiBaseUrl}${path.startsWith('/') ? '' : '/'}${path}`;
+}
+
+async function parseBody(response) {
+  try {
+    return await response.json();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * @param {string} path
+ * @param {{ method?: string, body?: object, signal?: AbortSignal, auth?: boolean }} [options]
+ *   `auth: false` skips the bearer token and the session-expiry handling
+ *   (used by login).
+ */
+async function request(path, { method = 'GET', body, signal, auth = true } = {}) {
+  const headers = { Accept: 'application/json' };
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
+  const token = auth ? readStoredToken() : '';
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  let response;
+  try {
+    response = await fetch(buildUrl(path), {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal,
+    });
+  } catch (error) {
+    if (error?.name === 'AbortError') throw error;
+    throw new ApiError('Network request failed', 0, null);
+  }
+
+  const payload = await parseBody(response);
+
+  if (!response.ok) {
+    if (auth && (response.status === 401 || response.status === 403)) {
+      if (response.status === 401) clearStoredSession();
+      window.dispatchEvent(
+        new CustomEvent(SESSION_EXPIRED_EVENT, {
+          detail: { reason: response.status === 401 ? 'expired' : 'forbidden' },
+        }),
+      );
+    }
+    throw new ApiError(
+      payload?.message || `Request failed with status ${response.status}`,
+      response.status,
+      payload,
+    );
+  }
+
+  return payload?.data ?? null;
+}
+
+/**
+ * Arabic message for an error thrown by `request`. Backend messages are in
+ * English, so the panel shows its own text and keeps the server's in logs.
+ */
+export function describeApiError(error, fallback = 'حدث خطأ غير متوقع، حاول مرة أخرى') {
+  if (!(error instanceof ApiError)) return fallback;
+  if (error.status === 0) return 'تعذّر الاتصال بالخادم، تأكد من أنه يعمل ثم أعد المحاولة';
+  if (error.status === 401) return 'انتهت الجلسة، سجّل الدخول من جديد';
+  if (error.status === 403) return 'هذا الحساب لا يملك صلاحية لوحة الإدارة';
+  if (error.status === 404) return 'العنصر المطلوب غير موجود، ربما حُذف للتو';
+  if (error.status === 422) {
+    const errors = error.body?.errors;
+    if (errors && typeof errors === 'object' && Object.keys(errors).length > 0) {
+      return 'بعض الحقول غير صالحة، راجعها ثم أعد المحاولة';
+    }
+    return fallback;
+  }
+  return fallback;
+}
+
+// ── Auth ───────────────────────────────────────────────────────────────
+
+/** POST /api/login → { token, token_type, user } */
+export function login(email, password) {
+  return request(ENDPOINTS.login, {
+    method: 'POST',
+    body: { email, password },
+    auth: false,
+  });
+}
+
+/** GET /api/admin/profile → { profile } */
+export function fetchProfile(options) {
+  return request(ENDPOINTS.profile, options);
+}
+
+// ── Dashboard ──────────────────────────────────────────────────────────
+
+/** GET /api/admin/dashboard → { summary, recent_orders, top_products, sales_last_7_days } */
+export function fetchDashboard(options) {
+  return request(ENDPOINTS.dashboard, options);
+}
+
+/** GET /api/admin/analytics → { monthly_revenue, orders_by_status, top_products, recent_activities } */
+export function fetchAnalytics(options) {
+  return request(ENDPOINTS.analytics, options);
+}
+
+// ── Products ───────────────────────────────────────────────────────────
+
+/** GET /api/admin/products → { products } */
+export function fetchProducts(options) {
+  return request(ENDPOINTS.products, options);
+}
+
+/** POST /api/admin/products → { product } */
+export function createProduct(fields) {
+  return request(ENDPOINTS.products, { method: 'POST', body: fields });
+}
+
+/** PUT /api/admin/products/{id} → { product } */
+export function updateProduct(productId, fields) {
+  return request(ENDPOINTS.product(productId), { method: 'PUT', body: fields });
+}
+
+/** DELETE /api/admin/products/{id} → [] */
+export function deleteProduct(productId) {
+  return request(ENDPOINTS.product(productId), { method: 'DELETE' });
+}
+
+/** POST /api/admin/products/{id}/status → { product } */
+export function updateProductStatus(productId, status) {
+  return request(ENDPOINTS.productStatus(productId), {
+    method: 'POST',
+    body: { status },
+  });
+}
+
+// ── Users ──────────────────────────────────────────────────────────────
+//
+// A user is { id, first_name, last_name, full_name, email, phone, address,
+// role ('admin' | 'store-manager' | 'customers'), role_label, status
+// ('active' | 'disabled'), status_label, store_manager_id, store: { id, name }
+// | null, registered_at, last_active_at }.
+
+/**
+ * GET /api/admin/users → { users }
+ * @param {{ role?: string, status?: string, search?: string }} [filters]
+ */
+export function fetchUsers(filters = {}, options) {
+  const query = new URLSearchParams(
+    Object.entries(filters).filter(([, value]) => value),
+  ).toString();
+  return request(query ? `${ENDPOINTS.users}?${query}` : ENDPOINTS.users, options);
+}
+
+/** POST /api/admin/users → { user }. Needs password + password_confirmation. */
+export function createUser(fields) {
+  return request(ENDPOINTS.users, { method: 'POST', body: fields });
+}
+
+/** PUT /api/admin/users/{id} → { user } */
+export function updateUser(userId, fields) {
+  return request(ENDPOINTS.user(userId), { method: 'PUT', body: fields });
+}
+
+/** POST /api/admin/users/{id}/status → { user } */
+export function updateUserStatus(userId, status) {
+  return request(ENDPOINTS.userStatus(userId), { method: 'POST', body: { status } });
+}
+
+/** POST /api/admin/users/{id}/reset-password → [] */
+export function resetUserPassword(userId, password, passwordConfirmation) {
+  return request(ENDPOINTS.userPassword(userId), {
+    method: 'POST',
+    body: { password, password_confirmation: passwordConfirmation },
+  });
+}
+
+// ── Stores ─────────────────────────────────────────────────────────────
+//
+// A store is { id, name, description, email, phone, address, status
+// ('active' | 'disabled'), status_label, manager: { id (users.id),
+// store_manager_id, name, email } | null, products_count, orders_count,
+// monthly_revenue, employees_count }. Writes take `manager_id`, which is
+// the store_managers.id (`store_manager_id` above), not the users.id.
+
+/** GET /api/admin/stores → { stores } */
+export function fetchStores(options) {
+  return request(ENDPOINTS.stores, options);
+}
+
+/** POST /api/admin/stores → { store } */
+export function createStore(fields) {
+  return request(ENDPOINTS.stores, { method: 'POST', body: fields });
+}
+
+/** PUT /api/admin/stores/{id} → { store } */
+export function updateStore(storeId, fields) {
+  return request(ENDPOINTS.store(storeId), { method: 'PUT', body: fields });
+}
+
+/** POST /api/admin/stores/{id}/status → { store } */
+export function updateStoreStatus(storeId, status) {
+  return request(ENDPOINTS.storeStatus(storeId), { method: 'POST', body: { status } });
+}
+
+// ── Orders ─────────────────────────────────────────────────────────────
+//
+// An order is { id, order_number ('ORD-…'), store (name, or 'متعدد'),
+// stores: [{ id, name }], customer, email, products_count, items_count,
+// amount, subtotal, discount, payment_method ('credit_card' | 'paypal' |
+// 'bank_transfer' | 'cash_on_delivery'), payment_method_label, status
+// ('new' | 'processing' | 'shipped' | 'completed' | 'cancelled' |
+// 'returned'), status_label, date, shipping: { recipient_name,
+// recipient_phone, country, city, street, zip_code, shipping_type_label,
+// wrapping_type_label } | null, items: [{ product_id, product_name, store,
+// quantity, price }] }. An item's `price` is the line total, not the unit
+// price. Moving an order to or from 'cancelled'/'returned' restocks or
+// de-stocks its products on the server.
+
+/** GET /api/admin/orders → { orders } */
+export function fetchOrders(options) {
+  return request(ENDPOINTS.orders, options);
+}
+
+/** GET /api/admin/orders/{id} → { order } */
+export function fetchOrder(orderId, options) {
+  return request(ENDPOINTS.order(orderId), options);
+}
+
+/** POST /api/admin/orders/{id}/status → { order } */
+export function updateOrderStatus(orderId, status) {
+  return request(ENDPOINTS.orderStatus(orderId), { method: 'POST', body: { status } });
+}
+
+// ── Reviews ────────────────────────────────────────────────────────────
+//
+// A review is { id, source ('product' | 'customer'), customer, product
+// (name, or 'تقييم عام' for a general store review), store (name | null),
+// rating (1-5), text, status ('published' | 'pending' | 'rejected'),
+// status_label, date }. `id` is only unique within its `source`.
+
+/** GET /api/admin/reviews → { reviews } */
+export function fetchReviews(options) {
+  return request(ENDPOINTS.reviews, options);
+}
+
+/** POST /api/admin/reviews/{source}/{id}/status → { review } */
+export function updateReviewStatus(source, reviewId, status) {
+  return request(ENDPOINTS.reviewStatus(source, reviewId), {
+    method: 'POST',
+    body: { status },
+  });
+}
+
+/**
+ * Laravel 422 `errors` ({ field: [message] }) as { formField: Arabic text }.
+ * `fieldMap` maps backend field names to form field names; `messages`
+ * gives a specific Arabic text per backend field (default: a generic one).
+ */
+export function serverFieldErrors(error, fieldMap, messages = {}) {
+  const errors = error instanceof ApiError && error.status === 422 ? error.body?.errors : null;
+  if (!errors || typeof errors !== 'object') return {};
+  const mapped = {};
+  for (const [key, list] of Object.entries(errors)) {
+    const field = fieldMap[key];
+    if (!field || mapped[field]) continue;
+    const text = Array.isArray(list) ? list.join(' ') : String(list ?? '');
+    const pick = messages[key];
+    mapped[field] = (typeof pick === 'function' ? pick(text) : pick) || 'القيمة غير مقبولة، راجعها';
+  }
+  return mapped;
+}
+
+/** GET /api/customers/categories → { categories } (public route) */
+export function fetchCategories(options) {
+  return request(ENDPOINTS.categories, { ...options, auth: false });
+}

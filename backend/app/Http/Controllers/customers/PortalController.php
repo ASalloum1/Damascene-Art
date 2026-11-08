@@ -7,9 +7,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Services\customers\CustomerPortalService;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Throwable;
 
@@ -33,6 +35,8 @@ class PortalController extends Controller
                     $request->integer('store_id') ?: null,
                 ),
             ]);
+        } catch (HttpResponseException|ValidationException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             Log::error('Customer search failed.', [
                 'message' => $exception->getMessage(),
@@ -65,6 +69,8 @@ class PortalController extends Controller
                     'products' => $this->customerPortalService->categoryProducts($category),
                 ],
             ]);
+        } catch (HttpResponseException|ValidationException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             Log::error('Customer category products failed.', [
                 'message' => $exception->getMessage(),
@@ -88,6 +94,8 @@ class PortalController extends Controller
                 'message' => 'Account summary retrieved successfully.',
                 'data' => $this->customerPortalService->accountSummary($customer),
             ]);
+        } catch (HttpResponseException|ValidationException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             Log::error('Customer account summary failed.', [
                 'message' => $exception->getMessage(),
@@ -110,6 +118,8 @@ class PortalController extends Controller
                     'profile' => $this->customerPortalService->profile($request->user()->customer),
                 ],
             ]);
+        } catch (HttpResponseException|ValidationException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             Log::error('Customer profile retrieval failed.', [
                 'message' => $exception->getMessage(),
@@ -140,6 +150,8 @@ class PortalController extends Controller
                     'profile' => $this->customerPortalService->updateProfile($request->user()->customer, $data),
                 ],
             ]);
+        } catch (HttpResponseException|ValidationException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             Log::error('Customer profile update failed.', [
                 'message' => $exception->getMessage(),
@@ -174,6 +186,8 @@ class PortalController extends Controller
             return response()->json([
                 'message' => $exception->getMessage(),
             ], $exception->getStatusCode());
+        } catch (HttpResponseException|ValidationException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             Log::error('Customer password update failed.', [
                 'message' => $exception->getMessage(),
@@ -194,6 +208,8 @@ class PortalController extends Controller
                 'message' => 'Cart summary retrieved successfully.',
                 'data' => $this->customerPortalService->cartSummary($request->user()->customer),
             ]);
+        } catch (HttpResponseException|ValidationException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             Log::error('Customer cart summary failed.', [
                 'message' => $exception->getMessage(),
@@ -216,6 +232,8 @@ class PortalController extends Controller
                     'orders' => $this->customerPortalService->orders($request->user()->customer),
                 ],
             ]);
+        } catch (HttpResponseException|ValidationException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             Log::error('Customer orders retrieval failed.', [
                 'message' => $exception->getMessage(),
@@ -242,6 +260,8 @@ class PortalController extends Controller
             return response()->json([
                 'message' => $exception->getMessage(),
             ], $exception->getStatusCode());
+        } catch (HttpResponseException|ValidationException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             Log::error('Customer order retrieval failed.', [
                 'message' => $exception->getMessage(),
@@ -268,6 +288,8 @@ class PortalController extends Controller
             return response()->json([
                 'message' => $exception->getMessage(),
             ], $exception->getStatusCode());
+        } catch (HttpResponseException|ValidationException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             Log::error('Customer order tracking failed.', [
                 'message' => $exception->getMessage(),
@@ -310,6 +332,8 @@ class PortalController extends Controller
             return response()->json([
                 'message' => $exception->getMessage(),
             ], $exception->getStatusCode());
+        } catch (HttpResponseException|ValidationException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             Log::error('Customer checkout failed.', [
                 'message' => $exception->getMessage(),

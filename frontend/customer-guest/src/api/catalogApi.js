@@ -1,0 +1,95 @@
+// Catalog discovery on the public customer routes (backend/routes/Customers.php):
+//   GET /api/customers/categories                      -> data.categories: Category[]
+//   GET /api/customers/categories/{category}/products  -> data.category, data.products
+//   GET /api/customers/search?q=&category_id=&store_id= -> data.query, data.products
+// Products from the last two come from CustomerPortalService::mapCatalogProduct.
+import { resolveImageUrl } from '../utils/imageUrl.js';
+import { readJson } from '../utils/customerApi.js';
+
+const JSON_HEADERS = {
+  Accept: 'application/json',
+  'ngrok-skip-browser-warning': 'true',
+};
+
+async function getJson(url, signal, label) {
+  const response = await fetch(url, { method: 'GET', headers: JSON_HEADERS, signal });
+  const data = await readJson(response);
+  if (!response.ok) {
+    const error = new Error(`${label}: HTTP ${response.status}`);
+    error.status = response.status;
+    throw error;
+  }
+  return data?.data ?? {};
+}
+
+function toNumber(value) {
+  const number = Number.parseFloat(value);
+  return Number.isFinite(number) ? number : null;
+}
+
+/** Maps one catalog product to the shape ProductCard reads, plus the fields filters and sort need. */
+export function mapCatalogProduct(product) {
+  const price = toNumber(product.price) ?? toNumber(product.new_price) ?? 0;
+  const oldPrice = toNumber(product.old_price);
+  return {
+    id: product.id,
+    name: product.name,
+    price,
+    // Show a struck-through price only when it is really higher.
+    oldPrice: oldPrice !== null && oldPrice > price ? oldPrice : null,
+    image: resolveImageUrl(product.image),
+    rating: toNumber(product.average_rate) ?? 0,
+    cat: product.category?.name ?? '',
+    categoryId: product.category?.id ?? null,
+    store: product.store ?? null,
+    inStock: Number(product.amount) > 0,
+    createdAt: product.created_at ? Date.parse(product.created_at) || 0 : 0,
+  };
+}
+
+/** Categories as { id, name, storeId }, in backend order (by id). */
+export async function fetchCategories(baseUrl, signal) {
+  const data = await getJson(`${baseUrl}/api/customers/categories`, signal, 'fetchCategories');
+  const categories = Array.isArray(data.categories) ? data.categories : [];
+  return categories.map((category) => ({
+    id: category.id,
+    name: category.name,
+    storeId: category.store_id ?? null,
+  }));
+}
+
+/** One category ({ id, name, store }) and its products. A missing category throws with status 404. */
+export async function fetchCategoryProducts(baseUrl, categoryId, signal) {
+  const data = await getJson(
+    `${baseUrl}/api/customers/categories/${encodeURIComponent(categoryId)}/products`,
+    signal,
+    'fetchCategoryProducts',
+  );
+  return {
+    category: data.category ?? null,
+    products: (Array.isArray(data.products) ? data.products : []).map(mapCatalogProduct),
+  };
+}
+
+/**
+ * Products matching every given filter. The backend matches `q` against the
+ * product, category and store names; with no filters it returns every product.
+ */
+export async function searchProducts(baseUrl, { q, categoryId, storeId } = {}, signal) {
+  const params = new URLSearchParams();
+  if (q) params.set('q', q);
+  if (categoryId) params.set('category_id', String(categoryId));
+  if (storeId) params.set('store_id', String(storeId));
+  const query = params.toString();
+  const data = await getJson(
+    `${baseUrl}/api/customers/search${query ? `?${query}` : ''}`,
+    signal,
+    'searchProducts',
+  );
+  return (Array.isArray(data.products) ? data.products : []).map(mapCatalogProduct);
+}
+
+/** Formats a count with Arabic-Indic digits, as the rest of the site's Arabic copy does. */
+export function formatCount(value) {
+  return Number(value).toLocaleString('ar-SY');
+}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { X, Camera, Loader2, ImageIcon } from 'lucide-react';
 import { Button } from '../Button.jsx';
 import styles from './QueryImagePreview.module.css';
@@ -10,12 +10,10 @@ export function QueryImagePreview({
   onReset,
 }) {
   const fileInputRef = useRef(null);
-  const [imageBroken, setImageBroken] = useState(false);
-
-  // Reset broken state when previewUrl changes (new file picked)
-  useEffect(() => {
-    setImageBroken(false);
-  }, [previewUrl]);
+  // Remember which URL failed to load rather than a plain flag, so picking
+  // a new file (a new previewUrl) clears the broken state on its own.
+  const [brokenUrl, setBrokenUrl] = useState(null);
+  const imageBroken = previewUrl != null && previewUrl === brokenUrl;
 
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
@@ -48,7 +46,7 @@ export function QueryImagePreview({
             className={styles.image}
             decoding="async"
             draggable={false}
-            onError={() => setImageBroken(true)}
+            onError={() => setBrokenUrl(previewUrl)}
           />
         ) : (
           <div className={styles.imageFallback} aria-hidden="true">

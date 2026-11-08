@@ -4,8 +4,10 @@ namespace App\Http\Controllers\customers;
 
 use App\Http\Controllers\Controller;
 use App\Services\customers\CategoryService;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class CategoryController extends Controller
@@ -24,6 +26,8 @@ class CategoryController extends Controller
                     'categories' => $this->categoryService->all(),
                 ],
             ]);
+        } catch (HttpResponseException|ValidationException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             Log::error('Category retrieval failed.', [
                 'message' => $exception->getMessage(),

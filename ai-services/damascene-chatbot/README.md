@@ -5,14 +5,14 @@ A bilingual (Arabic/English) RAG-powered chatbot API for the Damascene Art e-com
 ## Architecture
 
 ```
-Customer → Laravel API → RAG Service (FastAPI) → OpenAI-compatible LLM proxy
+Customer → Laravel API → RAG Service (FastAPI) → Gemini (OpenAI-compatible endpoint)
                               ↕
                          ChromaDB (Vector DB)
                               ↑
                      Knowledge Base (2,035 QA pairs)
 ```
 
-The LLM call goes through an OpenAI-compatible endpoint (Skywork proxy by default), so any compatible provider (OpenRouter, vLLM, LM Studio, etc.) can be swapped in by changing `LLM_BASE_URL`.
+The LLM call goes through an OpenAI-compatible endpoint. The default is Google Gemini's (`https://generativelanguage.googleapis.com/v1beta/openai/`), so any other compatible provider (OpenRouter, vLLM, LM Studio, etc.) can be swapped in by changing `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL`.
 
 ## Quick Start
 
@@ -31,7 +31,20 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-`.env.example` ships with working defaults for the Skywork proxy. If you want to point at a different OpenAI-compatible provider, edit `.env`:
+`.env.example` points at Gemini's OpenAI-compatible endpoint. Fill in the key:
+
+```
+LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
+LLM_API_KEY=            # from Google AI Studio
+LLM_MODEL=gemini-3.5-flash
+```
+
+- **Key:** create one at <https://aistudio.google.com/apikey> (Google AI Studio). Put it in `.env` on your machine, or in the environment's secrets in cloud sessions. Never commit it. The SDK sends it as `Authorization: Bearer <key>`, which the Gemini endpoint accepts.
+- **Model:** any Gemini text model your key can use. List them with `curl -H "Authorization: Bearer $LLM_API_KEY" https://generativelanguage.googleapis.com/v1beta/openai/models`. Google retires older models for new keys (for example `gemini-2.5-flash` answers 404 "no longer available to new users"), so switch `LLM_MODEL` if that happens.
+- **Base URL:** keep the trailing slash; the SDK appends `chat/completions` to it.
+- **Errors:** a `503 UNAVAILABLE` ("high demand") or `429 RESOURCE_EXHAUSTED` comes from Google, not the service; retry later, pick another model, or check the key's quota.
+
+To use a different OpenAI-compatible provider, change all three values:
 
 ```
 LLM_BASE_URL=https://your-provider.example/v1

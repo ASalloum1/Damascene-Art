@@ -1,20 +1,66 @@
 import { useState, useEffect, useMemo } from 'react';
-import { MapPin, Truck, CreditCard, Plus, Check } from 'lucide-react';
+import { MapPin, Truck, CreditCard, Plus, Check, ShoppingBag } from 'lucide-react';
 import { loadStripe } from '@stripe/stripe-js';
 import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js';
-import { useApi } from '../context/ApiContext.jsx';
+import { useApi } from '../context/apiContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { InputField } from '../components/InputField.jsx';
 import { Button } from '../components/Button.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
+import { EmptyState } from '../components/EmptyState.jsx';
 import { OrderSummary } from '../components/OrderSummary.jsx';
-import { products } from '../data/index.js';
 import styles from './CheckoutPage.module.css';
 
+// The backend has no payments route yet (no payment intent, no webhook), so
+// orders are placed as cash on delivery and the Stripe step stays hidden.
+// Turn this on once a payments backend can hand the page a client secret.
+const PAYMENTS_ENABLED = false;
+const OFFLINE_PAYMENT_METHOD = 'cash_on_delivery';
+
 const stripePublishableKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY;
-const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null;
+const stripePromise = PAYMENTS_ENABLED && stripePublishableKey ? loadStripe(stripePublishableKey) : null;
 
 const formatAddressLabel = (addr) => `${addr.street}, ${addr.city}, ${addr.country}`;
+const formatPrice = (value) => (Number(value) || 0).toFixed(2);
+
+// Mirrors CustomerPortalService::shippingCost() in the backend.
+const SHIPPING_OPTIONS = {
+  standard: { cost: 35, label: 'شحن عادي — ٣٥$ (٧-١٢ يوم)' },
+  express: { cost: 65, label: 'شحن سريع — ٦٥$ (٣-٥ أيام)' },
+};
+
+// Arabic messages for the fields POST /api/customers/checkout validates.
+// The address fields all point at the address picker.
+const FIELD_ERROR_MESSAGES = {
+  first_name: 'يرجى إدخال الاسم الأول',
+  last_name: 'يرجى إدخال اسم العائلة',
+  phone: 'يرجى إدخال رقم هاتف صحيح',
+  address_id: 'يرجى اختيار عنوان توصيل صالح',
+  shipping_type: 'يرجى اختيار طريقة الشحن',
+  payment_method: 'طريقة الدفع غير صالحة',
+  note: 'الملاحظات غير صالحة',
+};
+const ADDRESS_ERROR_KEYS = ['address_id', 'country', 'street', 'city', 'zip_code'];
+
+// Turns a 422 `errors` object into one Arabic message per form field.
+const mapCheckoutErrors = (errors) => {
+  const mapped = {};
+  Object.keys(errors ?? {}).forEach((key) => {
+    if (ADDRESS_ERROR_KEYS.includes(key)) {
+      mapped.address_id = FIELD_ERROR_MESSAGES.address_id;
+    } else if (FIELD_ERROR_MESSAGES[key]) {
+      mapped[key] = FIELD_ERROR_MESSAGES[key];
+    } else {
+      mapped.general = 'تعذّر إتمام الطلب. يرجى مراجعة البيانات والمحاولة مرة أخرى.';
+    }
+  });
+  return mapped;
+};
+
+const CHECKOUT_FAILURE_MESSAGES = {
+  'Your cart is empty.': 'سلتك فارغة، أضف منتجاً قبل إتمام الطلب.',
+  'No in progress cart found.': 'سلتك فارغة، أضف منتجاً قبل إتمام الطلب.',
+};
 
 function StripePaymentForm({ totalLabel }) {
   const stripe = useStripe();
@@ -62,7 +108,7 @@ function StripePaymentForm({ totalLabel }) {
   );
 }
 
-export function CheckoutPage() {
+export function CheckoutPage({ onNavigate, onCartChange }) {
   const { baseUrl, buildRequestInit } = useApi();
   const [addresses, setAddresses] = useState([]);
   const [selectedValue, setSelectedValue] = useState('');
@@ -72,17 +118,18 @@ export function CheckoutPage() {
   const ADD_NEW_OPTION = '+ إضافة عنوان جديد';
   const emptyAddressForm = { street: '', city: '', zip_code: '', country: '' };
   const [addressForm, setAddressForm] = useState(emptyAddressForm);
-  const [secondaryPhone, setSecondaryPhone] = useState('');
   const [isSubmittingAddress, setIsSubmittingAddress] = useState(false);
   const [formError, setFormError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
-  const [shippingSpeed, setShippingSpeed] = useState('normal');
-  const [clientSecret, setClientSecret] = useState('');
-  // eslint-disable-next-line no-unused-vars -- retained for future order-status polling / support UI
-  const [paymentIntentId, setPaymentIntentId] = useState('');
-  const [isPreparingPayment, setIsPreparingPayment] = useState(false);
-  const [paymentError, setPaymentError] = useState('');
+  const [recipient, setRecipient] = useState({ first_name: '', last_name: '', phone: '' });
+  const [shippingSpeed, setShippingSpeed] = useState('standard');
   const [orderNotes, setOrderNotes] = useState('');
+  const [cartSummary, setCartSummary] = useState(null);
+  const [summaryState, setSummaryState] = useState('loading');
+  const [checkoutErrors, setCheckoutErrors] = useState({});
+  const [isPlacingOrder, setIsPlacingOrder] = useState(false);
+  // Set by a future payments route; until then the Stripe step is hidden.
+  const [clientSecret] = useState('');
   // Keep this fallback in sync with --color-gold in tokens.css.
   const [goldHex, setGoldHex] = useState('#C8A45A');
 
@@ -93,11 +140,6 @@ export function CheckoutPage() {
       .trim();
     if (value) setGoldHex(value);
   }, []);
-
-  const summaryItems = [
-    { name: products[0].name, price: '١,٢٠٠', qty: 1 },
-    { name: products[1].name, price: '٤٠٠', qty: 1 },
-  ];
 
   const elementsOptions = useMemo(() => ({
     clientSecret,
@@ -117,6 +159,53 @@ export function CheckoutPage() {
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Order summary from GET /api/customers/cart-summary.
+  useEffect(() => {
+    const controller = new AbortController();
+    (async () => {
+      try {
+        const res = await fetch(
+          `${baseUrl}/api/customers/cart-summary`,
+          buildRequestInit({ method: 'GET', includeAuth: true, signal: controller.signal }),
+        );
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        setCartSummary(data?.data ?? null);
+        setSummaryState('ready');
+      } catch (err) {
+        if (err.name === 'AbortError') return;
+        console.error('CheckoutPage: cart summary request failed', err);
+        setSummaryState('error');
+      }
+    })();
+    return () => controller.abort();
+  }, [baseUrl, buildRequestInit]);
+
+  // Pre-fill the recipient from GET /api/customers/profile.
+  useEffect(() => {
+    const controller = new AbortController();
+    (async () => {
+      try {
+        const res = await fetch(
+          `${baseUrl}/api/customers/profile`,
+          buildRequestInit({ method: 'GET', includeAuth: true, signal: controller.signal }),
+        );
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const profile = data?.data?.profile ?? data?.data ?? {};
+        setRecipient((prev) => ({
+          first_name: prev.first_name || profile.first_name || '',
+          last_name: prev.last_name || profile.last_name || '',
+          phone: prev.phone || profile.phone || '',
+        }));
+      } catch (err) {
+        if (err.name === 'AbortError') return;
+        console.error('CheckoutPage: profile request failed', err);
+      }
+    })();
+    return () => controller.abort();
+  }, [baseUrl, buildRequestInit]);
 
   const fetchAddresses = async (signal) => {
     setIsLoadingAddresses(true);
@@ -155,11 +244,28 @@ export function CheckoutPage() {
     }
   };
 
+  const clearCheckoutError = (key) => {
+    setCheckoutErrors((prev) => {
+      if (!prev[key] && !prev.general) return prev;
+      const next = { ...prev };
+      delete next[key];
+      delete next.general;
+      return next;
+    });
+  };
+
   const handleAddressSelect = (e) => {
     const v = e.target.value;
     setSelectedValue(v);
     setShowAddForm(v === ADD_NEW_OPTION);
     if (v !== ADD_NEW_OPTION) setFormError('');
+    clearCheckoutError('address_id');
+  };
+
+  const handleRecipientChange = (e) => {
+    const { name, value } = e.target;
+    setRecipient((prev) => ({ ...prev, [name]: value }));
+    clearCheckoutError(name);
   };
 
   const handleFieldChange = (e) => {
@@ -220,6 +326,7 @@ export function CheckoutPage() {
       }
       setAddressForm(emptyAddressForm);
       setShowAddForm(false);
+      clearCheckoutError('address_id');
     } catch (err) {
       setFormError(err.message || 'فشل إضافة العنوان');
     } finally {
@@ -227,47 +334,91 @@ export function CheckoutPage() {
     }
   };
 
-  const requestClientSecret = async () => {
-    setPaymentError('');
-    if (!stripePromise) {
-      setPaymentError('تعذّر تحميل وسيلة الدفع. يُرجى المحاولة لاحقاً.');
-      return;
-    }
+  const productCarts = cartSummary?.product_carts ?? [];
+  const isCartEmpty = summaryState === 'ready' && productCarts.length === 0;
+  const summaryItems = productCarts.map((item) => {
+    const unitPrice = Number(item.product?.price) || (Number(item.sum_price) || 0) / (item.count || 1);
+    return {
+      name: item.product?.name ?? `#${item.product_id}`,
+      unitPrice: formatPrice(unitPrice),
+      qty: item.count,
+      subtotal: formatPrice(item.sum_price),
+    };
+  });
+  const subtotal = Number(cartSummary?.subtotal) || 0;
+  const discount = Number(cartSummary?.discount) || 0;
+  const wrappingCost = Number(cartSummary?.wrapping_cost) || 0;
+  const shippingCost = SHIPPING_OPTIONS[shippingSpeed].cost;
+  const total = Math.max(0, subtotal - discount) + shippingCost + wrappingCost;
+
+  const handlePlaceOrder = async () => {
     const selectedAddress = addresses.find((a) => formatAddressLabel(a) === selectedValue);
-    if (!selectedAddress) {
-      setPaymentError('يُرجى اختيار عنوان توصيل قبل المتابعة');
+    const nextErrors = {};
+    if (!recipient.first_name.trim()) nextErrors.first_name = FIELD_ERROR_MESSAGES.first_name;
+    if (!recipient.last_name.trim()) nextErrors.last_name = FIELD_ERROR_MESSAGES.last_name;
+    if (!recipient.phone.trim()) nextErrors.phone = FIELD_ERROR_MESSAGES.phone;
+    if (!selectedAddress) nextErrors.address_id = 'يُرجى اختيار عنوان توصيل قبل المتابعة';
+    if (Object.keys(nextErrors).length) {
+      setCheckoutErrors(nextErrors);
       return;
     }
-    setIsPreparingPayment(true);
+
+    setCheckoutErrors({});
+    setIsPlacingOrder(true);
     try {
       const res = await fetch(
-        `${baseUrl}/api/customers/payments/create-intent`,
+        `${baseUrl}/api/customers/checkout`,
         buildRequestInit({
           method: 'POST',
           includeAuth: true,
+          headers: { Accept: 'application/json' },
           body: JSON.stringify({
-            shipping_speed: shippingSpeed,
-            secondary_phone: secondaryPhone || null,
-            address_id_or_label: selectedAddress.id ?? formatAddressLabel(selectedAddress),
-            order_notes: orderNotes || null,
+            first_name: recipient.first_name.trim(),
+            last_name: recipient.last_name.trim(),
+            phone: recipient.phone.trim(),
+            address_id: selectedAddress.id,
+            shipping_type: shippingSpeed,
+            payment_method: OFFLINE_PAYMENT_METHOD,
+            note: orderNotes.trim() || null,
           }),
         }),
       );
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data?.message || 'تعذّر تحضير عملية الدفع');
+      if (res.status === 422 && data?.errors) {
+        setCheckoutErrors(mapCheckoutErrors(data.errors));
+        return;
       }
-      const secret = data?.data?.client_secret;
-      const intentId = data?.data?.payment_intent_id;
-      if (!secret) throw new Error('استجابة الخادم غير مكتملة');
-      setClientSecret(secret);
-      setPaymentIntentId(intentId || '');
+      if (!res.ok) {
+        setCheckoutErrors({
+          general: CHECKOUT_FAILURE_MESSAGES[data?.message] ?? 'تعذّر إتمام الطلب. يرجى المحاولة لاحقاً.',
+        });
+        return;
+      }
+      const order = data?.data?.order;
+      await onCartChange?.();
+      onNavigate?.('confirmation', { order });
     } catch (err) {
-      setPaymentError(err.message || 'تعذّر تحضير عملية الدفع. يُرجى المحاولة لاحقاً.');
+      console.error('CheckoutPage: checkout request failed', err);
+      setCheckoutErrors({ general: 'تعذّر الاتصال بالخادم. حاول مرة أخرى.' });
     } finally {
-      setIsPreparingPayment(false);
+      setIsPlacingOrder(false);
     }
   };
+
+  if (isCartEmpty) {
+    return (
+      <div className={styles.page}>
+        <SectionHeader title="إتمام الطلب" />
+        <EmptyState
+          icon={ShoppingBag}
+          title="سلتك فارغة"
+          description="أضف منتجاً إلى السلة قبل إتمام الطلب."
+          actionLabel="تصفّح المتجر"
+          onAction={() => onNavigate?.('shop')}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className={styles.page}>
@@ -283,6 +434,38 @@ export function CheckoutPage() {
               معلومات الشحن
             </h3>
 
+            <div className={styles.twoCol}>
+              <InputField
+                label="الاسم الأول"
+                name="first_name"
+                autoComplete="given-name"
+                value={recipient.first_name}
+                onChange={handleRecipientChange}
+                required
+                error={checkoutErrors.first_name}
+              />
+              <InputField
+                label="اسم العائلة"
+                name="last_name"
+                autoComplete="family-name"
+                value={recipient.last_name}
+                onChange={handleRecipientChange}
+                required
+                error={checkoutErrors.last_name}
+              />
+            </div>
+            <InputField
+              label="رقم الهاتف"
+              name="phone"
+              type="tel"
+              autoComplete="tel"
+              placeholder="+963 XXX XXX XXX"
+              value={recipient.phone}
+              onChange={handleRecipientChange}
+              required
+              error={checkoutErrors.phone}
+            />
+
             {isLoadingAddresses ? (
               <Skeleton variant="row" count={3} />
             ) : loadError ? (
@@ -296,6 +479,8 @@ export function CheckoutPage() {
                   value={selectedValue}
                   onChange={handleAddressSelect}
                   options={[...addresses.map(formatAddressLabel), ADD_NEW_OPTION]}
+                  required
+                  error={checkoutErrors.address_id}
                 />
 
                 {showAddForm ? (
@@ -342,15 +527,6 @@ export function CheckoutPage() {
                         error={fieldErrors.country}
                       />
                     </div>
-                    <InputField
-                      label="رقم هاتف ثانوي (اختياري)"
-                      name="secondary_phone"
-                      type="tel"
-                      placeholder="+971 XXX XXXX"
-                      value={secondaryPhone}
-                      onChange={(e) => setSecondaryPhone(e.target.value)}
-                      disabled={isSubmittingAddress}
-                    />
                     {formError ? (
                       <p className={styles.errorMsg} role="alert" aria-live="polite">{formError}</p>
                     ) : null}
@@ -364,16 +540,7 @@ export function CheckoutPage() {
                       {isSubmittingAddress ? 'جاري الحفظ...' : 'حفظ العنوان'}
                     </Button>
                   </div>
-                ) : (
-                  <InputField
-                    label="رقم هاتف ثانوي (اختياري)"
-                    name="secondary_phone"
-                    type="tel"
-                    placeholder="+971 XXX XXXX"
-                    value={secondaryPhone}
-                    onChange={(e) => setSecondaryPhone(e.target.value)}
-                  />
-                )}
+                ) : null}
               </>
             )}
           </div>
@@ -384,83 +551,99 @@ export function CheckoutPage() {
               <Truck size={18} />
               طريقة الشحن
             </h3>
-            <label className={`${styles.radioCard} ${shippingSpeed === 'normal' ? styles.radioCardChecked : ''}`}>
-              <input
-                type="radio"
-                name="shipping"
-                value="normal"
-                checked={shippingSpeed === 'normal'}
-                onChange={() => setShippingSpeed('normal')}
-              />
-              <span className={styles.radioCardLabel}>شحن عادي — ٣٥$ (٧-١٢ يوم)</span>
-              {shippingSpeed === 'normal' ? (
-                <Check size={14} className={styles.radioCheckGlyph} aria-hidden="true" />
-              ) : null}
-            </label>
-            <label className={`${styles.radioCard} ${shippingSpeed === 'fast' ? styles.radioCardChecked : ''}`}>
-              <input
-                type="radio"
-                name="shipping"
-                value="fast"
-                checked={shippingSpeed === 'fast'}
-                onChange={() => setShippingSpeed('fast')}
-              />
-              <span className={styles.radioCardLabel}>شحن سريع — ٦٥$ (٣-٥ أيام)</span>
-              {shippingSpeed === 'fast' ? (
-                <Check size={14} className={styles.radioCheckGlyph} aria-hidden="true" />
-              ) : null}
-            </label>
+            {Object.entries(SHIPPING_OPTIONS).map(([value, option]) => (
+              <label
+                key={value}
+                className={`${styles.radioCard} ${shippingSpeed === value ? styles.radioCardChecked : ''}`}
+              >
+                <input
+                  type="radio"
+                  name="shipping"
+                  value={value}
+                  checked={shippingSpeed === value}
+                  onChange={() => {
+                    setShippingSpeed(value);
+                    clearCheckoutError('shipping_type');
+                  }}
+                />
+                <span className={styles.radioCardLabel}>{option.label}</span>
+                {shippingSpeed === value ? (
+                  <Check size={14} className={styles.radioCheckGlyph} aria-hidden="true" />
+                ) : null}
+              </label>
+            ))}
+            {checkoutErrors.shipping_type ? (
+              <p className={styles.errorMsg} role="alert">{checkoutErrors.shipping_type}</p>
+            ) : null}
           </div>
 
           {/* 3. Payment */}
-          {/* TODO(#2B): replaced by Stripe Elements */}
           <section data-stripe-mount-target className={styles.card}>
             <h3 className={styles.cardHeading}>
               <CreditCard size={18} />
               طريقة الدفع
             </h3>
 
-            {!clientSecret ? (
+            {PAYMENTS_ENABLED && clientSecret ? (
+              <Elements stripe={stripePromise} options={elementsOptions}>
+                <StripePaymentForm totalLabel={`$ ${formatPrice(total)}`} />
+              </Elements>
+            ) : (
               <>
                 <p className={styles.stateMsg}>
-                  ستتم معالجة الدفع عبر Stripe بشكل آمن. اضغط على المتابعة لتحضير وسيلة الدفع.
+                  الدفع عند الاستلام: تدفع ثمن طلبك نقداً عند وصوله إليك.
                 </p>
+                {checkoutErrors.payment_method ? (
+                  <p className={styles.errorMsg} role="alert">{checkoutErrors.payment_method}</p>
+                ) : null}
                 <InputField
                   label="ملاحظات على الطلب (اختياري)"
                   textarea
-                  name="order_notes"
+                  name="note"
                   value={orderNotes}
-                  onChange={(e) => setOrderNotes(e.target.value)}
+                  onChange={(e) => {
+                    setOrderNotes(e.target.value);
+                    clearCheckoutError('note');
+                  }}
                   placeholder="مثلاً: قطعة هدية، يرجى تغليفها بعناية..."
+                  error={checkoutErrors.note}
                 />
-                {paymentError ? (
-                  <p className={styles.errorMsg} role="alert" aria-live="polite">{paymentError}</p>
+                {checkoutErrors.general ? (
+                  <p className={styles.errorMsg} role="alert" aria-live="polite">{checkoutErrors.general}</p>
                 ) : null}
                 <Button
                   variant="primary"
-                  onClick={requestClientSecret}
-                  disabled={isPreparingPayment || !stripePromise}
+                  full
+                  onClick={handlePlaceOrder}
+                  disabled={isPlacingOrder || summaryState !== 'ready'}
                 >
-                  {isPreparingPayment ? 'جاري تحضير وسيلة الدفع…' : 'متابعة إلى الدفع'}
+                  {isPlacingOrder ? 'جاري تأكيد الطلب…' : 'تأكيد الطلب'}
                 </Button>
               </>
-            ) : (
-              <Elements stripe={stripePromise} options={elementsOptions}>
-                <StripePaymentForm totalLabel="$ ١,٤٧٥" />
-              </Elements>
             )}
           </section>
         </div>
 
         {/* ── Right column ── */}
-        <OrderSummary
-          items={summaryItems}
-          subtotal="١,٦٠٠"
-          discount="١٦٠"
-          shipping="٣٥"
-          wrapping="٠"
-          total="١,٤٧٥"
-        />
+        {summaryState === 'loading' ? (
+          <aside className={styles.card}>
+            <Skeleton variant="row" count={4} />
+          </aside>
+        ) : summaryState === 'error' ? (
+          <aside className={styles.card}>
+            <p className={styles.errorMsg} role="alert">تعذّر تحميل ملخص الطلب</p>
+          </aside>
+        ) : (
+          <OrderSummary
+            items={summaryItems}
+            totalItems={cartSummary?.items_count}
+            subtotal={formatPrice(subtotal)}
+            discount={discount > 0 ? formatPrice(discount) : undefined}
+            shipping={formatPrice(shippingCost)}
+            wrapping={formatPrice(wrappingCost)}
+            total={formatPrice(total)}
+          />
+        )}
       </div>
     </div>
   );

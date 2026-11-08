@@ -7,11 +7,18 @@ use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\BootsApplicationInEnvironment;
 use Tests\TestCase;
 
 class InsertDatabaseRowTest extends TestCase
 {
+    use BootsApplicationInEnvironment;
     use RefreshDatabase;
+
+    protected function applicationEnvironment(): string
+    {
+        return 'local';
+    }
 
     public function test_admin_can_insert_row_into_allowed_table(): void
     {
@@ -77,7 +84,7 @@ class InsertDatabaseRowTest extends TestCase
         ]);
     }
 
-    public function test_insert_database_row_route_is_accessible_without_authentication(): void
+    public function test_insert_database_row_route_requires_authentication(): void
     {
         $customerUser = User::create([
             'first_name' => 'Public',
@@ -105,16 +112,17 @@ class InsertDatabaseRowTest extends TestCase
         ]);
 
         $response
-            ->assertCreated()
-            ->assertJsonFragment([
-                'message' => 'Row inserted successfully.',
-                'table_name' => 'addresses',
-                'country' => 'Syria',
-                'street' => 'Public Street',
+            ->assertUnauthorized()
+            ->assertJson([
+                'message' => 'Unauthenticated.',
             ]);
+
+        $this->assertDatabaseMissing('addresses', [
+            'street' => 'Public Street',
+        ]);
     }
 
-    public function test_non_admin_user_can_insert_database_row_when_route_is_public(): void
+    public function test_non_admin_user_cannot_insert_database_row(): void
     {
         $user = User::create([
             'first_name' => 'Customer',
@@ -154,13 +162,14 @@ class InsertDatabaseRowTest extends TestCase
         ]);
 
         $response
-            ->assertCreated()
-            ->assertJsonFragment([
-                'message' => 'Row inserted successfully.',
-                'table_name' => 'addresses',
-                'country' => 'Syria',
-                'street' => 'Token Street',
+            ->assertForbidden()
+            ->assertJson([
+                'message' => 'This action is not allowed for your account type.',
             ]);
+
+        $this->assertDatabaseMissing('addresses', [
+            'street' => 'Token Street',
+        ]);
     }
 
     public function test_insert_database_row_returns_validation_errors_for_disallowed_table(): void
@@ -228,5 +237,99 @@ class InsertDatabaseRowTest extends TestCase
                 'message' => 'Validation failed.',
             ])
             ->assertJsonValidationErrors(['data.country_code']);
+    }
+
+    public function test_insert_into_users_table_is_blocked(): void
+    {
+        $adminUser = User::create([
+            'first_name' => 'Admin',
+            'last_name' => 'User',
+            'phone' => '0999999999',
+            'email' => 'admin@example.com',
+            'password' => bcrypt('password123'),
+            'address' => 'Damascus',
+            'type' => 'admin',
+        ]);
+
+        Admin::create([
+            'user_id' => $adminUser->id,
+        ]);
+
+        Sanctum::actingAs($adminUser);
+
+        $response = $this->postJson('/api/admin/insert', [
+            'table_name' => 'users',
+            'data' => [
+                'first_name' => 'Raw',
+                'last_name' => 'Insert',
+                'phone' => '0999111111',
+                'email' => 'raw-admin@example.com',
+                'password' => 'password123',
+                'address' => 'Damascus',
+                'type' => 'admin',
+            ],
+        ]);
+
+        $response
+            ->assertStatus(422)
+            ->assertJson([
+                'message' => 'Validation failed.',
+            ])
+            ->assertJsonValidationErrors([
+                'table_name' => 'The selected table is not allowed for admin inserts.',
+            ]);
+
+        $this->assertDatabaseMissing('users', [
+            'email' => 'raw-admin@example.com',
+        ]);
+    }
+
+    public function test_insert_into_admins_table_is_blocked(): void
+    {
+        $adminUser = User::create([
+            'first_name' => 'Admin',
+            'last_name' => 'User',
+            'phone' => '0999999999',
+            'email' => 'admin@example.com',
+            'password' => bcrypt('password123'),
+            'address' => 'Damascus',
+            'type' => 'admin',
+        ]);
+
+        Admin::create([
+            'user_id' => $adminUser->id,
+        ]);
+
+        $customerUser = User::create([
+            'first_name' => 'Customer',
+            'last_name' => 'User',
+            'phone' => '0999000000',
+            'email' => 'customer@example.com',
+            'password' => bcrypt('password123'),
+            'address' => 'Damascus',
+            'type' => 'customers',
+        ]);
+
+        Sanctum::actingAs($adminUser);
+
+        $response = $this->postJson('/api/admin/insert', [
+            'table_name' => 'admins',
+            'data' => [
+                'user_id' => $customerUser->id,
+            ],
+        ]);
+
+        $response
+            ->assertStatus(422)
+            ->assertJson([
+                'message' => 'Validation failed.',
+            ])
+            ->assertJsonValidationErrors([
+                'table_name' => 'The selected table is not allowed for admin inserts.',
+            ]);
+
+        $this->assertDatabaseMissing('admins', [
+            'user_id' => $customerUser->id,
+        ]);
     }
 }

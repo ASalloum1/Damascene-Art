@@ -1,13 +1,13 @@
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import {
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-import { apiBaseUrl } from '../config/index.js';
-import { mockUsers, mockStores } from '../data/mockData.js';
+  clearStoredSession,
+  isAuthError,
+  isStoreManager,
+  readStoredToken,
+  readStoredUser,
+  redirectToLogin,
+  storeApi,
+} from '../utils/storeApi.js';
 
 // ── Context ──────────────────────────────────────────────────────────
 const AuthContext = createContext(null);
@@ -15,10 +15,12 @@ const AuthContext = createContext(null);
 /**
  * useAuth — returns current auth state.
  *
- * Shape: { user, token, isLoading, error, storeId, storeName, refresh }
- *   user:    { id, fullName, email, storeId, storeName, avatarPath } | null
- *   token:   string | null
- *   storeId / storeName: derived from user.
+ * Shape: { user, token, isLoading, error, storeId, storeName }
+ *   user:    { id, fullName, email, storeId, storeName, avatarPath }
+ *   token:   string
+ *
+ * AuthProvider only renders its children once the profile has loaded, so
+ * consumers can rely on `user` and `token` being set.
  */
 // eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
@@ -27,112 +29,74 @@ export function useAuth() {
   return ctx;
 }
 
-// ── Mock identity resolver ───────────────────────────────────────────
-function resolveMockUser() {
-  const fallbackId = import.meta.env.VITE_MOCK_MANAGER_USER_ID || 'u2';
-  const candidate =
-    mockUsers.find((u) => u.id === fallbackId && u.role === 'مدير متجر') ||
-    mockUsers.find((u) => u.role === 'مدير متجر');
-  if (!candidate) return null;
-
-  const store =
-    mockStores.find((s) => s.name === candidate.store) || mockStores[0] || null;
-
+function toUser(profile) {
   return {
-    id: candidate.id,
-    fullName: `${candidate.firstName} ${candidate.lastName}`,
-    email: candidate.email,
-    storeId: store ? store.id : null,
-    storeName: store ? store.name : candidate.store || '',
+    id: profile.id,
+    fullName: profile.full_name || `${profile.first_name || ''} ${profile.last_name || ''}`.trim(),
+    email: profile.email,
+    storeId: profile.store ? profile.store.id : null,
+    storeName: profile.store ? profile.store.name : '',
     avatarPath: null,
   };
 }
 
-// ── Live fetch ───────────────────────────────────────────────────────
-async function fetchMe(token, signal) {
-  const url = `${apiBaseUrl}/api/store-manager/me`;
-  const response = await fetch(url, {
-    method: 'GET',
-    headers: {
-      Accept: 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    signal,
-  });
-  if (!response.ok) {
-    throw new Error(`Failed to load current user (status ${response.status})`);
-  }
-  const body = await response.json();
-  // Defensive unwrap for Laravel-style { data: ... } envelopes.
-  return body && typeof body === 'object' && 'data' in body ? body.data : body;
-}
-
 // ── Provider ─────────────────────────────────────────────────────────
 export function AuthProvider({ children }) {
-  // Lazy init so localStorage read only happens once.
-  const [token, setToken] = useState(() => {
-    if (typeof window === 'undefined') return null;
-    try {
-      return window.localStorage.getItem('token');
-    } catch {
-      return null;
-    }
-  });
-  const [user, setUser] = useState(() => (token ? null : resolveMockUser()));
-  const [isLoading, setIsLoading] = useState(() => Boolean(token));
+  // Read once: the token is written by the customer-site login.
+  const [token] = useState(() => readStoredToken());
+  const [user, setUser] = useState(null);
   const [error, setError] = useState(null);
 
-  // Track latest fetch so a stale resolution can't overwrite a newer one.
-  const fetchIdRef = useRef(0);
-
   useEffect(() => {
-    if (!token) {
-      // No token → mock identity already set by lazy initializer; nothing to
-      // fetch. isLoading was initialized to `Boolean(token)` so it's already
-      // false here. Avoid setState in this branch (cascading-render lint).
-      return;
+    if (!token || !isStoreManager(readStoredUser())) {
+      redirectToLogin();
+      return undefined;
     }
 
     const controller = new AbortController();
-    const fetchId = ++fetchIdRef.current;
 
-    // No setIsLoading(true) here: isLoading was initialized to true via the
-    // lazy initializer when a token exists, and we don't currently support
-    // post-mount token swaps. Setting state synchronously inside an effect
-    // would also trip the react-hooks/set-state-in-effect rule.
-
-    fetchMe(token, controller.signal)
+    storeApi
+      .profile(token, controller.signal)
       .then((data) => {
-        if (fetchId !== fetchIdRef.current) return;
-        setUser(data);
-        setIsLoading(false);
+        if (!data?.profile) throw new Error('Profile response has no profile');
+        setUser(toUser(data.profile));
       })
       .catch((err) => {
-        if (fetchId !== fetchIdRef.current) return;
-        if (err && err.name === 'AbortError') return;
-        // Fall back to mock so the UI keeps functioning.
-        const fallback = resolveMockUser();
-        setUser(fallback);
-        setError(err.message || 'Failed to load user');
-        setIsLoading(false);
+        if (err?.name === 'AbortError') return;
+        if (isAuthError(err)) {
+          clearStoredSession();
+          redirectToLogin();
+          return;
+        }
+        console.error('AuthProvider: failed to load store-manager profile', {
+          status: err?.status,
+          message: err?.message,
+        });
+        setError(err?.message || 'Failed to load profile');
       });
 
     return () => controller.abort();
   }, [token]);
 
-  const value = useMemo(() => {
-    const storeId = user ? user.storeId : null;
-    const storeName = user ? user.storeName : '';
-    return {
+  const value = useMemo(
+    () => ({
       user,
       token,
-      isLoading,
+      isLoading: !user && !error,
       error,
-      storeId,
-      storeName,
-      setToken,
-    };
-  }, [user, token, isLoading, error]);
+      storeId: user ? user.storeId : null,
+      storeName: user ? user.storeName : '',
+    }),
+    [user, token, error],
+  );
+
+  if (!user) {
+    return (
+      <div role="status" style={{ padding: '48px', textAlign: 'center' }}>
+        {error ? 'تعذّر تحميل بيانات مدير المتجر، حاول تحديث الصفحة' : 'جاري تحميل لوحة مدير المتجر...'}
+      </div>
+    );
+  }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

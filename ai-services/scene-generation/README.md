@@ -37,7 +37,10 @@ cp .env.example .env
 ## Run locally
 
 ```bash
+# Windows
 .venv/Scripts/python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 18003
+# Linux / macOS
+.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 18003
 ```
 
 Or run `start-ai-services.bat` from the repo root; the gateway in `serve_all.py` spawns this service automatically.
@@ -46,10 +49,14 @@ Or run `start-ai-services.bat` from the repo root; the gateway in `serve_all.py`
 
 ```bash
 curl http://127.0.0.1:18003/health
-# {"status":"ok","model":"gemini-2.5-flash-image"}
+# {"status":"ok","model":"gemini-3.1-flash-lite-image"}
 ```
 
 Through the gateway (port 8000) the same endpoint lives at `/scene/health`.
+
+## Model
+
+The default `GEMINI_MODEL` is `gemini-3.1-flash-lite-image` (Nano Banana 2 Lite), Google's replacement for the legacy `gemini-2.5-flash-image`. It returns 1024×1024 images (1K only), as JPEG even though the response labels them `image/png`; Laravel stores them by their real type. An edit takes about 4 seconds. For higher quality, set `GEMINI_MODEL=gemini-3.1-flash-image` in `.env` (slower and more expensive). Image generation needs a billed Google project: on the free tier Google answers `429 RESOURCE_EXHAUSTED`, which the service returns as `502`.
 
 ## Endpoints
 
@@ -60,4 +67,4 @@ Through the gateway (port 8000) the same endpoint lives at `/scene/health`.
 | POST   | /customer-edit | yes              | Customer free-text scene editing       |
 | POST   | /marketing     | yes              | Manager / admin themed marketing scene |
 
-See `docs/scene-generation-backend.md` and `docs/scene-generation-integration.md` for full design and Laravel integration notes.
+Laravel proxies `/themes` and `/customer-edit` as `GET /api/scene/themes` and `POST /api/scene/customer-edit`, with `SCENE_SERVICE_URL` and `SCENE_SERVICE_API_KEY` in `backend/.env`; see the "Scene generation" section of `docs/api.md`. `/marketing` is not proxied yet.

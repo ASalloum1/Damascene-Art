@@ -7,9 +7,11 @@ use App\Http\Requests\customers\ApplyCouponRequest;
 use App\Http\Requests\customers\GetLatestOrdersRequest;
 use App\Models\Customer;
 use App\Services\customers\CartService;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Throwable;
 
@@ -38,6 +40,8 @@ class CartController extends Controller
                     'product_carts' => $productCarts,
                 ],
             ]);
+        } catch (HttpResponseException|ValidationException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             Log::error('In progress cart retrieval failed.', [
                 'message' => $exception->getMessage(),
@@ -70,6 +74,8 @@ class CartController extends Controller
                     'orders' => $orders,
                 ],
             ]);
+        } catch (HttpResponseException|ValidationException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             Log::error('Latest orders retrieval failed.', [
                 'message' => $exception->getMessage(),
@@ -111,6 +117,8 @@ class CartController extends Controller
             return response()->json([
                 'message' => $exception->getMessage(),
             ], $exception->getStatusCode());
+        } catch (HttpResponseException|ValidationException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             Log::error('Cart coupon apply failed.', [
                 'message' => $exception->getMessage(),
@@ -133,6 +141,8 @@ class CartController extends Controller
                     'carts' => $this->cartService->allRateFeedbacks(),
                 ],
             ]);
+        } catch (HttpResponseException|ValidationException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             Log::error('Cart rate and feedback retrieval failed.', [
                 'message' => $exception->getMessage(),

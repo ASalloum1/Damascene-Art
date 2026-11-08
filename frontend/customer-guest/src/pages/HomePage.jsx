@@ -1,23 +1,72 @@
-import { Layers, TreePine, Sparkles, Scissors, Flame, CircleDot, Diamond } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Layers, Diamond, AlertCircle } from 'lucide-react';
+import { useApi } from '../context/apiContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { Button } from '../components/Button.jsx';
 import { ProductCard } from '../components/ProductCard.jsx';
 import { CategoryCard } from '../components/CategoryCard.jsx';
 import { TestimonialCard } from '../components/TestimonialCard.jsx';
 import { Ornament } from '../components/Ornament.jsx';
-import { products, categories, testimonials } from '../data/index.js';
+import { Skeleton } from '../components/Skeleton.jsx';
+import { testimonials } from '../data/index.js';
+import { fetchCategories, formatCount, searchProducts } from '../api/catalogApi.js';
 import styles from './HomePage.module.css';
 
-const categoryIconMap = {
-  mosaic: Layers,
-  wood: TreePine,
-  glass: Sparkles,
-  brocade: Scissors,
-  brass: Flame,
-  pottery: CircleDot,
-};
+const FEATURED_COUNT = 4;
 
 export function HomePage({ onNavigate }) {
+  const { baseUrl, setSelectedProductId } = useApi();
+  // The last finished catalog request: { key, status: 'ready' | 'error', categories, products }.
+  const [loaded, setLoaded] = useState({ key: null, status: 'loading', categories: [], products: [] });
+  const [reloadKey, setReloadKey] = useState(0);
+  const current = loaded.key === reloadKey;
+  const status = current ? loaded.status : 'loading';
+  const categories = current ? loaded.categories : [];
+  const products = current ? loaded.products : [];
+
+  // Categories from GET categories; their counts and the featured pieces from
+  // GET search with no filters, which lists every product.
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.all([
+      fetchCategories(baseUrl, controller.signal),
+      searchProducts(baseUrl, {}, controller.signal),
+    ])
+      .then(([nextCategories, nextProducts]) => {
+        setLoaded({ key: reloadKey, status: 'ready', categories: nextCategories, products: nextProducts });
+      })
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        console.error('HomePage: catalog request failed', err);
+        setLoaded({ key: reloadKey, status: 'error', categories: [], products: [] });
+      });
+    return () => controller.abort();
+  }, [baseUrl, reloadKey]);
+
+  const retry = useCallback(() => setReloadKey((key) => key + 1), []);
+
+  const countFor = (categoryId) =>
+    formatCount(products.filter((product) => product.categoryId === categoryId).length);
+
+  const featured = [...products]
+    .sort((a, b) => b.rating - a.rating)
+    .slice(0, FEATURED_COUNT);
+
+  const openProduct = (productId) => {
+    setSelectedProductId(productId);
+    onNavigate?.('product');
+  };
+
+  const loadError = (
+    <div className={styles.loadError} role="alert">
+      <AlertCircle size={18} aria-hidden="true" />
+      <span>تعذّر تحميل المجموعة الآن</span>
+      <Button variant="outline" size="sm" onClick={retry}>
+        إعادة المحاولة
+      </Button>
+    </div>
+  );
+
   return (
     <div>
       {/* ── 1. Hero ── */}
@@ -54,17 +103,30 @@ export function HomePage({ onNavigate }) {
             title="روافد الإبداع الشامي"
             subtitle="تجوّل بين روائع الفنون التي تأسر الحواس"
           />
-          <div className={styles.categoryGrid}>
-            {categories.map((cat) => (
-              <CategoryCard
-                key={cat.id}
-                name={cat.name}
-                count={cat.count}
-                icon={categoryIconMap[cat.id]}
-                onClick={() => onNavigate?.('category')}
-              />
-            ))}
-          </div>
+          {status === 'error' ? loadError : (
+            <div
+              className={styles.categoryGrid}
+              aria-busy={status === 'loading' ? 'true' : undefined}
+            >
+              {status === 'loading' ? (
+                <Skeleton variant="card" count={3} />
+              ) : categories.length === 0 ? (
+                <p className={styles.emptyNote}>لا توجد تصنيفات بعد</p>
+              ) : (
+                categories.map((cat) => (
+                  <CategoryCard
+                    key={cat.id}
+                    name={cat.name}
+                    count={countFor(cat.id)}
+                    icon={Layers}
+                    onClick={() =>
+                      onNavigate?.('category', { categoryId: cat.id, categoryName: cat.name })
+                    }
+                  />
+                ))
+              )}
+            </div>
+          )}
         </div>
       </section>
 
@@ -75,16 +137,24 @@ export function HomePage({ onNavigate }) {
             title="مقتنيات مختارة"
             subtitle="جواهر فنية نُسجت بعناية لتليق بذوقكم الرفيع"
           />
-          <div className={styles.productGrid}>
-            {products.slice(0, 4).map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                onNavigate={() => onNavigate?.('product')}
-                onAddToCart={() => onNavigate?.('cart')}
-              />
-            ))}
-          </div>
+          {status === 'error' ? loadError : (
+            <div
+              className={styles.productGrid}
+              aria-busy={status === 'loading' ? 'true' : undefined}
+            >
+              {status === 'loading' ? (
+                <Skeleton variant="card" count={FEATURED_COUNT} />
+              ) : (
+                featured.map((product) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    onNavigate={() => openProduct(product.id)}
+                  />
+                ))
+              )}
+            </div>
+          )}
           <div className={styles.featuredCta}>
             <Button variant="outline" onClick={() => onNavigate?.('shop')}>
               مشاهدة المجموعة الكاملة ←

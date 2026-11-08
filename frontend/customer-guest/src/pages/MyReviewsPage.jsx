@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
 import { Star, MessageSquareText } from 'lucide-react';
-import { useApi } from '../context/ApiContext.jsx';
+import { useApi } from '../context/apiContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
-import ConfirmModal from '../components/ConfirmModal.jsx';
+import { fetchMyReviews } from '../utils/customerApi.js';
 import styles from './MyReviewsPage.module.css';
 
 function toArabicNumerals(input) {
@@ -24,47 +24,33 @@ function formatArabicDate(iso) {
   return toArabicNumerals(formatter.format(date));
 }
 
+// Reviews are the rating and comment a customer left on their orders
+// (GET /api/customers/carts/rate-feedbacks). The backend has no route to edit
+// or delete them yet, so the list is read-only.
 export function MyReviewsPage({ onNavigate }) {
   const { baseUrl, buildRequestInit } = useApi();
   const [reviews, setReviews] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
-  const [pendingDeleteId, setPendingDeleteId] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
-    let cancelled = false;
     (async () => {
       try {
-        const res = await fetch(
-          `${baseUrl}/api/customers/my-reviews`,
-          buildRequestInit({
-            method: 'GET',
-            includeAuth: true,
-            signal: controller.signal,
-          }),
-        );
-        if (!res.ok) {
-          if (!cancelled) setReviews([]);
-          return;
-        }
-        const data = await res.json().catch(() => ({}));
-        const list = Array.isArray(data?.data) ? data.data : [];
+        const list = await fetchMyReviews(baseUrl, buildRequestInit, controller.signal);
         const sorted = [...list].sort(
-          (a, b) => new Date(b.created_at) - new Date(a.created_at)
+          (a, b) => new Date(b.updated_at ?? b.created_at) - new Date(a.updated_at ?? a.created_at)
         );
-        if (!cancelled) setReviews(sorted);
+        setReviews(sorted);
+        setIsLoading(false);
       } catch (err) {
         if (err.name === 'AbortError') return;
-        if (!cancelled) setError('فشل تحميل التقييمات');
-      } finally {
-        if (!cancelled) setIsLoading(false);
+        console.error('MyReviewsPage: reviews request failed', err);
+        setError('تعذّر تحميل تقييماتك، حاول مرة أخرى');
+        setIsLoading(false);
       }
     })();
-    return () => {
-      cancelled = true;
-      controller.abort();
-    };
+    return () => controller.abort();
   }, [baseUrl, buildRequestInit]);
 
   const renderStars = (rate) => {
@@ -73,7 +59,7 @@ export function MyReviewsPage({ onNavigate }) {
       <span
         className={styles.stars}
         role="img"
-        aria-label={`${filled} من ٥ نجوم`}
+        aria-label={`${toArabicNumerals(filled)} من ٥ نجوم`}
       >
         {Array.from({ length: 5 }, (_, i) => (
           <Star
@@ -98,71 +84,42 @@ export function MyReviewsPage({ onNavigate }) {
       <div className={styles.card}>
         <h3 className={styles.cardHeading}>
           <MessageSquareText size={18} />
-          تقييماتي على المنتجات
+          تقييماتي على الطلبات
         </h3>
 
         {isLoading ? (
           <Skeleton variant="card" count={3} />
         ) : error ? (
-          <p className={styles.errorMsg}>{error}</p>
+          <p className={styles.errorMsg} role="alert">{error}</p>
         ) : reviews.length === 0 ? (
           <EmptyState
             icon={Star}
-            title="لم تقم بتقييم أي منتج بعد"
+            title="لم تقيّم أي طلب بعد"
             description="شاركنا انطباعك عن قطعك المقتناة لإلهام الآخرين."
             actionLabel="تصفّح المتجر"
             onAction={() => onNavigate?.('shop')}
           />
         ) : (
-          <ul className={styles.list}>
+          <ul className={styles.list} aria-label="تقييماتي">
             {reviews.map((review) => (
               <li key={review.id} className={styles.item}>
                 <div className={styles.itemHeader}>
-                  <span className={styles.productName}>{review.product_name}</span>
-                  {renderStars(review.rate)}
+                  <span className={styles.productName}>
+                    الطلب {review.order?.order_number ?? `#${review.id}`}
+                  </span>
+                  {review.rate !== null && review.rate !== undefined ? renderStars(review.rate) : null}
                 </div>
-                <p className={styles.reviewBody}>{review.body}</p>
+                {review.feedback ? <p className={styles.reviewBody}>{review.feedback}</p> : null}
                 <div className={styles.itemFooter}>
                   <span className={styles.reviewDate}>
-                    {formatArabicDate(review.created_at)}
+                    {formatArabicDate(review.updated_at ?? review.created_at)}
                   </span>
-                  <div className={styles.actions}>
-                    <button
-                      type="button"
-                      className={styles.actionBtn}
-                      onClick={() => {
-                        // TODO: open edit-review modal once review-edit endpoint exists.
-                      }}
-                    >
-                      تعديل
-                    </button>
-                    <button
-                      type="button"
-                      className={`${styles.actionBtn} ${styles.actionBtnDanger}`}
-                      onClick={() => setPendingDeleteId(review.id)}
-                    >
-                      حذف
-                    </button>
-                  </div>
                 </div>
               </li>
             ))}
           </ul>
         )}
       </div>
-
-      <ConfirmModal
-        isOpen={pendingDeleteId !== null}
-        onClose={() => setPendingDeleteId(null)}
-        onConfirm={() => {
-          // TODO: wire delete-review endpoint once available.
-          setPendingDeleteId(null);
-        }}
-        title="حذف التقييم"
-        message="حذف هذا التقييم؟"
-        confirmLabel="حذف"
-        cancelLabel="إلغاء"
-      />
     </div>
   );
 }

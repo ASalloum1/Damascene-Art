@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Save, Lock, Eye, EyeOff } from 'lucide-react';
 import Button from '../components/ui/Button';
 import InputField from '../components/ui/InputField';
-import { useToast } from '../components/ui/Toast';
+import { useToast } from '../components/ui/toastContext.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { apiBaseUrl } from '../config/index.js';
 import styles from './ProfilePage.module.css';

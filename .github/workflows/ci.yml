@@ -90,3 +90,186 @@ jobs:
 
       - name: Byte-compile every Python file
         run: python -m compileall -q ai-services
+
+  # Browser tests for the customer site against a seeded backend. Its own job,
+  # so it can be made a required check (or not) independently of the others.
+  e2e:
+    name: E2E (customer-guest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend/customer-guest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # The e2e config starts the Laravel backend itself (scripts/e2e-stack.js),
+      # so the job only needs PHP and the backend's Composer packages.
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_sqlite, sqlite3
+          coverage: none
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/customer-guest/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      # Its own step, so the browser download stays out of the test run's clock.
+      - name: Install Chromium
+        run: npx @e2e-dev/web install chromium --with-deps
+
+      # No model key here: tests use exact steps, and recorded agent.act steps
+      # replay from the committed .e2e/cache/ (CI never writes that cache).
+      - name: Run e2e tests
+        run: npm run test:e2e -- --reporter list,junit
+
+      - name: Upload e2e report and traces
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-customer-guest
+          path: |
+            frontend/customer-guest/.e2e/report.json
+            frontend/customer-guest/.e2e/junit.xml
+            frontend/customer-guest/.e2e/results
+            frontend/customer-guest/.e2e/logs
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
+
+  # Browser tests for the admin panel, set up like the customer-site job above.
+  # Not a required check yet.
+  e2e-admin:
+    name: E2E (Admin-panel)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend/Admin-panel
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # The e2e config starts the Laravel backend itself (scripts/e2e-stack.js),
+      # so the job only needs PHP and the backend's Composer packages.
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_sqlite, sqlite3
+          coverage: none
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/Admin-panel/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      # Its own step, so the browser download stays out of the test run's clock.
+      - name: Install Chromium
+        run: npx @e2e-dev/web install chromium --with-deps
+
+      # No model key here: tests use exact steps, and recorded agent.act steps
+      # replay from the committed .e2e/cache/ (CI never writes that cache).
+      - name: Run e2e tests
+        run: npm run test:e2e -- --reporter list,junit
+
+      - name: Upload e2e report and traces
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-admin-panel
+          path: |
+            frontend/Admin-panel/.e2e/report.json
+            frontend/Admin-panel/.e2e/junit.xml
+            frontend/Admin-panel/.e2e/results
+            frontend/Admin-panel/.e2e/logs
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
+
+  # Browser tests for the store-manager dashboard, set up like the admin job
+  # above. This app has no login page of its own: the suite signs the manager
+  # in on the customer site, so frontend/customer-guest needs its packages too.
+  # Not a required check yet.
+  e2e-store-manager:
+    name: E2E (store-manager-dashboard)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend/store-manager-dashboard
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # The e2e config starts the Laravel backend itself (scripts/e2e-stack.js),
+      # so the job only needs PHP and the backend's Composer packages.
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_sqlite, sqlite3
+          coverage: none
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            frontend/store-manager-dashboard/package-lock.json
+            frontend/customer-guest/package-lock.json
+
+      # scripts/e2e-stack.js serves the customer site's login page at "/".
+      - name: Install customer site dependencies
+        working-directory: frontend/customer-guest
+        run: npm ci --no-audit --no-fund
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      # Its own step, so the browser download stays out of the test run's clock.
+      - name: Install Chromium
+        run: npx @e2e-dev/web install chromium --with-deps
+
+      # No model key here: tests use exact steps, and recorded agent.act steps
+      # replay from the committed .e2e/cache/ (CI never writes that cache).
+      - name: Run e2e tests
+        run: npm run test:e2e -- --reporter list,junit
+
+      - name: Upload e2e report and traces
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-store-manager-dashboard
+          path: |
+            frontend/store-manager-dashboard/.e2e/report.json
+            frontend/store-manager-dashboard/.e2e/junit.xml
+            frontend/store-manager-dashboard/.e2e/results
+            frontend/store-manager-dashboard/.e2e/logs
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7

@@ -1,0 +1,130 @@
+// Starts everything the e2e tests need: the Laravel backend on a freshly
+// seeded SQLite database, then this app's Vite dev server pointed at it.
+// e2e.config.ts runs this script as the target's app.command, so the runner
+// starts it before the tests, waits for the app URL, and stops it afterwards
+// (it signals the whole process group, PHP server included).
+//
+//   PORT  the port Vite listens on (the runner passes the free port it picked)
+//
+// The database is backend/database/e2e.sqlite, recreated on every start; your
+// own backend/database/database.sqlite is never touched.
+import { spawn, spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { existsSync, rmSync, writeFileSync } from 'node:fs';
+import net from 'node:net';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const backendDir = path.resolve(appDir, '../../backend');
+const databasePath = path.join(backendDir, 'database', 'e2e.sqlite');
+const BACKEND_READY_TIMEOUT_MS = 60_000;
+
+const appPort = Number(process.env.PORT);
+if (!Number.isInteger(appPort) || appPort <= 0) {
+  fail('main', 'PORT must name the port for the app (e2e.config.ts passes it)');
+}
+if (!existsSync(path.join(backendDir, 'vendor', 'autoload.php'))) {
+  fail('main', `backend dependencies are missing; run "composer install" in ${backendDir}`);
+}
+
+const backendPort = await freePort();
+const backendUrl = `http://127.0.0.1:${backendPort}`;
+// Environment variables win over backend/.env (Laravel never overwrites
+// them), so a developer's own .env keeps working and is never edited.
+const backendEnv = {
+  ...process.env,
+  APP_ENV: 'local',
+  APP_DEBUG: 'true',
+  APP_KEY: `base64:${randomBytes(32).toString('base64')}`,
+  APP_URL: backendUrl,
+  DB_CONNECTION: 'sqlite',
+  DB_DATABASE: databasePath,
+  LOG_CHANNEL: 'stderr',
+  MAIL_MAILER: 'log',
+};
+
+resetDatabase(backendEnv);
+
+// --no-reload passes this environment on to the PHP server it starts;
+// without it the server rereads backend/.env and could use another database.
+const backend = spawn(
+  'php',
+  ['artisan', 'serve', '--host=127.0.0.1', `--port=${backendPort}`, '--no-reload'],
+  { cwd: backendDir, env: backendEnv, stdio: ['ignore', 'inherit', 'inherit'] },
+);
+backend.on('error', (error) => fail('main', `could not start "php artisan serve": ${error.message}`));
+
+let vite;
+let stopping = false;
+async function stop(code) {
+  if (stopping) return;
+  stopping = true;
+  await vite?.close().catch(() => {});
+  if (backend.exitCode === null && backend.signalCode === null) backend.kill('SIGTERM');
+  process.exit(code);
+}
+backend.on('exit', (code, signal) => {
+  if (stopping) return;
+  console.error(`[e2e-stack] main: backend exited (${signal ?? `code ${code}`})`);
+  stop(1);
+});
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => stop(0));
+
+await waitForBackend(`${backendUrl}/up`);
+console.log(`[e2e-stack] backend ready at ${backendUrl}`);
+
+// Vite runs in this process, so ending this process always ends Vite.
+// VITE_API_BASE_URL in the environment wins over this app's .env files.
+process.env.VITE_API_BASE_URL = backendUrl;
+const { createServer } = await import('vite');
+vite = await createServer({
+  root: appDir,
+  server: { host: '127.0.0.1', port: appPort, strictPort: true },
+});
+await vite.listen();
+vite.printUrls();
+
+// Deletes the e2e database and rebuilds it from the migrations and seeders,
+// so every run starts from the same data (customer1@example.com and the catalog).
+function resetDatabase(env) {
+  rmSync(databasePath, { force: true });
+  writeFileSync(databasePath, '');
+  const result = spawnSync('php', ['artisan', 'migrate:fresh', '--seed', '--force', '--no-interaction'], {
+    cwd: backendDir,
+    env,
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  if (result.error) fail('resetDatabase', `could not run php: ${result.error.message}`);
+  if (result.status !== 0) fail('resetDatabase', `"php artisan migrate:fresh --seed" exited with code ${result.status}`);
+}
+
+async function waitForBackend(url) {
+  const deadline = Date.now() + BACKEND_READY_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(2000) });
+      if (response.ok) return;
+    } catch {
+      // Not listening yet.
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  fail('waitForBackend', `backend did not answer ${url} within ${BACKEND_READY_TIMEOUT_MS} ms`);
+}
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.on('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address();
+      server.close(() => resolve(port));
+    });
+  });
+}
+
+function fail(functionName, message) {
+  console.error(`[e2e-stack] ${functionName}: ${message}`);
+  process.exit(1);
+}
