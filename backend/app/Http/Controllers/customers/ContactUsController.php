@@ -11,8 +11,7 @@ class ContactUsController extends Controller
 {
     public function __construct(
         private readonly ContactUsService $contactUsService,
-    ) {
-    }
+    ) {}
 
     public function store(StoreContactUsRequest $request): JsonResponse
     {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\customers;
 
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -22,7 +23,7 @@ class StoreCustomerSceneEditRequest extends FormRequest
      * 1000, JPEG/PNG/WebP). Files above PHP's upload_max_filesize fail the
      * "uploaded" check and also come back as 422.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {

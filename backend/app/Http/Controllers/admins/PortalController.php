@@ -14,8 +14,7 @@ class PortalController extends Controller
 
     public function __construct(
         private readonly BackofficeService $backofficeService,
-    ) {
-    }
+    ) {}
 
     public function dashboard(): JsonResponse
     {

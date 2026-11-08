@@ -16,8 +16,7 @@ class PortalController extends Controller
 
     public function __construct(
         private readonly CustomerPortalService $customerPortalService,
-    ) {
-    }
+    ) {}
 
     public function search(Request $request): JsonResponse
     {

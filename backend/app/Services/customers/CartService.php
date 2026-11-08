@@ -14,8 +14,7 @@ class CartService
 {
     public function __construct(
         private readonly CartPricingService $cartPricingService,
-    ) {
-    }
+    ) {}
 
     public function inProgressCart(Customer $customer): ?Cart
     {

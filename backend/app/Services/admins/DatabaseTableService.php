@@ -3,6 +3,7 @@
 namespace App\Services\admins;
 
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Database\Schema\ColumnDefinition;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -203,7 +204,7 @@ class DatabaseTableService
     /**
      * @param  array{name: string, type: string, length?: int, precision?: int, scale?: int}  $column
      */
-    private function addColumn(Blueprint $table, array $column): \Illuminate\Database\Schema\ColumnDefinition
+    private function addColumn(Blueprint $table, array $column): ColumnDefinition
     {
         return match ($column['type']) {
             'string' => $table->string($column['name'], (int) ($column['length'] ?? 255)),

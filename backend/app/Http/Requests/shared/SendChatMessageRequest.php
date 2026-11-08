@@ -3,6 +3,7 @@
 namespace App\Http\Requests\shared;
 
 use App\Services\shared\ChatbotService;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -17,7 +18,7 @@ class SendChatMessageRequest extends FormRequest
     /**
      * Mirrors the chatbot service's ChatRequest (INTEGRATION.md section 4).
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {

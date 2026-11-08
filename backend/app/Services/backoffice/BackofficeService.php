@@ -28,8 +28,7 @@ class BackofficeService
 {
     public function __construct(
         private readonly NotificationService $notificationService,
-    ) {
-    }
+    ) {}
 
     /**
      * @return array<string, mixed>

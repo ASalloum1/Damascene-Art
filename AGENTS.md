@@ -27,6 +27,8 @@ The AI gateway and `php artisan serve` both default to port 8000. Move one of th
 
 ## Checks
 
+Backend PHP formatting follows Pint's default Laravel preset; see [backend checks](backend/README.md#tests) for the formatting workflow. Keep check commands authoritative in Composer and CI.
+
 For interrupted implementation or durable test summaries, read [recovery and verification](docs/verification.md). Use the project-local [implement skill](.agents/skills/implement/SKILL.md) for this workflow.
 
 Use the matching jobs in [the CI workflow](.github/workflows/ci.yml) for check commands and dependencies. After edits, run the tests covering every affected flow, including dependent apps, even when a job is optional for merging. Keep each app's `.e2e/cache/` between runs. For a new or updated agent recording, rerun the test with `--strict-cache` and verify a replay hit with zero model calls in the report. Use the [project e2e skill](.agents/skills/e2e/SKILL.md) for the pinned CLI. The store-manager suite also needs the customer storefront dependencies because it signs in through the storefront.

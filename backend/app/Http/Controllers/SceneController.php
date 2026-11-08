@@ -23,8 +23,7 @@ class SceneController extends Controller
 
     public function __construct(
         private readonly SceneGenerationService $sceneService,
-    ) {
-    }
+    ) {}
 
     public function themes(): JsonResponse
     {

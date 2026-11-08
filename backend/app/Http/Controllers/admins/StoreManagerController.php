@@ -11,8 +11,7 @@ class StoreManagerController extends Controller
 {
     public function __construct(
         private readonly StoreManagerService $storeManagerService,
-    ) {
-    }
+    ) {}
 
     public function store(CreateStoreManagerRequest $request): JsonResponse
     {
