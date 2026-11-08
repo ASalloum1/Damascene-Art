@@ -58,6 +58,7 @@ coverage/
 !/.agents/skills/
 /.agents/skills/*
 !/.agents/skills/e2e/
+!/.agents/skills/implement/
 .claude/
 .claude-flow/
 .codex/
