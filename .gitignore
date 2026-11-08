@@ -53,6 +53,11 @@ coverage/
 
 # Local agent / tooling state (AI assistants, never commit these)
 .agents/
+!/.agents/
+/.agents/*
+!/.agents/skills/
+/.agents/skills/*
+!/.agents/skills/e2e/
 .claude/
 .claude-flow/
 .codex/

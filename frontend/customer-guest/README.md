@@ -78,55 +78,22 @@ Tests sign in as `customer1@example.com`, the demo customer from
 `credentials.user('customer')`, so the password never appears in a test file.
 To use another password, set `E2E_USER_CUSTOMER_PASSWORD`.
 
-### Adding agent steps later (ChatGPT Plus)
+### ChatGPT subscription and replay
 
-Today every step is an exact locator action or assertion, so the suite needs
-no model and runs the same in CI and in cloud sessions. To add `agent.*`
-steps, sign in with your ChatGPT Plus subscription on the laptop:
+The three frontend suites use `chatgpt('gpt-6-luna')` for agent steps. From an app directory, sign in once per laptop user and list the models available to that account:
 
-1. Install the model packages:
+```bash
+npx e2e login openai
+npx e2e models openai
+```
 
-   ```bash
-   npm install --save-dev ai@^7 @ai-sdk/openai@^4
-   ```
+TesterArmy stores the login in the user's local configuration. Keep it outside the repository and CI.
 
-2. Give `e2e.config.ts` a default agent:
+The storefront test opens Mosaic Mirror with `agent.act`, then checks the product heading and seeded price. To record a missing step or refresh a stale one, run the first command on the signed-in laptop. Use the second to verify replay:
 
-   ```ts
-   import { chatgpt } from 'e2e/oauth/chatgpt';
+```bash
+npm run test:e2e -- tests/shop.e2e.ts
+npm run test:e2e -- tests/shop.e2e.ts --strict-cache
+```
 
-   export default {
-     // ...targets and credentials as they are...
-     agents: {
-       default: {
-         model: chatgpt('gpt-6-luna'),
-         system: 'You are a thorough QA agent. Verify every outcome on screen.',
-       },
-     },
-   } satisfies E2EConfig;
-   ```
-
-3. Sign in once. A browser opens for the ChatGPT login (add `--device` to
-   use a device code instead). The login is saved in
-   `~/.config/e2e/oauth.json` on that machine only.
-
-   ```bash
-   npx e2e login openai
-   npx e2e models openai   # lists the model ids your plan can use
-   ```
-
-4. Write the steps: one goal per `agent.act`, each followed by an exact
-   `expect` that checks its outcome. Run the test on the laptop. A passing
-   `agent.act` with a check is recorded in `.e2e/cache/`.
-5. Commit `.e2e/cache/` with the test. CI and cloud sessions replay the
-   recorded steps without any model call; CI only reads that cache and never
-   writes it.
-
-Two limits to plan around:
-
-- `agent.assert`, `agent.waitFor` and `agent.extract` ask the model on every
-  run, so they cannot run in CI or in a cloud session. Tag the tests that use
-  them and leave the tag out of the CI run (`--exclude-tag <tag>`).
-- When the UI changes and a recorded step no longer replays, the run hands
-  the step to the model, which CI does not have. Rerun the test on the laptop
-  to record it again, and commit the updated cache.
+Check the report for a replay hit and zero model calls. Keep the verified recording in `.e2e/cache/` with its test so CI can replay it. Exact locator steps work independently of the model. Steps using `agent.assert`, `agent.waitFor` or `agent.extract` require a live model on every run.

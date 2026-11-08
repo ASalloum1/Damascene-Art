@@ -1,4 +1,5 @@
 import type { E2EConfig } from 'e2e';
+import { chatgpt } from 'e2e/oauth/chatgpt';
 import { web } from '@e2e-dev/web';
 
 export default {
@@ -6,6 +7,9 @@ export default {
   // Each backend login revokes the account's earlier tokens, so tests that
   // sign in as the same manager must not run in parallel.
   workers: 1,
+  agents: {
+    default: { model: chatgpt('gpt-6-luna') },
+  },
   targets: [
     {
       engine: web(),
