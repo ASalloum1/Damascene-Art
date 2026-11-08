@@ -2,6 +2,8 @@
 
 Implementation compared with commit `4dd0f88b42c704e5d64956d700ea1f74168dc23e`.
 
+Reverified on 2026-11-09 (Asia/Damascus). The implementation commit survived the interruption, but the working controllers matched the pre-refactor source and some regression assertions were missing. The baseline compatibility matrix was rerun before reapplying the migration and restoring the strict assertions from Git. The strict login diagnostic test failed before migration and passed afterward. All results below are fresh runs against the recovered implementation.
+
 The base controller now owns the opt-in failure policy. All 38 existing catch sites delegate to it. Eight retain HTTP-exception translation; the other 30 retain generic failure behavior. Successful response construction, validation timing, store resolution and authorization stay with their callers.
 
 ## Compatibility and diagnostics
@@ -16,18 +18,32 @@ The base controller now owns the opt-in failure policy. All 38 existing catch si
 
 | Check | Result |
 | --- | --- |
-| Focused backend regressions (helper, route matrix, authentication, access matrix, validation, scene and chatbot) | Passed, 135 tests before the final two portal compatibility additions |
+| Helper and route matrix, including portal timing/ownership checks | Passed, 95 tests, 464 assertions |
+| Authentication, access matrix, validation, scene and chatbot regressions | Passed, 42 tests, 248 assertions |
 | Final route compatibility file | Passed, 78 tests |
 | Full backend, `php artisan test --compact` | Passed, 244 tests, 1495 assertions |
 | PHP syntax on all 18 changed/new PHP files | Passed |
 | Pint on the new helper and two new test files | Passed |
-| Pint on all changed PHP files | Existing constructor/negation formatting failures in 15 controllers; identical failures reproduced on the pre-refactor source |
 | Customer E2E | Passed, 9 tests, one recorded action replayed |
 | Admin E2E | Passed, 5 tests |
 | Store-manager E2E | Passed, 1 test |
 | `git diff --check` | Passed |
 
-All E2E suites used `npm run test:e2e -- --strict-cache --retries 0 --reporter list,junit --output .e2e/adr0003` from their respective app directories. Local port binding required approved execution outside the shell sandbox. Reports and JUnit files are in each app's `.e2e/adr0003/`. Caches were preserved; all three reports show zero model calls and zero model tokens. No recordings were added or changed.
+All E2E suites used `npm run test:e2e -- --strict-cache --retries 0 --reporter list,junit --output .e2e/adr0003-reverified` from their respective app directories. Local test servers and Chromium used approved execution outside the shell sandbox. Reports and JUnit files are in each app's `.e2e/adr0003-reverified/`. Caches were preserved; all three reports show zero model calls and zero model tokens. No recordings were added or changed.
+
+Fresh E2E run IDs, preserved here even if generated artifacts are lost:
+
+| App | Run ID |
+| --- | --- |
+| Customer | `01a1bd34-33e6-7d44-8c7c-f7dcf522ac6f` |
+| Admin | `01a1bd34-3353-75d9-88c4-af231e442918` |
+| Store-manager | `01a1bd34-2a1d-7a1e-b270-83fe1dfad8dd` |
+
+## Repeatable migration audit
+
+Run `python3 scripts/verify-request-failure-migration.py` from the repository root. It reads the original source directly from the immutable Git baseline, compares all 38 protected bodies and eight-versus-thirty HTTP policies, and compares all 95 action mappings with both the current source and the committed fixture. It passed during this verification and independently during both reviews. It uses Python's standard library and Git, with no `/tmp` dependencies. The baseline commit must exist in local Git history (a shallow checkout may need that history fetched).
+
+The audit deliberately checks the migration's original source shape; it is not a general PHP parser or a substitute for behavioral tests. PHP syntax checks passed on all 18 implementation/test files, and the audit's Python syntax check passed. Existing constructor/negation formatting in the migrated controllers remains unchanged; the helper and test files pass Pint.
 
 No backend static typechecker is configured. No framework, dependency, database schema, frontend or global exception-rendering changes were needed.
 
