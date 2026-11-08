@@ -1,0 +1,382 @@
+[
+  {
+    "action": "App\\Http\\Controllers\\admins\\PortalController@dashboard",
+    "service": "App\\Services\\backoffice\\BackofficeService",
+    "method": "dashboard",
+    "verb": "GET",
+    "uri": "api/admin/dashboard",
+    "fallback": "Unable to retrieve dashboard right now.",
+    "label": "Unable to retrieve dashboard right now.",
+    "translate": true
+  },
+  {
+    "action": "App\\Http\\Controllers\\admins\\DatabaseTableController@index",
+    "service": "App\\Services\\admins\\DatabaseTableService",
+    "method": "allTablesWithContent",
+    "verb": "GET",
+    "uri": "api/admin/tables",
+    "fallback": "Unable to retrieve database tables right now.",
+    "label": "Database tables retrieval failed.",
+    "translate": false
+  },
+  {
+    "action": "App\\Http\\Controllers\\admins\\DatabaseTableController@store",
+    "service": "App\\Services\\admins\\DatabaseTableService",
+    "method": "createTable",
+    "verb": "POST",
+    "uri": "api/admin/tables",
+    "fallback": "Unable to create database table right now.",
+    "label": "Database table creation failed.",
+    "translate": false
+  },
+  {
+    "action": "App\\Http\\Controllers\\admins\\DatabaseTableController@insert",
+    "service": "App\\Services\\admins\\DatabaseTableService",
+    "method": "insertRow",
+    "verb": "POST",
+    "uri": "api/admin/insert",
+    "fallback": "Unable to insert row right now.",
+    "label": "Database row insert failed.",
+    "translate": false
+  },
+  {
+    "action": "App\\Http\\Controllers\\admins\\StoreManagerController@store",
+    "service": "App\\Services\\admins\\StoreManagerService",
+    "method": "create",
+    "verb": "POST",
+    "uri": "api/admin/store-managers",
+    "fallback": "Unable to create store manager right now.",
+    "label": "Store manager creation failed.",
+    "translate": false
+  },
+  {
+    "action": "App\\Http\\Controllers\\StoreManagers\\PortalController@dashboard",
+    "service": "App\\Services\\backoffice\\BackofficeService",
+    "method": "dashboard",
+    "verb": "GET",
+    "uri": "api/store-manager/dashboard",
+    "fallback": "Unable to retrieve dashboard right now.",
+    "label": "Unable to retrieve dashboard right now.",
+    "translate": true
+  },
+  {
+    "action": "App\\Http\\Controllers\\customers\\AddressController@index",
+    "service": "App\\Services\\customers\\AddressService",
+    "method": "index",
+    "verb": "GET",
+    "uri": "api/customers/addresses",
+    "fallback": "Unable to retrieve addresses right now.",
+    "label": "Address index failed.",
+    "translate": false
+  },
+  {
+    "action": "App\\Http\\Controllers\\customers\\AddressController@store",
+    "service": "App\\Services\\customers\\AddressService",
+    "method": "store",
+    "verb": "POST",
+    "uri": "api/customers/addresses",
+    "fallback": "Unable to create address right now.",
+    "label": "Address store failed.",
+    "translate": false
+  },
+  {
+    "action": "App\\Http\\Controllers\\customers\\AddressController@destroy",
+    "service": "App\\Services\\customers\\AddressService",
+    "method": "delete",
+    "verb": "POST",
+    "uri": "api/customers/addresses/delete",
+    "fallback": "Unable to delete address right now.",
+    "label": "Address delete failed.",
+    "translate": false
+  },
+  {
+    "action": "App\\Http\\Controllers\\customers\\ProductController@index",
+    "service": "App\\Services\\customers\\ProductService",
+    "method": "allWithCategories",
+    "verb": "GET",
+    "uri": "api/customers/products",
+    "fallback": "Unable to retrieve products right now.",
+    "label": "Product retrieval failed.",
+    "translate": false
+  },
+  {
+    "action": "App\\Http\\Controllers\\customers\\ProductController@show",
+    "service": "App\\Services\\customers\\ProductService",
+    "method": "findProductOrFail",
+    "verb": "POST",
+    "uri": "api/customers/products/details",
+    "fallback": "Unable to retrieve product right now.",
+    "label": "Single product retrieval failed.",
+    "translate": false
+  },
+  {
+    "action": "App\\Http\\Controllers\\customers\\ProductController@indexByCategory",
+    "service": "App\\Services\\customers\\ProductService",
+    "method": "findCategoryOrFail",
+    "verb": "POST",
+    "uri": "api/customers/products/by-category",
+    "fallback": "Unable to retrieve products right now.",
+    "label": "Product retrieval by category failed.",
+    "translate": false
+  },
+  {
+    "action": "App\\Http\\Controllers\\customers\\PortalController@search",
+    "service": "App\\Services\\customers\\CustomerPortalService",
+    "method": "searchProducts",
+    "verb": "GET",
+    "uri": "api/customers/search",
+    "fallback": "Unable to search products right now.",
+    "label": "Customer search failed.",
+    "translate": false
+  },
+  {
+    "action": "App\\Http\\Controllers\\customers\\PortalController@categoryProducts",
+    "service": "App\\Services\\customers\\CustomerPortalService",
+    "method": "categoryProducts",
+    "verb": "GET",
+    "uri": "api/customers/categories/{category}/products",
+    "fallback": "Unable to retrieve category products right now.",
+    "label": "Customer category products failed.",
+    "translate": false
+  },
+  {
+    "action": "App\\Http\\Controllers\\customers\\PortalController@account",
+    "service": "App\\Services\\customers\\CustomerPortalService",
+    "method": "accountSummary",
+    "verb": "GET",
+    "uri": "api/customers/account",
+    "fallback": "Unable to retrieve account summary right now.",
+    "label": "Customer account summary failed.",
+    "translate": false
+  },
+  {
+    "action": "App\\Http\\Controllers\\customers\\PortalController@showProfile",
+    "service": "App\\Services\\customers\\CustomerPortalService",
+    "method": "profile",
+    "verb": "GET",
+    "uri": "api/customers/profile",
+    "fallback": "Unable to retrieve profile right now.",
+    "label": "Customer profile retrieval failed.",
+    "translate": false
+  },
+  {
+    "action": "App\\Http\\Controllers\\customers\\PortalController@updateProfile",
+    "service": "App\\Services\\customers\\CustomerPortalService",
+    "method": "updateProfile",
+    "verb": "PUT",
+    "uri": "api/customers/profile",
+    "fallback": "Unable to update profile right now.",
+    "label": "Customer profile update failed.",
+    "translate": false
+  },
+  {
+    "action": "App\\Http\\Controllers\\customers\\PortalController@updatePassword",
+    "service": "App\\Services\\customers\\CustomerPortalService",
+    "method": "updatePassword",
+    "verb": "PUT",
+    "uri": "api/customers/profile/password",
+    "fallback": "Unable to update password right now.",
+    "label": "Customer password update failed.",
+    "translate": true
+  },
+  {
+    "action": "App\\Http\\Controllers\\customers\\PortalController@cartSummary",
+    "service": "App\\Services\\customers\\CustomerPortalService",
+    "method": "cartSummary",
+    "verb": "GET",
+    "uri": "api/customers/cart-summary",
+    "fallback": "Unable to retrieve cart summary right now.",
+    "label": "Customer cart summary failed.",
+    "translate": false
+  },
+  {
+    "action": "App\\Http\\Controllers\\customers\\PortalController@orders",
+    "service": "App\\Services\\customers\\CustomerPortalService",
+    "method": "orders",
+    "verb": "GET",
+    "uri": "api/customers/orders",
+    "fallback": "Unable to retrieve orders right now.",
+    "label": "Customer orders retrieval failed.",
+    "translate": false
+  },
+  {
+    "action": "App\\Http\\Controllers\\customers\\PortalController@showOrder",
+    "service": "App\\Services\\customers\\CustomerPortalService",
+    "method": "showOrder",
+    "verb": "GET",
+    "uri": "api/customers/orders/{cart}",
+    "fallback": "Unable to retrieve order right now.",
+    "label": "Customer order retrieval failed.",
+    "translate": true
+  },
+  {
+    "action": "App\\Http\\Controllers\\customers\\PortalController@trackOrder",
+    "service": "App\\Services\\customers\\CustomerPortalService",
+    "method": "trackOrder",
+    "verb": "GET",
+    "uri": "api/customers/orders/{cart}/tracking",
+    "fallback": "Unable to retrieve tracking information right now.",
+    "label": "Customer order tracking failed.",
+    "translate": true
+  },
+  {
+    "action": "App\\Http\\Controllers\\customers\\PortalController@checkout",
+    "service": "App\\Services\\customers\\CustomerPortalService",
+    "method": "checkout",
+    "verb": "POST",
+    "uri": "api/customers/checkout",
+    "fallback": "Unable to place order right now.",
+    "label": "Customer checkout failed.",
+    "translate": true
+  },
+  {
+    "action": "App\\Http\\Controllers\\customers\\ContactUsController@store",
+    "service": "App\\Services\\customers\\ContactUsService",
+    "method": "store",
+    "verb": "POST",
+    "uri": "api/customers/contact-us",
+    "fallback": "Unable to send contact message right now.",
+    "label": "Contact us store failed.",
+    "translate": false
+  },
+  {
+    "action": "App\\Http\\Controllers\\customers\\SpecialOrderController@store",
+    "service": "App\\Services\\customers\\SpecialOrderService",
+    "method": "store",
+    "verb": "POST",
+    "uri": "api/customers/special-orders",
+    "fallback": "Unable to create special order right now.",
+    "label": "Special order store failed.",
+    "translate": false
+  },
+  {
+    "action": "App\\Http\\Controllers\\customers\\CategoryController@index",
+    "service": "App\\Services\\customers\\CategoryService",
+    "method": "all",
+    "verb": "GET",
+    "uri": "api/customers/categories",
+    "fallback": "Unable to retrieve categories right now.",
+    "label": "Category retrieval failed.",
+    "translate": false
+  },
+  {
+    "action": "App\\Http\\Controllers\\customers\\WishListController@index",
+    "service": "App\\Services\\customers\\WishListService",
+    "method": "index",
+    "verb": "GET",
+    "uri": "api/customers/wish-lists",
+    "fallback": "Unable to retrieve wishlist right now.",
+    "label": "Wishlist index failed.",
+    "translate": false
+  },
+  {
+    "action": "App\\Http\\Controllers\\customers\\WishListController@store",
+    "service": "App\\Services\\customers\\WishListService",
+    "method": "store",
+    "verb": "POST",
+    "uri": "api/customers/wish-lists",
+    "fallback": "Unable to add product to wishlist right now.",
+    "label": "Wishlist store failed.",
+    "translate": false
+  },
+  {
+    "action": "App\\Http\\Controllers\\customers\\ProductCartController@increment",
+    "service": "App\\Services\\customers\\ProductCartService",
+    "method": "increment",
+    "verb": "POST",
+    "uri": "api/customers/product-carts/plus-one",
+    "fallback": "Unable to increase product cart quantity right now.",
+    "label": "Product cart increment failed.",
+    "translate": false
+  },
+  {
+    "action": "App\\Http\\Controllers\\customers\\ProductCartController@destroy",
+    "service": "App\\Services\\customers\\ProductCartService",
+    "method": "delete",
+    "verb": "POST",
+    "uri": "api/customers/product-carts/delete",
+    "fallback": "Unable to delete product from cart right now.",
+    "label": "Product cart delete failed.",
+    "translate": false
+  },
+  {
+    "action": "App\\Http\\Controllers\\customers\\ProductCartController@decrement",
+    "service": "App\\Services\\customers\\ProductCartService",
+    "method": "decrement",
+    "verb": "POST",
+    "uri": "api/customers/product-carts/minus-one",
+    "fallback": "Unable to decrease product cart quantity right now.",
+    "label": "Product cart decrement failed.",
+    "translate": false
+  },
+  {
+    "action": "App\\Http\\Controllers\\customers\\ProductCartController@store",
+    "service": "App\\Services\\customers\\ProductCartService",
+    "method": "store",
+    "verb": "POST",
+    "uri": "api/customers/product-carts",
+    "fallback": "Unable to add product to cart right now.",
+    "label": "Product cart store failed.",
+    "translate": false
+  },
+  {
+    "action": "App\\Http\\Controllers\\customers\\CartController@showInProgress",
+    "service": "App\\Services\\customers\\CartService",
+    "method": "inProgressCart",
+    "verb": "GET",
+    "uri": "api/customers/carts/in-progres",
+    "fallback": "Unable to retrieve in progress cart right now.",
+    "label": "In progress cart retrieval failed.",
+    "translate": false
+  },
+  {
+    "action": "App\\Http\\Controllers\\customers\\CartController@indexLatestOrders",
+    "service": "App\\Services\\customers\\CartService",
+    "method": "latestOrders",
+    "verb": "GET",
+    "uri": "api/customers/orders/latest",
+    "fallback": "Unable to retrieve latest orders right now.",
+    "label": "Latest orders retrieval failed.",
+    "translate": false
+  },
+  {
+    "action": "App\\Http\\Controllers\\customers\\CartController@applyCoupon",
+    "service": "App\\Services\\customers\\CartService",
+    "method": "applyCoupon",
+    "verb": "POST",
+    "uri": "api/customers/carts/apply-coupon",
+    "fallback": "Unable to apply coupon right now.",
+    "label": "Cart coupon apply failed.",
+    "translate": true
+  },
+  {
+    "action": "App\\Http\\Controllers\\customers\\CartController@indexRateFeedbacks",
+    "service": "App\\Services\\customers\\CartService",
+    "method": "allRateFeedbacks",
+    "verb": "GET",
+    "uri": "api/customers/carts/rate-feedbacks",
+    "fallback": "Unable to retrieve cart rates and feedback right now.",
+    "label": "Cart rate and feedback retrieval failed.",
+    "translate": false
+  },
+  {
+    "action": "App\\Http\\Controllers\\Auth\\CustomerRegisterController@store",
+    "service": "App\\Services\\Auth\\CustomerRegisterService",
+    "method": "register",
+    "verb": "POST",
+    "uri": "api/customers/register",
+    "fallback": "Unable to register customer right now.",
+    "label": "Customer registration failed.",
+    "translate": false
+  },
+  {
+    "action": "App\\Http\\Controllers\\Auth\\LoginController@store",
+    "service": "App\\Services\\Auth\\ActorLoginService",
+    "method": "login",
+    "verb": "POST",
+    "uri": "api/login",
+    "fallback": "Unable to log in right now.",
+    "label": "Login failed.",
+    "translate": true
+  }
+]

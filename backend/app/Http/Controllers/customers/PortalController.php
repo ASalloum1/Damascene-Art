@@ -7,13 +7,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Services\customers\CustomerPortalService;
-use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Validation\ValidationException;
-use Symfony\Component\HttpKernel\Exception\HttpException;
-use Throwable;
 
 class PortalController extends Controller
 {
@@ -26,7 +21,7 @@ class PortalController extends Controller
 
     public function search(Request $request): JsonResponse
     {
-        try {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
             return response()->json([
                 'message' => 'Search results retrieved successfully.',
                 'data' => $this->customerPortalService->searchProducts(
@@ -35,24 +30,12 @@ class PortalController extends Controller
                     $request->integer('store_id') ?: null,
                 ),
             ]);
-        } catch (HttpResponseException|ValidationException $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
-            Log::error('Customer search failed.', [
-                'message' => $exception->getMessage(),
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-
-            return response()->json([
-                'message' => 'Unable to search products right now.',
-            ], 500);
-        }
+        }, 'Unable to search products right now.', 'Customer search failed.');
     }
 
     public function categoryProducts(Category $category): JsonResponse
     {
-        try {
+        return $this->handleRequestFailure(function () use ($category): JsonResponse {
             $category->loadMissing('store');
 
             return response()->json([
@@ -69,24 +52,12 @@ class PortalController extends Controller
                     'products' => $this->customerPortalService->categoryProducts($category),
                 ],
             ]);
-        } catch (HttpResponseException|ValidationException $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
-            Log::error('Customer category products failed.', [
-                'message' => $exception->getMessage(),
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-
-            return response()->json([
-                'message' => 'Unable to retrieve category products right now.',
-            ], 500);
-        }
+        }, 'Unable to retrieve category products right now.', 'Customer category products failed.');
     }
 
     public function account(Request $request): JsonResponse
     {
-        try {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
             /** @var Customer $customer */
             $customer = $request->user()->customer;
 
@@ -94,48 +65,24 @@ class PortalController extends Controller
                 'message' => 'Account summary retrieved successfully.',
                 'data' => $this->customerPortalService->accountSummary($customer),
             ]);
-        } catch (HttpResponseException|ValidationException $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
-            Log::error('Customer account summary failed.', [
-                'message' => $exception->getMessage(),
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-
-            return response()->json([
-                'message' => 'Unable to retrieve account summary right now.',
-            ], 500);
-        }
+        }, 'Unable to retrieve account summary right now.', 'Customer account summary failed.');
     }
 
     public function showProfile(Request $request): JsonResponse
     {
-        try {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
             return response()->json([
                 'message' => 'Profile retrieved successfully.',
                 'data' => [
                     'profile' => $this->customerPortalService->profile($request->user()->customer),
                 ],
             ]);
-        } catch (HttpResponseException|ValidationException $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
-            Log::error('Customer profile retrieval failed.', [
-                'message' => $exception->getMessage(),
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-
-            return response()->json([
-                'message' => 'Unable to retrieve profile right now.',
-            ], 500);
-        }
+        }, 'Unable to retrieve profile right now.', 'Customer profile retrieval failed.');
     }
 
     public function updateProfile(Request $request): JsonResponse
     {
-        try {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
             $data = $this->validateApiRequest($request, [
                 'first_name' => ['sometimes', 'string', 'max:255'],
                 'last_name' => ['sometimes', 'string', 'max:255'],
@@ -150,24 +97,12 @@ class PortalController extends Controller
                     'profile' => $this->customerPortalService->updateProfile($request->user()->customer, $data),
                 ],
             ]);
-        } catch (HttpResponseException|ValidationException $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
-            Log::error('Customer profile update failed.', [
-                'message' => $exception->getMessage(),
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-
-            return response()->json([
-                'message' => 'Unable to update profile right now.',
-            ], 500);
-        }
+        }, 'Unable to update profile right now.', 'Customer profile update failed.');
     }
 
     public function updatePassword(Request $request): JsonResponse
     {
-        try {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
             $data = $this->validateApiRequest($request, [
                 'current_password' => ['required', 'string'],
                 'password' => ['required', 'string', 'min:8', 'confirmed'],
@@ -182,130 +117,58 @@ class PortalController extends Controller
             return response()->json([
                 'message' => 'Password updated successfully.',
             ]);
-        } catch (HttpException $exception) {
-            return response()->json([
-                'message' => $exception->getMessage(),
-            ], $exception->getStatusCode());
-        } catch (HttpResponseException|ValidationException $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
-            Log::error('Customer password update failed.', [
-                'message' => $exception->getMessage(),
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-
-            return response()->json([
-                'message' => 'Unable to update password right now.',
-            ], 500);
-        }
+        }, 'Unable to update password right now.', 'Customer password update failed.', translateHttpExceptions: true);
     }
 
     public function cartSummary(Request $request): JsonResponse
     {
-        try {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
             return response()->json([
                 'message' => 'Cart summary retrieved successfully.',
                 'data' => $this->customerPortalService->cartSummary($request->user()->customer),
             ]);
-        } catch (HttpResponseException|ValidationException $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
-            Log::error('Customer cart summary failed.', [
-                'message' => $exception->getMessage(),
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-
-            return response()->json([
-                'message' => 'Unable to retrieve cart summary right now.',
-            ], 500);
-        }
+        }, 'Unable to retrieve cart summary right now.', 'Customer cart summary failed.');
     }
 
     public function orders(Request $request): JsonResponse
     {
-        try {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
             return response()->json([
                 'message' => 'Orders retrieved successfully.',
                 'data' => [
                     'orders' => $this->customerPortalService->orders($request->user()->customer),
                 ],
             ]);
-        } catch (HttpResponseException|ValidationException $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
-            Log::error('Customer orders retrieval failed.', [
-                'message' => $exception->getMessage(),
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-
-            return response()->json([
-                'message' => 'Unable to retrieve orders right now.',
-            ], 500);
-        }
+        }, 'Unable to retrieve orders right now.', 'Customer orders retrieval failed.');
     }
 
     public function showOrder(Request $request, int $cart): JsonResponse
     {
-        try {
+        return $this->handleRequestFailure(function () use ($request, $cart): JsonResponse {
             return response()->json([
                 'message' => 'Order retrieved successfully.',
                 'data' => [
                     'order' => $this->customerPortalService->showOrder($request->user()->customer, $cart),
                 ],
             ]);
-        } catch (HttpException $exception) {
-            return response()->json([
-                'message' => $exception->getMessage(),
-            ], $exception->getStatusCode());
-        } catch (HttpResponseException|ValidationException $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
-            Log::error('Customer order retrieval failed.', [
-                'message' => $exception->getMessage(),
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-
-            return response()->json([
-                'message' => 'Unable to retrieve order right now.',
-            ], 500);
-        }
+        }, 'Unable to retrieve order right now.', 'Customer order retrieval failed.', translateHttpExceptions: true);
     }
 
     public function trackOrder(Request $request, int $cart): JsonResponse
     {
-        try {
+        return $this->handleRequestFailure(function () use ($request, $cart): JsonResponse {
             return response()->json([
                 'message' => 'Order tracking retrieved successfully.',
                 'data' => [
                     'order' => $this->customerPortalService->trackOrder($request->user()->customer, $cart),
                 ],
             ]);
-        } catch (HttpException $exception) {
-            return response()->json([
-                'message' => $exception->getMessage(),
-            ], $exception->getStatusCode());
-        } catch (HttpResponseException|ValidationException $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
-            Log::error('Customer order tracking failed.', [
-                'message' => $exception->getMessage(),
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-
-            return response()->json([
-                'message' => 'Unable to retrieve tracking information right now.',
-            ], 500);
-        }
+        }, 'Unable to retrieve tracking information right now.', 'Customer order tracking failed.', translateHttpExceptions: true);
     }
 
     public function checkout(Request $request): JsonResponse
     {
-        try {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
             $data = $this->validateApiRequest($request, [
                 'first_name' => ['required', 'string', 'max:255'],
                 'last_name' => ['required', 'string', 'max:255'],
@@ -328,22 +191,6 @@ class PortalController extends Controller
                     'order' => $this->customerPortalService->checkout($request->user()->customer, $data),
                 ],
             ], 201);
-        } catch (HttpException $exception) {
-            return response()->json([
-                'message' => $exception->getMessage(),
-            ], $exception->getStatusCode());
-        } catch (HttpResponseException|ValidationException $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
-            Log::error('Customer checkout failed.', [
-                'message' => $exception->getMessage(),
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-
-            return response()->json([
-                'message' => 'Unable to place order right now.',
-            ], 500);
-        }
+        }, 'Unable to place order right now.', 'Customer checkout failed.', translateHttpExceptions: true);
     }
 }
