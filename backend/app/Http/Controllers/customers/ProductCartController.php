@@ -6,11 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\customers\IncrementProductCartRequest;
 use App\Http\Requests\customers\StoreProductCartRequest;
 use App\Services\customers\ProductCartService;
-use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Validation\ValidationException;
-use Throwable;
 
 class ProductCartController extends Controller
 {
@@ -21,7 +17,7 @@ class ProductCartController extends Controller
 
     public function increment(IncrementProductCartRequest $request): JsonResponse
     {
-        try {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
             $result = $this->productCartService->increment(
                 $request->user()->customer,
                 $request->integer('product_cart_id'),
@@ -40,24 +36,12 @@ class ProductCartController extends Controller
                     'product_cart' => $result['product_cart'],
                 ],
             ]);
-        } catch (HttpResponseException|ValidationException $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
-            Log::error('Product cart increment failed.', [
-                'message' => $exception->getMessage(),
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-
-            return response()->json([
-                'message' => 'Unable to increase product cart quantity right now.',
-            ], 500);
-        }
+        }, 'Unable to increase product cart quantity right now.', 'Product cart increment failed.');
     }
 
     public function destroy(IncrementProductCartRequest $request): JsonResponse
     {
-        try {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
             $result = $this->productCartService->delete(
                 $request->user()->customer,
                 $request->integer('product_cart_id'),
@@ -76,24 +60,12 @@ class ProductCartController extends Controller
                     'product_cart' => null,
                 ],
             ]);
-        } catch (HttpResponseException|ValidationException $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
-            Log::error('Product cart delete failed.', [
-                'message' => $exception->getMessage(),
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-
-            return response()->json([
-                'message' => 'Unable to delete product from cart right now.',
-            ], 500);
-        }
+        }, 'Unable to delete product from cart right now.', 'Product cart delete failed.');
     }
 
     public function decrement(IncrementProductCartRequest $request): JsonResponse
     {
-        try {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
             $result = $this->productCartService->decrement(
                 $request->user()->customer,
                 $request->integer('product_cart_id'),
@@ -114,24 +86,12 @@ class ProductCartController extends Controller
                     'product_cart' => $result['product_cart'],
                 ],
             ]);
-        } catch (HttpResponseException|ValidationException $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
-            Log::error('Product cart decrement failed.', [
-                'message' => $exception->getMessage(),
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-
-            return response()->json([
-                'message' => 'Unable to decrease product cart quantity right now.',
-            ], 500);
-        }
+        }, 'Unable to decrease product cart quantity right now.', 'Product cart decrement failed.');
     }
 
     public function store(StoreProductCartRequest $request): JsonResponse
     {
-        try {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
             $result = $this->productCartService->store(
                 $request->user()->customer,
                 $request->integer('product_id'),
@@ -145,18 +105,6 @@ class ProductCartController extends Controller
                     'product_cart' => $result['product_cart'],
                 ],
             ], 201);
-        } catch (HttpResponseException|ValidationException $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
-            Log::error('Product cart store failed.', [
-                'message' => $exception->getMessage(),
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-
-            return response()->json([
-                'message' => 'Unable to add product to cart right now.',
-            ], 500);
-        }
+        }, 'Unable to add product to cart right now.', 'Product cart store failed.');
     }
 }

@@ -6,12 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\customers\StoreWishListRequest;
 use App\Models\Customer;
 use App\Services\customers\WishListService;
-use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Validation\ValidationException;
-use Throwable;
 
 class WishListController extends Controller
 {
@@ -22,7 +18,7 @@ class WishListController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        try {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
             /** @var Customer $customer */
             $customer = $request->user()->customer;
 
@@ -32,24 +28,12 @@ class WishListController extends Controller
                     'wish_lists' => $this->wishListService->index($customer),
                 ],
             ]);
-        } catch (HttpResponseException|ValidationException $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
-            Log::error('Wishlist index failed.', [
-                'message' => $exception->getMessage(),
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-
-            return response()->json([
-                'message' => 'Unable to retrieve wishlist right now.',
-            ], 500);
-        }
+        }, 'Unable to retrieve wishlist right now.', 'Wishlist index failed.');
     }
 
     public function store(StoreWishListRequest $request): JsonResponse
     {
-        try {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
             $result = $this->wishListService->store(
                 $request->user()->customer,
                 $request->integer('product_id'),
@@ -63,18 +47,6 @@ class WishListController extends Controller
                     'wish_list' => $result['wish_list'],
                 ],
             ], $result['created'] ? 201 : 200);
-        } catch (HttpResponseException|ValidationException $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
-            Log::error('Wishlist store failed.', [
-                'message' => $exception->getMessage(),
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-
-            return response()->json([
-                'message' => 'Unable to add product to wishlist right now.',
-            ], 500);
-        }
+        }, 'Unable to add product to wishlist right now.', 'Wishlist store failed.');
     }
 }

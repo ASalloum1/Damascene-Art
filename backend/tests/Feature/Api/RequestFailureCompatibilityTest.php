@@ -1,0 +1,155 @@
+<?php
+
+namespace Tests\Feature\Api;
+
+use App\Models\Address;
+use App\Models\StoreManager;
+use App\Models\User;
+use App\Services\customers\ProductCartService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
+use Laravel\Sanctum\Sanctum;
+use Mockery;
+use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Tests\Concerns\BootsApplicationInEnvironment;
+use Tests\Concerns\CreatesPortalFixtures;
+use Tests\TestCase;
+
+class RequestFailureCompatibilityTest extends TestCase
+{
+    use BootsApplicationInEnvironment;
+    use CreatesPortalFixtures;
+    use RefreshDatabase;
+
+    protected function applicationEnvironment(): string
+    {
+        return 'local';
+    }
+
+    public function test_store_resolution_still_precedes_validation_and_profile_still_needs_no_store(): void
+    {
+        $user = User::query()->create([
+            'first_name' => 'Unassigned', 'last_name' => 'Manager', 'phone' => '0999000011',
+            'email' => 'unassigned@example.com', 'password' => 'password123',
+            'type' => 'store-manager', 'status' => 'active',
+        ]);
+        StoreManager::query()->create(['user_id' => $user->id, 'status' => 'active']);
+        Sanctum::actingAs($user);
+        Log::spy();
+
+        $this->getJson('/api/store-manager/dashboard')->assertForbidden()->assertExactJson([
+            'message' => 'This store manager is not assigned to a store.',
+        ]);
+        $this->postJson('/api/store-manager/products', [])->assertForbidden()->assertExactJson([
+            'message' => 'This store manager is not assigned to a store.',
+        ]);
+        $this->getJson('/api/store-manager/profile')->assertOk()->assertJsonPath('data.profile.email', $user->email);
+        $this->putJson('/api/store-manager/profile/password', [])->assertStatus(422)->assertJsonValidationErrors(['current_password', 'password']);
+        Log::shouldNotHaveReceived('error');
+    }
+
+    public function test_portal_missing_records_and_store_ownership_keep_their_public_responses(): void
+    {
+        [$customer] = $this->createCustomer();
+        [$manager, , $store] = $this->createStoreManagerWithStore();
+        [$otherManager] = $this->createStoreManagerWithStore('other@example.com', 'Other Store');
+        $product = $this->createProduct($store);
+        $admin = $this->createAdmin();
+        Log::spy();
+
+        Sanctum::actingAs($customer);
+        $this->getJson('/api/customers/orders/999999')->assertNotFound()->assertExactJson([
+            'message' => 'Order not found for your account.',
+        ]);
+        Sanctum::actingAs($admin);
+        $this->getJson('/api/admin/users/999999')->assertNotFound()->assertExactJson([
+            'message' => 'User not found.',
+        ]);
+        Sanctum::actingAs($otherManager);
+        $this->getJson('/api/store-manager/products/'.$product->id)->assertNotFound()->assertExactJson([
+            'message' => 'Product not found.',
+        ]);
+        Sanctum::actingAs($manager);
+        $this->getJson('/api/store-manager/products/'.$product->id)->assertOk();
+        Log::shouldNotHaveReceived('error');
+    }
+
+    public static function failureSites(): iterable
+    {
+        $sites = json_decode(file_get_contents(__DIR__.'/../../Fixtures/request-failure-sites.json'), true, flags: JSON_THROW_ON_ERROR);
+        foreach ($sites as $site) {
+            yield $site['action'].' unexpected' => [$site, false];
+            yield $site['action'].' HTTP' => [$site, true];
+        }
+    }
+
+    #[DataProvider('failureSites')]
+    public function test_real_routes_preserve_failure_responses(array $site, bool $http): void
+    {
+        [$customerUser, $customer] = $this->createCustomer();
+        [$managerUser, , $store] = $this->createStoreManagerWithStore();
+        $admin = $this->createAdmin();
+        $product = $this->createProduct($store);
+        $address = Address::query()->create([
+            'customer_id' => $customer->id,
+            'country' => 'Syria', 'street' => 'Test street', 'city' => 'Damascus', 'zip_code' => '12345',
+        ]);
+        $row = app(ProductCartService::class)->store($customer, $product->id, 1);
+        $payload = [
+            'first_name' => 'Test', 'last_name' => 'User', 'phone' => '0999000010',
+            'email' => 'new@example.com', 'password' => 'password123', 'password_confirmation' => 'password123',
+            'current_password' => 'password123', 'address' => 'Damascus', 'status' => 'active',
+            'country' => 'Syria', 'street' => 'Test street', 'city' => 'Damascus', 'zip_code' => '12345',
+            'address_id' => $address->id, 'product_id' => $product->id, 'category_id' => $product->category_id,
+            'product_cart_id' => $row['product_cart']->id, 'count' => 1, 'code' => 'TEST',
+            'subject' => 'Question', 'message' => 'REQUEST_SECRET_MARKER', 'category' => 'Decor',
+            'pudget' => 100, 'description' => 'Custom piece', 'shipping_type' => 'standard', 'payment_method' => 'cash',
+            'table_name' => 'addresses', 'columns' => [['name' => 'title', 'type' => 'string']],
+            'data' => ['country' => 'Syria'],
+        ];
+        if ($site['method'] === 'createTable') {
+            $payload['table_name'] = 'new_reports';
+        }
+
+        if (str_contains($site['uri'], 'api/admin/')) {
+            Sanctum::actingAs($admin);
+        } elseif (str_contains($site['uri'], 'api/store-manager/')) {
+            Sanctum::actingAs($managerUser);
+        } elseif (! in_array($site['uri'], ['api/login', 'api/customers/register'], true)) {
+            Sanctum::actingAs($customerUser);
+        }
+
+        // Inject at the agreed service seam, after real routing, auth, binding and validation.
+        $exception = $http
+            ? new HttpException(409, 'Expected conflict.', null, ['X-Expected' => 'not-forwarded'])
+            : new RuntimeException('EXCEPTION_SECRET_MARKER');
+        $service = Mockery::mock($site['service']);
+        if ($site['method'] === 'insertRow') {
+            // The FormRequest also uses this module before entering the controller.
+            $service->shouldReceive('isInsertTableAllowed')->with('addresses')->andReturn(true);
+            $service->shouldReceive('allowedInsertColumns')->with('addresses')->andReturn(['country']);
+        }
+        $service->shouldReceive($site['method'])->once()->andThrow($exception);
+        $this->app->instance($site['service'], $service);
+
+        Log::spy();
+        $uri = str_replace('{category}', (string) $product->category_id, $site['uri']);
+        $uri = str_replace('{cart}', (string) $row['cart']->id, $uri);
+        $response = $this->json($site['verb'], '/'.$uri, $payload);
+        if ($http && $site['translate']) {
+            $response->assertStatus(409)->assertExactJson(['message' => 'Expected conflict.']);
+            $response->assertHeaderMissing('X-Expected');
+            Log::shouldNotHaveReceived('error');
+        } else {
+            $response->assertStatus(500)->assertExactJson(['message' => $site['fallback']]);
+            Log::shouldHaveReceived('error')->with($site['label'], [
+                'exception_class' => $exception::class,
+                'file' => $exception->getFile(),
+                'line' => $exception->getLine(),
+            ])->once();
+            Log::shouldHaveReceived('error')->once();
+        }
+    }
+}

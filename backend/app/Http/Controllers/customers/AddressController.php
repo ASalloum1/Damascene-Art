@@ -7,12 +7,8 @@ use App\Http\Requests\customers\DeleteAddressRequest;
 use App\Http\Requests\customers\StoreAddressRequest;
 use App\Models\Customer;
 use App\Services\customers\AddressService;
-use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Validation\ValidationException;
-use Throwable;
 
 class AddressController extends Controller
 {
@@ -23,7 +19,7 @@ class AddressController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        try {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
             /** @var Customer $customer */
             $customer = $request->user()->customer;
 
@@ -33,24 +29,12 @@ class AddressController extends Controller
                     'addresses' => $this->addressService->index($customer),
                 ],
             ]);
-        } catch (HttpResponseException|ValidationException $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
-            Log::error('Address index failed.', [
-                'message' => $exception->getMessage(),
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-
-            return response()->json([
-                'message' => 'Unable to retrieve addresses right now.',
-            ], 500);
-        }
+        }, 'Unable to retrieve addresses right now.', 'Address index failed.');
     }
 
     public function store(StoreAddressRequest $request): JsonResponse
     {
-        try {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
             $address = $this->addressService->store(
                 $request->user()->customer,
                 $request->validated(),
@@ -62,24 +46,12 @@ class AddressController extends Controller
                     'address' => $address,
                 ],
             ], 201);
-        } catch (HttpResponseException|ValidationException $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
-            Log::error('Address store failed.', [
-                'message' => $exception->getMessage(),
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-
-            return response()->json([
-                'message' => 'Unable to create address right now.',
-            ], 500);
-        }
+        }, 'Unable to create address right now.', 'Address store failed.');
     }
 
     public function destroy(DeleteAddressRequest $request): JsonResponse
     {
-        try {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
             $address = $this->addressService->delete(
                 $request->user()->customer,
                 $request->integer('address_id'),
@@ -97,18 +69,6 @@ class AddressController extends Controller
                     'address' => $address,
                 ],
             ]);
-        } catch (HttpResponseException|ValidationException $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
-            Log::error('Address delete failed.', [
-                'message' => $exception->getMessage(),
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-
-            return response()->json([
-                'message' => 'Unable to delete address right now.',
-            ], 500);
-        }
+        }, 'Unable to delete address right now.', 'Address delete failed.');
     }
 }

@@ -6,11 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\customers\GetProductByIdRequest;
 use App\Http\Requests\customers\GetProductsByCategoryRequest;
 use App\Services\customers\ProductService;
-use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Validation\ValidationException;
-use Throwable;
 
 class ProductController extends Controller
 {
@@ -21,55 +17,31 @@ class ProductController extends Controller
 
     public function index(): JsonResponse
     {
-        try {
+        return $this->handleRequestFailure(function (): JsonResponse {
             return response()->json([
                 'message' => 'Products retrieved successfully.',
                 'data' => [
                     'products' => $this->productService->allWithCategories(),
                 ],
             ]);
-        } catch (HttpResponseException|ValidationException $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
-            Log::error('Product retrieval failed.', [
-                'message' => $exception->getMessage(),
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-
-            return response()->json([
-                'message' => 'Unable to retrieve products right now.',
-            ], 500);
-        }
+        }, 'Unable to retrieve products right now.', 'Product retrieval failed.');
     }
 
     public function show(GetProductByIdRequest $request): JsonResponse
     {
-        try {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
             return response()->json([
                 'message' => 'Product retrieved successfully.',
                 'data' => [
                     'product' => $this->productService->findProductOrFail($request->validated('product_id')),
                 ],
             ]);
-        } catch (HttpResponseException|ValidationException $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
-            Log::error('Single product retrieval failed.', [
-                'message' => $exception->getMessage(),
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-
-            return response()->json([
-                'message' => 'Unable to retrieve product right now.',
-            ], 500);
-        }
+        }, 'Unable to retrieve product right now.', 'Single product retrieval failed.');
     }
 
     public function indexByCategory(GetProductsByCategoryRequest $request): JsonResponse
     {
-        try {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
             $category = $this->productService->findCategoryOrFail($request->validated('category_id'));
 
             return response()->json([
@@ -79,18 +51,6 @@ class ProductController extends Controller
                     'products' => $this->productService->byCategory($category),
                 ],
             ]);
-        } catch (HttpResponseException|ValidationException $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
-            Log::error('Product retrieval by category failed.', [
-                'message' => $exception->getMessage(),
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-
-            return response()->json([
-                'message' => 'Unable to retrieve products right now.',
-            ], 500);
-        }
+        }, 'Unable to retrieve products right now.', 'Product retrieval by category failed.');
     }
 }

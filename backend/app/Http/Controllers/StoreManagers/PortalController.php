@@ -6,13 +6,9 @@ use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
 use App\Models\Store;
 use App\Services\backoffice\BackofficeService;
-use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
-use Throwable;
 
 class PortalController extends Controller
 {
@@ -257,30 +253,14 @@ class PortalController extends Controller
         int $status = 200,
         bool $needsStore = true,
     ): JsonResponse {
-        try {
+        return $this->handleRequestFailure(function () use ($request, $callback, $message, $status, $needsStore): JsonResponse {
             $store = $needsStore ? $this->resolveStore($request) : null;
 
             return response()->json([
                 'message' => $message,
                 'data' => $needsStore ? $callback($store) : $callback(),
             ], $status);
-        } catch (HttpException $exception) {
-            return response()->json([
-                'message' => $exception->getMessage(),
-            ], $exception->getStatusCode());
-        } catch (HttpResponseException|ValidationException $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
-            Log::error($errorMessage, [
-                'message' => $exception->getMessage(),
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-
-            return response()->json([
-                'message' => $errorMessage,
-            ], 500);
-        }
+        }, $errorMessage, $errorMessage, translateHttpExceptions: true);
     }
 
     private function resolveStore(Request $request): Store

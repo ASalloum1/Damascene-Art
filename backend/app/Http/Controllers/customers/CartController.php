@@ -7,13 +7,8 @@ use App\Http\Requests\customers\ApplyCouponRequest;
 use App\Http\Requests\customers\GetLatestOrdersRequest;
 use App\Models\Customer;
 use App\Services\customers\CartService;
-use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Validation\ValidationException;
-use Symfony\Component\HttpKernel\Exception\HttpException;
-use Throwable;
 
 class CartController extends Controller
 {
@@ -24,7 +19,7 @@ class CartController extends Controller
 
     public function showInProgress(Request $request): JsonResponse
     {
-        try {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
             /** @var Customer $customer */
             $customer = $request->user()->customer;
 
@@ -40,24 +35,12 @@ class CartController extends Controller
                     'product_carts' => $productCarts,
                 ],
             ]);
-        } catch (HttpResponseException|ValidationException $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
-            Log::error('In progress cart retrieval failed.', [
-                'message' => $exception->getMessage(),
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-
-            return response()->json([
-                'message' => 'Unable to retrieve in progress cart right now.',
-            ], 500);
-        }
+        }, 'Unable to retrieve in progress cart right now.', 'In progress cart retrieval failed.');
     }
 
     public function indexLatestOrders(GetLatestOrdersRequest $request): JsonResponse
     {
-        try {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
             /** @var Customer $customer */
             $customer = $request->user()->customer;
 
@@ -74,24 +57,12 @@ class CartController extends Controller
                     'orders' => $orders,
                 ],
             ]);
-        } catch (HttpResponseException|ValidationException $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
-            Log::error('Latest orders retrieval failed.', [
-                'message' => $exception->getMessage(),
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-
-            return response()->json([
-                'message' => 'Unable to retrieve latest orders right now.',
-            ], 500);
-        }
+        }, 'Unable to retrieve latest orders right now.', 'Latest orders retrieval failed.');
     }
 
     public function applyCoupon(ApplyCouponRequest $request): JsonResponse
     {
-        try {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
             /** @var Customer $customer */
             $customer = $request->user()->customer;
 
@@ -113,46 +84,18 @@ class CartController extends Controller
                     'product_carts' => $cart->productCarts,
                 ],
             ]);
-        } catch (HttpException $exception) {
-            return response()->json([
-                'message' => $exception->getMessage(),
-            ], $exception->getStatusCode());
-        } catch (HttpResponseException|ValidationException $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
-            Log::error('Cart coupon apply failed.', [
-                'message' => $exception->getMessage(),
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-
-            return response()->json([
-                'message' => 'Unable to apply coupon right now.',
-            ], 500);
-        }
+        }, 'Unable to apply coupon right now.', 'Cart coupon apply failed.', translateHttpExceptions: true);
     }
 
     public function indexRateFeedbacks(Request $request): JsonResponse
     {
-        try {
+        return $this->handleRequestFailure(function (): JsonResponse {
             return response()->json([
                 'message' => 'Cart rates and feedback retrieved successfully.',
                 'data' => [
                     'carts' => $this->cartService->allRateFeedbacks(),
                 ],
             ]);
-        } catch (HttpResponseException|ValidationException $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
-            Log::error('Cart rate and feedback retrieval failed.', [
-                'message' => $exception->getMessage(),
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-
-            return response()->json([
-                'message' => 'Unable to retrieve cart rates and feedback right now.',
-            ], 500);
-        }
+        }, 'Unable to retrieve cart rates and feedback right now.', 'Cart rate and feedback retrieval failed.');
     }
 }

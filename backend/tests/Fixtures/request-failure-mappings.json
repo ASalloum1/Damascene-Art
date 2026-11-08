@@ -1,0 +1,572 @@
+[
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@dashboard",
+    "Unable to retrieve dashboard right now.",
+    "Unable to retrieve dashboard right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@analytics",
+    "Unable to retrieve analytics right now.",
+    "Unable to retrieve analytics right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@financials",
+    "Unable to retrieve financial data right now.",
+    "Unable to retrieve financial data right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@users",
+    "Unable to retrieve users right now.",
+    "Unable to retrieve users right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@storeUser",
+    "Unable to create user right now.",
+    "Unable to create user right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@showUser",
+    "Unable to retrieve user right now.",
+    "Unable to retrieve user right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@updateUser",
+    "Unable to update user right now.",
+    "Unable to update user right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@updateUserStatus",
+    "Unable to update user status right now.",
+    "Unable to update user status right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@resetUserPassword",
+    "Unable to reset user password right now.",
+    "Unable to reset user password right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@stores",
+    "Unable to retrieve stores right now.",
+    "Unable to retrieve stores right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@storeStore",
+    "Unable to create store right now.",
+    "Unable to create store right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@showStore",
+    "Unable to retrieve store right now.",
+    "Unable to retrieve store right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@updateStore",
+    "Unable to update store right now.",
+    "Unable to update store right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@updateStoreStatus",
+    "Unable to update store status right now.",
+    "Unable to update store status right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@products",
+    "Unable to retrieve products right now.",
+    "Unable to retrieve products right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@storeProduct",
+    "Unable to create product right now.",
+    "Unable to create product right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@showProduct",
+    "Unable to retrieve product right now.",
+    "Unable to retrieve product right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@updateProduct",
+    "Unable to update product right now.",
+    "Unable to update product right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@destroyProduct",
+    "Unable to delete product right now.",
+    "Unable to delete product right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@updateProductStatus",
+    "Unable to update product status right now.",
+    "Unable to update product status right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@orders",
+    "Unable to retrieve orders right now.",
+    "Unable to retrieve orders right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@showOrder",
+    "Unable to retrieve order right now.",
+    "Unable to retrieve order right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@updateOrderStatus",
+    "Unable to update order status right now.",
+    "Unable to update order status right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@coupons",
+    "Unable to retrieve coupons right now.",
+    "Unable to retrieve coupons right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@storeCoupon",
+    "Unable to create coupon right now.",
+    "Unable to create coupon right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@updateCoupon",
+    "Unable to update coupon right now.",
+    "Unable to update coupon right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@destroyCoupon",
+    "Unable to delete coupon right now.",
+    "Unable to delete coupon right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@messages",
+    "Unable to retrieve messages right now.",
+    "Unable to retrieve messages right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@updateMessageStatus",
+    "Unable to update message right now.",
+    "Unable to update message right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@reviews",
+    "Unable to retrieve reviews right now.",
+    "Unable to retrieve reviews right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@updateReviewStatus",
+    "Unable to update review right now.",
+    "Unable to update review right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@notifications",
+    "Unable to retrieve notifications right now.",
+    "Unable to retrieve notifications right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@markNotificationRead",
+    "Unable to update notification right now.",
+    "Unable to update notification right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@markAllNotificationsRead",
+    "Unable to update notifications right now.",
+    "Unable to update notifications right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@profile",
+    "Unable to retrieve profile right now.",
+    "Unable to retrieve profile right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@updateProfile",
+    "Unable to update profile right now.",
+    "Unable to update profile right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\PortalController@updatePassword",
+    "Unable to update password right now.",
+    "Unable to update password right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\DatabaseTableController@index",
+    "Unable to retrieve database tables right now.",
+    "Database tables retrieval failed.",
+    false
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\DatabaseTableController@store",
+    "Unable to create database table right now.",
+    "Database table creation failed.",
+    false
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\DatabaseTableController@insert",
+    "Unable to insert row right now.",
+    "Database row insert failed.",
+    false
+  ],
+  [
+    "App\\Http\\Controllers\\admins\\StoreManagerController@store",
+    "Unable to create store manager right now.",
+    "Store manager creation failed.",
+    false
+  ],
+  [
+    "App\\Http\\Controllers\\StoreManagers\\PortalController@dashboard",
+    "Unable to retrieve dashboard right now.",
+    "Unable to retrieve dashboard right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\StoreManagers\\PortalController@inventory",
+    "Unable to retrieve inventory right now.",
+    "Unable to retrieve inventory right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\StoreManagers\\PortalController@reports",
+    "Unable to retrieve reports right now.",
+    "Unable to retrieve reports right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\StoreManagers\\PortalController@products",
+    "Unable to retrieve products right now.",
+    "Unable to retrieve products right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\StoreManagers\\PortalController@storeProduct",
+    "Unable to create product right now.",
+    "Unable to create product right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\StoreManagers\\PortalController@showProduct",
+    "Unable to retrieve product right now.",
+    "Unable to retrieve product right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\StoreManagers\\PortalController@updateProduct",
+    "Unable to update product right now.",
+    "Unable to update product right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\StoreManagers\\PortalController@destroyProduct",
+    "Unable to delete product right now.",
+    "Unable to delete product right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\StoreManagers\\PortalController@updateProductStatus",
+    "Unable to update product status right now.",
+    "Unable to update product status right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\StoreManagers\\PortalController@orders",
+    "Unable to retrieve orders right now.",
+    "Unable to retrieve orders right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\StoreManagers\\PortalController@showOrder",
+    "Unable to retrieve order right now.",
+    "Unable to retrieve order right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\StoreManagers\\PortalController@updateOrderStatus",
+    "Unable to update order status right now.",
+    "Unable to update order status right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\StoreManagers\\PortalController@reviews",
+    "Unable to retrieve reviews right now.",
+    "Unable to retrieve reviews right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\StoreManagers\\PortalController@updateReviewStatus",
+    "Unable to update review right now.",
+    "Unable to update review right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\StoreManagers\\PortalController@messages",
+    "Unable to retrieve messages right now.",
+    "Unable to retrieve messages right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\StoreManagers\\PortalController@updateMessageStatus",
+    "Unable to update message right now.",
+    "Unable to update message right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\StoreManagers\\PortalController@notifications",
+    "Unable to retrieve notifications right now.",
+    "Unable to retrieve notifications right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\StoreManagers\\PortalController@markNotificationRead",
+    "Unable to update notification right now.",
+    "Unable to update notification right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\StoreManagers\\PortalController@markAllNotificationsRead",
+    "Unable to update notifications right now.",
+    "Unable to update notifications right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\StoreManagers\\PortalController@profile",
+    "Unable to retrieve profile right now.",
+    "Unable to retrieve profile right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\StoreManagers\\PortalController@updateProfile",
+    "Unable to update profile right now.",
+    "Unable to update profile right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\StoreManagers\\PortalController@updatePassword",
+    "Unable to update password right now.",
+    "Unable to update password right now.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\customers\\AddressController@index",
+    "Unable to retrieve addresses right now.",
+    "Address index failed.",
+    false
+  ],
+  [
+    "App\\Http\\Controllers\\customers\\AddressController@store",
+    "Unable to create address right now.",
+    "Address store failed.",
+    false
+  ],
+  [
+    "App\\Http\\Controllers\\customers\\AddressController@destroy",
+    "Unable to delete address right now.",
+    "Address delete failed.",
+    false
+  ],
+  [
+    "App\\Http\\Controllers\\customers\\ProductController@index",
+    "Unable to retrieve products right now.",
+    "Product retrieval failed.",
+    false
+  ],
+  [
+    "App\\Http\\Controllers\\customers\\ProductController@show",
+    "Unable to retrieve product right now.",
+    "Single product retrieval failed.",
+    false
+  ],
+  [
+    "App\\Http\\Controllers\\customers\\ProductController@indexByCategory",
+    "Unable to retrieve products right now.",
+    "Product retrieval by category failed.",
+    false
+  ],
+  [
+    "App\\Http\\Controllers\\customers\\PortalController@search",
+    "Unable to search products right now.",
+    "Customer search failed.",
+    false
+  ],
+  [
+    "App\\Http\\Controllers\\customers\\PortalController@categoryProducts",
+    "Unable to retrieve category products right now.",
+    "Customer category products failed.",
+    false
+  ],
+  [
+    "App\\Http\\Controllers\\customers\\PortalController@account",
+    "Unable to retrieve account summary right now.",
+    "Customer account summary failed.",
+    false
+  ],
+  [
+    "App\\Http\\Controllers\\customers\\PortalController@showProfile",
+    "Unable to retrieve profile right now.",
+    "Customer profile retrieval failed.",
+    false
+  ],
+  [
+    "App\\Http\\Controllers\\customers\\PortalController@updateProfile",
+    "Unable to update profile right now.",
+    "Customer profile update failed.",
+    false
+  ],
+  [
+    "App\\Http\\Controllers\\customers\\PortalController@updatePassword",
+    "Unable to update password right now.",
+    "Customer password update failed.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\customers\\PortalController@cartSummary",
+    "Unable to retrieve cart summary right now.",
+    "Customer cart summary failed.",
+    false
+  ],
+  [
+    "App\\Http\\Controllers\\customers\\PortalController@orders",
+    "Unable to retrieve orders right now.",
+    "Customer orders retrieval failed.",
+    false
+  ],
+  [
+    "App\\Http\\Controllers\\customers\\PortalController@showOrder",
+    "Unable to retrieve order right now.",
+    "Customer order retrieval failed.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\customers\\PortalController@trackOrder",
+    "Unable to retrieve tracking information right now.",
+    "Customer order tracking failed.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\customers\\PortalController@checkout",
+    "Unable to place order right now.",
+    "Customer checkout failed.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\customers\\ContactUsController@store",
+    "Unable to send contact message right now.",
+    "Contact us store failed.",
+    false
+  ],
+  [
+    "App\\Http\\Controllers\\customers\\SpecialOrderController@store",
+    "Unable to create special order right now.",
+    "Special order store failed.",
+    false
+  ],
+  [
+    "App\\Http\\Controllers\\customers\\CategoryController@index",
+    "Unable to retrieve categories right now.",
+    "Category retrieval failed.",
+    false
+  ],
+  [
+    "App\\Http\\Controllers\\customers\\WishListController@index",
+    "Unable to retrieve wishlist right now.",
+    "Wishlist index failed.",
+    false
+  ],
+  [
+    "App\\Http\\Controllers\\customers\\WishListController@store",
+    "Unable to add product to wishlist right now.",
+    "Wishlist store failed.",
+    false
+  ],
+  [
+    "App\\Http\\Controllers\\customers\\ProductCartController@increment",
+    "Unable to increase product cart quantity right now.",
+    "Product cart increment failed.",
+    false
+  ],
+  [
+    "App\\Http\\Controllers\\customers\\ProductCartController@destroy",
+    "Unable to delete product from cart right now.",
+    "Product cart delete failed.",
+    false
+  ],
+  [
+    "App\\Http\\Controllers\\customers\\ProductCartController@decrement",
+    "Unable to decrease product cart quantity right now.",
+    "Product cart decrement failed.",
+    false
+  ],
+  [
+    "App\\Http\\Controllers\\customers\\ProductCartController@store",
+    "Unable to add product to cart right now.",
+    "Product cart store failed.",
+    false
+  ],
+  [
+    "App\\Http\\Controllers\\customers\\CartController@showInProgress",
+    "Unable to retrieve in progress cart right now.",
+    "In progress cart retrieval failed.",
+    false
+  ],
+  [
+    "App\\Http\\Controllers\\customers\\CartController@indexLatestOrders",
+    "Unable to retrieve latest orders right now.",
+    "Latest orders retrieval failed.",
+    false
+  ],
+  [
+    "App\\Http\\Controllers\\customers\\CartController@applyCoupon",
+    "Unable to apply coupon right now.",
+    "Cart coupon apply failed.",
+    true
+  ],
+  [
+    "App\\Http\\Controllers\\customers\\CartController@indexRateFeedbacks",
+    "Unable to retrieve cart rates and feedback right now.",
+    "Cart rate and feedback retrieval failed.",
+    false
+  ],
+  [
+    "App\\Http\\Controllers\\Auth\\CustomerRegisterController@store",
+    "Unable to register customer right now.",
+    "Customer registration failed.",
+    false
+  ],
+  [
+    "App\\Http\\Controllers\\Auth\\LoginController@store",
+    "Unable to log in right now.",
+    "Login failed.",
+    true
+  ]
+]

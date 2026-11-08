@@ -6,11 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\admins\CreateDatabaseTableRequest;
 use App\Http\Requests\admins\InsertDatabaseRowRequest;
 use App\Services\admins\DatabaseTableService;
-use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Validation\ValidationException;
-use Throwable;
 
 class DatabaseTableController extends Controller
 {
@@ -21,7 +17,7 @@ class DatabaseTableController extends Controller
 
     public function index(): JsonResponse
     {
-        try {
+        return $this->handleRequestFailure(function (): JsonResponse {
             $payload = $this->databaseTableService->allTablesWithContent();
 
             return response()->json([
@@ -31,66 +27,30 @@ class DatabaseTableController extends Controller
                     'tables' => $payload['tables'],
                 ],
             ]);
-        } catch (HttpResponseException|ValidationException $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
-            Log::error('Database tables retrieval failed.', [
-                'message' => $exception->getMessage(),
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-
-            return response()->json([
-                'message' => 'Unable to retrieve database tables right now.',
-            ], 500);
-        }
+        }, 'Unable to retrieve database tables right now.', 'Database tables retrieval failed.');
     }
 
     public function store(CreateDatabaseTableRequest $request): JsonResponse
     {
-        try {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
             $payload = $this->databaseTableService->createTable($request->validated());
 
             return response()->json([
                 'message' => 'Table created successfully.',
                 'data' => $payload,
             ], 201);
-        } catch (HttpResponseException|ValidationException $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
-            Log::error('Database table creation failed.', [
-                'message' => $exception->getMessage(),
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-
-            return response()->json([
-                'message' => 'Unable to create database table right now.',
-            ], 500);
-        }
+        }, 'Unable to create database table right now.', 'Database table creation failed.');
     }
 
     public function insert(InsertDatabaseRowRequest $request): JsonResponse
     {
-        try {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
             $payload = $this->databaseTableService->insertRow($request->validated());
 
             return response()->json([
                 'message' => 'Row inserted successfully.',
                 'data' => $payload,
             ], 201);
-        } catch (HttpResponseException|ValidationException $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
-            Log::error('Database row insert failed.', [
-                'message' => $exception->getMessage(),
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-
-            return response()->json([
-                'message' => 'Unable to insert row right now.',
-            ], 500);
-        }
+        }, 'Unable to insert row right now.', 'Database row insert failed.');
     }
 }
