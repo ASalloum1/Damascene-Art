@@ -64,6 +64,9 @@ jobs:
           extensions: mbstring, pdo_sqlite, sqlite3
           coverage: none
 
+      - name: Validate Composer manifest and lock
+        run: composer validate --no-check-publish
+
       - name: Install dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
 
