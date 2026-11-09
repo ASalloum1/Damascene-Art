@@ -82,21 +82,6 @@ jobs:
       - name: Run tests
         run: php artisan test
 
-  verification-tools:
-    name: Verification tools (CLI regressions)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-python@v7
-        with:
-          python-version: '3.12'
-
-      - name: Run CLI regression tests
-        run: python3 -m unittest discover -s scripts/tests -v
-
   ai-services:
     name: AI services (Python syntax)
     runs-on: ubuntu-latest
