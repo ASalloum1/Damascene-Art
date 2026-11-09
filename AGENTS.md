@@ -80,3 +80,21 @@ Applies only to customer-facing UI, marketing, and emails:
 
 - Update this `AGENTS.md` when changes affect agent workflows, non-obvious setup requirements, or conventions. Keep discoverable command and dependency details in their authoritative configuration files. Revise stale sections instead of appending a changelog, and mention updates in your summary.
 - Record consequential architecture, data ownership, or service decisions with rationale and alternatives in `decisions/`, numbered in order (`0001-...md`); skip routine choices.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in GitHub Issues (`ASalloum1/Damascene-Art`).
+Before ticket operations, read `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Use the canonical triage labels. Before triaging issues or changing
+their readiness, read `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: root `GLOSSARY.md` and shared ADRs in `decisions/`.
+Before codebase exploration or domain and architecture work,
+read `docs/agents/domain.md`.
