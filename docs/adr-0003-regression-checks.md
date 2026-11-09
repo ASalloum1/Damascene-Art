@@ -12,7 +12,7 @@ The base controller now owns the opt-in failure policy. All 38 existing catch si
 - After migration, the same matrix passes with exact fallback responses and exact safe logging contexts. It uses real routing, actor fixtures, validation and in-memory SQLite, injecting exceptions through the agreed service seam. Inspector routes boot in `local`; insert validation receives the two preparation responses before the injected action failure.
 - The shared-helper contract covers unchanged response identity/body/status/headers, both validation exception types, both HTTP policies, PHP errors, and SQL exceptions containing synthetic sensitive bindings. Unexpected failures log once with the existing operation label and only exception class, file and line. Route payload markers cannot enter these exact log contexts or generic responses.
 - Focused additions cover store resolution before validation, profile access without an assigned store, missing portal records and cross-store product ownership.
-- Source comparison confirmed all 38 protected bodies were byte-for-byte identical to their pre-refactor bodies. All 95 action-level fallback/log-label/policy mappings matched. `backend/tests/Fixtures/request-failure-mappings.json` preserves this review baseline as `[action, fallback, log label, translates HTTP]`; `request-failure-sites.json` drives the route matrix. Runtime failure injection covers the 38 sites, not every one of the 95 action mappings.
+- Source comparison confirmed all 38 protected bodies were byte-for-byte identical to their pre-refactor bodies. All 95 action-level fallback/log-label/policy mappings matched. The `request-failure-sites.json` fixture drives the route matrix. Runtime failure injection covers the 38 sites, not every one of the 95 action mappings.
 
 ## Executed checks
 
@@ -38,12 +38,6 @@ Fresh E2E run IDs, preserved here even if generated artifacts are lost:
 | Customer | `01a1bd34-33e6-7d44-8c7c-f7dcf522ac6f` |
 | Admin | `01a1bd34-3353-75d9-88c4-af231e442918` |
 | Store-manager | `01a1bd34-2a1d-7a1e-b270-83fe1dfad8dd` |
-
-## Repeatable migration audit
-
-Run `python3 scripts/verify-request-failure-migration.py` from the repository root. It reads the original source directly from the immutable Git baseline, compares all 38 protected bodies and eight-versus-thirty HTTP policies, and compares all 95 action mappings with both the current source and the committed fixture. It passed during this verification and independently during both reviews. It uses Python's standard library and Git, with no `/tmp` dependencies. The baseline commit must exist in local Git history (a shallow checkout may need that history fetched).
-
-The audit deliberately checks the migration's original source shape; it is not a general PHP parser or a substitute for behavioral tests. PHP syntax checks passed on all 18 implementation/test files, and the audit's Python syntax check passed. Existing constructor/negation formatting in the migrated controllers remains unchanged; the helper and test files pass Pint.
 
 No backend static typechecker is configured. No framework, dependency, database schema, frontend or global exception-rendering changes were needed.
 

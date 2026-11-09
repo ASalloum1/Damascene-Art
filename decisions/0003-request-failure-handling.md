@@ -48,4 +48,4 @@ Use the commands and environments in `.github/workflows/ci.yml`, `backend/phpuni
 
 The user confirmed this focused refactor and its verification plan, then requested implementation. The 38 catch sites now delegate to the base controller helper. No response cleanup, error rewording, authorization change, or new failure behavior is included.
 
-Implementation and regression checks were reverified on 2026-11-09 after the interrupted session. See [regression evidence](../docs/adr-0003-regression-checks.md) for results and the repeatable Git-based mapping audit, which requires no temporary files.
+Implementation and regression checks were reverified on 2026-11-09 after the interrupted session. See [regression evidence](../docs/adr-0003-regression-checks.md) for results and the historical mapping audit results.
