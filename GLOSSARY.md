@@ -16,7 +16,7 @@ The quantity of a product that customers can still secure by confirming an order
 
 **Cancellation**
 
-The reversal of a confirmed order before shipment. The store handling the cancellation confirms physical possession before the goods become available there.
+The reversal of a confirmed order before shipment. The online store manager handles this reversal for online orders. The location holding the goods determines where they become available.
 
 **Customer return**
 
@@ -39,3 +39,15 @@ The quantities of each product held by a particular store. A store manager manag
 **Stock transfer**
 
 A movement of specified quantities of one or more products from one named location to another. A transfer is pending between the sender's confirmation and confirmation of physical receipt.
+
+**Online store**
+
+The named store that holds its own stock, offers eligible stock from other locations, and assembles and ships online orders.
+
+**Warehouse allowance**
+
+The quantity of a warehouse product the admin makes available for online sale.
+
+**Damaged inventory**
+
+The shared count of damaged goods across stores, excluded from available stock until repaired, inspected and released by the receiving manager.

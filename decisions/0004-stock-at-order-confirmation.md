@@ -10,6 +10,6 @@ Reserving at cart entry would let an abandoned cart hold the last piece. Automat
 
 ## Stock after confirmation
 
-Cancellation is available before shipment. Only one store manager can claim a given cancellation, including when two managers act concurrently. The store handling it must separately confirm physical possession before the cancelled quantities are credited to that store. The credit happens exactly once, including when a confirmation is retried.
+The online store manager handles pre-shipment cancellation. At checkout use online stock first, then minimize the number of additional pickup sites across the order, prefer the source with more available units of the item, then use the manager’s configured source order. Record each allocation. Release uncollected units at their source even if packed, restoring a consumed warehouse allowance where applicable. Cancel immediately for units in transit and credit online stock only after confirmed receipt. Credit already collected units to online stock once. This follows custody and avoids crediting a second location.
 
 After shipment, items follow the return process. Requesting a return leaves stock unchanged. When the store receives and inspects the items, only the quantity found fit for sale returns to available stock. If two pieces arrive and one is broken, available stock increases by one.

@@ -1,25 +1,48 @@
-# Online store and physical stores — planning handoff
+# خطة المتجر الإلكتروني والفروع
+اعتماد التخطيط: ١٠ تشرين الثاني ٢٠٢٦. هذا مرجع التنفيذ. النماذج محلية تجريبية، والسياسات أدناه تتطلب ربطًا بالخادم والمخزون والخزائن. للمصطلحات انظر [القاموس](../../GLOSSARY.md)، وللقواعد الملزمة انظر [التأكيد والإلغاء](../../decisions/0004-stock-at-order-confirmation.md) و[الحيازة والتحويل](../../decisions/0005-location-stock-and-transfers.md).
 
-Paused on 2026-11-09 on branch `codex/order-stock-policy`. Review baseline: `b139b3b1`. Resume the inventory discussion after the online-store decision. The policies below describe intended behavior; implementation is pending.
+## المتجر ومسؤولياته
 
-## Destination for the next Wayfinder session
+يُضاف الأونلاين إلى قائمة المتاجر برصيد مستقل ودور رابع وصفحات لمديره. يرى المدير كميات الفروع ويختار عرض الصنف وإتاحته من كل مصدر. المستودع تحت إدارة مدير المتاجر، الذي يمنح الأونلاين أصنافًا وكميات محددة. يرى مدير الأونلاين المنحة ويختار ما ينشره منها؛ تستهلك المبيعات الكمية الممنوحة. يُعرض مجموع المتاح من المصادر المفعّلة مرة واحدة. ثلاث قطع بكل من فرعين وقطعتان ممنوحتان من المستودع تعطي ثماني قطع، ويمكن بيع قطعة الفرع محليًا حتى يسبقها تأكيد طلب آخر.
 
-Decide whether the online store should be a named store with its own stock and a fourth user role, an online-store manager with dedicated pages and responsibility for online customers. The proposed split gives physical store managers responsibility for their own shop and removes online customer communication from their duties. The central warehouse remains a distinct concept. The identity of the online stock owner, the fulfillment location, and who can act on online orders are decisions for the new session.
+## الشراء والتجهيز
 
-## Where the inventory discussion stopped
+- السلة لا تحجز. تُفرّغ بعد سبعة أيام كاملة من آخر إضافة أو حذف أو تعديل كمية؛ الاطّلاع لا يجدّد المهلة. إذا تغيّر السعر يعرض الخادم المبلغ المحدّث للزبون ليؤكّده. يُثبّت السعر عند التأكيد، ويحفظ بند الطلب الاسم والرمز والصورة والمواصفات المختارة حتى بعد تغيير الكتالوج أو حذف الصنف.
+- عند طلب خمس قطع والمتاح اثنتان، يظهر العدد المتاح وخيار التواصل مع دعم الأونلاين. عند التأكيد يُعاد الفحص وتُخصّص جميع البنود معًا وفق القرار 0004. يبقى للمستخدم تعديل الكمية بنفسه.
+- يؤكّد المصدر التسليم، ويؤكّد مدير الأونلاين الاستلام بعد العدّ. عند نقص فعلي تبقى القطعة المفقودة خارج المتاح لحين التحقق؛ يُقترح بديل وفق ترتيب التخصيص ويؤكّد مدير الأونلاين التبديل بعد التحقق من رصيده. يتابع المدير الزبون ويجمع الطلب ويسلّم طردًا واحدًا بعد اكتمال التجميع. تتحمّل المتاجر النقل الداخلي. يدفع الزبون رسمًا واحدًا حسب وجهته، يحسبه الخادم ويُحفظ مع الطلب.
+- يعرض التصميم B المعتمد مسار كل قطعة ومصدرها وحائزها الحالي، أفقيًا على الكمبيوتر وعموديًا على الهاتف. للفرع أو المستودع مهمة تخصّ حصته فقط فيها مرجع الطلب والصنف والكمية والوجهة وإجراءات تأكيد التسليم والإبلاغ عن النقص ومراسلة مدير الأونلاين.
 
-- [Ordering and inventory glossary](../../GLOSSARY.md).
-- [Stock at confirmation and cancellation](../../decisions/0004-stock-at-order-confirmation.md). Carts reserve nothing. Checkout allocates every line together or leaves the cart and stock unchanged. Under the store model discussed so far, one manager claims a pre-shipment cancellation and confirms physical possession before stock is credited once. Revisit which manager is eligible if the online store becomes separate.
-- [Location stock, transfers and physical returns](../../decisions/0005-location-stock-and-transfers.md). Warehouse and stores hold separate stock. Pending transfers reserve the sender's available units; the receiving manager counts the delivery and confirms the move. For a physical return the customer brings the piece to one store; inspection determines the receiving store's sellable quantity.
-- Keep an electronic cancellation before shipment, a possible online return request after delivery, and the physical handover and inspection distinct. A simultaneous physical handover of one piece to two stores is outside the scenario. A separate online return-request workflow has not been agreed.
-- Proposed only: a returns tab and a limited lookup by order number and product identifier against purchase-time details. The current order view reads the product name from the live catalog. The user has another identification idea to compare. Revisit intake, lookup permissions and eligibility for in-store returns of online purchases after deciding channel ownership.
+## مراجعة أقسام لوحة مدير الفرع
 
-## Architecture findings to revisit
+أساس المراجعة هو [صفحات اللوحة](../../frontend/store-manager-dashboard/src/App.jsx) و[مسارات صلاحيات الخادم](../../backend/routes/StoreManager.php). يطبَّق الفصل على الاستعلامات والمسارات بالإضافة إلى التنقّل في الواجهة.
 
-| Finding | Evidence at the review baseline | Follow-up |
+| القسم الحالي | أثر القرار على صلاحية الفرع |
+| --- | --- |
+| الطلبات | ينتقل عرض طلب الأونلاين الكامل وتغيير حالته وإلغاؤه وشحنه لمدير الأونلاين. يرى الفرع مهمة تجهيز حصته، ويفتح طلبًا محدّدًا لإرجاع حضوري. |
+| الرسائل | تنتقل متابعة عملاء الأونلاين والبحث عن طلبهم المفقود لمدير الأونلاين. يتواصل الفرع داخليًا للتجهيز والنقص. التواصل الحي عبر Socket بين الموظفين وبين الدعم والزبائن مطلب لاحق. |
+| المخزون والمنتجات | يدير الفرع رصيده وتحويلاته وتالفه. يتحكم مدير الأونلاين بالنشر من كل مصدر. تحديد من يعدّل بيانات الكتالوج المشتركة قرار مستقل. |
+| الرئيسية والتقارير والإشعارات | المقترح أن تعكس مهام كل دور وموقعه، بما فيها إرجاعات الفرع وخزينته. يلزم اعتماد نطاق الأرقام والتقارير قبل تغيير الصلاحيات. |
+| التقييمات والمشهد التسويقي | لم يُحسم مالك الإشراف والنشر. تُعرض الصلاحيات الحالية للمراجعة قبل نقلها. |
+| الملف الشخصي | إجراء شخصي لكل مستخدم. يُضاف الدور الجديد لتسجيل الدخول والتوجيه واختبارات الوصول. |
+
+## الإرجاع والتالف وردّ المبلغ
+
+1. بعد التسليم يستطيع الزبون الحضور لأي فرع أو تقديم طلب إلكتروني اختياري يحدّد فيه القطع والسبب ليتابعه مدير الأونلاين. طلب الإرجاع لا يحرّك مخزونًا أو مالًا. عند فقدان الرقم يستعين الزبون بحسابه أو إيصاله، ثم بمدير الأونلاين للبحث والتحقّق وإعطاء مرجع محدّد للفرع.
+2. يفحص مدير الفرع ما أحضره الزبون، ويطابقه بصريًا بصورة الشراء دون خطوة مطابقة منفصلة. يحدّد الحالة والقبول أو الرفض لكل وحدة حتى لو تطابقت الأصناف. الإرجاع كامل أو جزئي. القطعة التي وعد الزبون بإحضارها تبقى معلّقة وقابلة للتسليم في أي فرع أو تُغلق متابعتها إذا احتفظ بها. لا يستحق عنها دفعة في هذه الزيارة.
+3. عرض ردّ المبلغ المعتمد A. الفاتورة مسوّدة قابلة لتعديل القطع، وتعرض سعر كل وحدة. تحفظ السبب وملاحظة المدير الاختيارية، بما فيها «سبب آخر». لا يغيّر الفحص أو تجهيز المسوّدة المخزون أو الخزينة.
+4. للطلب المدفوع نقدًا عند الاستلام، يحسب المبلغ من ثمن المقبول في الفاتورة. يُردّ الشحن الأصلي مرة واحدة عند اكتمال إرجاع الطلب بسبب خطأ المتجر أو التلف عند الوصول. لا يضاف تلقائيًا للإرجاع الجزئي أو رغبة الزبون أو التلف الذي سبّبه أو «سبب آخر». زر «ردّ المبلغ» يستخدم قيمة الفاتورة عند ترك الحقل فارغًا، أو المبلغ اليدوي بما فيه صفر. يقبل النظام مبلغًا ضمن مستحق الوحدات المستلمة المقبولة في الزيارة مع الشحن المستحق، وبحدّ رصيد خزينة الفرع. تُستبعد التسويات السابقة.
+5. عند التأكيد الفعلي فقط يُسجَّل الإرجاع وحركة المخزون والمبلغ المصروف من خزينة الفرع المستلم مرة واحدة، حتى عند إعادة المحاولة. الصفر الصريح يثبت الاستلام دون صرف. يرى مدير الأونلاين التسوية، ويعرض الملخّص مجموع المدفوع للزبون عن الطلب ورصيد الخزينة الحالي.
+6. السليم يعود لفرع الاستلام. يستطيع مدير الفرع قبول القطعة التي وصلت تالفة بعد التحقّق؛ تدخل في مخزون تالف مشترك بصفحة مستقلة تُظهر من صنّفها ومن أيّ فرع. التلف داخل المحل ينقل الوحدة من السليم للتالف فورًا. بعد الإصلاح والاستلام والفحص يعيدها المدير إلى رصيد متجره هو، حتى لو جمعها من فروع أخرى. تتحدّث الكمية المنشورة تلقائيًا وفق إعدادات ظهور الصنف ومصدره، بما فيها الإخفاء اليدوي.
+
+## ترتيب التنفيذ والتحقق
+
+| الترتيب | العمل | شرط القبول |
 | --- | --- | --- |
-| Order stock | Five units in a cart, two available at confirmation. Checkout succeeded with stock at zero; cancellation then raised stock to five. See [checkout](../../backend/app/Services/customers/CustomerPortalService.php) and [status changes](../../backend/app/Services/backoffice/BackofficeService.php). | Once the fulfillment location is decided, verify allocation and reversal for that location. |
-| Cart totals | Add one unit at 80, change its catalog price to 60, remove the last unit. The empty cart retained a pre-discount subtotal of 20. See [line mutations](../../backend/app/Services/customers/ProductCartService.php) and [pricing](../../backend/app/Services/customers/CartPricingService.php). | Add a regression case for a price change. The expected subtotal for an empty cart is zero under either store model. |
-| Shipping fees | The storefront and both backend order views contain matching shipping tariffs. See [checkout preview](../../frontend/customer-guest/src/pages/CheckoutPage.jsx) and the two backend files linked in the first row. | Revisit tariff ownership after the channel decision. This was duplication, with no observed price discrepancy. |
+| ١ | إصلاح حساب السلة في [تعديل البنود](../../backend/app/Services/customers/ProductCartService.php) و[التسعير](../../backend/app/Services/customers/CartPricingService.php)، ثم تطبيق انتهاء السلال ومراجعة السعر. مستقل عن إنشاء الدور. | إضافة قطعة بـ٨٠ وتغيير سعرها إلى ٦٠ ثم حذفها يترك إجماليًا صفرًا. اختبر حدّ الأيام السبعة وتغيير السعر قبل التأكيد. |
+| ٢ | إضافة المتجر والدور والمصادر والمنح وحركات المخزون. تحديد الأرصدة الافتتاحية ببيانات جرد معتمدة ومعالجة الطلبات القديمة التي تفتقر لصورة الشراء أو مصدر موثّق. | طابق مجموع الجرد قبل النقل وبعده، وتحقّق من حدود رؤية كل دور ومن عدم مضاعفة المنحة أو الرصيد المنشور. |
+| ٣ | إصلاح [تأكيد الطلب](../../backend/app/Services/customers/CustomerPortalService.php) و[تغيير الحالة](../../backend/app/Services/backoffice/BackofficeService.php) عبر تخصيص محفوظ لكل مصدر. توحيد التعرفة للمستهلكين ومنهم [معاينة الدفع](../../frontend/customer-guest/src/pages/CheckoutPage.jsx). | خمس قطع مقابل اثنتين تفشل بالكامل. تأكيدان لآخر قطعة ينجح أحدهما. تتطابق رسوم المعاينة والفاتورة ولو جمعت الفروع طردًا واحدًا. |
+| ٤ | بناء مهام المصادر والتجميع والشحن والإلغاء مع اختبارات الخادم والواجهات للأدوار المعنية. | جرّب طلبًا من مصدرين، نقصًا مع بديل، وإلغاءً والقطع موزّعة بين المصدر والطريق والأونلاين. تأكيد الاستلام مرتين يعيد الكمية مرة واحدة. |
+| ٥ | ربط الإرجاع الاختياري والاستلام الحضوري والتالف والإصلاح وتسوية خزينة الفرع. | اختبر إرجاع وحدة من اثنتين على زيارتين، سقف المبلغ اليدوي، الصفر، التالفة والإخفاء بعد الإصلاح، ومنع تكرار الصرف أو إضافة الرصيد. |
+| ٦ | إضافة التواصل الحي ونطاق التقارير بعد تثبيت صلاحياتهما. حسابات الموظفين وإسناد الطلبات لهم مرحلة توسّع لاحقة. | تحقّق من وصول كل محادثة وإشعار إلى المشاركين المخوّلين فقط. |
 
-The review ran 17 existing Laravel tests (143 assertions) and two temporary in-memory checks (four assertions) documenting the stock and cart results. When Wayfinder concludes, revisit each finding against the chosen model, update affected decisions, and scope the remaining work.
+في مراجعة الأساس `b139b3b1` مرّ طلب خمس قطع والمتاح اثنتان ثم رفع الإلغاء الرصيد إلى خمس، وبقي ٢٠ في السلة الفارغة بعد تغيّر السعر. هذان إصلاحان مطلوبان. التعرفة كانت مكررة ومتطابقة، وتوحيد مرجعها عمل مستقل. فحوص المراجعة السابقة شملت ١٧ اختبار Laravel و١٤٣ تأكيدًا، وفحصين مؤقتين بأربعة تأكيدات. فحوص النماذج المحلية لا تثبت تنفيذ هذه السياسات على الخادم. النماذج المعتمدة ودليلها موجودة محليًا في لوحة مدير الفرع ضمن مساحة عمل النماذج على فرع `codex/prototype-in-store-return`، وملفاتها غير ملتزم بها عند إعداد هذا المرجع.
