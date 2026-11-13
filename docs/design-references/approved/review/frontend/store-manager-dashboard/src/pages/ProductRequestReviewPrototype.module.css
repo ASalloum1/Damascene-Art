@@ -1,0 +1,487 @@
+.page {
+  --page-surface: transparent;
+  --panel: var(--color-white);
+  --panel-soft: var(--color-cream);
+  --panel-muted: var(--color-cream-dark);
+  --ink: var(--color-navy);
+  --ink-muted: var(--color-text-secondary);
+  --accent: var(--color-gold);
+  --accent-strong: #85601E;
+  --accent-soft: var(--color-gold-bg);
+  --accent-text: #FFFFFF;
+  --line: var(--color-cream-mid);
+  --good: #1D6A42;
+  --good-soft: var(--color-success-bg);
+  --danger: var(--color-red);
+  --danger-soft: var(--color-error-bg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  color: var(--ink);
+  background: var(--page-surface);
+}
+
+.page ::selection {
+  color: var(--ink);
+  background: var(--accent-soft);
+}
+
+.page input,
+.page textarea,
+.page select {
+  caret-color: var(--accent-strong);
+}
+
+.pageHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-5);
+}
+
+.titleBlock {
+  max-width: 760px;
+}
+
+.titleBlock h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-black);
+}
+
+.titleBlock > p {
+  margin-block-start: var(--space-1);
+  color: var(--ink-muted);
+  font-size: var(--font-size-sm);
+}
+
+.demoNote {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: fit-content;
+  margin-block-start: var(--space-3);
+  padding: 7px 10px;
+  color: var(--ink);
+  background: var(--panel-muted);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs);
+}
+
+.demoNote svg {
+  flex: 0 0 auto;
+  color: var(--accent-strong);
+}
+
+.roleControl {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 250px;
+  color: var(--ink-muted);
+  font-size: var(--font-size-xs);
+}
+
+.roleButtons {
+  display: flex;
+  padding: 3px;
+  background: var(--panel-muted);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.roleButtons button {
+  flex: 1;
+  padding: 7px 9px;
+  color: var(--ink-muted);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.roleButtons button:hover {
+  color: var(--ink);
+}
+
+.roleButtons .currentRole {
+  color: var(--panel);
+  background: var(--ink);
+}
+
+.pageToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border-block-end: 1px solid var(--line);
+}
+
+.sectionTabs {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+
+.sectionTabs button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 var(--space-3);
+  color: var(--ink-muted);
+  border-block-end: 2px solid transparent;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.sectionTabs button:hover {
+  color: var(--ink);
+}
+
+.sectionTabs button span {
+  display: inline-grid;
+  min-width: 22px;
+  height: 22px;
+  padding-inline: 5px;
+  place-items: center;
+  color: var(--ink);
+  background: var(--panel-muted);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+}
+
+.sectionTabs .activeTab {
+  color: var(--ink);
+  border-block-end-color: var(--accent);
+}
+
+.resetButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  color: var(--ink-muted);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs);
+}
+
+.resetButton:hover {
+  color: var(--ink);
+  background: var(--panel);
+}
+
+.productFields,
+.impactPanel,
+.decisionPanel {
+  min-width: 0;
+  padding: var(--space-4);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.sectionHeading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-block-end: var(--space-3);
+}
+
+.sectionHeading h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+}
+
+.sectionHeading p {
+  margin-block-start: 3px;
+  color: var(--ink-muted);
+  font-size: var(--font-size-xs);
+}
+
+.sectionHeading > svg {
+  flex: 0 0 auto;
+  color: var(--accent-strong);
+}
+
+.fieldsGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(95px, 0.45fr);
+  gap: var(--space-3);
+}
+
+.field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+  color: var(--ink-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.fieldWide {
+  grid-column: 1 / -1;
+}
+
+.field input,
+.field textarea,
+.field select {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 10px;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
+  resize: vertical;
+}
+
+.field input:disabled,
+.field textarea:disabled {
+  color: var(--ink);
+  background: var(--panel-soft);
+  opacity: 1;
+}
+
+.priceInput {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.priceInput input {
+  min-width: 0;
+}
+
+.priceInput > span {
+  color: var(--ink-muted);
+}
+
+.impactPanel .sectionHeading {
+  align-items: center;
+}
+
+.totalImpact {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 5px 9px;
+  color: var(--ink);
+  background: var(--panel-muted);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.tableScroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.impactTable {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+  font-size: var(--font-size-xs);
+}
+
+.impactTable th,
+.impactTable td {
+  text-align: center;
+  padding: 8px 10px;
+  border-block-start: 1px solid var(--line);
+}
+
+.impactTable thead th:not(:first-child) {
+  text-align: center;
+}
+
+.impactTable thead th {
+  color: var(--ink-muted);
+  font-weight: var(--font-weight-semibold);
+}
+
+.impactTable tbody th {
+  color: var(--ink);
+  font-weight: var(--font-weight-semibold);
+}
+
+.impactTable td {
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.changedQuantity {
+  color: var(--good) !important;
+  font-weight: var(--font-weight-bold);
+}
+
+.totalRow th,
+.totalRow td {
+  color: var(--ink) !important;
+  font-weight: var(--font-weight-bold);
+}
+
+.decisionPanel {
+  background: var(--panel-soft);
+}
+
+.decisionPanel .sectionHeading {
+  margin-block-end: var(--space-3);
+}
+
+.actionButtons {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.secondaryButton,
+.dangerButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.secondaryButton {
+  color: var(--ink);
+  background: var(--panel);
+  border-color: var(--line);
+}
+
+.secondaryButton:hover {
+  background: var(--panel-muted);
+}
+
+.dangerButton {
+  color: var(--danger);
+  background: var(--panel);
+  border-color: var(--danger);
+}
+
+.dangerButton {
+  color: #FFFFFF;
+  background: var(--danger);
+}
+
+.dangerButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.rejectionForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.rejectionForm .actionButtons {
+  grid-column: 1 / -1;
+}
+
+.resolutionPanel {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  color: var(--good);
+  background: var(--good-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.rejectedResolution {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.resolutionIcon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  margin-block-start: 2px;
+}
+
+.resolutionPanel strong {
+  display: block;
+  color: var(--ink);
+  font-size: var(--font-size-sm);
+}
+
+.resolutionPanel p {
+  margin-block-start: 3px;
+  color: var(--ink);
+  font-size: var(--font-size-xs);
+}
+
+@media (max-width: 760px) {
+  .pageHeader {
+    flex-direction: column;
+  }
+
+  .roleControl {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .pageToolbar {
+    align-items: flex-start;
+    flex-direction: column;
+    padding-block-end: var(--space-2);
+  }
+
+  .sectionTabs {
+    width: 100%;
+  }
+
+  .sectionTabs button {
+    flex: 1;
+    justify-content: center;
+    padding-inline: 6px;
+  }
+
+  .rejectionForm {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rejectionForm .actionButtons {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 460px) {
+  .titleBlock h1 {
+    font-size: var(--font-size-xl);
+  }
+
+  .fieldsGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fieldWide {
+    grid-column: auto;
+  }
+
+  .actionButtons > button {
+    flex: 1 1 100%;
+  }
+}

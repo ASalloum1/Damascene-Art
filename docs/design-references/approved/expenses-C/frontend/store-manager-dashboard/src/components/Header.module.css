@@ -1,0 +1,197 @@
+/* ===================================================
+   Header — Glass Morphism · Damascene Art Store Manager
+   =================================================== */
+
+.header {
+  background: var(--color-white-alpha-70);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  padding-block: var(--space-3);
+  padding-inline: var(--space-6);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-shrink: 0;
+  gap: var(--space-4);
+  min-height: 60px;
+  position: relative;
+  z-index: 10;
+}
+
+/* Gold gradient bottom border (admin parity) */
+.header::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  height: 1px;
+  background: var(--gradient-gold);
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* ─── Mobile Menu Button ─────────────────────────────────────── */
+.mobileMenuBtn {
+  display: none;
+  background: none;
+  border: none;
+  color: var(--color-ink-soft);
+  cursor: pointer;
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+.mobileMenuBtn:hover {
+  background: var(--color-gold-bg);
+  color: var(--color-gold-dark);
+}
+
+.mobileMenuBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--glow-gold);
+}
+
+@media (max-width: 768px) {
+  .mobileMenuBtn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+/* ─── Page Title ─────────────────────────────────────────────── */
+.pageTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-ink);
+  margin: 0;
+  font-family: var(--font-arabic);
+  flex: 1;
+}
+
+/* The icon inside the page title — use CSS variable color, no inline styles */
+.pageTitleIcon {
+  color: var(--color-gold);
+  flex-shrink: 0;
+}
+
+/* ─── Actions Row ────────────────────────────────────────────── */
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+/* ─── Icon Button (bell, etc.) ───────────────────────────────── */
+.iconBtn {
+  background: none;
+  border: none;
+  color: var(--color-stone-mid);
+  cursor: pointer;
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color var(--transition-fast), background var(--transition-fast);
+}
+.iconBtn:hover {
+  color: var(--color-gold-dark);
+  background: var(--color-gold-alpha-08);
+}
+
+.iconBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--glow-gold);
+}
+
+/* Notification badge with pulse-glow animation */
+.badge {
+  position: absolute;
+  inset-block-start: var(--space-1);
+  inset-inline-end: var(--space-1);
+  min-width: 16px;
+  height: 16px;
+  border-radius: var(--radius-full);
+  background: var(--color-error);
+  color: var(--color-white);
+  font-size: var(--font-size-tiny);
+  font-weight: var(--font-weight-bold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  padding-inline: 2px;
+  animation: pulse-glow 2s infinite;
+}
+
+@keyframes pulse-glow {
+  0% {
+    box-shadow: 0 0 0 0 var(--color-gold-alpha-70);
+  }
+  70% {
+    box-shadow: 0 0 0 10px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+/* ─── User Chip ──────────────────────────────────────────────── */
+.userChip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  transition: background var(--transition-fast);
+}
+.userChip:hover {
+  background: var(--color-gold-alpha-08);
+}
+
+.userChip:focus-visible {
+  outline: none;
+  box-shadow: var(--glow-gold);
+}
+
+/* User avatar with gold ring */
+.avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-full);
+  background: var(--color-gold);
+  color: var(--color-text-on-gold);
+  border: 2px solid var(--color-gold-alpha-30);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: var(--font-weight-black);
+  font-size: var(--font-size-md);
+  flex-shrink: 0;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+.avatar:hover {
+  transform: scale(1.08);
+  box-shadow: var(--glow-gold);
+}
+
+.userName {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-ink);
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .userName {
+    display: none;
+  }
+}

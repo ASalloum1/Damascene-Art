@@ -1,0 +1,96 @@
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: 7px;
+  padding-inline: 16px;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  font-family: var(--font-arabic);
+  cursor: pointer;
+  /* Refined letter spacing */
+  letter-spacing: 0.01em;
+  transition:
+    background var(--transition-base),
+    transform var(--transition-fast),
+    box-shadow var(--transition-base);
+  white-space: nowrap;
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn:active:not(:disabled) {
+  /* Tactile press feedback */
+  transform: scale(0.97);
+  box-shadow: none;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+/* ─── Variants ────────────────────────────────────────────────── */
+
+.primary {
+  background: var(--color-gold);
+  color: var(--color-navy);
+}
+.primary:hover:not(:disabled) {
+  background: var(--color-gold-dark);
+  /* Premium gold glow effect */
+  box-shadow: var(--glow-gold);
+}
+.primary:active:not(:disabled) {
+  box-shadow: 0 2px 8px var(--color-gold-alpha-25);
+}
+
+.success {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+.success:hover:not(:disabled) {
+  background: var(--color-success);
+  color: var(--color-ivory);
+}
+
+.error {
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+.error:hover:not(:disabled) {
+  background: var(--color-error);
+  color: var(--color-ivory);
+}
+
+.info {
+  background: var(--color-info-bg);
+  color: var(--color-info);
+}
+.info:hover:not(:disabled) {
+  background: var(--color-info);
+  color: var(--color-ivory);
+}
+
+.ghost {
+  background: transparent;
+  color: var(--color-stone-mid);
+  border: 1px solid var(--color-stone-light);
+}
+.ghost:hover:not(:disabled) {
+  /* Smooth fade-in background */
+  background: var(--color-ivory-dark);
+  color: var(--color-ink-soft);
+  border-color: var(--color-stone);
+}
