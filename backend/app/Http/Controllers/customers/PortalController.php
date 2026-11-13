@@ -182,6 +182,7 @@ class PortalController extends Controller
                 'payment_method' => ['required', 'string', 'max:255'],
                 'note' => ['nullable', 'string'],
                 'status' => ['nullable', 'string', 'max:255'],
+                'price_review_token' => ['nullable', 'string', 'size:64'],
             ]);
 
             return response()->json([

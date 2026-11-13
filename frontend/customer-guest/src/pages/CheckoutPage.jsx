@@ -61,6 +61,9 @@ const CHECKOUT_FAILURE_MESSAGES = {
   'Your cart is empty.': 'سلتك فارغة، أضف منتجاً قبل إتمام الطلب.',
   'No in progress cart found.': 'سلتك فارغة، أضف منتجاً قبل إتمام الطلب.',
 };
+const PRICE_REVIEW_REQUIRED_MESSAGE = 'Cart prices changed. Review the current prices before confirming.';
+const PRICE_REVIEW_ERROR_MESSAGE = 'تغيّرت أسعار السلة. راجع الأسعار الحالية ووافق عليها قبل إتمام الطلب.';
+const PRICE_REVIEW_CHECKBOX_LABEL = 'أوافق على الأسعار المحدثة قبل تأكيد الطلب';
 
 function StripePaymentForm({ totalLabel }) {
   const stripe = useStripe();
@@ -125,6 +128,8 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
   const [shippingSpeed, setShippingSpeed] = useState('standard');
   const [orderNotes, setOrderNotes] = useState('');
   const [cartSummary, setCartSummary] = useState(null);
+  const [priceReviewAcknowledged, setPriceReviewAcknowledged] = useState(false);
+  const [reviewAfterConflict, setReviewAfterConflict] = useState(false);
   const [summaryState, setSummaryState] = useState('loading');
   const [checkoutErrors, setCheckoutErrors] = useState({});
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
@@ -337,12 +342,12 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
   const productCarts = cartSummary?.product_carts ?? [];
   const isCartEmpty = summaryState === 'ready' && productCarts.length === 0;
   const summaryItems = productCarts.map((item) => {
-    const unitPrice = Number(item.product?.price) || (Number(item.sum_price) || 0) / (item.count || 1);
+    const unitPrice = Number(item.current_unit_price ?? item.product?.price ?? item.sum_price / (item.count || 1)) || 0;
     return {
       name: item.product?.name ?? `#${item.product_id}`,
       unitPrice: formatPrice(unitPrice),
       qty: item.count,
-      subtotal: formatPrice(item.sum_price),
+      subtotal: formatPrice(item.current_sum_price ?? item.sum_price),
     };
   });
   const subtotal = Number(cartSummary?.subtotal) || 0;
@@ -350,6 +355,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
   const wrappingCost = Number(cartSummary?.wrapping_cost) || 0;
   const shippingCost = SHIPPING_OPTIONS[shippingSpeed].cost;
   const total = Math.max(0, subtotal - discount) + shippingCost + wrappingCost;
+  const priceReviewRequired = Boolean(cartSummary?.price_review_required || reviewAfterConflict);
 
   const handlePlaceOrder = async () => {
     const selectedAddress = addresses.find((a) => formatAddressLabel(a) === selectedValue);
@@ -380,12 +386,34 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
             shipping_type: shippingSpeed,
             payment_method: OFFLINE_PAYMENT_METHOD,
             note: orderNotes.trim() || null,
+            ...(priceReviewRequired && priceReviewAcknowledged
+              ? { price_review_token: cartSummary?.price_review_token }
+              : {}),
           }),
         }),
       );
       const data = await res.json().catch(() => ({}));
       if (res.status === 422 && data?.errors) {
         setCheckoutErrors(mapCheckoutErrors(data.errors));
+        return;
+      }
+      if (data?.message === PRICE_REVIEW_REQUIRED_MESSAGE) {
+        setPriceReviewAcknowledged(false);
+        setReviewAfterConflict(true);
+        setCheckoutErrors({ general: PRICE_REVIEW_ERROR_MESSAGE });
+        try {
+          const summaryResponse = await fetch(
+            `${baseUrl}/api/customers/cart-summary`,
+            buildRequestInit({ method: 'GET', includeAuth: true }),
+          );
+          const summaryData = await summaryResponse.json().catch(() => ({}));
+          if (summaryResponse.ok) {
+            setCartSummary(summaryData?.data ?? null);
+            setSummaryState('ready');
+          }
+        } catch (err) {
+          console.error('CheckoutPage: price review quote refresh failed', err);
+        }
         return;
       }
       if (!res.ok) {
@@ -611,11 +639,24 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                 {checkoutErrors.general ? (
                   <p className={styles.errorMsg} role="alert" aria-live="polite">{checkoutErrors.general}</p>
                 ) : null}
+                {priceReviewRequired ? (
+                  <div className={styles.priceReview}>
+                    <p>راجع السعر الحالي لكل قطعة في الملخص قبل تأكيد الطلب.</p>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={priceReviewAcknowledged}
+                        onChange={(event) => setPriceReviewAcknowledged(event.target.checked)}
+                      />
+                      <span>{PRICE_REVIEW_CHECKBOX_LABEL}</span>
+                    </label>
+                  </div>
+                ) : null}
                 <Button
                   variant="primary"
                   full
                   onClick={handlePlaceOrder}
-                  disabled={isPlacingOrder || summaryState !== 'ready'}
+                  disabled={isPlacingOrder || summaryState !== 'ready' || (priceReviewRequired && !priceReviewAcknowledged)}
                 >
                   {isPlacingOrder ? 'جاري تأكيد الطلب…' : 'تأكيد الطلب'}
                 </Button>

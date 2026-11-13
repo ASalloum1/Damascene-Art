@@ -32,5 +32,6 @@ export default {
     // The demo customer from backend/database/seeders/UserRoleSeeder.php. Its
     // password is public seed data; E2E_USER_CUSTOMER_PASSWORD overrides it.
     customer: { username: 'customer1@example.com', password: 'password123' },
+    admin: { username: 'admin@example.com', password: 'password123' },
   },
 } satisfies E2EConfig;
