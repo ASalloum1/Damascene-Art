@@ -8,6 +8,7 @@ use App\Models\OnlineWarehouseAllowance;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\StoreStockBalance;
+use App\Support\ApiPresenter;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -297,9 +298,10 @@ class OnlineInventoryService
                 $query->where('kind', 'physical')
                     ->orWhere('system_key', 'central-warehouse');
             })
-            ->where('status', 'active')
             ->orderBy('id')
-            ->get();
+            ->get()
+            ->filter(fn (Store $store): bool => ApiPresenter::normalizeStoreStatus($store->status) === 'active')
+            ->values();
     }
 
     private function findSource(int $storeId): Store

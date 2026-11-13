@@ -24,6 +24,8 @@ class OnlineStoreSourceTest extends TestCase
         $onlineManager = $this->createOnlineManager();
         [, , $branchA] = $this->createStoreManagerWithStore('branch-a@example.com', 'Branch A');
         [, , $branchB] = $this->createStoreManagerWithStore('branch-b@example.com', 'Branch B');
+        $branchA->update(['status' => 'open']);
+        $branchB->update(['status' => 'open']);
         $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
         $product = $this->createProduct($branchA, 'Copper Tray', amount: 90);

@@ -147,13 +147,12 @@ class CustomerPortalService
             ->orderBy('id')
             ->get();
 
+        $availability = $this->onlineInventoryService->customerAvailability($products);
+
         return [
             'query' => $query,
             'products' => $products
-                ->map(fn (Product $product): array => $this->mapCatalogProduct(
-                    $product,
-                    $this->onlineInventoryService->customerAvailability([$product])[$product->id],
-                ))
+                ->map(fn (Product $product): array => $this->mapCatalogProduct($product, $availability[$product->id]))
                 ->values()
                 ->all(),
         ];
@@ -164,14 +163,14 @@ class CustomerPortalService
      */
     public function categoryProducts(Category $category): array
     {
-        return $category->products()
+        $products = $category->products()
             ->with('category.store')
             ->orderBy('id')
-            ->get()
-            ->map(fn (Product $product): array => $this->mapCatalogProduct(
-                $product,
-                $this->onlineInventoryService->customerAvailability([$product])[$product->id],
-            ))
+            ->get();
+        $availability = $this->onlineInventoryService->customerAvailability($products);
+
+        return $products
+            ->map(fn (Product $product): array => $this->mapCatalogProduct($product, $availability[$product->id]))
             ->values()
             ->all();
     }

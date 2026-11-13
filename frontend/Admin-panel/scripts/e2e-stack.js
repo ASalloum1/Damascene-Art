@@ -88,7 +88,8 @@ await vite.listen();
 vite.printUrls();
 
 // Deletes the e2e database and rebuilds it from the migrations and seeders,
-// so every run starts from the same data (admin@example.com and the catalog).
+// so every run starts from the same data (admin@example.com, the catalog and
+// isolated location-stock fixtures).
 function resetDatabase(env) {
   rmSync(databasePath, { force: true });
   writeFileSync(databasePath, '');
@@ -99,6 +100,14 @@ function resetDatabase(env) {
   });
   if (result.error) fail('resetDatabase', `could not run php: ${result.error.message}`);
   if (result.status !== 0) fail('resetDatabase', `"php artisan migrate:fresh --seed" exited with code ${result.status}`);
+
+  const inventoryFixtures = spawnSync('php', ['artisan', 'db:seed', '--class=E2EOnlineInventorySeeder', '--force', '--no-interaction'], {
+    cwd: backendDir,
+    env,
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  if (inventoryFixtures.error) fail('resetDatabase', `could not seed online inventory fixtures: ${inventoryFixtures.error.message}`);
+  if (inventoryFixtures.status !== 0) fail('resetDatabase', `online inventory E2E seeder exited with code ${inventoryFixtures.status}`);
 }
 
 async function waitForBackend(url) {
