@@ -1,0 +1,312 @@
+<?php
+
+namespace App\Services\online;
+
+use App\Models\OnlineProductSourcePreference;
+use App\Models\OnlineSourcePreference;
+use App\Models\OnlineWarehouseAllowance;
+use App\Models\Product;
+use App\Models\Store;
+use App\Models\StoreStockBalance;
+use App\Support\ApiPresenter;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+
+class OnlineInventoryService
+{
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function managerProducts(): array
+    {
+        $products = Product::query()
+            ->with('category')
+            ->orderBy('id')
+            ->get();
+
+        $onlineStore = $this->onlineStore();
+        $sources = $this->sources();
+        $snapshots = $this->snapshots($products, $onlineStore, $sources);
+
+        return $products->map(function (Product $product) use ($snapshots): array {
+            $snapshot = $snapshots[$product->id];
+
+            return [
+                'id' => $product->id,
+                'name' => $product->name,
+                'image' => $product->image,
+                'price' => (float) ($product->new_price ?? $product->old_price ?? 0),
+                'category' => $product->category?->name,
+                'own_stock' => $snapshot['own_stock'],
+                'available_quantity' => $snapshot['available_quantity'],
+                'sources' => $snapshot['sources'],
+            ];
+        })->values()->all();
+    }
+
+    /**
+     * @return array<int, array{store_id:int,name:string,kind:string,enabled:bool}>
+     */
+    public function managerSources(): array
+    {
+        $sources = $this->sources();
+        $enabledPreferences = OnlineSourcePreference::query()
+            ->whereIn('store_id', $sources->modelKeys())
+            ->pluck('enabled', 'store_id');
+
+        return $sources->map(fn (Store $store): array => [
+            'store_id' => $store->id,
+            'name' => $store->name,
+            'kind' => $store->kind,
+            'enabled' => (bool) $enabledPreferences->get($store->id, false),
+        ])->values()->all();
+    }
+
+    /**
+     * @param  iterable<Product>  $products
+     * @return array<int, int>
+     */
+    public function customerAvailability(iterable $products): array
+    {
+        $products = $products instanceof Collection ? $products : new Collection($products);
+
+        if ($products->isEmpty()) {
+            return [];
+        }
+
+        $snapshots = $this->snapshots($products, $this->onlineStore(), $this->sources());
+
+        return $products->mapWithKeys(fn (Product $product): array => [
+            $product->id => $snapshots[$product->id]['has_location_stock']
+                ? $snapshots[$product->id]['available_quantity']
+                : (int) $product->amount,
+        ])->all();
+    }
+
+    public function setSourceEnabled(int $storeId, bool $enabled): array
+    {
+        $store = $this->findSource($storeId);
+
+        $preference = OnlineSourcePreference::query()->updateOrCreate(
+            ['store_id' => $store->id],
+            ['enabled' => $enabled],
+        );
+
+        return [
+            'store_id' => $store->id,
+            'enabled' => (bool) $preference->enabled,
+        ];
+    }
+
+    public function setProductSourceVisible(int $productId, int $storeId, bool $visible): array
+    {
+        $product = Product::query()->findOrFail($productId);
+        $store = $this->findSource($storeId);
+
+        $preference = OnlineProductSourcePreference::query()->updateOrCreate(
+            ['product_id' => $product->id, 'store_id' => $store->id],
+            ['visible' => $visible],
+        );
+
+        return [
+            'product_id' => $product->id,
+            'store_id' => $store->id,
+            'visible' => (bool) $preference->visible,
+        ];
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function warehouseAllowances(): array
+    {
+        $warehouse = $this->warehouse();
+        $balances = StoreStockBalance::query()
+            ->where('store_id', $warehouse->id)
+            ->get()
+            ->keyBy('product_id');
+        $allowances = OnlineWarehouseAllowance::query()->get()->keyBy('product_id');
+        $productIds = $balances->keys()->merge($allowances->keys())->unique()->values();
+        $products = Product::query()
+            ->with('category')
+            ->whereIn('id', $productIds)
+            ->orderBy('id')
+            ->get();
+
+        return $products->map(function (Product $product) use ($balances, $allowances): array {
+            $balance = $balances->get($product->id);
+            $allowance = $allowances->get($product->id);
+
+            return [
+                'id' => $product->id,
+                'name' => $product->name,
+                'image' => $product->image,
+                'category' => $product->category?->name,
+                'warehouse_quantity' => (int) ($balance?->quantity ?? 0),
+                'granted_quantity' => (int) ($allowance?->granted_quantity ?? 0),
+                'consumed_quantity' => (int) ($allowance?->consumed_quantity ?? 0),
+                'remaining_quantity' => $allowance?->remainingQuantity() ?? 0,
+            ];
+        })->values()->all();
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    public function setWarehouseAllowance(int $productId, int $quantity): array
+    {
+        $warehouse = $this->warehouse();
+        $product = Product::query()->findOrFail($productId);
+
+        return DB::transaction(function () use ($warehouse, $product, $quantity): array {
+            $balance = StoreStockBalance::query()
+                ->where('product_id', $product->id)
+                ->where('store_id', $warehouse->id)
+                ->lockForUpdate()
+                ->first();
+            $allowance = OnlineWarehouseAllowance::query()
+                ->where('product_id', $product->id)
+                ->lockForUpdate()
+                ->first();
+            $physicalQuantity = (int) ($balance?->quantity ?? 0);
+            $consumedQuantity = (int) ($allowance?->consumed_quantity ?? 0);
+
+            if ($quantity > $physicalQuantity) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'The grant cannot exceed warehouse stock.',
+                ]);
+            }
+
+            if ($quantity < $consumedQuantity) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'The grant cannot be lower than stock already consumed.',
+                ]);
+            }
+
+            $allowance = OnlineWarehouseAllowance::query()->updateOrCreate(
+                ['product_id' => $product->id],
+                ['granted_quantity' => $quantity],
+            );
+
+            return [
+                'warehouse_quantity' => $physicalQuantity,
+                'granted_quantity' => (int) $allowance->granted_quantity,
+                'remaining_quantity' => $allowance->remainingQuantity(),
+            ];
+        });
+    }
+
+    /**
+     * @param  Collection<int, Product>  $products
+     * @param  Collection<int, Store>  $sources
+     * @return array<int, array{own_stock:int,available_quantity:int,has_location_stock:bool,sources:array<int,array<string,mixed>>}>
+     */
+    private function snapshots(Collection $products, Store $onlineStore, Collection $sources): array
+    {
+        $productIds = $products->modelKeys();
+        $balances = StoreStockBalance::query()
+            ->with('store')
+            ->whereIn('product_id', $productIds)
+            ->get()
+            ->groupBy('product_id');
+        $sourceIds = $sources->modelKeys();
+        $enabledPreferences = OnlineSourcePreference::query()
+            ->whereIn('store_id', $sourceIds)
+            ->pluck('enabled', 'store_id');
+        $visiblePreferences = OnlineProductSourcePreference::query()
+            ->whereIn('product_id', $productIds)
+            ->whereIn('store_id', $sourceIds)
+            ->get()
+            ->groupBy('product_id');
+        $allowances = OnlineWarehouseAllowance::query()
+            ->whereIn('product_id', $productIds)
+            ->get()
+            ->keyBy('product_id');
+
+        $snapshots = [];
+
+        foreach ($products as $product) {
+            $productBalances = $balances->get($product->id, collect())->keyBy('store_id');
+            $ownStock = (int) ($productBalances->get($onlineStore->id)?->quantity ?? 0);
+            $hasLocationStock = $productBalances->isNotEmpty();
+            $allowance = $allowances->get($product->id);
+            $remainingWarehouseGrant = $allowance?->remainingQuantity() ?? 0;
+            $productPreferences = $visiblePreferences->get($product->id, collect())->keyBy('store_id');
+            $availableQuantity = $ownStock;
+            $mappedSources = [];
+
+            foreach ($sources as $source) {
+                $balance = $productBalances->get($source->id);
+                $quantity = (int) ($balance?->quantity ?? 0);
+                $enabled = (bool) $enabledPreferences->get($source->id, false);
+                $visible = (bool) ($productPreferences->get($source->id)?->visible ?? false);
+                $sourceAvailable = $source->system_key === 'central-warehouse'
+                    ? min($quantity, $remainingWarehouseGrant)
+                    : $quantity;
+                $selectedQuantity = $enabled && $visible ? $sourceAvailable : 0;
+                $availableQuantity += $selectedQuantity;
+
+                $mappedSource = [
+                    'store_id' => $source->id,
+                    'name' => $source->name,
+                    'kind' => $source->kind,
+                    'enabled' => $enabled,
+                    'visible' => $visible,
+                    'available_quantity' => $selectedQuantity,
+                ];
+
+                if ($source->system_key === 'central-warehouse') {
+                    $mappedSource['granted_quantity'] = (int) ($allowance?->granted_quantity ?? 0);
+                    $mappedSource['warehouse_allowance_remaining'] = $remainingWarehouseGrant;
+                } else {
+                    $mappedSource['location_quantity'] = $quantity;
+                }
+
+                $mappedSources[] = $mappedSource;
+            }
+
+            $snapshots[$product->id] = [
+                'own_stock' => $ownStock,
+                'available_quantity' => $availableQuantity,
+                'has_location_stock' => $hasLocationStock,
+                'sources' => $mappedSources,
+            ];
+        }
+
+        return $snapshots;
+    }
+
+    private function onlineStore(): Store
+    {
+        return Store::query()->where('system_key', 'online-store')->firstOrFail();
+    }
+
+    private function warehouse(): Store
+    {
+        return Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
+    }
+
+    /**
+     * @return Collection<int, Store>
+     */
+    private function sources(): Collection
+    {
+        return Store::query()
+            ->where(function ($query): void {
+                $query->where('kind', 'physical')
+                    ->orWhere('system_key', 'central-warehouse');
+            })
+            ->orderBy('id')
+            ->get()
+            ->filter(fn (Store $store): bool => ApiPresenter::normalizeStoreStatus($store->status) === 'active')
+            ->values();
+    }
+
+    private function findSource(int $storeId): Store
+    {
+        return $this->sources()->firstWhere('id', $storeId)
+            ?? throw new NotFoundHttpException;
+    }
+}

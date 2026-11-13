@@ -15,6 +15,10 @@ import ProfilePage from './pages/ProfilePage';
 import MessagesPage from './pages/MessagesPage';
 import MarketingScenePage from './pages/MarketingScenePage';
 import { mockNotifications, mockOrders } from './data/mockData.js';
+import { menuItems, onlineManagerMenuItems } from './data/menuData.js';
+import { useAuth } from './context/AuthContext.jsx';
+import OnlineSalesSourcesPage from './pages/OnlineSalesSourcesPage.jsx';
+import OnlineManagerProfilePage from './pages/OnlineManagerProfilePage.jsx';
 import styles from './App.module.css';
 
 const pages = {
@@ -28,53 +32,72 @@ const pages = {
   notifications: NotificationsPage,
   profile: ProfilePage,
   messages: MessagesPage,
+  'online-sources': OnlineSalesSourcesPage,
 };
 
-export default function App() {
-  const [activePage, setActivePage] = useState('dashboard');
+function Dashboard() {
+  const { user } = useAuth();
+  const isOnlineManager = user?.role === 'online-manager';
+  const navigationItems = isOnlineManager ? onlineManagerMenuItems : menuItems;
+  const [selectedPage, setSelectedPage] = useState(() => (isOnlineManager ? 'online-sources' : 'dashboard'));
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const activePage = navigationItems.some((item) => item.id === selectedPage)
+    ? selectedPage
+    : navigationItems[0].id;
 
-  const ActivePage = pages[activePage];
+  const ActivePage = isOnlineManager && activePage === 'profile'
+    ? OnlineManagerProfilePage
+    : pages[activePage];
 
   // Derive sidebar nav badge counts from local mock data.
   // TODO: lift Messages mock to data/mockData.js and wire `messages` here.
   const badgeCounts = useMemo(() => ({
-    notifications: mockNotifications.filter((n) => !n.read).length,
-    orders: mockOrders.filter((o) => o.status === 'جديد').length,
+    notifications: isOnlineManager ? 0 : mockNotifications.filter((n) => !n.read).length,
+    orders: isOnlineManager ? 0 : mockOrders.filter((o) => o.status === 'جديد').length,
     messages: 0,
-  }), []);
+  }), [isOnlineManager]);
 
   return (
-    <AuthProvider>
-    <StoreManagerProvider>
-    <ToastProvider>
-      <div className={styles.layout}>
-        <Sidebar
+    <div className={styles.layout}>
+      <Sidebar
+        activePage={activePage}
+        onNavigate={(page) => setSelectedPage(page)}
+        collapsed={sidebarCollapsed}
+        onToggle={() => setSidebarCollapsed((collapsed) => !collapsed)}
+        mobileOpen={mobileOpen}
+        onMobileClose={() => setMobileOpen(false)}
+        badgeCounts={badgeCounts}
+        items={navigationItems}
+        subtitle={isOnlineManager ? 'إدارة المتجر الإلكتروني' : undefined}
+      />
+      <div className={styles.body}>
+        <Header
           activePage={activePage}
-          onNavigate={(page) => setActivePage(page)}
-          collapsed={sidebarCollapsed}
-          onToggle={() => setSidebarCollapsed(c => !c)}
-          mobileOpen={mobileOpen}
-          onMobileClose={() => setMobileOpen(false)}
-          badgeCounts={badgeCounts}
+          onNavigate={(page) => setSelectedPage(page)}
+          onMobileMenuOpen={() => setMobileOpen(true)}
+          notificationCount={badgeCounts.notifications}
+          items={navigationItems}
+          showNotifications={!isOnlineManager}
         />
-        <div className={styles.body}>
-          <Header
-            activePage={activePage}
-            onNavigate={(page) => setActivePage(page)}
-            onMobileMenuOpen={() => setMobileOpen(true)}
-            notificationCount={badgeCounts.notifications}
-          />
-          <main id="main-content" className={styles.content} aria-label="محتوى الصفحة">
-            <div key={activePage} className={styles.pageWrapper}>
-              <ActivePage />
-            </div>
-          </main>
-        </div>
+        <main id="main-content" className={styles.content} aria-label="محتوى الصفحة">
+          <div key={activePage} className={styles.pageWrapper}>
+            <ActivePage />
+          </div>
+        </main>
       </div>
-    </ToastProvider>
-    </StoreManagerProvider>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <StoreManagerProvider>
+        <ToastProvider>
+          <Dashboard />
+        </ToastProvider>
+      </StoreManagerProvider>
     </AuthProvider>
   );
 }

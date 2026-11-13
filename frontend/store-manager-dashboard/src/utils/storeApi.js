@@ -11,8 +11,9 @@
 
 import { apiFetch } from '../api/_client.js';
 
-const STORE_MANAGER_TYPE = 'store-manager';
+const STORE_MANAGER_TYPES = new Set(['store-manager', 'online-manager']);
 const BASE = '/api/store-manager';
+const ONLINE_BASE = '/api/online-manager';
 
 export function readStoredToken() {
   try {
@@ -35,7 +36,11 @@ function normalizeType(user) {
 }
 
 export function isStoreManager(user) {
-  return normalizeType(user) === STORE_MANAGER_TYPE;
+  return STORE_MANAGER_TYPES.has(normalizeType(user));
+}
+
+export function isOnlineManager(user) {
+  return normalizeType(user) === 'online-manager';
 }
 
 export function clearStoredSession() {
@@ -86,6 +91,23 @@ export const storeApi = {
     apiFetch(`${BASE}/products/${productId}/status`, { method: 'POST', body: { status }, token }),
   updateOrderStatus: (token, orderId, status) =>
     apiFetch(`${BASE}/orders/${orderId}/status`, { method: 'POST', body: { status }, token }),
+};
+
+export const onlineManagerApi = {
+  profile: (token, signal) => apiFetch(`${ONLINE_BASE}/profile`, { token, signal }),
+  products: (token, signal) => apiFetch(`${ONLINE_BASE}/products`, { token, signal }),
+  updateSourceStatus: (token, storeId, enabled) =>
+    apiFetch(`${ONLINE_BASE}/sources/${storeId}/status`, {
+      method: 'PUT',
+      body: { enabled },
+      token,
+    }),
+  updateProductSource: (token, productId, storeId, visible) =>
+    apiFetch(`${ONLINE_BASE}/products/${productId}/sources/${storeId}`, {
+      method: 'PUT',
+      body: { visible },
+      token,
+    }),
 };
 
 // Field messages from a 422 response, first message per field:

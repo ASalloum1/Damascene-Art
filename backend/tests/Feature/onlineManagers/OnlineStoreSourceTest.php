@@ -1,0 +1,227 @@
+<?php
+
+namespace Tests\Feature\onlineManagers;
+
+use App\Models\OnlineProductSourcePreference;
+use App\Models\OnlineSourcePreference;
+use App\Models\OnlineWarehouseAllowance;
+use App\Models\Store;
+use App\Models\StoreManager;
+use App\Models\StoreStockBalance;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\CreatesPortalFixtures;
+use Tests\TestCase;
+
+class OnlineStoreSourceTest extends TestCase
+{
+    use CreatesPortalFixtures;
+    use RefreshDatabase;
+
+    public function test_online_availability_sums_selected_sources_once_and_preserves_hidden_product_choices(): void
+    {
+        $onlineManager = $this->createOnlineManager();
+        [, , $branchA] = $this->createStoreManagerWithStore('branch-a@example.com', 'Branch A');
+        [, , $branchB] = $this->createStoreManagerWithStore('branch-b@example.com', 'Branch B');
+        $branchA->update(['status' => 'open']);
+        $branchB->update(['status' => 'open']);
+        $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
+        $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
+        $product = $this->createProduct($branchA, 'Copper Tray', amount: 90);
+
+        foreach ([[$branchA, 3], [$branchB, 3], [$warehouse, 7], [$onlineStore, 0]] as [$store, $quantity]) {
+            StoreStockBalance::query()->create([
+                'product_id' => $product->id,
+                'store_id' => $store->id,
+                'quantity' => $quantity,
+            ]);
+        }
+
+        foreach ([$branchA, $branchB, $warehouse] as $source) {
+            OnlineSourcePreference::query()->create([
+                'store_id' => $source->id,
+                'enabled' => true,
+            ]);
+            OnlineProductSourcePreference::query()->create([
+                'product_id' => $product->id,
+                'store_id' => $source->id,
+                'visible' => true,
+            ]);
+        }
+
+        OnlineWarehouseAllowance::query()->create([
+            'product_id' => $product->id,
+            'granted_quantity' => 2,
+            'consumed_quantity' => 0,
+        ]);
+
+        Sanctum::actingAs($onlineManager);
+
+        $initialCatalog = $this->getJson('/api/online-manager/products')
+            ->assertOk()
+            ->assertJsonPath('data.products.0.own_stock', 0)
+            ->assertJsonPath('data.products.0.available_quantity', 8);
+
+        $warehouseSource = collect($initialCatalog->json('data.products.0.sources'))
+            ->firstWhere('store_id', $warehouse->id);
+        $this->assertSame(2, $warehouseSource['available_quantity']);
+        $this->assertSame(2, $warehouseSource['warehouse_allowance_remaining']);
+        $this->assertArrayNotHasKey('physical_quantity', $warehouseSource);
+
+        $this->getJson('/api/customers/products')
+            ->assertOk()
+            ->assertJsonPath('data.products.0.id', $product->id)
+            ->assertJsonPath('data.products.0.amount', 8);
+
+        $this->putJson('/api/online-manager/sources/'.$branchB->id.'/status', [
+            'enabled' => false,
+        ])->assertOk();
+
+        $hiddenSourceCatalog = $this->getJson('/api/online-manager/products')
+            ->assertOk()
+            ->assertJsonPath('data.products.0.available_quantity', 5);
+        $branchBSource = collect($hiddenSourceCatalog->json('data.products.0.sources'))
+            ->firstWhere('store_id', $branchB->id);
+        $this->assertFalse($branchBSource['enabled']);
+        $this->assertTrue($branchBSource['visible']);
+
+        $this->putJson('/api/online-manager/sources/'.$branchB->id.'/status', [
+            'enabled' => true,
+        ])->assertOk();
+
+        $this->putJson('/api/online-manager/products/'.$product->id.'/sources/'.$branchA->id, [
+            'visible' => false,
+        ])->assertOk();
+
+        $hiddenProductCatalog = $this->getJson('/api/online-manager/products')
+            ->assertOk()
+            ->assertJsonPath('data.products.0.available_quantity', 5);
+        $branchASource = collect($hiddenProductCatalog->json('data.products.0.sources'))
+            ->firstWhere('store_id', $branchA->id);
+        $this->assertTrue($branchASource['enabled']);
+        $this->assertFalse($branchASource['visible']);
+    }
+
+    public function test_only_admin_can_grant_warehouse_stock_and_grant_cannot_exceed_physical_quantity(): void
+    {
+        $admin = $this->createAdmin();
+        [, , $branch] = $this->createStoreManagerWithStore();
+        $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
+        $product = $this->createProduct($branch, 'Warehouse Plate', amount: 25);
+
+        StoreStockBalance::query()->create([
+            'product_id' => $product->id,
+            'store_id' => $warehouse->id,
+            'quantity' => 7,
+        ]);
+
+        Sanctum::actingAs($admin);
+
+        $this->putJson('/api/admin/warehouse-allowances/'.$product->id, [
+            'quantity' => 8,
+        ])->assertUnprocessable();
+
+        $this->assertDatabaseMissing('online_warehouse_allowances', [
+            'product_id' => $product->id,
+        ]);
+
+        $this->putJson('/api/admin/warehouse-allowances/'.$product->id, [
+            'quantity' => 2,
+        ])->assertOk()
+            ->assertJsonPath('data.allowance.warehouse_quantity', 7)
+            ->assertJsonPath('data.allowance.granted_quantity', 2)
+            ->assertJsonPath('data.allowance.remaining_quantity', 2);
+
+        $this->getJson('/api/admin/warehouse-allowances')
+            ->assertOk()
+            ->assertJsonPath('data.products.0.id', $product->id)
+            ->assertJsonPath('data.products.0.granted_quantity', 2);
+
+        Sanctum::actingAs($this->createOnlineManager());
+
+        $this->putJson('/api/admin/warehouse-allowances/'.$product->id, [
+            'quantity' => 1,
+        ])->assertForbidden();
+    }
+
+    public function test_customer_catalog_keeps_legacy_stock_until_a_product_has_location_balances(): void
+    {
+        [, , $branch] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($branch, 'Legacy Bowl', amount: 12);
+
+        $this->getJson('/api/customers/products')
+            ->assertOk()
+            ->assertJsonPath('data.products.0.id', $product->id)
+            ->assertJsonPath('data.products.0.amount', 12);
+    }
+
+    public function test_adding_a_location_managed_product_to_a_cart_does_not_reserve_stock(): void
+    {
+        [$customerUser] = $this->createCustomer();
+        [, , $branch] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($branch, 'Cart Stock Bowl', amount: 20);
+        $balance = StoreStockBalance::query()->create([
+            'product_id' => $product->id,
+            'store_id' => $branch->id,
+            'quantity' => 3,
+        ]);
+
+        Sanctum::actingAs($customerUser);
+
+        $this->postJson('/api/customers/product-carts', [
+            'product_id' => $product->id,
+            'count' => 2,
+        ])->assertCreated();
+
+        $this->assertSame(3, (int) $balance->fresh()->quantity);
+    }
+
+    public function test_online_store_stock_is_included_once_without_being_a_selectable_source(): void
+    {
+        $onlineManager = $this->createOnlineManager();
+        $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
+        [, , $branch] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($branch, 'Online Only Bowl', amount: 40);
+        StoreStockBalance::query()->create([
+            'product_id' => $product->id,
+            'store_id' => $onlineStore->id,
+            'quantity' => 4,
+        ]);
+
+        Sanctum::actingAs($onlineManager);
+
+        $managerProducts = $this->getJson('/api/online-manager/products')
+            ->assertOk()
+            ->assertJsonPath('data.products.0.own_stock', 4)
+            ->assertJsonPath('data.products.0.available_quantity', 4);
+        $this->assertFalse(collect($managerProducts->json('data.products.0.sources'))
+            ->contains('store_id', $onlineStore->id));
+
+        $this->getJson('/api/customers/products')
+            ->assertOk()
+            ->assertJsonPath('data.products.0.amount', 4);
+    }
+
+    private function createOnlineManager(): User
+    {
+        $user = User::query()->create([
+            'first_name' => 'Online',
+            'last_name' => 'Manager',
+            'email' => 'online@example.com',
+            'password' => 'password123',
+            'type' => 'online-manager',
+            'status' => 'active',
+        ]);
+        $profile = StoreManager::query()->create([
+            'user_id' => $user->id,
+            'status' => 'active',
+        ]);
+
+        Store::query()
+            ->where('system_key', 'online-store')
+            ->update(['store_manager_id' => $profile->id]);
+
+        return $user;
+    }
+}

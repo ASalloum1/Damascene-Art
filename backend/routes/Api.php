@@ -37,3 +37,4 @@ Route::prefix('scene')->middleware('auth:sanctum')->group(function (): void {
 Route::prefix('admin')->group(__DIR__.'/Admin.php');
 Route::prefix('customers')->group(__DIR__.'/Customers.php');
 Route::prefix('store-manager')->group(__DIR__.'/StoreManager.php');
+Route::prefix('online-manager')->group(__DIR__.'/OnlineManager.php');

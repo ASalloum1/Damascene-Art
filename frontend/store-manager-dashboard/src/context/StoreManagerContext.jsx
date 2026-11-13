@@ -3,6 +3,7 @@ import { useAuth } from './AuthContext.jsx';
 import {
   clearStoredSession,
   isAuthError,
+  onlineManagerApi,
   redirectToLogin,
   storeApi,
 } from '../utils/storeApi.js';
@@ -13,7 +14,8 @@ import {
 const StoreManagerContext = createContext(null);
 
 export function StoreManagerProvider({ children }) {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
+  const role = user?.role;
 
   const logout = useCallback(() => {
     clearStoredSession();
@@ -25,13 +27,14 @@ export function StoreManagerProvider({ children }) {
   const request = useCallback(
     async (endpoint, ...args) => {
       try {
-        return await storeApi[endpoint](token, ...args);
+        const api = role === 'online-manager' ? onlineManagerApi : storeApi;
+        return await api[endpoint](token, ...args);
       } catch (err) {
         if (isAuthError(err)) logout();
         throw err;
       }
     },
-    [token, logout],
+    [token, role, logout],
   );
 
   const value = useMemo(() => ({ request, logout }), [request, logout]);

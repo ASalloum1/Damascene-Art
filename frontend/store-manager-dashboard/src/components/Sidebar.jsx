@@ -1,8 +1,8 @@
 import styles from './Sidebar.module.css';
 import { Icon } from './SvgIcons';
-import { menuItems } from '../data/menuData';
+import { menuItems as defaultMenuItems } from '../data/menuData';
 
-export function Sidebar({ activePage, onNavigate, collapsed, onToggle, mobileOpen, onMobileClose, badgeCounts = {} }) {
+export function Sidebar({ activePage, onNavigate, collapsed, onToggle, mobileOpen, onMobileClose, badgeCounts = {}, items = defaultMenuItems, subtitle = 'لوحة مدير المتجر' }) {
   return (
     <>
       {/* Mobile backdrop */}
@@ -26,14 +26,14 @@ export function Sidebar({ activePage, onNavigate, collapsed, onToggle, mobileOpe
           {!collapsed ? (
             <div className={styles.logoText}>
               <span className={styles.logoName}>الفن الدمشقي</span>
-              <span className={styles.logoSub}>لوحة مدير المتجر</span>
+              <span className={styles.logoSub}>{subtitle}</span>
             </div>
           ) : null}
         </div>
 
         {/* Navigation */}
         <nav className={styles.nav} aria-label="القائمة الرئيسية">
-          {menuItems.map((item) => {
+          {items.map((item) => {
             const isActive = activePage === item.id;
             const rawCount = badgeCounts ? badgeCounts[item.id] : undefined;
             const hasBadge = typeof rawCount === 'number' && rawCount > 0;

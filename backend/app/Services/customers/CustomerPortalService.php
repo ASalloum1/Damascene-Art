@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\ProductCart;
 use App\Models\Shipping;
 use App\Models\User;
+use App\Services\online\OnlineInventoryService;
 use App\Services\shared\NotificationService;
 use App\Support\ApiPresenter;
 use Illuminate\Support\Facades\DB;
@@ -20,8 +21,10 @@ class CustomerPortalService
 {
     public function __construct(
         private readonly NotificationService $notificationService,
+        private readonly OnlineInventoryService $onlineInventoryService,
         private readonly CartPricingService $cartPricingService,
         private readonly CartLifecycleService $cartLifecycleService,
+        private readonly LocationManagedCheckoutGuard $locationManagedCheckoutGuard,
     ) {}
 
     /**
@@ -159,10 +162,12 @@ class CustomerPortalService
             ->orderBy('id')
             ->get();
 
+        $availability = $this->onlineInventoryService->customerAvailability($products);
+
         return [
             'query' => $query,
             'products' => $products
-                ->map(fn (Product $product): array => $this->mapCatalogProduct($product))
+                ->map(fn (Product $product): array => $this->mapCatalogProduct($product, $availability[$product->id]))
                 ->values()
                 ->all(),
         ];
@@ -173,11 +178,14 @@ class CustomerPortalService
      */
     public function categoryProducts(Category $category): array
     {
-        return $category->products()
+        $products = $category->products()
             ->with('category.store')
             ->orderBy('id')
-            ->get()
-            ->map(fn (Product $product): array => $this->mapCatalogProduct($product))
+            ->get();
+        $availability = $this->onlineInventoryService->customerAvailability($products);
+
+        return $products
+            ->map(fn (Product $product): array => $this->mapCatalogProduct($product, $availability[$product->id]))
             ->values()
             ->all();
     }
@@ -241,6 +249,8 @@ class CustomerPortalService
                 $quote,
                 isset($data['price_review_token']) ? (string) $data['price_review_token'] : null,
             );
+
+            $this->locationManagedCheckoutGuard->assertCartSupported($cart);
 
             $cart->forceFill([
                 'total_price_before_coupon' => $quote['subtotal'],
@@ -369,7 +379,7 @@ class CustomerPortalService
     /**
      * @return array<string, mixed>
      */
-    private function mapCatalogProduct(Product $product): array
+    private function mapCatalogProduct(Product $product, ?int $amount = null): array
     {
         return [
             'id' => $product->id,
@@ -378,7 +388,7 @@ class CustomerPortalService
             'price' => (float) ($product->new_price ?? $product->old_price ?? 0),
             'old_price' => $product->old_price,
             'new_price' => $product->new_price,
-            'amount' => (int) $product->amount,
+            'amount' => $amount ?? (int) $product->amount,
             'status' => ApiPresenter::normalizeProductStatus($product->status),
             'status_label' => ApiPresenter::productStatusLabel($product->status),
             'average_rate' => $product->average_rate,

@@ -1,8 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import {
   clearStoredSession,
+  isOnlineManager,
   isAuthError,
   isStoreManager,
+  onlineManagerApi,
   readStoredToken,
   readStoredUser,
   redirectToLogin,
@@ -34,6 +36,7 @@ function toUser(profile) {
     id: profile.id,
     fullName: profile.full_name || `${profile.first_name || ''} ${profile.last_name || ''}`.trim(),
     email: profile.email,
+    role: profile.role || 'store-manager',
     storeId: profile.store ? profile.store.id : null,
     storeName: profile.store ? profile.store.name : '',
     avatarPath: null,
@@ -48,15 +51,18 @@ export function AuthProvider({ children }) {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    if (!token || !isStoreManager(readStoredUser())) {
+    const storedUser = readStoredUser();
+    if (!token || !isStoreManager(storedUser)) {
       redirectToLogin();
       return undefined;
     }
 
     const controller = new AbortController();
+    const profileRequest = isOnlineManager(storedUser)
+      ? onlineManagerApi.profile
+      : storeApi.profile;
 
-    storeApi
-      .profile(token, controller.signal)
+    profileRequest(token, controller.signal)
       .then((data) => {
         if (!data?.profile) throw new Error('Profile response has no profile');
         setUser(toUser(data.profile));

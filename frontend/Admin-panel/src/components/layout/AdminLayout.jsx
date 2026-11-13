@@ -8,6 +8,7 @@ const PAGE_TITLES = {
   users: 'إدارة المستخدمين',
   stores: 'إدارة المتاجر',
   products: 'إدارة المنتجات',
+  'warehouse-stock': 'منح مخزون المستودع',
   orders: 'إدارة الطلبات',
   finance: 'الإدارة المالية',
   analytics: 'التقارير والتحليلات',

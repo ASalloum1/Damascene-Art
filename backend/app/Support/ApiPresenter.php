@@ -18,6 +18,7 @@ class ApiPresenter
         return match ($type) {
             'admin' => 'أدمن',
             'store-manager' => 'مدير متجر',
+            'online-manager' => 'مدير المتجر الإلكتروني',
             'customers' => 'عميل',
             default => 'غير معروف',
         };

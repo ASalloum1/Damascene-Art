@@ -28,8 +28,12 @@ function redirectForActor(user, onLoginSuccess) {
   if (
     type === 'store_manager' ||
     type === 'store-manager' ||
+    type === 'online_manager' ||
+    type === 'online-manager' ||
     actorType === 'store_manager' ||
-    actorType === 'store-manager'
+    actorType === 'store-manager' ||
+    actorType === 'online_manager' ||
+    actorType === 'online-manager'
   ) {
     window.location.assign(new URL('/store/', window.location.origin).toString());
     return;

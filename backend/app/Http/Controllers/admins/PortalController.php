@@ -5,6 +5,7 @@ namespace App\Http\Controllers\admins;
 use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
 use App\Services\backoffice\BackofficeService;
+use App\Services\online\OnlineInventoryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -14,6 +15,7 @@ class PortalController extends Controller
 
     public function __construct(
         private readonly BackofficeService $backofficeService,
+        private readonly OnlineInventoryService $onlineInventoryService,
     ) {}
 
     public function dashboard(): JsonResponse
@@ -48,7 +50,7 @@ class PortalController extends Controller
                 'password' => ['required', 'string', 'min:8', 'confirmed'],
                 'phone' => ['nullable', 'string', 'max:255'],
                 'address' => ['nullable', 'string'],
-                'role' => ['required', 'string', 'max:255'],
+                'role' => ['required', 'string', 'in:admin,store-manager,online-manager,customers'],
                 'status' => ['required', 'string', 'max:255'],
                 'store_id' => ['nullable', 'integer', 'exists:stores,id'],
             ]);
@@ -75,7 +77,7 @@ class PortalController extends Controller
                 'email' => ['sometimes', 'email', 'max:255', 'unique:users,email,'.$user],
                 'phone' => ['sometimes', 'nullable', 'string', 'max:255'],
                 'address' => ['sometimes', 'nullable', 'string'],
-                'role' => ['sometimes', 'string', 'max:255'],
+                'role' => ['sometimes', 'string', 'in:admin,store-manager,online-manager,customers'],
                 'status' => ['sometimes', 'string', 'max:255'],
                 'store_id' => ['sometimes', 'nullable', 'integer', 'exists:stores,id'],
             ]);
@@ -175,6 +177,26 @@ class PortalController extends Controller
                 'store' => $this->backofficeService->updateStoreStatus($store, $data['status']),
             ];
         }, 'Store status updated successfully.', 'Unable to update store status right now.');
+    }
+
+    public function warehouseAllowances(): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'products' => $this->onlineInventoryService->warehouseAllowances(),
+        ], 'Warehouse allowances retrieved successfully.', 'Unable to retrieve warehouse allowances right now.');
+    }
+
+    public function updateWarehouseAllowance(Request $request, int $product): JsonResponse
+    {
+        return $this->respond(function () use ($request, $product): array {
+            $data = $this->validateApiRequest($request, [
+                'quantity' => ['required', 'integer', 'min:0'],
+            ]);
+
+            return [
+                'allowance' => $this->onlineInventoryService->setWarehouseAllowance($product, (int) $data['quantity']),
+            ];
+        }, 'Warehouse allowance updated successfully.', 'Unable to update warehouse allowance right now.');
     }
 
     public function products(Request $request): JsonResponse
