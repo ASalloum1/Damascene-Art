@@ -30,6 +30,11 @@
   font-weight: var(--font-weight-bold);
   color: var(--color-navy);
   margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
 }
 
 .actions {
@@ -130,4 +135,27 @@
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
   color: var(--color-text-primary);
+}
+
+@media (max-width: 720px) {
+  .topbar {
+    gap: var(--space-2);
+    padding-inline: var(--space-3);
+  }
+
+  .title {
+    font-size: var(--font-size-base);
+  }
+
+  .actions {
+    gap: var(--space-1);
+  }
+
+  .adminName {
+    display: none;
+  }
+
+  .profile {
+    padding: var(--space-1);
+  }
 }

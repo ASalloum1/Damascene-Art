@@ -8,21 +8,35 @@ const SEED = {
   store: 'Damascene Art Coast',
 };
 
+async function expectRtlViewport(browser, width) {
+  const viewport = await browser.evaluate(() => ({
+    direction: document.documentElement.dir,
+    width: window.innerWidth,
+    documentWidth: document.documentElement.scrollWidth,
+  }));
+
+  expect(viewport.direction).toBe('rtl');
+  expect(viewport.width).toBe(width);
+  expect(viewport.documentWidth).toBeLessThanOrEqual(width);
+}
+
 // Logs in as the admin, like admin.e2e.ts: the suite runs with one worker,
 // because each login revokes the account's earlier tokens.
-test('an admin lists and creates users, then changes a store status', async ({ app, screen }) => {
+test('an admin lists and creates users, then changes a store status', async ({ app, browser, screen }) => {
   const admin = credentials.user('admin');
   const stamp = Date.now();
   const email = `e2e-user-${stamp}@example.com`;
   const main = screen.getByRole('main');
   const nav = screen.getByRole('navigation');
 
+  await browser.setViewport({ width: 1440, height: 900 });
   // Sign in.
   await app.open('/');
   await screen.getByLabel('البريد الإلكتروني').fill(admin.username);
   await screen.getByLabel('كلمة المرور').fill(admin.password);
   await screen.getByRole('button', 'دخول').tap();
   await expect(main.getByRole('heading', 'لوحة التحكم', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expectRtlViewport(browser, 1440);
 
   // Users list: GET /api/admin/users.
   await nav.getByRole('button', 'إدارة المستخدمين').tap();
@@ -45,6 +59,27 @@ test('an admin lists and creates users, then changes a store status', async ({ a
   await expect(newUserRow).toContainText('عميل');
   await expect(newUserRow).toContainText('نشط');
 
+  const onlineManagerEmail = 'e2e-online-manager@example.com';
+  await browser.setViewport({ width: 390, height: 844 });
+  const onlineManagerRow = main.getByRole('row').filter({ hasText: onlineManagerEmail });
+  if (await onlineManagerRow.count() === 0) {
+    await main.getByRole('button', 'إضافة مستخدم جديد').tap();
+    const onlineManagerDialog = screen.getByRole('dialog', 'إضافة مستخدم جديد');
+    await onlineManagerDialog.getByLabel('الاسم الأول').fill('Samar');
+    await onlineManagerDialog.getByLabel('اسم العائلة').fill(`Online ${stamp}`);
+    await onlineManagerDialog.getByLabel('البريد الإلكتروني').fill(onlineManagerEmail);
+    await onlineManagerDialog.getByLabel('كلمة المرور').fill('password123');
+    await onlineManagerDialog.getByLabel('تأكيد كلمة المرور').fill('password123');
+    await onlineManagerDialog.getByLabel('الدور').selectOption('مدير أونلاين');
+    await expect(onlineManagerDialog.getByText('سيُربط هذا الحساب تلقائياً بالمتجر الإلكتروني.')).toBeVisible();
+    await expectRtlViewport(browser, 390);
+    await onlineManagerDialog.getByRole('button', 'إنشاء المستخدم').tap();
+    await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
+  }
+  await expect(onlineManagerRow).toContainText('مدير المتجر الإلكتروني');
+  await expect(onlineManagerRow).toContainText('المتجر الإلكتروني');
+
+  await browser.setViewport({ width: 1440, height: 900 });
   // Stores list: GET /api/admin/stores.
   await nav.getByRole('button', 'إدارة المتاجر').tap();
   const storeCard = main.getByRole('article', SEED.store);

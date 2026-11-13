@@ -4,6 +4,7 @@ import DashboardPage from './pages/admin/Dashboard.jsx';
 import UserManagementPage from './pages/admin/UserManagement.jsx';
 import StoresManagementPage from './pages/admin/StoresManagement.jsx';
 import ProductsManagementPage from './pages/admin/ProductsManagement.jsx';
+import WarehouseAllowancesPage from './pages/admin/WarehouseAllowances.jsx';
 import OrdersManagementPage from './pages/admin/OrdersManagement.jsx';
 import FinancialManagementPage from './pages/admin/FinancialManagement.jsx';
 import AnalyticsPage from './pages/admin/Analytics.jsx';
@@ -23,6 +24,7 @@ const PAGES = {
   users: UserManagementPage,
   stores: StoresManagementPage,
   products: ProductsManagementPage,
+  'warehouse-stock': WarehouseAllowancesPage,
   orders: OrdersManagementPage,
   finance: FinancialManagementPage,
   analytics: AnalyticsPage,

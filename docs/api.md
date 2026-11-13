@@ -2,7 +2,7 @@
 
 Postman-friendly reference for the current Laravel API in `backend/`.
 
-This file reflects the `95` API routes and validation rules currently implemented in code on `2026-05-05`. It also includes a frontend integration comment for every endpoint so the customer site, admin panel, and store manager dashboard can wire against the same source of truth.
+This file reflects the API routes and validation rules currently implemented in code on 2026-11-13. It also includes a frontend integration comment for every endpoint so the customer site, admin panel, physical store-manager dashboard, and online-manager dashboard can wire against the same source of truth.
 
 ## Base URL
 
@@ -73,6 +73,8 @@ Unexpected server errors usually use HTTP `500`:
 
 - Customer-only endpoints require a token from a user with `type = customers`.
 - Admin-only endpoints require a token from a user with `type = admin`.
+- Physical store-manager endpoints require `type = store-manager` and an assigned physical store.
+- Online-manager endpoints require `type = online-manager` and assignment to the unique Online store.
 - The returned token from `/login` should be copied into Postman as `{{token}}`.
 - The `password` field is hidden on the `user` model in API responses.
 
@@ -81,7 +83,7 @@ Unexpected server errors usually use HTTP `500`:
 1. Register a customer with `POST {{base_url}}/customers/register`.
 2. Log in with `POST {{base_url}}/login`.
 3. Save `data.token` into the Postman environment variable `token`.
-4. Call protected customer endpoints with `Authorization: Bearer {{token}}`.
+4. Call protected customer endpoints with `Authorization: Bearer {{token}}`. For staff endpoints, create the appropriate account as an admin first; the online-manager role is assigned automatically to the Online store.
 
 ## Frontend Integration Map
 
@@ -121,6 +123,8 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/admin/stores/{store}` | Admin store details page or side panel. |
 | `PUT` | `/admin/stores/{store}` | Admin store edit form. |
 | `POST` | `/admin/stores/{store}/status` | Admin store status toggle in the stores list. |
+| `GET` | `/admin/warehouse-allowances` | Admin warehouse stock page listing physical warehouse quantities and online grants. |
+| `PUT` | `/admin/warehouse-allowances/{product}` | Admin sets the online grant for a product, bounded by warehouse stock and already-consumed units. |
 | `GET` | `/admin/products` | Admin catalog products page with search, category, store, and status filters. |
 | `POST` | `/admin/products` | Admin create-product form. |
 | `GET` | `/admin/products/{product}` | Admin product details view. |
@@ -150,7 +154,7 @@ Each endpoint below includes the intended integration comment for the website or
 | Method | Path | Integration note |
 | --- | --- | --- |
 | `GET` | `/customers/categories` | Homepage category grid, navbar category list, and guest browsing entry points. |
-| `GET` | `/customers/products` | Main shop page product listing. |
+| `GET` | `/customers/products` | Main shop page product listing. For products with location balances, `amount` is available online stock; products without location balances keep the legacy amount value. |
 | `POST` | `/customers/products/details` | Product details page initial load. |
 | `POST` | `/customers/products/by-category` | Legacy category-specific listings and home sections that still post category ids. |
 | `GET` | `/customers/search` | Search page, header search modal, or autocomplete results. |
@@ -185,7 +189,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/customers/contact-us` | Logged-in customer contact page. |
 | `POST` | `/customers/special-orders` | Custom order / bespoke request page. |
 
-### Store Manager
+### Physical Store Manager
 
 | Method | Path | Integration note |
 | --- | --- | --- |
@@ -212,11 +216,20 @@ Each endpoint below includes the intended integration comment for the website or
 | `PUT` | `/store-manager/profile` | Store manager profile/settings form save. |
 | `PUT` | `/store-manager/profile/password` | Store manager password change form submit. |
 
+### Online Manager
+
+| Method | Path | Integration note |
+| --- | --- | --- |
+| `GET` | `/online-manager/profile` | Online manager profile and Online-store assignment. |
+| `GET` | `/online-manager/products` | Source selection table with per-location quantity, online-owned stock, and calculated online availability. Raw warehouse quantity is omitted from this response. |
+| `PUT` | `/online-manager/sources/{store}/status` | Online manager globally enables or disables a physical branch or warehouse source. Disabling a source retains every product-specific visibility choice. |
+| `PUT` | `/online-manager/products/{product}/sources/{store}` | Online manager saves whether one product is visible from one source, including while that source is globally disabled. |
+
 ## Auth
 
 ### POST `/login`
 
-Log in as `admin`, `customers`, or `store-manager`.
+Log in as `admin`, `customers`, `store-manager`, or `online-manager`.
 
 Auth: none
 
@@ -750,6 +763,8 @@ Success `200`:
 ### GET `/customers/products`
 
 List all products with their category relation.
+
+For a product with at least one `store_stock_balances` row, `amount` is calculated from the Online-store balance plus enabled sources whose product visibility is on. Warehouse stock contributes at most the remaining admin grant. When a product has no location balance rows, `amount` falls back to its legacy `products.amount` value.
 
 Auth: none
 
@@ -2123,8 +2138,10 @@ Integration note: use on the admin user list, user details drawer, create-user m
 Query params for `GET /admin/users`:
 
 - `search` optional text filter over first name, last name, and email
-- `role` optional role filter, for example `admin`, `customers`, or `store-manager`
+- `role` optional role filter, for example `admin`, `customers`, `store-manager`, or `online-manager`
 - `status` optional status filter
+
+Accepted roles are `admin`, `store-manager`, `online-manager`, and `customers`. Creating an `online-manager` automatically assigns its manager profile to the unique Online store; do not supply `store_id` for this role. Admin store lists contain physical branches only.
 
 Create body for `POST /admin/users`:
 
@@ -2638,7 +2655,7 @@ All endpoints in this section require:
 Authorization: Bearer {{token}}
 ```
 
-The token must belong to a user with actor type `store-manager`.
+The token must belong to a user with actor type `store-manager` assigned to a physical store.
 
 Important:
 
@@ -3032,3 +3049,114 @@ Success shape:
   }
 }
 ```
+
+## Online Manager Portal APIs
+
+All endpoints in this section require a bearer token from a user with actor type `online-manager`. That account must be assigned to the unique Online store. Physical store-manager tokens cannot use these routes.
+
+The online manager can configure physical branches and warehouse as sales sources. Its product response lists branch location quantity and the warehouse grant, but omits the raw physical warehouse quantity. Customer availability is the online store's own stock plus enabled sources selected for that product; a warehouse source contributes no more than the allowance remaining after consumption. Disabling a source globally does not change the product-specific `visible` setting.
+
+### GET `/online-manager/profile`
+
+Return the signed-in online manager's profile and Online-store assignment.
+
+### GET `/online-manager/products`
+
+Return products with source availability and manager-editable visibility choices.
+
+Success `200` contains `sources` for global source status and `products` with a per-product `sources` array:
+
+```json
+{
+  "message": "Products retrieved successfully.",
+  "data": {
+    "sources": [
+      {
+        "store_id": 2,
+        "name": "Damascene Art Downtown",
+        "kind": "physical",
+        "enabled": true
+      }
+    ],
+    "products": [
+      {
+        "id": 11,
+        "name": "Copper Tray",
+        "own_stock": 0,
+        "available_quantity": 8,
+        "sources": [
+          {
+            "store_id": 2,
+            "name": "Damascene Art Downtown",
+            "kind": "physical",
+            "enabled": true,
+            "visible": true,
+            "available_quantity": 3,
+            "location_quantity": 3
+          },
+          {
+            "store_id": 1,
+            "name": "المستودع المركزي",
+            "kind": "warehouse",
+            "enabled": true,
+            "visible": true,
+            "available_quantity": 2,
+            "granted_quantity": 2,
+            "warehouse_allowance_remaining": 2
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+Warehouse source objects do not include `physical_quantity`. `available_quantity` is zero when a source is disabled globally or hidden for that product.
+
+### PUT `/online-manager/sources/{store}/status`
+
+Enable or disable a physical branch or the central warehouse as a global online source. Existing product choices are preserved.
+
+Body:
+
+```json
+{
+  "enabled": false
+}
+```
+
+### PUT `/online-manager/products/{product}/sources/{store}`
+
+Save the product-specific visibility for a physical branch or warehouse source. This setting may be changed while the source is globally disabled.
+
+Body:
+
+```json
+{
+  "visible": false
+}
+```
+
+Both update routes return the saved `source` inside the standard `{message, data}` envelope. Invalid source or product ids return `404`; invalid request bodies return `422`.
+
+## Admin Warehouse Allowance APIs
+
+These endpoints require a bearer token from a user with actor type `admin`.
+
+### GET `/admin/warehouse-allowances`
+
+List products with physical warehouse balances or an existing online allowance. `warehouse_quantity` is the physical balance; `granted_quantity` and `remaining_quantity` are online-sale limits. The list is empty until warehouse balances are recorded.
+
+### PUT `/admin/warehouse-allowances/{product}`
+
+Set the maximum quantity of one warehouse product that can be offered for online sale.
+
+Body:
+
+```json
+{
+  "quantity": 2
+}
+```
+
+Success `200` returns `data.allowance` with `warehouse_quantity`, `granted_quantity`, and `remaining_quantity`. The grant must not exceed physical warehouse stock or fall below the quantity already consumed. Invalid amounts return `422` and do not change the grant.

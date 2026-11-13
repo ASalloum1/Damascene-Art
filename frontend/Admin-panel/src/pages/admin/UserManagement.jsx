@@ -41,6 +41,7 @@ import styles from './UserManagement.module.css';
 const ROLE_OPTIONS = [
   { value: 'admin', label: 'أدمن' },
   { value: 'store-manager', label: 'مدير متجر' },
+  { value: 'online-manager', label: 'مدير أونلاين' },
   { value: 'customers', label: 'عميل' },
 ];
 
@@ -52,6 +53,7 @@ const STATUS_OPTIONS = [
 const ROLE_VARIANT = {
   admin: 'danger',
   'store-manager': 'gold',
+  'online-manager': 'purple',
   customers: 'success',
 };
 
@@ -212,7 +214,7 @@ export default function UserManagementPage() {
   const stats = useMemo(() => ({
     total: users.length,
     admins: users.filter((u) => u.roleKey === 'admin').length,
-    managers: users.filter((u) => u.roleKey === 'store-manager').length,
+    managers: users.filter((u) => u.roleKey === 'store-manager' || u.roleKey === 'online-manager').length,
     customers: users.filter((u) => u.roleKey === 'customers').length,
   }), [users]);
 
@@ -662,6 +664,10 @@ export default function UserManagementPage() {
               options={storeOptions}
               error={formErrors.storeId}
             />
+          ) : form.role === 'online-manager' ? (
+            <p className={styles.helperText} role="status">
+              سيُربط هذا الحساب تلقائياً بالمتجر الإلكتروني.
+            </p>
           ) : null}
           <SelectField
             label="الحالة"

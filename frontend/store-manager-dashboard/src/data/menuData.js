@@ -10,3 +10,8 @@ export const menuItems = [
   { id: 'profile',       icon: 'user',          label: 'الملف الشخصي' },
   { id: 'messages',      icon: 'messages',      label: 'الرسائل' },
 ];
+
+export const onlineManagerMenuItems = [
+  { id: 'online-sources', icon: 'inventory', label: 'مصادر البيع للأونلاين' },
+  { id: 'profile', icon: 'user', label: 'الملف الشخصي' },
+];

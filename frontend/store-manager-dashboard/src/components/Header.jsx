@@ -1,11 +1,11 @@
 import styles from './Header.module.css';
 import { Icon } from './SvgIcons';
-import { menuItems } from '../data/menuData';
+import { menuItems as defaultMenuItems } from '../data/menuData';
 import { useAuth } from '../context/AuthContext.jsx';
 import { toArabicNum } from '../utils/formatters.js';
 
-export function Header({ activePage, onNavigate, onMobileMenuOpen, notificationCount = 0 }) {
-  const currentItem = menuItems.find((m) => m.id === activePage);
+export function Header({ activePage, onNavigate, onMobileMenuOpen, notificationCount = 0, items = defaultMenuItems, showNotifications = true }) {
+  const currentItem = items.find((m) => m.id === activePage);
   const { user } = useAuth();
   const displayName = user && user.fullName ? user.fullName : 'مدير المتجر';
   const avatarLetter = displayName ? displayName.trim().charAt(0) : 'م';
@@ -35,7 +35,7 @@ export function Header({ activePage, onNavigate, onMobileMenuOpen, notificationC
       {/* Actions */}
       <div className={styles.actions}>
         {/* Notifications bell */}
-        <button
+        {showNotifications ? <button
           className={styles.iconBtn}
           onClick={() => onNavigate('notifications')}
           aria-label={bellAriaLabel}
@@ -44,7 +44,7 @@ export function Header({ activePage, onNavigate, onMobileMenuOpen, notificationC
           {notificationCount > 0 ? (
             <span className={styles.badge} aria-hidden="true">{toArabicNum(notificationCount)}</span>
           ) : null}
-        </button>
+        </button> : null}
 
         {/* User avatar */}
         <button

@@ -41,6 +41,8 @@ export const ENDPOINTS = {
   stores: '/api/admin/stores',
   store: (storeId) => `/api/admin/stores/${storeId}`,
   storeStatus: (storeId) => `/api/admin/stores/${storeId}/status`,
+  warehouseAllowances: '/api/admin/warehouse-allowances',
+  warehouseAllowance: (productId) => `/api/admin/warehouse-allowances/${productId}`,
   products: '/api/admin/products',
   product: (productId) => `/api/admin/products/${productId}`,
   productStatus: (productId) => `/api/admin/products/${productId}/status`,
@@ -262,6 +264,19 @@ export function updateStore(storeId, fields) {
 /** POST /api/admin/stores/{id}/status → { store } */
 export function updateStoreStatus(storeId, status) {
   return request(ENDPOINTS.storeStatus(storeId), { method: 'POST', body: { status } });
+}
+
+/** GET /api/admin/warehouse-allowances → { products } */
+export function fetchWarehouseAllowances(options) {
+  return request(ENDPOINTS.warehouseAllowances, options);
+}
+
+/** PUT /api/admin/warehouse-allowances/{productId} → { allowance } */
+export function updateWarehouseAllowance(productId, quantity) {
+  return request(ENDPOINTS.warehouseAllowance(productId), {
+    method: 'PUT',
+    body: { quantity },
+  });
 }
 
 // ── Orders ─────────────────────────────────────────────────────────────
