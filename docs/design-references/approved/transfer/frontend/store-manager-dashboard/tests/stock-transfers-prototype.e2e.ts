@@ -1,0 +1,115 @@
+import { test } from '@e2e-dev/web';
+import { expect } from 'e2e';
+
+test('sender reserves two boxes and receiver records one without exposing other balances', async ({ app, screen, browser }) => {
+  await app.open('/?prototype=product-intake&tab=transfers&variant=C');
+  await expect(browser).toHaveURL('/?prototype=product-intake&tab=transfers');
+  const workspace = screen.getByRole('region', 'تحويلات البضاعة');
+  await expect(workspace.getByRole('button', 'إعادة المثال')).toBeVisible();
+  const ticket = workspace.getByRole('article').filter({ hasText: 'TR-0204' });
+  await expect(ticket).toContainText('محجوز في المصدر');
+  await expect(ticket).toContainText('هنا الآن');
+  await browser.evaluate(() => document.querySelector('article[data-status]')?.scrollIntoView({ block: 'center' }));
+  await app.screenshot('stock-transfer-journey');
+  await browser.setViewport({ width: 390, height: 844 });
+  await browser.evaluate(() => new Promise(resolve => setTimeout(resolve, 350)));
+  await expect(await browser.evaluate(() => {
+    const sidebar = document.querySelector('aside[aria-label="القائمة الجانبية"]');
+    const bounds = sidebar?.getBoundingClientRect();
+    return !bounds || bounds.right <= 0 || bounds.left >= window.innerWidth;
+  })).toBe(true);
+  await browser.evaluate(() => document.querySelector('article[data-status]')?.scrollIntoView({ block: 'center' }));
+  await expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await app.screenshot('stock-transfer-journey-mobile');
+  await browser.setViewport({ width: 1440, height: 1000 });
+  await workspace.getByRole('button', 'تأكيد إرسال ٢ قطعة').tap();
+  await expect(workspace.getByRole('status')).toContainText('بقيت محجوزة خارج المتاح');
+  await expect(ticket).toContainText('الكمية محجوزة');
+
+  await workspace.getByRole('button', 'نقل بضاعة').tap();
+  let dialog = screen.getByRole('dialog', 'نقل بضاعة');
+  await dialog.getByLabel('ابحث عن الصنف بالاسم أو الرقم').fill('DA-331');
+  const productOption = dialog.getByRole('option', /صينية نحاس مطروقة/);
+  await expect(productOption.getByRole('img', 'صينية نحاس مطروقة')).toBeVisible();
+  await app.screenshot('stock-transfer-product-results');
+  await productOption.tap();
+  await expect(dialog.getByText('DA-331')).toBeVisible();
+  let balances = dialog.getByRole('region', 'الأرصدة حسب الصلاحية');
+  await expect(balances).toContainText('الميدان');
+  await expect(balances).not.toContainText('باب توما');
+  await expect(balances).toContainText('٥ قطعة');
+  await expect(balances).toContainText('٣ قطعة');
+  await browser.setViewport({ width: 1440, height: 1000 });
+  await app.screenshot('stock-transfer-modal-desktop');
+  await browser.setViewport({ width: 768, height: 1024 });
+  await app.screenshot('stock-transfer-modal-tablet');
+  await browser.setViewport({ width: 390, height: 844 });
+  await expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await app.screenshot('stock-transfer-modal-mobile');
+  await browser.setViewport({ width: 1440, height: 1000 });
+  await dialog.getByRole('button', 'إغلاق').tap();
+
+  await workspace.getByLabel('فرعك الحالي').selectOption('باب توما');
+  await workspace.getByRole('button', 'نقل بضاعة').tap();
+  dialog = screen.getByRole('dialog', 'نقل بضاعة');
+  balances = dialog.getByRole('region', 'الأرصدة حسب الصلاحية');
+  await expect(balances).toContainText('باب توما');
+  await expect(balances).not.toContainText('الميدان');
+  await dialog.getByRole('button', 'إغلاق').tap();
+  await workspace.getByLabel('الكمية المستلمة الآن TR-0204').fill('1');
+  await workspace.getByRole('button', 'تأكيد استلام الكمية').tap();
+  await expect(workspace.getByRole('status')).toContainText('الباقي ١ قطعة محجوز وقيد التحقق');
+  await expect(ticket).toContainText('وصل جزء، والباقي قيد التحقق');
+  await expect(ticket).not.toContainText('إجراء المستلم الفعلي');
+  await expect(await browser.evaluate(() => Boolean(document.querySelector('article[data-transfer-id="TR-0204"] + [role="status"]')))).toBe(true);
+  await browser.evaluate(() => document.querySelector('article[data-status]')?.scrollIntoView({ block: 'center' }));
+  await app.screenshot('stock-transfer-receipt-feedback');
+
+  await workspace.getByRole('button', 'نقل بضاعة').tap();
+  dialog = screen.getByRole('dialog', 'نقل بضاعة');
+  balances = dialog.getByRole('region', 'الأرصدة حسب الصلاحية');
+  await expect(balances).toContainText('٢ قطعة');
+  await dialog.getByRole('button', 'إغلاق').tap();
+
+  await workspace.getByLabel('فرعك الحالي').selectOption('الميدان');
+  await workspace.getByRole('button', 'نقل بضاعة').tap();
+  dialog = screen.getByRole('dialog', 'نقل بضاعة');
+  balances = dialog.getByRole('region', 'الأرصدة حسب الصلاحية');
+  await expect(balances).toContainText('٤ قطعة');
+  await expect(balances).toContainText('٣ قطعة');
+  await dialog.getByRole('button', 'إغلاق').tap();
+  await expect(workspace.getByRole('article').filter({ hasText: 'TR-0204' })).toContainText('نقص قيد التحقق');
+});
+
+test('manager creation waits for actual sender and blocks a second reservation', async ({ app, screen }) => {
+  await app.open('/?prototype=product-intake&tab=transfers');
+  const workspace = screen.getByRole('region', 'تحويلات البضاعة');
+  await screen.getByRole('group', 'الدور الحالي').getByRole('button', 'مدير المتاجر').tap();
+  await workspace.getByRole('button', 'نقل بضاعة').tap();
+  let dialog = screen.getByRole('dialog', 'نقل بضاعة');
+  let balances = dialog.getByRole('region', 'الأرصدة حسب الصلاحية');
+  await expect(balances).toContainText('الميدان');
+  await expect(balances).toContainText('باب توما');
+  await dialog.getByLabel('كمية التحويل').fill('2');
+  await dialog.getByRole('button', 'إنشاء تحويل').tap();
+  await expect(workspace.getByRole('status')).toContainText('TR-0206');
+  await workspace.getByRole('button', 'نقل بضاعة').tap();
+  dialog = screen.getByRole('dialog', 'نقل بضاعة');
+  balances = dialog.getByRole('region', 'الأرصدة حسب الصلاحية');
+  await expect(balances).toContainText('٥ قطعة');
+  await expect(balances).toContainText('المتاح للتحويل ٥ قطعة');
+  await dialog.getByRole('button', 'إغلاق').tap();
+
+  await screen.getByRole('group', 'الدور الحالي').getByRole('button', 'مدير الفرع').tap();
+  const transfer = workspace.getByRole('article').filter({ hasText: 'TR-0206' });
+  await expect(transfer).toContainText('بانتظار تأكيد المرسل');
+  await transfer.getByRole('button', 'تأكيد إرسال ٢ قطعة').tap();
+  await expect(transfer).toContainText('بالطريق');
+  await workspace.getByRole('button', 'نقل بضاعة').tap();
+  dialog = screen.getByRole('dialog', 'نقل بضاعة');
+  balances = dialog.getByRole('region', 'الأرصدة حسب الصلاحية');
+  await expect(balances).toContainText('الميدان');
+  await expect(balances).not.toContainText('باب توما');
+  await dialog.getByLabel('كمية التحويل').fill('4');
+  await expect(dialog.getByRole('button', 'إنشاء تحويل')).toBeDisabled();
+});

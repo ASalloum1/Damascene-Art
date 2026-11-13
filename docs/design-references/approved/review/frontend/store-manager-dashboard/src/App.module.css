@@ -1,0 +1,53 @@
+.layout {
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+  /* Smooth reflow when sidebar collapses */
+  transition: margin-inline-start var(--transition-layout);
+}
+
+.content {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-8);
+  background: var(--color-cream);
+  transition: background var(--transition-slow);
+}
+
+.pageWrapper {
+  animation: fadeInUp var(--transition-slow) ease-out both;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Keep the Arabic prototype's mobile drawer outside the viewport until opened. */
+@media (max-width: 768px) {
+  .prototypeLayout > aside {
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+  }
+
+  .prototypeLayout .content {
+    padding: var(--space-4);
+  }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
