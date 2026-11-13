@@ -4,19 +4,24 @@ namespace App\Services\customers;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Services\online\OnlineInventoryService;
 use Illuminate\Database\Eloquent\Collection;
 
 class ProductService
 {
+    public function __construct(
+        private readonly OnlineInventoryService $onlineInventoryService,
+    ) {}
+
     /**
      * @return Collection<int, Product>
      */
     public function allWithCategories()
     {
-        return Product::query()
+        return $this->withCustomerAvailability(Product::query()
             ->with('category')
             ->orderBy('id')
-            ->get();
+            ->get());
     }
 
     public function findCategoryOrFail(int $categoryId): Category
@@ -26,9 +31,9 @@ class ProductService
 
     public function findProductOrFail(int $productId): Product
     {
-        return Product::query()
+        return $this->withCustomerAvailability(Product::query()
             ->with('category')
-            ->findOrFail($productId);
+            ->findOrFail($productId));
     }
 
     /**
@@ -36,10 +41,29 @@ class ProductService
      */
     public function byCategory(Category $category)
     {
-        return Product::query()
+        return $this->withCustomerAvailability(Product::query()
             ->where('category_id', $category->id)
             ->with('category')
             ->orderBy('id')
-            ->get();
+            ->get());
+    }
+
+    private function withCustomerAvailability(Product|Collection $products): Product|Collection
+    {
+        $availability = $this->onlineInventoryService->customerAvailability(
+            $products instanceof Collection ? $products : [$products],
+        );
+
+        if ($products instanceof Product) {
+            $products->setAttribute('amount', $availability[$products->id]);
+
+            return $products;
+        }
+
+        foreach ($products as $product) {
+            $product->setAttribute('amount', $availability[$product->id]);
+        }
+
+        return $products;
     }
 }

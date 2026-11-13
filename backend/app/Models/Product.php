@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Product extends Model
 {
@@ -40,5 +41,20 @@ class Product extends Model
     public function wishLists(): HasMany
     {
         return $this->hasMany(WishList::class, 'products_id');
+    }
+
+    public function stockBalances(): HasMany
+    {
+        return $this->hasMany(StoreStockBalance::class);
+    }
+
+    public function onlineSourcePreferences(): HasMany
+    {
+        return $this->hasMany(OnlineProductSourcePreference::class);
+    }
+
+    public function onlineWarehouseAllowance(): HasOne
+    {
+        return $this->hasOne(OnlineWarehouseAllowance::class);
     }
 }

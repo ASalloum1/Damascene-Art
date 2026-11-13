@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\ProductCart;
 use App\Models\Shipping;
 use App\Models\User;
+use App\Services\online\OnlineInventoryService;
 use App\Services\shared\NotificationService;
 use App\Support\ApiPresenter;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +21,7 @@ class CustomerPortalService
 {
     public function __construct(
         private readonly NotificationService $notificationService,
+        private readonly OnlineInventoryService $onlineInventoryService,
     ) {}
 
     /**
@@ -148,7 +150,10 @@ class CustomerPortalService
         return [
             'query' => $query,
             'products' => $products
-                ->map(fn (Product $product): array => $this->mapCatalogProduct($product))
+                ->map(fn (Product $product): array => $this->mapCatalogProduct(
+                    $product,
+                    $this->onlineInventoryService->customerAvailability([$product])[$product->id],
+                ))
                 ->values()
                 ->all(),
         ];
@@ -163,7 +168,10 @@ class CustomerPortalService
             ->with('category.store')
             ->orderBy('id')
             ->get()
-            ->map(fn (Product $product): array => $this->mapCatalogProduct($product))
+            ->map(fn (Product $product): array => $this->mapCatalogProduct(
+                $product,
+                $this->onlineInventoryService->customerAvailability([$product])[$product->id],
+            ))
             ->values()
             ->all();
     }
@@ -344,7 +352,7 @@ class CustomerPortalService
     /**
      * @return array<string, mixed>
      */
-    private function mapCatalogProduct(Product $product): array
+    private function mapCatalogProduct(Product $product, ?int $amount = null): array
     {
         return [
             'id' => $product->id,
@@ -353,7 +361,7 @@ class CustomerPortalService
             'price' => (float) ($product->new_price ?? $product->old_price ?? 0),
             'old_price' => $product->old_price,
             'new_price' => $product->new_price,
-            'amount' => (int) $product->amount,
+            'amount' => $amount ?? (int) $product->amount,
             'status' => ApiPresenter::normalizeProductStatus($product->status),
             'status_label' => ApiPresenter::productStatusLabel($product->status),
             'average_rate' => $product->average_rate,

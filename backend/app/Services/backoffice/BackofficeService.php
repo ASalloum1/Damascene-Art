@@ -151,6 +151,10 @@ class BackofficeService
                 ]);
             }
 
+            if ($type === 'online-manager') {
+                $this->assignOnlineStoreManager($user);
+            }
+
             return $user->fresh(['admin', 'customer', 'storeManager.store']);
         });
 
@@ -186,6 +190,7 @@ class BackofficeService
         }
 
         return DB::transaction(function () use ($user, $data): array {
+            $previousType = $user->type;
             $type = $this->normalizeRole((string) ($data['role'] ?? $user->type));
             $status = ApiPresenter::normalizeUserStatus((string) ($data['status'] ?? $user->status));
 
@@ -205,6 +210,14 @@ class BackofficeService
                 Store::query()->whereKey($data['store_id'])->update([
                     'store_manager_id' => $user->storeManager->id,
                 ]);
+            }
+
+            if ($previousType === 'online-manager' && $type !== 'online-manager') {
+                $this->releaseOnlineStoreManager($user);
+            }
+
+            if ($type === 'online-manager') {
+                $this->assignOnlineStoreManager($user);
             }
 
             return $this->mapUser($user->fresh(['admin', 'customer', 'storeManager.store']));
@@ -256,6 +269,7 @@ class BackofficeService
     public function stores(): array
     {
         return Store::query()
+            ->where('kind', 'physical')
             ->with(['manager.user', 'products'])
             ->latest('id')
             ->get()
@@ -278,6 +292,7 @@ class BackofficeService
 
         $store = Store::query()->create([
             'store_manager_id' => $manager->id,
+            'kind' => 'physical',
             'name' => $data['name'],
             'description' => $data['description'] ?? null,
             'email' => $data['email'] ?? null,
@@ -931,7 +946,7 @@ class BackofficeService
             return;
         }
 
-        if ($type === 'store-manager') {
+        if (in_array($type, ['store-manager', 'online-manager'], true)) {
             $user->storeManager()->updateOrCreate([], ['status' => $status]);
 
             return;
@@ -947,8 +962,49 @@ class BackofficeService
         return match ($normalized) {
             'admin', 'أدمن' => 'admin',
             'store-manager', 'store_manager', 'مدير متجر' => 'store-manager',
+            'online-manager', 'online_manager', 'مدير المتجر الإلكتروني' => 'online-manager',
             default => 'customers',
         };
+    }
+
+    private function assignOnlineStoreManager(User $user): void
+    {
+        $manager = $user->storeManager()->firstOrFail();
+        $onlineStore = Store::query()
+            ->where('system_key', 'online-store')
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        $otherAssignment = Store::query()
+            ->where('store_manager_id', $manager->id)
+            ->whereKeyNot($onlineStore->id)
+            ->exists();
+
+        if ($otherAssignment) {
+            throw new HttpException(422, 'An online manager cannot also manage a physical store.');
+        }
+
+        if ($onlineStore->store_manager_id && $onlineStore->store_manager_id !== $manager->id) {
+            throw new HttpException(422, 'An online manager is already assigned.');
+        }
+
+        $onlineStore->forceFill([
+            'store_manager_id' => $manager->id,
+        ])->save();
+    }
+
+    private function releaseOnlineStoreManager(User $user): void
+    {
+        $manager = $user->storeManager()->first();
+
+        if (! $manager) {
+            return;
+        }
+
+        Store::query()
+            ->where('system_key', 'online-store')
+            ->where('store_manager_id', $manager->id)
+            ->update(['store_manager_id' => null]);
     }
 
     private function resolveProduct(int $productId, ?Store $store = null): Product

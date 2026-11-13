@@ -29,6 +29,8 @@ Route::middleware(['auth:sanctum', 'actor:admin'])->group(function (): void {
     Route::get('stores/{store}', [PortalController::class, 'showStore']);
     Route::put('stores/{store}', [PortalController::class, 'updateStore']);
     Route::post('stores/{store}/status', [PortalController::class, 'updateStoreStatus']);
+    Route::get('warehouse-allowances', [PortalController::class, 'warehouseAllowances']);
+    Route::put('warehouse-allowances/{product}', [PortalController::class, 'updateWarehouseAllowance']);
     Route::get('products', [PortalController::class, 'products']);
     Route::post('products', [PortalController::class, 'storeProduct']);
     Route::get('products/{product}', [PortalController::class, 'showProduct']);
