@@ -889,6 +889,12 @@ The token must belong to a user with actor type `customers`.
 
 Get the latest cart for the logged-in customer where `status = in-progres`.
 
+Cart and line totals in this response are a current-price quote. Each product
+line retains `sum_price` as its recorded line amount;
+`current_unit_price`, `current_sum_price`, and `price_changed` show the current
+catalog price and whether it differs from that recorded amount. The cart also
+includes `price_review_required` and the current `price_review_token`.
+
 Auth: customer token
 
 Body: none
@@ -904,8 +910,10 @@ Success `200` when cart exists:
       "customer_id": 1,
       "status": "in-progres",
       "coupon_name": null,
-      "total_price_before_coupon": "95.00",
-      "total_price_after_coupon": "95.00"
+      "total_price_before_coupon": "90.00",
+      "total_price_after_coupon": "90.00",
+      "price_review_required": true,
+      "price_review_token": "<64-character HMAC-SHA256 token>"
     },
     "product_carts": [
       {
@@ -913,6 +921,9 @@ Success `200` when cart exists:
         "cart_id": 5,
         "count": 1,
         "sum_price": "95.00",
+        "current_unit_price": 90,
+        "current_sum_price": 90,
+        "price_changed": true,
         "product_id": 1,
         "product": {
           "id": 1,
@@ -939,6 +950,9 @@ Success `200` when no cart exists:
 Note:
 
 - The route path is spelled `in-progres` in code, not `in-progress`
+- An in-progress cart expires seven days after its most recent item add, remove,
+  or quantity change. Exactly seven days is expired. Reads and coupon changes do
+  not extend that window; adding to an expired cart creates a new in-progress cart.
 
 ### GET `/customers/orders/latest`
 
@@ -1825,7 +1839,8 @@ Possible errors:
 
 ### GET `/customers/cart-summary`
 
-Return a compact cart summary with computed totals, shipping cost, and wrapping cost.
+Return a compact current-price cart summary with computed totals, shipping cost,
+wrapping cost, and a signed token for the exact quote.
 
 Integration note: use on the navbar cart badge, mini cart, checkout summary sidebar, and confirmation preview.
 
@@ -1848,13 +1863,32 @@ Success `200`:
     "products_count": 1,
     "subtotal": 120,
     "discount": 10,
+    "price_review_required": true,
+    "price_review_token": "<64-character HMAC-SHA256 token>",
     "shipping_cost": 35,
     "wrapping_cost": 30,
     "total": 175,
-    "product_carts": []
+    "product_carts": [
+      {
+        "id": 9,
+        "cart_id": 5,
+        "product_id": 1,
+        "count": 2,
+        "sum_price": "80.00",
+        "current_unit_price": 60,
+        "current_sum_price": 120,
+        "price_changed": true,
+        "product": { "id": 1, "name": "Handmade Table" }
+      }
+    ]
   }
 }
 ```
+
+`price_review_required` becomes true when a current line total differs from its
+recorded `sum_price`. Refresh this endpoint when the customer needs to see the
+current quote. The token is bound to the cart, customer, item quantities and
+current effective prices, coupon totals, and cart pricing revision.
 
 ### GET `/customers/orders`
 
@@ -1994,9 +2028,24 @@ Body:
   "shipping_type": "standard",
   "wrapping_type": "gift",
   "payment_method": "bank_transfer",
+  "price_review_token": "<64-character HMAC-SHA256 token>",
   "note": "Handle with care"
 }
 ```
+
+Send `price_review_token` from the latest cart summary when the customer has
+reviewed changed prices. If current prices require review and the token is
+missing, or if any submitted token no longer matches the current cart quote,
+checkout returns `409` with `Cart prices changed. Review the current prices before confirming.`
+Refresh the summary, show the current prices, and ask the
+customer to acknowledge them before submitting the new token. A token is tied
+to one cart revision and cannot be reused after a line edit or another price
+change, even if prices later return to their earlier values. When no price
+review is required, the token may be omitted.
+
+Until online stock allocation is available, checkout also returns `409` when
+any cart product has a location stock balance. The cart remains in progress;
+no profile, shipping, order, or stock changes are made.
 
 Notes:
 
@@ -2037,6 +2086,7 @@ Possible errors:
 
 - `404` no in-progress cart found
 - `422` your cart is empty
+- `409` the quote needs review or the supplied review token is stale
 
 ## Admin Portal APIs
 

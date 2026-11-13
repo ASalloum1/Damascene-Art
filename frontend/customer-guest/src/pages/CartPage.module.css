@@ -14,7 +14,7 @@
 
 @media (max-width: 768px) {
   .grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -52,6 +52,7 @@
 
 .itemInfo {
   flex: 1;
+  min-width: 0;
 }
 
 .itemName {
@@ -177,4 +178,42 @@
   line-height: 1.7;
   max-width: 42ch;
   margin: 0;
+}
+
+.emptyTotal {
+  color: var(--color-navy);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  margin: 0;
+}
+
+@media (max-width: 480px) {
+  .cartItem {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "image info delete"
+      "image price delete";
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+
+  .itemImage {
+    grid-area: image;
+    width: 56px;
+  }
+
+  .itemInfo {
+    grid-area: info;
+  }
+
+  .itemPrice {
+    grid-area: price;
+    min-width: 0;
+    justify-self: start;
+  }
+
+  .deleteBtn {
+    grid-area: delete;
+  }
 }

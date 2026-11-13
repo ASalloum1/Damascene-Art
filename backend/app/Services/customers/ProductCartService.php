@@ -12,6 +12,7 @@ class ProductCartService
 {
     public function __construct(
         private readonly CartPricingService $cartPricingService,
+        private readonly CartLifecycleService $cartLifecycleService,
     ) {}
 
     /**
@@ -20,31 +21,18 @@ class ProductCartService
     public function delete(Customer $customer, int $productCartId): ?array
     {
         return DB::transaction(function () use ($customer, $productCartId): ?array {
-            $productCart = ProductCart::query()
-                ->whereKey($productCartId)
-                ->whereHas('cart', function ($query) use ($customer): void {
-                    $query
-                        ->where('customer_id', $customer->id)
-                        ->where('status', 'in-progres');
-                })
-                ->lockForUpdate()
-                ->first();
+            $locked = $this->lockProductCart($customer, $productCartId);
 
-            if (! $productCart) {
+            if (! $locked) {
                 return null;
             }
 
-            $cart = Cart::query()
-                ->whereKey($productCart->cart_id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            $rowTotal = (float) ($productCart->sum_price ?? 0);
-            $updatedTotalPriceBeforeCoupon = (float) ($cart->total_price_before_coupon ?? 0) - $rowTotal;
-
-            $this->cartPricingService->syncCartTotals($cart, $customer, $updatedTotalPriceBeforeCoupon);
+            [$cart, $productCart] = $locked;
 
             $productCart->delete();
+            $this->cartLifecycleService->markItemsChanged($cart);
+            $this->cartPricingService->recalculateCart($cart, $customer);
+            $this->cartPricingService->presentCartQuote($cart, $customer);
 
             return [
                 'cart' => $cart,
@@ -58,35 +46,24 @@ class ProductCartService
     public function decrement(Customer $customer, int $productCartId): ?array
     {
         return DB::transaction(function () use ($customer, $productCartId): ?array {
-            $productCart = ProductCart::query()
-                ->whereKey($productCartId)
-                ->whereHas('cart', function ($query) use ($customer): void {
-                    $query
-                        ->where('customer_id', $customer->id)
-                        ->where('status', 'in-progres');
-                })
-                ->with('product')
-                ->lockForUpdate()
-                ->first();
+            $locked = $this->lockProductCart($customer, $productCartId);
 
-            if (! $productCart) {
+            if (! $locked) {
                 return null;
             }
 
-            $product = $productCart->product;
+            [$cart, $productCart] = $locked;
+            $product = $productCart->product_id
+                ? Product::query()->whereKey($productCart->product_id)->lockForUpdate()->first()
+                : null;
+            $productCart->setRelation('product', $product);
             $unitPrice = (float) ($product?->new_price ?? $product?->old_price ?? 0);
-
-            $cart = Cart::query()
-                ->whereKey($productCart->cart_id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            $updatedTotalPriceBeforeCoupon = (float) ($cart->total_price_before_coupon ?? 0) - $unitPrice;
-
-            $this->cartPricingService->syncCartTotals($cart, $customer, $updatedTotalPriceBeforeCoupon);
 
             if ((int) $productCart->count <= 1) {
                 $productCart->delete();
+                $this->cartLifecycleService->markItemsChanged($cart);
+                $this->cartPricingService->recalculateCart($cart, $customer);
+                $this->cartPricingService->presentCartQuote($cart, $customer);
 
                 return [
                     'cart' => $cart,
@@ -98,6 +75,9 @@ class ProductCartService
                 'count' => (int) $productCart->count - 1,
                 'sum_price' => max(0, (float) ($productCart->sum_price ?? 0) - $unitPrice),
             ])->save();
+            $this->cartLifecycleService->markItemsChanged($cart);
+            $this->cartPricingService->recalculateCart($cart, $customer);
+            $this->cartPricingService->presentCartQuote($cart, $customer);
 
             return [
                 'cart' => $cart,
@@ -112,36 +92,24 @@ class ProductCartService
     public function increment(Customer $customer, int $productCartId): ?array
     {
         return DB::transaction(function () use ($customer, $productCartId): ?array {
-            $productCart = ProductCart::query()
-                ->whereKey($productCartId)
-                ->whereHas('cart', function ($query) use ($customer): void {
-                    $query
-                        ->where('customer_id', $customer->id)
-                        ->where('status', 'in-progres');
-                })
-                ->lockForUpdate()
-                ->first();
+            $locked = $this->lockProductCart($customer, $productCartId);
 
-            if (! $productCart) {
+            if (! $locked) {
                 return null;
             }
 
-            $product = $productCart->product()->firstOrFail();
+            [$cart, $productCart] = $locked;
+            $product = Product::query()->whereKey($productCart->product_id)->lockForUpdate()->firstOrFail();
+            $productCart->setRelation('product', $product);
             $unitPrice = (float) ($product->new_price ?? $product->old_price ?? 0);
 
             $productCart->forceFill([
                 'count' => (int) $productCart->count + 1,
                 'sum_price' => (float) ($productCart->sum_price ?? 0) + $unitPrice,
             ])->save();
-
-            $cart = Cart::query()
-                ->whereKey($productCart->cart_id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            $updatedTotalPriceBeforeCoupon = (float) ($cart->total_price_before_coupon ?? 0) + $unitPrice;
-
-            $this->cartPricingService->syncCartTotals($cart, $customer, $updatedTotalPriceBeforeCoupon);
+            $this->cartLifecycleService->markItemsChanged($cart);
+            $this->cartPricingService->recalculateCart($cart, $customer);
+            $this->cartPricingService->presentCartQuote($cart, $customer);
 
             return [
                 'cart' => $cart,
@@ -161,9 +129,8 @@ class ProductCartService
             $count = max(1, $count);
             $rowTotal = $unitPrice * $count;
 
-            $cart = Cart::query()
-                ->where('customer_id', $customer->id)
-                ->where('status', 'in-progres')
+            $cart = $this->cartLifecycleService
+                ->activeCartQuery($customer)
                 ->lockForUpdate()
                 ->first();
 
@@ -173,12 +140,9 @@ class ProductCartService
                     'status' => 'in-progres',
                     'total_price_before_coupon' => 0,
                     'total_price_after_coupon' => 0,
+                    'pricing_revision' => 0,
                 ]);
             }
-
-            $updatedTotalPriceBeforeCoupon = (float) ($cart->total_price_before_coupon ?? 0) + $rowTotal;
-
-            $this->cartPricingService->syncCartTotals($cart, $customer, $updatedTotalPriceBeforeCoupon);
 
             $productCart = ProductCart::query()->create([
                 'cart_id' => $cart->id,
@@ -186,11 +150,41 @@ class ProductCartService
                 'sum_price' => $rowTotal,
                 'product_id' => $product->id,
             ]);
+            $this->cartLifecycleService->markItemsChanged($cart);
+            $this->cartPricingService->recalculateCart($cart, $customer);
+            $this->cartPricingService->presentCartQuote($cart, $customer);
 
             return [
                 'cart' => $cart,
                 'product_cart' => $productCart->load('product'),
             ];
         });
+    }
+
+    /** @return array{0: Cart, 1: ProductCart}|null */
+    private function lockProductCart(Customer $customer, int $productCartId): ?array
+    {
+        $cartId = ProductCart::query()->whereKey($productCartId)->value('cart_id');
+
+        if (! $cartId) {
+            return null;
+        }
+
+        $cart = $this->cartLifecycleService
+            ->activeCartQuery($customer)
+            ->whereKey($cartId)
+            ->lockForUpdate()
+            ->first();
+
+        if (! $cart) {
+            return null;
+        }
+
+        $productCart = $cart->productCarts()
+            ->whereKey($productCartId)
+            ->lockForUpdate()
+            ->first();
+
+        return $productCart ? [$cart, $productCart] : null;
     }
 }

@@ -14,26 +14,31 @@ class CartService
 {
     public function __construct(
         private readonly CartPricingService $cartPricingService,
+        private readonly CartLifecycleService $cartLifecycleService,
     ) {}
 
     public function inProgressCart(Customer $customer): ?Cart
     {
-        return Cart::query()
-            ->where('customer_id', $customer->id)
-            ->where('status', 'in-progres')
+        $cart = $this->cartLifecycleService
+            ->activeCartQuery($customer)
             ->with([
                 'productCarts.product',
             ])
             ->latest('id')
             ->first();
+
+        if ($cart) {
+            $this->cartPricingService->presentCartQuote($cart, $customer);
+        }
+
+        return $cart;
     }
 
     public function applyCoupon(Customer $customer, string $code): ?Cart
     {
         return DB::transaction(function () use ($customer, $code): ?Cart {
-            $cart = Cart::query()
-                ->where('customer_id', $customer->id)
-                ->where('status', 'in-progres')
+            $cart = $this->cartLifecycleService
+                ->activeCartQuery($customer)
                 ->latest('id')
                 ->lockForUpdate()
                 ->first();
@@ -48,9 +53,14 @@ class CartService
                 throw new HttpException(404, 'Coupon not found for your account.');
             }
 
+            $this->cartPricingService->recalculateCart($cart, $customer);
             $this->cartPricingService->applyCouponToCart($cart, $coupon);
+            $this->cartLifecycleService->markPricingChanged($cart);
 
-            return $cart->fresh(['productCarts.product']);
+            $cart = $cart->fresh(['productCarts.product']);
+            $this->cartPricingService->presentCartQuote($cart, $customer);
+
+            return $cart;
         });
     }
 

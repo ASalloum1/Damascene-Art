@@ -1,0 +1,339 @@
+<?php
+
+namespace Tests\Feature\customers;
+
+use App\Models\Cart;
+use App\Models\Category;
+use App\Models\Customer;
+use App\Models\Product;
+use App\Models\Store;
+use App\Models\StoreManager;
+use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class CartPriceRecalculationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_cart_reads_show_current_prices_and_a_review_token_without_replacing_the_added_price(): void
+    {
+        [$customerUser] = $this->createCustomer();
+        $product = $this->createProduct();
+
+        Sanctum::actingAs($customerUser);
+
+        $added = $this->postJson('/api/customers/product-carts', [
+            'product_id' => $product->id,
+            'count' => 1,
+        ]);
+        $added->assertCreated();
+        $productCartId = $added->json('data.product_cart.id');
+
+        $product->forceFill(['new_price' => 60])->save();
+
+        $cartResponse = $this->getJson('/api/customers/carts/in-progres');
+        $summaryResponse = $this->getJson('/api/customers/cart-summary');
+
+        $cartResponse->assertOk();
+        $summaryResponse->assertOk();
+        $this->assertSame(60.0, (float) $cartResponse->json('data.cart.total_price_before_coupon'));
+        $this->assertSame(60.0, (float) $summaryResponse->json('data.subtotal'));
+        $this->assertSame(60.0, (float) $cartResponse->json('data.product_carts.0.current_unit_price'));
+        $this->assertSame(60.0, (float) $cartResponse->json('data.product_carts.0.current_sum_price'));
+        $this->assertTrue($cartResponse->json('data.cart.price_review_required'));
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $summaryResponse->json('data.price_review_token'));
+        $this->assertTrue($summaryResponse->json('data.price_review_required'));
+        $this->assertDatabaseHas('product_carts', [
+            'id' => $productCartId,
+            'sum_price' => 80,
+        ]);
+    }
+
+    public function test_checkout_rejects_a_stale_review_after_price_returns_to_the_added_price(): void
+    {
+        [$customerUser] = $this->createCustomer();
+        $product = $this->createProduct();
+
+        Sanctum::actingAs($customerUser);
+
+        $added = $this->postJson('/api/customers/product-carts', [
+            'product_id' => $product->id,
+            'count' => 1,
+        ]);
+        $added->assertCreated();
+
+        $firstQuote = $this->getJson('/api/customers/cart-summary')->assertOk();
+        $product->forceFill(['new_price' => 60])->save();
+
+        $firstAttempt = $this->postJson('/api/customers/checkout', $this->checkoutPayload(
+            $firstQuote->json('data.price_review_token'),
+        ));
+
+        $firstAttempt
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'Cart prices changed. Review the current prices before confirming.');
+        $this->assertDatabaseHas('carts', [
+            'id' => $added->json('data.cart.id'),
+            'status' => 'in-progres',
+            'total_price_before_coupon' => 80,
+        ]);
+        $this->assertSame('Cart', $customerUser->fresh()->first_name);
+        $this->assertDatabaseHas('products', ['id' => $product->id, 'amount' => 5]);
+
+        $secondQuote = $this->getJson('/api/customers/cart-summary')->assertOk();
+        $this->assertTrue($secondQuote->json('data.price_review_required'));
+        $product->forceFill(['new_price' => 80])->save();
+        $returnedToAddedPriceQuote = $this->getJson('/api/customers/cart-summary')->assertOk();
+        $this->assertFalse($returnedToAddedPriceQuote->json('data.price_review_required'));
+
+        $secondAttempt = $this->postJson('/api/customers/checkout', $this->checkoutPayload(
+            $secondQuote->json('data.price_review_token'),
+        ));
+
+        $secondAttempt->assertStatus(409);
+        $this->assertDatabaseHas('carts', [
+            'id' => $added->json('data.cart.id'),
+            'status' => 'in-progres',
+        ]);
+        $this->assertDatabaseHas('products', ['id' => $product->id, 'amount' => 5]);
+
+        $finalQuote = $this->getJson('/api/customers/cart-summary')->assertOk();
+        $this->assertFalse($finalQuote->json('data.price_review_required'));
+        $confirmed = $this->postJson('/api/customers/checkout', $this->checkoutPayload(
+            $finalQuote->json('data.price_review_token'),
+        ));
+
+        $confirmed->assertCreated()->assertJsonPath('data.order.subtotal', 80);
+        $this->assertDatabaseHas('carts', [
+            'id' => $added->json('data.cart.id'),
+            'status' => 'new',
+            'total_price_before_coupon' => 80,
+        ]);
+    }
+
+    public function test_checkout_does_not_reuse_a_review_token_after_cart_edits_return_to_the_same_quantity(): void
+    {
+        [$customerUser] = $this->createCustomer();
+        $product = $this->createProduct();
+
+        Sanctum::actingAs($customerUser);
+
+        $added = $this->postJson('/api/customers/product-carts', [
+            'product_id' => $product->id,
+            'count' => 1,
+        ]);
+        $added->assertCreated();
+        $productCartId = $added->json('data.product_cart.id');
+        $reviewedQuote = $this->getJson('/api/customers/cart-summary')->assertOk();
+
+        $this->postJson('/api/customers/product-carts/plus-one', [
+            'product_cart_id' => $productCartId,
+        ])->assertOk();
+        $this->postJson('/api/customers/product-carts/minus-one', [
+            'product_cart_id' => $productCartId,
+        ])->assertOk();
+
+        $response = $this->postJson('/api/customers/checkout', $this->checkoutPayload(
+            $reviewedQuote->json('data.price_review_token'),
+        ));
+
+        $response
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'Cart prices changed. Review the current prices before confirming.');
+        $this->assertDatabaseHas('carts', [
+            'id' => $added->json('data.cart.id'),
+            'status' => 'in-progres',
+        ]);
+    }
+
+    public function test_cart_expires_at_seven_days_after_the_last_item_change_and_reads_do_not_extend_it(): void
+    {
+        $startedAt = Carbon::parse('2026-11-01 10:00:00');
+        Carbon::setTestNow($startedAt);
+
+        try {
+            [$customerUser] = $this->createCustomer();
+            $product = $this->createProduct();
+            Sanctum::actingAs($customerUser);
+
+            $added = $this->postJson('/api/customers/product-carts', [
+                'product_id' => $product->id,
+                'count' => 1,
+            ]);
+            $added->assertCreated();
+            $cartId = $added->json('data.cart.id');
+            $lastItemsChangedAt = $added->json('data.cart.last_items_changed_at');
+
+            Carbon::setTestNow($startedAt->copy()->addDays(7)->subSecond());
+            $beforeBoundary = $this->getJson('/api/customers/carts/in-progres')->assertOk();
+            $this->assertSame($cartId, $beforeBoundary->json('data.cart.id'));
+            $this->getJson('/api/customers/cart-summary')->assertOk()->assertJsonPath('data.count', 1);
+            $this->assertSame($lastItemsChangedAt, Cart::query()->findOrFail($cartId)->last_items_changed_at->toJSON());
+
+            Carbon::setTestNow($startedAt->copy()->addDays(7));
+            $expiredCart = $this->getJson('/api/customers/carts/in-progres')->assertOk();
+            $expiredCart->assertJsonPath('data.cart', null)->assertJsonPath('data.product_carts', []);
+            $this->getJson('/api/customers/cart-summary')->assertOk()->assertJsonPath('data.count', 0);
+            $this->assertDatabaseHas('carts', ['id' => $cartId, 'status' => 'in-progres']);
+
+            $restarted = $this->postJson('/api/customers/product-carts', [
+                'product_id' => $product->id,
+                'count' => 1,
+            ]);
+
+            $restarted->assertCreated();
+            $this->assertNotSame($cartId, $restarted->json('data.cart.id'));
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_quantity_change_starts_a_new_seven_day_expiry_window(): void
+    {
+        $startedAt = Carbon::parse('2026-11-01 10:00:00');
+        Carbon::setTestNow($startedAt);
+
+        try {
+            [$customerUser] = $this->createCustomer();
+            $product = $this->createProduct();
+            Sanctum::actingAs($customerUser);
+
+            $added = $this->postJson('/api/customers/product-carts', [
+                'product_id' => $product->id,
+                'count' => 1,
+            ]);
+            $added->assertCreated();
+            $cartId = $added->json('data.cart.id');
+            $productCartId = $added->json('data.product_cart.id');
+
+            Carbon::setTestNow($startedAt->copy()->addDays(6));
+            $this->postJson('/api/customers/product-carts/plus-one', [
+                'product_cart_id' => $productCartId,
+            ])->assertOk();
+
+            Carbon::setTestNow($startedAt->copy()->addDays(13)->subSecond());
+            $beforeNewBoundary = $this->getJson('/api/customers/carts/in-progres')->assertOk();
+            $this->assertSame($cartId, $beforeNewBoundary->json('data.cart.id'));
+
+            Carbon::setTestNow($startedAt->copy()->addDays(13));
+            $this->getJson('/api/customers/carts/in-progres')
+                ->assertOk()
+                ->assertJsonPath('data.cart', null);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_removing_the_last_unit_after_a_price_change_leaves_a_zero_total(): void
+    {
+        [$customerUser] = $this->createCustomer();
+        $product = $this->createProduct();
+
+        Sanctum::actingAs($customerUser);
+
+        $added = $this->postJson('/api/customers/product-carts', [
+            'product_id' => $product->id,
+            'count' => 1,
+        ]);
+
+        $added->assertCreated();
+        $cartId = $added->json('data.cart.id');
+        $productCartId = $added->json('data.product_cart.id');
+
+        $product->forceFill(['new_price' => 60])->save();
+
+        $removed = $this->postJson('/api/customers/product-carts/minus-one', [
+            'product_cart_id' => $productCartId,
+        ]);
+
+        $removed->assertOk()->assertJsonPath('data.product_cart', null);
+        $this->assertSame(0.0, (float) $removed->json('data.cart.total_price_before_coupon'));
+        $this->assertSame(0.0, (float) $removed->json('data.cart.total_price_after_coupon'));
+
+        $summary = $this->getJson('/api/customers/carts/in-progres');
+
+        $summary->assertOk()->assertJsonPath('data.product_carts', []);
+        $this->assertSame(0.0, (float) $summary->json('data.cart.total_price_before_coupon'));
+        $this->assertDatabaseHas('carts', [
+            'id' => $cartId,
+            'total_price_before_coupon' => 0,
+            'total_price_after_coupon' => 0,
+        ]);
+    }
+
+    /** @return array{0: User, 1: Customer} */
+    private function createCustomer(): array
+    {
+        $user = User::query()->create([
+            'first_name' => 'Cart',
+            'last_name' => 'Customer',
+            'phone' => '0999000000',
+            'email' => 'cart-customer@example.com',
+            'password' => 'password123',
+            'address' => 'Damascus',
+            'type' => 'customers',
+            'status' => 'active',
+        ]);
+
+        $customer = Customer::query()->create(['user_id' => $user->id]);
+
+        return [$user, $customer];
+    }
+
+    private function createProduct(): Product
+    {
+        $managerUser = User::query()->create([
+            'first_name' => 'Store',
+            'last_name' => 'Manager',
+            'phone' => '0999000001',
+            'email' => 'cart-manager@example.com',
+            'password' => 'password123',
+            'address' => 'Damascus',
+            'type' => 'store-manager',
+            'status' => 'active',
+        ]);
+
+        $manager = StoreManager::query()->create([
+            'user_id' => $managerUser->id,
+            'status' => 'active',
+        ]);
+
+        $store = Store::query()->create([
+            'store_manager_id' => $manager->id,
+            'name' => 'Cart Test Store',
+            'status' => 'active',
+        ]);
+
+        $category = Category::query()->create([
+            'store_id' => $store->id,
+            'name' => 'Cart Test Category',
+        ]);
+
+        return Product::query()->create([
+            'category_id' => $category->id,
+            'name' => 'Mosaic Mirror',
+            'old_price' => 100,
+            'new_price' => 80,
+            'amount' => 5,
+            'image' => 'mosaic-mirror.jpg',
+            'status' => 'available',
+            'average_rate' => 4.5,
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function checkoutPayload(?string $priceReviewToken): array
+    {
+        return [
+            'first_name' => 'Updated',
+            'last_name' => 'Customer',
+            'phone' => '0999000000',
+            'shipping_type' => 'standard',
+            'payment_method' => 'cash_on_delivery',
+            'price_review_token' => $priceReviewToken,
+        ];
+    }
+}

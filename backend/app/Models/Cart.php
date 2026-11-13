@@ -25,10 +25,14 @@ class Cart extends Model
         'coupon_name',
         'total_price_after_coupon',
         'total_price_before_coupon',
+        'last_items_changed_at',
+        'pricing_revision',
     ];
 
     protected $casts = [
         'placed_at' => 'datetime',
+        'last_items_changed_at' => 'datetime',
+        'pricing_revision' => 'integer',
     ];
 
     public function customer(): BelongsTo

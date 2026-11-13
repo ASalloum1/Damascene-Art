@@ -42,6 +42,14 @@ class ApplyCouponToCartTest extends TestCase
             'total_price_after_coupon' => 200,
         ]);
 
+        $product = $this->createProduct(200);
+        ProductCart::query()->create([
+            'cart_id' => $latestCart->id,
+            'count' => 1,
+            'sum_price' => 200,
+            'product_id' => $product->id,
+        ]);
+
         Coupon::query()->create([
             'admin_id' => $admin->id,
             'name' => 'Welcome Discount',
@@ -85,6 +93,14 @@ class ApplyCouponToCartTest extends TestCase
             'coupon_name' => null,
             'total_price_before_coupon' => 120,
             'total_price_after_coupon' => 120,
+        ]);
+
+        $product = $this->createProduct(120);
+        ProductCart::query()->create([
+            'cart_id' => $cart->id,
+            'count' => 1,
+            'sum_price' => 120,
+            'product_id' => $product->id,
         ]);
 
         SpecialCoupon::query()->create([
