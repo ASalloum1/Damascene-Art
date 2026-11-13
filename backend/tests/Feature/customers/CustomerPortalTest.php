@@ -3,8 +3,10 @@
 namespace Tests\Feature\customers;
 
 use App\Models\Address;
+use App\Models\Admin;
 use App\Models\Cart;
 use App\Models\Category;
+use App\Models\Coupon;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\ProductCart;
@@ -35,8 +37,32 @@ class CustomerPortalTest extends TestCase
         $cart = Cart::query()->create([
             'customer_id' => $customer->id,
             'status' => 'in-progres',
+            'coupon_name' => 'CHECKOUT10',
             'total_price_before_coupon' => 120,
             'total_price_after_coupon' => 110,
+        ]);
+
+        $adminUser = User::query()->create([
+            'first_name' => 'Main',
+            'last_name' => 'Admin',
+            'phone' => '0999000003',
+            'email' => 'admin@example.com',
+            'password' => 'password123',
+            'address' => 'Damascus',
+            'type' => 'admin',
+            'status' => 'active',
+        ]);
+        $admin = Admin::query()->create([
+            'user_id' => $adminUser->id,
+        ]);
+
+        Coupon::query()->create([
+            'admin_id' => $admin->id,
+            'name' => 'Checkout Discount',
+            'code' => 'CHECKOUT10',
+            'type' => 'fixed',
+            'value' => 10,
+            'is_active' => true,
         ]);
 
         ProductCart::query()->create([

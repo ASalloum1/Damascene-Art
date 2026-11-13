@@ -20,6 +20,8 @@ class CustomerPortalService
 {
     public function __construct(
         private readonly NotificationService $notificationService,
+        private readonly CartPricingService $cartPricingService,
+        private readonly CartLifecycleService $cartLifecycleService,
     ) {}
 
     /**
@@ -93,17 +95,27 @@ class CustomerPortalService
      */
     public function cartSummary(Customer $customer): array
     {
-        $cart = Cart::query()
-            ->where('customer_id', $customer->id)
-            ->where('status', 'in-progres')
+        $cart = $this->cartLifecycleService
+            ->activeCartQuery($customer)
             ->with(['productCarts.product.category.store', 'shipping'])
             ->latest('id')
             ->first();
 
+        $quote = $cart ? $this->cartPricingService->quoteCart($cart, $customer) : null;
+
+        if ($cart && $quote) {
+            $cart->forceFill([
+                'total_price_before_coupon' => $quote['subtotal'],
+                'total_price_after_coupon' => $quote['discounted_total'],
+            ]);
+            $cart->setAttribute('price_review_required', $quote['price_review_required']);
+            $cart->setAttribute('price_review_token', $quote['price_review_token']);
+        }
+
         $productCarts = $cart?->productCarts ?? collect();
         $shipping = $cart?->shipping;
-        $subtotal = (float) ($cart?->total_price_before_coupon ?? 0);
-        $discount = max(0, $subtotal - (float) ($cart?->total_price_after_coupon ?? $subtotal));
+        $subtotal = (float) ($quote['subtotal'] ?? 0);
+        $discount = (float) ($quote['discount'] ?? 0);
         $shippingCost = $this->shippingCost(ApiPresenter::normalizeShippingType($shipping?->shipping_type));
         $wrappingCost = $this->wrappingCost(ApiPresenter::normalizeWrappingType($shipping?->wrapping_type));
         $itemsCount = (int) $productCarts->sum('count');
@@ -115,9 +127,11 @@ class CustomerPortalService
             'products_count' => $productCarts->count(),
             'subtotal' => $subtotal,
             'discount' => $discount,
+            'price_review_required' => $quote['price_review_required'] ?? false,
+            'price_review_token' => $quote['price_review_token'] ?? null,
             'shipping_cost' => $shippingCost,
             'wrapping_cost' => $wrappingCost,
-            'total' => max(0, ((float) ($cart?->total_price_after_coupon ?? 0)) + $shippingCost + $wrappingCost),
+            'total' => max(0, (float) ($quote['discounted_total'] ?? 0) + $shippingCost + $wrappingCost),
             'product_carts' => $productCarts
                 ->map(fn (ProductCart $productCart): array => $this->mapProductCart($productCart))
                 ->values()
@@ -206,10 +220,9 @@ class CustomerPortalService
     public function checkout(Customer $customer, array $data): array
     {
         $cart = DB::transaction(function () use ($customer, $data): Cart {
-            $cart = Cart::query()
-                ->where('customer_id', $customer->id)
-                ->where('status', 'in-progres')
-                ->with(['productCarts.product.category.store', 'shipping'])
+            $cart = $this->cartLifecycleService
+                ->activeCartQuery($customer)
+                ->with(['productCarts', 'shipping'])
                 ->lockForUpdate()
                 ->latest('id')
                 ->first();
@@ -221,6 +234,18 @@ class CustomerPortalService
             if ($cart->productCarts->isEmpty()) {
                 throw new HttpException(422, 'Your cart is empty.');
             }
+
+            $this->cartPricingService->lockCartProducts($cart);
+            $quote = $this->cartPricingService->quoteCart($cart, $customer);
+            $this->cartPricingService->assertCurrentPriceReview(
+                $quote,
+                isset($data['price_review_token']) ? (string) $data['price_review_token'] : null,
+            );
+
+            $cart->forceFill([
+                'total_price_before_coupon' => $quote['subtotal'],
+                'total_price_after_coupon' => $quote['discounted_total'],
+            ])->save();
 
             $user = $customer->user()->firstOrFail();
             $address = $this->resolveAddress($customer, $data);
@@ -430,7 +455,7 @@ class CustomerPortalService
     {
         $product = $productCart->product;
 
-        return [
+        $mapped = [
             'id' => $productCart->id,
             'cart_id' => $productCart->cart_id,
             'product_id' => $productCart->product_id,
@@ -438,6 +463,14 @@ class CustomerPortalService
             'sum_price' => $productCart->sum_price,
             'product' => $product ? $this->mapCatalogProduct($product) : null,
         ];
+
+        if ($productCart->getAttribute('current_unit_price') !== null) {
+            $mapped['current_unit_price'] = (float) $productCart->current_unit_price;
+            $mapped['current_sum_price'] = (float) $productCart->current_sum_price;
+            $mapped['price_changed'] = (bool) $productCart->price_changed;
+        }
+
+        return $mapped;
     }
 
     private function shippingCost(string $shippingType): float

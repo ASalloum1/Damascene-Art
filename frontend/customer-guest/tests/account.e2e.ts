@@ -47,3 +47,42 @@ test('a signed-in customer changes their first name and it survives a reload', a
   await expect(main.getByText('تم حفظ معلوماتك الشخصية')).toBeVisible({ timeout: 10_000 });
   await expect(firstName).toHaveValue(SEEDED_FIRST_NAME);
 });
+
+test('a signed-in customer confirms a saved-address deletion', async ({ app, screen }) => {
+  const customer = credentials.user('customer');
+  const header = screen.getByRole('banner');
+  const main = screen.getByRole('main');
+
+  await app.open('/');
+  await header.getByRole('button', 'الدخول').tap();
+  await main.getByLabel('البريد الإلكتروني').fill(customer.username);
+  await main.getByLabel('كلمة المرور').fill(customer.password);
+  await main.getByRole('button', 'تسجيل الدخول').tap();
+  await expect(main.getByRole('heading', 'حسابي')).toBeVisible({ timeout: 10_000 });
+
+  await main.getByRole('button', /^عناويني\s*١$/).tap();
+  await expect(main.getByRole('heading', 'عناويني')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('Bab Touma Street')).toBeVisible({ timeout: 10_000 });
+
+  await main.getByRole('button', 'حذف العنوان').tap();
+  const deleteDialog = screen.getByRole('dialog', 'حذف العنوان');
+  await expect(deleteDialog).toBeVisible();
+  await expect(deleteDialog.getByText('حذف هذا العنوان؟')).toBeVisible();
+  await expect(deleteDialog.getByRole('button', 'إلغاء')).toBeVisible();
+  await expect(deleteDialog.getByRole('button', 'حذف')).toBeVisible();
+  await deleteDialog.getByRole('button', 'إلغاء').tap();
+  await expect(main.getByText('Bab Touma Street')).toBeVisible();
+
+  await main.getByRole('button', 'حذف العنوان').tap();
+  await expect(screen.getByRole('dialog', 'حذف العنوان')).toBeVisible();
+  await screen.getByRole('dialog', 'حذف العنوان').getByRole('button', 'حذف').tap();
+  await expect(main.getByText('لا توجد عناوين محفوظة')).toBeVisible({ timeout: 10_000 });
+
+  // Restore the seeded address so the later checkout E2E sees its expected fixture.
+  await main.getByLabel('البلد').fill('Syria');
+  await main.getByLabel('المدينة').fill('Damascus');
+  await main.getByLabel('الشارع').fill('Bab Touma Street');
+  await main.getByLabel('الرمز البريدي').fill('10011');
+  await main.getByRole('button', 'إضافة العنوان').tap();
+  await expect(main.getByText('Bab Touma Street')).toBeVisible({ timeout: 10_000 });
+});
