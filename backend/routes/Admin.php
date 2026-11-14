@@ -37,6 +37,10 @@ Route::middleware(['auth:sanctum', 'actor:admin'])->group(function (): void {
     Route::put('products/{product}', [PortalController::class, 'updateProduct']);
     Route::delete('products/{product}', [PortalController::class, 'destroyProduct']);
     Route::post('products/{product}/status', [PortalController::class, 'updateProductStatus']);
+    Route::get('product-requests', [PortalController::class, 'productRequests']);
+    Route::get('product-requests/locations', [PortalController::class, 'productRequestLocations']);
+    Route::post('product-requests/direct-add', [PortalController::class, 'directAddProductRequest']);
+    Route::post('product-requests/{productRequest}/review', [PortalController::class, 'reviewProductRequest']);
     Route::get('orders', [PortalController::class, 'orders']);
     Route::get('orders/{order}', [PortalController::class, 'showOrder']);
     Route::post('orders/{order}/status', [PortalController::class, 'updateOrderStatus']);

@@ -80,6 +80,9 @@ export const storeApi = {
   profile: (token, signal) => apiFetch(`${BASE}/profile`, { token, signal }),
   dashboard: (token, signal) => apiFetch(`${BASE}/dashboard`, { token, signal }),
   products: (token, signal) => apiFetch(`${BASE}/products`, { token, signal }),
+  productRequests: (token, signal) => apiFetch(`${BASE}/product-requests`, { token, signal }),
+  submitProductRequest: (token, body) =>
+    apiFetch(`${BASE}/product-requests`, { method: 'POST', body, token }),
   orders: (token, signal) => apiFetch(`${BASE}/orders`, { token, signal }),
   createProduct: (token, body) =>
     apiFetch(`${BASE}/products`, { method: 'POST', body, token }),
@@ -96,6 +99,11 @@ export const storeApi = {
 export const onlineManagerApi = {
   profile: (token, signal) => apiFetch(`${ONLINE_BASE}/profile`, { token, signal }),
   products: (token, signal) => apiFetch(`${ONLINE_BASE}/products`, { token, signal }),
+  productRequests: (token, signal) => apiFetch(`${ONLINE_BASE}/product-requests`, { token, signal }),
+  reviewProductRequest: (token, requestId, body) =>
+    apiFetch(`${ONLINE_BASE}/product-requests/${requestId}/review`, { method: 'POST', body, token }),
+  directAddProductRequest: (token, body) =>
+    apiFetch(`${ONLINE_BASE}/product-requests/direct-add`, { method: 'POST', body, token }),
   updateSourceStatus: (token, storeId, enabled) =>
     apiFetch(`${ONLINE_BASE}/sources/${storeId}/status`, {
       method: 'PUT',

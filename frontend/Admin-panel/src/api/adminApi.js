@@ -44,6 +44,8 @@ export const ENDPOINTS = {
   warehouseAllowances: '/api/admin/warehouse-allowances',
   warehouseAllowance: (productId) => `/api/admin/warehouse-allowances/${productId}`,
   products: '/api/admin/products',
+  productRequests: '/api/admin/product-requests',
+  productRequestLocations: '/api/admin/product-requests/locations',
   product: (productId) => `/api/admin/products/${productId}`,
   productStatus: (productId) => `/api/admin/products/${productId}/status`,
   orders: '/api/admin/orders',
@@ -78,7 +80,7 @@ async function parseBody(response) {
 async function request(path, { method = 'GET', body, signal, auth = true } = {}) {
   const headers = { Accept: 'application/json' };
   if (body !== undefined) {
-    headers['Content-Type'] = 'application/json';
+    if (!(body instanceof FormData)) headers['Content-Type'] = 'application/json';
   }
   const token = auth ? readStoredToken() : '';
   if (token) {
@@ -90,7 +92,7 @@ async function request(path, { method = 'GET', body, signal, auth = true } = {})
     response = await fetch(buildUrl(path), {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
       signal,
     });
   } catch (error) {
@@ -195,6 +197,26 @@ export function updateProductStatus(productId, status) {
     method: 'POST',
     body: { status },
   });
+}
+
+/** GET /api/admin/product-requests → { requests } */
+export function fetchProductRequests(options) {
+  return request(ENDPOINTS.productRequests, options);
+}
+
+/** GET /api/admin/product-requests/locations → { locations } */
+export function fetchProductRequestLocations(options) {
+  return request(ENDPOINTS.productRequestLocations, options);
+}
+
+/** POST /api/admin/product-requests/{id}/review → { request } */
+export function reviewProductRequest(requestId, fields) {
+  return request(`${ENDPOINTS.productRequests}/${requestId}/review`, { method: 'POST', body: fields });
+}
+
+/** POST /api/admin/product-requests/direct-add → { request } */
+export function directAddProductRequest(fields) {
+  return request(`${ENDPOINTS.productRequests}/direct-add`, { method: 'POST', body: fields });
 }
 
 // ── Users ──────────────────────────────────────────────────────────────

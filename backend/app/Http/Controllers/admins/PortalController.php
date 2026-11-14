@@ -4,7 +4,9 @@ namespace App\Http\Controllers\admins;
 
 use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
+use App\Models\Store;
 use App\Services\backoffice\BackofficeService;
+use App\Services\backoffice\ProductRequestService;
 use App\Services\online\OnlineInventoryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,6 +18,7 @@ class PortalController extends Controller
     public function __construct(
         private readonly BackofficeService $backofficeService,
         private readonly OnlineInventoryService $onlineInventoryService,
+        private readonly ProductRequestService $productRequestService,
     ) {}
 
     public function dashboard(): JsonResponse
@@ -281,6 +284,59 @@ class PortalController extends Controller
                 'product' => $this->backofficeService->updateProductStatus($product, $data['status']),
             ];
         }, 'Product status updated successfully.', 'Unable to update product status right now.');
+    }
+
+    public function productRequests(Request $request): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'requests' => $this->productRequestService->requests($request->query()),
+        ], 'Product requests retrieved successfully.', 'Unable to retrieve product requests right now.');
+    }
+
+    public function productRequestLocations(): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'locations' => $this->productRequestService->directAddLocations(),
+        ], 'Stock locations retrieved successfully.', 'Unable to retrieve stock locations right now.');
+    }
+
+    public function reviewProductRequest(Request $request, int $productRequest): JsonResponse
+    {
+        return $this->respond(function () use ($request, $productRequest): array {
+            $data = $this->validateApiRequest($request, [
+                'decision' => ['required', 'in:approve,edit,link,reject'],
+                'linked_product_id' => ['nullable', 'required_if:decision,link', 'integer', 'exists:products,id'],
+                'rejection_reason' => ['nullable', 'required_if:decision,reject', 'string', 'max:2000'],
+                'name' => ['sometimes', 'string', 'max:255'],
+                'details' => ['sometimes', 'nullable', 'string', 'max:10000'],
+                'price' => ['sometimes', 'numeric', 'min:0'],
+                'image' => ['sometimes', 'image', 'mimes:jpeg,jpg,png,webp', 'max:10240'],
+            ]);
+
+            return [
+                'request' => $this->productRequestService->review($request->user(), $productRequest, $data, $request->file('image')),
+            ];
+        }, 'Product request reviewed successfully.', 'Unable to review product request right now.');
+    }
+
+    public function directAddProductRequest(Request $request): JsonResponse
+    {
+        return $this->respond(function () use ($request): array {
+            $data = $this->validateApiRequest($request, [
+                'store_id' => ['required', 'integer', 'exists:stores,id'],
+                'product_id' => ['nullable', 'integer', 'exists:products,id'],
+                'quantity' => ['required', 'integer', 'min:1'],
+                'name' => ['nullable', 'required_without:product_id', 'string', 'max:255'],
+                'details' => ['nullable', 'required_without:product_id', 'string', 'max:10000'],
+                'price' => ['nullable', 'required_without:product_id', 'numeric', 'min:0'],
+                'image' => ['nullable', 'required_without:product_id', 'image', 'mimes:jpeg,jpg,png,webp', 'max:10240'],
+            ]);
+            $store = Store::query()->findOrFail((int) $data['store_id']);
+
+            return [
+                'request' => $this->productRequestService->directAdd($request->user(), $store, $data, $request->file('image')),
+            ];
+        }, 'Stock added successfully.', 'Unable to add stock right now.', 201);
     }
 
     public function orders(Request $request): JsonResponse

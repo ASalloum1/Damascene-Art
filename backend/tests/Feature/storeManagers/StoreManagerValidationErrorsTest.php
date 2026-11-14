@@ -12,14 +12,13 @@ use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /**
- * Invalid input on store-manager endpoints must come back as 422 with an
- * errors object, not as the generic 500 of PortalController::respond().
+ * Branches can create stock through review requests, but direct catalog writes stay unavailable.
  */
 class StoreManagerValidationErrorsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_create_product_with_empty_name_and_negative_price_returns_422(): void
+    public function test_direct_product_creation_is_not_registered_for_branch_managers(): void
     {
         [$managerUser] = $this->createStoreManagerWithStore();
 
@@ -29,9 +28,7 @@ class StoreManagerValidationErrorsTest extends TestCase
             'name' => '',
             'price' => -1,
         ])
-            ->assertStatus(422)
-            ->assertJsonPath('message', 'Validation failed.')
-            ->assertJsonValidationErrors(['name', 'price']);
+            ->assertMethodNotAllowed();
     }
 
     public function test_update_order_status_with_invalid_status_returns_422(): void

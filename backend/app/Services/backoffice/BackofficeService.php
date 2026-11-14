@@ -37,8 +37,7 @@ class BackofficeService
     {
         $orders = $this->orderQuery($store)->get();
         $productsQuery = Product::query()
-            ->with('category.store')
-            ->when($store, fn ($query) => $query->whereHas('category', fn ($categoryQuery) => $categoryQuery->where('store_id', $store->id)));
+            ->with('category.store');
         $products = $productsQuery->get();
         $customersCount = Customer::query()->count();
 
@@ -368,14 +367,14 @@ class BackofficeService
     {
         return Product::query()
             ->with('category.store')
-            ->when($store, fn ($query) => $query->whereHas('category', fn ($categoryQuery) => $categoryQuery->where('store_id', $store->id)))
+            ->when($store, fn ($query) => $query->with(['stockBalances' => fn ($balances) => $balances->where('store_id', $store->id)]))
             ->when($filters['search'] ?? null, fn ($query, string $search) => $query->where('name', 'like', '%'.$search.'%'))
-            ->when($filters['store_id'] ?? null, fn ($query, int $storeId) => $query->whereHas('category', fn ($categoryQuery) => $categoryQuery->where('store_id', $storeId)))
+            ->when(! $store && ($filters['store_id'] ?? null), fn ($query) => $query->whereHas('category', fn ($categoryQuery) => $categoryQuery->where('store_id', $filters['store_id'])))
             ->when($filters['category'] ?? null, fn ($query, string $category) => $query->whereHas('category', fn ($categoryQuery) => $categoryQuery->where('name', 'like', '%'.$category.'%')))
             ->when($filters['status'] ?? null, fn ($query, string $status) => $query->where('status', ApiPresenter::normalizeProductStatus($status)))
             ->latest('id')
             ->get()
-            ->map(fn (Product $product): array => $this->mapProduct($product))
+            ->map(fn (Product $product): array => $this->mapProduct($product, $store))
             ->values()
             ->all();
     }
@@ -414,7 +413,7 @@ class BackofficeService
     {
         $product = $this->resolveProduct($productId, $store);
 
-        return $this->mapProduct($product);
+        return $this->mapProduct($product, $store);
     }
 
     /**
@@ -821,27 +820,27 @@ class BackofficeService
     public function inventory(Store $store): array
     {
         $products = Product::query()
-            ->with('category.store')
-            ->whereHas('category', fn ($query) => $query->where('store_id', $store->id))
+            ->with(['category.store', 'stockBalances' => fn ($query) => $query->where('store_id', $store->id)])
             ->latest('id')
             ->get();
+        $quantityFor = fn (Product $product): int => (int) ($product->stockBalances->first()?->quantity ?? 0);
 
         return [
             'summary' => [
                 'total_products' => $products->count(),
-                'low_stock_count' => $products->filter(fn (Product $product) => (int) $product->amount > 0 && (int) $product->amount <= 5)->count(),
-                'out_of_stock_count' => $products->filter(fn (Product $product) => (int) $product->amount === 0)->count(),
+                'low_stock_count' => $products->filter(fn (Product $product) => $quantityFor($product) > 0 && $quantityFor($product) <= 5)->count(),
+                'out_of_stock_count' => $products->filter(fn (Product $product) => $quantityFor($product) === 0)->count(),
             ],
             'alerts' => $products
-                ->filter(fn (Product $product) => (int) $product->amount <= 5)
+                ->filter(fn (Product $product) => $quantityFor($product) <= 5)
                 ->map(fn (Product $product): array => [
                     'product_id' => $product->id,
                     'product_name' => $product->name,
                     'category' => $product->category?->name,
-                    'current_quantity' => (int) $product->amount,
+                    'current_quantity' => $quantityFor($product),
                     'minimum_quantity' => 5,
-                    'status' => (int) $product->amount === 0 ? 'out_of_stock' : 'low_stock',
-                    'status_label' => (int) $product->amount === 0 ? 'نفد' : 'منخفض',
+                    'status' => $quantityFor($product) === 0 ? 'out_of_stock' : 'low_stock',
+                    'status_label' => $quantityFor($product) === 0 ? 'نفد' : 'منخفض',
                 ])
                 ->values()
                 ->all(),
@@ -1011,7 +1010,7 @@ class BackofficeService
     {
         $product = Product::query()
             ->with('category.store')
-            ->when($store, fn ($query) => $query->whereHas('category', fn ($categoryQuery) => $categoryQuery->where('store_id', $store->id)))
+            ->when($store, fn ($query) => $query->with(['stockBalances' => fn ($balances) => $balances->where('store_id', $store->id)]))
             ->find($productId);
 
         if (! $product) {
@@ -1173,18 +1172,21 @@ class BackofficeService
     /**
      * @return array<string, mixed>
      */
-    private function mapProduct(Product $product): array
+    private function mapProduct(Product $product, ?Store $inventoryStore = null): array
     {
         $product->loadMissing('category.store');
 
         return [
             'id' => $product->id,
             'name' => $product->name,
+            'details' => $product->details,
             'image' => $product->image,
             'price' => (float) ($product->new_price ?? $product->old_price ?? 0),
             'old_price' => $product->old_price,
             'new_price' => $product->new_price,
-            'stock' => (int) $product->amount,
+            'stock' => $inventoryStore
+                ? (int) ($product->stockBalances->first()?->quantity ?? 0)
+                : (int) $product->amount,
             'status' => ApiPresenter::normalizeProductStatus($product->status),
             'status_label' => ApiPresenter::productStatusLabel($product->status),
             'rating' => (float) ($product->average_rate ?? 0),

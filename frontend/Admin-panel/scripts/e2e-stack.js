@@ -108,6 +108,14 @@ function resetDatabase(env) {
   });
   if (inventoryFixtures.error) fail('resetDatabase', `could not seed online inventory fixtures: ${inventoryFixtures.error.message}`);
   if (inventoryFixtures.status !== 0) fail('resetDatabase', `online inventory E2E seeder exited with code ${inventoryFixtures.status}`);
+
+  const productRequestFixtures = spawnSync('php', ['artisan', 'db:seed', '--class=E2EProductRequestSeeder', '--force', '--no-interaction'], {
+    cwd: backendDir,
+    env,
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  if (productRequestFixtures.error) fail('resetDatabase', `could not seed product request E2E fixture: ${productRequestFixtures.error.message}`);
+  if (productRequestFixtures.status !== 0) fail('resetDatabase', `product request E2E seeder exited with code ${productRequestFixtures.status}`);
 }
 
 async function waitForBackend(url) {

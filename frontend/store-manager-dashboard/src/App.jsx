@@ -19,6 +19,7 @@ import { menuItems, onlineManagerMenuItems } from './data/menuData.js';
 import { useAuth } from './context/AuthContext.jsx';
 import OnlineSalesSourcesPage from './pages/OnlineSalesSourcesPage.jsx';
 import OnlineManagerProfilePage from './pages/OnlineManagerProfilePage.jsx';
+import ProductRequestsPage from './pages/ProductRequestsPage.jsx';
 import styles from './App.module.css';
 
 const pages = {
@@ -33,6 +34,7 @@ const pages = {
   profile: ProfilePage,
   messages: MessagesPage,
   'online-sources': OnlineSalesSourcesPage,
+  'product-requests': ProductRequestsPage,
 };
 
 function Dashboard() {
