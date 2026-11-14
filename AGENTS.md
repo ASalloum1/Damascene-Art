@@ -86,6 +86,7 @@ Applies only to customer-facing UI, marketing, and emails:
 Before feature work, worktree setup, graph-backed exploration, or post-merge
 verification, follow [the Graphify workflow](docs/agents/graphify.md).
 The agent owns initialization, watcher startup/shutdown, and freshness checks.
+Start watchers through the project launcher documented there.
 
 ### Issue tracker
 
