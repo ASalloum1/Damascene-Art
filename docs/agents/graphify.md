@@ -21,8 +21,8 @@ shared Git hook is installed by it.
    Reuse existing environments; report an incomplete/broken environment rather
    than deleting or replacing it. Dependency versions live in the requirements
    file. This setup does not modify global tools, skills, or application
-   requirements. Use `.venv/graphify/bin/graphify` for every CLI call and
-   `.venv/graphify/bin/python` for skill Python snippets, including the
+   requirements. Use `.venv/graphify/bin/graphify` for Graphify subcommands and
+   `.venv/graphify/bin/python` for the watcher launcher and skill Python snippets, including the
    `.graphify_python` marker. This project-local interpreter takes precedence
    over the skill's generic `uv tool run` interpreter discovery. No `PYTHONPATH`
    or temporary dependency directory is needed.
@@ -33,10 +33,19 @@ shared Git hook is installed by it.
    outside the trial's retrieval contract. Graphify's own `save-result` memory
    is a special case: update indexes its Markdown locally despite these excludes.
    No LLM extraction is needed.
-3. Start `env -u GRAPHIFY_OUT .venv/graphify/bin/graphify watch .` in a managed background terminal.
+3. Start `env -u GRAPHIFY_OUT .venv/graphify/bin/python tools/graphify/watch.py .` in a managed background terminal.
    Record its session/process identity and confirm the `Watching` startup line.
    Own one watcher per active worktree. Check for an existing watcher for that
    exact root before starting another. A watcher for another worktree is separate.
+
+   The launcher uses Graphify's own watcher, handler, debounce and rebuild loop.
+   On Linux it supplies watchdog's `event_filter` for file creation, modification,
+   metadata changes, move, deletion and close-after-write. Filtering read-only events here keeps
+   recursive registration from flooding the kernel's inotify queue with its own
+   directory open/close events. Graphify's handler-only filter runs too late to
+   prevent this on a dependency-heavy checkout. Other platforms keep Graphify's
+   observer unchanged. Use the launcher rather than the raw `graphify watch`
+   command; changing `.graphifyignore` alone does not change OS subscriptions.
 
 Keep `graphify-out/` local and ignored. Build a fresh graph in each worktree;
 do not share a writable graph or cache, copy root markers, or modify shared Git
@@ -75,11 +84,22 @@ owns (Ctrl+C/SIGINT). Keep the graph and cache for the next session. Report grap
 freshness or any blocker with the normal task checks. Never remove worktrees,
 graphs, caches, or environments as automatic cleanup.
 
+## Watcher regression check
+
+Run `.venv/graphify/bin/python tools/graphify/test_watch.py` after changing the
+launcher or watcher dependencies. On Linux this checks startup over a large
+idle dependency tree, then verifies automatic graph updates after a source
+edit, a metadata-only change, a new directory/file and a directory move. Temporary fixtures and logs
+are retained under the printed `/tmp/graphify-watch-test-*` paths. Pass
+`--native` to reproduce the unfiltered upstream watcher failure on Linux.
+
 ## Limits of this trial
 
 Only local AST extraction and official CLI/watch behavior were tested. The
 ignore rules exclude the current document/media formats; inspect detection when
 new formats are introduced. Semantic indexing requires its own evaluation.
-No shared hooks, global skill edits, copied baseline graphs, or custom watcher
-were installed. Codex follows this lifecycle through agent instructions, not an
-enforced pre-tool hook. See the trial report for coverage and measured costs.
+No shared hooks, global skill edits or copied baseline graphs were installed.
+The Linux subscription workaround in the project launcher was added after the
+trial; its regression check covers the dependency-heavy startup that the original
+trial did not. Codex follows this lifecycle through agent instructions, not an
+enforced pre-tool hook. See the trial report for the original coverage and costs.
