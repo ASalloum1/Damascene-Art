@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ProductCart extends Model
 {
@@ -15,7 +16,15 @@ class ProductCart extends Model
         'count',
         'sum_price',
         'product_id',
+        'product_snapshot',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'product_snapshot' => 'array',
+        ];
+    }
 
     public function cart(): BelongsTo
     {
@@ -25,5 +34,10 @@ class ProductCart extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    public function allocations(): HasMany
+    {
+        return $this->hasMany(OrderItemAllocation::class);
     }
 }

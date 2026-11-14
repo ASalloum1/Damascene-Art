@@ -68,6 +68,17 @@
   margin-block-end: var(--space-3);
 }
 
+.stockNotice {
+  margin-block-end: var(--space-3);
+  color: var(--color-error);
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+}
+
+.stockNotice p {
+  margin: 0 0 var(--space-1);
+}
+
 .itemPrice {
   font-weight: var(--font-weight-black);
   color: var(--color-navy);

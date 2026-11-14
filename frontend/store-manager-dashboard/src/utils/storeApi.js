@@ -104,6 +104,12 @@ export const onlineManagerApi = {
     apiFetch(`${ONLINE_BASE}/product-requests/${requestId}/review`, { method: 'POST', body, token }),
   directAddProductRequest: (token, body) =>
     apiFetch(`${ONLINE_BASE}/product-requests/direct-add`, { method: 'POST', body, token }),
+  updateSourceOrder: (token, storeIds) =>
+    apiFetch(`${ONLINE_BASE}/sources/order`, {
+      method: 'PUT',
+      body: { store_ids: storeIds },
+      token,
+    }),
   updateSourceStatus: (token, storeId, enabled) =>
     apiFetch(`${ONLINE_BASE}/sources/${storeId}/status`, {
       method: 'PUT',

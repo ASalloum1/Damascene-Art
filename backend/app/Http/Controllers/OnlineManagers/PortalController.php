@@ -94,6 +94,20 @@ class PortalController extends Controller
         }, 'Source status updated successfully.', 'Unable to update source status right now.');
     }
 
+    public function updateSourceOrder(Request $request): JsonResponse
+    {
+        return $this->respond(function () use ($request): array {
+            $data = $this->validateApiRequest($request, [
+                'store_ids' => ['required', 'array', 'min:1'],
+                'store_ids.*' => ['required', 'integer', 'distinct', 'exists:stores,id'],
+            ]);
+
+            return [
+                'sources' => $this->onlineInventoryService->setSourceOrder($data['store_ids']),
+            ];
+        }, 'Source order updated successfully.', 'Unable to update source order right now.');
+    }
+
     public function updateProductSource(Request $request, int $product, int $store): JsonResponse
     {
         return $this->respond(function () use ($request, $product, $store): array {

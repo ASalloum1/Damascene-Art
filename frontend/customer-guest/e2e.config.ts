@@ -4,8 +4,8 @@ import { web } from '@e2e-dev/web';
 
 export default {
   tests: 'tests/**/*.e2e.ts',
-  // Every test signs in as the same customer, and each backend login revokes
-  // that user's earlier tokens, so parallel tests would sign each other out.
+  // Tests sign in with fixed fixture accounts, so keep them sequential to
+  // avoid changing shared database state at the same time.
   workers: 1,
   agents: {
     default: { model: chatgpt('gpt-6-luna') },
@@ -32,6 +32,7 @@ export default {
     // The demo customer from backend/database/seeders/UserRoleSeeder.php. Its
     // password is public seed data; E2E_USER_CUSTOMER_PASSWORD overrides it.
     customer: { username: 'customer1@example.com', password: 'password123' },
+    stockCheckout: { username: 'checkout-stock@example.com', password: 'password123' },
     admin: { username: 'admin@example.com', password: 'password123' },
   },
 } satisfies E2EConfig;
