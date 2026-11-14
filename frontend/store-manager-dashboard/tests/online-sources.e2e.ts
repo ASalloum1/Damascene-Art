@@ -30,6 +30,12 @@ test('an online manager controls global and per-product sales sources', async ({
   await expect(main.getByRole('heading', 'مصادر البيع للأونلاين', { level: 1 })).toBeVisible();
   await expectRtlViewport(browser, 1440);
 
+  const warehouseMoveDown = main.getByRole('button', 'خفض المستودع المركزي في ترتيب المصادر');
+  await expect(warehouseMoveDown).toBeEnabled();
+  await warehouseMoveDown.tap();
+  await warehouseMoveDown.tap();
+  await expect(warehouseMoveDown).toBeDisabled();
+
   const productRow = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   await expect(productRow).toContainText('٨');
   const branchToggle = main.getByLabel('إتاحة Damascene Art Downtown للأونلاين');
@@ -56,6 +62,7 @@ test('an online manager controls global and per-product sales sources', async ({
   await screen.getByRole('navigation', 'القائمة الرئيسية')
     .getByRole('button', 'مصادر البيع للأونلاين').tap();
   await expect(main.getByRole('heading', 'مصادر البيع للأونلاين', { level: 1 })).toBeVisible();
+  await expect(warehouseMoveDown).toBeDisabled();
   await expect(productRow).toContainText('٥');
   await expectRtlViewport(browser, 390);
 });

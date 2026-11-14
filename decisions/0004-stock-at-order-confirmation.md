@@ -1,6 +1,6 @@
 # 0004. Allocate stock at order confirmation
 
-Accepted on 2026-11-09. Implementation is pending.
+Accepted on 2026-11-09. Checkout allocation and persisted source priority are implemented by ticket #69; cancellation and return handling remain follow-on work.
 
 Customers may put the same last piece in their carts. The first successful order confirmation secures it. Availability checks and stock deductions succeed together for the whole order, including when customers confirm concurrently.
 

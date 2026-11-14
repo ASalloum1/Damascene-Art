@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { AlertTriangle, Boxes, RefreshCw } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowUp, Boxes, RefreshCw } from 'lucide-react';
 import Button from '../components/ui/Button.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
@@ -36,6 +36,31 @@ export default function OnlineSalesSourcesPage() {
         message: saveError?.message,
       });
       setActionError('تعذّر تحديث المصدر. أعد المحاولة.');
+    } finally {
+      setSavingKey('');
+    }
+  }
+
+  async function saveSourceOrder(sourceIndex, offset) {
+    const orderedIds = sources.map((source) => source.store_id);
+    const destinationIndex = sourceIndex + offset;
+    if (destinationIndex < 0 || destinationIndex >= orderedIds.length) return;
+
+    [orderedIds[sourceIndex], orderedIds[destinationIndex]] = [
+      orderedIds[destinationIndex],
+      orderedIds[sourceIndex],
+    ];
+    setSavingKey('source-order');
+    setActionError('');
+    try {
+      await request('updateSourceOrder', orderedIds);
+      refresh();
+    } catch (saveError) {
+      console.error('OnlineSalesSourcesPage.saveSourceOrder: source ordering failed', {
+        status: saveError?.status,
+        message: saveError?.message,
+      });
+      setActionError('تعذّر حفظ ترتيب المصادر. أعد المحاولة.');
     } finally {
       setSavingKey('');
     }
@@ -99,22 +124,44 @@ export default function OnlineSalesSourcesPage() {
           />
         ) : (
           <div className={styles.sourceList}>
-            {sources.map((source) => (
+            {sources.map((source, index) => (
               <div className={styles.sourceRow} key={source.store_id}>
                 <div className={styles.sourceInfo}>
                   <span className={styles.sourceName}>{source.name}</span>
                   <span className={styles.sourceType}>{sourceLabel(source)}</span>
                 </div>
-                <label className={styles.checkControl}>
-                  <input
-                    type="checkbox"
-                    checked={source.enabled}
-                    disabled={savingKey === `source-${source.store_id}`}
-                    onChange={(event) => saveSource(source, event.target.checked)}
-                    aria-label={`إتاحة ${source.name} للأونلاين`}
-                  />
-                  <span>متاح للبيع أونلاين</span>
-                </label>
+                <div className={styles.sourceActions}>
+                  <div className={styles.orderControls} aria-label={`ترتيب ${source.name}`}>
+                    <button
+                      type="button"
+                      className={styles.moveButton}
+                      disabled={index === 0 || savingKey !== ''}
+                      onClick={() => saveSourceOrder(index, -1)}
+                      aria-label={`رفع ${source.name} في ترتيب المصادر`}
+                    >
+                      <ArrowUp size={16} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.moveButton}
+                      disabled={index === sources.length - 1 || savingKey !== ''}
+                      onClick={() => saveSourceOrder(index, 1)}
+                      aria-label={`خفض ${source.name} في ترتيب المصادر`}
+                    >
+                      <ArrowDown size={16} aria-hidden="true" />
+                    </button>
+                  </div>
+                  <label className={styles.checkControl}>
+                    <input
+                      type="checkbox"
+                      checked={source.enabled}
+                      disabled={savingKey === `source-${source.store_id}` || savingKey === 'source-order'}
+                      onChange={(event) => saveSource(source, event.target.checked)}
+                      aria-label={`إتاحة ${source.name} للأونلاين`}
+                    />
+                    <span>متاح للبيع أونلاين</span>
+                  </label>
+                </div>
               </div>
             ))}
           </div>

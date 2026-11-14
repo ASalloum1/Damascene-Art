@@ -35,7 +35,7 @@ export function CartPage({ onNavigate, onCartChange }) {
     setError('');
 
     try {
-      const response = await fetch(`${baseUrl}/api/customers/carts/in-progres`, {
+      const response = await fetch(`${baseUrl}/api/customers/cart-summary`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -111,7 +111,9 @@ export function CartPage({ onNavigate, onCartChange }) {
           ...prev,
           cart: data.data.cart,
           product_carts: prev.product_carts.map((item) =>
-            item.id === cartItemId ? data.data.product_cart : item
+            item.id === cartItemId
+              ? { ...data.data.product_cart, available_quantity: item.available_quantity }
+              : item
           ),
         }));
 
@@ -152,7 +154,9 @@ export function CartPage({ onNavigate, onCartChange }) {
           ...prev,
           cart: data.data.cart,
           product_carts: prev.product_carts.map((item) =>
-            item.id === cartItemId ? data.data.product_cart : item
+            item.id === cartItemId
+              ? { ...data.data.product_cart, available_quantity: item.available_quantity }
+              : item
           ),
         }));
 
@@ -200,6 +204,7 @@ export function CartPage({ onNavigate, onCartChange }) {
       setCartData(data.data);
       setCouponCode('');
       setCouponMessage('✓ تم تطبيق الكود بنجاح');
+      await fetchCart();
       setTimeout(() => setCouponMessage(''), 2000);
     } catch (err) {
       setCouponMessage(`خطأ: ${err.message}`);
@@ -271,6 +276,7 @@ export function CartPage({ onNavigate, onCartChange }) {
   const formatPrice = (price) => {
     return (Number(price) || 0).toFixed(2);
   };
+  const formatQuantity = (quantity) => Number(quantity || 0).toLocaleString('ar');
 
   // Calculate totals
   const calculateTotals = () => {
@@ -394,6 +400,18 @@ export function CartPage({ onNavigate, onCartChange }) {
                   <p className={styles.itemCat}>
                     السعر: {item.product.new_price} $
                   </p>
+                  {item.available_quantity != null
+                    && (quantityMap[item.id] || item.count) > item.available_quantity ? (
+                      <div className={styles.stockNotice} role="status">
+                        <p>
+                          طلبت {formatQuantity(quantityMap[item.id] || item.count)}، والمتاح حالياً {formatQuantity(item.available_quantity)}.
+                          عدّل الكمية التي تريدها قبل تأكيد الطلب.
+                        </p>
+                        <Button variant="ghost" size="sm" onClick={() => onNavigate?.('contact')}>
+                          التواصل مع دعم المتجر الإلكتروني
+                        </Button>
+                      </div>
+                    ) : null}
                   <QuantitySelector
                     value={quantityMap[item.id] || item.count}
                     onChange={(newQty) => handleQuantityChange(item.id, newQty)}

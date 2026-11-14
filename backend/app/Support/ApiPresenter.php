@@ -245,6 +245,7 @@ class ApiPresenter
             'shipping_type_label' => self::shippingTypeLabel($shipping->shipping_type),
             'wrapping_type' => self::normalizeWrappingType($shipping->wrapping_type),
             'wrapping_type_label' => self::wrappingTypeLabel($shipping->wrapping_type),
+            'shipping_fee' => $shipping->shipping_fee === null ? null : (float) $shipping->shipping_fee,
             'created_at' => $shipping->created_at,
             'updated_at' => $shipping->updated_at,
         ];

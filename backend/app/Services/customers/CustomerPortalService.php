@@ -15,6 +15,7 @@ use App\Services\shared\NotificationService;
 use App\Support\ApiPresenter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class CustomerPortalService
@@ -24,7 +25,8 @@ class CustomerPortalService
         private readonly OnlineInventoryService $onlineInventoryService,
         private readonly CartPricingService $cartPricingService,
         private readonly CartLifecycleService $cartLifecycleService,
-        private readonly LocationManagedCheckoutGuard $locationManagedCheckoutGuard,
+        private readonly OrderStockAllocator $orderStockAllocator,
+        private readonly ShippingQuoteService $shippingQuoteService,
     ) {}
 
     /**
@@ -100,7 +102,7 @@ class CustomerPortalService
     {
         $cart = $this->cartLifecycleService
             ->activeCartQuery($customer)
-            ->with(['productCarts.product.category.store', 'shipping'])
+            ->with(['productCarts.product.category.store', 'productCarts.allocations.store', 'shipping'])
             ->latest('id')
             ->first();
 
@@ -117,9 +119,16 @@ class CustomerPortalService
 
         $productCarts = $cart?->productCarts ?? collect();
         $shipping = $cart?->shipping;
+        $availability = $this->onlineInventoryService->customerAvailability(
+            $productCarts->pluck('product')->filter(),
+        );
         $subtotal = (float) ($quote['subtotal'] ?? 0);
         $discount = (float) ($quote['discount'] ?? 0);
-        $shippingCost = $this->shippingCost(ApiPresenter::normalizeShippingType($shipping?->shipping_type));
+        $shippingCost = $this->shippingQuoteService->fee(
+            ApiPresenter::normalizeShippingType($shipping?->shipping_type),
+            $shipping?->country,
+            $shipping?->city,
+        );
         $wrappingCost = $this->wrappingCost(ApiPresenter::normalizeWrappingType($shipping?->wrapping_type));
         $itemsCount = (int) $productCarts->sum('count');
 
@@ -136,9 +145,54 @@ class CustomerPortalService
             'wrapping_cost' => $wrappingCost,
             'total' => max(0, (float) ($quote['discounted_total'] ?? 0) + $shippingCost + $wrappingCost),
             'product_carts' => $productCarts
-                ->map(fn (ProductCart $productCart): array => $this->mapProductCart($productCart))
+                ->map(fn (ProductCart $productCart): array => $this->mapProductCart(
+                    $productCart,
+                    $availability[(int) $productCart->product_id] ?? 0,
+                ))
                 ->values()
                 ->all(),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public function checkoutQuote(Customer $customer, array $data): array
+    {
+        $address = $this->resolveAddress($customer, $data);
+        if (! $address) {
+            throw ValidationException::withMessages([
+                'address_id' => 'Choose a delivery address saved to your account.',
+            ]);
+        }
+
+        $cart = $this->cartLifecycleService
+            ->activeCartQuery($customer)
+            ->with('productCarts.product')
+            ->latest('id')
+            ->first();
+        $pricing = $cart
+            ? $this->cartPricingService->quoteCart($cart, $customer)
+            : ['subtotal' => 0.0, 'discount' => 0.0, 'discounted_total' => 0.0];
+        $shippingType = ApiPresenter::normalizeShippingType((string) $data['shipping_type']);
+        $wrappingType = ApiPresenter::normalizeWrappingType((string) ($data['wrapping_type'] ?? 'standard'));
+        $shippingCost = $this->shippingQuoteService->fee($shippingType, $address->country, $address->city);
+        $wrappingCost = $this->wrappingCost($wrappingType);
+
+        return [
+            'destination' => [
+                'country' => $address->country,
+                'city' => $address->city,
+            ],
+            'shipping_type' => $shippingType,
+            'subtotal' => (float) $pricing['subtotal'],
+            'discount' => (float) $pricing['discount'],
+            'shipping_cost' => $shippingCost,
+            'wrapping_cost' => $wrappingCost,
+            'total' => max(0, (float) $pricing['discounted_total'] + $shippingCost + $wrappingCost),
+            'price_review_required' => (bool) ($pricing['price_review_required'] ?? false),
+            'price_review_token' => $pricing['price_review_token'] ?? null,
         ];
     }
 
@@ -227,12 +281,27 @@ class CustomerPortalService
      */
     public function checkout(Customer $customer, array $data): array
     {
-        $cart = DB::transaction(function () use ($customer, $data): Cart {
+        $cartId = $this->cartLifecycleService
+            ->activeCartQuery($customer)
+            ->latest('id')
+            ->value('id');
+
+        if (! $cartId) {
+            throw new HttpException(404, 'No in progress cart found.');
+        }
+
+        $cart = DB::transaction(function () use ($customer, $data, $cartId): Cart {
+            if (DB::connection()->getDriverName() === 'sqlite') {
+                DB::table('carts')
+                    ->where('id', $cartId)
+                    ->update(['updated_at' => DB::raw('updated_at')]);
+            }
+
             $cart = $this->cartLifecycleService
                 ->activeCartQuery($customer)
+                ->whereKey($cartId)
                 ->with(['productCarts', 'shipping'])
                 ->lockForUpdate()
-                ->latest('id')
                 ->first();
 
             if (! $cart) {
@@ -250,7 +319,19 @@ class CustomerPortalService
                 isset($data['price_review_token']) ? (string) $data['price_review_token'] : null,
             );
 
-            $this->locationManagedCheckoutGuard->assertCartSupported($cart);
+            $allocations = $this->orderStockAllocator->allocate($cart);
+            $this->persistProductSnapshots($cart);
+
+            foreach ($allocations as $allocation) {
+                if ($allocation->stock_type !== 'legacy') {
+                    continue;
+                }
+
+                $line = $cart->productCarts->firstWhere('id', $allocation->product_cart_id);
+                if ($line?->product) {
+                    $this->notificationService->notifyLowStock($line->product->fresh());
+                }
+            }
 
             $cart->forceFill([
                 'total_price_before_coupon' => $quote['subtotal'],
@@ -268,6 +349,11 @@ class CustomerPortalService
             ])->save();
 
             $status = ApiPresenter::normalizeOrderStatus($data['status'] ?? 'new');
+            $shippingType = ApiPresenter::normalizeShippingType((string) ($data['shipping_type'] ?? 'standard'));
+            $wrappingType = ApiPresenter::normalizeWrappingType((string) ($data['wrapping_type'] ?? 'standard'));
+            $country = $data['country'] ?? $address?->country;
+            $city = $data['city'] ?? $address?->city;
+            $shippingFee = $this->shippingQuoteService->fee($shippingType, $country, $city);
 
             $cart->forceFill([
                 'status' => $status,
@@ -288,32 +374,16 @@ class CustomerPortalService
                     'recipient_phone' => $data['phone'] ?? $user->phone,
                     'country' => $data['country'] ?? $address?->country,
                     'street' => $data['street'] ?? $address?->street,
-                    'city' => $data['city'] ?? $address?->city,
+                    'city' => $city,
                     'zip_code' => $data['zip_code'] ?? $address?->zip_code,
-                    'shipping_type' => ApiPresenter::normalizeShippingType((string) ($data['shipping_type'] ?? 'standard')),
-                    'wrapping_type' => ApiPresenter::normalizeWrappingType((string) ($data['wrapping_type'] ?? 'standard')),
+                    'shipping_type' => $shippingType,
+                    'wrapping_type' => $wrappingType,
+                    'shipping_fee' => $shippingFee,
                 ],
             );
 
-            foreach ($cart->productCarts as $productCart) {
-                $product = $productCart->product;
-
-                if (! $product) {
-                    continue;
-                }
-
-                $remainingStock = max(0, (int) $product->amount - (int) $productCart->count);
-
-                $product->forceFill([
-                    'amount' => $remainingStock,
-                    'status' => $remainingStock > 0 ? $product->status : 'out_of_stock',
-                ])->save();
-
-                $this->notificationService->notifyLowStock($product);
-            }
-
-            return $cart->fresh(['productCarts.product.category.store', 'shipping', 'customer.user']);
-        });
+            return $cart->fresh(['productCarts.product.category.store', 'productCarts.allocations.store', 'shipping', 'customer.user']);
+        }, attempts: 5);
 
         $this->notificationService->notifyNewOrder($cart);
 
@@ -323,9 +393,14 @@ class CustomerPortalService
     private function resolveAddress(Customer $customer, array $data): ?Address
     {
         if (! empty($data['address_id'])) {
-            return Address::query()
-                ->where('customer_id', $customer->id)
-                ->find($data['address_id']);
+            $address = $customer->addresses()->find($data['address_id']);
+            if (! $address) {
+                throw ValidationException::withMessages([
+                    'address_id' => 'Choose a delivery address saved to your account.',
+                ]);
+            }
+
+            return $address;
         }
 
         return $customer->addresses()->latest('id')->first();
@@ -350,7 +425,7 @@ class CustomerPortalService
             ->where('customer_id', $customer->id)
             ->whereNotNull('status')
             ->where('status', '!=', 'in-progres')
-            ->with(['productCarts.product.category.store', 'shipping', 'customer.user'])
+            ->with(['productCarts.product.category.store', 'productCarts.allocations.store', 'shipping', 'customer.user'])
             ->latest('placed_at')
             ->latest('id');
     }
@@ -413,7 +488,11 @@ class CustomerPortalService
         $merchandiseTotal = (float) ($cart->total_price_after_coupon ?? $cart->total_price_before_coupon ?? 0);
         $subtotal = (float) ($cart->total_price_before_coupon ?? 0);
         $discount = max(0, $subtotal - $merchandiseTotal);
-        $shippingCost = $this->shippingCost(ApiPresenter::normalizeShippingType($cart->shipping?->shipping_type));
+        $shippingCost = $cart->shipping?->shipping_fee !== null
+            ? (float) $cart->shipping->shipping_fee
+            : $this->shippingQuoteService->defaultFee(
+                ApiPresenter::normalizeShippingType($cart->shipping?->shipping_type),
+            );
         $wrappingCost = $this->wrappingCost(ApiPresenter::normalizeWrappingType($cart->shipping?->wrapping_type));
         $stores = $cart->productCarts
             ->map(fn (ProductCart $productCart) => $productCart->product?->category?->store)
@@ -461,9 +540,10 @@ class CustomerPortalService
     /**
      * @return array<string, mixed>
      */
-    private function mapProductCart(ProductCart $productCart): array
+    private function mapProductCart(ProductCart $productCart, ?int $availableQuantity = null): array
     {
         $product = $productCart->product;
+        $snapshot = $productCart->product_snapshot;
 
         $mapped = [
             'id' => $productCart->id,
@@ -471,8 +551,21 @@ class CustomerPortalService
             'product_id' => $productCart->product_id,
             'count' => (int) $productCart->count,
             'sum_price' => $productCart->sum_price,
-            'product' => $product ? $this->mapCatalogProduct($product) : null,
+            'product' => $snapshot ?? ($product ? $this->mapCatalogProduct($product) : null),
+            'allocations' => $productCart->allocations
+                ->map(fn ($allocation): array => [
+                    'store_id' => (int) $allocation->store_id,
+                    'source_name' => $allocation->store?->name,
+                    'quantity' => (int) $allocation->quantity,
+                    'stock_type' => $allocation->stock_type,
+                ])
+                ->values()
+                ->all(),
         ];
+
+        if ($availableQuantity !== null) {
+            $mapped['available_quantity'] = $availableQuantity;
+        }
 
         if ($productCart->getAttribute('current_unit_price') !== null) {
             $mapped['current_unit_price'] = (float) $productCart->current_unit_price;
@@ -483,12 +576,45 @@ class CustomerPortalService
         return $mapped;
     }
 
-    private function shippingCost(string $shippingType): float
+    private function persistProductSnapshots(Cart $cart): void
     {
-        return match ($shippingType) {
-            'express' => 65.0,
-            default => 35.0,
-        };
+        foreach ($cart->productCarts as $line) {
+            $product = $line->product;
+            if (! $product) {
+                continue;
+            }
+
+            $unitPrice = (float) ($line->current_unit_price ?? $product->new_price ?? $product->old_price ?? 0);
+            $lineTotal = (float) ($line->current_sum_price ?? round($unitPrice * (int) $line->count, 2));
+            ProductCart::query()->whereKey($line->id)->update([
+                'sum_price' => $lineTotal,
+                'product_snapshot' => [
+                    'id' => (int) $product->id,
+                    'product_id' => (int) $product->id,
+                    'code' => (string) ($product->getAttribute('code') ?? $product->getAttribute('sku') ?? $product->id),
+                    'name' => $product->name,
+                    'image' => $product->image,
+                    'price' => $unitPrice,
+                    'old_price' => $product->old_price,
+                    'new_price' => $product->new_price,
+                    'amount' => (int) $product->amount,
+                    'status' => ApiPresenter::normalizeProductStatus($product->status),
+                    'status_label' => ApiPresenter::productStatusLabel($product->status),
+                    'average_rate' => $product->average_rate,
+                    'category' => $product->category ? [
+                        'id' => $product->category->id,
+                        'name' => $product->category->name,
+                    ] : null,
+                    'store' => $product->category?->store ? [
+                        'id' => $product->category->store->id,
+                        'name' => $product->category->store->name,
+                    ] : null,
+                    'store_id' => $product->category?->store_id,
+                    'category_id' => $product->category_id,
+                    'specifications' => $product->getAttribute('details') ?? $product->getAttribute('specifications'),
+                ],
+            ]);
+        }
     }
 
     private function wrappingCost(string $wrappingType): float

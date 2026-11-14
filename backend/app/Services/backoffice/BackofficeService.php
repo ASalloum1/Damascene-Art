@@ -1097,12 +1097,25 @@ class BackofficeService
         }
 
         $scopedSubtotal = (float) $cart->productCarts
-            ->filter(fn (ProductCart $productCart) => $productCart->product?->category?->store_id === $store->id)
+            ->filter(fn (ProductCart $productCart) => $this->productCartStoreId($productCart) === $store->id)
             ->sum('sum_price');
 
         $scopedDiscount = $allSubtotal > 0 ? round($allDiscount * ($scopedSubtotal / $allSubtotal), 2) : 0.0;
 
         return [$scopedSubtotal, max(0, $scopedSubtotal - $scopedDiscount), $scopedDiscount];
+    }
+
+    private function productCartStoreId(ProductCart $productCart): ?int
+    {
+        $snapshotStoreId = $productCart->product_snapshot['store_id']
+            ?? $productCart->product_snapshot['store']['id']
+            ?? null;
+
+        return $snapshotStoreId !== null
+            ? (int) $snapshotStoreId
+            : ($productCart->product?->category?->store_id === null
+                ? null
+                : (int) $productCart->product->category->store_id);
     }
 
     /**
@@ -1208,13 +1221,25 @@ class BackofficeService
     private function mapOrder(Cart $cart, ?Store $store = null): array
     {
         [$subtotal, $merchandiseTotal, $discount] = $this->calculateScopedMerchandiseTotal($cart, $store);
-        $shippingCost = $store ? 0.0 : $this->shippingCost(ApiPresenter::normalizeShippingType($cart->shipping?->shipping_type));
+        $customerShippingCost = $cart->shipping?->shipping_fee !== null
+            ? (float) $cart->shipping->shipping_fee
+            : $this->shippingCost(ApiPresenter::normalizeShippingType($cart->shipping?->shipping_type));
+        $shippingCost = $store ? 0.0 : $customerShippingCost;
         $wrappingCost = $store ? 0.0 : $this->wrappingCost(ApiPresenter::normalizeWrappingType($cart->shipping?->wrapping_type));
         $items = $cart->productCarts
-            ->filter(fn (ProductCart $productCart) => ! $store || $productCart->product?->category?->store_id === $store->id)
+            ->filter(fn (ProductCart $productCart) => ! $store || $this->productCartStoreId($productCart) === $store->id)
             ->values();
         $stores = $cart->productCarts
-            ->map(fn (ProductCart $productCart) => $productCart->product?->category?->store)
+            ->map(function (ProductCart $productCart): ?array {
+                $snapshotStore = $productCart->product_snapshot['store'] ?? null;
+                if ($snapshotStore) {
+                    return $snapshotStore;
+                }
+
+                $store = $productCart->product?->category?->store;
+
+                return $store ? ['id' => $store->id, 'name' => $store->name] : null;
+            })
             ->filter()
             ->unique('id')
             ->values();
@@ -1223,14 +1248,14 @@ class BackofficeService
         return [
             'id' => $cart->id,
             'order_number' => ApiPresenter::orderNumber($cart),
-            'store' => $store?->name ?? ($stores->count() === 1 ? $stores->first()?->name : 'متعدد'),
-            'stores' => $stores->map(fn ($item) => ['id' => $item->id, 'name' => $item->name])->values()->all(),
+            'store' => $store?->name ?? ($stores->count() === 1 ? $stores->first()['name'] : 'متعدد'),
+            'stores' => $stores->all(),
             'customer' => $customerName,
             'email' => $cart->customer?->user?->email,
             'products_count' => $items->count(),
             'items_count' => (int) $items->sum('count'),
             'amount' => round($merchandiseTotal + $shippingCost + $wrappingCost, 2),
-            'order_total' => round($this->calculateScopedMerchandiseTotal($cart)[1] + $this->shippingCost(ApiPresenter::normalizeShippingType($cart->shipping?->shipping_type)) + $this->wrappingCost(ApiPresenter::normalizeWrappingType($cart->shipping?->wrapping_type)), 2),
+            'order_total' => round($this->calculateScopedMerchandiseTotal($cart)[1] + $customerShippingCost + $this->wrappingCost(ApiPresenter::normalizeWrappingType($cart->shipping?->wrapping_type)), 2),
             'subtotal' => round($subtotal, 2),
             'discount' => round($discount, 2),
             'payment_method' => ApiPresenter::normalizePaymentMethod($cart->payment_method),
@@ -1242,8 +1267,8 @@ class BackofficeService
             'items' => $items
                 ->map(fn (ProductCart $productCart) => [
                     'product_id' => $productCart->product_id,
-                    'product_name' => $productCart->product?->name,
-                    'store' => $productCart->product?->category?->store?->name,
+                    'product_name' => $productCart->product_snapshot['name'] ?? $productCart->product?->name,
+                    'store' => $productCart->product_snapshot['store']['name'] ?? $productCart->product?->category?->store?->name,
                     'quantity' => (int) $productCart->count,
                     'price' => (float) ($productCart->sum_price ?? 0),
                 ])

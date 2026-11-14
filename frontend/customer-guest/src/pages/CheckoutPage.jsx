@@ -22,11 +22,11 @@ const stripePromise = PAYMENTS_ENABLED && stripePublishableKey ? loadStripe(stri
 
 const formatAddressLabel = (addr) => `${addr.street}, ${addr.city}, ${addr.country}`;
 const formatPrice = (value) => (Number(value) || 0).toFixed(2);
+const formatQuantity = (value) => Number(value ?? 0).toLocaleString('ar');
 
-// Mirrors CustomerPortalService::shippingCost() in the backend.
 const SHIPPING_OPTIONS = {
-  standard: { cost: 35, label: 'شحن عادي — ٣٥$ (٧-١٢ يوم)' },
-  express: { cost: 65, label: 'شحن سريع — ٦٥$ (٣-٥ أيام)' },
+  standard: { label: 'شحن عادي (٧-١٢ يوم)' },
+  express: { label: 'شحن سريع (٣-٥ أيام)' },
 };
 
 // Arabic messages for the fields POST /api/customers/checkout validates.
@@ -128,6 +128,9 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
   const [shippingSpeed, setShippingSpeed] = useState('standard');
   const [orderNotes, setOrderNotes] = useState('');
   const [cartSummary, setCartSummary] = useState(null);
+  const [checkoutQuote, setCheckoutQuote] = useState(null);
+  const [quoteState, setQuoteState] = useState('idle');
+  const [stockUnavailableItems, setStockUnavailableItems] = useState([]);
   const [priceReviewAcknowledged, setPriceReviewAcknowledged] = useState(false);
   const [reviewAfterConflict, setReviewAfterConflict] = useState(false);
   const [summaryState, setSummaryState] = useState('loading');
@@ -137,6 +140,10 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
   const [clientSecret] = useState('');
   // Keep this fallback in sync with --color-gold in tokens.css.
   const [goldHex, setGoldHex] = useState('#C8A45A');
+  const selectedAddress = useMemo(
+    () => addresses.find((address) => formatAddressLabel(address) === selectedValue),
+    [addresses, selectedValue],
+  );
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -186,6 +193,54 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
     })();
     return () => controller.abort();
   }, [baseUrl, buildRequestInit]);
+
+  useEffect(() => {
+    if (!selectedAddress || summaryState !== 'ready') {
+      setCheckoutQuote(null);
+      setQuoteState('idle');
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    setQuoteState('loading');
+    setCheckoutQuote(null);
+    (async () => {
+      try {
+        const response = await fetch(
+          `${baseUrl}/api/customers/checkout/quote`,
+          buildRequestInit({
+            method: 'POST',
+            includeAuth: true,
+            signal: controller.signal,
+            body: JSON.stringify({
+              address_id: selectedAddress.id,
+              shipping_type: shippingSpeed,
+            }),
+          }),
+        );
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data?.message || `HTTP ${response.status}`);
+        setCheckoutQuote(data?.data ?? null);
+        setQuoteState('ready');
+      } catch (err) {
+        if (err.name === 'AbortError') return;
+        console.error('CheckoutPage: shipping quote request failed', err);
+        setQuoteState('error');
+      }
+    })();
+
+    return () => controller.abort();
+  }, [
+    baseUrl,
+    buildRequestInit,
+    selectedAddress,
+    shippingSpeed,
+    summaryState,
+    cartSummary?.price_review_token,
+    cartSummary?.items_count,
+    cartSummary?.subtotal,
+    cartSummary?.discount,
+  ]);
 
   // Pre-fill the recipient from GET /api/customers/profile.
   useEffect(() => {
@@ -352,18 +407,18 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
   });
   const subtotal = Number(cartSummary?.subtotal) || 0;
   const discount = Number(cartSummary?.discount) || 0;
-  const wrappingCost = Number(cartSummary?.wrapping_cost) || 0;
-  const shippingCost = SHIPPING_OPTIONS[shippingSpeed].cost;
-  const total = Math.max(0, subtotal - discount) + shippingCost + wrappingCost;
+  const wrappingCost = Number(checkoutQuote?.wrapping_cost ?? cartSummary?.wrapping_cost) || 0;
+  const shippingCost = Number(checkoutQuote?.shipping_cost) || 0;
+  const total = Number(checkoutQuote?.total) || 0;
   const priceReviewRequired = Boolean(cartSummary?.price_review_required || reviewAfterConflict);
 
   const handlePlaceOrder = async () => {
-    const selectedAddress = addresses.find((a) => formatAddressLabel(a) === selectedValue);
     const nextErrors = {};
     if (!recipient.first_name.trim()) nextErrors.first_name = FIELD_ERROR_MESSAGES.first_name;
     if (!recipient.last_name.trim()) nextErrors.last_name = FIELD_ERROR_MESSAGES.last_name;
     if (!recipient.phone.trim()) nextErrors.phone = FIELD_ERROR_MESSAGES.phone;
     if (!selectedAddress) nextErrors.address_id = 'يُرجى اختيار عنوان توصيل قبل المتابعة';
+    if (quoteState !== 'ready') nextErrors.general = 'انتظر تحميل تكلفة الشحن حسب عنوانك قبل تأكيد الطلب.';
     if (Object.keys(nextErrors).length) {
       setCheckoutErrors(nextErrors);
       return;
@@ -416,6 +471,25 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
         }
         return;
       }
+      if (res.status === 409 && Array.isArray(data?.data?.unavailable_items)) {
+        setStockUnavailableItems(data.data.unavailable_items);
+        setCheckoutErrors({ general: 'تعذّر تأكيد الطلب لأن بعض الكميات لم تعد متاحة. راجع المتاح واختر الكمية بنفسك.' });
+        try {
+          const summaryResponse = await fetch(
+            `${baseUrl}/api/customers/cart-summary`,
+            buildRequestInit({ method: 'GET', includeAuth: true }),
+          );
+          const summaryData = await summaryResponse.json().catch(() => ({}));
+          if (summaryResponse.ok) {
+            setCartSummary(summaryData?.data ?? null);
+            setSummaryState('ready');
+          }
+        } catch (err) {
+          console.error('CheckoutPage: inventory quote refresh failed', err);
+        }
+        await onCartChange?.();
+        return;
+      }
       if (!res.ok) {
         setCheckoutErrors({
           general: CHECKOUT_FAILURE_MESSAGES[data?.message] ?? 'تعذّر إتمام الطلب. يرجى المحاولة لاحقاً.',
@@ -423,6 +497,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
         return;
       }
       const order = data?.data?.order;
+      setStockUnavailableItems([]);
       await onCartChange?.();
       onNavigate?.('confirmation', { order });
     } catch (err) {
@@ -600,6 +675,16 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                 ) : null}
               </label>
             ))}
+            {quoteState === 'loading' ? (
+              <p className={styles.quoteStatus} role="status">جارٍ احتساب الشحن حسب عنوان التوصيل…</p>
+            ) : quoteState === 'error' ? (
+              <p className={styles.errorMsg} role="alert">تعذّر احتساب الشحن. أعد اختيار عنوان التوصيل أو أعد تحميل الصفحة.</p>
+            ) : checkoutQuote ? (
+              <p className={styles.quoteStatus} role="status">
+                رسوم الشحن إلى {checkoutQuote.destination.city}، {checkoutQuote.destination.country}:
+                {' '}{formatPrice(checkoutQuote.shipping_cost)} $
+              </p>
+            ) : null}
             {checkoutErrors.shipping_type ? (
               <p className={styles.errorMsg} role="alert">{checkoutErrors.shipping_type}</p>
             ) : null}
@@ -639,6 +724,26 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                 {checkoutErrors.general ? (
                   <p className={styles.errorMsg} role="alert" aria-live="polite">{checkoutErrors.general}</p>
                 ) : null}
+                {stockUnavailableItems.length > 0 ? (
+                  <div className={styles.stockConflict} role="alert">
+                    <h4>راجع الكميات المتاحة</h4>
+                    <ul>
+                      {stockUnavailableItems.map((item) => (
+                        <li key={item.product_id ?? item.name}>
+                          {item.name}: طلبت {formatQuantity(item.requested_quantity)}، والمتاح الآن {formatQuantity(item.available_quantity)}.
+                        </li>
+                      ))}
+                    </ul>
+                    <div className={styles.stockActions}>
+                      <Button variant="outline" onClick={() => onNavigate?.('cart')}>
+                        العودة للسلة واختيار الكمية
+                      </Button>
+                      <Button variant="ghost" onClick={() => onNavigate?.('contact')}>
+                        التواصل مع دعم المتجر الإلكتروني
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
                 {priceReviewRequired ? (
                   <div className={styles.priceReview}>
                     <p>راجع السعر الحالي لكل قطعة في الملخص قبل تأكيد الطلب.</p>
@@ -656,7 +761,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                   variant="primary"
                   full
                   onClick={handlePlaceOrder}
-                  disabled={isPlacingOrder || summaryState !== 'ready' || (priceReviewRequired && !priceReviewAcknowledged)}
+                  disabled={isPlacingOrder || summaryState !== 'ready' || quoteState !== 'ready' || (priceReviewRequired && !priceReviewAcknowledged)}
                 >
                   {isPlacingOrder ? 'جاري تأكيد الطلب…' : 'تأكيد الطلب'}
                 </Button>
