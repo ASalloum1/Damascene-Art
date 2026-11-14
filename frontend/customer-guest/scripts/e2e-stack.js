@@ -97,6 +97,14 @@ function resetDatabase(env) {
   });
   if (result.error) fail('resetDatabase', `could not run php: ${result.error.message}`);
   if (result.status !== 0) fail('resetDatabase', `"php artisan migrate:fresh --seed" exited with code ${result.status}`);
+
+  const checkoutFixture = spawnSync('php', ['artisan', 'db:seed', '--class=E2ECheckoutInventorySeeder', '--force', '--no-interaction'], {
+    cwd: backendDir,
+    env,
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  if (checkoutFixture.error) fail('resetDatabase', `could not seed checkout inventory fixture: ${checkoutFixture.error.message}`);
+  if (checkoutFixture.status !== 0) fail('resetDatabase', `checkout inventory E2E seeder exited with code ${checkoutFixture.status}`);
 }
 
 async function waitForBackend(url) {

@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\customers;
 
+use App\Models\OnlineProductSourcePreference;
+use App\Models\OnlineSourcePreference;
 use App\Models\StoreStockBalance;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -13,7 +15,7 @@ class LocationManagedCheckoutTest extends TestCase
     use CreatesPortalFixtures;
     use RefreshDatabase;
 
-    public function test_checkout_fails_closed_for_products_with_location_managed_stock(): void
+    public function test_checkout_debits_the_selected_location_without_changing_legacy_product_amount(): void
     {
         [$customerUser] = $this->createCustomer();
         [, , $branch] = $this->createStoreManagerWithStore();
@@ -22,6 +24,15 @@ class LocationManagedCheckoutTest extends TestCase
             'product_id' => $product->id,
             'store_id' => $branch->id,
             'quantity' => 3,
+        ]);
+        OnlineSourcePreference::query()->create([
+            'store_id' => $branch->id,
+            'enabled' => true,
+        ]);
+        OnlineProductSourcePreference::query()->create([
+            'product_id' => $product->id,
+            'store_id' => $branch->id,
+            'visible' => true,
         ]);
 
         Sanctum::actingAs($customerUser);
@@ -33,30 +44,33 @@ class LocationManagedCheckoutTest extends TestCase
         $cartId = $added->json('data.cart.id');
         $quote = $this->getJson('/api/customers/cart-summary')->assertOk();
 
-        $this->postJson('/api/customers/checkout', [
+        $order = $this->postJson('/api/customers/checkout', [
             'first_name' => 'Changed',
             'last_name' => 'Name',
             'phone' => '0999555555',
-            'address' => 'Changed address',
+            'country' => 'Syria',
             'street' => 'Changed street',
+            'city' => 'Damascus',
+            'zip_code' => '10011',
             'shipping_type' => 'standard',
             'payment_method' => 'cash_on_delivery',
             'price_review_token' => $quote->json('data.price_review_token'),
         ])
-            ->assertStatus(409)
-            ->assertJsonPath('message', 'Online checkout for location-managed stock is not available yet.');
+            ->assertCreated()
+            ->json('data.order');
 
         $this->assertDatabaseHas('carts', [
             'id' => $cartId,
-            'status' => 'in-progres',
-            'order_number' => null,
-            'placed_at' => null,
+            'status' => 'new',
+            'order_number' => $order['order_number'],
             'total_price_before_coupon' => 120,
         ]);
-        $this->assertDatabaseMissing('shippings', ['cart_id' => $cartId]);
-        $this->assertSame('Rama', $customerUser->fresh()->first_name);
+        $this->assertDatabaseHas('shippings', ['cart_id' => $cartId, 'shipping_type' => 'standard']);
+        $this->assertSame('Changed', $customerUser->fresh()->first_name);
         $this->assertSame('Damascus', $customerUser->fresh()->address);
         $this->assertSame(6, (int) $product->fresh()->amount);
-        $this->assertSame(3, (int) $balance->fresh()->quantity);
+        $this->assertSame(2, (int) $balance->fresh()->quantity);
+        $this->assertSame($branch->id, $order['product_carts'][0]['allocations'][0]['store_id']);
+        $this->assertSame(1, $order['product_carts'][0]['allocations'][0]['quantity']);
     }
 }

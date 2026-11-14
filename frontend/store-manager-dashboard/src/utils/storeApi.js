@@ -96,6 +96,12 @@ export const storeApi = {
 export const onlineManagerApi = {
   profile: (token, signal) => apiFetch(`${ONLINE_BASE}/profile`, { token, signal }),
   products: (token, signal) => apiFetch(`${ONLINE_BASE}/products`, { token, signal }),
+  updateSourceOrder: (token, storeIds) =>
+    apiFetch(`${ONLINE_BASE}/sources/order`, {
+      method: 'PUT',
+      body: { store_ids: storeIds },
+      token,
+    }),
   updateSourceStatus: (token, storeId, enabled) =>
     apiFetch(`${ONLINE_BASE}/sources/${storeId}/status`, {
       method: 'PUT',

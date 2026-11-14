@@ -20,6 +20,7 @@ class Shipping extends Model
         'zip_code',
         'shipping_type',
         'wrapping_type',
+        'shipping_fee',
     ];
 
     public function cart(): BelongsTo

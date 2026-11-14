@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth:sanctum', 'actor:online-manager'])->group(function (): void {
     Route::get('profile', [PortalController::class, 'profile']);
     Route::get('products', [PortalController::class, 'products']);
+    Route::put('sources/order', [PortalController::class, 'updateSourceOrder']);
     Route::put('sources/{store}/status', [PortalController::class, 'updateSourceStatus']);
     Route::put('products/{product}/sources/{store}', [PortalController::class, 'updateProductSource']);
 });

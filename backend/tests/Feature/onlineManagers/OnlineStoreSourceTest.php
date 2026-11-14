@@ -103,6 +103,38 @@ class OnlineStoreSourceTest extends TestCase
         $this->assertFalse($branchASource['visible']);
     }
 
+    public function test_online_manager_can_persist_and_read_back_source_priority(): void
+    {
+        $onlineManager = $this->createOnlineManager();
+        [, , $branchA] = $this->createStoreManagerWithStore('branch-order-a@example.com', 'Branch A');
+        [, , $branchB] = $this->createStoreManagerWithStore('branch-order-b@example.com', 'Branch B');
+        Sanctum::actingAs($onlineManager);
+
+        $current = $this->getJson('/api/online-manager/products')->assertOk();
+        $currentIds = collect($current->json('data.sources'))->pluck('store_id')->all();
+        $requestedOrder = array_reverse($currentIds);
+        self::assertContains($branchA->id, $requestedOrder);
+        self::assertContains($branchB->id, $requestedOrder);
+
+        $response = $this->putJson('/api/online-manager/sources/order', [
+            'store_ids' => $requestedOrder,
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.sources.0.store_id', $requestedOrder[0]);
+
+        foreach ($requestedOrder as $index => $storeId) {
+            $this->assertDatabaseHas('online_source_preferences', [
+                'store_id' => $storeId,
+                'sort_order' => $index + 1,
+            ]);
+        }
+
+        self::assertSame(
+            $requestedOrder,
+            collect($response->json('data.sources'))->pluck('store_id')->all(),
+        );
+    }
+
     public function test_only_admin_can_grant_warehouse_stock_and_grant_cannot_exceed_physical_quantity(): void
     {
         $admin = $this->createAdmin();

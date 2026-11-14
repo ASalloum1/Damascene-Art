@@ -1,0 +1,141 @@
+<?php
+
+namespace Tests\Feature\customers;
+
+use App\Models\Address;
+use App\Models\Cart;
+use App\Models\ProductCart;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
+use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\CreatesPortalFixtures;
+use Tests\TestCase;
+
+class CheckoutQuoteAndSnapshotTest extends TestCase
+{
+    use CreatesPortalFixtures;
+    use RefreshDatabase;
+
+    public function test_destination_quote_is_persisted_and_order_lines_keep_the_confirmed_product_snapshot(): void
+    {
+        [$customerUser, $customer] = $this->createCustomer();
+        [$storeManagerUser, , $store] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($store, 'Damascus Mosaic Bowl', oldPrice: 150, newPrice: 120, amount: 5);
+        $productDetails = Schema::hasColumn('products', 'details') ? 'Copper and walnut finish' : null;
+        if ($productDetails !== null) {
+            $product->forceFill(['details' => $productDetails])->save();
+        }
+        $address = Address::query()->create([
+            'customer_id' => $customer->id,
+            'country' => 'Syria',
+            'street' => 'Bab Touma Street',
+            'city' => 'Damascus',
+            'zip_code' => '10011',
+        ]);
+        $cart = Cart::query()->create([
+            'customer_id' => $customer->id,
+            'status' => 'in-progres',
+            'total_price_before_coupon' => 240,
+            'total_price_after_coupon' => 240,
+        ]);
+        ProductCart::query()->create([
+            'cart_id' => $cart->id,
+            'product_id' => $product->id,
+            'count' => 2,
+            'sum_price' => 240,
+        ]);
+
+        config(['shipping.destination_rates' => [
+            'syria|damascus' => [
+                'standard' => 12.5,
+                'express' => 22.0,
+            ],
+        ]]);
+        Sanctum::actingAs($customerUser);
+
+        $summary = $this->getJson('/api/customers/cart-summary')->assertOk();
+        $this->postJson('/api/customers/checkout/quote', [
+            'address_id' => $address->id,
+            'shipping_type' => 'standard',
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.shipping_cost', 12.5)
+            ->assertJsonPath('data.total', 252.5);
+
+        $this->postJson('/api/customers/checkout/quote', [
+            'address_id' => $address->id,
+            'shipping_type' => 'express',
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.shipping_cost', 22)
+            ->assertJsonPath('data.total', 262);
+
+        $this->postJson('/api/customers/checkout', [
+            'first_name' => 'Rama',
+            'last_name' => 'Ali',
+            'phone' => '0999555555',
+            'address_id' => $address->id,
+            'shipping_type' => 'standard',
+            'payment_method' => 'cash_on_delivery',
+            'price_review_token' => $summary->json('data.price_review_token'),
+        ])
+            ->assertCreated()
+            ->assertJsonPath('data.order.shipping_cost', 12.5)
+            ->assertJsonPath('data.order.total_price', 252.5)
+            ->assertJsonPath('data.order.shipping.shipping_fee', 12.5)
+            ->assertJsonPath('data.order.product_carts.0.product.name', 'Damascus Mosaic Bowl')
+            ->assertJsonPath('data.order.product_carts.0.product.code', (string) $product->id)
+            ->assertJsonPath('data.order.product_carts.0.product.price', 120)
+            ->assertJsonPath('data.order.product_carts.0.product.image', 'mosaic-mirror.jpg')
+            ->assertJsonPath('data.order.product_carts.0.product.specifications', $productDetails);
+
+        $this->assertDatabaseHas('shippings', [
+            'cart_id' => $cart->id,
+            'shipping_fee' => 12.5,
+        ]);
+
+        $product->forceFill([
+            'name' => 'Renamed Bowl',
+            'new_price' => 250,
+            'image' => 'renamed-bowl.jpg',
+        ])->save();
+
+        $this->getJson('/api/customers/orders/'.$cart->id)
+            ->assertOk()
+            ->assertJsonPath('data.order.product_carts.0.product.name', 'Damascus Mosaic Bowl')
+            ->assertJsonPath('data.order.product_carts.0.product.price', 120)
+            ->assertJsonPath('data.order.product_carts.0.product.image', 'mosaic-mirror.jpg')
+            ->assertJsonPath('data.order.product_carts.0.product.specifications', $productDetails)
+            ->assertJsonPath('data.order.shipping_cost', 12.5)
+            ->assertJsonPath('data.order.total_price', 252.5);
+
+        Sanctum::actingAs($storeManagerUser);
+        $this->getJson('/api/store-manager/orders')
+            ->assertOk()
+            ->assertJsonPath('data.orders.0.order_total', 252.5)
+            ->assertJsonPath('data.orders.0.items.0.product_name', 'Damascus Mosaic Bowl');
+    }
+
+    public function test_unmatched_destination_uses_the_existing_server_default_rate(): void
+    {
+        [$customerUser, $customer] = $this->createCustomer();
+        $address = Address::query()->create([
+            'customer_id' => $customer->id,
+            'country' => 'Syria',
+            'street' => 'Main Road',
+            'city' => 'Unconfigured City',
+            'zip_code' => '10011',
+        ]);
+
+        config(['shipping.destination_rates' => []]);
+        Sanctum::actingAs($customerUser);
+
+        $this->postJson('/api/customers/checkout/quote', [
+            'address_id' => $address->id,
+            'shipping_type' => 'express',
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.shipping_cost', 65)
+            ->assertJsonPath('data.total', 65);
+    }
+}

@@ -1,0 +1,530 @@
+<?php
+
+namespace App\Services\customers;
+
+use App\Exceptions\StockUnavailableException;
+use App\Models\Cart;
+use App\Models\OnlineProductSourcePreference;
+use App\Models\OnlineSourcePreference;
+use App\Models\OnlineWarehouseAllowance;
+use App\Models\OrderItemAllocation;
+use App\Models\Product;
+use App\Models\ProductCart;
+use App\Models\Store;
+use App\Models\StoreStockBalance;
+use App\Support\ApiPresenter;
+use Illuminate\Support\Collection;
+
+class OrderStockAllocator
+{
+    /**
+     * Reserve every cart line together and persist the source of each unit.
+     * The caller must wrap this method in the order transaction.
+     *
+     * @return list<OrderItemAllocation>
+     */
+    public function allocate(Cart $cart): array
+    {
+        $lines = $cart->productCarts->sortBy('id')->values();
+        $demands = $lines
+            ->filter(fn (ProductCart $line): bool => $line->product_id !== null)
+            ->groupBy('product_id')
+            ->map(fn (Collection $productLines): int => (int) $productLines->sum('count'));
+        $productIds = $demands->keys()->map(fn ($id): int => (int) $id)->sort()->values();
+        $products = $lines->pluck('product')->filter()->keyBy('id');
+
+        $missingLines = $lines->filter(fn (ProductCart $line): bool => $line->product_id === null || ! $line->product);
+        if ($missingLines->isNotEmpty()) {
+            throw new StockUnavailableException($missingLines->map(fn (ProductCart $line): array => [
+                'product_id' => $line->product_id ? (int) $line->product_id : null,
+                'name' => $line->product?->name ?? 'منتج غير متاح',
+                'requested_quantity' => (int) $line->count,
+                'available_quantity' => 0,
+            ])->values()->all());
+        }
+
+        $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
+        $sources = $this->activeSources();
+        $sourceIds = $sources->modelKeys();
+        $balances = StoreStockBalance::query()
+            ->whereIn('product_id', $productIds)
+            ->orderBy('product_id')
+            ->orderBy('store_id')
+            ->lockForUpdate()
+            ->get()
+            ->groupBy('product_id')
+            ->map(fn (Collection $productBalances) => $productBalances->keyBy('store_id'));
+        $sourcePreferences = OnlineSourcePreference::query()
+            ->whereIn('store_id', $sourceIds)
+            ->orderBy('store_id')
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('store_id');
+        $productPreferences = OnlineProductSourcePreference::query()
+            ->whereIn('product_id', $productIds)
+            ->whereIn('store_id', $sourceIds)
+            ->orderBy('product_id')
+            ->orderBy('store_id')
+            ->lockForUpdate()
+            ->get()
+            ->keyBy(fn (OnlineProductSourcePreference $preference): string => $this->preferenceKey(
+                (int) $preference->product_id,
+                (int) $preference->store_id,
+            ));
+        $allowances = OnlineWarehouseAllowance::query()
+            ->whereIn('product_id', $productIds)
+            ->orderBy('product_id')
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('product_id');
+
+        $sourceOrder = $sources->sort(function (Store $left, Store $right) use ($sourcePreferences): int {
+            $leftOrder = $sourcePreferences->get($left->id)?->sort_order;
+            $rightOrder = $sourcePreferences->get($right->id)?->sort_order;
+
+            return ($leftOrder === null ? PHP_INT_MAX : (int) $leftOrder)
+                <=> ($rightOrder === null ? PHP_INT_MAX : (int) $rightOrder)
+                ?: ($left->id <=> $right->id);
+        })->values();
+
+        $plans = [];
+        $legacyDeductions = [];
+        $shortages = [];
+        $residualDemands = [];
+        $sourceStock = [];
+
+        foreach ($demands as $productId => $requested) {
+            $productId = (int) $productId;
+            /** @var Product $product */
+            $product = $products->get($productId);
+            $productBalances = $balances->get($productId, collect());
+
+            if ($productBalances->isEmpty()) {
+                $available = max(0, (int) $product->amount);
+                if ($available < $requested) {
+                    $shortages[] = $this->shortage($product, (int) $requested, $available);
+
+                    continue;
+                }
+
+                $plans[$productId] = [[
+                    'store_id' => (int) ($product->category?->store_id ?? $onlineStore->id),
+                    'quantity' => (int) $requested,
+                    'stock_type' => 'legacy',
+                ]];
+                $legacyDeductions[$productId] = (int) $requested;
+
+                continue;
+            }
+
+            $onlineQuantity = max(0, (int) ($productBalances->get($onlineStore->id)?->quantity ?? 0));
+            $fromOnline = min((int) $requested, $onlineQuantity);
+            $plans[$productId] = $fromOnline > 0 ? [[
+                'store_id' => (int) $onlineStore->id,
+                'quantity' => $fromOnline,
+                'stock_type' => 'location',
+            ]] : [];
+            $remaining = (int) $requested - $fromOnline;
+
+            if ($remaining === 0) {
+                continue;
+            }
+
+            $residualDemands[$productId] = $remaining;
+            $allowance = $allowances->get($productId);
+            foreach ($sourceOrder as $source) {
+                $globalPreference = $sourcePreferences->get($source->id);
+                $productPreference = $productPreferences->get($this->preferenceKey($productId, (int) $source->id));
+                if (! $globalPreference?->enabled || ! $productPreference?->visible) {
+                    continue;
+                }
+
+                $physicalQuantity = max(0, (int) ($productBalances->get($source->id)?->quantity ?? 0));
+                $available = $source->system_key === 'central-warehouse'
+                    ? min($physicalQuantity, $allowance?->remainingQuantity() ?? 0)
+                    : $physicalQuantity;
+
+                if ($available > 0) {
+                    $sourceStock[$source->id][$productId] = $available;
+                }
+            }
+
+            $available = $onlineQuantity;
+            foreach ($sourceStock as $stockByProduct) {
+                $available += (int) ($stockByProduct[$productId] ?? 0);
+            }
+
+            if ($available < $requested) {
+                $shortages[] = $this->shortage($product, (int) $requested, $available);
+            }
+        }
+
+        if ($shortages !== []) {
+            throw new StockUnavailableException($shortages);
+        }
+
+        if ($residualDemands !== []) {
+            $pickupPlan = $this->minimumSourcePlan($residualDemands, $sourceStock, $sourceOrder);
+            if ($pickupPlan === null) {
+                foreach ($residualDemands as $productId => $_remaining) {
+                    $product = $products->get($productId);
+                    $available = max(0, (int) ($balances->get($productId)?->get($onlineStore->id)?->quantity ?? 0));
+                    foreach ($sourceStock as $stockByProduct) {
+                        $available += (int) ($stockByProduct[$productId] ?? 0);
+                    }
+                    $shortages[] = $this->shortage($product, (int) $demands[$productId], $available);
+                }
+                throw new StockUnavailableException($shortages);
+            }
+
+            foreach ($pickupPlan as $productId => $allocations) {
+                array_push($plans[$productId], ...$allocations);
+            }
+        }
+
+        $this->deductBalances($plans, $legacyDeductions, $products);
+        $this->consumeWarehouseAllowances($plans, $sourceOrder, $products);
+
+        return $this->persistLineAllocations($lines, $plans);
+    }
+
+    /**
+     * @param  array<int, int>  $demands
+     * @param  array<int, array<int, int>>  $sourceStock
+     * @param  Collection<int, Store>  $sourceOrder
+     * @return array<int, list<array{store_id:int,quantity:int,stock_type:string}>>|null
+     */
+    private function minimumSourcePlan(array $demands, array $sourceStock, Collection $sourceOrder): ?array
+    {
+        $productIds = array_map('intval', array_keys($demands));
+        sort($productIds, SORT_NUMERIC);
+        $sourceIds = array_values(array_map('intval', array_keys($sourceStock)));
+        $sourceIds = array_values(array_filter($sourceIds, fn (int $id): bool => $sourceOrder->contains('id', $id)));
+        $sourceIds = array_values(array_filter($sourceIds, function (int $sourceId) use ($sourceStock, $demands): bool {
+            foreach ($demands as $productId => $_) {
+                if (($sourceStock[$sourceId][$productId] ?? 0) > 0) {
+                    return true;
+                }
+            }
+
+            return false;
+        }));
+        usort($sourceIds, fn (int $left, int $right): int => $this->sourceOrderIndex($left, $sourceOrder)
+            <=> $this->sourceOrderIndex($right, $sourceOrder));
+
+        if ($sourceIds === []) {
+            return null;
+        }
+
+        for ($targetCount = 1; $targetCount <= count($sourceIds); $targetCount++) {
+            $bestPlan = null;
+            $search = function (int $start, array $selected, array $covered) use (
+                &$search,
+                &$bestPlan,
+                $targetCount,
+                $sourceIds,
+                $sourceStock,
+                $demands,
+                $productIds,
+                $sourceOrder,
+            ): void {
+                if ($this->covers($covered, $demands)) {
+                    if (count($selected) === $targetCount) {
+                        $candidate = $this->allocateFromSources($selected, $demands, $sourceStock, $sourceOrder);
+                        if ($bestPlan === null || $this->prefersPlan($candidate, $bestPlan, $productIds, $sourceStock, $sourceOrder)) {
+                            $bestPlan = $candidate;
+                        }
+                    }
+
+                    return;
+                }
+
+                $remainingSources = count($sourceIds) - $start;
+                if (count($selected) >= $targetCount || count($selected) + $remainingSources < $targetCount) {
+                    return;
+                }
+
+                foreach ($demands as $productId => $demand) {
+                    $possible = (int) ($covered[$productId] ?? 0);
+                    for ($index = $start; $index < count($sourceIds); $index++) {
+                        $possible += (int) ($sourceStock[$sourceIds[$index]][$productId] ?? 0);
+                    }
+                    if ($possible < $demand) {
+                        return;
+                    }
+                }
+
+                for ($index = $start; $index < count($sourceIds); $index++) {
+                    $sourceId = $sourceIds[$index];
+                    $nextCovered = $covered;
+                    foreach ($demands as $productId => $_) {
+                        $nextCovered[$productId] = (int) ($nextCovered[$productId] ?? 0)
+                            + (int) ($sourceStock[$sourceId][$productId] ?? 0);
+                    }
+                    $search($index + 1, [...$selected, $sourceId], $nextCovered);
+                }
+            };
+
+            $search(0, [], []);
+            if ($bestPlan !== null) {
+                return $bestPlan;
+            }
+        }
+
+        return null;
+    }
+
+    /** @param array<int,int> $covered @param array<int,int> $demands */
+    private function covers(array $covered, array $demands): bool
+    {
+        foreach ($demands as $productId => $demand) {
+            if (($covered[$productId] ?? 0) < $demand) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * @param  list<int>  $selected
+     * @param  array<int, int>  $demands
+     * @param  array<int, array<int, int>>  $sourceStock
+     * @param  Collection<int, Store>  $sourceOrder
+     * @return array<int, list<array{store_id:int,quantity:int,stock_type:string}>>
+     */
+    private function allocateFromSources(array $selected, array $demands, array $sourceStock, Collection $sourceOrder): array
+    {
+        $plan = [];
+        foreach ($demands as $productId => $demand) {
+            $choices = array_values(array_filter($selected, fn (int $sourceId): bool => ($sourceStock[$sourceId][$productId] ?? 0) > 0));
+            usort($choices, fn (int $left, int $right): int => ((int) ($sourceStock[$right][$productId] ?? 0) <=> (int) ($sourceStock[$left][$productId] ?? 0))
+                ?: ($this->sourceOrderIndex($left, $sourceOrder) <=> $this->sourceOrderIndex($right, $sourceOrder))
+            );
+
+            $remaining = (int) $demand;
+            foreach ($choices as $sourceId) {
+                $quantity = min($remaining, (int) $sourceStock[$sourceId][$productId]);
+                if ($quantity > 0) {
+                    $plan[$productId][] = [
+                        'store_id' => $sourceId,
+                        'quantity' => $quantity,
+                        'stock_type' => 'location',
+                    ];
+                    $remaining -= $quantity;
+                }
+                if ($remaining === 0) {
+                    break;
+                }
+            }
+        }
+
+        return $plan;
+    }
+
+    /**
+     * @param  array<int, list<array{store_id:int,quantity:int,stock_type:string}>>  $candidate
+     * @param  array<int, list<array{store_id:int,quantity:int,stock_type:string}>>  $current
+     * @param  list<int>  $productIds
+     * @param  array<int, array<int, int>>  $sourceStock
+     * @param  Collection<int, Store>  $sourceOrder
+     */
+    private function prefersPlan(array $candidate, array $current, array $productIds, array $sourceStock, Collection $sourceOrder): bool
+    {
+        foreach ($productIds as $productId) {
+            $choices = array_keys(array_filter(
+                $sourceStock,
+                fn (array $stockByProduct): bool => ($stockByProduct[$productId] ?? 0) > 0,
+            ));
+            usort($choices, fn (int $left, int $right): int => ((int) ($sourceStock[$right][$productId] ?? 0) <=> (int) ($sourceStock[$left][$productId] ?? 0))
+                ?: ($this->sourceOrderIndex($left, $sourceOrder) <=> $this->sourceOrderIndex($right, $sourceOrder))
+            );
+
+            foreach ($choices as $sourceId) {
+                $candidateCount = $this->quantityFrom($candidate[$productId] ?? [], $sourceId);
+                $currentCount = $this->quantityFrom($current[$productId] ?? [], $sourceId);
+                if ($candidateCount !== $currentCount) {
+                    return $candidateCount > $currentCount;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private function sourceOrderIndex(int $sourceId, Collection $sourceOrder): int
+    {
+        return (int) $sourceOrder->search(fn (Store $source): bool => (int) $source->id === $sourceId);
+    }
+
+    /** @param list<array{store_id:int,quantity:int,stock_type:string}> $allocations */
+    private function quantityFrom(array $allocations, int $storeId): int
+    {
+        foreach ($allocations as $allocation) {
+            if ($allocation['store_id'] === $storeId) {
+                return $allocation['quantity'];
+            }
+        }
+
+        return 0;
+    }
+
+    /**
+     * @param  array<int, list<array{store_id:int,quantity:int,stock_type:string}>>  $plans
+     * @param  array<int, int>  $legacyDeductions
+     * @param  Collection<int, Product>  $products
+     */
+    private function deductBalances(array $plans, array $legacyDeductions, Collection $products): void
+    {
+        $deductions = [];
+        foreach ($plans as $productId => $allocations) {
+            foreach ($allocations as $allocation) {
+                if ($allocation['stock_type'] === 'location') {
+                    $key = $productId.':'.$allocation['store_id'];
+                    $deductions[$key] = [
+                        'product_id' => (int) $productId,
+                        'store_id' => (int) $allocation['store_id'],
+                        'quantity' => (int) ($deductions[$key]['quantity'] ?? 0) + (int) $allocation['quantity'],
+                    ];
+                }
+            }
+        }
+        usort($deductions, fn (array $left, array $right): int => ($left['product_id'] <=> $right['product_id']) ?: ($left['store_id'] <=> $right['store_id'])
+        );
+
+        foreach ($deductions as $deduction) {
+            $affected = StoreStockBalance::query()
+                ->where('product_id', $deduction['product_id'])
+                ->where('store_id', $deduction['store_id'])
+                ->where('quantity', '>=', $deduction['quantity'])
+                ->decrement('quantity', $deduction['quantity'], ['updated_at' => now()]);
+
+            if ($affected !== 1) {
+                $product = $products->get($deduction['product_id']);
+                throw new StockUnavailableException([$this->shortage(
+                    $product,
+                    (int) $deduction['quantity'],
+                    0,
+                )]);
+            }
+        }
+
+        foreach ($legacyDeductions as $productId => $quantity) {
+            $affected = Product::query()
+                ->whereKey($productId)
+                ->where('amount', '>=', $quantity)
+                ->decrement('amount', $quantity, ['updated_at' => now()]);
+
+            if ($affected !== 1) {
+                $product = Product::query()->find($productId);
+                throw new StockUnavailableException([$this->shortage($product, $quantity, (int) ($product?->amount ?? 0))]);
+            }
+
+            Product::query()
+                ->whereKey($productId)
+                ->where('amount', 0)
+                ->update(['status' => 'out_of_stock']);
+        }
+    }
+
+    /**
+     * @param  array<int, list<array{store_id:int,quantity:int,stock_type:string}>>  $plans
+     * @param  Collection<int, Store>  $sourceOrder
+     * @param  Collection<int, Product>  $products
+     */
+    private function consumeWarehouseAllowances(array $plans, Collection $sourceOrder, Collection $products): void
+    {
+        $warehouse = $sourceOrder->firstWhere('system_key', 'central-warehouse');
+        if (! $warehouse) {
+            return;
+        }
+
+        foreach ($plans as $productId => $allocations) {
+            $quantity = collect($allocations)
+                ->filter(fn (array $allocation): bool => $allocation['store_id'] === (int) $warehouse->id)
+                ->sum('quantity');
+            if ($quantity === 0) {
+                continue;
+            }
+
+            $affected = OnlineWarehouseAllowance::query()
+                ->where('product_id', $productId)
+                ->whereRaw('consumed_quantity + ? <= granted_quantity', [$quantity])
+                ->increment('consumed_quantity', $quantity, ['updated_at' => now()]);
+
+            if ($affected !== 1) {
+                throw new StockUnavailableException([$this->shortage(
+                    $products->get($productId),
+                    (int) $quantity,
+                    0,
+                )]);
+            }
+        }
+    }
+
+    /**
+     * @param  Collection<int, ProductCart>  $lines
+     * @param  array<int, list<array{store_id:int,quantity:int,stock_type:string}>>  $plans
+     * @return list<OrderItemAllocation>
+     */
+    private function persistLineAllocations(Collection $lines, array $plans): array
+    {
+        $created = [];
+        foreach ($plans as $productId => $allocations) {
+            $remainingAllocations = $allocations;
+            foreach ($lines->where('product_id', $productId) as $line) {
+                $lineRemaining = (int) $line->count;
+                foreach ($remainingAllocations as &$allocation) {
+                    if ($lineRemaining === 0) {
+                        break;
+                    }
+
+                    $quantity = min($lineRemaining, $allocation['quantity']);
+                    if ($quantity === 0) {
+                        continue;
+                    }
+
+                    $created[] = OrderItemAllocation::query()->create([
+                        'product_cart_id' => $line->id,
+                        'store_id' => $allocation['store_id'],
+                        'quantity' => $quantity,
+                        'stock_type' => $allocation['stock_type'],
+                    ]);
+                    $allocation['quantity'] -= $quantity;
+                    $lineRemaining -= $quantity;
+                }
+                unset($allocation);
+            }
+        }
+
+        return $created;
+    }
+
+    /** @return Collection<int, Store> */
+    private function activeSources(): Collection
+    {
+        return Store::query()
+            ->where(fn ($query) => $query->where('kind', 'physical')->orWhere('system_key', 'central-warehouse'))
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get()
+            ->filter(fn (Store $store): bool => ApiPresenter::normalizeStoreStatus($store->status) === 'active')
+            ->values();
+    }
+
+    private function preferenceKey(int $productId, int $storeId): string
+    {
+        return $productId.':'.$storeId;
+    }
+
+    /** @return array{product_id:int|null,name:string,requested_quantity:int,available_quantity:int} */
+    private function shortage(?Product $product, int $requested, int $available): array
+    {
+        return [
+            'product_id' => $product?->id ? (int) $product->id : null,
+            'name' => $product?->name ?? 'منتج غير متاح',
+            'requested_quantity' => $requested,
+            'available_quantity' => $available,
+        ];
+    }
+}

@@ -52,16 +52,67 @@ class OnlineInventoryService
     public function managerSources(): array
     {
         $sources = $this->sources();
-        $enabledPreferences = OnlineSourcePreference::query()
+        $preferences = OnlineSourcePreference::query()
             ->whereIn('store_id', $sources->modelKeys())
-            ->pluck('enabled', 'store_id');
+            ->get()
+            ->keyBy('store_id');
+
+        $sources = $sources->sort(function (Store $left, Store $right) use ($preferences): int {
+            $leftOrder = $preferences->get($left->id)?->sort_order;
+            $rightOrder = $preferences->get($right->id)?->sort_order;
+
+            return ($leftOrder === null ? PHP_INT_MAX : (int) $leftOrder)
+                <=> ($rightOrder === null ? PHP_INT_MAX : (int) $rightOrder)
+                ?: ($left->id <=> $right->id);
+        });
 
         return $sources->map(fn (Store $store): array => [
             'store_id' => $store->id,
             'name' => $store->name,
             'kind' => $store->kind,
-            'enabled' => (bool) $enabledPreferences->get($store->id, false),
+            'enabled' => (bool) ($preferences->get($store->id)?->enabled ?? false),
+            'sort_order' => $preferences->get($store->id)?->sort_order,
         ])->values()->all();
+    }
+
+    /**
+     * @param  list<int>  $storeIds
+     * @return array<int, array<string, mixed>>
+     */
+    public function setSourceOrder(array $storeIds): array
+    {
+        $sources = $this->sources();
+        $availableIds = $sources->modelKeys();
+        $requestedIds = array_map('intval', $storeIds);
+        $expected = $availableIds;
+        sort($expected, SORT_NUMERIC);
+        $received = $requestedIds;
+        sort($received, SORT_NUMERIC);
+
+        if ($expected !== $received) {
+            throw ValidationException::withMessages([
+                'store_ids' => 'The source order must include every active online source exactly once.',
+            ]);
+        }
+
+        DB::transaction(function () use ($requestedIds, $availableIds): void {
+            $preferences = OnlineSourcePreference::query()
+                ->whereIn('store_id', $availableIds)
+                ->orderBy('store_id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('store_id');
+
+            foreach ($requestedIds as $index => $storeId) {
+                $preference = $preferences->get($storeId) ?? new OnlineSourcePreference(['store_id' => $storeId]);
+                $preference->forceFill([
+                    'enabled' => (bool) $preference->enabled,
+                    'sort_order' => $index + 1,
+                ])->save();
+            }
+        });
+
+        return $this->managerSources();
     }
 
     /**

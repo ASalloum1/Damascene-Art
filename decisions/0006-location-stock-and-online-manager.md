@@ -17,7 +17,7 @@ The project lead confirmed a fresh production start in [#64](https://github.com/
 - Save global source enablement separately from per-product source visibility. A global off switch affects availability while retaining the product choices.
 - Let admins set a per-product warehouse allowance no greater than physical warehouse stock. The online manager can see the grant and online-available amount, not a raw warehouse balance field.
 - For a product with any location balance rows, calculate customer availability from its Online-store balance plus enabled sources selected for that product. The warehouse contribution is capped by the remaining allowance. For a product without location balance rows, keep the existing amount response for compatibility; do not treat that legacy value as imported location stock.
-- Do not backfill location balances or allowances from `products.amount`, historical carts, or orders. Keep a location-managed cart from reaching the legacy checkout debit path: checkout returns a conflict before writes until the atomic allocation flow from #69 is implemented.
+- Do not backfill location balances or allowances from `products.amount`, historical carts, or orders. At confirmation, allocate location-managed lines atomically from their available sources; the legacy `products.amount` path remains for products with no location balance rows.
 
 ## Alternatives considered
 
@@ -32,7 +32,7 @@ The project lead confirmed a fresh production start in [#64](https://github.com/
 - Physical branches, the warehouse, and the Online store have independent stock records. Cart entry does not reserve stock.
 - The online manager can choose branch and warehouse sources and product visibility, but only admins control warehouse grants.
 - Test fixtures may create balances for HTTP and E2E coverage. They are isolated test data, not production opening quantities.
-- Checkout allocation, source prioritization, and the actual stock debit remain with #69. The conflict guard keeps the intermediate #66 implementation from selling or debiting location-managed quantities through the legacy `products.amount` path.
+- Ticket #69 implements checkout allocation, source prioritization, and conditional stock debits. A product with location balances never falls through to the legacy `products.amount` debit path.
 
 ## References
 

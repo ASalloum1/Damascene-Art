@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\customers;
 
+use App\Exceptions\StockUnavailableException;
 use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
@@ -129,6 +130,22 @@ class PortalController extends Controller
         }, 'Unable to retrieve cart summary right now.', 'Customer cart summary failed.');
     }
 
+    public function checkoutQuote(Request $request): JsonResponse
+    {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
+            $data = $this->validateApiRequest($request, [
+                'address_id' => ['required', 'integer', 'exists:addresses,id'],
+                'shipping_type' => ['required', 'string', 'in:standard,express,economy,عادي,سريع'],
+                'wrapping_type' => ['nullable', 'string', 'in:standard,normal,wooden_box,wooden,gift,gift_wrap,عادي,صندوق خشبي فاخر,تغليف هدايا مزخرف'],
+            ]);
+
+            return response()->json([
+                'message' => 'Checkout quote calculated successfully.',
+                'data' => $this->customerPortalService->checkoutQuote($request->user()->customer, $data),
+            ]);
+        }, 'Unable to calculate checkout quote right now.', 'Customer checkout quote failed.', translateHttpExceptions: true);
+    }
+
     public function orders(Request $request): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request): JsonResponse {
@@ -185,10 +202,21 @@ class PortalController extends Controller
                 'price_review_token' => ['nullable', 'string', 'size:64'],
             ]);
 
+            try {
+                $order = $this->customerPortalService->checkout($request->user()->customer, $data);
+            } catch (StockUnavailableException $exception) {
+                return response()->json([
+                    'message' => 'بعض المنتجات لم تعد متاحة بهذه الكمية. عدّل السلة بعد مراجعة الكمية المتاحة.',
+                    'data' => [
+                        'unavailable_items' => $exception->items,
+                    ],
+                ], 409);
+            }
+
             return response()->json([
                 'message' => 'Order placed successfully.',
                 'data' => [
-                    'order' => $this->customerPortalService->checkout($request->user()->customer, $data),
+                    'order' => $order,
                 ],
             ], 201);
         }, 'Unable to place order right now.', 'Customer checkout failed.', translateHttpExceptions: true);
