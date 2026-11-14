@@ -4,6 +4,8 @@ use App\Http\Controllers\StoreManagers\PortalController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth:sanctum', 'actor:store-manager'])->group(function (): void {
+    Route::get('pos/products', [PortalController::class, 'posProducts']);
+    Route::post('pos/sales', [PortalController::class, 'confirmPosSale']);
     Route::get('dashboard', [PortalController::class, 'dashboard']);
     Route::get('inventory', [PortalController::class, 'inventory']);
     Route::get('reports', [PortalController::class, 'reports']);

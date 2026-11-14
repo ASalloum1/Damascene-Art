@@ -6,6 +6,7 @@ import Sidebar from './components/Sidebar';
 import Header from './components/Header';
 import DashboardPage from './pages/DashboardPage';
 import ProductsPage from './pages/ProductsPage';
+import PosSalesPage from './pages/PosSalesPage.jsx';
 import InventoryPage from './pages/InventoryPage';
 import OrdersPage from './pages/OrdersPage';
 import ReportsPage from './pages/ReportsPage';
@@ -25,6 +26,7 @@ import styles from './App.module.css';
 const pages = {
   dashboard: DashboardPage,
   products: ProductsPage,
+  pos: PosSalesPage,
   inventory: InventoryPage,
   orders: OrdersPage,
   reports: ReportsPage,

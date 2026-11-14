@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
 use App\Models\Store;
 use App\Services\backoffice\BackofficeService;
+use App\Services\backoffice\PointOfSaleService;
 use App\Services\backoffice\ProductRequestService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,6 +18,7 @@ class PortalController extends Controller
 
     public function __construct(
         private readonly BackofficeService $backofficeService,
+        private readonly PointOfSaleService $pointOfSaleService,
         private readonly ProductRequestService $productRequestService,
     ) {}
 
@@ -40,6 +42,37 @@ class PortalController extends Controller
         return $this->respond($request, fn (Store $store): array => [
             'products' => $this->backofficeService->products($request->query(), $store),
         ], 'Products retrieved successfully.', 'Unable to retrieve products right now.');
+    }
+
+    public function posProducts(Request $request): JsonResponse
+    {
+        return $this->respond($request, function (Store $store) use ($request): array {
+            $data = $this->validateApiRequest($request, [
+                'search' => ['required', 'string', 'max:100'],
+            ]);
+
+            return [
+                'products' => $this->pointOfSaleService->searchProducts($store, trim($data['search'])),
+            ];
+        }, 'POS products retrieved successfully.', 'Unable to retrieve POS products right now.');
+    }
+
+    public function confirmPosSale(Request $request): JsonResponse
+    {
+        return $this->respond($request, function (Store $store) use ($request): array {
+            $data = $this->validateApiRequest($request, [
+                'confirmation_key' => ['required', 'uuid'],
+                'items' => ['required', 'array', 'min:1', 'max:100'],
+                'items.*.product_id' => ['required', 'integer', 'min:1', 'distinct'],
+                'items.*.quantity' => ['required', 'integer', 'min:1'],
+                'items.*.unit_price' => ['nullable', 'numeric', 'min:0', 'decimal:0,2'],
+                'final_total' => ['nullable', 'numeric', 'min:0', 'decimal:0,2'],
+            ]);
+
+            return [
+                'sale' => $this->pointOfSaleService->confirmSale($store, $request->user(), $data),
+            ];
+        }, 'POS sale confirmed successfully.', 'Unable to confirm POS sale right now.', 201);
     }
 
     public function storeProductRequest(Request $request): JsonResponse

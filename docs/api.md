@@ -2,7 +2,7 @@
 
 Postman-friendly reference for the current Laravel API in `backend/`.
 
-This file reflects the API routes and validation rules currently implemented in code on 2026-11-13. It also includes a frontend integration comment for every endpoint so the customer site, admin panel, physical store-manager dashboard, and online-manager dashboard can wire against the same source of truth.
+This file reflects the API routes and validation rules currently implemented in code on 2026-11-14. It also includes a frontend integration comment for every endpoint so the customer site, admin panel, physical store-manager dashboard, and online-manager dashboard can wire against the same source of truth.
 
 ## Base URL
 
@@ -202,6 +202,8 @@ Each endpoint below includes the intended integration comment for the website or
 | `PUT` | `/store-manager/products/{product}` | Store manager edit-product form. |
 | `DELETE` | `/store-manager/products/{product}` | Store manager delete-product action for products in the assigned store only. |
 | `POST` | `/store-manager/products/{product}/status` | Store manager quick stock/visibility action. |
+| `GET` | `/store-manager/pos/products?search=Mosaic` | Branch-scoped product search for an in-store sale. |
+| `POST` | `/store-manager/pos/sales` | Confirm a sale, decrement branch stock, and record its cash receipt atomically. |
 | `GET` | `/store-manager/orders` | Store manager order list page scoped to the assigned store. |
 | `GET` | `/store-manager/orders/{order}` | Store manager order details page scoped to the assigned store. |
 | `POST` | `/store-manager/orders/{order}/status` | Store manager order workflow controls. |
@@ -2711,6 +2713,52 @@ Important:
 
 - The authenticated store manager must be assigned to a store
 - All product, order, review, message, inventory, and notification data is automatically scoped to that assigned store
+
+### GET `/store-manager/pos/products`
+
+Search active products in the manager's branch by name. Results include the current branch balance from `store_stock_balances`; looking up or composing an invoice does not change stock or cash.
+
+Integration note: use from the in-store POS product search.
+
+Query params:
+
+- `search` required product-name search, up to 100 characters
+
+Success `200`:
+
+```json
+{
+  "message": "POS products retrieved successfully.",
+  "data": {
+    "products": [
+      {
+        "id": 5,
+        "name": "Mosaic Mirror",
+        "price": 120,
+        "available_quantity": 3
+      }
+    ]
+  }
+}
+```
+
+### POST `/store-manager/pos/sales`
+
+Confirm the reviewed invoice. Confirmation records a sale and immutable line snapshots, conditionally decrements branch stock, and posts a signed treasury movement equal to the confirmed total in one transaction. Negotiated unit prices and an optional final total do not update catalog prices. When omitted, line prices use the current catalog price and the total is the line subtotal.
+
+Integration note: submit only after the manager confirms the invoice; keep draft changes client-side.
+
+```json
+{
+  "confirmation_key": "8d8ca221-5c8e-47d5-b896-a4607744f802",
+  "items": [
+    { "product_id": 5, "quantity": 2, "unit_price": 80 }
+  ],
+  "final_total": 150
+}
+```
+
+Success `201` includes the confirmed total and item snapshots. Repeating the same request with the same key returns the existing sale without another stock decrement or treasury movement. Reusing a key for a different invoice, or confirming when the branch balance is insufficient, returns `409` and leaves the sale, stock, and treasury unchanged.
 
 ### GET `/store-manager/dashboard`
 

@@ -75,3 +75,17 @@ The online store's own stock plus the stock of enabled, product-visible sources.
 **Damaged inventory**
 
 The shared count of damaged goods across stores, excluded from available stock until repaired, inspected and released by the receiving manager.
+
+## Treasury
+
+**Treasury movement**
+
+A cash record tied to the site and event that received or paid it. Receipts increase the recorded cash; payments reduce it.
+
+**Treasury balance**
+
+The site's net recorded cash after its treasury movements.
+
+**In-store sale**
+
+A confirmed sale made at a physical store, where the agreed invoice total is collected there and the sold quantities leave that store's available stock.
