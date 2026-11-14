@@ -19,9 +19,9 @@ test('a signed-in customer opens an order, its details and its tracking', async 
   await main.getByLabel('البريد الإلكتروني').fill(customer.username);
   await main.getByLabel('كلمة المرور').fill(customer.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();
-  // Login lands on the account page; its orders count reads data.orders
-  // (one seeded order, two once the checkout test has run).
-  const ordersStat = main.getByRole('button', /^طلباتي\s*[١٢]$/);
+  // The account count includes orders created by earlier tests in this suite.
+  // The seeded delivered order below is the stable contract for this journey.
+  const ordersStat = main.getByRole('button', /^طلباتي\s*[٠-٩]+$/);
   await expect(ordersStat).toBeVisible({ timeout: 10_000 });
   await ordersStat.tap();
 
