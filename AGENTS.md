@@ -81,6 +81,12 @@ Applies only to customer-facing UI, marketing, and emails:
 
 ## Agent skills
 
+### Graphify lifecycle
+
+Before feature work, worktree setup, graph-backed exploration, or post-merge
+verification, follow [the Graphify workflow](docs/agents/graphify.md).
+The agent owns initialization, watcher startup/shutdown, and freshness checks.
+
 ### Issue tracker
 
 Issues and specs live in GitHub Issues (`ASalloum1/Damascene-Art`).
