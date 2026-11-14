@@ -5,6 +5,8 @@
 | التصميم | التذكرة | المجلد | مسار الفتح |
 | --- | --- | --- | --- |
 | إدارة المنتجات A | #66، #68، #71 | [integration](integration/) | `/?prototype=product-management` |
+| إدارة المخزون وحركة اليوم داخل إدارة المنتجات A | [قرار الدمج](https://github.com/ASalloum1/Damascene-Art/issues/59#issuecomment-6866616008) | [التحديث المشترك](integration-inventory-scenes/) | `/?prototype=product-management&variant=A` ثم «إدارة المخزون» أو «حركة اليوم» |
+| المشهد التسويقي داخل طلب إضافة الصنف وتعديل صوره | [صلاحيات المشهد](https://github.com/ASalloum1/Damascene-Art/issues/49#issuecomment-6796571505) | [التحديث المشترك ودليل الفتح](integration-inventory-scenes/README.md) | `/?prototype=product-management&variant=A&scenario=marketing-add` أو `scenario=marketing-edit` على المسار نفسه |
 | إضافة البضاعة | #68 | [intake](intake/) | `/?prototype=product-intake` |
 | مراجعة الطلبات D | #68 | [review](review/) | `/store/?prototype=product-request-review&variant=D` |
 | تحويل البضاعة | #71 | [transfer](transfer/) | `/?prototype=product-intake&tab=transfers` |
@@ -16,7 +18,7 @@
 
 ## فتح نموذج React محلياً
 
-من جذر نسخة المشروع التي تحتوي هذا الدليل، حدّد اسم مجلد النموذج في الأمر الأول. يشغّل المثال نموذج إدارة المنتجات. لكل نموذج نسخة معاينة مستقلة لأن ملفات تشغيل النماذج تتشارك الأسماء والمسارات.
+لتجربتَي المخزون والمشهد التسويقي، اتبع [دليل فتح تحديث إدارة المنتجات A](integration-inventory-scenes/README.md). لبقية النماذج، حدّد اسم مجلد النموذج في الأمر الأول من جذر المشروع. يشغّل المثال نموذج إدارة المنتجات الأصلي.
 
 ```bash
 design=integration
