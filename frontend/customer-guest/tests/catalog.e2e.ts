@@ -42,7 +42,9 @@ test('a guest sorts the shop by price and filters it by category', async ({ app,
 
   await app.open('/');
   await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
-  await expect(products).toHaveCount(8, { timeout: 10_000 });
+  // The customer E2E stack adds one visible checkout-stock fixture to the
+  // eight catalog-seeded products.
+  await expect(products).toHaveCount(9, { timeout: 10_000 });
 
   await main.getByLabel('ترتيب حسب').selectOption('السعر: من الأقل إلى الأعلى');
   await expect(products.nth(0).getByRole('button', 'Ramadan Candle Set')).toBeVisible();
