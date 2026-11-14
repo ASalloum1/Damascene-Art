@@ -12,7 +12,7 @@ The point at which the customer secures all the requested quantities together an
 
 **Available stock**
 
-The quantity of a product that customers can still secure by confirming an order.
+The quantity that can still be sold or reserved for another outgoing transfer. For location-managed stock, this is physical stock minus quantity held for confirmed outgoing transfers.
 
 **Cancellation**
 
@@ -36,9 +36,17 @@ The admin-managed location that holds goods for distribution to stores and can r
 
 The quantities of each product held by a particular store. A store manager manages their own store's stock.
 
+**Physical stock**
+
+The quantity still recorded at a location before subtracting outgoing transfer holds. A confirmed shipment remains physical stock at its source until the recipient confirms the counted receipt.
+
+**Reserved stock**
+
+The portion of physical stock held for confirmed outgoing transfers. It cannot be sold or reserved again while the transfer is in transit or its shortage is under verification.
+
 **Stock transfer**
 
-A movement of specified quantities of one or more products from one named location to another. A transfer is pending between the sender's confirmation and confirmation of physical receipt.
+A movement of a specified product quantity from one named location to another. The sender confirms shipment, then the recipient records the actual count. A partial count leaves the remainder reserved for follow-up.
 
 **Online store**
 

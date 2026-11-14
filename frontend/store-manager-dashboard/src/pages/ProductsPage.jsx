@@ -21,10 +21,12 @@ import { useToast } from '../components/ui/toastContext.js';
 import ProductImagesManager from '../components/products/ProductImagesManager.jsx';
 import * as productImagesApi from '../api';
 import EmptyState from '../components/ui/EmptyState.jsx';
+import Tabs from '../components/ui/Tabs.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { validationErrors } from '../utils/storeApi.js';
 import { formatCurrency, toArabicNum } from '../utils/formatters.js';
+import StockTransfersPage from './StockTransfersPage.jsx';
 import styles from './ProductsPage.module.css';
 
 const STATUS_VARIANT = {
@@ -76,6 +78,7 @@ export default function ProductsPage() {
   const { storeName } = useAuth();
   const { request } = useStoreManager();
   const { data, error, isLoading: isFetching, refresh } = useStoreResource('products');
+  const [activeTab, setActiveTab] = useState('products');
   const products = useMemo(() => (data?.products || []).map(toProductRow), [data]);
 
   const [search, setSearch]           = useState('');
@@ -539,8 +542,35 @@ export default function ProductsPage() {
     );
   }
 
+  const screenTabs = (
+    <div className={styles.screenTabs}>
+      <Tabs
+        activeTab={activeTab}
+        variant="underline"
+        onChange={setActiveTab}
+        tabs={[
+          { id: 'products', label: 'المنتجات' },
+          { id: 'transfers', label: 'تحويلات البضاعة' },
+        ]}
+      />
+    </div>
+  );
+
+  if (activeTab === 'transfers') {
+    return (
+      <div className={`${styles.page} page-enter`}>
+        {screenTabs}
+        <div id="tabpanel-transfers" role="tabpanel">
+          <StockTransfersPage />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={`${styles.page} page-enter`}>
+      {screenTabs}
+      <div id="tabpanel-products" role="tabpanel">
       {/* Header */}
       <header className={styles.pageHeader}>
         <div className={styles.headerTitleBlock}>
@@ -744,6 +774,7 @@ export default function ProductsPage() {
         confirmLabel="حذف"
         danger
       />
+      </div>
     </div>
   );
 }

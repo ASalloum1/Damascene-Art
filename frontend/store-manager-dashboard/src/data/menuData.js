@@ -14,5 +14,6 @@ export const menuItems = [
 
 export const onlineManagerMenuItems = [
   { id: 'online-sources', icon: 'inventory', label: 'مصادر البيع للأونلاين' },
+  { id: 'online-transfers', icon: 'truck', label: 'تحويلات الأونلاين' },
   { id: 'profile', icon: 'user', label: 'الملف الشخصي' },
 ];

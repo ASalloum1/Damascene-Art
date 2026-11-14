@@ -57,6 +57,28 @@ export function redirectToLogin() {
   window.location.assign('/');
 }
 
+function transferApi(base) {
+  return {
+    transfers: (token, signal) => apiFetch(`${base}/transfers`, { token, signal }),
+    createTransfer: (token, body) => apiFetch(`${base}/transfers`, { method: 'POST', body, token }),
+    shipTransfer: (token, transferId, idempotencyKey) => apiFetch(`${base}/transfers/${transferId}/ship`, {
+      method: 'POST', body: { idempotency_key: idempotencyKey }, token,
+    }),
+    receiveTransfer: (token, transferId, quantity, idempotencyKey) => apiFetch(`${base}/transfers/${transferId}/receipt`, {
+      method: 'POST', body: { quantity, idempotency_key: idempotencyKey }, token,
+    }),
+    reportFoundTransfer: (token, transferId, quantity, idempotencyKey) => apiFetch(`${base}/transfers/${transferId}/report-found`, {
+      method: 'POST', body: { quantity, idempotency_key: idempotencyKey }, token,
+    }),
+    resolveFoundTransfer: (token, transferId, quantity, idempotencyKey) => apiFetch(`${base}/transfers/${transferId}/resolve-found`, {
+      method: 'POST', body: { quantity, idempotency_key: idempotencyKey }, token,
+    }),
+    resolveLostTransfer: (token, transferId, quantity, reason, idempotencyKey) => apiFetch(`${base}/transfers/${transferId}/resolve-lost`, {
+      method: 'POST', body: { quantity, reason, idempotency_key: idempotencyKey }, token,
+    }),
+  };
+}
+
 export function isAuthError(error) {
   return error?.status === 401 || error?.status === 403;
 }
@@ -77,6 +99,7 @@ export function isAuthError(error) {
 // Validation failures are 422 `{ message, errors: { field: [text] } }`; a
 // store or category problem is 422 `{ message }` only.
 export const storeApi = {
+  ...transferApi(BASE),
   profile: (token, signal) => apiFetch(`${BASE}/profile`, { token, signal }),
   dashboard: (token, signal) => apiFetch(`${BASE}/dashboard`, { token, signal }),
   products: (token, signal) => apiFetch(`${BASE}/products`, { token, signal }),
@@ -96,6 +119,7 @@ export const storeApi = {
 };
 
 export const onlineManagerApi = {
+  ...transferApi(ONLINE_BASE),
   profile: (token, signal) => apiFetch(`${ONLINE_BASE}/profile`, { token, signal }),
   products: (token, signal) => apiFetch(`${ONLINE_BASE}/products`, { token, signal }),
   updateSourceOrder: (token, storeIds) =>

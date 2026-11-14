@@ -13,6 +13,7 @@ use App\Models\RateFeedback;
 use App\Models\RateFeedbackProduct;
 use App\Models\SpecialCoupon;
 use App\Models\SpecialOrder;
+use App\Models\StockTransfer;
 use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\SystemNotification;
@@ -22,6 +23,7 @@ use App\Support\ApiPresenter;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class BackofficeService
@@ -452,6 +454,13 @@ class BackofficeService
     public function deleteProduct(int $productId, ?Store $store = null): void
     {
         $product = $this->resolveProduct($productId, $store);
+
+        if (StockTransfer::query()->where('product_id', $product->id)->whereNull('completed_at')->exists()) {
+            throw ValidationException::withMessages([
+                'product' => 'This product cannot be deleted while a transfer is still open.',
+            ]);
+        }
+
         $product->delete();
     }
 

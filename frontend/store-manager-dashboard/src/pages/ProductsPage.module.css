@@ -5,6 +5,10 @@
   padding-block-end: var(--space-8);
 }
 
+.screenTabs {
+  margin-block-end: var(--space-1);
+}
+
 .pageHeader {
   display: flex;
   align-items: center;

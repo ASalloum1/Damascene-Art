@@ -5,6 +5,7 @@ import UserManagementPage from './pages/admin/UserManagement.jsx';
 import StoresManagementPage from './pages/admin/StoresManagement.jsx';
 import ProductsManagementPage from './pages/admin/ProductsManagement.jsx';
 import WarehouseAllowancesPage from './pages/admin/WarehouseAllowances.jsx';
+import StockTransfersPage from './pages/admin/StockTransfers.jsx';
 import OrdersManagementPage from './pages/admin/OrdersManagement.jsx';
 import FinancialManagementPage from './pages/admin/FinancialManagement.jsx';
 import AnalyticsPage from './pages/admin/Analytics.jsx';
@@ -25,6 +26,7 @@ const PAGES = {
   stores: StoresManagementPage,
   products: ProductsManagementPage,
   'warehouse-stock': WarehouseAllowancesPage,
+  'stock-transfers': StockTransfersPage,
   orders: OrdersManagementPage,
   finance: FinancialManagementPage,
   analytics: AnalyticsPage,

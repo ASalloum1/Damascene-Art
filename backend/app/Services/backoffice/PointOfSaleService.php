@@ -35,7 +35,7 @@ class PointOfSaleService
                 'id' => $product->id,
                 'name' => $product->name,
                 'price' => (float) ($product->new_price ?? $product->old_price ?? 0),
-                'available_quantity' => (int) ($product->stockBalances->first()?->quantity ?? 0),
+                'available_quantity' => $product->stockBalances->first()?->availableQuantity() ?? 0,
             ])
             ->all();
     }
@@ -83,6 +83,7 @@ class PointOfSaleService
                     ->where('store_id', $store->id)
                     ->whereIn('product_id', $productIds)
                     ->orderBy('product_id')
+                    ->orderBy('store_id')
                     ->lockForUpdate()
                     ->get()
                     ->keyBy('product_id');
@@ -97,7 +98,7 @@ class PointOfSaleService
                 foreach ($orderedLines as $line) {
                     $productId = (int) $line['product_id'];
                     $quantity = (int) $line['quantity'];
-                    $available = (int) ($balances->get($productId)?->quantity ?? 0);
+                    $available = $balances->get($productId)?->availableQuantity() ?? 0;
 
                     if ($available < $quantity) {
                         throw new HttpException(409, 'لا تكفي الكمية المتاحة لإتمام البيع. راجع الرصيد ثم حاول مرة أخرى.');
@@ -108,8 +109,8 @@ class PointOfSaleService
                     $updated = StoreStockBalance::query()
                         ->where('store_id', $store->id)
                         ->where('product_id', (int) $line['product_id'])
-                        ->where('quantity', '>=', (int) $line['quantity'])
-                        ->decrement('quantity', (int) $line['quantity']);
+                        ->whereRaw('quantity - reserved_quantity >= ?', [(int) $line['quantity']])
+                        ->decrement('quantity', (int) $line['quantity'], ['updated_at' => now()]);
 
                     if ($updated !== 1) {
                         throw new HttpException(409, 'لا تكفي الكمية المتاحة لإتمام البيع. راجع الرصيد ثم حاول مرة أخرى.');

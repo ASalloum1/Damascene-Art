@@ -117,7 +117,8 @@ class OrderStockAllocator
                 continue;
             }
 
-            $onlineQuantity = max(0, (int) ($productBalances->get($onlineStore->id)?->quantity ?? 0));
+            $onlineBalance = $productBalances->get($onlineStore->id);
+            $onlineQuantity = $onlineBalance?->availableQuantity() ?? 0;
             $fromOnline = min((int) $requested, $onlineQuantity);
             $plans[$productId] = $fromOnline > 0 ? [[
                 'store_id' => (int) $onlineStore->id,
@@ -139,7 +140,7 @@ class OrderStockAllocator
                     continue;
                 }
 
-                $physicalQuantity = max(0, (int) ($productBalances->get($source->id)?->quantity ?? 0));
+                $physicalQuantity = $productBalances->get($source->id)?->availableQuantity() ?? 0;
                 $available = $source->system_key === 'central-warehouse'
                     ? min($physicalQuantity, $allowance?->remainingQuantity() ?? 0)
                     : $physicalQuantity;
@@ -168,7 +169,7 @@ class OrderStockAllocator
             if ($pickupPlan === null) {
                 foreach ($residualDemands as $productId => $_remaining) {
                     $product = $products->get($productId);
-                    $available = max(0, (int) ($balances->get($productId)?->get($onlineStore->id)?->quantity ?? 0));
+                    $available = $balances->get($productId)?->get($onlineStore->id)?->availableQuantity() ?? 0;
                     foreach ($sourceStock as $stockByProduct) {
                         $available += (int) ($stockByProduct[$productId] ?? 0);
                     }
@@ -396,7 +397,7 @@ class OrderStockAllocator
             $affected = StoreStockBalance::query()
                 ->where('product_id', $deduction['product_id'])
                 ->where('store_id', $deduction['store_id'])
-                ->where('quantity', '>=', $deduction['quantity'])
+                ->whereRaw('quantity - reserved_quantity >= ?', [$deduction['quantity']])
                 ->decrement('quantity', $deduction['quantity'], ['updated_at' => now()]);
 
             if ($affected !== 1) {
@@ -404,7 +405,10 @@ class OrderStockAllocator
                 throw new StockUnavailableException([$this->shortage(
                     $product,
                     (int) $deduction['quantity'],
-                    0,
+                    StoreStockBalance::query()
+                        ->where('product_id', $deduction['product_id'])
+                        ->where('store_id', $deduction['store_id'])
+                        ->first()?->availableQuantity() ?? 0,
                 )]);
             }
         }
