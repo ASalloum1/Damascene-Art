@@ -304,7 +304,7 @@ display: flex;
     top: 0;
     inset-inline-end: 0;
     height: 100%;
-    transform: translateX(100%);
+    transform: translateX(-100%);
     transition: transform var(--transition-layout);
     z-index: 200;
   }
@@ -313,7 +313,7 @@ display: flex;
   }
   .collapsed {
     width: var(--sidebar-width);
-    transform: translateX(100%);
+    transform: translateX(-100%);
   }
   .collapsed.mobileOpen {
     transform: translateX(0);

@@ -1,0 +1,264 @@
+<?php
+
+namespace App\Services\backoffice;
+
+use App\Models\InStoreSale;
+use App\Models\Product;
+use App\Models\Store;
+use App\Models\StoreStockBalance;
+use App\Models\TreasuryMovement;
+use App\Models\User;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+
+class PointOfSaleService
+{
+    /**
+     * @return array<int, array{id:int,name:string,price:float,available_quantity:int}>
+     */
+    public function searchProducts(Store $store, string $search): array
+    {
+        return Product::query()
+            ->with(['stockBalances' => fn ($query) => $query->where('store_id', $store->id)])
+            ->whereHas('category', fn ($query) => $query->where('store_id', $store->id))
+            ->where(function ($query): void {
+                $query->whereNull('status')->orWhereNotIn('status', ['hidden', 'مخفي']);
+            })
+            ->where('name', 'like', '%'.$search.'%')
+            ->orderBy('name')
+            ->orderBy('id')
+            ->limit(50)
+            ->get()
+            ->map(fn (Product $product): array => [
+                'id' => $product->id,
+                'name' => $product->name,
+                'price' => (float) ($product->new_price ?? $product->old_price ?? 0),
+                'available_quantity' => (int) ($product->stockBalances->first()?->quantity ?? 0),
+            ])
+            ->all();
+    }
+
+    /**
+     * Create a confirmed sale and its cash movement together. Confirmation keys
+     * are unique per store; identical retries return the saved sale.
+     *
+     * @param  array{confirmation_key:string,items:array<int,array{product_id:int,quantity:int,unit_price?:numeric|null}>,final_total?:numeric|null}  $data
+     * @return array<string, mixed>
+     */
+    public function confirmSale(Store $store, User $actor, array $data): array
+    {
+        $lines = collect($data['items']);
+        $fingerprint = $this->fingerprint($lines, $data['final_total'] ?? null);
+        $confirmationKey = $data['confirmation_key'];
+
+        if ($existing = $this->findSale($store, $confirmationKey)) {
+            return $this->returnRetry($existing, $fingerprint);
+        }
+
+        try {
+            return DB::transaction(function () use ($store, $actor, $data, $lines, $confirmationKey, $fingerprint): array {
+                if ($existing = $this->findSale($store, $confirmationKey)) {
+                    return $this->returnRetry($existing, $fingerprint);
+                }
+
+                $productIds = $lines->pluck('product_id')->map(fn ($id): int => (int) $id)->all();
+                $products = Product::query()
+                    ->with('category')
+                    ->whereIn('id', $productIds)
+                    ->whereHas('category', fn ($query) => $query->where('store_id', $store->id))
+                    ->where(function ($query): void {
+                        $query->whereNull('status')->orWhereNotIn('status', ['hidden', 'مخفي']);
+                    })
+                    ->orderBy('id')
+                    ->get()
+                    ->keyBy('id');
+
+                if ($products->count() !== count($productIds)) {
+                    throw new HttpException(404, 'لا يمكن بيع منتج غير متاح في هذا الفرع.');
+                }
+
+                $balances = StoreStockBalance::query()
+                    ->where('store_id', $store->id)
+                    ->whereIn('product_id', $productIds)
+                    ->orderBy('product_id')
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('product_id');
+
+                // Recheck after locking stock so an identical retry observes the
+                // first request's committed sale instead of checking depleted stock.
+                if ($existing = $this->findSale($store, $confirmationKey)) {
+                    return $this->returnRetry($existing, $fingerprint);
+                }
+
+                $orderedLines = $lines->sortBy('product_id')->values();
+                foreach ($orderedLines as $line) {
+                    $productId = (int) $line['product_id'];
+                    $quantity = (int) $line['quantity'];
+                    $available = (int) ($balances->get($productId)?->quantity ?? 0);
+
+                    if ($available < $quantity) {
+                        throw new HttpException(409, 'لا تكفي الكمية المتاحة لإتمام البيع. راجع الرصيد ثم حاول مرة أخرى.');
+                    }
+                }
+
+                foreach ($orderedLines as $line) {
+                    $updated = StoreStockBalance::query()
+                        ->where('store_id', $store->id)
+                        ->where('product_id', (int) $line['product_id'])
+                        ->where('quantity', '>=', (int) $line['quantity'])
+                        ->decrement('quantity', (int) $line['quantity']);
+
+                    if ($updated !== 1) {
+                        throw new HttpException(409, 'لا تكفي الكمية المتاحة لإتمام البيع. راجع الرصيد ثم حاول مرة أخرى.');
+                    }
+                }
+
+                $preparedLines = $lines->map(function (array $line) use ($products): array {
+                    /** @var Product $product */
+                    $product = $products->get((int) $line['product_id']);
+                    $catalogPrice = $this->money($product->new_price ?? $product->old_price ?? 0);
+                    $unitPrice = ! array_key_exists('unit_price', $line) || $line['unit_price'] === null
+                        ? $catalogPrice
+                        : $this->money($line['unit_price']);
+
+                    return [
+                        'product' => $product,
+                        'product_id' => $product->id,
+                        'product_name' => $product->name,
+                        'quantity' => (int) $line['quantity'],
+                        'catalog_unit_price' => $catalogPrice,
+                        'unit_price' => $unitPrice,
+                        'line_total' => $this->money((float) $unitPrice * (int) $line['quantity']),
+                    ];
+                });
+
+                $subtotal = $this->money($preparedLines->sum(fn (array $line): float => (float) $line['line_total']));
+                $total = isset($data['final_total']) && $data['final_total'] !== null
+                    ? $this->money($data['final_total'])
+                    : $subtotal;
+                $confirmedAt = now();
+
+                $sale = InStoreSale::query()->create([
+                    'store_id' => $store->id,
+                    'confirmed_by_user_id' => $actor->id,
+                    'confirmation_key' => $confirmationKey,
+                    'request_fingerprint' => $fingerprint,
+                    'subtotal' => $subtotal,
+                    'total' => $total,
+                    'confirmed_at' => $confirmedAt,
+                ]);
+
+                foreach ($preparedLines as $line) {
+                    $sale->items()->create([
+                        'product_id' => $line['product_id'],
+                        'product_name' => $line['product_name'],
+                        'quantity' => $line['quantity'],
+                        'catalog_unit_price' => $line['catalog_unit_price'],
+                        'unit_price' => $line['unit_price'],
+                        'line_total' => $line['line_total'],
+                    ]);
+                }
+
+                TreasuryMovement::query()->create([
+                    'store_id' => $store->id,
+                    'movement_type' => 'pos_sale',
+                    'source_type' => 'in_store_sale',
+                    'source_id' => $sale->id,
+                    'signed_amount' => $total,
+                    'recorded_by_user_id' => $actor->id,
+                    'posted_at' => $confirmedAt,
+                ]);
+
+                return $this->mapSale($sale->load(['store', 'items', 'confirmedBy']));
+            }, attempts: 3);
+        } catch (QueryException $exception) {
+            // A concurrent request may win the unique confirmation key. Only
+            // convert that database race to an idempotent response if its sale exists.
+            $existing = $this->findSale($store, $confirmationKey);
+            if ($existing) {
+                return $this->returnRetry($existing, $fingerprint);
+            }
+
+            throw $exception;
+        }
+    }
+
+    private function fingerprint(Collection $lines, mixed $finalTotal): string
+    {
+        $normalizedLines = $lines
+            ->map(fn (array $line): array => [
+                'product_id' => (int) $line['product_id'],
+                'quantity' => (int) $line['quantity'],
+                'unit_price' => array_key_exists('unit_price', $line) && $line['unit_price'] !== null
+                    ? $this->money($line['unit_price'])
+                    : null,
+            ])
+            ->sortBy('product_id')
+            ->values()
+            ->all();
+
+        return hash('sha256', json_encode([
+            'items' => $normalizedLines,
+            'final_total' => $finalTotal === null ? null : $this->money($finalTotal),
+        ], JSON_THROW_ON_ERROR));
+    }
+
+    private function findSale(Store $store, string $confirmationKey): ?InStoreSale
+    {
+        return InStoreSale::query()
+            ->with(['store', 'items', 'confirmedBy'])
+            ->where('store_id', $store->id)
+            ->where('confirmation_key', $confirmationKey)
+            ->first();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function returnRetry(InStoreSale $sale, string $fingerprint): array
+    {
+        if (! hash_equals($sale->request_fingerprint, $fingerprint)) {
+            throw new HttpException(409, 'مفتاح التأكيد مستخدم لفاتورة أخرى.');
+        }
+
+        return $this->mapSale($sale);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function mapSale(InStoreSale $sale): array
+    {
+        return [
+            'id' => $sale->id,
+            'sale_number' => 'POS-'.str_pad((string) $sale->id, 6, '0', STR_PAD_LEFT),
+            'store' => [
+                'id' => $sale->store->id,
+                'name' => $sale->store->name,
+            ],
+            'confirmed_by' => $sale->confirmedBy?->first_name,
+            'confirmed_at' => $sale->confirmed_at?->toIso8601String(),
+            'subtotal' => (float) $sale->subtotal,
+            'total' => (float) $sale->total,
+            'items' => $sale->items
+                ->map(fn ($line): array => [
+                    'product_id' => $line->product_id,
+                    'product_name' => $line->product_name,
+                    'quantity' => (int) $line->quantity,
+                    'catalog_unit_price' => (float) $line->catalog_unit_price,
+                    'unit_price' => (float) $line->unit_price,
+                    'line_total' => (float) $line->line_total,
+                ])
+                ->values()
+                ->all(),
+        ];
+    }
+
+    private function money(mixed $amount): string
+    {
+        return number_format(round((float) $amount, 2), 2, '.', '');
+    }
+}

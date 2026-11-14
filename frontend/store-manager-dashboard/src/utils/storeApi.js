@@ -80,6 +80,8 @@ export const storeApi = {
   profile: (token, signal) => apiFetch(`${BASE}/profile`, { token, signal }),
   dashboard: (token, signal) => apiFetch(`${BASE}/dashboard`, { token, signal }),
   products: (token, signal) => apiFetch(`${BASE}/products`, { token, signal }),
+  posProducts: (token, search, signal) => apiFetch(`${BASE}/pos/products?${new URLSearchParams({ search })}`, { token, signal }),
+  createPosSale: (token, body) => apiFetch(`${BASE}/pos/sales`, { method: 'POST', body, token }),
   orders: (token, signal) => apiFetch(`${BASE}/orders`, { token, signal }),
   createProduct: (token, body) =>
     apiFetch(`${BASE}/products`, { method: 'POST', body, token }),

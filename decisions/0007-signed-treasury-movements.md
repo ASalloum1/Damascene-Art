@@ -1,0 +1,5 @@
+# 0007. Record site cash as signed treasury movements
+
+The branch POS is the first writer to the cash history needed by site balances and reports; refunds, expenses, vendor payments and online settlements will also need their site, type and originating event. Use one signed treasury movement per posted cash event, deduplicated by its source and movement type: receipts are positive and payments are negative. A sale-specific cash table would split those reports across feature tables. A general stock-event table is not needed for POS because the confirmed sale's immutable line snapshots record which quantities left the store, while `store_stock_balances` remains the available-stock authority.
+
+Keep the invoice in client state until confirmation. Confirmation creates the sale, its line snapshots, each conditional stock decrement and its treasury movement in one transaction; a stock conflict leaves none of those records. A per-store confirmation key and request fingerprint make retries safe. The approved POS allows the agreed total to differ from the line subtotal, including a zero total, so the posted amount equals the confirmed and printed total exactly.
