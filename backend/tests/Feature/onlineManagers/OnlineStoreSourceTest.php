@@ -235,6 +235,43 @@ class OnlineStoreSourceTest extends TestCase
             ->assertJsonPath('data.products.0.amount', 4);
     }
 
+    public function test_customer_and_online_manager_availability_excludes_transfer_reservations(): void
+    {
+        $onlineManager = $this->createOnlineManager();
+        [, , $branch] = $this->createStoreManagerWithStore('source@example.com', 'Transfer Source');
+        $product = $this->createProduct($branch, 'Reserved Transfer Bowl', amount: 40);
+        StoreStockBalance::query()->create([
+            'product_id' => $product->id,
+            'store_id' => $branch->id,
+            'quantity' => 5,
+            'reserved_quantity' => 2,
+        ]);
+        OnlineSourcePreference::query()->create([
+            'store_id' => $branch->id,
+            'enabled' => true,
+        ]);
+        OnlineProductSourcePreference::query()->create([
+            'product_id' => $product->id,
+            'store_id' => $branch->id,
+            'visible' => true,
+        ]);
+
+        Sanctum::actingAs($onlineManager);
+
+        $managerProducts = $this->getJson('/api/online-manager/products')
+            ->assertOk()
+            ->assertJsonPath('data.products.0.own_stock', 0)
+            ->assertJsonPath('data.products.0.available_quantity', 3);
+        $source = collect($managerProducts->json('data.products.0.sources'))
+            ->firstWhere('store_id', $branch->id);
+        $this->assertSame(5, $source['location_quantity']);
+        $this->assertSame(3, $source['available_quantity']);
+
+        $this->getJson('/api/customers/products')
+            ->assertOk()
+            ->assertJsonPath('data.products.0.amount', 3);
+    }
+
     private function createOnlineManager(): User
     {
         $user = User::query()->create([

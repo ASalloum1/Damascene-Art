@@ -177,15 +177,20 @@ class OnlineOrderFulfillmentService
                 ->where('store_id', $sourceStoreId)
                 ->lockForUpdate()
                 ->first();
-            if (! $balance || (int) $balance->quantity < $quantity) {
-                throw new HttpException(409, 'تغيّر الرصيد قبل اعتماد المصدر البديل. راجع الرصيد ثم حاول مرة أخرى.');
+            if (! $balance || $balance->availableQuantity() < $quantity) {
+                throw new HttpException(409, 'تغيّر الرصيد المتاح قبل اعتماد المصدر البديل. راجع الرصيد ثم حاول مرة أخرى.');
+            }
+
+            $deducted = StoreStockBalance::query()
+                ->whereKey($balance->id)
+                ->whereRaw('quantity - reserved_quantity >= ?', [$quantity])
+                ->decrement('quantity', $quantity, ['updated_at' => now()]);
+            if ($deducted !== 1) {
+                throw new HttpException(409, 'تغيّر الرصيد المتاح قبل اعتماد المصدر البديل. راجع الرصيد ثم حاول مرة أخرى.');
             }
 
             if ($alternative['store_id'] !== $this->onlineStore()->id) {
-                $balance->decrement('quantity', $quantity);
                 $this->consumeWarehouseAllowance($productCart->product_id, $sourceStoreId, $quantity);
-            } else {
-                $balance->decrement('quantity', $quantity);
             }
 
             $replacement = OrderItemAllocation::query()->create([

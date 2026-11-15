@@ -9,6 +9,7 @@ const PAGE_TITLES = {
   stores: 'إدارة المتاجر',
   products: 'إدارة المنتجات',
   'warehouse-stock': 'منح مخزون المستودع',
+  'stock-transfers': 'تحويلات البضاعة',
   'warehouse-fulfillment': 'تجهيز حصص المستودع',
   orders: 'إدارة الطلبات',
   finance: 'الإدارة المالية',

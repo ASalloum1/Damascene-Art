@@ -13,6 +13,7 @@ use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\StoreStockBalance;
 use App\Models\User;
+use App\Services\customers\OrderStockAllocator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
@@ -216,6 +217,69 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
 
         $this->assertSame('replaced', $allocation->fresh()->fulfillment_status);
         $this->assertSame(2, (int) StoreStockBalance::query()->where('product_id', $product->id)->where('store_id', $alternative->id)->value('quantity'));
+    }
+
+    public function test_replacement_rejects_an_alternative_reserved_after_the_availability_snapshot(): void
+    {
+        $onlineManager = $this->createOnlineManager();
+        [, , $source] = $this->createStoreManagerWithStore('reservation-source@example.com', 'Midan');
+        [$alternativeManager, , $alternative] = $this->createStoreManagerWithStore('reservation-alt@example.com', 'Qanawat');
+        $product = $this->createProduct($source, 'Reserved replacement vase', amount: 0);
+
+        StoreStockBalance::query()->create([
+            'product_id' => $product->id,
+            'store_id' => $source->id,
+            'quantity' => 0,
+        ]);
+        StoreStockBalance::query()->create([
+            'product_id' => $product->id,
+            'store_id' => $alternative->id,
+            'quantity' => 3,
+        ]);
+
+        [$order, $allocations] = $this->createOrder($this->createCustomer('reservation-custody@example.com')[1]->id, [
+            [$product, $source, 2, 'location', 'shortage'],
+        ]);
+        $allocation = $allocations[0];
+
+        $transferId = $this->actingAs($alternativeManager)
+            ->postJson('/api/store-manager/transfers', [
+                'to_store_id' => $source->id,
+                'product_id' => $product->id,
+                'quantity' => 2,
+            ])
+            ->assertCreated()
+            ->json('data.transfer.id');
+
+        $this->actingAs($alternativeManager)
+            ->postJson('/api/store-manager/transfers/'.$transferId.'/ship', [
+                'idempotency_key' => 'custody-reservation-conflict',
+            ])
+            ->assertOk();
+
+        $this->assertSame(3, (int) StoreStockBalance::query()->where('product_id', $product->id)->where('store_id', $alternative->id)->value('quantity'));
+        $this->assertSame(2, (int) StoreStockBalance::query()->where('product_id', $product->id)->where('store_id', $alternative->id)->value('reserved_quantity'));
+
+        $staleAllocator = new class($alternative->id) extends OrderStockAllocator
+        {
+            public function __construct(private readonly int $sourceStoreId) {}
+
+            public function suggestedAlternativeSources(OrderItemAllocation $allocation): array
+            {
+                return [['store_id' => $this->sourceStoreId, 'stock_type' => 'location', 'available_quantity' => 3]];
+            }
+        };
+        $this->instance(OrderStockAllocator::class, $staleAllocator);
+
+        $this->actingAs($onlineManager)
+            ->postJson('/api/online-manager/orders/'.$order->id.'/allocations/'.$allocation->id.'/replace', [
+                'source_store_id' => $alternative->id,
+            ])
+            ->assertStatus(409);
+
+        $this->assertSame(3, (int) StoreStockBalance::query()->where('product_id', $product->id)->where('store_id', $alternative->id)->value('quantity'));
+        $this->assertSame(2, (int) StoreStockBalance::query()->where('product_id', $product->id)->where('store_id', $alternative->id)->value('reserved_quantity'));
+        $this->assertSame('shortage', $allocation->fresh()->fulfillment_status);
     }
 
     public function test_warehouse_shortage_releases_the_unused_grant_before_online_reassignment(): void
