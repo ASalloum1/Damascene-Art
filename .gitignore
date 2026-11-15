@@ -52,6 +52,7 @@ coverage/
 *.lcov
 
 # Local agent / tooling state (AI assistants, never commit these)
+/graphify-out/
 .agents/
 !/.agents/
 /.agents/*
