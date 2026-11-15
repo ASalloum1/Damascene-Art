@@ -42,9 +42,7 @@ class RequestFailureCompatibilityTest extends TestCase
         $this->getJson('/api/store-manager/dashboard')->assertForbidden()->assertExactJson([
             'message' => 'This store manager is not assigned to a store.',
         ]);
-        $this->postJson('/api/store-manager/products', [])->assertForbidden()->assertExactJson([
-            'message' => 'This store manager is not assigned to a store.',
-        ]);
+        $this->postJson('/api/store-manager/products', [])->assertMethodNotAllowed();
         $this->getJson('/api/store-manager/profile')->assertOk()->assertJsonPath('data.profile.email', $user->email);
         $this->putJson('/api/store-manager/profile/password', [])->assertStatus(422)->assertJsonValidationErrors(['current_password', 'password']);
         Log::shouldNotHaveReceived('error');
@@ -68,9 +66,10 @@ class RequestFailureCompatibilityTest extends TestCase
             'message' => 'User not found.',
         ]);
         Sanctum::actingAs($otherManager);
-        $this->getJson('/api/store-manager/products/'.$product->id)->assertNotFound()->assertExactJson([
-            'message' => 'Product not found.',
-        ]);
+        $this->getJson('/api/store-manager/products/'.$product->id)
+            ->assertOk()
+            ->assertJsonPath('data.product.id', $product->id)
+            ->assertJsonPath('data.product.stock', 0);
         Sanctum::actingAs($manager);
         $this->getJson('/api/store-manager/products/'.$product->id)->assertOk();
         Log::shouldNotHaveReceived('error');

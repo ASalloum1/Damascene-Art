@@ -89,12 +89,12 @@ export function isAuthError(error) {
 // GET /products   → { products: [{ id, name, price, stock, status, status_label, rating, store, category, ... }] }
 // GET /orders     → { orders: [{ id, order_number, customer, email, products_count, amount, payment_method_label, status, date, items, ... }] }
 //
-// Writes (PortalController, BackofficeService). The server scopes every
-// product and order to the manager's store, so no store_id is sent.
-// POST   /products               { name, price, quantity } → 201 { product }
-// PUT    /products/{id}          { name?, price?, quantity? } → { product }
-// DELETE /products/{id}          → {}
-// POST   /products/{id}/status   { status: 'active'|'hidden'|'out_of_stock' } → { product }
+// Product stock and card changes go through review requests; POS sales are
+// confirmed against the manager's assigned store.
+// POST   /product-requests       intake or card-change proposal
+// GET    /product-requests       this location's request history
+// GET    /pos/products           location-scoped sale search
+// POST   /pos/sales              confirmed sale and stock movement
 // POST   /orders/{id}/status     { status: 'cancelled'|... } → { order }
 // Validation failures are 422 `{ message, errors: { field: [text] } }`; a
 // store or category problem is 422 `{ message }` only.
@@ -103,9 +103,16 @@ export const storeApi = {
   profile: (token, signal) => apiFetch(`${BASE}/profile`, { token, signal }),
   dashboard: (token, signal) => apiFetch(`${BASE}/dashboard`, { token, signal }),
   products: (token, signal) => apiFetch(`${BASE}/products`, { token, signal }),
+  productRequests: (token, signal) => apiFetch(`${BASE}/product-requests`, { token, signal }),
+  submitProductRequest: (token, body) =>
+    apiFetch(`${BASE}/product-requests`, { method: 'POST', body, token }),
   posProducts: (token, search, signal) => apiFetch(`${BASE}/pos/products?${new URLSearchParams({ search })}`, { token, signal }),
   createPosSale: (token, body) => apiFetch(`${BASE}/pos/sales`, { method: 'POST', body, token }),
   orders: (token, signal) => apiFetch(`${BASE}/orders`, { token, signal }),
+  orderFulfillmentTasks: (token, signal) => apiFetch(`${BASE}/order-fulfillment-tasks`, { token, signal }),
+  handoffFulfillmentTask: (token, allocationId) => apiFetch(`${BASE}/order-fulfillment-tasks/${allocationId}/handoff`, { method: 'POST', token }),
+  reportFulfillmentShortage: (token, allocationId, note) => apiFetch(`${BASE}/order-fulfillment-tasks/${allocationId}/shortage`, { method: 'POST', body: { note }, token }),
+  sendFulfillmentMessage: (token, allocationId, body) => apiFetch(`${BASE}/order-fulfillment-tasks/${allocationId}/messages`, { method: 'POST', body: { body }, token }),
   createProduct: (token, body) =>
     apiFetch(`${BASE}/products`, { method: 'POST', body, token }),
   updateProduct: (token, productId, body) =>
@@ -121,7 +128,19 @@ export const storeApi = {
 export const onlineManagerApi = {
   ...transferApi(ONLINE_BASE),
   profile: (token, signal) => apiFetch(`${ONLINE_BASE}/profile`, { token, signal }),
+  orders: (token, signal) => apiFetch(`${ONLINE_BASE}/orders`, { token, signal }),
+  order: (token, orderId, signal) => apiFetch(`${ONLINE_BASE}/orders/${orderId}`, { token, signal }),
+  receiveOrderAllocation: (token, orderId, allocationId) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/allocations/${allocationId}/receive`, { method: 'POST', token }),
+  replaceOrderAllocation: (token, orderId, allocationId, sourceStoreId) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/allocations/${allocationId}/replace`, { method: 'POST', body: { source_store_id: sourceStoreId }, token }),
+  sendFulfillmentMessage: (token, orderId, allocationId, body) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/allocations/${allocationId}/messages`, { method: 'POST', body: { body }, token }),
+  cancelOrder: (token, orderId) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/cancel`, { method: 'POST', token }),
+  shipOrder: (token, orderId) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/ship`, { method: 'POST', token }),
   products: (token, signal) => apiFetch(`${ONLINE_BASE}/products`, { token, signal }),
+  productRequests: (token, signal) => apiFetch(`${ONLINE_BASE}/product-requests`, { token, signal }),
+  reviewProductRequest: (token, requestId, body) =>
+    apiFetch(`${ONLINE_BASE}/product-requests/${requestId}/review`, { method: 'POST', body, token }),
+  directAddProductRequest: (token, body) =>
+    apiFetch(`${ONLINE_BASE}/product-requests/direct-add`, { method: 'POST', body, token }),
   updateSourceOrder: (token, storeIds) =>
     apiFetch(`${ONLINE_BASE}/sources/order`, {
       method: 'PUT',

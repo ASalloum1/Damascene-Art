@@ -153,6 +153,22 @@ function resetDatabase(env) {
   });
   if (managerFixture.error) fail('resetDatabase', `could not seed online manager fixture: ${managerFixture.error.message}`);
   if (managerFixture.status !== 0) fail('resetDatabase', `online manager E2E seeder exited with code ${managerFixture.status}`);
+
+  const transferFixtures = spawnSync('php', ['artisan', 'db:seed', '--class=E2EStockTransferSeeder', '--force', '--no-interaction'], {
+    cwd: backendDir,
+    env,
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  if (transferFixtures.error) fail('resetDatabase', `could not seed stock transfer fixture: ${transferFixtures.error.message}`);
+  if (transferFixtures.status !== 0) fail('resetDatabase', `stock transfer E2E seeder exited with code ${transferFixtures.status}`);
+
+  const fulfillmentFixtures = spawnSync('php', ['artisan', 'db:seed', '--class=E2EOrderFulfillmentSeeder', '--force', '--no-interaction'], {
+    cwd: backendDir,
+    env: { ...env, E2E_FULFILLMENT_WAREHOUSE_STATUS: 'in_transit' },
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  if (fulfillmentFixtures.error) fail('resetDatabase', `could not seed order fulfillment fixtures: ${fulfillmentFixtures.error.message}`);
+  if (fulfillmentFixtures.status !== 0) fail('resetDatabase', `order fulfillment E2E seeder exited with code ${fulfillmentFixtures.status}`);
 }
 
 async function waitForBackend(url) {

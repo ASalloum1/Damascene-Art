@@ -3,9 +3,11 @@ import {
   Users,
   Store,
   Package,
+  ClipboardList,
   Warehouse,
   Truck,
   ShoppingCart,
+  PackageCheck,
   DollarSign,
   BarChart2,
   MessageSquare,
@@ -40,6 +42,11 @@ export const NAV_ITEMS = [
     icon: Package,
   },
   {
+    id: 'product-requests',
+    label: 'طلبات المنتجات',
+    icon: ClipboardList,
+  },
+  {
     id: 'warehouse-stock',
     label: 'منح مخزون المستودع',
     icon: Warehouse,
@@ -53,6 +60,11 @@ export const NAV_ITEMS = [
     id: 'orders',
     label: 'إدارة الطلبات',
     icon: ShoppingCart,
+  },
+  {
+    id: 'warehouse-fulfillment',
+    label: 'تجهيز حصص المستودع',
+    icon: PackageCheck,
   },
   {
     id: 'finance',

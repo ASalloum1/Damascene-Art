@@ -1,0 +1,35 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\ProductRequest;
+use App\Models\Store;
+use App\Models\User;
+use Illuminate\Database\Seeder;
+
+/**
+ * Creates a pending intake only for the isolated Admin-panel E2E stack.
+ * This is not part of the application's normal database seeders.
+ */
+class E2EProductRequestSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $requester = User::query()->where('email', 'manager1@example.com')->firstOrFail();
+        $store = Store::query()->where('name', 'Damascene Art Downtown')->firstOrFail();
+
+        ProductRequest::query()->create([
+            'type' => 'addition',
+            'status' => 'pending',
+            'requester_id' => $requester->id,
+            'requester_name' => trim($requester->first_name.' '.$requester->last_name),
+            'store_id' => $store->id,
+            'quantity' => 3,
+            'proposal' => [
+                'name' => 'E2E Pending Brass Tray',
+                'details' => 'Hand-cut brass detail for reviewer-flow coverage.',
+                'price' => 275,
+            ],
+        ]);
+    }
+}

@@ -46,11 +46,17 @@ export const ENDPOINTS = {
   stockTransfers: '/api/admin/transfers',
   stockTransfer: (transferId) => `/api/admin/transfers/${transferId}`,
   products: '/api/admin/products',
+  productRequests: '/api/admin/product-requests',
+  productRequestLocations: '/api/admin/product-requests/locations',
   product: (productId) => `/api/admin/products/${productId}`,
   productStatus: (productId) => `/api/admin/products/${productId}/status`,
   orders: '/api/admin/orders',
   order: (orderId) => `/api/admin/orders/${orderId}`,
   orderStatus: (orderId) => `/api/admin/orders/${orderId}/status`,
+  orderFulfillmentTasks: '/api/admin/order-fulfillment-tasks',
+  orderFulfillmentHandoff: (allocationId) => `/api/admin/order-fulfillment-tasks/${allocationId}/handoff`,
+  orderFulfillmentShortage: (allocationId) => `/api/admin/order-fulfillment-tasks/${allocationId}/shortage`,
+  orderFulfillmentMessage: (allocationId) => `/api/admin/order-fulfillment-tasks/${allocationId}/messages`,
   reviews: '/api/admin/reviews',
   reviewStatus: (source, reviewId) => `/api/admin/reviews/${source}/${reviewId}/status`,
   // The only category listing the backend has. It is public and returns
@@ -80,7 +86,7 @@ async function parseBody(response) {
 async function request(path, { method = 'GET', body, signal, auth = true } = {}) {
   const headers = { Accept: 'application/json' };
   if (body !== undefined) {
-    headers['Content-Type'] = 'application/json';
+    if (!(body instanceof FormData)) headers['Content-Type'] = 'application/json';
   }
   const token = auth ? readStoredToken() : '';
   if (token) {
@@ -92,7 +98,7 @@ async function request(path, { method = 'GET', body, signal, auth = true } = {})
     response = await fetch(buildUrl(path), {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
       signal,
     });
   } catch (error) {
@@ -197,6 +203,26 @@ export function updateProductStatus(productId, status) {
     method: 'POST',
     body: { status },
   });
+}
+
+/** GET /api/admin/product-requests → { requests } */
+export function fetchProductRequests(options) {
+  return request(ENDPOINTS.productRequests, options);
+}
+
+/** GET /api/admin/product-requests/locations → { locations } */
+export function fetchProductRequestLocations(options) {
+  return request(ENDPOINTS.productRequestLocations, options);
+}
+
+/** POST /api/admin/product-requests/{id}/review → { request } */
+export function reviewProductRequest(requestId, fields) {
+  return request(`${ENDPOINTS.productRequests}/${requestId}/review`, { method: 'POST', body: fields });
+}
+
+/** POST /api/admin/product-requests/direct-add → { request } */
+export function directAddProductRequest(fields) {
+  return request(`${ENDPOINTS.productRequests}/direct-add`, { method: 'POST', body: fields });
 }
 
 // ── Users ──────────────────────────────────────────────────────────────
@@ -323,6 +349,26 @@ export function fetchOrder(orderId, options) {
 /** POST /api/admin/orders/{id}/status → { order } */
 export function updateOrderStatus(orderId, status) {
   return request(ENDPOINTS.orderStatus(orderId), { method: 'POST', body: { status } });
+}
+
+/** GET /api/admin/order-fulfillment-tasks → { tasks } */
+export function fetchOrderFulfillmentTasks(options) {
+  return request(ENDPOINTS.orderFulfillmentTasks, options);
+}
+
+/** POST /api/admin/order-fulfillment-tasks/{id}/handoff → { task } */
+export function handoffOrderFulfillmentTask(allocationId) {
+  return request(ENDPOINTS.orderFulfillmentHandoff(allocationId), { method: 'POST' });
+}
+
+/** POST /api/admin/order-fulfillment-tasks/{id}/shortage → { task } */
+export function reportOrderFulfillmentShortage(allocationId, note) {
+  return request(ENDPOINTS.orderFulfillmentShortage(allocationId), { method: 'POST', body: { note } });
+}
+
+/** POST /api/admin/order-fulfillment-tasks/{id}/messages → { message_item } */
+export function sendOrderFulfillmentMessage(allocationId, body) {
+  return request(ENDPOINTS.orderFulfillmentMessage(allocationId), { method: 'POST', body: { body } });
 }
 
 // ── Reviews ────────────────────────────────────────────────────────────

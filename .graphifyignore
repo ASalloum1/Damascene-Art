@@ -1,0 +1,14 @@
+# Local code graph: keep update/watch consistent with extract --code-only.
+# Documents and media need a separately evaluated semantic workflow.
+*.md
+*.mdx
+*.qmd
+*.txt
+*.html
+*.pdf
+*.docx
+*.svg
+*.png
+*.jpg
+*.jpeg
+*.webp

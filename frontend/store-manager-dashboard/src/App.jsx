@@ -21,6 +21,9 @@ import { useAuth } from './context/AuthContext.jsx';
 import OnlineSalesSourcesPage from './pages/OnlineSalesSourcesPage.jsx';
 import OnlineManagerProfilePage from './pages/OnlineManagerProfilePage.jsx';
 import StockTransfersPage from './pages/StockTransfersPage.jsx';
+import ProductRequestsPage from './pages/ProductRequestsPage.jsx';
+import OrderFulfillmentTasksPage from './pages/OrderFulfillmentTasksPage.jsx';
+import OnlineOrdersPage from './pages/OnlineOrdersPage.jsx';
 import styles from './App.module.css';
 
 const pages = {
@@ -36,14 +39,18 @@ const pages = {
   profile: ProfilePage,
   messages: MessagesPage,
   'online-sources': OnlineSalesSourcesPage,
+  'stock-transfers': StockTransfersPage,
   'online-transfers': StockTransfersPage,
+  'product-requests': ProductRequestsPage,
+  'order-fulfillment-tasks': OrderFulfillmentTasksPage,
+  'online-orders': OnlineOrdersPage,
 };
 
 function Dashboard() {
   const { user } = useAuth();
   const isOnlineManager = user?.role === 'online-manager';
   const navigationItems = isOnlineManager ? onlineManagerMenuItems : menuItems;
-  const [selectedPage, setSelectedPage] = useState(() => (isOnlineManager ? 'online-sources' : 'dashboard'));
+  const [selectedPage, setSelectedPage] = useState(() => (isOnlineManager ? 'online-orders' : 'dashboard'));
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const activePage = navigationItems.some((item) => item.id === selectedPage)

@@ -44,6 +44,14 @@ The quantity still recorded at a location before subtracting outgoing transfer h
 
 The portion of physical stock held for confirmed outgoing transfers. It cannot be sold or reserved again while the transfer is in transit or its shortage is under verification.
 
+**Shared product card**
+
+The product's common name, image, description, price, and category information, independent of stock at any one location.
+
+**Product request**
+
+A location-specific request to add incoming stock, propose a shared product card, or change an existing card. A pending request changes neither shared product information nor location stock until a reviewer decides it.
+
 **Stock transfer**
 
 A movement of a specified product quantity from one named location to another. The sender confirms shipment, then the recipient records the actual count. A partial count leaves the remainder reserved for follow-up.

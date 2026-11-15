@@ -1,0 +1,158 @@
+import { useCallback, useEffect, useState } from 'react';
+import { AlertTriangle, PackageCheck, RefreshCw, Truck } from 'lucide-react';
+import Button from '../../components/ui/Button.jsx';
+import EmptyState from '../../components/ui/EmptyState.jsx';
+import {
+  describeApiError,
+  fetchOrderFulfillmentTasks,
+  handoffOrderFulfillmentTask,
+  reportOrderFulfillmentShortage,
+  sendOrderFulfillmentMessage,
+} from '../../api/adminApi.js';
+import { toArabicNum } from '../../utils/formatters.js';
+import styles from './WarehouseFulfillment.module.css';
+
+function statusName(status) {
+  return {
+    reserved: 'محجوز في المستودع',
+    in_transit: 'بالطريق إلى الأونلاين',
+    shortage: 'نقص قيد التحقق',
+    cancelled_at_source: 'أُعيد إلى رصيد المستودع',
+  }[status] ?? status;
+}
+
+export default function WarehouseFulfillmentPage() {
+  const [tasks, setTasks] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [savingId, setSavingId] = useState(null);
+  const [actionError, setActionError] = useState('');
+  const [shortageId, setShortageId] = useState(null);
+  const [shortageNote, setShortageNote] = useState('');
+  const [messageDrafts, setMessageDrafts] = useState({});
+
+  const loadTasks = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await fetchOrderFulfillmentTasks();
+      setTasks(data?.tasks ?? []);
+      setLoadError(null);
+    } catch (error) {
+      console.error('WarehouseFulfillmentPage.loadTasks: failed to load warehouse tasks', {
+        status: error?.status,
+        message: error?.message,
+      });
+      setLoadError(error);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { loadTasks(); }, [loadTasks]);
+
+  async function runAction(task, action) {
+    setSavingId(task.id);
+    setActionError('');
+    try {
+      await action();
+      setShortageId(null);
+      setShortageNote('');
+      await loadTasks();
+    } catch (error) {
+      console.error('WarehouseFulfillmentPage.runAction: fulfillment update failed', {
+        allocationId: task.id,
+        status: error?.status,
+        message: error?.message,
+      });
+      setActionError(describeApiError(error, 'تعذّر تحديث حصة المستودع. أعد تحميل الصفحة وحاول مرة أخرى.'));
+    } finally {
+      setSavingId(null);
+    }
+  }
+
+  function submitShortage(event, task) {
+    event.preventDefault();
+    runAction(task, () => reportOrderFulfillmentShortage(task.id, shortageNote.trim()));
+  }
+
+  function submitMessage(event, task) {
+    event.preventDefault();
+    const body = (messageDrafts[task.id] ?? '').trim();
+    if (!body) return;
+    runAction(task, async () => {
+      await sendOrderFulfillmentMessage(task.id, body);
+      setMessageDrafts((current) => ({ ...current, [task.id]: '' }));
+    });
+  }
+
+  return (
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <div className={styles.headerMark} aria-hidden="true"><PackageCheck size={25} /></div>
+        <div>
+          <h1>تجهيز حصص المستودع</h1>
+          <p>جهّز الكميات المعتمدة للمتجر الإلكتروني وسجّل انتقالها من المستودع إلى مركز التجميع.</p>
+        </div>
+        <Button variant="outline" icon={RefreshCw} onClick={loadTasks} loading={loading}>تحديث المهام</Button>
+      </header>
+
+      {loadError ? <p className={styles.error} role="alert">{describeApiError(loadError, 'تعذّر تحميل مهام المستودع.')}</p> : null}
+      {actionError ? <p className={styles.error} role="alert">{actionError}</p> : null}
+      {loading ? <p role="status">جارٍ تحميل حصص المستودع...</p> : null}
+      {!loading && !loadError && tasks.length === 0 ? (
+        <EmptyState icon={PackageCheck} title="لا توجد حصص تجهيز للمستودع" description="تظهر هنا الكميات المحجوزة من المستودع لطلبات الأونلاين." />
+      ) : null}
+
+      {!loading && tasks.length > 0 ? (
+        <section className={styles.taskList} aria-label="حصص تجهيز المستودع">
+          {tasks.map((task) => (
+            <article key={task.id} className={styles.task}>
+              <div className={styles.taskHeading}>
+                <div>
+                  <p>الطلب {task.order_number}</p>
+                  <h2>{task.product_name}</h2>
+                </div>
+                <span className={styles.status} data-status={task.status}>{statusName(task.status)}</span>
+              </div>
+              <dl className={styles.facts}>
+                <div><dt>الكمية</dt><dd>{toArabicNum(task.quantity)} قطعة</dd></div>
+                <div><dt>وجهة التسليم</dt><dd>{task.destination.name}</dd></div>
+              </dl>
+              {task.shortage_note ? <p className={styles.note}><AlertTriangle size={16} />{task.shortage_note}</p> : null}
+              {task.order_cancelled && task.status === 'in_transit' ? <p className={styles.transit}>أُلغي الطلب أثناء النقل. أبقِ الحصة في عهدة النقل حتى تسليمها للأونلاين.</p> : null}
+              {task.messages?.length ? (
+                <div className={styles.messages} aria-label="رسائل التنسيق">
+                  {task.messages.map((message) => <p key={message.id}><strong>{message.sender}</strong><span>{message.body}</span></p>)}
+                </div>
+              ) : null}
+              {task.status === 'reserved' && !task.order_cancelled ? (
+                <div className={styles.actions}>
+                  <Button icon={Truck} loading={savingId === task.id} onClick={() => runAction(task, () => handoffOrderFulfillmentTask(task.id))}>تسجيل التسليم إلى الأونلاين</Button>
+                  {shortageId === task.id ? (
+                    <form className={styles.shortageForm} onSubmit={(event) => submitShortage(event, task)}>
+                      <label htmlFor={`warehouse-shortage-${task.id}`}>ملاحظة عن النقص (اختياري)</label>
+                      <textarea id={`warehouse-shortage-${task.id}`} value={shortageNote} onChange={(event) => setShortageNote(event.target.value)} maxLength={1000} rows={2} />
+                      <div>
+                        <Button type="submit" variant="danger" loading={savingId === task.id}>إرسال بلاغ النقص</Button>
+                        <Button variant="outline" onClick={() => setShortageId(null)}>إلغاء</Button>
+                      </div>
+                    </form>
+                  ) : (
+                    <Button variant="outline" icon={AlertTriangle} disabled={savingId === task.id} onClick={() => setShortageId(task.id)}>الإبلاغ عن نقص</Button>
+                  )}
+                </div>
+              ) : null}
+              <form className={styles.messageForm} onSubmit={(event) => submitMessage(event, task)}>
+                <label htmlFor={`warehouse-message-${task.id}`}>ملاحظة لفريق الأونلاين</label>
+                <div>
+                  <input id={`warehouse-message-${task.id}`} value={messageDrafts[task.id] ?? ''} onChange={(event) => setMessageDrafts((current) => ({ ...current, [task.id]: event.target.value }))} maxLength={2000} placeholder="اكتب رسالة عن هذه الحصة" />
+                  <Button type="submit" size="sm" variant="outline" loading={savingId === task.id} disabled={!(messageDrafts[task.id] ?? '').trim()}>إرسال</Button>
+                </div>
+              </form>
+            </article>
+          ))}
+        </section>
+      ) : null}
+    </div>
+  );
+}
