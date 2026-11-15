@@ -51,6 +51,10 @@ export const ENDPOINTS = {
   orders: '/api/admin/orders',
   order: (orderId) => `/api/admin/orders/${orderId}`,
   orderStatus: (orderId) => `/api/admin/orders/${orderId}/status`,
+  orderFulfillmentTasks: '/api/admin/order-fulfillment-tasks',
+  orderFulfillmentHandoff: (allocationId) => `/api/admin/order-fulfillment-tasks/${allocationId}/handoff`,
+  orderFulfillmentShortage: (allocationId) => `/api/admin/order-fulfillment-tasks/${allocationId}/shortage`,
+  orderFulfillmentMessage: (allocationId) => `/api/admin/order-fulfillment-tasks/${allocationId}/messages`,
   reviews: '/api/admin/reviews',
   reviewStatus: (source, reviewId) => `/api/admin/reviews/${source}/${reviewId}/status`,
   // The only category listing the backend has. It is public and returns
@@ -328,6 +332,26 @@ export function fetchOrder(orderId, options) {
 /** POST /api/admin/orders/{id}/status → { order } */
 export function updateOrderStatus(orderId, status) {
   return request(ENDPOINTS.orderStatus(orderId), { method: 'POST', body: { status } });
+}
+
+/** GET /api/admin/order-fulfillment-tasks → { tasks } */
+export function fetchOrderFulfillmentTasks(options) {
+  return request(ENDPOINTS.orderFulfillmentTasks, options);
+}
+
+/** POST /api/admin/order-fulfillment-tasks/{id}/handoff → { task } */
+export function handoffOrderFulfillmentTask(allocationId) {
+  return request(ENDPOINTS.orderFulfillmentHandoff(allocationId), { method: 'POST' });
+}
+
+/** POST /api/admin/order-fulfillment-tasks/{id}/shortage → { task } */
+export function reportOrderFulfillmentShortage(allocationId, note) {
+  return request(ENDPOINTS.orderFulfillmentShortage(allocationId), { method: 'POST', body: { note } });
+}
+
+/** POST /api/admin/order-fulfillment-tasks/{id}/messages → { message_item } */
+export function sendOrderFulfillmentMessage(allocationId, body) {
+  return request(ENDPOINTS.orderFulfillmentMessage(allocationId), { method: 'POST', body: { body } });
 }
 
 // ── Reviews ────────────────────────────────────────────────────────────

@@ -1,0 +1,327 @@
+<?php
+
+namespace Tests\Feature\System;
+
+use App\Models\Cart;
+use App\Models\OnlineProductSourcePreference;
+use App\Models\OnlineSourcePreference;
+use App\Models\OnlineWarehouseAllowance;
+use App\Models\OrderItemAllocation;
+use App\Models\ProductCart;
+use App\Models\Shipping;
+use App\Models\Store;
+use App\Models\StoreManager;
+use App\Models\StoreStockBalance;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\CreatesPortalFixtures;
+use Tests\TestCase;
+
+class OnlineOrderFulfillmentSystemTest extends TestCase
+{
+    use CreatesPortalFixtures;
+    use RefreshDatabase;
+
+    public function test_sources_see_only_their_task_and_online_manager_receives_every_piece_before_shipping_one_parcel(): void
+    {
+        $admin = $this->createAdmin();
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore('branch@example.com', 'Bab Touma');
+        $onlineManager = $this->createOnlineManager();
+        [, $customer] = $this->createCustomer('fulfillment-customer@example.com');
+        $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
+        $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
+
+        $branchProduct = $this->createProduct($branch, 'Branch sourced vase', amount: 0);
+        $warehouseProduct = $this->createProduct($branch, 'Warehouse sourced bowl', amount: 0);
+        $onlineProduct = $this->createProduct($branch, 'Online store sourced tray', amount: 0);
+
+        foreach ([[$branchProduct, $branch, 4], [$warehouseProduct, $warehouse, 3], [$onlineProduct, $onlineStore, 0]] as [$product, $store, $quantity]) {
+            StoreStockBalance::query()->create([
+                'product_id' => $product->id,
+                'store_id' => $store->id,
+                'quantity' => $quantity,
+            ]);
+        }
+
+        OnlineSourcePreference::query()->create(['store_id' => $branch->id, 'enabled' => true, 'sort_order' => 1]);
+        OnlineSourcePreference::query()->create(['store_id' => $warehouse->id, 'enabled' => true, 'sort_order' => 2]);
+        OnlineProductSourcePreference::query()->create(['product_id' => $branchProduct->id, 'store_id' => $branch->id, 'visible' => true]);
+        OnlineProductSourcePreference::query()->create(['product_id' => $warehouseProduct->id, 'store_id' => $warehouse->id, 'visible' => true]);
+        OnlineWarehouseAllowance::query()->create([
+            'product_id' => $warehouseProduct->id,
+            'granted_quantity' => 2,
+            'consumed_quantity' => 2,
+        ]);
+
+        [$order, $allocations] = $this->createOrder($customer->id, [
+            [$branchProduct, $branch, 1, 'location', 'reserved'],
+            [$warehouseProduct, $warehouse, 1, 'location', 'reserved'],
+            [$onlineProduct, $onlineStore, 1, 'location', 'received'],
+        ]);
+
+        $branchTasks = $this->actingAs($branchManager)->getJson('/api/store-manager/order-fulfillment-tasks')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.tasks')
+            ->assertJsonPath('data.tasks.0.order_number', $order->order_number)
+            ->assertJsonPath('data.tasks.0.quantity', 1)
+            ->assertJsonPath('data.tasks.0.destination.name', $onlineStore->name);
+        $branchTasks->assertJsonMissing(['customer' => 'Rama Ali']);
+        $branchTasks->assertJsonMissing(['email' => 'fulfillment-customer@example.com']);
+        $branchTasks->assertJsonMissing(['name' => $warehouse->name]);
+
+        $this->actingAs($admin)->getJson('/api/admin/order-fulfillment-tasks')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.tasks')
+            ->assertJsonPath('data.tasks.0.product_name', 'Warehouse sourced bowl')
+            ->assertJsonMissing(['email' => 'fulfillment-customer@example.com']);
+
+        $this->actingAs($branchManager)->getJson('/api/store-manager/orders')
+            ->assertOk()
+            ->assertJsonMissing(['order_number' => $order->order_number]);
+
+        $branchAllocation = $allocations[0];
+        $warehouseAllocation = $allocations[1];
+
+        $this->actingAs($branchManager)
+            ->postJson('/api/store-manager/order-fulfillment-tasks/'.$branchAllocation->id.'/handoff')
+            ->assertOk()
+            ->assertJsonPath('data.task.status', 'in_transit');
+
+        $this->actingAs($admin)
+            ->postJson('/api/admin/order-fulfillment-tasks/'.$warehouseAllocation->id.'/handoff')
+            ->assertOk()
+            ->assertJsonPath('data.task.status', 'in_transit');
+
+        $orderPath = '/api/online-manager/orders/'.$order->id;
+        $this->actingAs($onlineManager)
+            ->postJson($orderPath.'/ship')
+            ->assertStatus(409);
+
+        $this->actingAs($onlineManager)
+            ->getJson($orderPath)
+            ->assertOk()
+            ->assertJsonPath('data.order.customer.email', 'fulfillment-customer@example.com')
+            ->assertJsonCount(3, 'data.order.items')
+            ->assertJsonPath('data.order.shipping_fee', 38.5);
+
+        foreach ([$branchAllocation, $warehouseAllocation] as $allocation) {
+            $this->actingAs($onlineManager)
+                ->postJson($orderPath.'/allocations/'.$allocation->id.'/receive')
+                ->assertOk()
+                ->assertJsonPath('data.allocation.status', 'received');
+        }
+
+        $this->actingAs($onlineManager)
+            ->postJson($orderPath.'/ship')
+            ->assertOk()
+            ->assertJsonPath('data.order.status', 'shipped')
+            ->assertJsonPath('data.parcel_count', 1)
+            ->assertJsonPath('data.order.shipping_fee', 38.5);
+
+        $this->actingAs($onlineManager)
+            ->postJson($orderPath.'/ship')
+            ->assertOk()
+            ->assertJsonPath('data.parcel_count', 1);
+
+        $this->assertNotNull($order->fresh()->shipped_at);
+    }
+
+    public function test_cancellation_returns_reserved_stock_once_and_late_receipt_credits_online_stock_once(): void
+    {
+        $onlineManager = $this->createOnlineManager();
+        [, $customer] = $this->createCustomer('cancel-fulfillment@example.com');
+        [, , $branch] = $this->createStoreManagerWithStore('cancel-source@example.com', 'Bab Sharqi');
+        $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
+        $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
+
+        $reservedProduct = $this->createProduct($branch, 'Reserved branch pot', amount: 0);
+        $warehouseProduct = $this->createProduct($branch, 'Reserved warehouse pot', amount: 0);
+        $onlineProduct = $this->createProduct($onlineStore, 'Received online pot', amount: 3);
+        $transitProduct = $this->createProduct($branch, 'Transit branch pot', amount: 0);
+        foreach ([[$reservedProduct, $branch], [$warehouseProduct, $warehouse], [$onlineProduct, $onlineStore], [$transitProduct, $branch]] as [$product, $store]) {
+            StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $store->id, 'quantity' => 0]);
+        }
+        OnlineWarehouseAllowance::query()->create([
+            'product_id' => $warehouseProduct->id,
+            'granted_quantity' => 1,
+            'consumed_quantity' => 1,
+        ]);
+
+        [$order, $allocations] = $this->createOrder($customer->id, [
+            [$reservedProduct, $branch, 1, 'location', 'reserved'],
+            [$warehouseProduct, $warehouse, 1, 'location', 'reserved'],
+            [$onlineProduct, $onlineStore, 1, 'legacy', 'received'],
+            [$transitProduct, $branch, 1, 'location', 'in_transit'],
+        ]);
+        $onlineProduct->update(['amount' => 2]);
+        $orderPath = '/api/online-manager/orders/'.$order->id;
+
+        $this->actingAs($onlineManager)->postJson($orderPath.'/cancel')
+            ->assertOk()
+            ->assertJsonPath('data.order.status', 'cancelled');
+        $this->assertSame(1, (int) StoreStockBalance::query()->where('product_id', $reservedProduct->id)->where('store_id', $branch->id)->value('quantity'));
+        $this->assertSame(1, (int) StoreStockBalance::query()->where('product_id', $warehouseProduct->id)->where('store_id', $warehouse->id)->value('quantity'));
+        $this->assertSame(0, (int) OnlineWarehouseAllowance::query()->where('product_id', $warehouseProduct->id)->value('consumed_quantity'));
+        $this->assertSame(0, (int) StoreStockBalance::query()->where('product_id', $onlineProduct->id)->where('store_id', $onlineStore->id)->value('quantity'));
+        $this->assertSame(3, (int) $onlineProduct->fresh()->amount);
+        $this->assertSame(0, (int) StoreStockBalance::query()->where('product_id', $transitProduct->id)->where('store_id', $branch->id)->value('quantity'));
+
+        $this->actingAs($onlineManager)->postJson($orderPath.'/allocations/'.$allocations[3]->id.'/receive')
+            ->assertOk()
+            ->assertJsonPath('data.allocation.status', 'cancelled_received');
+        $this->actingAs($onlineManager)->postJson($orderPath.'/allocations/'.$allocations[3]->id.'/receive')->assertOk();
+        $this->actingAs($onlineManager)->postJson($orderPath.'/cancel')->assertOk();
+
+        $this->assertSame(1, (int) StoreStockBalance::query()->where('product_id', $transitProduct->id)->where('store_id', $onlineStore->id)->value('quantity'));
+        $this->assertSame(3, (int) $onlineProduct->fresh()->amount);
+        $this->assertSame('cancelled_at_source', $allocations[0]->fresh()->fulfillment_status);
+        $this->assertSame('cancelled_received', $allocations[2]->fresh()->fulfillment_status);
+    }
+
+    public function test_online_manager_can_replace_a_reported_shortage_from_a_verified_alternative(): void
+    {
+        [$sourceManager, , $source] = $this->createStoreManagerWithStore('short-source@example.com', 'Midan');
+        [$alternativeManager, , $alternative] = $this->createStoreManagerWithStore('alternative-source@example.com', 'Qanawat');
+        $onlineManager = $this->createOnlineManager();
+        [, $customer] = $this->createCustomer('replace-fulfillment@example.com');
+        $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
+        $product = $this->createProduct($source, 'Replacement pottery', amount: 0);
+        foreach ([[$source, 0], [$alternative, 4], [$onlineStore, 0]] as [$store, $quantity]) {
+            StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $store->id, 'quantity' => $quantity]);
+        }
+        foreach ([[$source, 1], [$alternative, 2]] as [$store, $sortOrder]) {
+            OnlineSourcePreference::query()->create(['store_id' => $store->id, 'enabled' => true, 'sort_order' => $sortOrder]);
+            OnlineProductSourcePreference::query()->create(['product_id' => $product->id, 'store_id' => $store->id, 'visible' => true]);
+        }
+        [$order, $allocations] = $this->createOrder($customer->id, [[$product, $source, 2, 'location', 'reserved']]);
+        $allocation = $allocations[0];
+
+        $this->actingAs($sourceManager)->postJson('/api/store-manager/order-fulfillment-tasks/'.$allocation->id.'/shortage', ['note' => 'Only one unit is physically available.'])
+            ->assertOk()
+            ->assertJsonPath('data.task.status', 'shortage');
+        $this->actingAs($alternativeManager)->getJson('/api/store-manager/order-fulfillment-tasks')
+            ->assertOk()
+            ->assertJsonCount(0, 'data.tasks');
+        $this->actingAs($alternativeManager)->postJson('/api/store-manager/order-fulfillment-tasks/'.$allocation->id.'/handoff')
+            ->assertNotFound();
+
+        $orderPath = '/api/online-manager/orders/'.$order->id;
+        $this->actingAs($onlineManager)->getJson($orderPath)
+            ->assertOk()
+            ->assertJsonPath('data.order.items.0.allocations.0.alternatives.0.store_id', $alternative->id);
+        $this->actingAs($onlineManager)->postJson($orderPath.'/allocations/'.$allocation->id.'/replace', ['source_store_id' => $alternative->id])
+            ->assertOk()
+            ->assertJsonPath('data.allocation.status', 'reserved')
+            ->assertJsonPath('data.allocation.source.id', $alternative->id);
+
+        $this->assertSame('replaced', $allocation->fresh()->fulfillment_status);
+        $this->assertSame(2, (int) StoreStockBalance::query()->where('product_id', $product->id)->where('store_id', $alternative->id)->value('quantity'));
+    }
+
+    public function test_warehouse_shortage_releases_the_unused_grant_before_online_reassignment(): void
+    {
+        $admin = $this->createAdmin();
+        $onlineManager = $this->createOnlineManager();
+        [, $customer] = $this->createCustomer('warehouse-shortage@example.com');
+        [, , $branch] = $this->createStoreManagerWithStore('warehouse-shortage-branch@example.com', 'Rukneddine');
+        $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
+        $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
+        $product = $this->createProduct($branch, 'Warehouse shortage bowl', amount: 0);
+
+        foreach ([[$warehouse, 0], [$branch, 2], [$onlineStore, 0]] as [$store, $quantity]) {
+            StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $store->id, 'quantity' => $quantity]);
+        }
+        foreach ([[$warehouse, 1], [$branch, 2]] as [$store, $sortOrder]) {
+            OnlineSourcePreference::query()->create(['store_id' => $store->id, 'enabled' => true, 'sort_order' => $sortOrder]);
+            OnlineProductSourcePreference::query()->create(['product_id' => $product->id, 'store_id' => $store->id, 'visible' => true]);
+        }
+        OnlineWarehouseAllowance::query()->create([
+            'product_id' => $product->id,
+            'granted_quantity' => 1,
+            'consumed_quantity' => 1,
+        ]);
+        [$order, $allocations] = $this->createOrder($customer->id, [[$product, $warehouse, 1, 'location', 'reserved']]);
+        $allocation = $allocations[0];
+
+        $this->actingAs($admin)->postJson('/api/admin/order-fulfillment-tasks/'.$allocation->id.'/shortage', ['note' => 'The reserved unit is not on the shelf.'])
+            ->assertOk()
+            ->assertJsonPath('data.task.status', 'shortage');
+        $this->assertSame(0, (int) OnlineWarehouseAllowance::query()->where('product_id', $product->id)->value('consumed_quantity'));
+
+        $orderPath = '/api/online-manager/orders/'.$order->id;
+        $this->actingAs($onlineManager)->getJson($orderPath)
+            ->assertOk()
+            ->assertJsonPath('data.order.items.0.allocations.0.alternatives.0.store_id', $branch->id)
+            ->assertJsonPath('data.order.items.0.allocations.0.alternatives.0.available_quantity', 2);
+        $this->actingAs($onlineManager)->postJson($orderPath.'/allocations/'.$allocation->id.'/replace', ['source_store_id' => $branch->id])
+            ->assertOk()
+            ->assertJsonPath('data.allocation.source.id', $branch->id);
+    }
+
+    /** @return array{Cart, list<OrderItemAllocation>} */
+    private function createOrder(int $customerId, array $lines): array
+    {
+        $order = Cart::query()->create([
+            'customer_id' => $customerId,
+            'status' => 'new',
+            'order_number' => 'DA-1042',
+            'payment_method' => 'cash_on_delivery',
+            'placed_at' => now(),
+            'total_price_before_coupon' => 300,
+            'total_price_after_coupon' => 300,
+        ]);
+        Shipping::query()->create([
+            'cart_id' => $order->id,
+            'recipient_name' => 'Rama Ali',
+            'recipient_phone' => '0999555555',
+            'country' => 'Syria',
+            'street' => 'Bab Touma Street',
+            'city' => 'Damascus',
+            'shipping_type' => 'standard',
+            'wrapping_type' => 'standard',
+            'shipping_fee' => 38.5,
+        ]);
+
+        $allocations = [];
+        foreach ($lines as [$product, $source, $quantity, $stockType, $status]) {
+            $productCart = ProductCart::query()->create([
+                'cart_id' => $order->id,
+                'product_id' => $product->id,
+                'count' => $quantity,
+                'sum_price' => $quantity * 100,
+                'product_snapshot' => [
+                    'name' => $product->name,
+                    'store' => ['id' => $source->id, 'name' => $source->name],
+                ],
+            ]);
+            $allocations[] = OrderItemAllocation::query()->create([
+                'product_cart_id' => $productCart->id,
+                'store_id' => $source->id,
+                'quantity' => $quantity,
+                'stock_type' => $stockType,
+                'fulfillment_status' => $status,
+            ]);
+        }
+
+        return [$order, $allocations];
+    }
+
+    private function createOnlineManager(): User
+    {
+        $user = User::query()->create([
+            'first_name' => 'Online',
+            'last_name' => 'Manager',
+            'email' => 'online@example.com',
+            'password' => 'password123',
+            'type' => 'online-manager',
+            'status' => 'active',
+        ]);
+        $profile = StoreManager::query()->create([
+            'user_id' => $user->id,
+            'status' => 'active',
+        ]);
+        Store::query()->where('system_key', 'online-store')->update(['store_manager_id' => $profile->id]);
+
+        return $user;
+    }
+}

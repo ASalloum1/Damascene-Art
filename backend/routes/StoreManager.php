@@ -16,6 +16,10 @@ Route::middleware(['auth:sanctum', 'actor:store-manager'])->group(function (): v
     Route::get('orders', [PortalController::class, 'orders']);
     Route::get('orders/{order}', [PortalController::class, 'showOrder']);
     Route::post('orders/{order}/status', [PortalController::class, 'updateOrderStatus']);
+    Route::get('order-fulfillment-tasks', [PortalController::class, 'orderFulfillmentTasks']);
+    Route::post('order-fulfillment-tasks/{allocation}/handoff', [PortalController::class, 'handoffOrderFulfillmentTask']);
+    Route::post('order-fulfillment-tasks/{allocation}/shortage', [PortalController::class, 'reportOrderFulfillmentShortage']);
+    Route::post('order-fulfillment-tasks/{allocation}/messages', [PortalController::class, 'addOrderFulfillmentMessage']);
     Route::get('reviews', [PortalController::class, 'reviews']);
     Route::post('reviews/{source}/{review}/status', [PortalController::class, 'updateReviewStatus']);
     Route::get('messages', [PortalController::class, 'messages']);

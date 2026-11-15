@@ -26,7 +26,9 @@ test('an online manager controls global and per-product sales sources', async ({
 
   const navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
   await expect(navigation.getByRole('button', 'مصادر البيع للأونلاين')).toBeVisible({ timeout: 15_000 });
+  await expect(navigation.getByRole('button', 'طلبات الأونلاين')).toBeVisible();
   await expect(navigation.getByRole('button', 'إدارة الطلبات')).toHaveCount(0);
+  await navigation.getByRole('button', 'مصادر البيع للأونلاين').tap();
   await expect(main.getByRole('heading', 'مصادر البيع للأونلاين', { level: 1 })).toBeVisible();
   await expectRtlViewport(browser, 1440);
 

@@ -6,6 +6,7 @@ import {
   ClipboardList,
   Warehouse,
   ShoppingCart,
+  PackageCheck,
   DollarSign,
   BarChart2,
   MessageSquare,
@@ -53,6 +54,11 @@ export const NAV_ITEMS = [
     id: 'orders',
     label: 'إدارة الطلبات',
     icon: ShoppingCart,
+  },
+  {
+    id: 'warehouse-fulfillment',
+    label: 'تجهيز حصص المستودع',
+    icon: PackageCheck,
   },
   {
     id: 'finance',
