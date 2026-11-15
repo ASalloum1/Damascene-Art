@@ -86,12 +86,31 @@ export const storeApi = {
   posProducts: (token, search, signal) => apiFetch(`${BASE}/pos/products?${new URLSearchParams({ search })}`, { token, signal }),
   createPosSale: (token, body) => apiFetch(`${BASE}/pos/sales`, { method: 'POST', body, token }),
   orders: (token, signal) => apiFetch(`${BASE}/orders`, { token, signal }),
+  orderFulfillmentTasks: (token, signal) => apiFetch(`${BASE}/order-fulfillment-tasks`, { token, signal }),
+  handoffFulfillmentTask: (token, allocationId) => apiFetch(`${BASE}/order-fulfillment-tasks/${allocationId}/handoff`, { method: 'POST', token }),
+  reportFulfillmentShortage: (token, allocationId, note) => apiFetch(`${BASE}/order-fulfillment-tasks/${allocationId}/shortage`, { method: 'POST', body: { note }, token }),
+  sendFulfillmentMessage: (token, allocationId, body) => apiFetch(`${BASE}/order-fulfillment-tasks/${allocationId}/messages`, { method: 'POST', body: { body }, token }),
+  createProduct: (token, body) =>
+    apiFetch(`${BASE}/products`, { method: 'POST', body, token }),
+  updateProduct: (token, productId, body) =>
+    apiFetch(`${BASE}/products/${productId}`, { method: 'PUT', body, token }),
+  deleteProduct: (token, productId) =>
+    apiFetch(`${BASE}/products/${productId}`, { method: 'DELETE', token }),
+  updateProductStatus: (token, productId, status) =>
+    apiFetch(`${BASE}/products/${productId}/status`, { method: 'POST', body: { status }, token }),
   updateOrderStatus: (token, orderId, status) =>
     apiFetch(`${BASE}/orders/${orderId}/status`, { method: 'POST', body: { status }, token }),
 };
 
 export const onlineManagerApi = {
   profile: (token, signal) => apiFetch(`${ONLINE_BASE}/profile`, { token, signal }),
+  orders: (token, signal) => apiFetch(`${ONLINE_BASE}/orders`, { token, signal }),
+  order: (token, orderId, signal) => apiFetch(`${ONLINE_BASE}/orders/${orderId}`, { token, signal }),
+  receiveOrderAllocation: (token, orderId, allocationId) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/allocations/${allocationId}/receive`, { method: 'POST', token }),
+  replaceOrderAllocation: (token, orderId, allocationId, sourceStoreId) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/allocations/${allocationId}/replace`, { method: 'POST', body: { source_store_id: sourceStoreId }, token }),
+  sendFulfillmentMessage: (token, orderId, allocationId, body) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/allocations/${allocationId}/messages`, { method: 'POST', body: { body }, token }),
+  cancelOrder: (token, orderId) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/cancel`, { method: 'POST', token }),
+  shipOrder: (token, orderId) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/ship`, { method: 'POST', token }),
   products: (token, signal) => apiFetch(`${ONLINE_BASE}/products`, { token, signal }),
   productRequests: (token, signal) => apiFetch(`${ONLINE_BASE}/product-requests`, { token, signal }),
   reviewProductRequest: (token, requestId, body) =>

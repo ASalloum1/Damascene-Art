@@ -1068,7 +1068,9 @@ class BackofficeService
             ->whereNotNull('status')
             ->where('status', '!=', 'in-progres')
             ->with(['productCarts.product.category.store', 'shipping', 'customer.user'])
-            ->when($store, fn ($query) => $query->whereHas('productCarts.product.category', fn ($categoryQuery) => $categoryQuery->where('store_id', $store->id)))
+            ->when($store, fn ($query) => $query
+                ->whereDoesntHave('productCarts.allocations')
+                ->whereHas('productCarts.product.category', fn ($categoryQuery) => $categoryQuery->where('store_id', $store->id)))
             ->orderByRaw('COALESCE(placed_at, created_at) DESC')
             ->latest('id');
     }
