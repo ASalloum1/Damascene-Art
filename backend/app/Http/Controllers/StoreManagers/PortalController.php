@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Store;
 use App\Services\backoffice\BackofficeService;
 use App\Services\backoffice\PointOfSaleService;
+use App\Services\backoffice\ProductRequestService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -18,6 +19,7 @@ class PortalController extends Controller
     public function __construct(
         private readonly BackofficeService $backofficeService,
         private readonly PointOfSaleService $pointOfSaleService,
+        private readonly ProductRequestService $productRequestService,
     ) {}
 
     public function dashboard(Request $request): JsonResponse
@@ -73,27 +75,38 @@ class PortalController extends Controller
         }, 'POS sale confirmed successfully.', 'Unable to confirm POS sale right now.', 201);
     }
 
-    public function storeProduct(Request $request): JsonResponse
+    public function storeProductRequest(Request $request): JsonResponse
     {
         return $this->respond($request, function (Store $store) use ($request): array {
             $data = $this->validateApiRequest($request, [
-                'name' => ['required', 'string', 'max:255'],
-                'category_id' => ['nullable', 'integer', 'exists:categories,id'],
-                'category_name' => ['nullable', 'string', 'max:255'],
-                'price' => ['nullable', 'numeric', 'min:0'],
-                'old_price' => ['nullable', 'numeric', 'min:0'],
-                'new_price' => ['nullable', 'numeric', 'min:0'],
-                'quantity' => ['nullable', 'integer', 'min:0'],
-                'amount' => ['nullable', 'integer', 'min:0'],
-                'image' => ['nullable', 'string', 'max:255'],
-                'status' => ['nullable', 'string', 'max:255'],
-                'average_rate' => ['nullable', 'numeric', 'min:0'],
+                'type' => ['required', 'in:addition,modification'],
+                'product_id' => ['nullable', 'integer', 'exists:products,id'],
+                'quantity' => ['nullable', 'integer', 'min:1'],
+                'name' => ['nullable', 'required_without:product_id', 'string', 'max:255'],
+                'details' => ['nullable', 'required_without:product_id', 'string', 'max:10000'],
+                'price' => ['nullable', 'required_without:product_id', 'numeric', 'min:0'],
+                'image' => ['nullable', 'required_without:product_id', 'image', 'mimes:jpeg,jpg,png,webp', 'max:10240'],
             ]);
 
+            if ($data['type'] === 'modification' && ! isset($data['product_id'])) {
+                abort(422, 'A product is required for a card change request.');
+            }
+
+            if ($data['type'] === 'addition' && empty($data['quantity'])) {
+                abort(422, 'A positive quantity is required for an intake request.');
+            }
+
             return [
-                'product' => $this->backofficeService->createProduct($data, $store),
+                'request' => $this->productRequestService->submit($request->user(), $store, $data, $request->file('image')),
             ];
-        }, 'Product created successfully.', 'Unable to create product right now.', 201);
+        }, 'Product request submitted successfully.', 'Unable to submit product request right now.', 201);
+    }
+
+    public function productRequests(Request $request): JsonResponse
+    {
+        return $this->respond($request, fn (Store $store): array => [
+            'requests' => $this->productRequestService->requests($request->query(), $store),
+        ], 'Product requests retrieved successfully.', 'Unable to retrieve product requests right now.');
     }
 
     public function showProduct(Request $request, int $product): JsonResponse
@@ -101,51 +114,6 @@ class PortalController extends Controller
         return $this->respond($request, fn (Store $store): array => [
             'product' => $this->backofficeService->showProduct($product, $store),
         ], 'Product retrieved successfully.', 'Unable to retrieve product right now.');
-    }
-
-    public function updateProduct(Request $request, int $product): JsonResponse
-    {
-        return $this->respond($request, function (Store $store) use ($request, $product): array {
-            $data = $this->validateApiRequest($request, [
-                'name' => ['sometimes', 'string', 'max:255'],
-                'category_id' => ['sometimes', 'nullable', 'integer', 'exists:categories,id'],
-                'category_name' => ['sometimes', 'nullable', 'string', 'max:255'],
-                'price' => ['sometimes', 'nullable', 'numeric', 'min:0'],
-                'old_price' => ['sometimes', 'nullable', 'numeric', 'min:0'],
-                'new_price' => ['sometimes', 'nullable', 'numeric', 'min:0'],
-                'quantity' => ['sometimes', 'nullable', 'integer', 'min:0'],
-                'amount' => ['sometimes', 'nullable', 'integer', 'min:0'],
-                'image' => ['sometimes', 'nullable', 'string', 'max:255'],
-                'status' => ['sometimes', 'nullable', 'string', 'max:255'],
-                'average_rate' => ['sometimes', 'nullable', 'numeric', 'min:0'],
-            ]);
-
-            return [
-                'product' => $this->backofficeService->updateProduct($product, $data, $store),
-            ];
-        }, 'Product updated successfully.', 'Unable to update product right now.');
-    }
-
-    public function destroyProduct(Request $request, int $product): JsonResponse
-    {
-        return $this->respond($request, function (Store $store) use ($product): array {
-            $this->backofficeService->deleteProduct($product, $store);
-
-            return [];
-        }, 'Product deleted successfully.', 'Unable to delete product right now.');
-    }
-
-    public function updateProductStatus(Request $request, int $product): JsonResponse
-    {
-        return $this->respond($request, function (Store $store) use ($request, $product): array {
-            $data = $this->validateApiRequest($request, [
-                'status' => ['required', 'string', 'max:255'],
-            ]);
-
-            return [
-                'product' => $this->backofficeService->updateProductStatus($product, $data['status'], $store),
-            ];
-        }, 'Product status updated successfully.', 'Unable to update product status right now.');
     }
 
     public function orders(Request $request): JsonResponse

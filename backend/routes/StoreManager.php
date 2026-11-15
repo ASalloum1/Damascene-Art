@@ -10,11 +10,9 @@ Route::middleware(['auth:sanctum', 'actor:store-manager'])->group(function (): v
     Route::get('inventory', [PortalController::class, 'inventory']);
     Route::get('reports', [PortalController::class, 'reports']);
     Route::get('products', [PortalController::class, 'products']);
-    Route::post('products', [PortalController::class, 'storeProduct']);
     Route::get('products/{product}', [PortalController::class, 'showProduct']);
-    Route::put('products/{product}', [PortalController::class, 'updateProduct']);
-    Route::delete('products/{product}', [PortalController::class, 'destroyProduct']);
-    Route::post('products/{product}/status', [PortalController::class, 'updateProductStatus']);
+    Route::post('product-requests', [PortalController::class, 'storeProductRequest']);
+    Route::get('product-requests', [PortalController::class, 'productRequests']);
     Route::get('orders', [PortalController::class, 'orders']);
     Route::get('orders/{order}', [PortalController::class, 'showOrder']);
     Route::post('orders/{order}/status', [PortalController::class, 'updateOrderStatus']);

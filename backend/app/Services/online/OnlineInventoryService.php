@@ -36,6 +36,7 @@ class OnlineInventoryService
             return [
                 'id' => $product->id,
                 'name' => $product->name,
+                'details' => $product->details,
                 'image' => $product->image,
                 'price' => (float) ($product->new_price ?? $product->old_price ?? 0),
                 'category' => $product->category?->name,

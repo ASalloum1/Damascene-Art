@@ -36,6 +36,14 @@ The admin-managed location that holds goods for distribution to stores and can r
 
 The quantities of each product held by a particular store. A store manager manages their own store's stock.
 
+**Shared product card**
+
+The product's common name, image, description, price, and category information, independent of stock at any one location.
+
+**Product request**
+
+A location-specific request to add incoming stock, propose a shared product card, or change an existing card. A pending request changes neither shared product information nor location stock until a reviewer decides it.
+
 **Stock transfer**
 
 A movement of specified quantities of one or more products from one named location to another. A transfer is pending between the sender's confirmation and confirmation of physical receipt.

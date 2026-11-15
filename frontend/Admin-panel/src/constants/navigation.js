@@ -3,6 +3,7 @@ import {
   Users,
   Store,
   Package,
+  ClipboardList,
   Warehouse,
   ShoppingCart,
   DollarSign,
@@ -37,6 +38,11 @@ export const NAV_ITEMS = [
     id: 'products',
     label: 'إدارة المنتجات',
     icon: Package,
+  },
+  {
+    id: 'product-requests',
+    label: 'طلبات المنتجات',
+    icon: ClipboardList,
   },
   {
     id: 'warehouse-stock',

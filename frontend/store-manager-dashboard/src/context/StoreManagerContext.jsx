@@ -52,7 +52,7 @@ export function useStoreManager() {
 /**
  * useStoreResource — loads one store-manager endpoint on mount.
  *
- * @param {'dashboard'|'products'|'orders'} endpoint  key of storeApi
+ * @param {'dashboard'|'products'|'productRequests'|'orders'} endpoint  key of storeApi
  * @returns {{ data: object|null, error: Error|null, isLoading: boolean, refresh: () => void }}
  *   refresh() reloads from the server; the previous data stays on screen
  *   until the new response arrives.
