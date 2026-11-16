@@ -426,6 +426,11 @@
   font-size: var(--font-size-xs);
 }
 
+.auditChanges {
+  display: block;
+  margin-block-start: var(--space-1);
+}
+
 .ruleNote,
 .formHint {
   margin: 0;

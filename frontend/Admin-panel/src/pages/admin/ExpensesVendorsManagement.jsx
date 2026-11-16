@@ -239,7 +239,7 @@ export default function ExpensesVendorsManagement() {
               <thead><tr><th>تفاصيل المصروف</th><th>الفرع</th><th>تاريخ الدفع</th><th>المبلغ المدفوع</th><th>التصحيح</th></tr></thead>
               <tbody>{filteredExpenses.map((expense) => (
                 <tr key={expense.id}>
-                  <td><b>{expense.description}</b><small>{expense.expense_number} · {CATEGORY_LABELS[expense.category] || expense.category}</small><AuditTrail entries={expense.corrections} /></td>
+                  <td><b>{expense.description}</b><small>{expense.expense_number} · {CATEGORY_LABELS[expense.category] || expense.category}</small><AuditTrail entries={expense.corrections} type="expense" /></td>
                   <td>{expense.store.name}</td>
                   <td><bdi>{dateLabel(expense.paid_at)}</bdi></td>
                   <td className={styles.moneyCell}>{formatCurrency(expense.amount)}</td>
@@ -329,7 +329,7 @@ function InvoiceDetails({ invoice, onCorrect }) {
             <b>{entry.kind === 'payment' ? `دفعة للتاجر · ${formatCurrency(entry.amount)}` : entry.kind === 'discount' ? `حسم · ${formatCurrency(entry.amount)}` : 'ملاحظة استلام'}</b>
             <small><bdi>{dateLabel(entry.date)}</bdi>{entry.kind === 'payment' && entry.note ? ` · ${entry.note}` : ''}</small>
             {entry.kind === 'note' ? <p>{entry.body}</p> : null}
-            {entry.corrections?.length ? <AuditTrail entries={entry.corrections} payment /> : null}
+            {entry.corrections?.length ? <AuditTrail entries={entry.corrections} type={entry.kind} /> : null}
             {entry.kind === 'payment' ? <Button size="sm" variant="outline" aria-label="تصحيح دفعة" onClick={() => onCorrect('payment', entry)}>تصحيح دفعة</Button> : null}
             {entry.kind === 'note' ? <Button size="sm" variant="outline" aria-label="تصحيح ملاحظة" onClick={() => onCorrect('note', entry)}>تصحيح ملاحظة</Button> : null}
           </div>
@@ -340,14 +340,25 @@ function InvoiceDetails({ invoice, onCorrect }) {
   );
 }
 
-function AuditTrail({ entries = EMPTY_LIST, payment = false }) {
+function AuditTrail({ entries = EMPTY_LIST, type }) {
   if (!entries.length) return null;
   return <div className={styles.auditTrail} aria-label="سجل التصحيحات">
     {entries.map((entry) => (
       <small key={entry.id}>
-        تصحيح بواسطة المستخدم {toArabicNum(entry.corrected_by_user_id)}: {entry.reason}
-        {payment ? ` · ${formatCurrency(entry.amount_before)} ← ${formatCurrency(entry.amount_after)}` : ` · ${entry.description_before || entry.body_before} ← ${entry.description_after || entry.body_after}`}
-        {' · '}{dateLabel(entry.corrected_at)}
+        <span>تصحيح بواسطة {entry.corrected_by_name || 'مستخدم غير معروف'} · السبب: {entry.reason}</span>
+        {type === 'payment' ? <span className={styles.auditChanges}>
+          المبلغ قبل: {formatCurrency(entry.amount_before)} · بعد: {formatCurrency(entry.amount_after)}
+          {' · '}الملاحظة قبل: {entry.note_before || '—'} · بعد: {entry.note_after || '—'}
+        </span> : null}
+        {type === 'note' ? <span className={styles.auditChanges}>
+          النص قبل: {entry.body_before || '—'} · بعد: {entry.body_after || '—'}
+        </span> : null}
+        {type === 'expense' ? <span className={styles.auditChanges}>
+          الوصف قبل: {entry.description_before || '—'} · بعد: {entry.description_after || '—'}
+          {' · '}التصنيف قبل: {CATEGORY_LABELS[entry.category_before] || entry.category_before} · بعد: {CATEGORY_LABELS[entry.category_after] || entry.category_after}
+          {' · '}المبلغ قبل: {formatCurrency(entry.amount_before)} · بعد: {formatCurrency(entry.amount_after)}
+        </span> : null}
+        <span className={styles.auditChanges}>{dateLabel(entry.corrected_at)}</span>
       </small>
     ))}
   </div>;

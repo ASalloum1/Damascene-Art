@@ -1,10 +1,11 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 
-// Seeded by backend/database/seeders: three orders worth 397.49 in total,
-// "Mosaic Mirror" sold three times, and Rama Ali's order delivered.
+// Seeded by backend/database/seeders: four orders worth 587.49 in total,
+// including the #71 fulfillment order; "Mosaic Mirror" sold three times,
+// and Rama Ali's original order is delivered.
 const SEED = {
-  totalSales: '٣٩٧.٤٩ $',
+  totalSales: '٥٨٧.٤٩ $',
   bestSeller: 'Mosaic Mirror',
   customer: 'Rama Ali',
   deliveredLabel: 'تم التسليم',
@@ -48,7 +49,8 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
   await expect(main.getByRole('heading', 'لوحة التحكم', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText(SEED.totalSales)).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText(SEED.bestSeller)).toBeVisible();
-  await expect(main.getByRole('row').filter({ hasText: SEED.customer })).toContainText(SEED.deliveredLabel);
+  await expect(main.getByRole('row').filter({ hasText: new RegExp(`${SEED.customer}.*${SEED.deliveredLabel}`) }))
+    .toContainText(SEED.deliveredLabel);
 
   // Products list: GET /api/admin/products.
   await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();

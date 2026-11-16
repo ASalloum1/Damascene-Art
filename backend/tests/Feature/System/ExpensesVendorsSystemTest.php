@@ -313,7 +313,10 @@ class ExpensesVendorsSystemTest extends TestCase
             ->assertJsonPath('data.expenses.0.corrections.0.amount_before', 85_000)
             ->assertJsonPath('data.expenses.0.corrections.0.amount_after', 80_000)
             ->assertJsonPath('data.expenses.0.corrections.0.reason', 'قُدّر المبلغ الأول بزيادة')
-            ->assertJsonPath('data.expenses.0.corrections.0.corrected_by_user_id', $admin->id);
+            ->assertJsonPath('data.expenses.0.corrections.0.corrected_by_user_id', $admin->id)
+            ->assertJsonPath('data.expenses.0.corrections.0.corrected_by_name', 'Admin User')
+            ->assertJsonPath('data.expenses.0.corrections.0.category_before', 'supplies')
+            ->assertJsonPath('data.expenses.0.corrections.0.category_after', 'misc');
 
         $this->assertEquals(250_000, $correctedInvoice['paid_amount']);
         $this->assertEquals(750_000, $correctedInvoice['remaining_amount']);
@@ -324,6 +327,7 @@ class ExpensesVendorsSystemTest extends TestCase
         $this->assertEquals(250_000, $correctedPayment['corrections'][0]['amount_after']);
         $this->assertSame('المبلغ السابق سُجّل بالخطأ', $correctedPayment['corrections'][0]['reason']);
         $this->assertSame($admin->id, $correctedPayment['corrections'][0]['corrected_by_user_id']);
+        $this->assertSame('Admin User', $correctedPayment['corrections'][0]['corrected_by_name']);
         $this->assertSame('دفعة أولى', $correctedPayment['corrections'][0]['note_before']);
         $this->assertSame('دفعة مصححة', $correctedPayment['corrections'][0]['note_after']);
 
@@ -333,6 +337,7 @@ class ExpensesVendorsSystemTest extends TestCase
         $this->assertSame($originalNoteCreatedAt, $correctedNote['created_at']);
         $this->assertSame('تحديث الكمية بعد العدّ', $correctedNote['corrections'][0]['reason']);
         $this->assertSame($admin->id, $correctedNote['corrections'][0]['corrected_by_user_id']);
+        $this->assertSame('Admin User', $correctedNote['corrections'][0]['corrected_by_name']);
         $this->assertSame('بقي نصف الطلب عند التاجر', $correctedNote['corrections'][0]['body_before']);
         $this->assertSame('بقي ربع الطلب عند التاجر', $correctedNote['corrections'][0]['body_after']);
 

@@ -29,7 +29,7 @@ class ExpensesVendorsService
             ->get();
         $expenses = StoreExpense::query()
             ->where('store_id', $store->id)
-            ->with(['store:id,name', 'corrections' => fn ($query) => $query->orderBy('id')])
+            ->with(['store:id,name', 'corrections' => fn ($query) => $query->with('correctedBy:id,first_name,last_name,email')->orderBy('id')])
             ->orderByDesc('paid_at')
             ->orderByDesc('id')
             ->get();
@@ -71,7 +71,7 @@ class ExpensesVendorsService
             ->get();
         $expenses = StoreExpense::query()
             ->when($storeId, fn ($query) => $query->where('store_id', $storeId))
-            ->with(['store:id,name', 'corrections' => fn ($query) => $query->orderBy('id')])
+            ->with(['store:id,name', 'corrections' => fn ($query) => $query->with('correctedBy:id,first_name,last_name,email')->orderBy('id')])
             ->orderByDesc('paid_at')
             ->orderByDesc('id')
             ->get();
@@ -529,7 +529,7 @@ class ExpensesVendorsService
         }, attempts: 3);
 
         $expense = StoreExpense::query()
-            ->with(['store:id,name', 'corrections' => fn ($query) => $query->orderBy('id')])
+            ->with(['store:id,name', 'corrections' => fn ($query) => $query->with('correctedBy:id,first_name,last_name,email')->orderBy('id')])
             ->findOrFail($expenseId);
 
         return $this->mapExpense($expense);
@@ -593,7 +593,7 @@ class ExpensesVendorsService
         }, attempts: 3);
 
         $payment = VendorInvoicePayment::query()
-            ->with(['corrections' => fn ($query) => $query->orderBy('id')])
+            ->with(['corrections' => fn ($query) => $query->with('correctedBy:id,first_name,last_name,email')->orderBy('id')])
             ->findOrFail($paymentId);
 
         return $this->mapPayment($payment);
@@ -629,7 +629,7 @@ class ExpensesVendorsService
         }, attempts: 3);
 
         $note = VendorInvoiceNote::query()
-            ->with(['corrections' => fn ($query) => $query->orderBy('id')])
+            ->with(['corrections' => fn ($query) => $query->with('correctedBy:id,first_name,last_name,email')->orderBy('id')])
             ->findOrFail($noteId);
 
         return $this->mapNote($note);
@@ -648,8 +648,8 @@ class ExpensesVendorsService
         return [
             'store:id,name',
             'vendor:id,name',
-            'payments' => fn ($query) => $query->with(['corrections' => fn ($corrections) => $corrections->orderBy('id')])->orderByDesc('paid_at')->orderByDesc('id'),
-            'notes' => fn ($query) => $query->with(['corrections' => fn ($corrections) => $corrections->orderBy('id')])->orderBy('id'),
+            'payments' => fn ($query) => $query->with(['corrections' => fn ($corrections) => $corrections->with('correctedBy:id,first_name,last_name,email')->orderBy('id')])->orderByDesc('paid_at')->orderByDesc('id'),
+            'notes' => fn ($query) => $query->with(['corrections' => fn ($corrections) => $corrections->with('correctedBy:id,first_name,last_name,email')->orderBy('id')])->orderBy('id'),
             'discounts' => fn ($query) => $query->orderBy('id'),
             'statusChanges' => fn ($query) => $query->orderBy('id'),
         ];
@@ -750,6 +750,7 @@ class ExpensesVendorsService
             'corrections' => $payment->corrections->map(fn ($correction): array => [
                 'id' => $correction->id,
                 'corrected_by_user_id' => $correction->corrected_by_user_id,
+                'corrected_by_name' => $this->correctedByName($correction->correctedBy),
                 'reason' => $correction->reason,
                 'amount_before' => (float) $correction->amount_before,
                 'amount_after' => (float) $correction->amount_after,
@@ -777,6 +778,7 @@ class ExpensesVendorsService
             'corrections' => $expense->corrections->map(fn ($correction): array => [
                 'id' => $correction->id,
                 'corrected_by_user_id' => $correction->corrected_by_user_id,
+                'corrected_by_name' => $this->correctedByName($correction->correctedBy),
                 'reason' => $correction->reason,
                 'description_before' => $correction->description_before,
                 'description_after' => $correction->description_after,
@@ -801,12 +803,24 @@ class ExpensesVendorsService
             'corrections' => $note->corrections->map(fn ($correction): array => [
                 'id' => $correction->id,
                 'corrected_by_user_id' => $correction->corrected_by_user_id,
+                'corrected_by_name' => $this->correctedByName($correction->correctedBy),
                 'reason' => $correction->reason,
                 'body_before' => $correction->body_before,
                 'body_after' => $correction->body_after,
                 'corrected_at' => $correction->corrected_at?->toIso8601String(),
             ])->all(),
         ];
+    }
+
+    private function correctedByName(?User $user): ?string
+    {
+        if (! $user) {
+            return null;
+        }
+
+        $name = trim($user->first_name.' '.$user->last_name);
+
+        return $name !== '' ? $name : $user->email;
     }
 
     /** @return array<string, mixed> */

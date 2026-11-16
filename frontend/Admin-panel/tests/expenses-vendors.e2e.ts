@@ -50,6 +50,8 @@ test('an admin reviews and corrects expenses and vendor ledgers across stores', 
   const correctedPaymentEntry = main.getByRole('listitem').filter({ hasText: 'E2E payment amount verified' });
   await expect(correctedPaymentEntry).toBeVisible({ timeout: 10_000 });
   await expect(correctedPaymentEntry).toHaveText(/E2E payment corrected/);
+  await expect(correctedPaymentEntry).toHaveText(/Admin User/);
+  await expect(correctedPaymentEntry).toHaveText(/E2E payment before correction.*E2E payment corrected/s);
 
   const noteEntry = main.getByRole('listitem').filter({ hasText: 'E2E note before correction' });
   await noteEntry.getByRole('button', 'تصحيح ملاحظة').tap();
@@ -60,6 +62,8 @@ test('an admin reviews and corrects expenses and vendor ledgers across stores', 
   const correctedNoteEntry = main.getByRole('listitem').filter({ hasText: 'E2E delivery count verified' });
   await expect(correctedNoteEntry).toBeVisible({ timeout: 10_000 });
   await expect(correctedNoteEntry).toHaveText(/E2E note corrected/);
+  await expect(correctedNoteEntry).toHaveText(/Admin User/);
+  await expect(correctedNoteEntry).toHaveText(/E2E note before correction.*E2E note corrected/s);
 
   await main.getByRole('tab', /المصروفات/).tap();
   const expenseRow = main.getByRole('row').filter({ hasText: 'E2E packing before correction' });
@@ -74,6 +78,9 @@ test('an admin reviews and corrects expenses and vendor ledgers across stores', 
   const correctedExpenseRow = main.getByRole('row').filter({ hasText: 'E2E packing corrected' });
   await expect(correctedExpenseRow).toBeVisible({ timeout: 10_000 });
   await expect(correctedExpenseRow).toHaveText(/E2E receipt checked/);
+  await expect(correctedExpenseRow).toHaveText(/Admin User/);
+  await expect(correctedExpenseRow).toHaveText(/E2E packing before correction.*E2E packing corrected/s);
+  await expect(correctedExpenseRow).toHaveText(/مستلزمات.*متفرقات/s);
 
   await main.getByRole('tab', 'حركة الخزينة').tap();
   const paymentMovement = main.getByRole('row').filter({ hasText: 'F-000001' });
