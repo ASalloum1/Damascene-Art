@@ -4,13 +4,18 @@ namespace App\Services\shared;
 
 use App\Models\Customer;
 use App\Models\CustomerSceneEdit;
+use App\Models\ProductImage;
+use App\Models\User;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Throwable;
 
 /**
  * Proxy to the scene-generation service (ai-services/scene-generation).
@@ -24,6 +29,8 @@ use Illuminate\Support\Str;
 class SceneGenerationService
 {
     public const STORAGE_DIRECTORY = 'scenes/customer-edits';
+
+    public const MARKETING_DRAFT_DIRECTORY = 'scenes/marketing-drafts';
 
     /** Sniffed MIME type of the returned bytes => file extension. */
     private const IMAGE_EXTENSIONS = [
@@ -169,6 +176,120 @@ class SceneGenerationService
         return Storage::disk('public')->url($sceneEdit->image_path);
     }
 
+    public function createMarketingDraftImage(User $actor, string $bytes, string $sourceMime, string $themeId): ?string
+    {
+        if (! isset(self::IMAGE_EXTENSIONS[$sourceMime]) || $bytes === '') {
+            return null;
+        }
+
+        $request = $this->request((int) config('services.scene.timeout', 120));
+
+        if ($request === null) {
+            return null;
+        }
+
+        try {
+            $response = $request
+                ->attach('image', $bytes, 'source.'.self::IMAGE_EXTENSIONS[$sourceMime], ['Content-Type' => $sourceMime])
+                ->post('/marketing', ['theme_id' => $themeId]);
+        } catch (ConnectionException $exception) {
+            Log::warning('SceneGenerationService::createMarketingDraftImage could not reach the scene service.', [
+                'user_id' => $actor->id,
+                'exception' => $exception::class,
+            ]);
+
+            return null;
+        }
+
+        if ($response->failed()) {
+            Log::error('SceneGenerationService::createMarketingDraftImage got an error from the scene service.', [
+                'user_id' => $actor->id,
+                'status' => $response->status(),
+            ]);
+
+            return null;
+        }
+
+        $encoded = $response->json('image_base64');
+        $generated = is_string($encoded) ? base64_decode($encoded, true) : false;
+        $mime = is_string($generated) && $generated !== ''
+            ? (new \finfo(FILEINFO_MIME_TYPE))->buffer($generated)
+            : false;
+
+        if (! is_string($generated) || ! isset(self::IMAGE_EXTENSIONS[$mime])) {
+            Log::error('SceneGenerationService::createMarketingDraftImage got a response without a usable image.', [
+                'user_id' => $actor->id,
+                'status' => $response->status(),
+            ]);
+
+            return null;
+        }
+
+        $path = self::MARKETING_DRAFT_DIRECTORY.'/'.Str::uuid().'.'.self::IMAGE_EXTENSIONS[$mime];
+        if (! Storage::disk('local')->put($path, $generated)) {
+            Log::error('SceneGenerationService::createMarketingDraftImage could not store the generated image.', [
+                'user_id' => $actor->id,
+            ]);
+
+            return null;
+        }
+
+        return $path;
+    }
+
+    public function publishMarketingDraftImage(
+        string $path,
+        int $productId,
+        User $actor,
+        ?int $productRequestId = null,
+        ?string $marketingDraftId = null,
+    ): ProductImage {
+        $existing = $this->findPublishedMarketingImage($productRequestId, $marketingDraftId);
+
+        if ($existing) {
+            return $existing;
+        }
+
+        abort_unless(str_starts_with($path, self::MARKETING_DRAFT_DIRECTORY.'/') && Storage::disk('local')->exists($path), 422, 'The marketing scene is no longer available.');
+
+        $bytes = Storage::disk('local')->get($path);
+        $mime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($bytes);
+        abort_unless(isset(self::IMAGE_EXTENSIONS[$mime]), 422, 'The marketing scene is not a supported image.');
+
+        // The private path includes a random UUID. Reusing it makes a retry
+        // after a crash between copying and inserting the gallery row safe.
+        $publicPath = 'product-marketing-scenes/'.basename($path);
+        if (! Storage::disk('public')->exists($publicPath) && ! Storage::disk('public')->put($publicPath, $bytes)) {
+            throw new HttpException(503, 'The marketing scene could not be published.');
+        }
+
+        try {
+            return DB::transaction(function () use ($productId, $publicPath, $productRequestId, $marketingDraftId, $actor): ProductImage {
+                return ProductImage::query()->create([
+                    'product_id' => $productId,
+                    'image_path' => $publicPath,
+                    'source_product_request_id' => $productRequestId,
+                    'source_marketing_scene_draft_id' => $marketingDraftId,
+                    'created_by_user_id' => $actor->id,
+                ]);
+            });
+        } catch (Throwable $exception) {
+            $existing = $this->findPublishedMarketingImage($productRequestId, $marketingDraftId);
+            if ($existing) {
+                return $existing;
+            }
+
+            throw $exception;
+        }
+    }
+
+    public function deleteMarketingDraftImage(?string $path): void
+    {
+        if ($path && str_starts_with($path, self::MARKETING_DRAFT_DIRECTORY.'/')) {
+            Storage::disk('local')->delete($path);
+        }
+    }
+
     private function request(int $timeout): ?PendingRequest
     {
         $url = rtrim((string) config('services.scene.url'), '/');
@@ -185,5 +306,13 @@ class SceneGenerationService
             ->withHeaders(['X-API-Key' => (string) config('services.scene.api_key')])
             ->connectTimeout(min(5, $timeout))
             ->timeout($timeout);
+    }
+
+    private function findPublishedMarketingImage(?int $productRequestId, ?string $marketingDraftId): ?ProductImage
+    {
+        return ProductImage::query()
+            ->when($productRequestId, fn ($query) => $query->where('source_product_request_id', $productRequestId))
+            ->when($marketingDraftId, fn ($query) => $query->where('source_marketing_scene_draft_id', $marketingDraftId))
+            ->first();
     }
 }

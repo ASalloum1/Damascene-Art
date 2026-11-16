@@ -83,12 +83,13 @@ async function request(path, opts = {}) {
  * Send an admin reply to a customer review. The backend dispatches an
  * email via SMTP (no row inserted into the DB — see backend requirements).
  *
+ * @param {'customer'|'product'} source
  * @param {string|number} reviewId
  * @param {{ subject: string, message: string }} payload
  * @returns {Promise<object>}
  */
-export async function replyToReview(reviewId, { subject, message }) {
-  return request(`/api/admin/reviews/${reviewId}/reply`, {
+export async function replyToReview(source, reviewId, { subject, message }) {
+  return request(`/api/admin/reviews/${source}/${reviewId}/reply`, {
     method: 'POST',
     body: JSON.stringify({ subject, message }),
   });

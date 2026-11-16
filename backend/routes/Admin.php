@@ -70,6 +70,7 @@ Route::middleware(['auth:sanctum', 'actor:admin'])->group(function (): void {
     Route::post('messages/{kind}/{message}/status', [PortalController::class, 'updateMessageStatus']);
     Route::get('reviews', [PortalController::class, 'reviews']);
     Route::post('reviews/{source}/{review}/status', [PortalController::class, 'updateReviewStatus']);
+    Route::post('reviews/{source}/{review}/reply', [PortalController::class, 'replyToReview']);
     Route::get('notifications', [PortalController::class, 'notifications']);
     Route::post('notifications/{notification}/read', [PortalController::class, 'markNotificationRead']);
     Route::post('notifications/read-all', [PortalController::class, 'markAllNotificationsRead']);

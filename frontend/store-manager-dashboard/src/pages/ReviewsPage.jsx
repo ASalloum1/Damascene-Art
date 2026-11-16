@@ -7,55 +7,26 @@ import Modal from '../components/ui/Modal.jsx';
 import InputField from '../components/ui/InputField.jsx';
 import TextArea from '../components/ui/TextArea.jsx';
 import { useToast } from '../components/ui/toastContext.js';
-import { useAuth } from '../context/AuthContext.jsx';
-import { apiBaseUrl } from '../config/index.js';
+import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { toArabicNum } from '../utils/formatters.js';
 import styles from './ReviewsPage.module.css';
 
-const reviews = [
-  {
-    id: 1,
-    customer: 'أحمد الشامي',
-    email: 'ahmad@example.com',
-    product: 'طاولة موزاييك',
-    rating: 5,
-    text: 'قطعة فنية رائعة! التفاصيل مذهلة والجودة عالية جداً.',
-    status: 'منشور',
-    date: '٠٢/٠٤/٢٠٢٦',
-  },
-  {
-    id: 2,
-    customer: 'سارة مولر',
-    email: 'sara.muller@example.com',
-    product: 'صندوق صدف',
-    rating: 4,
-    text: 'جميل جداً لكن التوصيل تأخر قليلاً.',
-    status: 'بانتظار',
-    date: '٠١/٠٤/٢٠٢٦',
-  },
-  {
-    id: 3,
-    customer: 'جون سميث',
-    email: 'john.smith@example.com',
-    product: 'مزهرية زجاج',
-    rating: 5,
-    text: 'Absolutely stunning! A true piece of art.',
-    status: 'منشور',
-    date: '٣٠/٠٣/٢٠٢٦',
-  },
-];
-
 // B.8 — Surface unanswered low-rating reviews first
-const needsAttention = (r) => r.rating <= 3 && r.status === 'بانتظار';
+const needsAttention = (review) => review.rating <= 3 && review.status === 'pending';
+const reviewKey = (review) => `${review.source}-${review.id}`;
+const statusLabel = (status) => ({ published: 'منشور', pending: 'بانتظار', rejected: 'مخفي' })[status] || status;
 
 export function ReviewsPage() {
   const { showToast } = useToast();
-  const { token } = useAuth();
+  const { request } = useStoreManager();
+  const reviewsResource = useStoreResource('reviews');
+  const reviews = useMemo(() => reviewsResource.data?.reviews ?? [], [reviewsResource.data]);
   const [replyTarget, setReplyTarget] = useState(null);
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
   const [messageError, setMessageError] = useState('');
   const [sending, setSending] = useState(false);
+  const [savingKey, setSavingKey] = useState(null);
 
   const sortedReviews = useMemo(() => {
     return [...reviews].sort((a, b) => {
@@ -63,12 +34,17 @@ export function ReviewsPage() {
       const bPriority = needsAttention(b) ? 1 : 0;
       return bPriority - aPriority;
     });
-  }, []);
+  }, [reviews]);
 
   const attentionCount = useMemo(
     () => reviews.filter(needsAttention).length,
-    []
+    [reviews]
   );
+
+  const averageRating = reviews.length
+    ? toArabicNum((reviews.reduce((sum, review) => sum + Number(review.rating || 0), 0) / reviews.length).toFixed(1))
+    : '٠';
+  const pendingCount = reviews.filter((review) => review.status === 'pending').length;
 
   function openReply(review) {
     setReplyTarget(review);
@@ -105,19 +81,7 @@ export function ReviewsPage() {
     setMessageError('');
     setSending(true);
     try {
-      const res = await fetch(
-        `${apiBaseUrl}/api/store-manager/reviews/${replyTarget.id}/reply`,
-        {
-          method: 'POST',
-          headers: {
-            Accept: 'application/json',
-            'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-          body: JSON.stringify({ subject: subj, message: msg }),
-        }
-      );
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      await request('replyToReview', replyTarget.source, replyTarget.id, { subject: subj, message: msg });
       showToast({ message: 'تم إرسال الرد بنجاح', type: 'success' });
       setReplyTarget(null);
       setSubject('');
@@ -129,6 +93,25 @@ export function ReviewsPage() {
       });
     } finally {
       setSending(false);
+    }
+  }
+
+  async function changeStatus(review, status) {
+    const key = reviewKey(review);
+    setSavingKey(`${key}:${status}`);
+    try {
+      await request('updateReviewStatus', review.source, review.id, status);
+      showToast({ message: status === 'published' ? 'تم نشر التقييم' : 'تم إخفاء التقييم', type: 'success' });
+      reviewsResource.refresh();
+    } catch (error) {
+      console.error('ReviewsPage.changeStatus: review update failed', {
+        reviewId: review.id,
+        source: review.source,
+        status: error?.status,
+      });
+      showToast({ message: 'تعذّر تحديث التقييم، حاول مرة أخرى', type: 'error' });
+    } finally {
+      setSavingKey(null);
     }
   }
 
@@ -147,12 +130,15 @@ export function ReviewsPage() {
         ) : null}
       </header>
 
+      {reviewsResource.error ? <p role="alert">تعذّر تحميل التقييمات. تحقق من الاتصال ثم حدّث الصفحة.</p> : null}
+      {reviewsResource.isLoading ? <p role="status">جاري تحميل التقييمات...</p> : null}
+
       <div className={styles.statRow}>
         <div className="stagger-1">
           <StatCard
             icon={Star}
             label="متوسط التقييم"
-            value="٤.٧ / ٥"
+            value={`${averageRating} / ٥`}
             color="gold"
             subtitle="إجمالي"
           />
@@ -161,7 +147,7 @@ export function ReviewsPage() {
           <StatCard
             icon={FileText}
             label="تقييمات جديدة"
-            value="٨"
+            value={toArabicNum(pendingCount)}
             color="blue"
             subtitle="بانتظار المراجعة"
           />
@@ -170,7 +156,7 @@ export function ReviewsPage() {
 
       <div className={`${styles.reviewsCard} stagger-2`}>
         {sortedReviews.map((r) => (
-          <div key={r.id} className={styles.reviewCard}>
+          <div key={reviewKey(r)} className={styles.reviewCard}>
             <div className={styles.reviewHeader}>
               <div>
                 <span className={styles.reviewAuthor}>{r.customer}</span>
@@ -189,9 +175,9 @@ export function ReviewsPage() {
                     />
                   ))}
                 </span>
-                <Badge
-                  text={r.status}
-                  variant={r.status === 'منشور' ? 'success' : 'warning'}
+                  <Badge
+                  text={statusLabel(r.status)}
+                  variant={r.status === 'published' ? 'success' : r.status === 'rejected' ? 'danger' : 'warning'}
                 />
               </div>
             </div>
@@ -199,13 +185,15 @@ export function ReviewsPage() {
             <div className={styles.reviewFooter}>
               <span className={styles.reviewDate}>{r.date}</span>
               <div className={styles.reviewActions}>
-                {r.status === 'بانتظار' ? (
+                {r.status === 'pending' ? (
                   <>
                     <Button
                       variant="success"
                       icon={Check}
                       size="sm"
-                      onClick={() => {}}
+                      loading={savingKey === `${reviewKey(r)}:published`}
+                      disabled={savingKey !== null}
+                      onClick={() => changeStatus(r, 'published')}
                     >
                       موافقة
                     </Button>
@@ -213,7 +201,9 @@ export function ReviewsPage() {
                       variant="danger"
                       icon={X}
                       size="sm"
-                      onClick={() => {}}
+                      loading={savingKey === `${reviewKey(r)}:rejected`}
+                      disabled={savingKey !== null}
+                      onClick={() => changeStatus(r, 'rejected')}
                     >
                       رفض
                     </Button>
@@ -223,6 +213,7 @@ export function ReviewsPage() {
                   variant="outline"
                   icon={Reply}
                   size="sm"
+                  disabled={savingKey !== null}
                   onClick={() => openReply(r)}
                 >
                   رد
@@ -231,6 +222,7 @@ export function ReviewsPage() {
             </div>
           </div>
         ))}
+        {!reviewsResource.isLoading && sortedReviews.length === 0 ? <p className={styles.reviewText}>لا توجد تقييمات حتى الآن.</p> : null}
       </div>
 
       <Modal

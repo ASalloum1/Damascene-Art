@@ -2,6 +2,7 @@
 
 namespace App\Services\backoffice;
 
+use App\Mail\ReviewReplyMail;
 use App\Models\Admin;
 use App\Models\Cart;
 use App\Models\ContactUs;
@@ -23,6 +24,7 @@ use App\Support\ApiPresenter;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -742,6 +744,10 @@ class BackofficeService
      */
     public function updateReviewStatus(string $source, int $reviewId, array $data, ?Store $store = null): array
     {
+        if (! in_array($source, ['customer', 'product'], true)) {
+            throw new HttpException(404, 'Review not found.');
+        }
+
         $status = ApiPresenter::normalizeReviewStatus((string) ($data['status'] ?? 'published'));
 
         if ($source === 'customer') {
@@ -771,6 +777,29 @@ class BackofficeService
         ])->save();
 
         return $this->mapProductReview($review);
+    }
+
+    /** @param array{subject:string,message:string} $data @return array{sent:bool} */
+    public function replyToReview(string $source, int $reviewId, array $data): array
+    {
+        $review = match ($source) {
+            'customer' => RateFeedback::query()->with('customer.user')->find($reviewId),
+            'product' => RateFeedbackProduct::query()->with('customer.user')->find($reviewId),
+            default => null,
+        };
+
+        $recipient = $review?->customer?->user;
+        if (! $review || ! $recipient?->email) {
+            throw new HttpException(404, 'Review not found.');
+        }
+
+        Mail::to($recipient->email)->send(new ReviewReplyMail(
+            emailSubject: $data['subject'],
+            message: $data['message'],
+            customerName: ApiPresenter::fullName($recipient->first_name, $recipient->last_name),
+        ));
+
+        return ['sent' => true];
     }
 
     /**
@@ -1435,6 +1464,7 @@ class BackofficeService
             'id' => $review->id,
             'source' => 'product',
             'customer' => $customerName,
+            'email' => $review->customer?->user?->email,
             'product' => $review->product?->name ?? 'منتج محذوف',
             'store' => $review->product?->category?->store?->name,
             'rating' => (int) ($review->rate ?? 0),
@@ -1454,6 +1484,7 @@ class BackofficeService
             'id' => $review->id,
             'source' => 'customer',
             'customer' => ApiPresenter::fullName($review->customer?->user?->first_name, $review->customer?->user?->last_name) ?: 'عميل',
+            'email' => $review->customer?->user?->email,
             'product' => 'تقييم عام',
             'store' => null,
             'rating' => (int) ($review->rate ?? 0),

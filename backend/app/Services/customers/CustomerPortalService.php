@@ -15,6 +15,7 @@ use App\Services\shared\NotificationService;
 use App\Support\ApiPresenter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -202,7 +203,7 @@ class CustomerPortalService
     public function searchProducts(?string $query, ?int $categoryId = null, ?int $storeId = null): array
     {
         $products = Product::query()
-            ->with('category.store')
+            ->with(['category.store', 'productImages'])
             ->when($query, function ($builder, string $query): void {
                 $builder->where(function ($nested) use ($query): void {
                     $nested
@@ -233,7 +234,7 @@ class CustomerPortalService
     public function categoryProducts(Category $category): array
     {
         $products = $category->products()
-            ->with('category.store')
+            ->with(['category.store', 'productImages'])
             ->orderBy('id')
             ->get();
         $availability = $this->onlineInventoryService->customerAvailability($products);
@@ -461,6 +462,12 @@ class CustomerPortalService
             'name' => $product->name,
             'details' => $product->details,
             'image' => $product->image,
+            'images' => collect([$product->image])
+                ->filter()
+                ->concat($product->productImages->map(fn ($image) => Storage::disk('public')->url($image->image_path)))
+                ->unique()
+                ->values()
+                ->all(),
             'price' => (float) ($product->new_price ?? $product->old_price ?? 0),
             'old_price' => $product->old_price,
             'new_price' => $product->new_price,

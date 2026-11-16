@@ -4,9 +4,19 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\customers\StoreCustomerSceneEditRequest;
 use App\Models\CustomerSceneEdit;
+use App\Models\MarketingSceneDraft;
+use App\Models\ProductImage;
+use App\Models\ProductRequest;
 use App\Services\shared\SceneGenerationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Throwable;
 
 /**
  * Laravel side of the scene editor (frontend/customer-guest/src/api/sceneEditor.js).
@@ -58,6 +68,139 @@ class SceneController extends Controller
         ]);
     }
 
+    public function storeMarketingDraft(Request $request): JsonResponse
+    {
+        abort_unless(in_array($request->user()?->type, ['admin', 'online-manager'], true), 403);
+
+        $data = $request->validate([
+            'product_id' => ['required', 'integer', 'exists:products,id'],
+            'theme_id' => ['required', 'string', 'max:100'],
+            'image' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:10240'],
+        ]);
+
+        $image = $request->file('image');
+        $bytes = file_get_contents($image->getRealPath());
+        if (! is_string($bytes)) {
+            return $this->unavailable();
+        }
+        $mime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($bytes);
+        $path = $this->sceneService->createMarketingDraftImage($request->user(), $bytes, $mime, $data['theme_id']);
+
+        if ($path === null) {
+            return $this->unavailable();
+        }
+
+        try {
+            $draft = MarketingSceneDraft::query()->create([
+                'id' => (string) Str::uuid(),
+                'user_id' => $request->user()->id,
+                'product_id' => $data['product_id'],
+                'theme_id' => $data['theme_id'],
+                'image_path' => $path,
+                'status' => 'pending',
+            ]);
+        } catch (Throwable $exception) {
+            $this->sceneService->deleteMarketingDraftImage($path);
+            throw $exception;
+        }
+
+        return response()->json([
+            'id' => $draft->id,
+            'image_url' => URL::temporarySignedRoute(
+                'scene.marketing-draft.preview',
+                now()->addMinutes(30),
+                ['draft' => $draft->id],
+            ),
+        ]);
+    }
+
+    public function saveMarketingDraft(Request $request, string $draft): JsonResponse
+    {
+        abort_unless(in_array($request->user()?->type, ['admin', 'online-manager'], true), 403);
+
+        $scene = MarketingSceneDraft::query()->findOrFail($draft);
+        abort_unless((int) $scene->user_id === (int) $request->user()->id, 403, 'Only the scene creator can approve this preview.');
+
+        $scene = DB::transaction(function () use ($draft): MarketingSceneDraft {
+            $scene = MarketingSceneDraft::query()->whereKey($draft)->lockForUpdate()->firstOrFail();
+            if ($scene->status === 'pending') {
+                $scene->forceFill([
+                    'status' => 'approved',
+                    'approved_at' => now(),
+                ])->save();
+            } elseif ($scene->status !== 'approved') {
+                abort(409, 'Only a pending marketing scene can be approved.');
+            }
+
+            return $scene->fresh();
+        });
+
+        if ($scene->published_at !== null) {
+            return response()->json(['ok' => true]);
+        }
+
+        $path = $scene->image_path;
+        abort_unless(is_string($path), 409, 'The approved marketing scene is awaiting a recoverable private image.');
+
+        try {
+            $image = $this->sceneService->publishMarketingDraftImage(
+                $path,
+                (int) $scene->product_id,
+                $request->user(),
+                marketingDraftId: $scene->id,
+            );
+        } catch (Throwable $exception) {
+            Log::warning('SceneController::saveMarketingDraft could not publish an approved scene.', [
+                'marketing_scene_draft_id' => $scene->id,
+                'user_id' => $request->user()->id,
+                'exception' => $exception::class,
+            ]);
+
+            return response()->json([
+                'ok' => false,
+                'publication_pending' => true,
+                'message' => 'The scene is approved and can be published again when storage is available.',
+            ], 503);
+        }
+
+        DB::transaction(function () use ($scene): void {
+            $locked = MarketingSceneDraft::query()->whereKey($scene->id)->lockForUpdate()->firstOrFail();
+            if ($locked->published_at === null) {
+                $locked->forceFill([
+                    'published_at' => now(),
+                    'image_path' => null,
+                ])->save();
+            }
+        });
+        DB::afterCommit(fn () => $this->sceneService->deleteMarketingDraftImage($path));
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function previewMarketingDraft(string $draft): BinaryFileResponse
+    {
+        $scene = MarketingSceneDraft::query()->findOrFail($draft);
+        if ($scene->status === 'approved') {
+            $image = ProductImage::query()->where('source_marketing_scene_draft_id', $scene->id)->first();
+            if ($image) {
+                return $this->privateImageResponse('public', $image->image_path);
+            }
+        }
+
+        abort_unless(is_string($scene->image_path), 404);
+
+        return $this->privateImageResponse('local', $scene->image_path);
+    }
+
+    public function previewProductRequestScene(int $productRequest): BinaryFileResponse
+    {
+        $request = ProductRequest::query()->findOrFail($productRequest);
+        $path = $request->proposal['marketing_scene']['path'] ?? null;
+        abort_unless(is_string($path), 404);
+
+        return $this->privateImageResponse('local', $path);
+    }
+
     /**
      * Idempotent: marking an already-used scene again still answers {ok: true}.
      */
@@ -91,5 +234,19 @@ class SceneController extends Controller
             'error_code' => 'scene.unavailable',
             'message' => self::UNAVAILABLE_MESSAGE,
         ], 503);
+    }
+
+    private function privateImageResponse(string $disk, string $path): BinaryFileResponse
+    {
+        abort_unless(Storage::disk($disk)->exists($path), 404);
+        $absolutePath = Storage::disk($disk)->path($path);
+        $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($absolutePath);
+        abort_unless(in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true), 404);
+
+        return response()->file($absolutePath, [
+            'Content-Type' => $mime,
+            'Cache-Control' => 'private, max-age=60',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 }

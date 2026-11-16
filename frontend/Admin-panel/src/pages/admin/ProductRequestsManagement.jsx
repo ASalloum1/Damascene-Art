@@ -33,6 +33,7 @@ export default function ProductRequestsManagementPage() {
   const [locations, setLocations] = useState([]);
   const [section, setSection] = useState('addition');
   const [drafts, setDrafts] = useState({});
+  const [sceneApprovals, setSceneApprovals] = useState({});
   const [linkTargets, setLinkTargets] = useState({});
   const [rejectTargets, setRejectTargets] = useState({});
   const [busyId, setBusyId] = useState(null);
@@ -90,6 +91,7 @@ export default function ProductRequestsManagementPage() {
     setBusyId(item.id);
     setActionError('');
     const payload = { decision };
+    payload.approve_scene = Boolean(sceneApprovals[item.id]);
     if (decision === 'link') payload.linked_product_id = Number(linkTargets[item.id]);
     if (decision === 'reject') payload.rejection_reason = rejectTargets[item.id]?.trim();
     if (decision === 'edit' || item.type === 'modification' || (item.type === 'addition' && !item.product)) {
@@ -105,6 +107,31 @@ export default function ProductRequestsManagementPage() {
     } catch (error) {
       console.error('ProductRequestsManagementPage.decide: review failed', { requestId: item.id, decision, status: error?.status, message: error?.message });
       setActionError(error?.status === 422 ? 'راجع السعر أو سبب الرفض أو البطاقة المختارة.' : describeApiError(error, 'تعذّر حفظ القرار'));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function retryScenePublication(item) {
+    setBusyId(item.id);
+    setActionError('');
+    const payload = { decision: item.decision, approve_scene: true };
+    if (item.decision === 'link') payload.linked_product_id = item.resolved_product?.id;
+
+    try {
+      const result = await reviewProductRequest(item.id, payload);
+      const stillPending = result?.request?.proposal?.marketing_scene?.status === 'approved_pending_publication';
+      showToast({
+        message: stillPending ? 'تم اعتماد المنتج، لكن تعذّر نشر المشهد. أعد المحاولة عند عودة التخزين.' : 'اكتمل نشر المشهد التسويقي.',
+        type: stillPending ? 'warning' : 'success',
+      });
+      reload();
+    } catch (error) {
+      console.error('ProductRequestsManagementPage.retryScenePublication: retry failed', {
+        requestId: item.id,
+        status: error?.status,
+      });
+      setActionError('تعذّر إكمال نشر المشهد. بقيت صورته محفوظة للمحاولة مجدداً.');
     } finally {
       setBusyId(null);
     }
@@ -190,6 +217,15 @@ export default function ProductRequestsManagementPage() {
             {imageUrl ? <img className={styles.productImage} src={imageUrl} alt={requestTitle(item)} /> : <div className={styles.productImage} aria-hidden="true"><Package size={25} /></div>}
             <div className={styles.requestContent}>
               <div className={styles.requestFacts}><span>{item.type === 'addition' ? `الكمية المطلوبة: ${toArabicNum(item.quantity)}` : 'تعديل بيانات البطاقة المشتركة'}</span>{item.type === 'addition' ? <span>الموقع: {item.store.name}</span> : null}</div>
+              {item.proposal?.marketing_scene?.preview_url ? (
+                <div className={styles.sceneReview}>
+                  <img src={resolveImageUrl(item.proposal.marketing_scene.preview_url)} alt={`المشهد التسويقي للطلب ${item.number}`} />
+                  <label><input type="checkbox" aria-label={`اعتماد المشهد التسويقي ${item.number}`} checked={item.proposal.marketing_scene.status === 'approved_pending_publication' || Boolean(sceneApprovals[item.id])} disabled={item.proposal.marketing_scene.status !== 'pending'} onChange={(event) => setSceneApprovals((current) => ({ ...current, [item.id]: event.target.checked }))} />اعتماد المشهد وإضافته إلى معرض المنتج</label>
+                </div>
+              ) : null}
+              {item.proposal?.marketing_scene?.status === 'approved' ? <p className={styles.sceneStatus}>أُضيف المشهد التسويقي إلى معرض المنتج.</p> : null}
+              {item.proposal?.marketing_scene?.status === 'approved_pending_publication' ? <p className={styles.sceneStatus}>اعتمد الطلب، لكن المشهد ينتظر النشر. بقيت صورته محفوظة للمحاولة مجدداً.</p> : null}
+              {item.proposal?.marketing_scene?.status === 'not_approved' ? <p className={styles.sceneStatus}>لم يُعتمد المشهد التسويقي.</p> : null}
               {item.status === 'pending' ? <div className={styles.reviewFields}>
                 {(item.type === 'modification' || !item.product) ? <>
                   <label>اسم البطاقة<input aria-label={`اسم البطاقة ${item.number}`} value={draft.name} onChange={(event) => updateDraft(item, 'name', event.target.value)} /></label>
@@ -208,6 +244,7 @@ export default function ProductRequestsManagementPage() {
             {!rejectOpen ? <Button size="sm" variant="ghost" icon={XCircle} disabled={busyId !== null} onClick={() => setRejectTargets((current) => ({ ...current, [`${item.id}:open`]: true }))}>رفض الطلب</Button> : null}
             {rejectOpen ? <div className={styles.rejectAction}><input aria-label={`سبب رفض ${item.number}`} value={rejectTargets[item.id] || ''} onChange={(event) => setRejectTargets((current) => ({ ...current, [item.id]: event.target.value }))} placeholder="سبب الرفض" /><Button size="sm" variant="danger" loading={busyId === item.id} disabled={busyId !== null || !rejectTargets[item.id]?.trim()} onClick={() => decide(item, 'reject')}>تأكيد الرفض</Button></div> : null}
           </div> : null}
+          {item.proposal?.marketing_scene?.status === 'approved_pending_publication' ? <div className={styles.actions}><Button size="sm" variant="outline" icon={RefreshCw} loading={busyId === item.id} disabled={busyId !== null} onClick={() => retryScenePublication(item)}>إكمال نشر المشهد</Button></div> : null}
         </article>;
       })}</div> : null}
 

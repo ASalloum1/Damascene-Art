@@ -84,6 +84,39 @@
   font-size: var(--font-size-xs);
 }
 
+.sceneReview {
+  display: grid;
+  grid-template-columns: minmax(120px, 220px) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  margin-block: var(--space-4);
+}
+
+.sceneReview img {
+  inline-size: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border: 1px solid var(--color-cream-dark);
+  border-radius: var(--radius-md);
+}
+
+.sceneReview label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.sceneReview input {
+  accent-color: var(--color-gold-dark);
+}
+
+.sceneStatus {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
 .sections button:focus-visible,
 .requestCard button:focus-visible {
   outline: 2px solid var(--color-navy);

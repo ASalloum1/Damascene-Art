@@ -8,7 +8,6 @@ export const menuItems = [
   { id: 'orders',        icon: 'orders',        label: 'إدارة الطلبات' },
   { id: 'order-fulfillment-tasks', icon: 'inventory', label: 'تجهيز طلبات الأونلاين' },
   { id: 'reports',       icon: 'reports',       label: 'التقارير والإحصائيات' },
-  { id: 'reviews',       icon: 'reviews',       label: 'التقييمات والمراجعات' },
   { id: 'marketing-scene', icon: 'sparkles',    label: 'مشهد تسويقي' },
   { id: 'notifications', icon: 'notifications', label: 'الإشعارات' },
   { id: 'profile',       icon: 'user',          label: 'الملف الشخصي' },
@@ -20,5 +19,7 @@ export const onlineManagerMenuItems = [
   { id: 'online-sources', icon: 'inventory', label: 'مصادر البيع للأونلاين' },
   { id: 'online-transfers', icon: 'truck', label: 'تحويلات الأونلاين' },
   { id: 'product-requests', icon: 'products', label: 'مراجعة طلبات المنتجات' },
+  { id: 'reviews', icon: 'reviews', label: 'التقييمات والمراجعات' },
+  { id: 'marketing-scene', icon: 'sparkles', label: 'مشهد تسويقي' },
   { id: 'profile', icon: 'user', label: 'الملف الشخصي' },
 ];
