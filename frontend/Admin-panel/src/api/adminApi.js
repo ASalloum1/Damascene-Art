@@ -43,6 +43,8 @@ export const ENDPOINTS = {
   storeStatus: (storeId) => `/api/admin/stores/${storeId}/status`,
   warehouseAllowances: '/api/admin/warehouse-allowances',
   warehouseAllowance: (productId) => `/api/admin/warehouse-allowances/${productId}`,
+  stockTransfers: '/api/admin/transfers',
+  stockTransfer: (transferId) => `/api/admin/transfers/${transferId}`,
   products: '/api/admin/products',
   productRequests: '/api/admin/product-requests',
   productRequestLocations: '/api/admin/product-requests/locations',
@@ -303,6 +305,21 @@ export function updateWarehouseAllowance(productId, quantity) {
     method: 'PUT',
     body: { quantity },
   });
+}
+
+/** GET /api/admin/transfers → { current_location, locations, products, balances, transfers } */
+export function fetchStockTransfers(options) {
+  return request(ENDPOINTS.stockTransfers, options);
+}
+
+/** POST /api/admin/transfers → { transfer } */
+export function createStockTransfer(fields) {
+  return request(ENDPOINTS.stockTransfers, { method: 'POST', body: fields });
+}
+
+/** POST transfer actions use an idempotency key per user action. */
+export function performStockTransferAction(transferId, action, fields) {
+  return request(`${ENDPOINTS.stockTransfer(transferId)}/${action}`, { method: 'POST', body: fields });
 }
 
 // ── Orders ─────────────────────────────────────────────────────────────

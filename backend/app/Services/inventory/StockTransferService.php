@@ -1,0 +1,741 @@
+<?php
+
+namespace App\Services\inventory;
+
+use App\Models\Product;
+use App\Models\StockTransfer;
+use App\Models\StockTransferEvent;
+use App\Models\Store;
+use App\Models\StoreStockBalance;
+use App\Models\SystemNotification;
+use App\Models\User;
+use App\Support\ApiPresenter;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+
+class StockTransferService
+{
+    public function managerIndex(User $actor): array
+    {
+        $location = $this->assignedLocation($actor);
+
+        return [
+            'current_location' => $this->mapLocation($location),
+            'locations' => $this->activeLocations(),
+            'products' => $this->productsAt($location->id),
+            'balances' => $this->balancesAt($location->id),
+            'notifications' => $this->transferNotifications($location->id),
+            'transfers' => $this->mapTransfers(
+                StockTransfer::query()
+                    ->where(fn ($query) => $query
+                        ->where('from_store_id', $location->id)
+                        ->orWhere('to_store_id', $location->id))
+                    ->latest('id')
+                    ->get(),
+            ),
+        ];
+    }
+
+    public function adminIndex(User $actor): array
+    {
+        $this->ensureAdmin($actor);
+
+        return [
+            'current_location' => null,
+            'locations' => $this->activeLocations(),
+            'products' => Product::query()
+                ->whereHas('stockBalances')
+                ->orderBy('name')
+                ->get()
+                ->map(fn (Product $product): array => $this->mapProduct($product))
+                ->values()
+                ->all(),
+            'balances' => $this->balancesAt(),
+            'notifications' => $this->transferNotifications(),
+            'transfers' => $this->mapTransfers(StockTransfer::query()->latest('id')->get()),
+        ];
+    }
+
+    public function createForManager(User $actor, array $data): array
+    {
+        $source = $this->assignedLocation($actor);
+
+        return $this->create($actor, $source, (int) $data['to_store_id'], (int) $data['product_id'], (int) $data['quantity']);
+    }
+
+    public function createForAdmin(User $actor, array $data): array
+    {
+        $this->ensureAdmin($actor);
+
+        return $this->create(
+            $actor,
+            $this->activeLocation((int) $data['from_store_id'], 'from_store_id'),
+            (int) $data['to_store_id'],
+            (int) $data['product_id'],
+            (int) $data['quantity'],
+        );
+    }
+
+    public function ship(User $actor, int $transferId, string $idempotencyKey): array
+    {
+        return DB::transaction(function () use ($actor, $transferId, $idempotencyKey): array {
+            $transfer = $this->lockTransfer($transferId);
+            $this->authorizeLocationAction($actor, $transfer->fromStore, 'send');
+
+            if ($this->hasEventKey($transfer, $idempotencyKey)) {
+                return $this->mapTransfer($transfer->fresh());
+            }
+
+            if ($transfer->status !== 'awaiting_sender') {
+                return $this->mapTransfer($transfer);
+            }
+
+            $balance = StoreStockBalance::query()
+                ->where('product_id', $transfer->product_id)
+                ->where('store_id', $transfer->from_store_id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $balance || $balance->availableQuantity() < $transfer->quantity) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'Available stock changed before shipment. Review the quantity and try again.',
+                ]);
+            }
+
+            $reserved = StoreStockBalance::query()
+                ->whereKey($balance->id)
+                ->whereRaw('quantity - reserved_quantity >= ?', [$transfer->quantity])
+                ->increment('reserved_quantity', $transfer->quantity, ['updated_at' => now()]);
+
+            if ($reserved !== 1) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'Available stock changed before shipment. Review the quantity and try again.',
+                ]);
+            }
+
+            $transfer->forceFill([
+                'status' => 'in_transit',
+                'shipped_by_user_id' => $actor->id,
+                'shipped_at' => now(),
+            ])->save();
+
+            $this->recordEvent($transfer, $actor, 'shipped', $transfer->quantity, null, $idempotencyKey);
+            $this->notifyLocation(
+                $transfer->toStore,
+                $this->incomingTitle($transfer),
+                sprintf('وصل إليك التحويل %s: %s، الكمية %d. افتح التحويل لتأكيد ما عُدّ فعلياً.', $transfer->reference(), $transfer->product_name, $transfer->quantity),
+            );
+
+            return $this->mapTransfer($transfer->fresh());
+        }, attempts: 5);
+    }
+
+    public function receive(User $actor, int $transferId, int $quantity, string $idempotencyKey): array
+    {
+        return DB::transaction(function () use ($actor, $transferId, $quantity, $idempotencyKey): array {
+            $transfer = $this->lockTransfer($transferId);
+            $this->authorizeLocationAction($actor, $transfer->toStore, 'receive');
+
+            if ($this->hasEventKey($transfer, $idempotencyKey)) {
+                return $this->mapTransfer($transfer->fresh());
+            }
+
+            if (! in_array($transfer->status, ['in_transit', 'shortage'], true)) {
+                throw new HttpException(409, 'This transfer is not awaiting receipt.');
+            }
+
+            if ($quantity > $transfer->receivableQuantity()) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'The received quantity exceeds the unverified amount available on this transfer.',
+                ]);
+            }
+
+            [$sourceBalance, $destinationBalance] = $this->lockTransferBalances(
+                $transfer->product_id,
+                $transfer->from_store_id,
+                $transfer->to_store_id,
+            );
+
+            $received = StoreStockBalance::query()
+                ->whereKey($sourceBalance->id)
+                ->where('quantity', '>=', $quantity)
+                ->where('reserved_quantity', '>=', $quantity)
+                ->update([
+                    'quantity' => DB::raw('quantity - '.$quantity),
+                    'reserved_quantity' => DB::raw('reserved_quantity - '.$quantity),
+                    'updated_at' => now(),
+                ]);
+
+            if ($received !== 1) {
+                throw new HttpException(409, 'The reserved source stock no longer matches this transfer.');
+            }
+
+            StoreStockBalance::query()
+                ->whereKey($destinationBalance->id)
+                ->increment('quantity', $quantity, ['updated_at' => now()]);
+
+            $hadOpenShortage = $transfer->status === 'shortage';
+            $transfer->received_quantity += $quantity;
+            $this->setCompletionState($transfer);
+            $transfer->save();
+            $this->recordEvent($transfer, $actor, 'receipt', $quantity, null, $idempotencyKey);
+
+            if ($transfer->status === 'shortage') {
+                $this->notifyShortage($transfer);
+                $this->notifyRecipientReceipt($transfer);
+            } elseif ($transfer->completed_at && $hadOpenShortage) {
+                $this->notifyResolved($transfer);
+            } elseif ($transfer->completed_at) {
+                $this->notifyRecipientReceipt($transfer);
+            }
+
+            return $this->mapTransfer($transfer->fresh());
+        }, attempts: 5);
+    }
+
+    public function reportFound(User $actor, int $transferId, int $quantity, string $idempotencyKey): array
+    {
+        return DB::transaction(function () use ($actor, $transferId, $quantity, $idempotencyKey): array {
+            $transfer = $this->lockTransfer($transferId);
+            $this->authorizeLocationAction($actor, $transfer->fromStore, 'send');
+
+            if ($this->hasEventKey($transfer, $idempotencyKey)) {
+                return $this->mapTransfer($transfer->fresh());
+            }
+
+            if ($transfer->status !== 'shortage') {
+                throw new HttpException(409, 'This transfer has no open shortage.');
+            }
+
+            $pendingFound = max(0, $transfer->found_reported_quantity - $transfer->found_resolved_quantity);
+            $unreported = max(0, $transfer->outstandingQuantity() - $pendingFound);
+            if ($quantity > $unreported) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'The reported quantity exceeds the unresolved shortage.',
+                ]);
+            }
+
+            $transfer->increment('found_reported_quantity', $quantity);
+            $transfer->refresh();
+            $this->recordEvent($transfer, $actor, 'found_reported', $quantity, null, $idempotencyKey);
+            $this->notifyLocation(
+                $transfer->fromStore,
+                $this->senderShortageTitle($transfer),
+                sprintf('أبلغت عن العثور على %d من %s في التحويل %s. بانتظار اعتماد المشرف.', $quantity, $transfer->product_name, $transfer->reference()),
+            );
+            $this->notifyLocation(
+                $this->adminLocation(),
+                $this->adminFollowUpTitle($transfer),
+                sprintf('أبلغ المرسل في %s عن العثور على %d من %s في التحويل %s. يلزم اعتماد فك الحجز.', $transfer->fromStore->name, $quantity, $transfer->product_name, $transfer->reference()),
+            );
+
+            return $this->mapTransfer($transfer);
+        }, attempts: 5);
+    }
+
+    public function resolveFound(User $actor, int $transferId, int $quantity, string $idempotencyKey): array
+    {
+        $this->ensureAdmin($actor);
+
+        return DB::transaction(function () use ($actor, $transferId, $quantity, $idempotencyKey): array {
+            $transfer = $this->lockTransfer($transferId);
+
+            if ($this->hasEventKey($transfer, $idempotencyKey)) {
+                return $this->mapTransfer($transfer->fresh());
+            }
+
+            if ($transfer->status !== 'shortage' || $quantity > ($transfer->found_reported_quantity - $transfer->found_resolved_quantity)) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'The approved amount must not exceed what the sender reported finding.',
+                ]);
+            }
+
+            $sourceBalance = $this->lockBalance($transfer->product_id, $transfer->from_store_id);
+            $released = StoreStockBalance::query()
+                ->whereKey($sourceBalance->id)
+                ->where('reserved_quantity', '>=', $quantity)
+                ->decrement('reserved_quantity', $quantity, ['updated_at' => now()]);
+
+            if ($released !== 1) {
+                throw new HttpException(409, 'The reserved source stock no longer matches this transfer.');
+            }
+
+            $transfer->found_resolved_quantity += $quantity;
+            $this->setCompletionState($transfer);
+            $transfer->save();
+            $this->recordEvent($transfer, $actor, 'found_released', $quantity, null, $idempotencyKey);
+
+            if ($transfer->completed_at) {
+                $this->notifyResolved($transfer);
+            } else {
+                $this->notifyShortage($transfer);
+            }
+
+            return $this->mapTransfer($transfer->fresh());
+        }, attempts: 5);
+    }
+
+    public function resolveLost(User $actor, int $transferId, int $quantity, string $reason, string $idempotencyKey): array
+    {
+        $this->ensureAdmin($actor);
+
+        return DB::transaction(function () use ($actor, $transferId, $quantity, $reason, $idempotencyKey): array {
+            $transfer = $this->lockTransfer($transferId);
+
+            if ($this->hasEventKey($transfer, $idempotencyKey)) {
+                return $this->mapTransfer($transfer->fresh());
+            }
+
+            $pendingFound = max(0, $transfer->found_reported_quantity - $transfer->found_resolved_quantity);
+            $unclaimed = max(0, $transfer->outstandingQuantity() - $pendingFound);
+            if ($transfer->status !== 'shortage' || $quantity > $unclaimed) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'The lost quantity exceeds the unverified shortage.',
+                ]);
+            }
+
+            $sourceBalance = $this->lockBalance($transfer->product_id, $transfer->from_store_id);
+            $lost = StoreStockBalance::query()
+                ->whereKey($sourceBalance->id)
+                ->where('quantity', '>=', $quantity)
+                ->where('reserved_quantity', '>=', $quantity)
+                ->update([
+                    'quantity' => DB::raw('quantity - '.$quantity),
+                    'reserved_quantity' => DB::raw('reserved_quantity - '.$quantity),
+                    'updated_at' => now(),
+                ]);
+
+            if ($lost !== 1) {
+                throw new HttpException(409, 'The reserved source stock no longer matches this transfer.');
+            }
+
+            $transfer->lost_quantity += $quantity;
+            $this->setCompletionState($transfer);
+            $transfer->save();
+            $this->recordEvent($transfer, $actor, 'lost', $quantity, $reason, $idempotencyKey);
+
+            if ($transfer->completed_at) {
+                $this->notifyResolved($transfer);
+            } else {
+                $this->notifyShortage($transfer);
+            }
+
+            return $this->mapTransfer($transfer->fresh());
+        }, attempts: 5);
+    }
+
+    private function create(User $actor, Store $source, int $destinationId, int $productId, int $quantity): array
+    {
+        $destination = $this->activeLocation($destinationId);
+        if ($source->id === $destination->id) {
+            throw ValidationException::withMessages([
+                'to_store_id' => 'The sender and destination must be different locations.',
+            ]);
+        }
+
+        $product = Product::query()->findOrFail($productId);
+
+        return DB::transaction(function () use ($actor, $source, $destination, $product, $quantity): array {
+            $balance = StoreStockBalance::query()
+                ->where('product_id', $product->id)
+                ->where('store_id', $source->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $balance || $balance->availableQuantity() < $quantity) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'The requested quantity exceeds stock available at the sender.',
+                ]);
+            }
+
+            $transfer = StockTransfer::query()->create([
+                'from_store_id' => $source->id,
+                'to_store_id' => $destination->id,
+                'product_id' => $product->id,
+                'product_name' => $product->name,
+                'product_image' => $product->image,
+                'quantity' => $quantity,
+                'status' => 'awaiting_sender',
+                'created_by_user_id' => $actor->id,
+            ]);
+
+            $this->recordEvent($transfer, $actor, 'created');
+
+            return $this->mapTransfer($transfer);
+        }, attempts: 5);
+    }
+
+    private function setCompletionState(StockTransfer $transfer): void
+    {
+        if ($transfer->outstandingQuantity() === 0) {
+            $transfer->status = $transfer->found_resolved_quantity + $transfer->lost_quantity > 0
+                ? 'resolved'
+                : 'received';
+            $transfer->completed_at = now();
+
+            return;
+        }
+
+        $transfer->status = 'shortage';
+        $transfer->completed_at = null;
+    }
+
+    private function lockTransfer(int $transferId): StockTransfer
+    {
+        return StockTransfer::query()
+            ->with(['fromStore', 'toStore'])
+            ->whereKey($transferId)
+            ->lockForUpdate()
+            ->firstOrFail();
+    }
+
+    private function lockBalance(int $productId, int $locationId): StoreStockBalance
+    {
+        return StoreStockBalance::query()
+            ->where('product_id', $productId)
+            ->where('store_id', $locationId)
+            ->lockForUpdate()
+            ->firstOrFail();
+    }
+
+    /** @return array{StoreStockBalance,StoreStockBalance} source then destination */
+    private function lockTransferBalances(int $productId, int $sourceId, int $destinationId): array
+    {
+        StoreStockBalance::query()->firstOrCreate(
+            ['product_id' => $productId, 'store_id' => $destinationId],
+            ['quantity' => 0, 'reserved_quantity' => 0],
+        );
+
+        $balances = StoreStockBalance::query()
+            ->where('product_id', $productId)
+            ->whereIn('store_id', [$sourceId, $destinationId])
+            ->orderBy('product_id')
+            ->orderBy('store_id')
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('store_id');
+
+        $sourceBalance = $balances->get($sourceId);
+        $destinationBalance = $balances->get($destinationId);
+        if (! $sourceBalance || ! $destinationBalance) {
+            throw new HttpException(409, 'The stock balance for this transfer is missing.');
+        }
+
+        return [$sourceBalance, $destinationBalance];
+    }
+
+    private function assignedLocation(User $actor): Store
+    {
+        if (! in_array($actor->type, ['store-manager', 'online-manager'], true)) {
+            throw new HttpException(403, 'A location manager account is required.');
+        }
+
+        $location = $actor->storeManager?->store;
+        if (! $location || ApiPresenter::normalizeStoreStatus($location->status) !== 'active') {
+            throw new HttpException(403, 'This manager is not assigned to an active location.');
+        }
+
+        if ($actor->type === 'online-manager' && $location->system_key !== 'online-store') {
+            throw new HttpException(403, 'The online manager must be assigned to the online store.');
+        }
+
+        if ($actor->type === 'store-manager' && $location->kind !== 'physical') {
+            throw new HttpException(403, 'The store manager must be assigned to a physical branch.');
+        }
+
+        return $location;
+    }
+
+    private function authorizeLocationAction(User $actor, Store $location, string $action): void
+    {
+        if ($actor->type === 'admin') {
+            if ($location->system_key !== 'central-warehouse') {
+                throw new HttpException(403, 'The admin can confirm this action only for the warehouse.');
+            }
+
+            return;
+        }
+
+        $assigned = $this->assignedLocation($actor);
+        if ($assigned->id !== $location->id) {
+            throw new HttpException(403, 'This transfer does not involve your assigned location.');
+        }
+
+        if ($action === 'send' && $location->system_key === 'central-warehouse') {
+            throw new HttpException(403, 'Only an admin can send stock from the warehouse.');
+        }
+    }
+
+    private function ensureAdmin(User $actor): void
+    {
+        if ($actor->type !== 'admin') {
+            throw new HttpException(403, 'An admin account is required.');
+        }
+    }
+
+    private function activeLocation(int $locationId, string $attribute = 'to_store_id'): Store
+    {
+        $location = Store::query()->findOrFail($locationId);
+        if (ApiPresenter::normalizeStoreStatus($location->status) !== 'active') {
+            throw ValidationException::withMessages([
+                $attribute => 'The selected location is not active.',
+            ]);
+        }
+
+        return $location;
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function activeLocations(): array
+    {
+        return Store::query()
+            ->orderBy('name')
+            ->get()
+            ->filter(fn (Store $store): bool => ApiPresenter::normalizeStoreStatus($store->status) === 'active')
+            ->map(fn (Store $store): array => $this->mapLocation($store))
+            ->values()
+            ->all();
+    }
+
+    /** @return array<string, mixed> */
+    private function mapLocation(Store $store): array
+    {
+        return [
+            'id' => $store->id,
+            'name' => $store->name,
+            'kind' => $store->kind,
+            'system_key' => $store->system_key,
+        ];
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function productsAt(int $locationId): array
+    {
+        return StoreStockBalance::query()
+            ->with('product')
+            ->where('store_id', $locationId)
+            ->orderBy('product_id')
+            ->get()
+            ->filter(fn (StoreStockBalance $balance): bool => $balance->product !== null)
+            ->map(fn (StoreStockBalance $balance): array => $this->mapProduct($balance->product))
+            ->values()
+            ->all();
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function balancesAt(?int $locationId = null): array
+    {
+        return StoreStockBalance::query()
+            ->with(['product', 'store'])
+            ->when($locationId, fn ($query) => $query->where('store_id', $locationId))
+            ->orderBy('store_id')
+            ->orderBy('product_id')
+            ->get()
+            ->filter(fn (StoreStockBalance $balance): bool => $balance->product !== null && $balance->store !== null)
+            ->map(fn (StoreStockBalance $balance): array => [
+                'store_id' => $balance->store_id,
+                'product_id' => $balance->product_id,
+                'product_name' => $balance->product->name,
+                'store_name' => $balance->store->name,
+                'quantity' => (int) $balance->quantity,
+                'reserved_quantity' => (int) $balance->reserved_quantity,
+                'available_quantity' => $balance->availableQuantity(),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /** @return array<string, mixed> */
+    private function mapProduct(Product $product): array
+    {
+        return [
+            'id' => $product->id,
+            'name' => $product->name,
+            'image' => $product->image,
+        ];
+    }
+
+    /** @param  Collection<int, StockTransfer>  $transfers
+     * @return array<int, array<string, mixed>>
+     */
+    private function mapTransfers(Collection $transfers): array
+    {
+        return $transfers
+            ->loadMissing(['fromStore', 'toStore', 'events.actor'])
+            ->map(fn (StockTransfer $transfer): array => $this->mapTransfer($transfer))
+            ->values()
+            ->all();
+    }
+
+    /** @return array<string, mixed> */
+    private function mapTransfer(StockTransfer $transfer): array
+    {
+        $transfer->loadMissing(['fromStore', 'toStore', 'events.actor']);
+
+        return [
+            'id' => $transfer->id,
+            'reference' => $transfer->reference(),
+            'product_id' => $transfer->product_id,
+            'product_name' => $transfer->product_name,
+            'product_image' => $transfer->product_image,
+            'from' => $this->mapLocation($transfer->fromStore),
+            'to' => $this->mapLocation($transfer->toStore),
+            'quantity' => (int) $transfer->quantity,
+            'received_quantity' => (int) $transfer->received_quantity,
+            'found_reported_quantity' => (int) $transfer->found_reported_quantity,
+            'found_resolved_quantity' => (int) $transfer->found_resolved_quantity,
+            'lost_quantity' => (int) $transfer->lost_quantity,
+            'outstanding_quantity' => $transfer->outstandingQuantity(),
+            'receivable_quantity' => $transfer->receivableQuantity(),
+            'status' => $transfer->status,
+            'created_at' => $transfer->created_at?->toIso8601String(),
+            'shipped_at' => $transfer->shipped_at?->toIso8601String(),
+            'completed_at' => $transfer->completed_at?->toIso8601String(),
+            'events' => $transfer->events->map(fn (StockTransferEvent $event): array => [
+                'type' => $event->event_type,
+                'quantity' => $event->quantity,
+                'reason' => $event->reason,
+                'actor_name' => ApiPresenter::fullName($event->actor?->first_name, $event->actor?->last_name),
+                'at' => $event->created_at?->toIso8601String(),
+            ])->values()->all(),
+        ];
+    }
+
+    private function recordEvent(
+        StockTransfer $transfer,
+        User $actor,
+        string $type,
+        ?int $quantity = null,
+        ?string $reason = null,
+        ?string $idempotencyKey = null,
+    ): StockTransferEvent {
+        return $transfer->events()->create([
+            'user_id' => $actor->id,
+            'event_type' => $type,
+            'quantity' => $quantity,
+            'reason' => $reason,
+            'idempotency_key' => $idempotencyKey,
+        ]);
+    }
+
+    private function hasEventKey(StockTransfer $transfer, string $idempotencyKey): bool
+    {
+        return StockTransferEvent::query()
+            ->where('stock_transfer_id', $transfer->id)
+            ->where('idempotency_key', $idempotencyKey)
+            ->exists();
+    }
+
+    private function notifyShortage(StockTransfer $transfer): void
+    {
+        $description = sprintf(
+            'التحويل %s: أُرسل %d من %s ووصل %d، والمتبقي %d قيد التحقق.',
+            $transfer->reference(),
+            $transfer->quantity,
+            $transfer->product_name,
+            $transfer->received_quantity,
+            $transfer->outstandingQuantity(),
+        );
+
+        $senderTitle = $transfer->fromStore->system_key === 'central-warehouse'
+            ? $this->adminFollowUpTitle($transfer)
+            : $this->senderShortageTitle($transfer);
+        $this->notifyLocation($transfer->fromStore, $senderTitle, $description);
+        $this->notifyLocation($this->adminLocation(), $this->adminFollowUpTitle($transfer), $description);
+    }
+
+    private function notifyResolved(StockTransfer $transfer): void
+    {
+        $description = sprintf(
+            'أُغلقت متابعة التحويل %s. أُرسل %d ووصل %d، وسُوّي المتبقي بحسب نتيجة التحقق.',
+            $transfer->reference(),
+            $transfer->quantity,
+            $transfer->received_quantity,
+        );
+
+        $senderTitle = $transfer->fromStore->system_key === 'central-warehouse'
+            ? $this->adminFollowUpTitle($transfer)
+            : $this->senderShortageTitle($transfer);
+        $this->notifyLocation($transfer->fromStore, $senderTitle, $description);
+        $this->notifyLocation($transfer->toStore, $this->incomingTitle($transfer), $description);
+        $this->notifyLocation($this->adminLocation(), $this->adminFollowUpTitle($transfer), $description);
+    }
+
+    private function notifyRecipientReceipt(StockTransfer $transfer): void
+    {
+        $description = $transfer->status === 'shortage'
+            ? sprintf('سُجل استلام %d من %s في التحويل %s. بقي %d قيد التحقق ومحجوزاً.', $transfer->received_quantity, $transfer->product_name, $transfer->reference(), $transfer->outstandingQuantity())
+            : sprintf('اكتمل استلام %s في التحويل %s: وصل %d من أصل %d.', $transfer->product_name, $transfer->reference(), $transfer->received_quantity, $transfer->quantity);
+
+        $this->notifyLocation($transfer->toStore, $this->incomingTitle($transfer), $description);
+    }
+
+    private function incomingTitle(StockTransfer $transfer): string
+    {
+        return 'تحويل وارد '.$transfer->reference();
+    }
+
+    private function senderShortageTitle(StockTransfer $transfer): string
+    {
+        return 'نقص في تحويل بضاعة '.$transfer->reference();
+    }
+
+    private function adminFollowUpTitle(StockTransfer $transfer): string
+    {
+        return 'متابعة نقص تحويل بضاعة '.$transfer->reference();
+    }
+
+    private function notifyLocation(Store $location, string $title, string $description): void
+    {
+        [$audience, $storeId] = $location->system_key === 'central-warehouse'
+            ? ['admin', null]
+            : ['store-manager', $location->id];
+        $link = match ($location->system_key) {
+            'central-warehouse' => '/admin/?page=stock-transfers',
+            'online-store' => '/store/?page=online-transfers',
+            default => '/store/?page=products&tab=transfers',
+        };
+
+        SystemNotification::query()->updateOrCreate(
+            [
+                'audience' => $audience,
+                'store_id' => $storeId,
+                'type' => 'transfer',
+                'link' => $link,
+                'title' => $title,
+            ],
+            [
+                'description' => $description,
+                'is_read' => false,
+            ],
+        );
+    }
+
+    private function adminLocation(): Store
+    {
+        return Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
+    }
+
+    /** @return array<int,array<string,mixed>> */
+    private function transferNotifications(?int $storeId = null): array
+    {
+        return SystemNotification::query()
+            ->where('audience', $storeId ? 'store-manager' : 'admin')
+            ->where('type', 'transfer')
+            ->when($storeId, fn ($query) => $query->where('store_id', $storeId))
+            ->latest('id')
+            ->limit(10)
+            ->get()
+            ->map(fn (SystemNotification $notification): array => [
+                'title' => $notification->title,
+                'description' => $notification->description,
+                'link' => $notification->link,
+                'read' => (bool) $notification->is_read,
+                'created_at' => $notification->created_at?->toIso8601String(),
+            ])
+            ->values()
+            ->all();
+    }
+}

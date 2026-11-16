@@ -125,6 +125,13 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/admin/stores/{store}/status` | Admin store status toggle in the stores list. |
 | `GET` | `/admin/warehouse-allowances` | Admin warehouse stock page listing physical warehouse quantities and online grants. |
 | `PUT` | `/admin/warehouse-allowances/{product}` | Admin sets the online grant for a product, bounded by warehouse stock and already-consumed units. |
+| `GET` | `/admin/transfers` | Admin transfer console with all transfer history and location balances. |
+| `POST` | `/admin/transfers` | Admin creates a transfer between any two active locations; a branch sender still confirms shipment. |
+| `POST` | `/admin/transfers/{transfer}/ship` | Admin confirms shipment only when the central warehouse is the sender. |
+| `POST` | `/admin/transfers/{transfer}/receipt` | Admin confirms counted receipt only when the central warehouse is the destination. |
+| `POST` | `/admin/transfers/{transfer}/report-found` | Admin reports found stock when the central warehouse is the sender. |
+| `POST` | `/admin/transfers/{transfer}/resolve-found` | Admin approves release of a shortage quantity reported found at its sender. |
+| `POST` | `/admin/transfers/{transfer}/resolve-lost` | Admin records a lost shortage quantity and its reason. |
 | `GET` | `/admin/products` | Admin catalog products page with search, category, store, and status filters. |
 | `POST` | `/admin/products` | Admin create-product form. |
 | `GET` | `/admin/products/{product}` | Admin product details view. |
@@ -204,6 +211,11 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/store-manager/products/{product}/status` | Store manager quick stock/visibility action. |
 | `GET` | `/store-manager/pos/products?search=Mosaic` | Branch-scoped product search for an in-store sale. |
 | `POST` | `/store-manager/pos/sales` | Confirm a sale, decrement branch stock, and record its cash receipt atomically. |
+| `GET` | `/store-manager/transfers` | Assigned branch transfer history, its own balances, and transfer notices. |
+| `POST` | `/store-manager/transfers` | Create a transfer from the assigned branch to another active location. |
+| `POST` | `/store-manager/transfers/{transfer}/ship` | Sender confirms shipment; quantity becomes reserved without changing physical stock. |
+| `POST` | `/store-manager/transfers/{transfer}/receipt` | Recipient records the actual quantity received; stock moves once from sender to destination. |
+| `POST` | `/store-manager/transfers/{transfer}/report-found` | Sender reports shortage stock found at the source for admin approval. |
 | `GET` | `/store-manager/orders` | Store manager order list page scoped to the assigned store. |
 | `GET` | `/store-manager/orders/{order}` | Store manager order details page scoped to the assigned store. |
 | `POST` | `/store-manager/orders/{order}/status` | Store manager order workflow controls. |
@@ -226,6 +238,21 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/online-manager/products` | Source selection table with per-location quantity, online-owned stock, and calculated online availability. Raw warehouse quantity is omitted from this response. |
 | `PUT` | `/online-manager/sources/{store}/status` | Online manager globally enables or disables a physical branch or warehouse source. Disabling a source retains every product-specific visibility choice. |
 | `PUT` | `/online-manager/products/{product}/sources/{store}` | Online manager saves whether one product is visible from one source, including while that source is globally disabled. |
+| `GET` | `/online-manager/transfers` | Assigned Online-store transfer history, its own balances, and incoming transfer notices. |
+| `POST` | `/online-manager/transfers` | Create a transfer from the Online store to another active location. |
+| `POST` | `/online-manager/transfers/{transfer}/ship` | Online manager confirms shipment from the Online store. |
+| `POST` | `/online-manager/transfers/{transfer}/receipt` | Online manager records the actual quantity received into the Online store. |
+| `POST` | `/online-manager/transfers/{transfer}/report-found` | Online sender reports shortage stock found for admin approval. |
+
+### Stock Transfer Lifecycle
+
+Transfer creation does not hold inventory. The sender's `ship` confirmation atomically increases `reserved_quantity` while leaving physical `quantity` unchanged. Transfer responses use `awaiting_sender`, `in_transit`, `shortage`, `received`, or `resolved` statuses and include sent, received, unresolved, event-history, and location details.
+
+Every action body includes an `idempotency_key` (string, max 120 characters). Receipt and shortage-resolution actions also include `quantity` (integer, at least 1). Lost resolution also requires `reason` (string, max 2000 characters). Repeating an action with the same transfer key does not apply stock movement twice.
+
+Managers can read balances only for their assigned location. Admins can read balances for all locations and create transfers between any active locations. Admin shipment and receipt confirmations apply only to the warehouse side; branch and Online-store managers confirm their own side. A branch-to-branch transfer created by an admin waits for its actual branch sender.
+
+Partial receipt moves only the counted quantity to the recipient. The remaining quantity stays reserved and keeps the transfer in `shortage` until it is received, released as found by an admin, or recorded as lost by an admin with a reason. The recipient's incoming notice and sender/admin shortage follow-up are available in the transfer response.
 
 ## Auth
 

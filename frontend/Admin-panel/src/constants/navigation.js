@@ -5,6 +5,7 @@ import {
   Package,
   ClipboardList,
   Warehouse,
+  Truck,
   ShoppingCart,
   PackageCheck,
   DollarSign,
@@ -49,6 +50,11 @@ export const NAV_ITEMS = [
     id: 'warehouse-stock',
     label: 'منح مخزون المستودع',
     icon: Warehouse,
+  },
+  {
+    id: 'stock-transfers',
+    label: 'تحويلات البضاعة',
+    icon: Truck,
   },
   {
     id: 'orders',

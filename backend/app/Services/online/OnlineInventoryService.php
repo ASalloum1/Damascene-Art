@@ -281,22 +281,25 @@ class OnlineInventoryService
 
         foreach ($products as $product) {
             $productBalances = $balances->get($product->id, collect())->keyBy('store_id');
-            $ownStock = (int) ($productBalances->get($onlineStore->id)?->quantity ?? 0);
+            $ownBalance = $productBalances->get($onlineStore->id);
+            $ownStock = (int) ($ownBalance?->quantity ?? 0);
+            $ownAvailable = $ownBalance?->availableQuantity() ?? 0;
             $hasLocationStock = $productBalances->isNotEmpty();
             $allowance = $allowances->get($product->id);
             $remainingWarehouseGrant = $allowance?->remainingQuantity() ?? 0;
             $productPreferences = $visiblePreferences->get($product->id, collect())->keyBy('store_id');
-            $availableQuantity = $ownStock;
+            $availableQuantity = $ownAvailable;
             $mappedSources = [];
 
             foreach ($sources as $source) {
                 $balance = $productBalances->get($source->id);
                 $quantity = (int) ($balance?->quantity ?? 0);
+                $availableAtSource = $balance?->availableQuantity() ?? 0;
                 $enabled = (bool) $enabledPreferences->get($source->id, false);
                 $visible = (bool) ($productPreferences->get($source->id)?->visible ?? false);
                 $sourceAvailable = $source->system_key === 'central-warehouse'
-                    ? min($quantity, $remainingWarehouseGrant)
-                    : $quantity;
+                    ? min($availableAtSource, $remainingWarehouseGrant)
+                    : $availableAtSource;
                 $selectedQuantity = $enabled && $visible ? $sourceAvailable : 0;
                 $availableQuantity += $selectedQuantity;
 
