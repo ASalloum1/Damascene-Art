@@ -108,6 +108,13 @@ export const storeApi = {
     apiFetch(`${BASE}/product-requests`, { method: 'POST', body, token }),
   posProducts: (token, search, signal) => apiFetch(`${BASE}/pos/products?${new URLSearchParams({ search })}`, { token, signal }),
   createPosSale: (token, body) => apiFetch(`${BASE}/pos/sales`, { method: 'POST', body, token }),
+  returnVisits: (token, signal) => apiFetch(`${BASE}/return-visits`, { token, signal }),
+  lookupReturnOrder: (token, orderNumber, signal) => apiFetch(`${BASE}/return-orders?${new URLSearchParams({ order_number: orderNumber })}`, { token, signal }),
+  createReturnVisit: (token, body) => apiFetch(`${BASE}/return-visits`, { method: 'POST', body, token }),
+  confirmReturnVisit: (token, visitId, body = {}) => apiFetch(`${BASE}/return-visits/${visitId}/confirm`, { method: 'POST', body, token }),
+  damagedInventory: (token, signal) => apiFetch(`${BASE}/damaged-inventory`, { token, signal }),
+  classifyDamagedInventory: (token, body) => apiFetch(`${BASE}/damaged-inventory`, { method: 'POST', body, token }),
+  receiveDamagedRepair: (token, unitId, body = {}) => apiFetch(`${BASE}/damaged-inventory/${unitId}/repair-receipt`, { method: 'POST', body, token }),
   orders: (token, signal) => apiFetch(`${BASE}/orders`, { token, signal }),
   orderFulfillmentTasks: (token, signal) => apiFetch(`${BASE}/order-fulfillment-tasks`, { token, signal }),
   handoffFulfillmentTask: (token, allocationId) => apiFetch(`${BASE}/order-fulfillment-tasks/${allocationId}/handoff`, { method: 'POST', token }),
@@ -139,6 +146,11 @@ export const storeApi = {
 export const onlineManagerApi = {
   ...transferApi(ONLINE_BASE),
   profile: (token, signal) => apiFetch(`${ONLINE_BASE}/profile`, { token, signal }),
+  returnRequests: (token, search = '', signal) => {
+    const query = search ? `?${new URLSearchParams({ q: search })}` : '';
+    return apiFetch(`${ONLINE_BASE}/return-requests${query}`, { token, signal });
+  },
+  closeReturnFollowup: (token, itemId, note) => apiFetch(`${ONLINE_BASE}/return-followups/${itemId}/close`, { method: 'POST', body: { note }, token }),
   orders: (token, signal) => apiFetch(`${ONLINE_BASE}/orders`, { token, signal }),
   order: (token, orderId, signal) => apiFetch(`${ONLINE_BASE}/orders/${orderId}`, { token, signal }),
   receiveOrderAllocation: (token, orderId, allocationId) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/allocations/${allocationId}/receive`, { method: 'POST', token }),
