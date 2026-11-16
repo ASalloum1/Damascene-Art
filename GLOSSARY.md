@@ -26,6 +26,22 @@ The handover of purchased items by a customer who received them. Any store can r
 
 The store's assessment of received items from a shipped order. The sellable quantity is the number of received items fit to offer for sale again.
 
+**Return request**
+
+An optional customer-submitted intent to return selected purchased units. It records reasons and follow-up but does not receive stock or move money.
+
+**Return visit**
+
+A branch's record of the units the customer physically presents for inspection. Its draft has no stock or cash effect; confirmation records accepted units and actual payout.
+
+**Return promise**
+
+A follow-up for one purchased unit the customer will bring later. It remains eligible for receipt at any branch and creates no current stock or payout.
+
+**Refundable unit value**
+
+The saved portion of the order's net merchandise amount allocated to one purchased unit. It preserves coupon effects and does not change with catalog prices.
+
 ## Inventory
 
 **Central warehouse**
@@ -93,6 +109,10 @@ A cash record tied to the site and event that received or paid it. Receipts incr
 **Treasury balance**
 
 The site's net recorded cash after its treasury movements.
+
+**Branch return receivable**
+
+The total actual cash paid by branches for confirmed online returns, before branch settlements. Confirmed return payouts are the source accruals; zero-payout receipts add none.
 
 **In-store sale**
 
