@@ -24,9 +24,9 @@ import {
   SceneApiError,
 } from '../api/sceneMarketingApi.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
-// TODO: replace with GET /api/store-manager/products when wired
-import { mockProducts } from '../data/mockData.js';
 import ThemeStrip from '../components/scene/ThemeStrip.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
+import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import styles from './MarketingScenePage.module.css';
 
 // ── Constants ─────────────────────────────────────────────────────────
@@ -219,7 +219,8 @@ function ProductPicker({ products, productId, onChange }) {
 }
 
 // ── Main page ─────────────────────────────────────────────────────────
-export default function MarketingScenePage() {
+function DirectMarketingScenePage() {
+  const productsResource = useStoreResource('products');
   // Form state
   const [productId, setProductId] = useState(null);
   const [imageFile, setImageFile] = useState(null);
@@ -539,10 +540,12 @@ export default function MarketingScenePage() {
           <h2 className={styles.stepTitle}>اختر المنتج</h2>
         </div>
         <ProductPicker
-          products={mockProducts}
+          products={productsResource.data?.products ?? []}
           productId={productId}
           onChange={setProductId}
         />
+        {productsResource.error ? <p className={styles.errorBanner} role="alert">تعذّر تحميل المنتجات المسموح بإدارتها.</p> : null}
+        {productsResource.isLoading ? <p role="status">جاري تحميل المنتجات...</p> : null}
       </section>
 
       <section className={styles.card}>
@@ -735,4 +738,125 @@ export default function MarketingScenePage() {
       </section>
     </div>
   );
+}
+
+function RequestMarketingScenePage() {
+  const { request } = useStoreManager();
+  const requestsResource = useStoreResource('productRequests');
+  const requests = requestsResource.data?.requests ?? [];
+  const attachableRequests = requests.filter((item) => item.status === 'pending' && item.proposal?.image);
+  const [requestId, setRequestId] = useState('');
+  const [themes, setThemes] = useState([]);
+  const [themesLoading, setThemesLoading] = useState(true);
+  const [themesError, setThemesError] = useState('');
+  const [selectedThemeId, setSelectedThemeId] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const selectedRequest = attachableRequests.find((item) => String(item.id) === requestId);
+  const scene = selectedRequest?.proposal?.marketing_scene;
+  const sourceImage = resolveImageUrl(selectedRequest?.proposal?.image);
+  const selectedPreview = previewUrl || resolveImageUrl(scene?.preview_url || scene?.image_url);
+
+  const loadThemes = useCallback((signal) => {
+    setThemesLoading(true);
+    setThemesError('');
+    fetchSceneThemes({ signal })
+      .then((data) => {
+        if (!signal?.aborted) setThemes(Array.isArray(data.themes) ? data.themes : []);
+      })
+      .catch((loadError) => {
+        if (!signal?.aborted && loadError?.name !== 'AbortError') setThemesError('تعذّر تحميل الأنماط. أعد المحاولة.');
+      })
+      .finally(() => {
+        if (!signal?.aborted) setThemesLoading(false);
+      });
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    loadThemes(controller.signal);
+    return () => controller.abort();
+  }, [loadThemes]);
+
+  async function generateForRequest() {
+    if (!selectedRequest || !selectedThemeId || submitting) return;
+    setSubmitting(true);
+    setError('');
+    try {
+      const result = await request('generateProductRequestScene', selectedRequest.id, { theme_id: selectedThemeId });
+      setPreviewUrl(result.request.proposal.marketing_scene.preview_url);
+      requestsResource.refresh();
+    } catch (generationError) {
+      console.error('RequestMarketingScenePage.generateForRequest: generation failed', {
+        requestId: selectedRequest.id,
+        status: generationError?.status,
+      });
+      setError(generationError?.status === 422
+        ? 'أرفق صورة منتج مع الطلب قبل توليد المشهد.'
+        : 'تعذّر توليد المشهد. تحقق من الاتصال ثم حاول مجددًا.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  function selectRequest(value) {
+    setRequestId(value);
+    setPreviewUrl('');
+    setSelectedThemeId(null);
+    setError('');
+  }
+
+  return (
+    <div className={styles.page}>
+      <header className={styles.hero}>
+        <div className={styles.heroIcon} aria-hidden="true"><Sparkles size={22} strokeWidth={1.8} /></div>
+        <div>
+          <h1 className={styles.heroTitle}>إرفاق مشهد تسويقي بطلب المنتج</h1>
+          <p className={styles.heroSub}>اختر طلب إضافة أو تعديل صورة، أنشئ معاينة، ثم أرسلها للمراجعة. لا يظهر المشهد للزبائن قبل اعتماده.</p>
+        </div>
+      </header>
+
+      <section className={styles.card}>
+        <div className={styles.stepHeader}><span className={styles.stepNumber}>١</span><h2 className={styles.stepTitle}>اختر طلباً وصورة</h2></div>
+        <label className={styles.requestSelectLabel} htmlFor="marketing-scene-request">طلب المنتج</label>
+        <select id="marketing-scene-request" className={styles.requestSelect} value={requestId} onChange={(event) => selectRequest(event.target.value)}>
+          <option value="">اختر طلباً بانتظار المراجعة</option>
+          {attachableRequests.map((item) => <option key={item.id} value={item.id}>{item.number} · {item.proposal?.name || item.product?.name || 'بطاقة صنف'}</option>)}
+        </select>
+        {requestsResource.error ? <p className={styles.errorBanner} role="alert">تعذّر تحميل طلبات الفرع.</p> : null}
+        {requestsResource.isLoading ? <p role="status">جاري تحميل الطلبات...</p> : null}
+        {!requestsResource.isLoading && attachableRequests.length === 0 ? <p className={styles.requestNote}>لا توجد طلبات معلّقة لها صورة. أرسل طلب إضافة أو طلب تعديل صورة أولاً.</p> : null}
+        {sourceImage ? <img className={styles.requestSourceImage} src={sourceImage} alt="صورة المنتج المرفقة بالطلب" /> : null}
+        {selectedRequest && !sourceImage ? <p className={styles.requestNote}>أرفق صورة مع طلب المنتج كي تتمكن من توليد المشهد.</p> : null}
+      </section>
+
+      <section className={styles.card}>
+        <div className={styles.stepHeader}><span className={styles.stepNumber}>٢</span><h2 className={styles.stepTitle}>اختر نمط المشهد</h2></div>
+        <ThemeStrip themes={themes} loading={themesLoading} error={themesError} selectedThemeId={selectedThemeId} onSelect={setSelectedThemeId} onRetry={() => loadThemes(new AbortController().signal)} />
+      </section>
+
+      {selectedPreview ? (
+        <section className={styles.previewSection} aria-label="معاينة المشهد التسويقي">
+          <div className={styles.stepHeader}><span className={styles.stepNumber}>٣</span><h2 className={styles.stepTitle}>المعاينة</h2></div>
+          <div className={styles.previewBox}><img src={selectedPreview} alt="معاينة المشهد التسويقي" className={styles.previewImg} /></div>
+          <p className={styles.requestNote}>المشهد مرفق بالطلب وينتظر قرار المراجع المركزي.</p>
+        </section>
+      ) : null}
+      {error ? <div className={styles.errorBanner} role="alert"><AlertCircle size={18} /><span>{error}</span></div> : null}
+      <div className={styles.actionsBar}>
+        <button type="button" className={styles.primaryButton} disabled={!selectedRequest || !selectedThemeId || submitting} onClick={generateForRequest}>
+          {submitting ? <><Loader2 size={17} className={styles.spinIcon} />جاري التوليد...</> : <><Sparkles size={17} />توليد المشهد وإرفاقه بالطلب</>}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export default function MarketingScenePage() {
+  const { user } = useAuth();
+
+  return user?.role === 'store-manager'
+    ? <RequestMarketingScenePage />
+    : <DirectMarketingScenePage />;
 }

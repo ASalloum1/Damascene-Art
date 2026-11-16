@@ -313,6 +313,7 @@ class PortalController extends Controller
                 'details' => ['sometimes', 'nullable', 'string', 'max:10000'],
                 'price' => ['sometimes', 'numeric', 'min:0'],
                 'image' => ['sometimes', 'image', 'mimes:jpeg,jpg,png,webp', 'max:10240'],
+                'approve_scene' => ['sometimes', 'boolean'],
             ]);
 
             return [
@@ -502,6 +503,18 @@ class PortalController extends Controller
                 'review' => $this->backofficeService->updateReviewStatus($source, $review, $data),
             ];
         }, 'Review updated successfully.', 'Unable to update review right now.');
+    }
+
+    public function replyToReview(Request $request, string $source, int $review): JsonResponse
+    {
+        return $this->respond(function () use ($request, $source, $review): array {
+            $data = $this->validateApiRequest($request, [
+                'subject' => ['required', 'string', 'max:255'],
+                'message' => ['required', 'string', 'min:10', 'max:10000'],
+            ]);
+
+            return $this->backofficeService->replyToReview($source, $review, $data);
+        }, 'Review reply sent successfully.', 'Unable to send review reply right now.');
     }
 
     public function notifications(): JsonResponse

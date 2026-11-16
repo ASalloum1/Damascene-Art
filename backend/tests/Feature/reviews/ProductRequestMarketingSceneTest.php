@@ -1,0 +1,274 @@
+<?php
+
+namespace Tests\Feature\reviews;
+
+use App\Models\MarketingSceneDraft;
+use App\Models\ProductImage;
+use App\Models\ProductRequest;
+use App\Models\Store;
+use App\Models\StoreManager;
+use App\Models\User;
+use App\Services\shared\SceneGenerationService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\CreatesPortalFixtures;
+use Tests\TestCase;
+
+class ProductRequestMarketingSceneTest extends TestCase
+{
+    use CreatesPortalFixtures;
+    use RefreshDatabase;
+
+    private const PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGPY0mODFTEMLQkAPPNfATOleX8AAAAASUVORK5CYII=';
+
+    public function test_branch_scene_stays_private_until_an_online_manager_approves_it_with_the_request(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+        Http::fake(['*' => Http::response(['image_base64' => self::PNG_BASE64], 200)]);
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore();
+        $onlineManager = $this->createOnlineManager();
+
+        Sanctum::actingAs($branchManager);
+        $request = $this->submitNewProductRequest();
+
+        $sceneResponse = $this->postJson('/api/store-manager/product-requests/'.$request->id.'/scene', [
+            'theme_id' => 'damascus',
+        ])->assertOk();
+
+        $sceneUrl = $sceneResponse->json('data.request.proposal.marketing_scene.preview_url');
+        $this->assertNotEmpty($sceneUrl);
+        $this->assertStringNotContainsString('marketing_scene.path', $sceneResponse->getContent());
+        $this->assertCount(0, Storage::disk('public')->allFiles('product-marketing-scenes'));
+        $this->assertCount(1, Storage::disk('local')->allFiles('scenes/marketing-drafts'));
+        $this->get($sceneUrl)->assertOk()->assertHeader('content-type', 'image/png');
+
+        Sanctum::actingAs($onlineManager);
+        $this->postJson('/api/online-manager/product-requests/'.$request->id.'/review', [
+            'decision' => 'approve',
+        ])->assertOk()->assertJsonPath('data.request.status', 'approved');
+
+        $this->assertDatabaseCount('product_images', 0);
+        $this->assertCount(0, Storage::disk('local')->allFiles('scenes/marketing-drafts'));
+        $this->assertSame('not_approved', ProductRequest::query()->findOrFail($request->id)->proposal['marketing_scene']['status']);
+    }
+
+    public function test_approved_scene_enters_the_customer_product_gallery_once(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+        Http::fake(['*' => Http::response(['image_base64' => self::PNG_BASE64], 200)]);
+        [$branchManager] = $this->createStoreManagerWithStore();
+        $admin = $this->createAdmin();
+
+        Sanctum::actingAs($branchManager);
+        $request = $this->submitNewProductRequest();
+        $this->postJson('/api/store-manager/product-requests/'.$request->id.'/scene', [
+            'theme_id' => 'damascus',
+        ])->assertOk();
+
+        Sanctum::actingAs($admin);
+        $this->postJson('/api/admin/product-requests/'.$request->id.'/review', [
+            'decision' => 'approve',
+            'approve_scene' => true,
+        ])->assertOk();
+
+        $image = ProductImage::query()->firstOrFail();
+        $this->assertSame(1, ProductImage::query()->where('source_product_request_id', $request->id)->count());
+        $this->assertTrue(Storage::disk('public')->exists($image->image_path));
+        $this->assertCount(0, Storage::disk('local')->allFiles('scenes/marketing-drafts'));
+
+        $this->getJson('/api/customers/products')
+            ->assertOk()
+            ->assertJsonPath('data.products.0.images.1', Storage::disk('public')->url($image->image_path));
+    }
+
+    public function test_approval_commits_before_publication_and_a_failed_publication_can_be_retried(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+        Http::fake(['*' => Http::response(['image_base64' => self::PNG_BASE64], 200)]);
+        [$branchManager] = $this->createStoreManagerWithStore();
+        $onlineManager = $this->createOnlineManager();
+
+        Sanctum::actingAs($branchManager);
+        $request = $this->submitNewProductRequest();
+        $this->postJson('/api/store-manager/product-requests/'.$request->id.'/scene', ['theme_id' => 'damascus'])
+            ->assertOk();
+        $this->assertCount(1, Storage::disk('local')->allFiles('scenes/marketing-drafts'));
+
+        $sceneService = app(SceneGenerationService::class);
+        $failedPublisher = \Mockery::mock(SceneGenerationService::class)->makePartial();
+        $publishAttempts = 0;
+        $failedPublisher->shouldReceive('publishMarketingDraftImage')->twice()->andReturnUsing(function (
+            string $path,
+            int $productId,
+            User $actor,
+            ?int $productRequestId = null,
+            ?string $marketingDraftId = null,
+        ) use ($request, $sceneService, &$publishAttempts) {
+            if ($publishAttempts++ === 0) {
+                $this->assertSame('approved', $request->fresh()->status, 'The approval must commit before public publication starts.');
+                throw new \RuntimeException('Simulated public storage failure.');
+            }
+
+            return $sceneService->publishMarketingDraftImage(
+                $path,
+                $productId,
+                $actor,
+                productRequestId: $productRequestId,
+                marketingDraftId: $marketingDraftId,
+            );
+        });
+        $this->app->instance(SceneGenerationService::class, $failedPublisher);
+
+        Sanctum::actingAs($onlineManager);
+        $this->postJson('/api/online-manager/product-requests/'.$request->id.'/review', [
+            'decision' => 'approve',
+            'approve_scene' => true,
+        ])->assertOk()
+            ->assertJsonPath('data.request.status', 'approved')
+            ->assertJsonPath('data.request.proposal.marketing_scene.status', 'approved_pending_publication');
+
+        $this->assertDatabaseCount('product_images', 0);
+        $this->assertCount(1, Storage::disk('local')->allFiles('scenes/marketing-drafts'));
+        $this->assertCount(0, Storage::disk('public')->allFiles('product-marketing-scenes'));
+
+        $retry = $this->postJson('/api/online-manager/product-requests/'.$request->id.'/review', [
+            'decision' => 'approve',
+            'approve_scene' => true,
+        ])->assertOk();
+        $retry->assertJsonPath('data.request.proposal.marketing_scene.status', 'approved');
+
+        $this->assertDatabaseCount('product_images', 1);
+        $this->assertCount(0, Storage::disk('local')->allFiles('scenes/marketing-drafts'));
+    }
+
+    public function test_central_roles_can_generate_and_approve_directly_but_branch_managers_cannot(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+        Http::fake(['*' => Http::response(['image_base64' => self::PNG_BASE64], 200)]);
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($branch, 'Mosaic lamp');
+
+        Sanctum::actingAs($branchManager);
+        $this->post('/api/scene/marketing', [
+            'product_id' => $product->id,
+            'theme_id' => 'damascus',
+            'image' => UploadedFile::fake()->createWithContent('source.png', base64_decode(self::PNG_BASE64)),
+        ], ['Accept' => 'application/json'])->assertForbidden();
+
+        foreach ([$this->createOnlineManager(), $this->createAdmin('admin-reviewer@example.com')] as $actor) {
+            Sanctum::actingAs($actor);
+            $draft = $this->post('/api/scene/marketing', [
+                'product_id' => $product->id,
+                'theme_id' => 'damascus',
+                'image' => UploadedFile::fake()->createWithContent('source.png', base64_decode(self::PNG_BASE64)),
+            ], ['Accept' => 'application/json'])->assertOk();
+
+            $sceneId = $draft->json('id');
+            $this->get($draft->json('image_url'))->assertOk()->assertHeader('content-type', 'image/png');
+            $this->postJson('/api/scene/marketing/'.$sceneId.'/save')->assertOk()->assertJsonPath('ok', true);
+            $this->postJson('/api/scene/marketing/'.$sceneId.'/save')->assertOk()->assertJsonPath('ok', true);
+        }
+
+        $this->assertDatabaseCount('product_images', 2);
+        $this->assertCount(0, Storage::disk('local')->allFiles('scenes/marketing-drafts'));
+    }
+
+    public function test_direct_approval_is_committed_before_publication_and_can_be_retried(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+        Http::fake(['*' => Http::response(['image_base64' => self::PNG_BASE64], 200)]);
+        [, , $store] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($store, 'Damascus lamp');
+        $onlineManager = $this->createOnlineManager();
+
+        Sanctum::actingAs($onlineManager);
+        $draft = $this->post('/api/scene/marketing', [
+            'product_id' => $product->id,
+            'theme_id' => 'damascus',
+            'image' => UploadedFile::fake()->createWithContent('source.png', base64_decode(self::PNG_BASE64)),
+        ], ['Accept' => 'application/json'])->assertOk();
+        $sceneId = $draft->json('id');
+
+        $sceneService = app(SceneGenerationService::class);
+        $failedPublisher = \Mockery::mock(SceneGenerationService::class)->makePartial();
+        $publishAttempts = 0;
+        $failedPublisher->shouldReceive('publishMarketingDraftImage')->twice()->andReturnUsing(function (
+            string $path,
+            int $productId,
+            User $actor,
+            ?int $productRequestId = null,
+            ?string $marketingDraftId = null,
+        ) use ($sceneId, $sceneService, &$publishAttempts) {
+            if ($publishAttempts++ === 0) {
+                $this->assertSame('approved', MarketingSceneDraft::query()->findOrFail($sceneId)->status);
+                throw new \RuntimeException('Simulated public storage failure.');
+            }
+
+            return $sceneService->publishMarketingDraftImage(
+                $path,
+                $productId,
+                $actor,
+                productRequestId: $productRequestId,
+                marketingDraftId: $marketingDraftId,
+            );
+        });
+        $this->app->instance(SceneGenerationService::class, $failedPublisher);
+
+        $this->postJson('/api/scene/marketing/'.$sceneId.'/save')
+            ->assertStatus(503)
+            ->assertJsonPath('publication_pending', true);
+        $this->assertDatabaseCount('product_images', 0);
+        $this->assertDatabaseHas('marketing_scene_drafts', [
+            'id' => $sceneId,
+            'status' => 'approved',
+            'published_at' => null,
+        ]);
+        $this->assertCount(1, Storage::disk('local')->allFiles('scenes/marketing-drafts'));
+
+        $this->postJson('/api/scene/marketing/'.$sceneId.'/save')->assertOk()->assertJsonPath('ok', true);
+        $this->assertDatabaseCount('product_images', 1);
+        $this->assertNotNull(MarketingSceneDraft::query()->findOrFail($sceneId)->published_at);
+        $this->assertCount(0, Storage::disk('local')->allFiles('scenes/marketing-drafts'));
+    }
+
+    private function submitNewProductRequest(): ProductRequest
+    {
+        $response = $this->post('/api/store-manager/product-requests', [
+            'type' => 'addition',
+            'name' => 'Incense holder',
+            'details' => 'Brass and olive wood',
+            'price' => 120,
+            'quantity' => 2,
+            'image' => UploadedFile::fake()->createWithContent('source.png', base64_decode(self::PNG_BASE64)),
+        ], ['Accept' => 'application/json'])->assertCreated();
+
+        return ProductRequest::query()->findOrFail($response->json('data.request.id'));
+    }
+
+    private function createOnlineManager(): User
+    {
+        $user = User::query()->create([
+            'first_name' => 'Online',
+            'last_name' => 'Reviewer',
+            'email' => 'online-reviewer@example.com',
+            'password' => 'password123',
+            'type' => 'online-manager',
+            'status' => 'active',
+        ]);
+        $profile = StoreManager::query()->create([
+            'user_id' => $user->id,
+            'status' => 'active',
+        ]);
+        Store::query()->where('system_key', 'online-store')->update(['store_manager_id' => $profile->id]);
+
+        return $user;
+    }
+}

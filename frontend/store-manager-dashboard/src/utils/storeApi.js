@@ -106,6 +106,8 @@ export const storeApi = {
   productRequests: (token, signal) => apiFetch(`${BASE}/product-requests`, { token, signal }),
   submitProductRequest: (token, body) =>
     apiFetch(`${BASE}/product-requests`, { method: 'POST', body, token }),
+  generateProductRequestScene: (token, requestId, body) =>
+    apiFetch(`${BASE}/product-requests/${requestId}/scene`, { method: 'POST', body, token }),
   posProducts: (token, search, signal) => apiFetch(`${BASE}/pos/products?${new URLSearchParams({ search })}`, { token, signal }),
   createPosSale: (token, body) => apiFetch(`${BASE}/pos/sales`, { method: 'POST', body, token }),
   returnVisits: (token, signal) => apiFetch(`${BASE}/return-visits`, { token, signal }),
@@ -160,6 +162,11 @@ export const onlineManagerApi = {
   shipOrder: (token, orderId) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/ship`, { method: 'POST', token }),
   products: (token, signal) => apiFetch(`${ONLINE_BASE}/products`, { token, signal }),
   productRequests: (token, signal) => apiFetch(`${ONLINE_BASE}/product-requests`, { token, signal }),
+  reviews: (token, signal) => apiFetch(`${ONLINE_BASE}/reviews`, { token, signal }),
+  updateReviewStatus: (token, source, reviewId, status) =>
+    apiFetch(`${ONLINE_BASE}/reviews/${source}/${reviewId}/status`, { method: 'POST', body: { status }, token }),
+  replyToReview: (token, source, reviewId, body) =>
+    apiFetch(`${ONLINE_BASE}/reviews/${source}/${reviewId}/reply`, { method: 'POST', body, token }),
   reviewProductRequest: (token, requestId, body) =>
     apiFetch(`${ONLINE_BASE}/product-requests/${requestId}/review`, { method: 'POST', body, token }),
   directAddProductRequest: (token, body) =>

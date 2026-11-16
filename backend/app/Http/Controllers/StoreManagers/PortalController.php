@@ -198,6 +198,24 @@ class PortalController extends Controller
         }, 'Product request submitted successfully.', 'Unable to submit product request right now.', 201);
     }
 
+    public function generateProductRequestScene(Request $request, int $productRequest): JsonResponse
+    {
+        return $this->respond($request, function (Store $store) use ($request, $productRequest): array {
+            $data = $this->validateApiRequest($request, [
+                'theme_id' => ['required', 'string', 'max:100'],
+            ]);
+
+            return [
+                'request' => $this->productRequestService->generateRequestScene(
+                    $request->user(),
+                    $productRequest,
+                    $data['theme_id'],
+                    $store,
+                ),
+            ];
+        }, 'Marketing scene attached to product request.', 'Unable to generate a scene for this request.');
+    }
+
     public function productRequests(Request $request): JsonResponse
     {
         return $this->respond($request, fn (Store $store): array => [

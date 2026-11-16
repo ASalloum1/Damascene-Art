@@ -29,6 +29,7 @@ Route::middleware(['auth:sanctum', 'actor:store-manager'])->group(function (): v
     Route::get('products/{product}', [PortalController::class, 'showProduct']);
     Route::post('product-requests', [PortalController::class, 'storeProductRequest']);
     Route::get('product-requests', [PortalController::class, 'productRequests']);
+    Route::post('product-requests/{productRequest}/scene', [PortalController::class, 'generateProductRequestScene'])->whereNumber('productRequest');
     Route::get('orders', [PortalController::class, 'orders']);
     Route::get('orders/{order}', [PortalController::class, 'showOrder']);
     Route::post('orders/{order}/status', [PortalController::class, 'updateOrderStatus']);
@@ -36,8 +37,6 @@ Route::middleware(['auth:sanctum', 'actor:store-manager'])->group(function (): v
     Route::post('order-fulfillment-tasks/{allocation}/handoff', [PortalController::class, 'handoffOrderFulfillmentTask']);
     Route::post('order-fulfillment-tasks/{allocation}/shortage', [PortalController::class, 'reportOrderFulfillmentShortage']);
     Route::post('order-fulfillment-tasks/{allocation}/messages', [PortalController::class, 'addOrderFulfillmentMessage']);
-    Route::get('reviews', [PortalController::class, 'reviews']);
-    Route::post('reviews/{source}/{review}/status', [PortalController::class, 'updateReviewStatus']);
     Route::get('messages', [PortalController::class, 'messages']);
     Route::post('messages/{kind}/{message}/status', [PortalController::class, 'updateMessageStatus']);
     Route::get('notifications', [PortalController::class, 'notifications']);
