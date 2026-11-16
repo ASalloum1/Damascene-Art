@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Services\customers\CustomerPortalService;
+use App\Services\returns\CustomerReturnRequestService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -17,6 +18,7 @@ class PortalController extends Controller
 
     public function __construct(
         private readonly CustomerPortalService $customerPortalService,
+        private readonly CustomerReturnRequestService $returnRequestService,
     ) {}
 
     public function search(Request $request): JsonResponse
@@ -161,13 +163,36 @@ class PortalController extends Controller
     public function showOrder(Request $request, int $cart): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request, $cart): JsonResponse {
+            $order = $this->customerPortalService->showOrder($request->user()->customer, $cart);
+            $order['return_request'] = $this->returnRequestService->customerSummary($request->user()->customer, $cart);
+
             return response()->json([
                 'message' => 'Order retrieved successfully.',
                 'data' => [
-                    'order' => $this->customerPortalService->showOrder($request->user()->customer, $cart),
+                    'order' => $order,
                 ],
             ]);
         }, 'Unable to retrieve order right now.', 'Customer order retrieval failed.', translateHttpExceptions: true);
+    }
+
+    public function createReturnRequest(Request $request, int $cart): JsonResponse
+    {
+        return $this->handleRequestFailure(function () use ($request, $cart): JsonResponse {
+            $data = $this->validateApiRequest($request, [
+                'items' => ['required', 'array', 'min:1', 'max:100'],
+                'items.*.product_cart_id' => ['required', 'integer', 'min:1'],
+                'items.*.unit_ordinal' => ['required', 'integer', 'min:1'],
+                'items.*.reason' => ['required', 'in:customer_preference,store_error,arrival_damage'],
+                'items.*.note' => ['nullable', 'string', 'max:1000'],
+            ]);
+
+            return response()->json([
+                'message' => 'Return request submitted successfully.',
+                'data' => [
+                    'request' => $this->returnRequestService->submit($request->user()->customer, $cart, $data),
+                ],
+            ], 201);
+        }, 'Unable to submit return request right now.', 'Customer return request failed.', translateHttpExceptions: true);
     }
 
     public function trackOrder(Request $request, int $cart): JsonResponse

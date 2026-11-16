@@ -5,6 +5,8 @@ use App\Http\Controllers\StockTransfers\StockTransferController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth:sanctum', 'actor:online-manager'])->group(function (): void {
+    Route::get('return-requests', [PortalController::class, 'returnRequests']);
+    Route::post('return-followups/{visitItem}/close', [PortalController::class, 'closeReturnFollowup']);
     Route::get('profile', [PortalController::class, 'profile']);
     Route::get('orders', [PortalController::class, 'orders']);
     Route::get('orders/{order}', [PortalController::class, 'showOrder']);

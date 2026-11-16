@@ -3,7 +3,9 @@
 namespace Tests\Feature\customers;
 
 use App\Models\Address;
+use App\Models\Admin;
 use App\Models\Cart;
+use App\Models\Coupon;
 use App\Models\ProductCart;
 use App\Models\Store;
 use App\Models\StoreManager;
@@ -153,6 +155,60 @@ class CheckoutQuoteAndSnapshotTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.shipping_cost', 65)
             ->assertJsonPath('data.total', 65);
+    }
+
+    public function test_checkout_snapshot_saves_coupon_adjusted_unit_refund_values_with_stable_cent_rounding(): void
+    {
+        [$customerUser, $customer] = $this->createCustomer('refund-price-customer@example.com');
+        [, , $store] = $this->createStoreManagerWithStore('refund-price-manager@example.com', 'Refund Price Branch');
+        $product = $this->createProduct($store, 'Discounted Bowl', oldPrice: 1, newPrice: 1, amount: 2);
+        $address = Address::query()->create([
+            'customer_id' => $customer->id,
+            'country' => 'Syria',
+            'street' => 'Main Road',
+            'city' => 'Damascus',
+            'zip_code' => '10011',
+        ]);
+        $cart = Cart::query()->create([
+            'customer_id' => $customer->id,
+            'status' => 'in-progres',
+            'coupon_name' => 'ROUND99',
+            'total_price_before_coupon' => 2,
+            'total_price_after_coupon' => 2,
+        ]);
+        $line = ProductCart::query()->create([
+            'cart_id' => $cart->id,
+            'product_id' => $product->id,
+            'count' => 2,
+            'sum_price' => 2,
+        ]);
+        $adminUser = $this->createAdmin('refund-price-admin@example.com');
+        $admin = Admin::query()->where('user_id', $adminUser->id)->firstOrFail();
+        Coupon::query()->create([
+            'admin_id' => $admin->id,
+            'name' => 'One Lira Off',
+            'code' => 'ROUND99',
+            'type' => 'fixed',
+            'value' => 0.99,
+            'is_active' => true,
+        ]);
+
+        config(['shipping.destination_rates' => ['syria|damascus' => ['standard' => 0]]]);
+        Sanctum::actingAs($customerUser);
+        $summary = $this->getJson('/api/customers/cart-summary')->assertOk();
+
+        $this->postJson('/api/customers/checkout', [
+            'first_name' => 'Rama',
+            'last_name' => 'Ali',
+            'phone' => '0999555555',
+            'address_id' => $address->id,
+            'shipping_type' => 'standard',
+            'payment_method' => 'cash_on_delivery',
+            'price_review_token' => $summary->json('data.price_review_token'),
+        ])->assertCreated();
+
+        $this->assertSame(['0.51', '0.50'], $line->fresh()->product_snapshot['refundable_unit_prices']);
+        $this->assertSame(1.01, (float) $cart->fresh()->total_price_after_coupon);
     }
 
     private function createOnlineManager(): User

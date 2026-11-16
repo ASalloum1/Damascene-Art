@@ -12,6 +12,7 @@ use App\Models\Shipping;
 use App\Models\User;
 use App\Services\online\OnlineInventoryService;
 use App\Services\shared\NotificationService;
+use App\Services\shared\OrderRefundPriceAllocator;
 use App\Support\ApiPresenter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -28,6 +29,7 @@ class CustomerPortalService
         private readonly CartLifecycleService $cartLifecycleService,
         private readonly OrderStockAllocator $orderStockAllocator,
         private readonly ShippingQuoteService $shippingQuoteService,
+        private readonly OrderRefundPriceAllocator $orderRefundPriceAllocator,
     ) {}
 
     /**
@@ -321,7 +323,7 @@ class CustomerPortalService
             );
 
             $allocations = $this->orderStockAllocator->allocate($cart);
-            $this->persistProductSnapshots($cart);
+            $this->persistProductSnapshots($cart, $quote['discounted_total']);
 
             foreach ($allocations as $allocation) {
                 if ($allocation->stock_type !== 'legacy') {
@@ -540,6 +542,7 @@ class CustomerPortalService
                 ->values()
                 ->all(),
             'placed_at' => $cart->placed_at,
+            'shipped_at' => $cart->shipped_at,
             'created_at' => $cart->created_at,
             'updated_at' => $cart->updated_at,
         ];
@@ -584,8 +587,17 @@ class CustomerPortalService
         return $mapped;
     }
 
-    private function persistProductSnapshots(Cart $cart): void
+    private function persistProductSnapshots(Cart $cart, float $netMerchandiseTotal): void
     {
+        $refundablePrices = $this->orderRefundPriceAllocator->allocate(
+            $cart->productCarts->map(fn (ProductCart $line): array => [
+                'line_id' => (int) $line->id,
+                'quantity' => (int) $line->count,
+                'unit_price' => (string) ($line->current_unit_price ?? $line->product?->new_price ?? $line->product?->old_price ?? 0),
+            ])->all(),
+            (string) $netMerchandiseTotal,
+        );
+
         foreach ($cart->productCarts as $line) {
             $product = $line->product;
             if (! $product) {
@@ -603,6 +615,7 @@ class CustomerPortalService
                     'name' => $product->name,
                     'image' => $product->image,
                     'price' => $unitPrice,
+                    'refundable_unit_prices' => $refundablePrices[$line->id] ?? [],
                     'old_price' => $product->old_price,
                     'new_price' => $product->new_price,
                     'amount' => (int) $product->amount,

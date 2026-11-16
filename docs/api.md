@@ -183,6 +183,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/customers/orders` | Full order-history page. |
 | `GET` | `/customers/orders/latest` | Customer homepage/account “last orders” card like the recent-orders widget in the design. |
 | `GET` | `/customers/orders/{cart}` | Order details page or order confirmation details lookup. |
+| `POST` | `/customers/orders/{cart}/return-requests` | Optional customer request for selected units of a delivered order; records intent only. |
 | `GET` | `/customers/orders/{cart}/tracking` | Customer order tracking page and status timeline. |
 | `POST` | `/customers/checkout` | Checkout page submit action that converts the in-progress cart into an order. |
 | `GET` | `/customers/carts/in-progres` | Cart page initial load. |
@@ -222,6 +223,13 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/store-manager/vendor-invoices/{invoice}/notes` | Add a dated receiving or follow-up note without recording cash. |
 | `POST` | `/store-manager/vendor-invoices/{invoice}/discounts` | Record a reasoned discount that reduces the invoice balance without recording cash. |
 | `PATCH` | `/store-manager/vendor-invoices/{invoice}/status` | Manually set invoice status to open, on hold, or closed; closed invoices must be reopened before adding a payment, note, or discount. |
+| `GET` | `/store-manager/return-orders?order_number=...` | Look up saved purchase facts, available units, customer request intent, and branch treasury balance without exposing customer identity. |
+| `GET` | `/store-manager/return-visits` | List this branch's inspection drafts. |
+| `POST` | `/store-manager/return-visits` | Start an inspection draft with one decision per purchased unit; has no stock or cash effect. |
+| `POST` | `/store-manager/return-visits/{visit}/confirm` | Confirm accepted units and actual cash paid; applies stock/damaged custody and a treasury refund movement atomically. |
+| `GET` | `/store-manager/damaged-inventory` | Read the shared list of damaged units and their current custody. |
+| `POST` | `/store-manager/damaged-inventory` | Classify in-store damage and remove only available stock, preserving transfer reservations. |
+| `POST` | `/store-manager/damaged-inventory/{unit}/repair-receipt` | Receive a repaired unit into the assigned branch's physical stock once. |
 | `GET` | `/store-manager/transfers` | Assigned branch transfer history, its own balances, and transfer notices. |
 | `POST` | `/store-manager/transfers` | Create a transfer from the assigned branch to another active location. |
 | `POST` | `/store-manager/transfers/{transfer}/ship` | Sender confirms shipment; quantity becomes reserved without changing physical stock. |
@@ -246,6 +254,8 @@ Each endpoint below includes the intended integration comment for the website or
 | Method | Path | Integration note |
 | --- | --- | --- |
 | `GET` | `/online-manager/profile` | Online manager profile and Online-store assignment. |
+| `GET` | `/online-manager/return-requests?q=...` | Search customer return requests and open promises; includes confirmed actual-paid totals and treasury balances by branch. |
+| `POST` | `/online-manager/return-followups/{visitItem}/close` | Record that a customer retained a promised unit, with a resolution note. |
 | `GET` | `/online-manager/products` | Source selection table with per-location quantity, online-owned stock, and calculated online availability. Raw warehouse quantity is omitted from this response. |
 | `PUT` | `/online-manager/sources/{store}/status` | Online manager globally enables or disables a physical branch or warehouse source. Disabling a source retains every product-specific visibility choice. |
 | `PUT` | `/online-manager/products/{product}/sources/{store}` | Online manager saves whether one product is visible from one source, including while that source is globally disabled. |
@@ -264,6 +274,41 @@ Every action body includes an `idempotency_key` (string, max 120 characters). Re
 Managers can read balances only for their assigned location. Admins can read balances for all locations and create transfers between any active locations. Admin shipment and receipt confirmations apply only to the warehouse side; branch and Online-store managers confirm their own side. A branch-to-branch transfer created by an admin waits for its actual branch sender.
 
 Partial receipt moves only the counted quantity to the recipient. The remaining quantity stays reserved and keeps the transfer in `shortage` until it is received, released as found by an admin, or recorded as lost by an admin with a reason. The recipient's incoming notice and sender/admin shortage follow-up are available in the transfer response.
+
+### Returns, refunds, and damaged inventory
+
+Customer return intent is optional and separate from a physical branch visit. A customer can submit a request only for a delivered order they own. The body selects one or more purchased units by `product_cart_id` and one-based `unit_ordinal`, with a reason (`customer_preference`, `store_error`, `arrival_damage`, `customer_damage`, or `other`) and an optional note. The response includes a `RET-...` reference and request-item statuses. Submitting intent does not change stock or cash, and branch staff may start a visit without it.
+
+`GET /store-manager/return-orders?order_number=...` returns saved product snapshots, per-unit refundable amounts, which units remain available, open promises, any open customer request, and the assigned branch treasury balance. It omits customer name, email, and address. New checkout snapshots store each unit's share of the net merchandise total in integer cents. An older complete snapshot is allocated once from its saved gross prices and net order total while the order is locked; missing or inconsistent amounts return `422` for review rather than using current catalog prices.
+
+Start a branch inspection with `POST /store-manager/return-visits`:
+
+```json
+{
+  "order_number": "ORD-EXAMPLE",
+  "return_request_id": 123,
+  "items": [
+    {
+      "product_cart_id": 456,
+      "unit_ordinal": 1,
+      "decision": "accepted_damaged",
+      "reason": "arrival_damage",
+      "note": "Cracked on arrival",
+      "return_request_item_id": 789
+    }
+  ]
+}
+```
+
+`return_request_id`, `return_request_item_id`, and `note` are optional. Decisions are `accepted_sellable`, `accepted_damaged`, `rejected`, or `promised`. A later visit can fulfill a promise by sending its `fulfills_visit_item_id`. Creating a draft has no stock or cash effect.
+
+Confirm with `POST /store-manager/return-visits/{visit}/confirm`. The optional `actual_paid` amount is in the currency's major unit and may be less than or equal to the visit due amount. If omitted, the due amount is paid; an explicit `0` records physical receipt without cash movement or receivable accrual. Confirmation is idempotent: retrying a confirmed visit returns the original totals and does not accept stock or post cash twice. Refunds are limited to the current assigned-branch treasury balance under the shared Store lock. Positive payouts create one negative `treasury_movements` row with `source_type=customer_return` and `movement_type=customer_return_refund`, keyed by the visit ID. Confirmed `actual_paid` is the durable return-receivable source for branch settlement reporting.
+
+Sellable receipts increase physical stock while preserving reservations. Damaged receipts create a shared damaged-unit record and do not increase sellable stock. In-store damage classification takes only available quantity, so active transfer reservations remain held. Any branch manager can inspect the shared damaged-unit list; receiving a repaired item records the receiving branch, staff member, time, and note, then increases that branch's physical quantity once without changing reservations.
+
+For cash-on-delivery orders only, shipping can be refunded once when every purchased unit has been accepted for `store_error` or `arrival_damage`. The claim is consumed on confirmation even if `actual_paid` is zero, and previous unit acceptances and shipping claims remain part of the eligibility check.
+
+Online managers can search `/online-manager/return-requests?q=...` by request reference, order number, or customer contact details. Results include request status, customer/order information for follow-up, confirmed actual-paid visit totals by order and branch, open promises, and treasury balances by branch. `POST /online-manager/return-followups/{visitItem}/close` accepts an optional note and records that the customer retained the promised unit; this closes the request when all requested items reach a terminal state.
 
 ## Auth
 

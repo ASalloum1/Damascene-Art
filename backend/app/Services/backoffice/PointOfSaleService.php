@@ -59,6 +59,10 @@ class PointOfSaleService
 
         try {
             return DB::transaction(function () use ($store, $actor, $data, $lines, $confirmationKey, $fingerprint): array {
+                if (! Store::query()->whereKey($store->id)->lockForUpdate()->first()) {
+                    throw new HttpException(404, 'Store not found.');
+                }
+
                 if ($existing = $this->findSale($store, $confirmationKey)) {
                     return $this->returnRetry($existing, $fingerprint);
                 }
