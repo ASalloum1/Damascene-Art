@@ -16,6 +16,7 @@ import NotificationsPage from './pages/admin/Notifications.jsx';
 import ReviewsManagementPage from './pages/admin/ReviewsManagement.jsx';
 import AdminProfilePage from './pages/admin/AdminProfile.jsx';
 import CouponsManagementPage from './pages/admin/CouponsManagement.jsx';
+import ExpensesVendorsManagementPage from './pages/admin/ExpensesVendorsManagement.jsx';
 import MarketingScenePage from './pages/MarketingScenePage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import SessionScreen from './pages/SessionScreen.jsx';
@@ -33,6 +34,7 @@ const PAGES = {
   'warehouse-fulfillment': WarehouseFulfillmentPage,
   orders: OrdersManagementPage,
   finance: FinancialManagementPage,
+  'expenses-vendors': ExpensesVendorsManagementPage,
   analytics: AnalyticsPage,
   messages: MessagesPage,
   notifications: NotificationsPage,

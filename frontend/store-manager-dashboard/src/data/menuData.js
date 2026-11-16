@@ -4,6 +4,7 @@ export const menuItems = [
   { id: 'stock-transfers', icon: 'truck',       label: 'تحويلات البضاعة' },
   { id: 'inventory',     icon: 'inventory',     label: 'إدارة المخزون' },
   { id: 'pos',           icon: 'store',         label: 'البيع الحضوري' },
+  { id: 'expenses-vendors', icon: 'receipt',     label: 'المصاريف وفواتير التجار' },
   { id: 'orders',        icon: 'orders',        label: 'إدارة الطلبات' },
   { id: 'order-fulfillment-tasks', icon: 'inventory', label: 'تجهيز طلبات الأونلاين' },
   { id: 'reports',       icon: 'reports',       label: 'التقارير والإحصائيات' },

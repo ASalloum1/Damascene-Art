@@ -123,6 +123,17 @@ export const storeApi = {
     apiFetch(`${BASE}/products/${productId}/status`, { method: 'POST', body: { status }, token }),
   updateOrderStatus: (token, orderId, status) =>
     apiFetch(`${BASE}/orders/${orderId}/status`, { method: 'POST', body: { status }, token }),
+  expensesVendors: (token, signal) => apiFetch(`${BASE}/expenses-vendors`, { token, signal }),
+  createExpense: (token, body) => apiFetch(`${BASE}/expenses`, { method: 'POST', body, token }),
+  createVendorInvoice: (token, body) => apiFetch(`${BASE}/vendor-invoices`, { method: 'POST', body, token }),
+  createVendorPayment: (token, invoiceId, body) =>
+    apiFetch(`${BASE}/vendor-invoices/${invoiceId}/payments`, { method: 'POST', body, token }),
+  createVendorNote: (token, invoiceId, body) =>
+    apiFetch(`${BASE}/vendor-invoices/${invoiceId}/notes`, { method: 'POST', body, token }),
+  createVendorDiscount: (token, invoiceId, body) =>
+    apiFetch(`${BASE}/vendor-invoices/${invoiceId}/discounts`, { method: 'POST', body, token }),
+  updateVendorInvoiceStatus: (token, invoiceId, body) =>
+    apiFetch(`${BASE}/vendor-invoices/${invoiceId}/status`, { method: 'PATCH', body, token }),
 };
 
 export const onlineManagerApi = {

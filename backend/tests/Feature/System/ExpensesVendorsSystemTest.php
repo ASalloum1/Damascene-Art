@@ -1,0 +1,358 @@
+<?php
+
+namespace Tests\Feature\System;
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\CreatesPortalFixtures;
+use Tests\TestCase;
+
+class ExpensesVendorsSystemTest extends TestCase
+{
+    use CreatesPortalFixtures;
+    use RefreshDatabase;
+
+    public function test_branch_manager_can_record_an_invoice_payment_once_in_the_store_treasury(): void
+    {
+        [$manager, , $store] = $this->createStoreManagerWithStore();
+        Sanctum::actingAs($manager);
+
+        $invoice = $this->postJson('/api/store-manager/vendor-invoices', [
+            'request_key' => (string) Str::uuid(),
+            'vendor_name' => 'ورشة الياسمين',
+            'total_amount' => 1_000_000,
+            'received_note' => 'استلمت ٢٠ صندوقاً من أصل ٤٠',
+        ])
+            ->assertCreated()
+            ->assertJsonPath('data.invoice.vendor.name', 'ورشة الياسمين')
+            ->assertJsonPath('data.invoice.status', 'open')
+            ->assertJsonPath('data.invoice.remaining_amount', 1_000_000);
+
+        $invoiceId = $invoice->json('data.invoice.id');
+
+        $this->getJson('/api/store-manager/expenses-vendors')
+            ->assertOk()
+            ->assertJsonPath('data.invoices.0.id', $invoiceId)
+            ->assertJsonCount(0, 'data.treasury_movements');
+
+        $paymentPayload = [
+            'request_key' => (string) Str::uuid(),
+            'amount' => 300_000,
+            'note' => 'دفعة أولى',
+        ];
+
+        $payment = $this->postJson("/api/store-manager/vendor-invoices/{$invoiceId}/payments", $paymentPayload)
+            ->assertCreated()
+            ->assertJsonPath('data.payment.amount', 300_000)
+            ->assertJsonPath('data.payment.invoice_id', $invoiceId);
+
+        $paymentId = $payment->json('data.payment.id');
+
+        $this->postJson("/api/store-manager/vendor-invoices/{$invoiceId}/payments", $paymentPayload)
+            ->assertOk()
+            ->assertJsonPath('data.payment.id', $paymentId);
+
+        $this->getJson('/api/store-manager/expenses-vendors')
+            ->assertOk()
+            ->assertJsonPath('data.invoices.0.id', $invoiceId)
+            ->assertJsonPath('data.invoices.0.remaining_amount', 700_000)
+            ->assertJsonPath('data.invoices.0.payments.0.id', $paymentId)
+            ->assertJsonCount(1, 'data.invoices.0.payments')
+            ->assertJsonCount(1, 'data.treasury_movements')
+            ->assertJsonPath('data.treasury_movements.0.store_id', $store->id)
+            ->assertJsonPath('data.treasury_movements.0.source_type', 'vendor_invoice_payment')
+            ->assertJsonPath('data.treasury_movements.0.movement_type', 'vendor_invoice_payment')
+            ->assertJsonPath('data.treasury_movements.0.signed_amount', -300_000);
+    }
+
+    public function test_branch_manager_can_record_an_expense_as_one_negative_treasury_movement(): void
+    {
+        [$manager, , $store] = $this->createStoreManagerWithStore();
+        Sanctum::actingAs($manager);
+
+        $payload = [
+            'request_key' => (string) Str::uuid(),
+            'description' => 'مواد تغليف وورق حريري',
+            'category' => 'supplies',
+            'amount' => 85_000,
+        ];
+
+        $expense = $this->postJson('/api/store-manager/expenses', $payload)
+            ->assertCreated()
+            ->assertJsonPath('data.expense.description', 'مواد تغليف وورق حريري')
+            ->assertJsonPath('data.expense.amount', 85_000)
+            ->assertJsonPath('data.expense.store.id', $store->id);
+
+        $expenseId = $expense->json('data.expense.id');
+
+        $this->postJson('/api/store-manager/expenses', $payload)
+            ->assertOk()
+            ->assertJsonPath('data.expense.id', $expenseId);
+
+        $this->getJson('/api/store-manager/expenses-vendors')
+            ->assertOk()
+            ->assertJsonPath('data.expenses.0.id', $expenseId)
+            ->assertJsonPath('data.totals.expenses_paid', 85_000)
+            ->assertJsonCount(1, 'data.treasury_movements')
+            ->assertJsonPath('data.treasury_movements.0.source_type', 'store_expense')
+            ->assertJsonPath('data.treasury_movements.0.movement_type', 'store_expense')
+            ->assertJsonPath('data.treasury_movements.0.signed_amount', -85_000);
+    }
+
+    public function test_invoice_balance_status_and_later_payment_remain_separate_from_manual_close(): void
+    {
+        [$manager] = $this->createStoreManagerWithStore();
+        Sanctum::actingAs($manager);
+
+        $invoice = $this->postJson('/api/store-manager/vendor-invoices', [
+            'request_key' => (string) Str::uuid(),
+            'vendor_name' => 'خشب الأرز',
+            'total_amount' => 1_000_000,
+        ])->assertCreated();
+        $invoiceId = $invoice->json('data.invoice.id');
+
+        $this->postJson("/api/store-manager/vendor-invoices/{$invoiceId}/payments", [
+            'request_key' => (string) Str::uuid(),
+            'amount' => 900_000,
+        ])->assertCreated();
+
+        $this->postJson("/api/store-manager/vendor-invoices/{$invoiceId}/discounts", [
+            'request_key' => (string) Str::uuid(),
+            'amount' => 100_000,
+            'reason' => 'خصم قطع معيبة',
+        ])
+            ->assertCreated()
+            ->assertJsonPath('data.discount.amount', 100_000);
+
+        $this->getJson('/api/store-manager/expenses-vendors')
+            ->assertOk()
+            ->assertJsonPath('data.invoices.0.id', $invoiceId)
+            ->assertJsonPath('data.invoices.0.status', 'open')
+            ->assertJsonPath('data.invoices.0.paid_amount', 900_000)
+            ->assertJsonPath('data.invoices.0.discount_amount', 100_000)
+            ->assertJsonPath('data.invoices.0.remaining_amount', 0)
+            ->assertJsonCount(1, 'data.treasury_movements')
+            ->assertJsonPath('data.treasury_movements.0.signed_amount', -900_000);
+
+        $this->postJson("/api/store-manager/vendor-invoices/{$invoiceId}/payments", [
+            'request_key' => (string) Str::uuid(),
+            'amount' => 25_000,
+            'note' => 'إكرامية للتاجر',
+        ])->assertCreated();
+
+        $this->getJson('/api/store-manager/expenses-vendors')
+            ->assertOk()
+            ->assertJsonPath('data.invoices.0.paid_amount', 925_000)
+            ->assertJsonPath('data.invoices.0.remaining_amount', 0)
+            ->assertJsonPath('data.invoices.0.status', 'open')
+            ->assertJsonCount(2, 'data.treasury_movements');
+
+        $this->patchJson("/api/store-manager/vendor-invoices/{$invoiceId}/status", [
+            'status' => 'closed',
+        ])->assertOk()->assertJsonPath('data.invoice.status', 'closed');
+
+        $this->postJson("/api/store-manager/vendor-invoices/{$invoiceId}/payments", [
+            'request_key' => (string) Str::uuid(),
+            'amount' => 10_000,
+        ])->assertStatus(409);
+
+        $this->postJson("/api/store-manager/vendor-invoices/{$invoiceId}/notes", [
+            'request_key' => (string) Str::uuid(),
+            'body' => 'وصلت بقية القطع',
+        ])->assertStatus(409);
+
+        $this->postJson("/api/store-manager/vendor-invoices/{$invoiceId}/discounts", [
+            'request_key' => (string) Str::uuid(),
+            'amount' => 10_000,
+            'reason' => 'خصم إضافي',
+        ])->assertStatus(409);
+
+        $this->patchJson("/api/store-manager/vendor-invoices/{$invoiceId}/status", [
+            'status' => 'open',
+        ])->assertOk()->assertJsonPath('data.invoice.status', 'open');
+
+        $this->postJson("/api/store-manager/vendor-invoices/{$invoiceId}/notes", [
+            'request_key' => (string) Str::uuid(),
+            'body' => 'وصلت بقية القطع',
+        ])->assertCreated();
+
+        $this->patchJson("/api/store-manager/vendor-invoices/{$invoiceId}/status", [
+            'status' => 'on_hold',
+        ])->assertStatus(422);
+
+        $this->patchJson("/api/store-manager/vendor-invoices/{$invoiceId}/status", [
+            'status' => 'on_hold',
+            'hold_reason' => 'بانتظار استكمال الكمية',
+        ])->assertOk()->assertJsonPath('data.invoice.hold_reason', 'بانتظار استكمال الكمية');
+
+        $this->getJson('/api/store-manager/expenses-vendors')
+            ->assertOk()
+            ->assertJsonCount(3, 'data.invoices.0.status_changes')
+            ->assertJsonPath('data.invoices.0.status_changes.0.status_before', 'open')
+            ->assertJsonPath('data.invoices.0.status_changes.0.status_after', 'closed')
+            ->assertJsonPath('data.invoices.0.status_changes.1.status_before', 'closed')
+            ->assertJsonPath('data.invoices.0.status_changes.1.status_after', 'open')
+            ->assertJsonPath('data.invoices.0.status_changes.1.changed_by_user_id', $manager->id);
+    }
+
+    public function test_admin_reviews_cross_store_ledgers_and_corrects_original_entries_with_audit(): void
+    {
+        [$firstManager, , $firstStore] = $this->createStoreManagerWithStore('first@example.com', 'باب توما');
+        [$secondManager, , $secondStore] = $this->createStoreManagerWithStore('second@example.com', 'الميدان');
+        $admin = $this->createAdmin();
+        $this->travelTo(now()->setDate(2026, 11, 12)->setTime(9, 30));
+
+        Sanctum::actingAs($firstManager);
+        $invoice = $this->postJson('/api/store-manager/vendor-invoices', [
+            'request_key' => (string) Str::uuid(),
+            'vendor_name' => 'Oak Timber',
+            'total_amount' => 1_000_000,
+            'received_note' => 'استلمت نصف البضاعة',
+        ])->assertCreated();
+        $invoiceId = $invoice->json('data.invoice.id');
+        $vendorId = $invoice->json('data.invoice.vendor.id');
+        $payment = $this->postJson("/api/store-manager/vendor-invoices/{$invoiceId}/payments", [
+            'request_key' => (string) Str::uuid(),
+            'amount' => 300_000,
+            'note' => 'دفعة أولى',
+        ])->assertCreated();
+        $paymentId = $payment->json('data.payment.id');
+        $note = $this->postJson("/api/store-manager/vendor-invoices/{$invoiceId}/notes", [
+            'request_key' => (string) Str::uuid(),
+            'body' => 'بقي نصف الطلب عند التاجر',
+        ])->assertCreated();
+        $noteId = $note->json('data.note.id');
+        $expense = $this->postJson('/api/store-manager/expenses', [
+            'request_key' => (string) Str::uuid(),
+            'description' => 'مواد تغليف',
+            'category' => 'supplies',
+            'amount' => 85_000,
+        ])->assertCreated();
+        $expenseId = $expense->json('data.expense.id');
+        $this->getJson('/api/admin/expenses-vendors')->assertForbidden();
+        $firstStoreData = $this->getJson('/api/store-manager/expenses-vendors')->assertOk();
+
+        Sanctum::actingAs($secondManager);
+        $otherInvoice = $this->postJson('/api/store-manager/vendor-invoices', [
+            'request_key' => (string) Str::uuid(),
+            'vendor_name' => '  OAK   TIMBER  ',
+            'total_amount' => 500_000,
+        ])->assertCreated();
+
+        $this->assertSame($vendorId, $otherInvoice->json('data.invoice.vendor.id'));
+        $this->postJson("/api/store-manager/vendor-invoices/{$invoiceId}/payments", [
+            'request_key' => (string) Str::uuid(),
+            'amount' => 10_000,
+        ])->assertNotFound();
+        $this->getJson('/api/store-manager/expenses-vendors')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.invoices')
+            ->assertJsonPath('data.invoices.0.store.id', $secondStore->id);
+
+        Sanctum::actingAs($firstManager);
+        $this->getJson('/api/store-manager/expenses-vendors')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.invoices')
+            ->assertJsonCount(1, 'data.expenses')
+            ->assertJsonPath('data.invoices.0.store.id', $firstStore->id);
+
+        $paymentMovement = collect($firstStoreData->json('data.treasury_movements'))
+            ->first(fn (array $movement): bool => $movement['source_type'] === 'vendor_invoice_payment' && $movement['source_id'] === $paymentId);
+        $expenseMovement = collect($firstStoreData->json('data.treasury_movements'))
+            ->first(fn (array $movement): bool => $movement['source_type'] === 'store_expense' && $movement['source_id'] === $expenseId);
+        $originalPaymentDate = $paymentMovement['posted_at'];
+        $originalExpenseDate = $expenseMovement['posted_at'];
+        $originalPaymentCreatedAt = $firstStoreData->json('data.invoices.0.payments.0.created_at');
+        $originalPaymentPaidAt = $firstStoreData->json('data.invoices.0.payments.0.paid_at');
+        $originalExpenseCreatedAt = $firstStoreData->json('data.expenses.0.created_at');
+        $originalExpensePaidAt = $firstStoreData->json('data.expenses.0.paid_at');
+        $originalNoteCreatedAt = collect($firstStoreData->json('data.invoices.0.notes'))
+            ->firstWhere('id', $noteId)['created_at'];
+
+        $this->travelTo(now()->addDays(2));
+        Sanctum::actingAs($admin);
+
+        $this->getJson('/api/store-manager/expenses-vendors')->assertForbidden();
+
+        $this->getJson('/api/admin/expenses-vendors')
+            ->assertOk()
+            ->assertJsonCount(2, 'data.invoices')
+            ->assertJsonCount(1, 'data.vendors')
+            ->assertJsonPath('data.totals.vendor_outstanding', 1_200_000);
+
+        $this->patchJson("/api/admin/expenses-vendors/vendor-payments/{$paymentId}/correction", [
+            'amount' => 250_000,
+            'note' => 'دفعة مصححة',
+            'reason' => 'المبلغ السابق سُجّل بالخطأ',
+        ])->assertOk()->assertJsonPath('data.payment.amount', 250_000);
+
+        $this->patchJson("/api/admin/expenses-vendors/vendor-notes/{$noteId}/correction", [
+            'body' => 'بقي ربع الطلب عند التاجر',
+            'reason' => 'تحديث الكمية بعد العدّ',
+        ])->assertOk();
+
+        $this->patchJson("/api/admin/expenses-vendors/expenses/{$expenseId}/correction", [
+            'amount' => 80_000,
+            'description' => 'مواد تغليف مصححة',
+            'category' => 'misc',
+            'reason' => 'قُدّر المبلغ الأول بزيادة',
+        ])->assertOk();
+
+        $corrected = $this->getJson('/api/admin/expenses-vendors')
+            ->assertOk()
+            ->assertJsonCount(2, 'data.invoices')
+            ->assertJsonCount(1, 'data.expenses')
+            ->assertJsonCount(2, 'data.treasury_movements');
+        $correctedInvoice = collect($corrected->json('data.invoices'))->firstWhere('id', $invoiceId);
+        $correctedPayment = $correctedInvoice['payments'][0];
+        $corrected
+            ->assertJsonPath('data.expenses.0.amount', 80_000)
+            ->assertJsonPath('data.expenses.0.created_at', $originalExpenseCreatedAt)
+            ->assertJsonPath('data.expenses.0.paid_at', $originalExpensePaidAt)
+            ->assertJsonPath('data.expenses.0.corrections.0.amount_before', 85_000)
+            ->assertJsonPath('data.expenses.0.corrections.0.amount_after', 80_000)
+            ->assertJsonPath('data.expenses.0.corrections.0.reason', 'قُدّر المبلغ الأول بزيادة')
+            ->assertJsonPath('data.expenses.0.corrections.0.corrected_by_user_id', $admin->id)
+            ->assertJsonPath('data.expenses.0.corrections.0.corrected_by_name', 'Admin User')
+            ->assertJsonPath('data.expenses.0.corrections.0.category_before', 'supplies')
+            ->assertJsonPath('data.expenses.0.corrections.0.category_after', 'misc');
+
+        $this->assertEquals(250_000, $correctedInvoice['paid_amount']);
+        $this->assertEquals(750_000, $correctedInvoice['remaining_amount']);
+        $this->assertSame('دفعة مصححة', $correctedPayment['note']);
+        $this->assertSame($originalPaymentCreatedAt, $correctedPayment['created_at']);
+        $this->assertSame($originalPaymentPaidAt, $correctedPayment['paid_at']);
+        $this->assertEquals(300_000, $correctedPayment['corrections'][0]['amount_before']);
+        $this->assertEquals(250_000, $correctedPayment['corrections'][0]['amount_after']);
+        $this->assertSame('المبلغ السابق سُجّل بالخطأ', $correctedPayment['corrections'][0]['reason']);
+        $this->assertSame($admin->id, $correctedPayment['corrections'][0]['corrected_by_user_id']);
+        $this->assertSame('Admin User', $correctedPayment['corrections'][0]['corrected_by_name']);
+        $this->assertSame('دفعة أولى', $correctedPayment['corrections'][0]['note_before']);
+        $this->assertSame('دفعة مصححة', $correctedPayment['corrections'][0]['note_after']);
+
+        $correctedNotes = $correctedInvoice['notes'];
+        $correctedNote = collect($correctedNotes)->firstWhere('id', $noteId);
+        $this->assertSame('بقي ربع الطلب عند التاجر', $correctedNote['body']);
+        $this->assertSame($originalNoteCreatedAt, $correctedNote['created_at']);
+        $this->assertSame('تحديث الكمية بعد العدّ', $correctedNote['corrections'][0]['reason']);
+        $this->assertSame($admin->id, $correctedNote['corrections'][0]['corrected_by_user_id']);
+        $this->assertSame('Admin User', $correctedNote['corrections'][0]['corrected_by_name']);
+        $this->assertSame('بقي نصف الطلب عند التاجر', $correctedNote['corrections'][0]['body_before']);
+        $this->assertSame('بقي ربع الطلب عند التاجر', $correctedNote['corrections'][0]['body_after']);
+
+        $correctedMovements = $corrected->json('data.treasury_movements');
+        $correctedPaymentMovement = collect($correctedMovements)->firstWhere('id', $paymentMovement['id']);
+        $correctedExpenseMovement = collect($correctedMovements)->firstWhere('id', $expenseMovement['id']);
+        $this->assertEquals(-250_000, $correctedPaymentMovement['signed_amount']);
+        $this->assertSame($originalPaymentDate, $correctedPaymentMovement['posted_at']);
+        $this->assertEquals(-80_000, $correctedExpenseMovement['signed_amount']);
+        $this->assertSame($originalExpenseDate, $correctedExpenseMovement['posted_at']);
+
+        $this->getJson('/api/admin/expenses-vendors?store_id='.$secondStore->id)
+            ->assertOk()
+            ->assertJsonCount(1, 'data.invoices')
+            ->assertJsonPath('data.invoices.0.store.id', $secondStore->id)
+            ->assertJsonPath('data.totals.vendor_outstanding', 500_000);
+    }
+}

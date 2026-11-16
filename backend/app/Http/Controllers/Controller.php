@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
@@ -11,13 +12,19 @@ use Throwable;
 
 abstract class Controller
 {
-    protected function handleRequestFailure(callable $callback, string $fallbackMessage, string $operation, bool $translateHttpExceptions = false): JsonResponse
+    protected function handleRequestFailure(callable $callback, string $fallbackMessage, string $operation, bool $translateHttpExceptions = false, bool $translateModelNotFound = false): JsonResponse
     {
         try {
             return $callback();
         } catch (HttpResponseException|ValidationException $exception) {
             throw $exception;
         } catch (Throwable $exception) {
+            if ($translateModelNotFound && $exception instanceof ModelNotFoundException) {
+                return response()->json([
+                    'message' => 'Resource not found.',
+                ], 404);
+            }
+
             if ($translateHttpExceptions && $exception instanceof HttpException) {
                 return response()->json([
                     'message' => $exception->getMessage(),

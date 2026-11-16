@@ -13,6 +13,7 @@ const PAGE_TITLES = {
   'warehouse-fulfillment': 'تجهيز حصص المستودع',
   orders: 'إدارة الطلبات',
   finance: 'الإدارة المالية',
+  'expenses-vendors': 'مراجعة المصروفات والتجار',
   analytics: 'التقارير والتحليلات',
   messages: 'الرسائل والطلبات',
   notifications: 'إدارة الإشعارات',

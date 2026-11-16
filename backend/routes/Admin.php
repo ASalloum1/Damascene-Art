@@ -1,12 +1,18 @@
 <?php
 
 use App\Http\Controllers\admins\DatabaseTableController;
+use App\Http\Controllers\admins\ExpensesVendorsController;
 use App\Http\Controllers\admins\PortalController;
 use App\Http\Controllers\admins\StoreManagerController;
 use App\Http\Controllers\StockTransfers\StockTransferController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth:sanctum', 'actor:admin'])->group(function (): void {
+    Route::get('expenses-vendors', [ExpensesVendorsController::class, 'index']);
+    Route::patch('expenses-vendors/expenses/{expense}/correction', [ExpensesVendorsController::class, 'correctExpense']);
+    Route::patch('expenses-vendors/vendor-payments/{payment}/correction', [ExpensesVendorsController::class, 'correctVendorPayment']);
+    Route::patch('expenses-vendors/vendor-notes/{note}/correction', [ExpensesVendorsController::class, 'correctVendorNote']);
+
     // Database inspector: a local development tool. In every other environment
     // the routes are not registered, so they answer 404 like any unknown path.
     if (app()->environment('local')) {

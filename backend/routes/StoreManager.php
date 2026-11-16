@@ -1,10 +1,18 @@
 <?php
 
 use App\Http\Controllers\StockTransfers\StockTransferController;
+use App\Http\Controllers\StoreManagers\ExpensesVendorsController;
 use App\Http\Controllers\StoreManagers\PortalController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth:sanctum', 'actor:store-manager'])->group(function (): void {
+    Route::get('expenses-vendors', [ExpensesVendorsController::class, 'index']);
+    Route::post('expenses', [ExpensesVendorsController::class, 'storeExpense']);
+    Route::post('vendor-invoices', [ExpensesVendorsController::class, 'storeInvoice']);
+    Route::post('vendor-invoices/{invoice}/payments', [ExpensesVendorsController::class, 'storePayment']);
+    Route::post('vendor-invoices/{invoice}/notes', [ExpensesVendorsController::class, 'storeNote']);
+    Route::post('vendor-invoices/{invoice}/discounts', [ExpensesVendorsController::class, 'storeDiscount']);
+    Route::patch('vendor-invoices/{invoice}/status', [ExpensesVendorsController::class, 'updateInvoiceStatus']);
     Route::get('pos/products', [PortalController::class, 'posProducts']);
     Route::post('pos/sales', [PortalController::class, 'confirmPosSale']);
     Route::get('dashboard', [PortalController::class, 'dashboard']);
