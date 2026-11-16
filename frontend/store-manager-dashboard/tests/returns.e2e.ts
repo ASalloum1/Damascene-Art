@@ -4,14 +4,14 @@ import { credentials, expect } from 'e2e';
 const ORDER_NUMBER = /^ORD-\d{8}-\d{4}$/;
 const DELIVERED = 'تم التسليم';
 
-async function signIn(app, screen, account) {
+async function signIn(app, screen, account, navigationLabel = 'القائمة الرئيسية') {
   await app.open('/');
   await screen.getByRole('banner').getByRole('button', 'الدخول').tap();
   const main = screen.getByRole('main');
   await main.getByLabel('البريد الإلكتروني').fill(account.username);
   await main.getByLabel('كلمة المرور').fill(account.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(screen.getByRole('navigation', 'القائمة الرئيسية')).toBeVisible({ timeout: 15_000 });
+  await expect(screen.getByRole('navigation', navigationLabel)).toBeVisible({ timeout: 15_000 });
 }
 
 async function signOut(app, screen, main) {
@@ -37,7 +37,7 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   const main = screen.getByRole('main');
 
   await browser.setViewport({ width: 1440, height: 900 });
-  await signIn(app, screen, customer);
+  await signIn(app, screen, customer, 'التنقل الرئيسي');
   await main.getByRole('button', /^طلباتي\s*[٠-٩]+$/).tap();
   const deliveredOrder = main.getByRole('listitem').filter({ hasText: DELIVERED });
   await expect(deliveredOrder).toHaveCount(1, { timeout: 10_000 });
@@ -48,10 +48,10 @@ test('customer request, branch inspection and repair, and online follow-up stay 
 
   await main.getByRole('checkbox', 'طلب إرجاع القطعة 1 من Mosaic Mirror').tap();
   await main.getByRole('checkbox', 'طلب إرجاع القطعة 2 من Mosaic Mirror').tap();
-  await main.getByLabel('سبب طلب الإرجاع للقطعة 2').selectOption('arrival_damage');
+  await main.getByLabel('سبب طلب الإرجاع للقطعة 2').selectOption({ label: 'تلف عند الوصول' });
   await main.getByLabel('ملاحظة القطعة 2').fill('وصلت هذه القطعة وبها كسر صغير.');
   await main.getByRole('button', 'إرسال طلب الإرجاع').tap();
-  await expect(main.getByRole('status')).toContainText('تم إرسال طلب الإرجاع', { timeout: 10_000 });
+  await expect(main.getByRole('status')).toContainText('طلبك قيد المتابعة', { timeout: 10_000 });
   await expect(main.getByText(/^المرجع: RET-/)).toBeVisible();
   await expectRtlViewport(browser, 1440);
 
@@ -65,20 +65,20 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await expect(main.getByText('طلب إرجاع مرتبط')).toBeVisible({ timeout: 10_000 });
   await main.getByRole('checkbox', 'فحص القطعة 1: Mosaic Mirror').tap();
   await main.getByRole('checkbox', 'فحص القطعة 2: Mosaic Mirror').tap();
-  await main.getByLabel('قرار الوحدة 1: Mosaic Mirror').selectOption('accepted_damaged');
-  await main.getByLabel('قرار الوحدة 2: Mosaic Mirror').selectOption('promised');
+  await main.getByLabel('قرار الوحدة 1: Mosaic Mirror').selectOption({ label: 'قبول وتسجيل كتالف' });
+  await main.getByLabel('قرار الوحدة 2: Mosaic Mirror').selectOption({ label: 'وعد بإحضارها لاحقاً' });
   await main.getByRole('button', 'حفظ مسودة الفحص').tap();
-  await expect(main.getByRole('status')).toContainText('حُفظت مسودة الفحص', { timeout: 10_000 });
+  await expect(main.getByRole('status').filter({ hasText: 'حُفظت مسودة الفحص' })).toContainText('حُفظت مسودة الفحص', { timeout: 10_000 });
   await main.getByLabel('المبلغ المدفوع فعلياً').fill('0');
   await main.getByRole('button', 'تأكيد الاستلام والصرف').tap();
-  await expect(main.getByRole('status')).toContainText('تم تأكيد الإرجاع', { timeout: 10_000 });
+  await expect(main.getByText(/^تم تأكيد الإرجاع · المدفوع فعلياً/)).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('heading', 'سجل التالف المشترك')).toBeVisible();
   const damagedInventory = main.getByRole('region', 'سجل التالف المشترك');
   const damagedRecord = damagedInventory.getByRole('article').filter({ hasText: 'Mosaic Mirror' });
-  await expect(damagedRecord.getByText('بانتظار الإصلاح والفحص')).toBeVisible({ timeout: 10_000 });
+  await expect(damagedRecord).toContainText('بانتظار الإصلاح والفحص', { timeout: 10_000 });
   await expect(damagedRecord).toContainText('Store Manager One');
   await damagedRecord.getByRole('button', 'استلام بعد الإصلاح').tap();
-  await expect(damagedRecord.getByText('عادت إلى المخزون السليم')).toBeVisible({ timeout: 10_000 });
+  await expect(damagedRecord).toContainText('عادت إلى المخزون السليم', { timeout: 10_000 });
   await expectRtlViewport(browser, 1440);
 
   await signOut(app, screen, main);
@@ -94,10 +94,17 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await expect(followup).toContainText(orderNumber, { timeout: 10_000 });
   await expect(main.getByText('ما دفعته الفروع في النتائج')).toBeVisible();
   await followup.getByRole('button', 'إغلاق المتابعة، احتفظ بها الزبون').tap();
-  await expect(main.getByRole('status')).toContainText('أُغلقت متابعة القطعة', { timeout: 10_000 });
+  await expect(main.getByRole('status').filter({ hasText: 'أُغلقت متابعة القطعة' })).toContainText('أُغلقت متابعة القطعة', { timeout: 10_000 });
   await expect(main.getByText('مغلق')).toBeVisible({ timeout: 10_000 });
 
   await browser.setViewport({ width: 390, height: 844 });
+  await screen.getByRole('button', 'فتح القائمة').tap();
+  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'متابعة الإرجاع والمستحقات').tap();
   await expectRtlViewport(browser, 390);
+  await expect.poll(() => browser.evaluate(() => {
+    const sidebar = document.querySelector('[aria-label="القائمة الجانبية"]');
+    const bounds = sidebar?.getBoundingClientRect();
+    return !bounds || bounds.right <= 0 || bounds.left >= window.innerWidth;
+  })).toBe(true);
   await app.screenshot('return-followups-mobile');
 });
