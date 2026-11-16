@@ -24,6 +24,8 @@ import StockTransfersPage from './pages/StockTransfersPage.jsx';
 import ProductRequestsPage from './pages/ProductRequestsPage.jsx';
 import OrderFulfillmentTasksPage from './pages/OrderFulfillmentTasksPage.jsx';
 import OnlineOrdersPage from './pages/OnlineOrdersPage.jsx';
+import ReturnsPage from './pages/ReturnsPage.jsx';
+import ReturnFollowupsPage from './pages/ReturnFollowupsPage.jsx';
 import styles from './App.module.css';
 
 const pages = {
@@ -44,6 +46,8 @@ const pages = {
   'product-requests': ProductRequestsPage,
   'order-fulfillment-tasks': OrderFulfillmentTasksPage,
   'online-orders': OnlineOrdersPage,
+  returns: ReturnsPage,
+  'return-followups': ReturnFollowupsPage,
 };
 
 function Dashboard() {

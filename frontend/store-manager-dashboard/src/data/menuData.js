@@ -4,6 +4,7 @@ export const menuItems = [
   { id: 'stock-transfers', icon: 'truck',       label: 'تحويلات البضاعة' },
   { id: 'inventory',     icon: 'inventory',     label: 'إدارة المخزون' },
   { id: 'pos',           icon: 'store',         label: 'البيع الحضوري' },
+  { id: 'returns',       icon: 'inventory',     label: 'الإرجاعات والتالف' },
   { id: 'orders',        icon: 'orders',        label: 'إدارة الطلبات' },
   { id: 'order-fulfillment-tasks', icon: 'inventory', label: 'تجهيز طلبات الأونلاين' },
   { id: 'reports',       icon: 'reports',       label: 'التقارير والإحصائيات' },
@@ -16,6 +17,7 @@ export const menuItems = [
 
 export const onlineManagerMenuItems = [
   { id: 'online-orders', icon: 'orders', label: 'طلبات الأونلاين' },
+  { id: 'return-followups', icon: 'orders', label: 'متابعة الإرجاع والمستحقات' },
   { id: 'online-sources', icon: 'inventory', label: 'مصادر البيع للأونلاين' },
   { id: 'online-transfers', icon: 'truck', label: 'تحويلات الأونلاين' },
   { id: 'product-requests', icon: 'products', label: 'مراجعة طلبات المنتجات' },
