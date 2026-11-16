@@ -18,6 +18,8 @@ const REQUEST_REASON = {
   customer_preference: 'رغبة الزبون',
   store_error: 'خطأ من المتجر',
   arrival_damage: 'تلف عند الوصول',
+  customer_damage: 'تلف من الزبون',
+  other: 'سبب آخر',
 };
 
 export default function ReturnFollowupsPage() {
