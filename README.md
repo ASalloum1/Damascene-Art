@@ -79,7 +79,7 @@ The apps read the backend URL from `VITE_API_BASE_URL` (default `http://127.0.0.
 
 The admin panel opens only for an admin account: it shows its own login screen, and also accepts an admin session started from the customer site's login on the same origin. With the seeded database, log in as `admin@example.com` / `password123`.
 
-The customer site and the admin panel have end-to-end browser tests that start a seeded backend themselves: `npm run test:e2e` in `frontend/customer-guest` or `frontend/Admin-panel`. See [frontend/customer-guest/README.md](frontend/customer-guest/README.md#end-to-end-tests); the admin panel's setup is the same. CI runs the customer site's suite only for now.
+The customer site, admin panel, and store-manager dashboard have end-to-end browser tests that start seeded backends themselves: run `npm run test:e2e` in `frontend/customer-guest`, `frontend/Admin-panel`, or `frontend/store-manager-dashboard`. See [frontend/customer-guest/README.md](frontend/customer-guest/README.md#end-to-end-tests); each panel's setup is documented in its app directory. CI runs all three suites.
 
 ### AI services (Python)
 
