@@ -3,18 +3,20 @@
 namespace App\Services\returns;
 
 use App\Models\Cart;
-use App\Models\DamagedInventoryUnit;
 use App\Models\CustomerReturnRequest;
 use App\Models\CustomerReturnRequestItem;
+use App\Models\CustomerReturnUnitAcceptance;
 use App\Models\CustomerReturnVisit;
 use App\Models\CustomerReturnVisitItem;
-use App\Models\CustomerReturnUnitAcceptance;
+use App\Models\DamagedInventoryUnit;
 use App\Models\ProductCart;
 use App\Models\Store;
 use App\Models\StoreStockBalance;
 use App\Models\TreasuryMovement;
 use App\Models\User;
 use App\Services\shared\OrderRefundPriceAllocator;
+use App\Support\ApiPresenter;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -27,11 +29,7 @@ class CustomerReturnService
     public function lookupOrder(string $orderNumber, Store $store): array
     {
         return DB::transaction(function () use ($orderNumber, $store): array {
-            $order = Cart::query()
-                ->with(['productCarts', 'shipping'])
-                ->where('order_number', $orderNumber)
-                ->lockForUpdate()
-                ->first();
+            $order = $this->lockOrderByNumber($orderNumber, ['productCarts', 'shipping']);
 
             if (! $order) {
                 throw new HttpException(404, 'The online order was not found.');
@@ -84,11 +82,7 @@ class CustomerReturnService
     public function createDraft(Store $store, User $user, array $data): array
     {
         return DB::transaction(function () use ($store, $user, $data): array {
-            $order = Cart::query()
-                ->with('productCarts')
-                ->where('order_number', $data['order_number'])
-                ->lockForUpdate()
-                ->first();
+            $order = $this->lockOrderByNumber($data['order_number'], 'productCarts');
 
             if (! $order) {
                 throw new HttpException(404, 'The online order was not found.');
@@ -460,7 +454,7 @@ class CustomerReturnService
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, ProductCart>  $lines
+     * @param  Collection<int, ProductCart>  $lines
      */
     private function ensureRefundableUnitPrices(Cart $order, $lines): void
     {
@@ -555,6 +549,43 @@ class CustomerReturnService
             $snapshot['refundable_unit_prices'] = $refundablePrices[$line->id] ?? [];
             $line->forceFill(['product_snapshot' => $snapshot])->save();
         }
+    }
+
+    /**
+     * Lock an order by its persisted number, or by ApiPresenter's stable fallback
+     * for legacy orders created before order numbers were saved.
+     *
+     * @param  array<int, string>|string  $relations
+     */
+    private function lockOrderByNumber(string $orderNumber, array|string $relations): ?Cart
+    {
+        $order = Cart::query()
+            ->with($relations)
+            ->where('order_number', $orderNumber)
+            ->lockForUpdate()
+            ->first();
+
+        if ($order) {
+            return $order;
+        }
+
+        if (! preg_match('/^ORD-\d{8}-(\d{4,})$/D', $orderNumber, $matches)) {
+            return null;
+        }
+
+        $legacyOrder = Cart::query()
+            ->with($relations)
+            ->whereKey((int) $matches[1])
+            ->lockForUpdate()
+            ->first();
+
+        if (! $legacyOrder || ApiPresenter::orderNumber($legacyOrder) !== $orderNumber) {
+            return null;
+        }
+
+        $legacyOrder->forceFill(['order_number' => $orderNumber])->save();
+
+        return $legacyOrder;
     }
 
     /** @return array<string, mixed> */

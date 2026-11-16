@@ -7,6 +7,7 @@ use App\Models\ProductCart;
 use App\Models\Shipping;
 use App\Models\StoreStockBalance;
 use App\Models\TreasuryMovement;
+use App\Support\ApiPresenter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesPortalFixtures;
@@ -139,6 +140,37 @@ class ReturnWorkflowSystemTest extends TestCase
         $this->assertStringNotContainsString('lookup-customer@example.com', $response->getContent());
         $this->assertStringNotContainsString('Private Customer Name', $response->getContent());
         $this->assertSame(['75.00', '75.00'], $line->fresh()->product_snapshot['refundable_unit_prices']);
+    }
+
+    public function test_branch_lookup_accepts_the_generated_order_number_for_a_legacy_order(): void
+    {
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore('legacy-return-branch@example.com', 'Legacy Return Branch');
+        [, $customer] = $this->createCustomer('legacy-return-customer@example.com');
+        $product = $this->createProduct($branch, 'Legacy Snapshot Bowl', oldPrice: 70, newPrice: 70, amount: 0);
+        $order = Cart::query()->create([
+            'customer_id' => $customer->id,
+            'status' => 'completed',
+            'order_number' => null,
+            'payment_method' => 'cash_on_delivery',
+            'placed_at' => now(),
+            'shipped_at' => now(),
+            'total_price_before_coupon' => 70,
+            'total_price_after_coupon' => 70,
+        ]);
+        ProductCart::query()->create([
+            'cart_id' => $order->id,
+            'product_id' => $product->id,
+            'count' => 1,
+            'sum_price' => 70,
+            'product_snapshot' => ['product_id' => $product->id, 'name' => 'Legacy Snapshot Bowl', 'price' => 70],
+        ]);
+
+        $orderNumber = ApiPresenter::orderNumber($order);
+        $this->actingAs($branchManager)->getJson('/api/store-manager/return-orders?order_number='.$orderNumber)
+            ->assertOk()
+            ->assertJsonPath('data.order.order_number', $orderNumber);
+
+        $this->assertDatabaseHas('carts', ['id' => $order->id, 'order_number' => $orderNumber]);
     }
 
     public function test_confirmation_receives_sellable_units_pays_actual_cash_once_and_creates_the_branch_receivable(): void

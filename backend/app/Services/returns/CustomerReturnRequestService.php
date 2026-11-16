@@ -11,6 +11,8 @@ use App\Models\CustomerReturnVisit;
 use App\Models\CustomerReturnVisitItem;
 use App\Models\Store;
 use App\Models\User;
+use App\Support\ApiPresenter;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -41,6 +43,10 @@ class CustomerReturnRequestService
 
             if (CustomerReturnRequest::query()->where('cart_id', $order->id)->where('status', 'open')->exists()) {
                 throw new HttpException(409, 'This order already has an open return request.');
+            }
+
+            if (! $order->order_number) {
+                $order->forceFill(['order_number' => ApiPresenter::orderNumber($order)])->save();
             }
 
             $lines = $order->productCarts->keyBy('id');
@@ -229,7 +235,7 @@ class CustomerReturnRequestService
         ];
     }
 
-    /** @param \Illuminate\Support\Collection<int, CustomerReturnVisit> $visits @return array<string, mixed> */
+    /** @param Collection<int, CustomerReturnVisit> $visits @return array<string, mixed> */
     private function mapManagerRequest(CustomerReturnRequest $request, float $totalPaid, $visits): array
     {
         $customerUser = $request->customer?->user;
