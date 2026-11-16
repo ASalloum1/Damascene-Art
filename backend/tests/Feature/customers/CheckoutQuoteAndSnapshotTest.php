@@ -5,6 +5,9 @@ namespace Tests\Feature\customers;
 use App\Models\Address;
 use App\Models\Cart;
 use App\Models\ProductCart;
+use App\Models\Store;
+use App\Models\StoreManager;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\Sanctum;
@@ -112,7 +115,20 @@ class CheckoutQuoteAndSnapshotTest extends TestCase
         Sanctum::actingAs($storeManagerUser);
         $this->getJson('/api/store-manager/orders')
             ->assertOk()
-            ->assertJsonPath('data.orders.0.order_total', 252.5)
+            ->assertJsonCount(0, 'data.orders');
+
+        $this->getJson('/api/store-manager/order-fulfillment-tasks')
+            ->assertOk()
+            ->assertJsonPath('data.tasks.0.order_number', $cart->fresh()->order_number)
+            ->assertJsonPath('data.tasks.0.product_name', 'Damascus Mosaic Bowl')
+            ->assertJsonPath('data.tasks.0.quantity', 2);
+
+        Sanctum::actingAs($this->createOnlineManager());
+        $this->getJson('/api/online-manager/orders')
+            ->assertOk()
+            ->assertJsonPath('data.orders.0.item_total', 240)
+            ->assertJsonPath('data.orders.0.shipping_fee', 12.5)
+            ->assertJsonPath('data.orders.0.total', 252.5)
             ->assertJsonPath('data.orders.0.items.0.product_name', 'Damascus Mosaic Bowl');
     }
 
@@ -137,5 +153,24 @@ class CheckoutQuoteAndSnapshotTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.shipping_cost', 65)
             ->assertJsonPath('data.total', 65);
+    }
+
+    private function createOnlineManager(): User
+    {
+        $user = User::query()->create([
+            'first_name' => 'Online',
+            'last_name' => 'Manager',
+            'email' => 'online@example.com',
+            'password' => 'password123',
+            'type' => 'online-manager',
+            'status' => 'active',
+        ]);
+        $profile = StoreManager::query()->create([
+            'user_id' => $user->id,
+            'status' => 'active',
+        ]);
+        Store::query()->where('system_key', 'online-store')->update(['store_manager_id' => $profile->id]);
+
+        return $user;
     }
 }

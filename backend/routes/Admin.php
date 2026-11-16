@@ -4,6 +4,7 @@ use App\Http\Controllers\admins\DatabaseTableController;
 use App\Http\Controllers\admins\ExpensesVendorsController;
 use App\Http\Controllers\admins\PortalController;
 use App\Http\Controllers\admins\StoreManagerController;
+use App\Http\Controllers\StockTransfers\StockTransferController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth:sanctum', 'actor:admin'])->group(function (): void {
@@ -37,6 +38,13 @@ Route::middleware(['auth:sanctum', 'actor:admin'])->group(function (): void {
     Route::post('stores/{store}/status', [PortalController::class, 'updateStoreStatus']);
     Route::get('warehouse-allowances', [PortalController::class, 'warehouseAllowances']);
     Route::put('warehouse-allowances/{product}', [PortalController::class, 'updateWarehouseAllowance']);
+    Route::get('transfers', [StockTransferController::class, 'adminIndex']);
+    Route::post('transfers', [StockTransferController::class, 'adminStore']);
+    Route::post('transfers/{transfer}/ship', [StockTransferController::class, 'ship'])->whereNumber('transfer');
+    Route::post('transfers/{transfer}/receipt', [StockTransferController::class, 'receive'])->whereNumber('transfer');
+    Route::post('transfers/{transfer}/report-found', [StockTransferController::class, 'reportFound'])->whereNumber('transfer');
+    Route::post('transfers/{transfer}/resolve-found', [StockTransferController::class, 'resolveFound'])->whereNumber('transfer');
+    Route::post('transfers/{transfer}/resolve-lost', [StockTransferController::class, 'resolveLost'])->whereNumber('transfer');
     Route::get('products', [PortalController::class, 'products']);
     Route::post('products', [PortalController::class, 'storeProduct']);
     Route::get('products/{product}', [PortalController::class, 'showProduct']);
@@ -50,6 +58,10 @@ Route::middleware(['auth:sanctum', 'actor:admin'])->group(function (): void {
     Route::get('orders', [PortalController::class, 'orders']);
     Route::get('orders/{order}', [PortalController::class, 'showOrder']);
     Route::post('orders/{order}/status', [PortalController::class, 'updateOrderStatus']);
+    Route::get('order-fulfillment-tasks', [PortalController::class, 'orderFulfillmentTasks']);
+    Route::post('order-fulfillment-tasks/{allocation}/handoff', [PortalController::class, 'handoffOrderFulfillmentTask']);
+    Route::post('order-fulfillment-tasks/{allocation}/shortage', [PortalController::class, 'reportOrderFulfillmentShortage']);
+    Route::post('order-fulfillment-tasks/{allocation}/messages', [PortalController::class, 'addOrderFulfillmentMessage']);
     Route::get('coupons', [PortalController::class, 'coupons']);
     Route::post('coupons', [PortalController::class, 'storeCoupon']);
     Route::put('coupons/{audience}/{coupon}', [PortalController::class, 'updateCoupon']);

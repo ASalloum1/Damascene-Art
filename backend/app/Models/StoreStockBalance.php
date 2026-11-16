@@ -11,12 +11,14 @@ class StoreStockBalance extends Model
         'product_id',
         'store_id',
         'quantity',
+        'reserved_quantity',
     ];
 
     protected function casts(): array
     {
         return [
             'quantity' => 'integer',
+            'reserved_quantity' => 'integer',
         ];
     }
 
@@ -28,5 +30,10 @@ class StoreStockBalance extends Model
     public function store(): BelongsTo
     {
         return $this->belongsTo(Store::class);
+    }
+
+    public function availableQuantity(): int
+    {
+        return max(0, (int) $this->quantity - (int) $this->reserved_quantity);
     }
 }

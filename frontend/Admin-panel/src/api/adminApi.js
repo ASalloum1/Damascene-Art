@@ -43,6 +43,8 @@ export const ENDPOINTS = {
   storeStatus: (storeId) => `/api/admin/stores/${storeId}/status`,
   warehouseAllowances: '/api/admin/warehouse-allowances',
   warehouseAllowance: (productId) => `/api/admin/warehouse-allowances/${productId}`,
+  stockTransfers: '/api/admin/transfers',
+  stockTransfer: (transferId) => `/api/admin/transfers/${transferId}`,
   products: '/api/admin/products',
   productRequests: '/api/admin/product-requests',
   productRequestLocations: '/api/admin/product-requests/locations',
@@ -55,6 +57,10 @@ export const ENDPOINTS = {
   vendorNoteCorrection: (noteId) => `/api/admin/expenses-vendors/vendor-notes/${noteId}/correction`,
   order: (orderId) => `/api/admin/orders/${orderId}`,
   orderStatus: (orderId) => `/api/admin/orders/${orderId}/status`,
+  orderFulfillmentTasks: '/api/admin/order-fulfillment-tasks',
+  orderFulfillmentHandoff: (allocationId) => `/api/admin/order-fulfillment-tasks/${allocationId}/handoff`,
+  orderFulfillmentShortage: (allocationId) => `/api/admin/order-fulfillment-tasks/${allocationId}/shortage`,
+  orderFulfillmentMessage: (allocationId) => `/api/admin/order-fulfillment-tasks/${allocationId}/messages`,
   reviews: '/api/admin/reviews',
   reviewStatus: (source, reviewId) => `/api/admin/reviews/${source}/${reviewId}/status`,
   // The only category listing the backend has. It is public and returns
@@ -305,6 +311,21 @@ export function updateWarehouseAllowance(productId, quantity) {
   });
 }
 
+/** GET /api/admin/transfers → { current_location, locations, products, balances, transfers } */
+export function fetchStockTransfers(options) {
+  return request(ENDPOINTS.stockTransfers, options);
+}
+
+/** POST /api/admin/transfers → { transfer } */
+export function createStockTransfer(fields) {
+  return request(ENDPOINTS.stockTransfers, { method: 'POST', body: fields });
+}
+
+/** POST transfer actions use an idempotency key per user action. */
+export function performStockTransferAction(transferId, action, fields) {
+  return request(`${ENDPOINTS.stockTransfer(transferId)}/${action}`, { method: 'POST', body: fields });
+}
+
 // ── Orders ─────────────────────────────────────────────────────────────
 //
 // An order is { id, order_number ('ORD-…'), store (name, or 'متعدد'),
@@ -332,6 +353,26 @@ export function fetchOrder(orderId, options) {
 /** POST /api/admin/orders/{id}/status → { order } */
 export function updateOrderStatus(orderId, status) {
   return request(ENDPOINTS.orderStatus(orderId), { method: 'POST', body: { status } });
+}
+
+/** GET /api/admin/order-fulfillment-tasks → { tasks } */
+export function fetchOrderFulfillmentTasks(options) {
+  return request(ENDPOINTS.orderFulfillmentTasks, options);
+}
+
+/** POST /api/admin/order-fulfillment-tasks/{id}/handoff → { task } */
+export function handoffOrderFulfillmentTask(allocationId) {
+  return request(ENDPOINTS.orderFulfillmentHandoff(allocationId), { method: 'POST' });
+}
+
+/** POST /api/admin/order-fulfillment-tasks/{id}/shortage → { task } */
+export function reportOrderFulfillmentShortage(allocationId, note) {
+  return request(ENDPOINTS.orderFulfillmentShortage(allocationId), { method: 'POST', body: { note } });
+}
+
+/** POST /api/admin/order-fulfillment-tasks/{id}/messages → { message_item } */
+export function sendOrderFulfillmentMessage(allocationId, body) {
+  return request(ENDPOINTS.orderFulfillmentMessage(allocationId), { method: 'POST', body: { body } });
 }
 
 // ── Reviews ────────────────────────────────────────────────────────────

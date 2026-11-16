@@ -1,10 +1,18 @@
 <?php
 
 use App\Http\Controllers\OnlineManagers\PortalController;
+use App\Http\Controllers\StockTransfers\StockTransferController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth:sanctum', 'actor:online-manager'])->group(function (): void {
     Route::get('profile', [PortalController::class, 'profile']);
+    Route::get('orders', [PortalController::class, 'orders']);
+    Route::get('orders/{order}', [PortalController::class, 'showOrder']);
+    Route::post('orders/{order}/allocations/{allocation}/receive', [PortalController::class, 'receiveOrderAllocation']);
+    Route::post('orders/{order}/allocations/{allocation}/replace', [PortalController::class, 'replaceOrderAllocation']);
+    Route::post('orders/{order}/allocations/{allocation}/messages', [PortalController::class, 'addOrderFulfillmentMessage']);
+    Route::post('orders/{order}/cancel', [PortalController::class, 'cancelOrder']);
+    Route::post('orders/{order}/ship', [PortalController::class, 'shipOrder']);
     Route::get('products', [PortalController::class, 'products']);
     Route::get('product-requests', [PortalController::class, 'productRequests']);
     Route::post('product-requests/direct-add', [PortalController::class, 'directAddProductRequest']);
@@ -12,4 +20,11 @@ Route::middleware(['auth:sanctum', 'actor:online-manager'])->group(function (): 
     Route::put('sources/order', [PortalController::class, 'updateSourceOrder']);
     Route::put('sources/{store}/status', [PortalController::class, 'updateSourceStatus']);
     Route::put('products/{product}/sources/{store}', [PortalController::class, 'updateProductSource']);
+    Route::get('transfers', [StockTransferController::class, 'managerIndex']);
+    Route::post('transfers', [StockTransferController::class, 'managerStore']);
+    Route::post('transfers/{transfer}/ship', [StockTransferController::class, 'ship'])->whereNumber('transfer');
+    Route::post('transfers/{transfer}/receipt', [StockTransferController::class, 'receive'])->whereNumber('transfer');
+    Route::post('transfers/{transfer}/report-found', [StockTransferController::class, 'reportFound'])->whereNumber('transfer');
+    Route::post('transfers/{transfer}/resolve-found', [StockTransferController::class, 'resolveFound'])->whereNumber('transfer');
+    Route::post('transfers/{transfer}/resolve-lost', [StockTransferController::class, 'resolveLost'])->whereNumber('transfer');
 });

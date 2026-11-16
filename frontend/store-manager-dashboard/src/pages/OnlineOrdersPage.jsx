@@ -1,0 +1,279 @@
+import { useMemo, useState } from 'react';
+import { AlertTriangle, CheckCircle2, MapPin, PackageCheck, RefreshCw, Truck, XCircle } from 'lucide-react';
+import Button from '../components/ui/Button.jsx';
+import EmptyState from '../components/ui/EmptyState.jsx';
+import FulfillmentTimeline from '../components/FulfillmentTimeline.jsx';
+import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
+import { formatCurrency, formatDate, toArabicNum } from '../utils/formatters.js';
+import styles from './OnlineOrdersPage.module.css';
+
+function statusTone(status) {
+  if (['received', 'replaced'].includes(status)) return 'ready';
+  if (status === 'shortage' || status.startsWith('cancelled')) return 'attention';
+  return 'moving';
+}
+
+export default function OnlineOrdersPage() {
+  const { request } = useStoreManager();
+  const { data, error, isLoading, refresh } = useStoreResource('orders');
+  const orders = useMemo(() => data?.orders ?? [], [data?.orders]);
+  const [selectedId, setSelectedId] = useState(null);
+  const [savingKey, setSavingKey] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [cancelPrompt, setCancelPrompt] = useState(false);
+  const [replacementSources, setReplacementSources] = useState({});
+  const [messageDrafts, setMessageDrafts] = useState({});
+  const selectedOrder = orders.find((order) => order.id === selectedId) ?? orders[0] ?? null;
+
+  async function runAction(key, endpoint, ...args) {
+    setSavingKey(key);
+    setActionError('');
+    try {
+      await request(endpoint, ...args);
+      setCancelPrompt(false);
+      refresh();
+    } catch (requestError) {
+      console.error(`OnlineOrdersPage.${endpoint}: action failed`, {
+        orderId: selectedOrder?.id,
+        status: requestError?.status,
+        message: requestError?.message,
+      });
+      setActionError(requestError?.status === 409
+        ? 'تغيّرت حالة الطلب قبل تنفيذ الإجراء. حدّث التفاصيل ثم راجع الخطوة التالية.'
+        : 'تعذّر تنفيذ الإجراء. حدّث التفاصيل وحاول مرة أخرى.');
+    } finally {
+      setSavingKey('');
+    }
+  }
+
+  async function sendMessage(event, allocation) {
+    event.preventDefault();
+    const key = `message-${allocation.id}`;
+    const body = (messageDrafts[allocation.id] ?? '').trim();
+    if (!body || !selectedOrder) return;
+    setSavingKey(key);
+    setActionError('');
+    try {
+      await request('sendFulfillmentMessage', selectedOrder.id, allocation.id, body);
+      setMessageDrafts((current) => ({ ...current, [allocation.id]: '' }));
+      refresh();
+    } catch (requestError) {
+      console.error('OnlineOrdersPage.sendMessage: message failed', {
+        orderId: selectedOrder.id,
+        allocationId: allocation.id,
+        status: requestError?.status,
+        message: requestError?.message,
+      });
+      setActionError('تعذّر إرسال الرسالة إلى المصدر. أعد المحاولة.');
+    } finally {
+      setSavingKey('');
+    }
+  }
+
+  return (
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <div className={styles.headerMark} aria-hidden="true"><PackageCheck size={25} /></div>
+        <div>
+          <h1>طلبات الأونلاين</h1>
+          <p>تابع كل حصة من مصدرها حتى تأكيد وصولها، ثم جهّز الطلب في طرد واحد.</p>
+        </div>
+        <Button variant="outline" icon={RefreshCw} onClick={refresh} disabled={isLoading}>تحديث الطلبات</Button>
+      </header>
+
+      {error ? (
+        <div className={styles.notice} role="alert">
+          <AlertTriangle size={18} aria-hidden="true" />
+          <span>تعذّر تحميل الطلبات.</span>
+          <Button size="sm" variant="outline" onClick={refresh}>إعادة المحاولة</Button>
+        </div>
+      ) : null}
+      {actionError ? <p className={styles.actionError} role="alert">{actionError}</p> : null}
+
+      {isLoading ? <p className={styles.loading} role="status">جارٍ تحميل الطلبات...</p> : null}
+      {!isLoading && orders.length === 0 ? (
+        <EmptyState
+          icon={PackageCheck}
+          title="لا توجد طلبات أونلاين قيد التجهيز"
+          description="ستظهر الطلبات التي تحتوي على حصص مخزون مخصصة هنا."
+        />
+      ) : null}
+
+      {!isLoading && selectedOrder ? (
+        <div className={styles.workspace}>
+          <aside className={styles.orderList} aria-label="قائمة الطلبات">
+            <div className={styles.listHeading}>
+              <h2>الطلبات</h2>
+              <span>{toArabicNum(orders.length)}</span>
+            </div>
+            {orders.map((order) => (
+              <button
+                type="button"
+                key={order.id}
+                className={`${styles.orderOption} ${selectedOrder.id === order.id ? styles.selected : ''}`}
+                onClick={() => { setSelectedId(order.id); setCancelPrompt(false); setActionError(''); }}
+                aria-current={selectedOrder.id === order.id ? 'true' : undefined}
+              >
+                <strong>{order.order_number}</strong>
+                <span>{order.customer.name}</span>
+                <small>{order.status_label} · {formatDate(order.placed_at)}</small>
+              </button>
+            ))}
+          </aside>
+
+          <article className={styles.detail} aria-label={`تفاصيل الطلب ${selectedOrder.order_number}`}>
+            <div className={styles.detailHeader}>
+              <div>
+                <p className={styles.orderNumber}>طلب رقم {selectedOrder.order_number}</p>
+                <h2>{selectedOrder.status_label}</h2>
+              </div>
+              <span className={styles.parcelCount}>
+                <Truck size={17} aria-hidden="true" />
+                {selectedOrder.parcel_count ? 'طرد واحد' : 'شحنة واحدة بعد اكتمال الاستلام'}
+              </span>
+            </div>
+
+            <section className={styles.customer} aria-labelledby="customer-title">
+              <h3 id="customer-title">بيانات العميل والتوصيل</h3>
+              <div className={styles.customerGrid}>
+                <p><span>العميل</span><strong>{selectedOrder.customer.name}</strong></p>
+                <p><span>البريد الإلكتروني</span><strong dir="ltr">{selectedOrder.customer.email}</strong></p>
+                <p><span>الهاتف</span><strong dir="ltr">{selectedOrder.shipping?.recipient_phone ?? selectedOrder.customer.phone}</strong></p>
+                <p className={styles.address}><span><MapPin size={15} aria-hidden="true" />عنوان التسليم</span><strong>{selectedOrder.shipping?.street}، {selectedOrder.shipping?.city}، {selectedOrder.shipping?.country}</strong></p>
+              </div>
+            </section>
+
+            <section className={styles.items} aria-label="حصص الطلب ومصادرها">
+              <div className={styles.sectionHeading}>
+                <h3>المنتجات ومصادر المخزون</h3>
+                <span>{toArabicNum(selectedOrder.items.length)} منتجات</span>
+              </div>
+              {selectedOrder.items.map((item) => (
+                <div className={styles.item} key={item.id}>
+                  <div className={styles.itemHeading}>
+                    <div>
+                      <h4>{item.product_name}</h4>
+                      <p>{toArabicNum(item.quantity)} قطعة · {formatCurrency(item.line_total)}</p>
+                    </div>
+                  </div>
+                  {item.allocations.map((allocation) => (
+                    <section className={styles.allocation} key={allocation.id} aria-label={`${item.product_name} من ${allocation.source.name}`}>
+                      <div className={styles.allocationHeader}>
+                        <div>
+                          <strong>{allocation.source.name}</strong>
+                          <span>{toArabicNum(allocation.quantity)} قطعة إلى {allocation.destination.name}</span>
+                        </div>
+                        <span className={styles.status} data-tone={statusTone(allocation.status)}>{allocation.status_label}</span>
+                      </div>
+                      <FulfillmentTimeline status={allocation.status} />
+
+                      {allocation.shortage_note ? (
+                        <p className={styles.shortage}><AlertTriangle size={16} aria-hidden="true" />{allocation.shortage_note}</p>
+                      ) : null}
+                      {allocation.order_cancelled && allocation.status === 'in_transit' ? (
+                        <p className={styles.transitNote}>الطلب ملغي والحصة ما زالت في النقل. أكّد استلامها عند وصولها لإعادتها إلى رصيد الأونلاين.</p>
+                      ) : null}
+                      {allocation.replacement ? (
+                        <p className={styles.replacement}>المصدر البديل: {allocation.replacement.source_name}</p>
+                      ) : null}
+                      {allocation.replacement_for ? (
+                        <p className={styles.replacement}>استبدلت الحصة القادمة من {allocation.replacement_for.source_name}</p>
+                      ) : null}
+
+                      {allocation.messages?.length ? (
+                        <div className={styles.messages} aria-label="سجل الرسائل">
+                          {allocation.messages.map((message) => (
+                            <p key={message.id}><strong>{message.sender}</strong><span>{message.body}</span></p>
+                          ))}
+                        </div>
+                      ) : null}
+
+                      {allocation.status === 'in_transit' && selectedOrder.status !== 'cancelled' ? (
+                        <Button icon={CheckCircle2} loading={savingKey === `receive-${allocation.id}`} onClick={() => runAction(`receive-${allocation.id}`, 'receiveOrderAllocation', selectedOrder.id, allocation.id)}>
+                          تأكيد استلام الكمية
+                        </Button>
+                      ) : null}
+
+                      {allocation.status === 'shortage' && selectedOrder.can_cancel ? (
+                        <div className={styles.replace}>
+                          <label htmlFor={`replacement-${allocation.id}`}>مصدر بديل متاح بالكمية المطلوبة</label>
+                          <div>
+                            <select
+                              id={`replacement-${allocation.id}`}
+                              value={replacementSources[allocation.id] ?? ''}
+                              onChange={(event) => setReplacementSources((current) => ({ ...current, [allocation.id]: event.target.value }))}
+                            >
+                              <option value="">اختر مصدراً</option>
+                              {allocation.alternatives.map((source) => (
+                                <option key={source.store_id} value={source.store_id}>
+                                  {source.name} · المتاح {toArabicNum(source.available_quantity)}
+                                </option>
+                              ))}
+                            </select>
+                            <Button
+                              variant="outline"
+                              loading={savingKey === `replace-${allocation.id}`}
+                              disabled={!replacementSources[allocation.id]}
+                              onClick={() => runAction(`replace-${allocation.id}`, 'replaceOrderAllocation', selectedOrder.id, allocation.id, Number(replacementSources[allocation.id]))}
+                            >
+                              اعتماد المصدر البديل
+                            </Button>
+                          </div>
+                          {allocation.alternatives.length === 0 ? <small>لا يوجد مصدر آخر يملك الكمية المطلوبة حالياً.</small> : null}
+                        </div>
+                      ) : null}
+
+                      <form className={styles.messageForm} onSubmit={(event) => sendMessage(event, allocation)}>
+                        <label htmlFor={`online-message-${allocation.id}`}>رسالة إلى {allocation.source.name}</label>
+                        <div>
+                          <input
+                            id={`online-message-${allocation.id}`}
+                            value={messageDrafts[allocation.id] ?? ''}
+                            onChange={(event) => setMessageDrafts((current) => ({ ...current, [allocation.id]: event.target.value }))}
+                            maxLength={2000}
+                            placeholder="استفسار أو توضيح عن هذه الحصة"
+                          />
+                          <Button type="submit" size="sm" variant="outline" loading={savingKey === `message-${allocation.id}`} disabled={!(messageDrafts[allocation.id] ?? '').trim()}>إرسال</Button>
+                        </div>
+                      </form>
+                    </section>
+                  ))}
+                </div>
+              ))}
+            </section>
+
+            <section className={styles.summary} aria-labelledby="summary-title">
+              <h3 id="summary-title">ملخص الطلب</h3>
+              <dl>
+                <div><dt>المنتجات</dt><dd>{formatCurrency(selectedOrder.item_total)}</dd></div>
+                <div><dt>رسوم الشحن المحفوظة</dt><dd>{formatCurrency(selectedOrder.shipping_fee)}</dd></div>
+                {selectedOrder.wrapping_fee ? <div><dt>التغليف</dt><dd>{formatCurrency(selectedOrder.wrapping_fee)}</dd></div> : null}
+                <div className={styles.grandTotal}><dt>الإجمالي</dt><dd>{formatCurrency(selectedOrder.total)}</dd></div>
+              </dl>
+            </section>
+
+            <footer className={styles.orderActions}>
+              {selectedOrder.can_cancel ? (
+                cancelPrompt ? (
+                  <div className={styles.cancelPrompt} role="group" aria-label="تأكيد إلغاء الطلب">
+                    <p>سيُعاد المخزون الذي لم يدخل النقل إلى مصدره، وتبقى الحصص بالطريق معلّقة حتى تأكيد وصولها.</p>
+                    <Button variant="danger" icon={XCircle} loading={savingKey === 'cancel'} onClick={() => runAction('cancel', 'cancelOrder', selectedOrder.id)}>تأكيد إلغاء الطلب</Button>
+                    <Button variant="outline" onClick={() => setCancelPrompt(false)}>متابعة التجهيز</Button>
+                  </div>
+                ) : (
+                  <Button variant="outline" icon={XCircle} onClick={() => setCancelPrompt(true)}>إلغاء الطلب</Button>
+                )
+              ) : null}
+              {selectedOrder.can_ship && selectedOrder.status !== 'shipped' ? (
+                <Button icon={Truck} loading={savingKey === 'ship'} onClick={() => runAction('ship', 'shipOrder', selectedOrder.id)}>
+                  شحن الطلب في طرد واحد
+                </Button>
+              ) : null}
+              {selectedOrder.status === 'shipped' ? <p className={styles.shippedNote}>تم شحن الطلب في طرد واحد بتاريخ {formatDate(selectedOrder.shipped_at)}.</p> : null}
+            </footer>
+          </article>
+        </div>
+      ) : null}
+    </div>
+  );
+}

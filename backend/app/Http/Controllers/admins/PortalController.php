@@ -8,6 +8,7 @@ use App\Models\Store;
 use App\Services\backoffice\BackofficeService;
 use App\Services\backoffice\ProductRequestService;
 use App\Services\online\OnlineInventoryService;
+use App\Services\online\OnlineOrderFulfillmentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -19,6 +20,7 @@ class PortalController extends Controller
         private readonly BackofficeService $backofficeService,
         private readonly OnlineInventoryService $onlineInventoryService,
         private readonly ProductRequestService $productRequestService,
+        private readonly OnlineOrderFulfillmentService $orderFulfillmentService,
     ) {}
 
     public function dashboard(): JsonResponse
@@ -346,6 +348,46 @@ class PortalController extends Controller
         ], 'Orders retrieved successfully.', 'Unable to retrieve orders right now.');
     }
 
+    public function orderFulfillmentTasks(): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'tasks' => $this->orderFulfillmentService->sourceTasks($this->warehouseStore()),
+        ], 'Warehouse fulfillment tasks retrieved successfully.', 'Unable to retrieve warehouse fulfillment tasks right now.');
+    }
+
+    public function handoffOrderFulfillmentTask(Request $request, int $allocation): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'task' => $this->orderFulfillmentService->handoff($this->warehouseStore(), $allocation, $request->user()),
+        ], 'Warehouse fulfillment handoff recorded successfully.', 'Unable to record warehouse fulfillment handoff right now.');
+    }
+
+    public function reportOrderFulfillmentShortage(Request $request, int $allocation): JsonResponse
+    {
+        return $this->respond(function () use ($request, $allocation): array {
+            $data = $this->validateApiRequest($request, [
+                'note' => ['nullable', 'string', 'max:1000'],
+            ]);
+
+            return [
+                'task' => $this->orderFulfillmentService->reportShortage($this->warehouseStore(), $allocation, $request->user(), $data['note'] ?? null),
+            ];
+        }, 'Warehouse fulfillment shortage reported successfully.', 'Unable to report warehouse fulfillment shortage right now.');
+    }
+
+    public function addOrderFulfillmentMessage(Request $request, int $allocation): JsonResponse
+    {
+        return $this->respond(function () use ($request, $allocation): array {
+            $data = $this->validateApiRequest($request, [
+                'body' => ['required', 'string', 'max:2000'],
+            ]);
+
+            return [
+                'message_item' => $this->orderFulfillmentService->sourceMessage($this->warehouseStore(), $allocation, $request->user(), $data['body']),
+            ];
+        }, 'Warehouse fulfillment message sent successfully.', 'Unable to send warehouse fulfillment message right now.', 201);
+    }
+
     public function showOrder(int $order): JsonResponse
     {
         return $this->respond(fn (): array => [
@@ -531,5 +573,10 @@ class PortalController extends Controller
                 'data' => $callback(),
             ], $status);
         }, $errorMessage, $errorMessage, translateHttpExceptions: true);
+    }
+
+    private function warehouseStore(): Store
+    {
+        return Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
     }
 }

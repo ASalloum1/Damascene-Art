@@ -8,6 +8,7 @@ use App\Models\Store;
 use App\Services\backoffice\BackofficeService;
 use App\Services\backoffice\ProductRequestService;
 use App\Services\online\OnlineInventoryService;
+use App\Services\online\OnlineOrderFulfillmentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -19,6 +20,7 @@ class PortalController extends Controller
         private readonly BackofficeService $backofficeService,
         private readonly OnlineInventoryService $onlineInventoryService,
         private readonly ProductRequestService $productRequestService,
+        private readonly OnlineOrderFulfillmentService $orderFulfillmentService,
     ) {}
 
     public function profile(Request $request): JsonResponse
@@ -119,6 +121,66 @@ class PortalController extends Controller
                 'source' => $this->onlineInventoryService->setProductSourceVisible($product, $store, (bool) $data['visible']),
             ];
         }, 'Product source updated successfully.', 'Unable to update product source right now.');
+    }
+
+    public function orders(): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'orders' => $this->orderFulfillmentService->onlineOrders(),
+        ], 'Online orders retrieved successfully.', 'Unable to retrieve online orders right now.');
+    }
+
+    public function showOrder(int $order): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'order' => $this->orderFulfillmentService->onlineOrder($order),
+        ], 'Online order retrieved successfully.', 'Unable to retrieve online order right now.');
+    }
+
+    public function receiveOrderAllocation(Request $request, int $order, int $allocation): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'allocation' => $this->orderFulfillmentService->receive($order, $allocation, $request->user()),
+        ], 'Order allocation received successfully.', 'Unable to receive order allocation right now.');
+    }
+
+    public function replaceOrderAllocation(Request $request, int $order, int $allocation): JsonResponse
+    {
+        return $this->respond(function () use ($request, $order, $allocation): array {
+            $data = $this->validateApiRequest($request, [
+                'source_store_id' => ['required', 'integer', 'min:1'],
+            ]);
+
+            return [
+                'allocation' => $this->orderFulfillmentService->replaceShortage($order, $allocation, (int) $data['source_store_id'], $request->user()),
+            ];
+        }, 'Order allocation replaced successfully.', 'Unable to replace order allocation right now.');
+    }
+
+    public function addOrderFulfillmentMessage(Request $request, int $order, int $allocation): JsonResponse
+    {
+        return $this->respond(function () use ($request, $order, $allocation): array {
+            $data = $this->validateApiRequest($request, [
+                'body' => ['required', 'string', 'max:2000'],
+            ]);
+
+            return [
+                'message_item' => $this->orderFulfillmentService->onlineMessage($order, $allocation, $request->user(), $data['body']),
+            ];
+        }, 'Fulfillment message sent successfully.', 'Unable to send fulfillment message right now.');
+    }
+
+    public function cancelOrder(Request $request, int $order): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'order' => $this->orderFulfillmentService->cancelOrder($order, $request->user()),
+        ], 'Order cancelled successfully.', 'Unable to cancel order right now.');
+    }
+
+    public function shipOrder(Request $request, int $order): JsonResponse
+    {
+        return $this->respond(fn (): array => $this->orderFulfillmentService->shipOrder($order, $request->user()),
+            'Order shipped successfully.', 'Unable to ship order right now.');
     }
 
     private function respond(callable $callback, string $message, string $errorMessage, int $status = 200): JsonResponse

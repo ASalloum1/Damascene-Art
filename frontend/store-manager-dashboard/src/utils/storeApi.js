@@ -57,6 +57,28 @@ export function redirectToLogin() {
   window.location.assign('/');
 }
 
+function transferApi(base) {
+  return {
+    transfers: (token, signal) => apiFetch(`${base}/transfers`, { token, signal }),
+    createTransfer: (token, body) => apiFetch(`${base}/transfers`, { method: 'POST', body, token }),
+    shipTransfer: (token, transferId, idempotencyKey) => apiFetch(`${base}/transfers/${transferId}/ship`, {
+      method: 'POST', body: { idempotency_key: idempotencyKey }, token,
+    }),
+    receiveTransfer: (token, transferId, quantity, idempotencyKey) => apiFetch(`${base}/transfers/${transferId}/receipt`, {
+      method: 'POST', body: { quantity, idempotency_key: idempotencyKey }, token,
+    }),
+    reportFoundTransfer: (token, transferId, quantity, idempotencyKey) => apiFetch(`${base}/transfers/${transferId}/report-found`, {
+      method: 'POST', body: { quantity, idempotency_key: idempotencyKey }, token,
+    }),
+    resolveFoundTransfer: (token, transferId, quantity, idempotencyKey) => apiFetch(`${base}/transfers/${transferId}/resolve-found`, {
+      method: 'POST', body: { quantity, idempotency_key: idempotencyKey }, token,
+    }),
+    resolveLostTransfer: (token, transferId, quantity, reason, idempotencyKey) => apiFetch(`${base}/transfers/${transferId}/resolve-lost`, {
+      method: 'POST', body: { quantity, reason, idempotency_key: idempotencyKey }, token,
+    }),
+  };
+}
+
 export function isAuthError(error) {
   return error?.status === 401 || error?.status === 403;
 }
@@ -77,6 +99,7 @@ export function isAuthError(error) {
 // Validation failures are 422 `{ message, errors: { field: [text] } }`; a
 // store or category problem is 422 `{ message }` only.
 export const storeApi = {
+  ...transferApi(BASE),
   profile: (token, signal) => apiFetch(`${BASE}/profile`, { token, signal }),
   dashboard: (token, signal) => apiFetch(`${BASE}/dashboard`, { token, signal }),
   products: (token, signal) => apiFetch(`${BASE}/products`, { token, signal }),
@@ -86,6 +109,18 @@ export const storeApi = {
   posProducts: (token, search, signal) => apiFetch(`${BASE}/pos/products?${new URLSearchParams({ search })}`, { token, signal }),
   createPosSale: (token, body) => apiFetch(`${BASE}/pos/sales`, { method: 'POST', body, token }),
   orders: (token, signal) => apiFetch(`${BASE}/orders`, { token, signal }),
+  orderFulfillmentTasks: (token, signal) => apiFetch(`${BASE}/order-fulfillment-tasks`, { token, signal }),
+  handoffFulfillmentTask: (token, allocationId) => apiFetch(`${BASE}/order-fulfillment-tasks/${allocationId}/handoff`, { method: 'POST', token }),
+  reportFulfillmentShortage: (token, allocationId, note) => apiFetch(`${BASE}/order-fulfillment-tasks/${allocationId}/shortage`, { method: 'POST', body: { note }, token }),
+  sendFulfillmentMessage: (token, allocationId, body) => apiFetch(`${BASE}/order-fulfillment-tasks/${allocationId}/messages`, { method: 'POST', body: { body }, token }),
+  createProduct: (token, body) =>
+    apiFetch(`${BASE}/products`, { method: 'POST', body, token }),
+  updateProduct: (token, productId, body) =>
+    apiFetch(`${BASE}/products/${productId}`, { method: 'PUT', body, token }),
+  deleteProduct: (token, productId) =>
+    apiFetch(`${BASE}/products/${productId}`, { method: 'DELETE', token }),
+  updateProductStatus: (token, productId, status) =>
+    apiFetch(`${BASE}/products/${productId}/status`, { method: 'POST', body: { status }, token }),
   updateOrderStatus: (token, orderId, status) =>
     apiFetch(`${BASE}/orders/${orderId}/status`, { method: 'POST', body: { status }, token }),
   expensesVendors: (token, signal) => apiFetch(`${BASE}/expenses-vendors`, { token, signal }),
@@ -102,7 +137,15 @@ export const storeApi = {
 };
 
 export const onlineManagerApi = {
+  ...transferApi(ONLINE_BASE),
   profile: (token, signal) => apiFetch(`${ONLINE_BASE}/profile`, { token, signal }),
+  orders: (token, signal) => apiFetch(`${ONLINE_BASE}/orders`, { token, signal }),
+  order: (token, orderId, signal) => apiFetch(`${ONLINE_BASE}/orders/${orderId}`, { token, signal }),
+  receiveOrderAllocation: (token, orderId, allocationId) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/allocations/${allocationId}/receive`, { method: 'POST', token }),
+  replaceOrderAllocation: (token, orderId, allocationId, sourceStoreId) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/allocations/${allocationId}/replace`, { method: 'POST', body: { source_store_id: sourceStoreId }, token }),
+  sendFulfillmentMessage: (token, orderId, allocationId, body) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/allocations/${allocationId}/messages`, { method: 'POST', body: { body }, token }),
+  cancelOrder: (token, orderId) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/cancel`, { method: 'POST', token }),
+  shipOrder: (token, orderId) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/ship`, { method: 'POST', token }),
   products: (token, signal) => apiFetch(`${ONLINE_BASE}/products`, { token, signal }),
   productRequests: (token, signal) => apiFetch(`${ONLINE_BASE}/product-requests`, { token, signal }),
   reviewProductRequest: (token, requestId, body) =>

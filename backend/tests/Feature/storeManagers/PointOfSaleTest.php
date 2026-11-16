@@ -46,6 +46,44 @@ class PointOfSaleTest extends TestCase
         ]);
     }
 
+    public function test_pos_search_and_sale_exclude_stock_reserved_for_an_outgoing_transfer(): void
+    {
+        [$manager, , $store] = $this->createStoreManagerWithStore('reserved-pos@example.com', 'Reserved POS Branch');
+        $product = $this->createProduct($store, 'Reserved POS Bowl', amount: 0);
+        $balance = StoreStockBalance::query()->create([
+            'product_id' => $product->id,
+            'store_id' => $store->id,
+            'quantity' => 5,
+            'reserved_quantity' => 2,
+        ]);
+
+        Sanctum::actingAs($manager);
+
+        $this->getJson('/api/store-manager/pos/products?search=Reserved')
+            ->assertOk()
+            ->assertJsonPath('data.products.0.available_quantity', 3);
+
+        $this->postJson('/api/store-manager/pos/sales', [
+            'confirmation_key' => (string) Str::uuid(),
+            'items' => [['product_id' => $product->id, 'quantity' => 3]],
+        ])->assertCreated();
+
+        $this->assertSame(2, (int) $balance->fresh()->quantity);
+        $this->assertSame(2, (int) $balance->fresh()->reserved_quantity);
+        $this->assertSame(0, $balance->fresh()->availableQuantity());
+        $this->assertDatabaseCount('in_store_sales', 1);
+
+        $this->postJson('/api/store-manager/pos/sales', [
+            'confirmation_key' => (string) Str::uuid(),
+            'items' => [['product_id' => $product->id, 'quantity' => 1]],
+        ])->assertStatus(409);
+
+        $this->assertSame(2, (int) $balance->fresh()->quantity);
+        $this->assertSame(2, (int) $balance->fresh()->reserved_quantity);
+        $this->assertDatabaseCount('in_store_sales', 1);
+        $this->assertDatabaseCount('treasury_movements', 1);
+    }
+
     public function test_store_manager_can_confirm_a_negotiated_cash_sale_once(): void
     {
         [$manager, , $store] = $this->createStoreManagerWithStore();

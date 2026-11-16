@@ -8,6 +8,7 @@ use App\Models\Store;
 use App\Services\backoffice\BackofficeService;
 use App\Services\backoffice\PointOfSaleService;
 use App\Services\backoffice\ProductRequestService;
+use App\Services\online\OnlineOrderFulfillmentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -20,6 +21,7 @@ class PortalController extends Controller
         private readonly BackofficeService $backofficeService,
         private readonly PointOfSaleService $pointOfSaleService,
         private readonly ProductRequestService $productRequestService,
+        private readonly OnlineOrderFulfillmentService $orderFulfillmentService,
     ) {}
 
     public function dashboard(Request $request): JsonResponse
@@ -121,6 +123,46 @@ class PortalController extends Controller
         return $this->respond($request, fn (Store $store): array => [
             'orders' => $this->backofficeService->orders($request->query(), $store),
         ], 'Orders retrieved successfully.', 'Unable to retrieve orders right now.');
+    }
+
+    public function orderFulfillmentTasks(Request $request): JsonResponse
+    {
+        return $this->respond($request, fn (Store $store): array => [
+            'tasks' => $this->orderFulfillmentService->sourceTasks($store),
+        ], 'Fulfillment tasks retrieved successfully.', 'Unable to retrieve fulfillment tasks right now.');
+    }
+
+    public function handoffOrderFulfillmentTask(Request $request, int $allocation): JsonResponse
+    {
+        return $this->respond($request, fn (Store $store): array => [
+            'task' => $this->orderFulfillmentService->handoff($store, $allocation, $request->user()),
+        ], 'Fulfillment handoff recorded successfully.', 'Unable to record fulfillment handoff right now.');
+    }
+
+    public function reportOrderFulfillmentShortage(Request $request, int $allocation): JsonResponse
+    {
+        return $this->respond($request, function (Store $store) use ($request, $allocation): array {
+            $data = $this->validateApiRequest($request, [
+                'note' => ['nullable', 'string', 'max:1000'],
+            ]);
+
+            return [
+                'task' => $this->orderFulfillmentService->reportShortage($store, $allocation, $request->user(), $data['note'] ?? null),
+            ];
+        }, 'Fulfillment shortage reported successfully.', 'Unable to report fulfillment shortage right now.');
+    }
+
+    public function addOrderFulfillmentMessage(Request $request, int $allocation): JsonResponse
+    {
+        return $this->respond($request, function (Store $store) use ($request, $allocation): array {
+            $data = $this->validateApiRequest($request, [
+                'body' => ['required', 'string', 'max:2000'],
+            ]);
+
+            return [
+                'message_item' => $this->orderFulfillmentService->sourceMessage($store, $allocation, $request->user(), $data['body']),
+            ];
+        }, 'Fulfillment message sent successfully.', 'Unable to send fulfillment message right now.', 201);
     }
 
     public function showOrder(Request $request, int $order): JsonResponse
