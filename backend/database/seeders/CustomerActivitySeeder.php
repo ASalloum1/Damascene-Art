@@ -99,15 +99,24 @@ class CustomerActivitySeeder extends Seeder
                 $activity['address']
             );
 
-            $cart = Cart::updateOrCreate(
-                ['customer_id' => $customer->id],
-                $activity['cart'] + ['placed_at' => now()]
-            );
+            $cartValues = $activity['cart'] + ['placed_at' => now()];
+            $productCartValues = $activity['product_cart'] + ['product_id' => $product->id];
+            if ($activity['cart']['status'] === 'completed') {
+                $cartValues['shipped_at'] = now();
+                $quantity = max(1, (int) $activity['product_cart']['count']);
+                $productCartValues['product_snapshot'] = [
+                    'product_id' => $product->id,
+                    'code' => $product->code,
+                    'name' => $product->name,
+                    'image' => $product->image,
+                    'price' => number_format((float) $activity['product_cart']['sum_price'] / $quantity, 2, '.', ''),
+                    'category' => $product->category?->name,
+                ];
+            }
 
-            ProductCart::updateOrCreate(
-                ['cart_id' => $cart->id],
-                $activity['product_cart'] + ['product_id' => $product->id]
-            );
+            $cart = Cart::updateOrCreate(['customer_id' => $customer->id], $cartValues);
+
+            ProductCart::updateOrCreate(['cart_id' => $cart->id], $productCartValues);
 
             Shipping::updateOrCreate(
                 ['cart_id' => $cart->id],

@@ -1,0 +1,700 @@
+<?php
+
+namespace App\Services\returns;
+
+use App\Models\Cart;
+use App\Models\DamagedInventoryUnit;
+use App\Models\CustomerReturnRequest;
+use App\Models\CustomerReturnRequestItem;
+use App\Models\CustomerReturnVisit;
+use App\Models\CustomerReturnVisitItem;
+use App\Models\CustomerReturnUnitAcceptance;
+use App\Models\ProductCart;
+use App\Models\Store;
+use App\Models\StoreStockBalance;
+use App\Models\TreasuryMovement;
+use App\Models\User;
+use App\Services\shared\OrderRefundPriceAllocator;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+
+class CustomerReturnService
+{
+    public function __construct(private readonly OrderRefundPriceAllocator $priceAllocator) {}
+
+    /** @return array<string, mixed> */
+    public function lookupOrder(string $orderNumber, Store $store): array
+    {
+        return DB::transaction(function () use ($orderNumber, $store): array {
+            $order = Cart::query()
+                ->with(['productCarts', 'shipping'])
+                ->where('order_number', $orderNumber)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $order) {
+                throw new HttpException(404, 'The online order was not found.');
+            }
+
+            if (! in_array($order->status, ['shipped', 'completed'], true) || ! $order->shipped_at) {
+                throw ValidationException::withMessages([
+                    'order_number' => 'Only delivered orders can be returned.',
+                ]);
+            }
+
+            $lines = $order->productCarts->sortBy('id')->values();
+            $this->ensureRefundableUnitPrices($order, $lines);
+
+            return [
+                'id' => (int) $order->id,
+                'order_number' => $order->order_number,
+                'status' => $order->status,
+                'payment_method' => $order->payment_method,
+                'shipping_fee' => $order->shipping?->shipping_fee === null ? null : (float) $order->shipping->shipping_fee,
+                'return_request' => $this->mapBranchRequest(CustomerReturnRequest::query()
+                    ->with('items.productCart')
+                    ->where('cart_id', $order->id)
+                    ->where('status', 'open')
+                    ->latest('submitted_at')
+                    ->first()),
+                'treasury_balance' => (float) DB::table('treasury_movements')->where('store_id', $store->id)->sum('signed_amount'),
+                'items' => $lines->map(fn (ProductCart $line): array => $this->mapLookupLine($line))->all(),
+            ];
+        });
+    }
+
+    /** @return array{drafts: array<int, array<string, mixed>>} */
+    public function drafts(Store $store): array
+    {
+        $drafts = CustomerReturnVisit::query()
+            ->with(['order', 'store', 'returnRequest', 'items'])
+            ->where('store_id', $store->id)
+            ->where('status', 'draft')
+            ->orderBy('created_at')
+            ->get();
+
+        return ['drafts' => $drafts->map(fn (CustomerReturnVisit $visit): array => $this->mapVisit($visit))->all()];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public function createDraft(Store $store, User $user, array $data): array
+    {
+        return DB::transaction(function () use ($store, $user, $data): array {
+            $order = Cart::query()
+                ->with('productCarts')
+                ->where('order_number', $data['order_number'])
+                ->lockForUpdate()
+                ->first();
+
+            if (! $order) {
+                throw new HttpException(404, 'The online order was not found.');
+            }
+
+            if (! in_array($order->status, ['shipped', 'completed'], true) || ! $order->shipped_at) {
+                throw ValidationException::withMessages([
+                    'order_number' => 'Only delivered orders can be returned.',
+                ]);
+            }
+
+            $productCarts = $order->productCarts->sortBy('id')->keyBy('id');
+            $this->ensureRefundableUnitPrices($order, $productCarts->values());
+
+            $returnRequest = null;
+            if (! empty($data['return_request_id'])) {
+                $returnRequest = CustomerReturnRequest::query()
+                    ->whereKey((int) $data['return_request_id'])
+                    ->where('cart_id', $order->id)
+                    ->where('status', 'open')
+                    ->lockForUpdate()
+                    ->first();
+                if (! $returnRequest) {
+                    throw ValidationException::withMessages([
+                        'return_request_id' => 'Select an open return request for this order.',
+                    ]);
+                }
+            }
+
+            $seenUnits = [];
+            foreach ($data['items'] as $index => $item) {
+                $line = $productCarts->get((int) $item['product_cart_id']);
+                if (! $line) {
+                    throw ValidationException::withMessages([
+                        "items.{$index}.product_cart_id" => 'The item does not belong to this order.',
+                    ]);
+                }
+
+                $ordinal = (int) $item['unit_ordinal'];
+                if ($ordinal < 1 || $ordinal > (int) $line->count) {
+                    throw ValidationException::withMessages([
+                        "items.{$index}.unit_ordinal" => 'The unit number is outside the purchased quantity.',
+                    ]);
+                }
+
+                $unitKey = $line->id.':'.$ordinal;
+                if (isset($seenUnits[$unitKey])) {
+                    throw ValidationException::withMessages([
+                        "items.{$index}.unit_ordinal" => 'A purchased unit can only appear once in a visit.',
+                    ]);
+                }
+                $seenUnits[$unitKey] = true;
+
+                $accepted = CustomerReturnUnitAcceptance::query()
+                    ->where('product_cart_id', $line->id)
+                    ->where('unit_ordinal', $ordinal)
+                    ->exists();
+                if ($accepted && in_array($item['decision'], ['accepted_sellable', 'accepted_damaged'], true)) {
+                    throw ValidationException::withMessages([
+                        "items.{$index}.unit_ordinal" => 'This purchased unit has already been accepted for return.',
+                    ]);
+                }
+
+                if (! empty($item['return_request_item_id'])) {
+                    $requestItem = $returnRequest?->items()
+                        ->whereKey((int) $item['return_request_item_id'])
+                        ->where('product_cart_id', $line->id)
+                        ->where('unit_ordinal', $ordinal)
+                        ->whereIn('status', ['requested', 'promised'])
+                        ->first();
+                    if (! $requestItem) {
+                        throw ValidationException::withMessages([
+                            "items.{$index}.return_request_item_id" => 'The requested unit does not match this return order or is already closed.',
+                        ]);
+                    }
+                }
+            }
+
+            $visit = CustomerReturnVisit::query()->create([
+                'cart_id' => $order->id,
+                'store_id' => $store->id,
+                'customer_return_request_id' => $returnRequest?->id,
+                'status' => 'draft',
+                'created_by_user_id' => $user->id,
+            ]);
+
+            foreach ($data['items'] as $item) {
+                /** @var ProductCart $line */
+                $line = $productCarts->get((int) $item['product_cart_id']);
+                $snapshot = $line->product_snapshot;
+                $ordinal = (int) $item['unit_ordinal'];
+                $refundablePrices = $snapshot['refundable_unit_prices'];
+
+                CustomerReturnVisitItem::query()->create([
+                    'customer_return_visit_id' => $visit->id,
+                    'product_cart_id' => $line->id,
+                    'unit_ordinal' => $ordinal,
+                    'customer_return_request_item_id' => $item['return_request_item_id'] ?? null,
+                    'fulfills_visit_item_id' => $item['fulfills_visit_item_id'] ?? null,
+                    'product_snapshot' => $snapshot,
+                    'gross_unit_amount' => $this->formatCents($this->toCents($snapshot['price'])),
+                    'refundable_amount' => $refundablePrices[$ordinal - 1],
+                    'decision' => $item['decision'],
+                    'reason' => $item['reason'],
+                    'note' => $item['note'] ?? null,
+                ]);
+            }
+
+            return $this->mapVisit($visit->fresh(['order', 'store', 'items']));
+        });
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public function confirmVisit(Store $store, User $user, int $visitId, array $data): array
+    {
+        $candidate = CustomerReturnVisit::query()->whereKey($visitId)->first();
+        if (! $candidate || (int) $candidate->store_id !== (int) $store->id) {
+            throw new HttpException(404, 'The return draft was not found.');
+        }
+
+        return DB::transaction(function () use ($store, $user, $visitId, $candidate, $data): array {
+            if (! Store::query()->whereKey($store->id)->lockForUpdate()->first()) {
+                throw new HttpException(404, 'The receiving branch was not found.');
+            }
+
+            $order = Cart::query()->with(['productCarts', 'shipping'])->whereKey($candidate->cart_id)->lockForUpdate()->first();
+            if (! $order) {
+                throw new HttpException(404, 'The online order was not found.');
+            }
+
+            $visit = CustomerReturnVisit::query()
+                ->whereKey($visitId)
+                ->where('store_id', $store->id)
+                ->lockForUpdate()
+                ->first();
+            if (! $visit) {
+                throw new HttpException(404, 'The return draft was not found.');
+            }
+
+            if ($visit->status === 'confirmed') {
+                return $this->mapVisit($visit->load(['order', 'store', 'items']));
+            }
+
+            if ($visit->status !== 'draft') {
+                throw new HttpException(409, 'Only a draft return can be confirmed.');
+            }
+
+            $items = CustomerReturnVisitItem::query()
+                ->where('customer_return_visit_id', $visit->id)
+                ->with('productCart')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+            if ($items->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'items' => 'Add at least one inspected unit before confirming the return.',
+                ]);
+            }
+
+            $orderLineIds = $order->productCarts->pluck('id')->map(fn (int|string $id): int => (int) $id)->all();
+            $existingAcceptances = CustomerReturnUnitAcceptance::query()
+                ->whereIn('product_cart_id', $orderLineIds)
+                ->with('visitItem')
+                ->get();
+            $acceptedItems = $items->whereIn('decision', ['accepted_sellable', 'accepted_damaged'])->values();
+
+            foreach ($items as $item) {
+                if (! $item->productCart || (int) $item->productCart->cart_id !== (int) $order->id) {
+                    throw ValidationException::withMessages([
+                        'items' => 'A return item no longer belongs to its saved order.',
+                    ]);
+                }
+
+                $openPromise = CustomerReturnVisitItem::query()
+                    ->where('product_cart_id', $item->product_cart_id)
+                    ->where('unit_ordinal', $item->unit_ordinal)
+                    ->where('decision', 'promised')
+                    ->whereNull('promise_resolution')
+                    ->whereKeyNot($item->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($item->decision === 'promised' && ($openPromise || $existingAcceptances->contains(fn (CustomerReturnUnitAcceptance $acceptance): bool => (int) $acceptance->product_cart_id === (int) $item->product_cart_id && (int) $acceptance->unit_ordinal === (int) $item->unit_ordinal))) {
+                    throw ValidationException::withMessages([
+                        'items' => 'This purchased unit is already accepted or promised in another return.',
+                    ]);
+                }
+
+                if (in_array($item->decision, ['accepted_sellable', 'accepted_damaged'], true)) {
+                    $alreadyAccepted = $existingAcceptances->contains(fn (CustomerReturnUnitAcceptance $acceptance): bool => (int) $acceptance->product_cart_id === (int) $item->product_cart_id && (int) $acceptance->unit_ordinal === (int) $item->unit_ordinal);
+                    if ($alreadyAccepted) {
+                        throw new HttpException(409, 'A purchased unit can only be accepted once. Refresh the order before continuing.');
+                    }
+
+                    if ($openPromise && (int) $item->fulfills_visit_item_id !== (int) $openPromise->id) {
+                        throw ValidationException::withMessages([
+                            'items' => 'Select the existing promised unit when it is returned.',
+                        ]);
+                    }
+
+                    if ($item->fulfills_visit_item_id) {
+                        if (! $openPromise || (int) $openPromise->id !== (int) $item->fulfills_visit_item_id) {
+                            throw ValidationException::withMessages([
+                                'items' => 'The promised unit is no longer open for return.',
+                            ]);
+                        }
+                    }
+
+                    if (! $item->productCart->product_id) {
+                        throw ValidationException::withMessages([
+                            'items' => 'A product in this order is no longer available for inventory receipt.',
+                        ]);
+                    }
+                }
+            }
+
+            $priorAcceptedCount = $existingAcceptances->count();
+            $totalPurchasedUnits = (int) $order->productCarts->sum('count');
+            $allCurrentReasonsQualify = $acceptedItems->every(fn (CustomerReturnVisitItem $item): bool => in_array($item->reason, ['store_error', 'arrival_damage'], true));
+            $allPriorReasonsQualify = $existingAcceptances->every(fn (CustomerReturnUnitAcceptance $acceptance): bool => in_array($acceptance->visitItem?->reason, ['store_error', 'arrival_damage'], true));
+            $hasPriorShippingClaim = CustomerReturnVisit::query()
+                ->where('cart_id', $order->id)
+                ->whereNotNull('shipping_claimed_at')
+                ->exists();
+            $isCashOnDelivery = in_array(strtolower((string) $order->payment_method), ['cash_on_delivery', 'cash', 'cod'], true);
+            $shippingFeeCents = $this->toCents($order->shipping?->shipping_fee ?? 0);
+            $isFullQualifyingReturn = $isCashOnDelivery
+                && $totalPurchasedUnits > 0
+                && $priorAcceptedCount + $acceptedItems->count() === $totalPurchasedUnits
+                && $allCurrentReasonsQualify
+                && $allPriorReasonsQualify
+                && ! $hasPriorShippingClaim;
+            $shippingDueCents = $isFullQualifyingReturn ? $shippingFeeCents : 0;
+            $merchandiseDueCents = $acceptedItems->sum(fn (CustomerReturnVisitItem $item): int => $this->toCents($item->refundable_amount));
+            $dueCents = $merchandiseDueCents + $shippingDueCents;
+            $actualPaidCents = array_key_exists('actual_paid', $data) && $data['actual_paid'] !== null
+                ? $this->toCents($data['actual_paid'])
+                : $dueCents;
+
+            if ($actualPaidCents > $dueCents) {
+                throw ValidationException::withMessages([
+                    'actual_paid' => 'The payout cannot exceed the confirmed return invoice.',
+                ]);
+            }
+
+            $treasuryBalanceCents = $this->toCents(DB::table('treasury_movements')->where('store_id', $store->id)->sum('signed_amount'));
+            if ($actualPaidCents > max(0, $treasuryBalanceCents)) {
+                throw new HttpException(409, 'The branch treasury balance is below the requested refund.');
+            }
+
+            $sellableItems = $acceptedItems->where('decision', 'accepted_sellable');
+            $productIds = $sellableItems->pluck('productCart.product_id')->map(fn (int|string $id): int => (int) $id)->unique()->sort()->values();
+            foreach ($productIds as $productId) {
+                StoreStockBalance::query()->firstOrCreate(
+                    ['product_id' => $productId, 'store_id' => $store->id],
+                    ['quantity' => 0, 'reserved_quantity' => 0],
+                );
+            }
+            $balances = $productIds->isEmpty()
+                ? collect()
+                : StoreStockBalance::query()
+                    ->where('store_id', $store->id)
+                    ->whereIn('product_id', $productIds)
+                    ->orderBy('product_id')
+                    ->orderBy('store_id')
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('product_id');
+
+            foreach ($items as $item) {
+                if (in_array($item->decision, ['accepted_sellable', 'accepted_damaged'], true)) {
+                    CustomerReturnUnitAcceptance::query()->create([
+                        'product_cart_id' => $item->product_cart_id,
+                        'unit_ordinal' => $item->unit_ordinal,
+                        'customer_return_visit_item_id' => $item->id,
+                        'store_id' => $store->id,
+                        'decision' => $item->decision,
+                        'refundable_amount' => $item->refundable_amount,
+                        'accepted_at' => now(),
+                    ]);
+
+                    if ($item->decision === 'accepted_sellable') {
+                        $balance = $balances->get((int) $item->productCart->product_id);
+                        if (! $balance) {
+                            throw new HttpException(409, 'The receiving branch inventory balance could not be locked.');
+                        }
+
+                        StoreStockBalance::query()->whereKey($balance->id)->increment('quantity', 1, ['updated_at' => now()]);
+                    } else {
+                        $snapshot = $item->product_snapshot;
+                        DamagedInventoryUnit::query()->create([
+                            'product_id' => $item->productCart->product_id,
+                            'product_cart_id' => $item->product_cart_id,
+                            'customer_return_visit_item_id' => $item->id,
+                            'product_name' => (string) ($snapshot['name'] ?? 'Returned damaged item'),
+                            'product_image' => $snapshot['image'] ?? null,
+                            'classification_reason' => $item->reason,
+                            'classified_by_user_id' => $user->id,
+                            'classified_store_id' => $store->id,
+                            'current_store_id' => $store->id,
+                            'status' => 'damaged',
+                        ]);
+                    }
+                }
+
+                if ($item->fulfills_visit_item_id) {
+                    $fulfilledPromise = CustomerReturnVisitItem::query()->whereKey($item->fulfills_visit_item_id)->first();
+                    CustomerReturnVisitItem::query()->whereKey($item->fulfills_visit_item_id)->update([
+                        'promise_resolution' => 'fulfilled',
+                        'promise_resolved_by_user_id' => $user->id,
+                        'promise_resolved_at' => now(),
+                        'fulfilled_by_visit_item_id' => $item->id,
+                        'updated_at' => now(),
+                    ]);
+                    if ($fulfilledPromise?->customer_return_request_item_id) {
+                        CustomerReturnRequestItem::query()->whereKey($fulfilledPromise->customer_return_request_item_id)->update(['status' => 'received', 'updated_at' => now()]);
+                    }
+                }
+
+                if ($item->customer_return_request_item_id) {
+                    $requestStatus = match ($item->decision) {
+                        'accepted_sellable', 'accepted_damaged' => 'received',
+                        'rejected' => 'rejected',
+                        'promised' => 'promised',
+                        default => null,
+                    };
+                    if ($requestStatus) {
+                        CustomerReturnRequestItem::query()->whereKey($item->customer_return_request_item_id)->update(['status' => $requestStatus, 'updated_at' => now()]);
+                    }
+                }
+            }
+
+            if ($visit->customer_return_request_id) {
+                $request = CustomerReturnRequest::query()->whereKey($visit->customer_return_request_id)->first();
+                if ($request && ! $request->items()->whereNotIn('status', ['received', 'rejected', 'retained', 'closed'])->exists()) {
+                    $request->forceFill(['status' => 'closed', 'closed_at' => now()])->save();
+                }
+            }
+
+            $now = now();
+            $visit->forceFill([
+                'status' => 'confirmed',
+                'merchandise_due_amount' => $this->formatCents($merchandiseDueCents),
+                'shipping_due_amount' => $this->formatCents($shippingDueCents),
+                'due_amount' => $this->formatCents($dueCents),
+                'actual_paid' => $this->formatCents($actualPaidCents),
+                'shipping_claimed_at' => $isFullQualifyingReturn ? $now : null,
+                'confirmed_by_user_id' => $user->id,
+                'confirmed_at' => $now,
+            ])->save();
+
+            if ($actualPaidCents > 0) {
+                TreasuryMovement::query()->create([
+                    'store_id' => $store->id,
+                    'movement_type' => 'customer_return_refund',
+                    'source_type' => 'customer_return',
+                    'source_id' => $visit->id,
+                    'signed_amount' => '-'.$this->formatCents($actualPaidCents),
+                    'recorded_by_user_id' => $user->id,
+                    'posted_at' => $now,
+                ]);
+            }
+
+            return $this->mapVisit($visit->fresh(['order', 'store', 'items']));
+        });
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, ProductCart>  $lines
+     */
+    private function ensureRefundableUnitPrices(Cart $order, $lines): void
+    {
+        $snapshots = $lines->map(fn (ProductCart $line): array => [
+            'line' => $line,
+            'snapshot' => $line->product_snapshot,
+        ]);
+
+        foreach ($snapshots as $entry) {
+            if (! is_array($entry['snapshot']) || ! is_numeric($entry['snapshot']['price'] ?? null)) {
+                throw ValidationException::withMessages([
+                    'order_number' => 'This order does not have a complete saved purchase snapshot for returns.',
+                ]);
+            }
+        }
+
+        $hasSavedPrices = $snapshots->every(function (array $entry): bool {
+            $unitPrices = $entry['snapshot']['refundable_unit_prices'] ?? null;
+
+            if (! is_array($unitPrices) || count($unitPrices) !== (int) $entry['line']->count) {
+                return false;
+            }
+
+            try {
+                $grossUnitCents = $this->toCents($entry['snapshot']['price']);
+                foreach ($unitPrices as $amount) {
+                    $refundableCents = $this->toCents($amount);
+                    if ($refundableCents < 0 || $refundableCents > $grossUnitCents) {
+                        return false;
+                    }
+                }
+            } catch (\InvalidArgumentException) {
+                return false;
+            }
+
+            return true;
+        });
+
+        if ($hasSavedPrices) {
+            try {
+                $savedNetCents = $this->toCents($order->total_price_after_coupon);
+                $allocatedCents = $snapshots->sum(fn (array $entry): int => array_sum(array_map(
+                    fn (mixed $amount): int => $this->toCents($amount),
+                    $entry['snapshot']['refundable_unit_prices'],
+                )));
+                $grossCents = $snapshots->sum(fn (array $entry): int => $this->toCents($entry['snapshot']['price']) * (int) $entry['line']->count);
+            } catch (\InvalidArgumentException) {
+                throw ValidationException::withMessages([
+                    'order_number' => 'This order has invalid saved purchase amounts and cannot be refunded safely.',
+                ]);
+            }
+
+            if ($savedNetCents < 0 || $savedNetCents > $grossCents || $allocatedCents !== $savedNetCents) {
+                throw ValidationException::withMessages([
+                    'order_number' => 'This order has inconsistent saved refundable unit values and requires review.',
+                ]);
+            }
+
+            return;
+        }
+
+        if ($snapshots->contains(fn (array $entry): bool => array_key_exists('refundable_unit_prices', $entry['snapshot']))) {
+            throw ValidationException::withMessages([
+                'order_number' => 'This order has incomplete saved refundable unit values and requires review.',
+            ]);
+        }
+
+        if ($order->total_price_after_coupon === null) {
+            throw ValidationException::withMessages([
+                'order_number' => 'This order does not have a trustworthy saved merchandise total for refunds.',
+            ]);
+        }
+
+        $linesForAllocation = $snapshots->map(fn (array $entry): array => [
+            'line_id' => (int) $entry['line']->id,
+            'quantity' => (int) $entry['line']->count,
+            'unit_price' => (string) $entry['snapshot']['price'],
+        ])->all();
+
+        try {
+            $refundablePrices = $this->priceAllocator->allocate($linesForAllocation, (string) $order->total_price_after_coupon);
+        } catch (\InvalidArgumentException) {
+            throw ValidationException::withMessages([
+                'order_number' => 'This order has inconsistent saved purchase amounts and cannot be refunded safely.',
+            ]);
+        }
+
+        foreach ($snapshots as $entry) {
+            /** @var ProductCart $line */
+            $line = $entry['line'];
+            $snapshot = $entry['snapshot'];
+            $snapshot['refundable_unit_prices'] = $refundablePrices[$line->id] ?? [];
+            $line->forceFill(['product_snapshot' => $snapshot])->save();
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private function mapLookupLine(ProductCart $line): array
+    {
+        $snapshot = $line->product_snapshot;
+        $acceptedOrdinals = CustomerReturnUnitAcceptance::query()
+            ->where('product_cart_id', $line->id)
+            ->pluck('unit_ordinal')
+            ->map(fn (int|string $ordinal): int => (int) $ordinal)
+            ->all();
+        $promisesByOrdinal = CustomerReturnVisitItem::query()
+            ->where('product_cart_id', $line->id)
+            ->where('decision', 'promised')
+            ->whereNull('promise_resolution')
+            ->orderBy('id')
+            ->get(['id', 'unit_ordinal'])
+            ->keyBy(fn (CustomerReturnVisitItem $item): int => (int) $item->unit_ordinal);
+
+        $units = [];
+        for ($ordinal = 1; $ordinal <= (int) $line->count; $ordinal++) {
+            $units[] = [
+                'unit_ordinal' => $ordinal,
+                'gross_unit_amount' => (float) $snapshot['price'],
+                'refundable_amount' => (float) $snapshot['refundable_unit_prices'][$ordinal - 1],
+                'available_for_return' => ! in_array($ordinal, $acceptedOrdinals, true)
+                    && ! $promisesByOrdinal->has($ordinal),
+                'open_promise_item_id' => $promisesByOrdinal->get($ordinal)?->id,
+            ];
+        }
+
+        return [
+            'product_cart_id' => (int) $line->id,
+            'quantity' => (int) $line->count,
+            'snapshot' => [
+                'product_id' => $snapshot['product_id'] ?? $snapshot['id'] ?? $line->product_id,
+                'code' => $snapshot['code'] ?? null,
+                'name' => $snapshot['name'] ?? null,
+                'image' => $snapshot['image'] ?? null,
+                'price' => (float) $snapshot['price'],
+                'category' => $snapshot['category'] ?? null,
+                'store' => $snapshot['store'] ?? null,
+                'specifications' => $snapshot['specifications'] ?? null,
+            ],
+            'units' => $units,
+        ];
+    }
+
+    private function toCents(mixed $amount): int
+    {
+        if (! is_string($amount) && ! is_int($amount) && ! is_float($amount)) {
+            throw new \InvalidArgumentException('Return amounts must be numeric values.');
+        }
+
+        $value = trim((string) $amount);
+        if (! preg_match('/^(-?)(\d+)(?:\.(\d{1,2}))?$/', $value, $matches)) {
+            throw new \InvalidArgumentException('Return amounts must use at most two decimal places.');
+        }
+
+        $whole = (int) $matches[2];
+        if ($whole > intdiv(PHP_INT_MAX - 99, 100)) {
+            throw new \InvalidArgumentException('Return amount exceeds the supported range.');
+        }
+
+        $cents = $whole * 100 + (int) str_pad($matches[3] ?? '', 2, '0');
+
+        return ($matches[1] ?? '') === '-' ? -$cents : $cents;
+    }
+
+    private function formatCents(int $cents): string
+    {
+        $whole = intdiv(abs($cents), 100);
+        $fraction = str_pad((string) (abs($cents) % 100), 2, '0', STR_PAD_LEFT);
+
+        return ($cents < 0 ? '-' : '').$whole.'.'.$fraction;
+    }
+
+    /** @return array<string, mixed> */
+    private function mapVisit(CustomerReturnVisit $visit): array
+    {
+        return [
+            'id' => (int) $visit->id,
+            'status' => $visit->status,
+            'order_id' => (int) $visit->cart_id,
+            'order_number' => $visit->order?->order_number,
+            'store' => [
+                'id' => (int) $visit->store_id,
+                'name' => $visit->store?->name,
+            ],
+            'return_request' => $visit->returnRequest ? [
+                'id' => (int) $visit->returnRequest->id,
+                'reference_code' => $visit->returnRequest->reference_code,
+            ] : null,
+            'merchandise_due_amount' => (float) $visit->merchandise_due_amount,
+            'shipping_due_amount' => (float) $visit->shipping_due_amount,
+            'due_amount' => (float) $visit->due_amount,
+            'actual_paid' => $visit->actual_paid === null ? null : (float) $visit->actual_paid,
+            'created_at' => $visit->created_at?->toISOString(),
+            'confirmed_at' => $visit->confirmed_at?->toISOString(),
+            'items' => $visit->items->map(fn (CustomerReturnVisitItem $item): array => [
+                'id' => (int) $item->id,
+                'product_cart_id' => (int) $item->product_cart_id,
+                'unit_ordinal' => (int) $item->unit_ordinal,
+                'return_request_item_id' => $item->customer_return_request_item_id === null ? null : (int) $item->customer_return_request_item_id,
+                'snapshot' => [
+                    'name' => $item->product_snapshot['name'] ?? null,
+                    'image' => $item->product_snapshot['image'] ?? null,
+                    'code' => $item->product_snapshot['code'] ?? null,
+                    'price' => isset($item->product_snapshot['price']) ? (float) $item->product_snapshot['price'] : null,
+                ],
+                'gross_unit_amount' => (float) $item->gross_unit_amount,
+                'refundable_amount' => (float) $item->refundable_amount,
+                'decision' => $item->decision,
+                'reason' => $item->reason,
+                'note' => $item->note,
+                'promise_resolution' => $item->promise_resolution,
+                'promise_resolution_note' => $item->promise_resolution_note,
+            ])->values()->all(),
+        ];
+    }
+
+    /** @return array<string, mixed>|null */
+    private function mapBranchRequest(?CustomerReturnRequest $request): ?array
+    {
+        if (! $request) {
+            return null;
+        }
+
+        return [
+            'id' => (int) $request->id,
+            'reference_code' => $request->reference_code,
+            'status' => $request->status,
+            'items' => $request->items->map(fn (CustomerReturnRequestItem $item): array => [
+                'id' => (int) $item->id,
+                'product_cart_id' => (int) $item->product_cart_id,
+                'unit_ordinal' => (int) $item->unit_ordinal,
+                'reason' => $item->reason,
+                'note' => $item->note,
+                'status' => $item->status,
+            ])->values()->all(),
+        ];
+    }
+}

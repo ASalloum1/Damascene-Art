@@ -1,0 +1,240 @@
+<?php
+
+namespace Tests\Feature\System;
+
+use App\Models\Cart;
+use App\Models\Store;
+use App\Models\StoreManager;
+use App\Models\StoreStockBalance;
+use App\Models\TreasuryMovement;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\Concerns\CreatesPortalFixtures;
+use Tests\TestCase;
+
+class ReturnRequestWorkflowSystemTest extends TestCase
+{
+    use CreatesPortalFixtures;
+    use RefreshDatabase;
+
+    public function test_customer_can_request_a_return_for_selected_delivered_units_without_stock_or_cash_effects(): void
+    {
+        [$customerUser, $customer] = $this->createCustomer('optional-return@example.com');
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore('optional-return-branch@example.com', 'Optional Return Branch');
+        $product = $this->createProduct($branch, 'Requested Return Vase', oldPrice: 100, newPrice: 100, amount: 0);
+        $balance = StoreStockBalance::query()->create([
+            'product_id' => $product->id,
+            'store_id' => $branch->id,
+            'quantity' => 4,
+            'reserved_quantity' => 1,
+        ]);
+        $order = $this->deliveredOrder($customer->id, 'ORD-REQUEST-001', $product->id, 'Requested Return Vase', 2, 200);
+        $line = $order->productCarts()->firstOrFail();
+
+        $requestResponse = $this->actingAs($customerUser)->postJson('/api/customers/orders/'.$order->id.'/return-requests', [
+            'items' => [[
+                'product_cart_id' => $line->id,
+                'unit_ordinal' => 2,
+                'reason' => 'arrival_damage',
+                'note' => 'The second unit arrived chipped.',
+            ]],
+        ])->assertCreated()
+            ->assertJsonPath('data.request.status', 'open')
+            ->assertJsonPath('data.request.items.0.unit_ordinal', 2)
+            ->assertJsonPath('data.request.items.0.reason', 'arrival_damage')
+            ->assertJsonPath('data.request.items.0.note', 'The second unit arrived chipped.');
+
+        $reference = $requestResponse->json('data.request.reference_code');
+        $this->assertMatchesRegularExpression('/^RET-[A-Z0-9-]+$/', $reference);
+        $this->assertSame(4, (int) $balance->fresh()->quantity);
+        $this->assertSame(0, TreasuryMovement::query()->count());
+
+        $this->getJson('/api/customers/orders/'.$order->id)
+            ->assertOk()
+            ->assertJsonPath('data.order.return_request.reference_code', $reference)
+            ->assertJsonPath('data.order.return_request.items.0.product_cart_id', $line->id);
+
+        $branchLookup = $this->actingAs($branchManager)->getJson('/api/store-manager/return-orders?order_number='.$order->order_number);
+        $branchLookup->assertOk()
+            ->assertJsonPath('data.order.return_request.reference_code', $reference)
+            ->assertJsonPath('data.order.return_request.items.0.unit_ordinal', 2);
+        $this->assertStringNotContainsString('optional-return@example.com', $branchLookup->getContent());
+    }
+
+    public function test_online_manager_can_find_request_by_order_number_and_close_a_retained_promised_unit(): void
+    {
+        [$customerUser, $customer] = $this->createCustomer('promise-return@example.com');
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore('promise-return-branch@example.com', 'Promise Return Branch');
+        $product = $this->createProduct($branch, 'Promised Return Cup', oldPrice: 80, newPrice: 80, amount: 0);
+        StoreStockBalance::query()->create([
+            'product_id' => $product->id,
+            'store_id' => $branch->id,
+            'quantity' => 0,
+            'reserved_quantity' => 0,
+        ]);
+        $order = $this->deliveredOrder($customer->id, 'ORD-REQUEST-PROMISE', $product->id, 'Promised Return Cup', 1, 80);
+        $line = $order->productCarts()->firstOrFail();
+        $requestId = $this->actingAs($customerUser)->postJson('/api/customers/orders/'.$order->id.'/return-requests', [
+            'items' => [[
+                'product_cart_id' => $line->id,
+                'unit_ordinal' => 1,
+                'reason' => 'customer_preference',
+            ]],
+        ])->assertCreated()->json('data.request.id');
+        $requestItemId = DB::table('customer_return_request_items')->where('customer_return_request_id', $requestId)->value('id');
+
+        $draft = $this->actingAs($branchManager)->postJson('/api/store-manager/return-visits', [
+            'order_number' => $order->order_number,
+            'return_request_id' => $requestId,
+            'items' => [[
+                'product_cart_id' => $line->id,
+                'unit_ordinal' => 1,
+                'decision' => 'promised',
+                'reason' => 'customer_preference',
+                'note' => 'Customer will bring the cup next week.',
+                'return_request_item_id' => $requestItemId,
+            ]],
+        ])->assertCreated();
+        $promiseItemId = $draft->json('data.visit.items.0.id');
+        $this->postJson('/api/store-manager/return-visits/'.$draft->json('data.visit.id').'/confirm', ['actual_paid' => 0])->assertOk();
+        $this->assertDatabaseHas('customer_return_request_items', ['id' => $requestItemId, 'status' => 'promised']);
+        $this->assertSame(0, TreasuryMovement::query()->count());
+
+        $onlineManager = $this->createOnlineManager();
+        $this->actingAs($onlineManager)->getJson('/api/online-manager/return-requests?q='.$order->order_number)
+            ->assertOk()
+            ->assertJsonPath('data.requests.0.reference_code', $draft->json('data.visit.return_request.reference_code'))
+            ->assertJsonPath('data.requests.0.order.order_number', $order->order_number)
+            ->assertJsonPath('data.open_promises.0.id', $promiseItemId)
+            ->assertJsonPath('data.total_actual_paid', 0);
+
+        $this->postJson('/api/online-manager/return-followups/'.$promiseItemId.'/close', ['note' => 'Customer confirmed they are keeping it.'])
+            ->assertOk()
+            ->assertJsonPath('data.followup.promise_resolution', 'retained');
+
+        $this->assertDatabaseHas('customer_return_request_items', ['id' => $requestItemId, 'status' => 'retained']);
+        $this->assertDatabaseHas('customer_return_requests', ['id' => $requestId, 'status' => 'closed']);
+        $this->assertDatabaseHas('customer_return_visit_items', [
+            'id' => $promiseItemId,
+            'promise_resolution' => 'retained',
+            'promise_resolved_by_user_id' => $onlineManager->id,
+        ]);
+
+        $this->actingAs($branchManager)->getJson('/api/store-manager/return-orders?order_number='.$order->order_number)
+            ->assertOk()
+            ->assertJsonPath('data.order.items.0.units.0.available_for_return', true);
+    }
+
+    public function test_a_promised_unit_can_be_fulfilled_at_a_different_branch_once(): void
+    {
+        [$customerUser, $customer] = $this->createCustomer('fulfilled-promise-customer@example.com');
+        [$firstManager, , $firstBranch] = $this->createStoreManagerWithStore('fulfilled-promise-first@example.com', 'Promise First Branch');
+        [$secondManager, , $secondBranch] = $this->createStoreManagerWithStore('fulfilled-promise-second@example.com', 'Promise Second Branch');
+        $product = $this->createProduct($firstBranch, 'Promised Return Bowl', oldPrice: 80, newPrice: 80, amount: 0);
+        $balance = StoreStockBalance::query()->create([
+            'product_id' => $product->id,
+            'store_id' => $secondBranch->id,
+            'quantity' => 0,
+            'reserved_quantity' => 0,
+        ]);
+        $order = $this->deliveredOrder($customer->id, 'ORD-REQUEST-FULFILLED', $product->id, 'Promised Return Bowl', 1, 80);
+        $line = $order->productCarts()->firstOrFail();
+        $request = $this->actingAs($customerUser)->postJson('/api/customers/orders/'.$order->id.'/return-requests', [
+            'items' => [[
+                'product_cart_id' => $line->id,
+                'unit_ordinal' => 1,
+                'reason' => 'customer_preference',
+            ]],
+        ])->assertCreated();
+        $requestId = $request->json('data.request.id');
+        $requestItemId = DB::table('customer_return_request_items')->where('customer_return_request_id', $requestId)->value('id');
+
+        $promiseDraft = $this->actingAs($firstManager)->postJson('/api/store-manager/return-visits', [
+            'order_number' => $order->order_number,
+            'return_request_id' => $requestId,
+            'items' => [[
+                'product_cart_id' => $line->id,
+                'unit_ordinal' => 1,
+                'decision' => 'promised',
+                'reason' => 'customer_preference',
+                'return_request_item_id' => $requestItemId,
+            ]],
+        ])->assertCreated();
+        $promiseItemId = $promiseDraft->json('data.visit.items.0.id');
+        $this->postJson('/api/store-manager/return-visits/'.$promiseDraft->json('data.visit.id').'/confirm', ['actual_paid' => 0])->assertOk();
+
+        $receiptDraft = $this->actingAs($secondManager)->postJson('/api/store-manager/return-visits', [
+            'order_number' => $order->order_number,
+            'return_request_id' => $requestId,
+            'items' => [[
+                'product_cart_id' => $line->id,
+                'unit_ordinal' => 1,
+                'decision' => 'accepted_sellable',
+                'reason' => 'customer_preference',
+                'fulfills_visit_item_id' => $promiseItemId,
+                'return_request_item_id' => $requestItemId,
+            ]],
+        ])->assertCreated();
+        $receiptVisitId = $receiptDraft->json('data.visit.id');
+        $receiptItemId = $receiptDraft->json('data.visit.items.0.id');
+        $this->postJson('/api/store-manager/return-visits/'.$receiptVisitId.'/confirm', ['actual_paid' => 0])->assertOk();
+
+        $this->assertSame(1, (int) $balance->fresh()->quantity);
+        $this->assertDatabaseHas('customer_return_visit_items', [
+            'id' => $promiseItemId,
+            'promise_resolution' => 'fulfilled',
+            'fulfilled_by_visit_item_id' => $receiptItemId,
+        ]);
+        $this->assertDatabaseHas('customer_return_request_items', ['id' => $requestItemId, 'status' => 'received']);
+        $this->assertDatabaseHas('customer_return_requests', ['id' => $requestId, 'status' => 'closed']);
+        $this->assertSame(1, DB::table('customer_return_unit_acceptances')->where('product_cart_id', $line->id)->where('unit_ordinal', 1)->count());
+        $this->assertSame(0, TreasuryMovement::query()->where('source_type', 'customer_return')->count());
+    }
+
+    private function deliveredOrder(int $customerId, string $orderNumber, int $productId, string $productName, int $quantity, float $total): Cart
+    {
+        $order = Cart::query()->create([
+            'customer_id' => $customerId,
+            'status' => 'completed',
+            'order_number' => $orderNumber,
+            'payment_method' => 'cash_on_delivery',
+            'placed_at' => now(),
+            'shipped_at' => now(),
+            'total_price_before_coupon' => $total,
+            'total_price_after_coupon' => $total,
+        ]);
+        $order->productCarts()->create([
+            'product_id' => $productId,
+            'count' => $quantity,
+            'sum_price' => $total,
+            'product_snapshot' => [
+                'product_id' => $productId,
+                'name' => $productName,
+                'image' => 'return-item.jpg',
+                'price' => $total / $quantity,
+            ],
+        ]);
+
+        return $order;
+    }
+
+    private function createOnlineManager(): User
+    {
+        $user = User::query()->create([
+            'first_name' => 'Online',
+            'last_name' => 'Returns Manager',
+            'email' => 'return-request-online-manager@example.com',
+            'password' => 'password123',
+            'type' => 'online-manager',
+            'status' => 'active',
+        ]);
+        $profile = StoreManager::query()->create([
+            'user_id' => $user->id,
+            'status' => 'active',
+        ]);
+        Store::query()->where('system_key', 'online-store')->update(['store_manager_id' => $profile->id]);
+
+        return $user;
+    }
+}

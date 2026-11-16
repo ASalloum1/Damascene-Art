@@ -7,6 +7,13 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth:sanctum', 'actor:store-manager'])->group(function (): void {
     Route::get('pos/products', [PortalController::class, 'posProducts']);
     Route::post('pos/sales', [PortalController::class, 'confirmPosSale']);
+    Route::post('return-visits', [PortalController::class, 'createReturnVisit']);
+    Route::get('return-visits', [PortalController::class, 'returnVisits']);
+    Route::get('return-orders', [PortalController::class, 'lookupReturnOrder']);
+    Route::post('return-visits/{visit}/confirm', [PortalController::class, 'confirmReturnVisit']);
+    Route::get('damaged-inventory', [PortalController::class, 'damagedInventory']);
+    Route::post('damaged-inventory', [PortalController::class, 'classifyDamagedInventory']);
+    Route::post('damaged-inventory/{unit}/repair-receipt', [PortalController::class, 'receiveDamagedInventoryRepair']);
     Route::get('dashboard', [PortalController::class, 'dashboard']);
     Route::get('inventory', [PortalController::class, 'inventory']);
     Route::get('reports', [PortalController::class, 'reports']);

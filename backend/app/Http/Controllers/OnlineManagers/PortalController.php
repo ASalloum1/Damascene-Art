@@ -9,6 +9,7 @@ use App\Services\backoffice\BackofficeService;
 use App\Services\backoffice\ProductRequestService;
 use App\Services\online\OnlineInventoryService;
 use App\Services\online\OnlineOrderFulfillmentService;
+use App\Services\returns\CustomerReturnRequestService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -21,6 +22,7 @@ class PortalController extends Controller
         private readonly OnlineInventoryService $onlineInventoryService,
         private readonly ProductRequestService $productRequestService,
         private readonly OnlineOrderFulfillmentService $orderFulfillmentService,
+        private readonly CustomerReturnRequestService $returnRequestService,
     ) {}
 
     public function profile(Request $request): JsonResponse
@@ -28,6 +30,22 @@ class PortalController extends Controller
         return $this->respond(fn (): array => [
             'profile' => $this->backofficeService->profile($request->user()),
         ], 'Profile retrieved successfully.', 'Unable to retrieve profile right now.');
+    }
+
+    public function returnRequests(Request $request): JsonResponse
+    {
+        return $this->respond(fn (): array => $this->returnRequestService->managerIndex($request->query('q')), 'Return follow-ups retrieved successfully.', 'Unable to retrieve return follow-ups right now.');
+    }
+
+    public function closeReturnFollowup(Request $request, int $visitItem): JsonResponse
+    {
+        return $this->respond(function () use ($request, $visitItem): array {
+            $data = $this->validateApiRequest($request, [
+                'note' => ['nullable', 'string', 'max:1000'],
+            ]);
+
+            return $this->returnRequestService->closePromise($request->user(), $visitItem, $data['note'] ?? null);
+        }, 'Return follow-up closed successfully.', 'Unable to close return follow-up right now.');
     }
 
     public function products(): JsonResponse
