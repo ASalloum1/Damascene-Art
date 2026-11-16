@@ -49,6 +49,10 @@ export const ENDPOINTS = {
   product: (productId) => `/api/admin/products/${productId}`,
   productStatus: (productId) => `/api/admin/products/${productId}/status`,
   orders: '/api/admin/orders',
+  expenseVendors: '/api/admin/expenses-vendors',
+  expenseCorrection: (expenseId) => `/api/admin/expenses-vendors/expenses/${expenseId}/correction`,
+  vendorPaymentCorrection: (paymentId) => `/api/admin/expenses-vendors/vendor-payments/${paymentId}/correction`,
+  vendorNoteCorrection: (noteId) => `/api/admin/expenses-vendors/vendor-notes/${noteId}/correction`,
   order: (orderId) => `/api/admin/orders/${orderId}`,
   orderStatus: (orderId) => `/api/admin/orders/${orderId}/status`,
   reviews: '/api/admin/reviews',
@@ -348,6 +352,29 @@ export function updateReviewStatus(source, reviewId, status) {
     method: 'POST',
     body: { status },
   });
+}
+
+// ── Store expenses and vendor ledgers ──────────────────────────────────
+
+/** GET /api/admin/expenses-vendors[?store_id=...] → { stores, expenses, invoices, vendors, treasury_movements, totals } */
+export function fetchExpenseVendorLedger(storeId, options) {
+  const query = storeId ? `?store_id=${encodeURIComponent(storeId)}` : '';
+  return request(`${ENDPOINTS.expenseVendors}${query}`, options);
+}
+
+/** PATCH /api/admin/expenses-vendors/expenses/{id}/correction → { expense } */
+export function correctStoreExpense(expenseId, fields) {
+  return request(ENDPOINTS.expenseCorrection(expenseId), { method: 'PATCH', body: fields });
+}
+
+/** PATCH /api/admin/expenses-vendors/vendor-payments/{id}/correction → { payment } */
+export function correctVendorPayment(paymentId, fields) {
+  return request(ENDPOINTS.vendorPaymentCorrection(paymentId), { method: 'PATCH', body: fields });
+}
+
+/** PATCH /api/admin/expenses-vendors/vendor-notes/{id}/correction → { note } */
+export function correctVendorNote(noteId, fields) {
+  return request(ENDPOINTS.vendorNoteCorrection(noteId), { method: 'PATCH', body: fields });
 }
 
 /**

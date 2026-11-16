@@ -1,0 +1,387 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Banknote, Boxes, CircleAlert, ReceiptText, Search, WalletCards } from 'lucide-react';
+import Button from '../../components/ui/Button.jsx';
+import EmptyState from '../../components/ui/EmptyState.jsx';
+import InputField from '../../components/ui/InputField.jsx';
+import Modal from '../../components/ui/Modal.jsx';
+import SelectField from '../../components/ui/SelectField.jsx';
+import TextArea from '../../components/ui/TextArea.jsx';
+import { describeApiError, fetchExpenseVendorLedger, correctStoreExpense, correctVendorNote, correctVendorPayment } from '../../api/adminApi.js';
+import { formatCurrency, formatDate, formatTime, toArabicNum } from '../../utils/formatters.js';
+import styles from './ExpensesVendorsManagement.module.css';
+
+const SECTIONS = [
+  { id: 'invoices', label: 'فواتير التجار', icon: ReceiptText },
+  { id: 'expenses', label: 'المصروفات', icon: Banknote },
+  { id: 'treasury', label: 'حركة الخزينة', icon: WalletCards },
+  { id: 'vendors', label: 'سجل التجار', icon: Boxes },
+];
+
+const STATUS_LABELS = { open: 'جارية', on_hold: 'معلّقة', closed: 'مغلقة' };
+const CATEGORY_LABELS = { supplies: 'مستلزمات', staff: 'موظفون', transport: 'نقل', misc: 'متفرقات' };
+const CATEGORY_OPTIONS = Object.entries(CATEGORY_LABELS).map(([value, label]) => ({ value, label }));
+const EMPTY_LIST = Object.freeze([]);
+
+function dateLabel(value) {
+  if (!value) return '—';
+  return `${formatDate(value)} · ${formatTime(value)}`;
+}
+
+export default function ExpensesVendorsManagement() {
+  const [storeId, setStoreId] = useState('');
+  const [section, setSection] = useState('invoices');
+  const [search, setSearch] = useState('');
+  const [selectedInvoiceId, setSelectedInvoiceId] = useState(null);
+  const [data, setData] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  const [dialog, setDialog] = useState(null);
+  const [form, setForm] = useState({});
+  const [formError, setFormError] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setIsLoading(true);
+    setError(null);
+    fetchExpenseVendorLedger(storeId || null, { signal: controller.signal })
+      .then((result) => {
+        setData(result);
+        setIsLoading(false);
+      })
+      .catch((loadError) => {
+        if (loadError?.name === 'AbortError') return;
+        console.error('ExpensesVendorsManagement.load: ledger request failed', {
+          storeId: storeId || null,
+          status: loadError?.status,
+          message: loadError?.message,
+        });
+        setError(loadError);
+        setIsLoading(false);
+      });
+    return () => controller.abort();
+  }, [storeId, refreshVersion]);
+
+  const invoices = data?.invoices ?? EMPTY_LIST;
+  const expenses = data?.expenses ?? EMPTY_LIST;
+  const movements = data?.treasury_movements ?? EMPTY_LIST;
+  const vendors = data?.vendors ?? EMPTY_LIST;
+  const needle = search.trim().toLocaleLowerCase();
+  const filteredInvoices = useMemo(() => invoices.filter((invoice) =>
+    !needle || `${invoice.invoice_number} ${invoice.vendor.name} ${invoice.store.name}`.toLocaleLowerCase().includes(needle)), [invoices, needle]);
+  const filteredExpenses = useMemo(() => expenses.filter((expense) =>
+    !needle || `${expense.expense_number} ${expense.description} ${expense.store.name}`.toLocaleLowerCase().includes(needle)), [expenses, needle]);
+  const filteredVendors = useMemo(() => vendors.filter((vendor) =>
+    !needle || vendor.name.toLocaleLowerCase().includes(needle)), [vendors, needle]);
+  const selectedInvoice = filteredInvoices.find((invoice) => invoice.id === selectedInvoiceId) || filteredInvoices[0] || null;
+
+  function openDialog(kind, record) {
+    setNotice('');
+    setFormError('');
+    setDialog({ kind, record });
+    if (kind === 'payment') setForm({ amount: record.amount, note: record.note || '', reason: '' });
+    else if (kind === 'note') setForm({ body: record.body, reason: '' });
+    else setForm({ description: record.description, category: record.category, amount: record.amount, reason: '' });
+  }
+
+  function closeDialog() {
+    if (isSaving) return;
+    setDialog(null);
+    setForm({});
+    setFormError('');
+  }
+
+  function setField(name, value) {
+    setForm((previous) => ({ ...previous, [name]: value }));
+    setFormError('');
+  }
+
+  async function submitCorrection(event) {
+    event.preventDefault();
+    if (!dialog || isSaving) return;
+    setIsSaving(true);
+    setFormError('');
+
+    try {
+      if (dialog.kind === 'payment') {
+        await correctVendorPayment(dialog.record.id, {
+          amount: Number(form.amount),
+          note: form.note.trim() || null,
+          reason: form.reason.trim(),
+        });
+      } else if (dialog.kind === 'note') {
+        await correctVendorNote(dialog.record.id, {
+          body: form.body.trim(),
+          reason: form.reason.trim(),
+        });
+      } else {
+        await correctStoreExpense(dialog.record.id, {
+          description: form.description.trim(),
+          category: form.category,
+          amount: Number(form.amount),
+          reason: form.reason.trim(),
+        });
+      }
+      setDialog(null);
+      setForm({});
+      setNotice('سُجل التصحيح مع حفظ القيم السابقة وتاريخ الحركة الأصلي.');
+      setRefreshVersion((version) => version + 1);
+    } catch (saveError) {
+      console.error('ExpensesVendorsManagement.submitCorrection: correction failed', {
+        kind: dialog.kind,
+        entryId: dialog.record.id,
+        status: saveError?.status,
+        message: saveError?.message,
+      });
+      setFormError(describeApiError(saveError, 'تعذر حفظ التصحيح. راجع الحقول ثم أعد المحاولة.'));
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  const pageLabel = section === 'invoices' ? 'فواتير التجار'
+    : section === 'expenses' ? 'المصروفات المسجلة'
+      : section === 'treasury' ? 'حركة الخزينة'
+        : 'سجل التجار';
+
+  return (
+    <div className={styles.page} dir="rtl">
+      <header className={styles.pageHeader}>
+        <div className={styles.titleBlock}>
+          <span className={styles.titleIcon}><ReceiptText size={24} aria-hidden="true" /></span>
+          <div>
+            <h1>مراجعة المصروفات والتجار</h1>
+            <p>راجع التزامات كل فرع وصحح القيود مع سبب واضح وسجل دائم.</p>
+          </div>
+        </div>
+        <label className={styles.storeFilter}>
+          <span>الفرع</span>
+          <select aria-label="الفرع" value={storeId} onChange={(event) => setStoreId(event.target.value)}>
+            <option value="">كل الفروع</option>
+            {(data?.stores || []).map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}
+          </select>
+        </label>
+      </header>
+
+      <div className={styles.scopeNotice}>
+        <CircleAlert size={17} aria-hidden="true" />
+        <span>تظهر القيود عبر الفروع. التصحيح يسجل الفاعل والسبب والقيم قبل وبعد، ويحدث حركة الخزينة الأصلية فقط.</span>
+      </div>
+
+      {notice ? <div className={styles.notice} role="status">{notice}</div> : null}
+      {error ? (
+        <div className={styles.errorBox} role="alert">
+          <span>{describeApiError(error, 'تعذر تحميل سجل المصروفات وفواتير التجار.')}</span>
+          <Button variant="outline" size="sm" onClick={() => setRefreshVersion((version) => version + 1)}>إعادة المحاولة</Button>
+        </div>
+      ) : null}
+
+      <section className={styles.metrics} aria-label="ملخص فواتير التجار والمصروفات">
+        <Metric label="مستحق عبر الفروع" value={data?.totals?.vendor_outstanding} note="الرصيد المتبقي على الفواتير" tone="gold" />
+        <Metric label="مدفوع للتجار" value={data?.totals?.vendor_paid} note="إجمالي النقد المدفوع" />
+        <Metric label="مصروفات الفروع" value={data?.totals?.expenses_paid} note="المبالغ المدفوعة من الصناديق" />
+        <div className={styles.metricCard}>
+          <span>نطاق العرض</span>
+          <strong>{storeId ? data?.stores?.find((store) => String(store.id) === storeId)?.name : 'كل الفروع'}</strong>
+          <small>{toArabicNum(data?.stores?.length || 0)} فروع في السجل</small>
+        </div>
+      </section>
+
+      <nav className={styles.sectionTabs} role="tablist" aria-label="أقسام سجل المصروفات والتجار">
+        {SECTIONS.map(({ id, label, icon: Icon }) => {
+          const count = id === 'invoices' ? invoices.length : id === 'expenses' ? expenses.length : id === 'vendors' ? vendors.length : null;
+          return (
+            <button key={id} type="button" role="tab" aria-selected={section === id} className={section === id ? styles.activeTab : ''} onClick={() => setSection(id)}>
+              <Icon size={17} aria-hidden="true" />
+              <span>{label}</span>
+              {count !== null ? <small>{toArabicNum(count)}</small> : null}
+            </button>
+          );
+        })}
+      </nav>
+
+      <section className={styles.workspace} role="tabpanel" aria-label={pageLabel}>
+        <div className={styles.workspaceHeader}>
+          <div>
+            <h2>{pageLabel}</h2>
+            <p>{section === 'invoices' ? 'تظهر الالتزامات والدفعات والملاحظات لكل فرع.' : section === 'treasury' ? 'تصحيحات المبالغ تحدث الحركة الأصلية وتحافظ على تاريخ الدفع.' : 'استخدم البحث للوصول إلى السجل المطلوب.'}</p>
+          </div>
+          <label className={styles.search}>
+            <Search size={17} aria-hidden="true" />
+            <span className={styles.srOnly}>بحث في السجلات</span>
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="ابحث باسم التاجر أو الفرع أو رقم القيد" />
+          </label>
+        </div>
+
+        {isLoading && !data ? <LoadingState /> : null}
+        {section === 'invoices' && !isLoading ? filteredInvoices.length ? (
+          <div className={styles.splitView}>
+            <div className={styles.invoiceList} aria-label="قائمة فواتير التجار">
+              <div className={styles.listHeading}>الفواتير <span>{toArabicNum(filteredInvoices.length)}</span></div>
+              {filteredInvoices.map((invoice) => (
+                <button key={invoice.id} type="button" aria-label={`فتح فاتورة ${invoice.vendor.name} ${invoice.store.name}`} aria-pressed={selectedInvoice?.id === invoice.id} className={selectedInvoice?.id === invoice.id ? styles.selectedInvoice : ''} onClick={() => setSelectedInvoiceId(invoice.id)}>
+                  <span className={`${styles.status} ${styles[invoice.status]}`}>{STATUS_LABELS[invoice.status] || invoice.status}</span>
+                  <b>{invoice.vendor.name}</b>
+                  <small>{invoice.invoice_number} · {invoice.store.name}</small>
+                  <strong>{formatCurrency(invoice.remaining_amount)}</strong>
+                </button>
+              ))}
+            </div>
+            <InvoiceDetails invoice={selectedInvoice} onCorrect={openDialog} />
+          </div>
+        ) : <EmptyState title="لا توجد فواتير مطابقة" description="غيّر البحث أو اختر كل الفروع." /> : null}
+
+        {section === 'expenses' && !isLoading ? filteredExpenses.length ? (
+          <div className={styles.tableWrap}>
+            <table className={styles.table}>
+              <thead><tr><th>تفاصيل المصروف</th><th>الفرع</th><th>تاريخ الدفع</th><th>المبلغ المدفوع</th><th>التصحيح</th></tr></thead>
+              <tbody>{filteredExpenses.map((expense) => (
+                <tr key={expense.id}>
+                  <td><b>{expense.description}</b><small>{expense.expense_number} · {CATEGORY_LABELS[expense.category] || expense.category}</small><AuditTrail entries={expense.corrections} /></td>
+                  <td>{expense.store.name}</td>
+                  <td><bdi>{dateLabel(expense.paid_at)}</bdi></td>
+                  <td className={styles.moneyCell}>{formatCurrency(expense.amount)}</td>
+                  <td><Button size="sm" variant="outline" aria-label="تصحيح المصروف" onClick={() => openDialog('expense', expense)}>تصحيح</Button></td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+        ) : <EmptyState title="لا توجد مصروفات مطابقة" description="غيّر البحث أو اختر كل الفروع." /> : null}
+
+        {section === 'treasury' && !isLoading ? movements.length ? (
+          <div className={styles.treasurySection}>
+            <div className={styles.treasurySummary}><WalletCards size={20} /><div><span>إجمالي الخروج النقدي الظاهر</span><strong>{formatCurrency(movements.reduce((total, movement) => total + Math.abs(Number(movement.signed_amount)), 0))}</strong><small>١ حركة فقط لكل قيد، وتاريخ الدفع محفوظ بعد التصحيح.</small></div></div>
+            <div className={styles.tableWrap}>
+              <table className={styles.table}>
+                <thead><tr><th>الحركة</th><th>الفرع</th><th>التاريخ الفعلي</th><th>المبلغ الخارج</th></tr></thead>
+                <tbody>{movements.map((movement) => {
+                  const expense = movement.source_type === 'store_expense' ? expenses.find((item) => item.id === movement.source_id) : null;
+                  const payment = movement.source_type === 'vendor_invoice_payment' ? invoices.flatMap((invoice) => invoice.payments.map((item) => ({ ...item, invoice }))).find((item) => item.id === movement.source_id) : null;
+                  return (
+                    <tr key={movement.id}>
+                      <td><b>{expense ? 'مصروف' : 'دفعة تاجر'}</b><small>{expense?.description || `${payment?.invoice?.invoice_number || '—'} · ${payment?.invoice?.vendor?.name || 'تاجر'}`}</small></td>
+                      <td>{data?.stores?.find((store) => store.id === movement.store_id)?.name || '—'}</td>
+                      <td><bdi>{dateLabel(movement.posted_at)}</bdi></td>
+                      <td className={styles.moneyCell}>{formatCurrency(Math.abs(movement.signed_amount))}</td>
+                    </tr>
+                  );
+                })}</tbody>
+              </table>
+            </div>
+          </div>
+        ) : <EmptyState title="لا توجد حركات خروج نقدي" description="تظهر دفعات التجار والمصروفات المدفوعة فقط." /> : null}
+
+        {section === 'vendors' && !isLoading ? filteredVendors.length ? (
+          <div className={styles.tableWrap}>
+            <table className={styles.table}>
+              <thead><tr><th>التاجر</th><th>الفواتير</th><th>الفروع المرتبطة</th><th>مدفوع</th><th>مستحق</th></tr></thead>
+              <tbody>{filteredVendors.map((vendor) => (
+                <tr key={vendor.id}>
+                  <td><b>{vendor.name}</b></td>
+                  <td>{toArabicNum(vendor.invoice_count)}</td>
+                  <td>{(vendor.store_ids || []).map((id) => data?.stores?.find((store) => store.id === id)?.name || '—').join('، ')}</td>
+                  <td>{formatCurrency(vendor.paid_amount)}</td>
+                  <td className={styles.moneyCell}>{formatCurrency(vendor.outstanding_amount)}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+        ) : <EmptyState title="لا يوجد سجل للتجار" description="لا توجد فواتير ضمن النطاق الحالي." /> : null}
+      </section>
+
+      <CorrectionDialog dialog={dialog} form={form} formError={formError} isSaving={isSaving} onClose={closeDialog} onSubmit={submitCorrection} onChange={setField} />
+    </div>
+  );
+}
+
+function Metric({ label, value, note, tone }) {
+  return <div className={`${styles.metricCard} ${tone === 'gold' ? styles.metricAccent : ''}`}><span>{label}</span><strong>{formatCurrency(value ?? 0)}</strong><small>{note}</small></div>;
+}
+
+function InvoiceDetails({ invoice, onCorrect }) {
+  if (!invoice) return <EmptyState title="اختر فاتورة" description="حدد فاتورة لمراجعة قيودها وتصحيحها." />;
+  const entries = [
+    ...(invoice.payments || []).map((entry) => ({ ...entry, kind: 'payment', date: entry.created_at || entry.paid_at })),
+    ...(invoice.notes || []).map((entry) => ({ ...entry, kind: 'note', date: entry.created_at })),
+    ...(invoice.discounts || []).map((entry) => ({ ...entry, kind: 'discount', date: entry.created_at })),
+  ].sort((left, right) => new Date(right.date || 0) - new Date(left.date || 0));
+
+  return (
+    <article className={styles.invoiceDetails}>
+      <header className={styles.invoiceHeader}>
+        <div><span>{invoice.invoice_number} · {invoice.store.name}</span><h3>{invoice.vendor.name}</h3><small>استلام البضاعة: <bdi>{dateLabel(invoice.received_at)}</bdi></small></div>
+        <span className={`${styles.status} ${styles[invoice.status]}`}>{STATUS_LABELS[invoice.status] || invoice.status}</span>
+      </header>
+      {invoice.hold_reason ? <div className={styles.holdReason}>سبب التعليق: {invoice.hold_reason}</div> : null}
+      <div className={styles.balanceGrid}>
+        <div className={styles.balancePrimary}><span>المتبقي للتاجر</span><strong>{formatCurrency(invoice.remaining_amount)}</strong></div>
+        <div><span>إجمالي الفاتورة</span><strong>{formatCurrency(invoice.total_amount)}</strong></div>
+        <div><span>مدفوع للتاجر</span><strong>{formatCurrency(invoice.paid_amount)}</strong></div>
+        <div><span>الحسم</span><strong>{formatCurrency(invoice.discount_amount)}</strong></div>
+      </div>
+      <div className={styles.ledgerHeading}><div><h4>الدفعات والملاحظات</h4><span>تاريخ الدفع والإضافة الأصلي محفوظ.</span></div><span>{toArabicNum(entries.length)}</span></div>
+      {entries.length ? <ol className={styles.ledgerList}>{entries.map((entry) => (
+        <li key={`${entry.kind}-${entry.id}`}>
+          <span className={`${styles.entryDot} ${styles[`${entry.kind}Dot`]}`} aria-hidden="true" />
+          <div>
+            <b>{entry.kind === 'payment' ? `دفعة للتاجر · ${formatCurrency(entry.amount)}` : entry.kind === 'discount' ? `حسم · ${formatCurrency(entry.amount)}` : 'ملاحظة استلام'}</b>
+            <small><bdi>{dateLabel(entry.date)}</bdi>{entry.kind === 'payment' && entry.note ? ` · ${entry.note}` : ''}</small>
+            {entry.kind === 'note' ? <p>{entry.body}</p> : null}
+            {entry.corrections?.length ? <AuditTrail entries={entry.corrections} payment /> : null}
+            {entry.kind === 'payment' ? <Button size="sm" variant="outline" aria-label="تصحيح دفعة" onClick={() => onCorrect('payment', entry)}>تصحيح دفعة</Button> : null}
+            {entry.kind === 'note' ? <Button size="sm" variant="outline" aria-label="تصحيح ملاحظة" onClick={() => onCorrect('note', entry)}>تصحيح ملاحظة</Button> : null}
+          </div>
+        </li>
+      ))}</ol> : <EmptyState title="لا توجد دفعات أو ملاحظات" description="لا توجد قيود مرتبطة بالفاتورة بعد." />}
+      <p className={styles.ruleNote}>التصحيح يغيّر القيد الأصلي ويسجل السبب والفاعل والقيم السابقة. لا ينشئ حركة نقدية إضافية.</p>
+    </article>
+  );
+}
+
+function AuditTrail({ entries = EMPTY_LIST, payment = false }) {
+  if (!entries.length) return null;
+  return <div className={styles.auditTrail} aria-label="سجل التصحيحات">
+    {entries.map((entry) => (
+      <small key={entry.id}>
+        تصحيح بواسطة المستخدم {toArabicNum(entry.corrected_by_user_id)}: {entry.reason}
+        {payment ? ` · ${formatCurrency(entry.amount_before)} ← ${formatCurrency(entry.amount_after)}` : ` · ${entry.description_before || entry.body_before} ← ${entry.description_after || entry.body_after}`}
+        {' · '}{dateLabel(entry.corrected_at)}
+      </small>
+    ))}
+  </div>;
+}
+
+function CorrectionDialog({ dialog, form, formError, isSaving, onClose, onSubmit, onChange }) {
+  const kind = dialog?.kind;
+  const title = kind === 'payment' ? 'تصحيح دفعة تاجر' : kind === 'note' ? 'تصحيح ملاحظة الفاتورة' : kind === 'expense' ? 'تصحيح مصروف' : '';
+  const set = (name) => (event) => onChange(name, event.target.value);
+  return (
+    <Modal isOpen={Boolean(dialog)} onClose={onClose} title={title} size="md" closeOnBackdrop={!isSaving}>
+      {dialog ? <form id="expense-vendor-correction" className={styles.form} onSubmit={onSubmit}>
+        {kind === 'payment' ? <>
+          <InputField label="المبلغ المصحح" type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} required />
+          <TextArea label="ملاحظة الدفعة المصححة" rows={3} maxLength={10000} value={form.note || ''} onChange={set('note')} />
+        </> : null}
+        {kind === 'note' ? <TextArea label="نص الملاحظة المصحح" rows={4} maxLength={10000} value={form.body || ''} onChange={set('body')} required /> : null}
+        {kind === 'expense' ? <>
+          <InputField label="وصف المصروف المصحح" value={form.description || ''} onChange={set('description')} required maxLength={255} />
+          <SelectField label="التصنيف" value={form.category || ''} onChange={set('category')} options={CATEGORY_OPTIONS} required />
+          <InputField label="المبلغ المصحح" type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} required />
+        </> : null}
+        <TextArea label="سبب التصحيح" rows={3} maxLength={10000} value={form.reason || ''} onChange={set('reason')} required />
+        <p className={styles.formHint}>سيبقى تاريخ الإدخال أو الدفع الأصلي كما هو، وسيتضمن سجل التدقيق اسم الفاعل والسبب.</p>
+        {formError ? <p className={styles.formError} role="alert">{formError}</p> : null}
+      </form> : null}
+      {dialog ? <div className={styles.formActions}>
+        <Button variant="ghost" onClick={onClose} disabled={isSaving}>إلغاء</Button>
+        <Button type="submit" form="expense-vendor-correction" loading={isSaving}>حفظ التصحيح</Button>
+      </div> : null}
+    </Modal>
+  );
+}
+
+function LoadingState() {
+  return <div className={styles.loading} role="status">جارٍ تحميل السجل…</div>;
+}

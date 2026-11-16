@@ -2,7 +2,7 @@
 
 Postman-friendly reference for the current Laravel API in `backend/`.
 
-This file reflects the API routes and validation rules currently implemented in code on 2026-11-14. It also includes a frontend integration comment for every endpoint so the customer site, admin panel, physical store-manager dashboard, and online-manager dashboard can wire against the same source of truth.
+This file reflects the API routes and validation rules currently implemented in code on 2026-11-16. It also includes a frontend integration comment for every endpoint so the customer site, admin panel, physical store-manager dashboard, and online-manager dashboard can wire against the same source of truth.
 
 ## Base URL
 
@@ -112,6 +112,10 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/admin/dashboard` | Admin dashboard landing page cards, recent orders widget, and top-product highlights. |
 | `GET` | `/admin/analytics` | Admin analytics page with monthly revenue, order status charts, and activity timeline. |
 | `GET` | `/admin/financials` | Admin finance page with transaction list, revenue totals, refunds, and payment overview. |
+| `GET` | `/admin/expenses-vendors` | Admin cross-store ledger review and branch filter for expenses, vendor invoices, payments, notes, discounts, and treasury movements. |
+| `PATCH` | `/admin/expenses-vendors/expenses/{expense}/correction` | Admin correction form for a store expense; records before/after values and reason while updating its original treasury movement. |
+| `PATCH` | `/admin/expenses-vendors/vendor-payments/{payment}/correction` | Admin correction form for a vendor payment; records before/after values and reason while updating its original treasury movement. |
+| `PATCH` | `/admin/expenses-vendors/vendor-notes/{note}/correction` | Admin correction form for a vendor invoice note; records before/after text and reason. |
 | `GET` | `/admin/users` | Admin user management list with search and filters. |
 | `POST` | `/admin/users` | Admin create-user modal or full user creation form. |
 | `GET` | `/admin/users/{user}` | Admin user details drawer or edit page. |
@@ -204,6 +208,13 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/store-manager/products/{product}/status` | Store manager quick stock/visibility action. |
 | `GET` | `/store-manager/pos/products?search=Mosaic` | Branch-scoped product search for an in-store sale. |
 | `POST` | `/store-manager/pos/sales` | Confirm a sale, decrement branch stock, and record its cash receipt atomically. |
+| `GET` | `/store-manager/expenses-vendors` | Branch ledger for expenses, vendor invoices, payments, notes, discounts, and treasury movements. |
+| `POST` | `/store-manager/expenses` | Record an ordinary store expense and its paid cash outflow in the assigned branch. |
+| `POST` | `/store-manager/vendor-invoices` | Record a vendor invoice when goods are received, including an optional receiving note. |
+| `POST` | `/store-manager/vendor-invoices/{invoice}/payments` | Record a partial, full, or additional payment against a branch invoice and post the cash actually paid. |
+| `POST` | `/store-manager/vendor-invoices/{invoice}/notes` | Add a dated receiving or follow-up note without recording cash. |
+| `POST` | `/store-manager/vendor-invoices/{invoice}/discounts` | Record a reasoned discount that reduces the invoice balance without recording cash. |
+| `PATCH` | `/store-manager/vendor-invoices/{invoice}/status` | Manually set invoice status to open, on hold, or closed; closed invoices must be reopened before adding a payment, note, or discount. |
 | `GET` | `/store-manager/orders` | Store manager order list page scoped to the assigned store. |
 | `GET` | `/store-manager/orders/{order}` | Store manager order details page scoped to the assigned store. |
 | `POST` | `/store-manager/orders/{order}/status` | Store manager order workflow controls. |
@@ -3236,6 +3247,81 @@ Body:
 ```
 
 Both update routes return the saved `source` inside the standard `{message, data}` envelope. Invalid source or product ids return `404`; invalid request bodies return `422`.
+
+## Store Expenses and Vendor Invoices
+
+Physical store-manager endpoints require a bearer token from a `store-manager` assigned to a physical store. Ledger reads and writes are scoped to that assigned store. Invalid or foreign-store record ids return `404`. Admin review and corrections require a bearer token from an `admin`; the admin ledger may be filtered with `GET /admin/expenses-vendors?store_id={store}`.
+
+Amounts must be positive numbers with at most two decimal places. Expense categories are `supplies`, `staff`, `transport`, and `misc`. Creation endpoints accept a UUID `request_key`; repeating a key with the same data returns the original record without creating another entry, while reusing it with different data returns `409`.
+
+### POST `/store-manager/expenses`
+
+Body:
+
+```json
+{
+  "request_key": "3598b56c-077d-40ad-925b-c6759899d40a",
+  "description": "Packing material",
+  "category": "supplies",
+  "amount": 85000
+}
+```
+
+Returns `data.expense` with the paid date and store. The same transaction records one negative treasury movement for the actual amount paid.
+
+### POST `/store-manager/vendor-invoices`
+
+Body:
+
+```json
+{
+  "request_key": "5cd3c85b-ae27-4e55-84c0-717d03b464e1",
+  "vendor_name": "Cedar Workshop",
+  "total_amount": 1000000,
+  "received_note": "First half of the order received"
+}
+```
+
+`vendor_name` is required (maximum 255 characters), `total_amount` must be positive, and `received_note` is optional (maximum 10,000 characters). Vendors with the same normalized name share one vendor record across stores. Receiving goods creates the invoice even if no payment has been made.
+
+### POST `/store-manager/vendor-invoices/{invoice}/payments`
+
+Body:
+
+```json
+{
+  "request_key": "2ebc4200-9bfe-4361-a277-9d2a276c46d5",
+  "amount": 900000,
+  "note": "First payment"
+}
+```
+
+`note` is optional (maximum 10,000 characters). Multiple payments and payments above the remaining invoice amount are allowed. The outstanding amount never falls below zero, while `paid_amount` retains the full amount paid. A closed invoice returns `409` until reopened. A valid invoice outside the manager's store returns `404`. Only the amount actually paid creates one negative treasury movement, posted at the payment's original date.
+
+### POST `/store-manager/vendor-invoices/{invoice}/notes`
+
+Body: `{ "request_key": "<uuid>", "body": "Remaining items expected tomorrow" }`. The body is required (maximum 10,000 characters). A note records its creation date and creates no treasury movement. Closed invoices must be reopened before adding a note.
+
+### POST `/store-manager/vendor-invoices/{invoice}/discounts`
+
+Body: `{ "request_key": "<uuid>", "amount": 100000, "reason": "Missing items" }`. The reason is required (maximum 10,000 characters). A discount reduces the outstanding amount without creating a cash movement; a closed invoice must be reopened first.
+
+### PATCH `/store-manager/vendor-invoices/{invoice}/status`
+
+Body:
+
+```json
+{
+  "status": "on_hold",
+  "hold_reason": "Waiting for the remaining delivery"
+}
+```
+
+`status` must be `open`, `on_hold`, or `closed`; `hold_reason` is required for `on_hold` and is cleared for the other statuses. Status is manually controlled and stays independent of the invoice balance. Each actual status or hold-reason change records the acting user and before/after values.
+
+### Admin correction endpoints
+
+`PATCH /admin/expenses-vendors/expenses/{expense}/correction` accepts `description`, `category`, `amount`, and required `reason`. `PATCH /admin/expenses-vendors/vendor-payments/{payment}/correction` accepts `amount`, optional `note`, and required `reason`. `PATCH /admin/expenses-vendors/vendor-notes/{note}/correction` accepts `body` and required `reason`. Text fields and reasons have a 10,000-character maximum, except descriptions (255 characters). These actions retain the original paid/created date, append an audit record with actor, reason, and before/after values, and update the existing treasury movement when an expense or payment amount changes. They never create a second movement. Invalid request bodies return `422`; missing records return `404`.
 
 ## Admin Warehouse Allowance APIs
 

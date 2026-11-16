@@ -11,6 +11,7 @@ const PAGE_TITLES = {
   'warehouse-stock': 'منح مخزون المستودع',
   orders: 'إدارة الطلبات',
   finance: 'الإدارة المالية',
+  'expenses-vendors': 'مراجعة المصروفات والتجار',
   analytics: 'التقارير والتحليلات',
   messages: 'الرسائل والطلبات',
   notifications: 'إدارة الإشعارات',

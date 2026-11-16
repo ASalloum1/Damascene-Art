@@ -1,0 +1,89 @@
+import { test } from '@e2e-dev/web';
+import { credentials, expect } from 'e2e';
+
+async function expectRtlViewport(browser, width: number) {
+  const viewport = await browser.evaluate(() => ({
+    direction: document.documentElement.dir,
+    width: window.innerWidth,
+  }));
+
+  expect(viewport.direction).toBe('rtl');
+  expect(viewport.width).toBe(width);
+  await expect.poll(() => browser.evaluate(() => document.documentElement.scrollWidth))
+    .toBeLessThanOrEqual(width);
+}
+
+test('a branch records expenses and vendor invoices in its treasury', async ({ app, browser, screen }) => {
+  const manager = credentials.user('manager');
+  const supplier = `E2E مورد ${Date.now()}`;
+  const main = screen.getByRole('main');
+
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/');
+  await screen.getByRole('banner').getByRole('button', 'الدخول').tap();
+  await main.getByLabel('البريد الإلكتروني').fill(manager.username);
+  await main.getByLabel('كلمة المرور').fill(manager.password);
+  await main.getByRole('button', 'تسجيل الدخول').tap();
+
+  const navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
+  await expect(navigation.getByRole('button', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
+  await navigation.getByRole('button', 'المصاريف وفواتير التجار').tap();
+  await expect(main.getByRole('heading', 'المصاريف وفواتير التجار', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('مستحق للتجار')).toBeVisible();
+  await expectRtlViewport(browser, 1440);
+  await app.screenshot('expenses-vendors-desktop');
+
+  await main.getByRole('button', 'فاتورة تاجر جديدة').tap();
+  const invoiceDialog = screen.getByRole('dialog');
+  await invoiceDialog.getByLabel('اسم التاجر').fill(supplier);
+  await invoiceDialog.getByLabel('إجمالي الفاتورة').fill('1000000');
+  await invoiceDialog.getByLabel('ملاحظة الاستلام').fill('استلام نصف البضاعة');
+  await invoiceDialog.getByRole('button', 'حفظ الفاتورة').tap();
+
+  const invoiceButton = () => main.getByRole('button', new RegExp(supplier));
+  await expect(invoiceButton()).toBeVisible({ timeout: 10_000 });
+  await invoiceButton().tap();
+  const invoiceDetails = main.getByRole('article').filter({ hasText: supplier });
+  await expect(invoiceDetails.getByRole('group', 'المتبقي للتاجر').getByText('١,٠٠٠,٠٠٠ $', { exact: true })).toBeVisible();
+  await expect(invoiceDetails.getByRole('group', 'إجمالي الفاتورة').getByText('١,٠٠٠,٠٠٠ $', { exact: true })).toBeVisible();
+  await expect(main.getByText('استلام نصف البضاعة', { exact: true })).toBeVisible();
+
+  await main.getByRole('button', 'تسجيل دفعة').tap();
+  const paymentDialog = screen.getByRole('dialog');
+  await paymentDialog.getByLabel('مبلغ الدفعة').fill('900000');
+  await paymentDialog.getByLabel('ملاحظة الدفعة').fill('دفعة أولى');
+  await paymentDialog.getByRole('button', 'حفظ الدفعة').tap();
+  await expect(invoiceDetails.getByRole('group', 'مدفوع للتاجر').getByText('٩٠٠,٠٠٠ $', { exact: true })).toBeVisible();
+  await expect(invoiceDetails.getByRole('group', 'المتبقي للتاجر').getByText('١٠٠,٠٠٠ $', { exact: true })).toBeVisible();
+
+  await main.getByRole('button', 'تسجيل حسم').tap();
+  const discountDialog = screen.getByRole('dialog');
+  await discountDialog.getByLabel('مبلغ الحسم').fill('100000');
+  await discountDialog.getByLabel('سبب الحسم').fill('تعويض عن القطع الناقصة');
+  await discountDialog.getByRole('button', 'حفظ الحسم').tap();
+  await expect(invoiceDetails.getByRole('group', 'المتبقي للتاجر').getByText('٠ $', { exact: true })).toBeVisible();
+  await expect(invoiceDetails.getByRole('listitem').filter({ hasText: 'تعويض عن القطع الناقصة' })).toBeVisible();
+
+  await main.getByRole('button', 'إضافة ملاحظة').tap();
+  const noteDialog = screen.getByRole('dialog');
+  await noteDialog.getByLabel('ملاحظة الفاتورة').fill('وصلت بقية القطع');
+  await noteDialog.getByRole('button', 'حفظ الملاحظة').tap();
+  await expect(main.getByText('وصلت بقية القطع', { exact: true })).toBeVisible();
+
+  await main.getByRole('button', 'تسجيل مصروف').tap();
+  const expenseDialog = screen.getByRole('dialog');
+  await expenseDialog.getByLabel('وصف المصروف').fill('مواد تغليف E2E');
+  await expenseDialog.getByLabel('التصنيف').selectOption({ value: 'supplies' });
+  await expenseDialog.getByLabel('المبلغ المدفوع').fill('85000');
+  await expenseDialog.getByRole('button', 'حفظ المصروف').tap();
+
+  await main.getByRole('tab', 'حركة الخزينة').tap();
+  await expect(main.getByText('دفعة تاجر')).toBeVisible();
+  await expect(main.getByText('مصروف')).toBeVisible();
+  await expect(main.getByText('إجمالي الخروج النقدي الظاهر')).toBeVisible();
+  await expect(main.getByText('٩٨٥,٠٠٠ $', { exact: true })).toBeVisible();
+
+  await browser.setViewport({ width: 390, height: 844 });
+  await expectRtlViewport(browser, 390);
+  await app.screenshot('expenses-vendors-mobile');
+});

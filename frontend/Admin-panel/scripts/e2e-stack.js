@@ -116,6 +116,14 @@ function resetDatabase(env) {
   });
   if (productRequestFixtures.error) fail('resetDatabase', `could not seed product request E2E fixture: ${productRequestFixtures.error.message}`);
   if (productRequestFixtures.status !== 0) fail('resetDatabase', `product request E2E seeder exited with code ${productRequestFixtures.status}`);
+
+  const expenseVendorFixtures = spawnSync('php', ['artisan', 'db:seed', '--class=E2EExpensesVendorsSeeder', '--force', '--no-interaction'], {
+    cwd: backendDir,
+    env,
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  if (expenseVendorFixtures.error) fail('resetDatabase', `could not seed expense/vendor E2E fixtures: ${expenseVendorFixtures.error.message}`);
+  if (expenseVendorFixtures.status !== 0) fail('resetDatabase', `expense/vendor E2E seeder exited with code ${expenseVendorFixtures.status}`);
 }
 
 async function waitForBackend(url) {

@@ -89,3 +89,27 @@ The site's net recorded cash after its treasury movements.
 **In-store sale**
 
 A confirmed sale made at a physical store, where the agreed invoice total is collected there and the sold quantities leave that store's available stock.
+
+## Store accounting
+
+**Vendor**
+
+A merchant that supplies goods to one or more stores.
+_Avoid_: Supplier, merchant
+
+**Vendor invoice**
+
+A record of goods received from a vendor and the amount owed by the store that received them.
+_Avoid_: Purchase order, bill
+
+**Vendor payment**
+
+Cash a store pays to a vendor against a vendor invoice. One invoice may have multiple payments, and the paid amount may exceed the invoice amount.
+
+**Invoice discount**
+
+A stated reduction to the amount owed on a vendor invoice. It changes the outstanding amount without recording a cash payment.
+
+**Store expense**
+
+Cash a store pays for operating purchases that are not recorded against a vendor invoice.

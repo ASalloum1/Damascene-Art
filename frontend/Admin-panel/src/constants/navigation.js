@@ -14,6 +14,7 @@ import {
   UserCircle,
   TicketPercent,
   Sparkles,
+  ReceiptText,
 } from 'lucide-react';
 
 // Navigation items for the admin sidebar
@@ -58,6 +59,11 @@ export const NAV_ITEMS = [
     id: 'finance',
     label: 'الإدارة المالية',
     icon: DollarSign,
+  },
+  {
+    id: 'expenses-vendors',
+    label: 'مراجعة المصروفات والتجار',
+    icon: ReceiptText,
   },
   {
     id: 'analytics',

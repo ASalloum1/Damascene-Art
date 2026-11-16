@@ -3,6 +3,7 @@ export const menuItems = [
   { id: 'products',      icon: 'products',      label: 'إدارة المنتجات' },
   { id: 'inventory',     icon: 'inventory',     label: 'إدارة المخزون' },
   { id: 'pos',           icon: 'store',         label: 'البيع الحضوري' },
+  { id: 'expenses-vendors', icon: 'receipt',     label: 'المصاريف وفواتير التجار' },
   { id: 'orders',        icon: 'orders',        label: 'إدارة الطلبات' },
   { id: 'reports',       icon: 'reports',       label: 'التقارير والإحصائيات' },
   { id: 'reviews',       icon: 'reviews',       label: 'التقييمات والمراجعات' },
