@@ -100,6 +100,11 @@ export function isAuthError(error) {
 // store or category problem is 422 `{ message }` only.
 export const storeApi = {
   ...transferApi(BASE),
+  settlements: (token, signal) => apiFetch(`${BASE}/settlements`, { token, signal }),
+  receiveSettlement: (token, settlementId, body) => apiFetch(`${BASE}/settlements/${settlementId}/receipts`, { method: 'POST', body, token }),
+  notifications: (token, signal) => apiFetch(`${BASE}/notifications`, { token, signal }),
+  markNotificationRead: (token, notificationId) => apiFetch(`${BASE}/notifications/${notificationId}/read`, { method: 'POST', token }),
+  markAllNotificationsRead: (token) => apiFetch(`${BASE}/notifications/read-all`, { method: 'POST', token }),
   profile: (token, signal) => apiFetch(`${BASE}/profile`, { token, signal }),
   dashboard: (token, signal) => apiFetch(`${BASE}/dashboard`, { token, signal }),
   products: (token, signal) => apiFetch(`${BASE}/products`, { token, signal }),
@@ -147,6 +152,11 @@ export const storeApi = {
 
 export const onlineManagerApi = {
   ...transferApi(ONLINE_BASE),
+  settlements: (token, signal) => apiFetch(`${ONLINE_BASE}/settlements`, { token, signal }),
+  sendSettlement: (token, body) => apiFetch(`${ONLINE_BASE}/settlements`, { method: 'POST', body, token }),
+  notifications: (token, signal) => apiFetch(`${ONLINE_BASE}/notifications`, { token, signal }),
+  markNotificationRead: (token, notificationId) => apiFetch(`${ONLINE_BASE}/notifications/${notificationId}/read`, { method: 'POST', token }),
+  markAllNotificationsRead: (token) => apiFetch(`${ONLINE_BASE}/notifications/read-all`, { method: 'POST', token }),
   profile: (token, signal) => apiFetch(`${ONLINE_BASE}/profile`, { token, signal }),
   returnRequests: (token, search = '', signal) => {
     const query = search ? `?${new URLSearchParams({ q: search })}` : '';

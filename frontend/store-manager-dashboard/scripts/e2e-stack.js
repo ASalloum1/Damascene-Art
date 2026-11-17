@@ -202,6 +202,14 @@ function resetDatabase(env) {
   if (managerFixture.error) fail('resetDatabase', `could not seed online manager fixture: ${managerFixture.error.message}`);
   if (managerFixture.status !== 0) fail('resetDatabase', `online manager E2E seeder exited with code ${managerFixture.status}`);
 
+  const settlementFixtures = spawnSync('php', ['artisan', 'db:seed', '--class=E2EBranchSettlementSeeder', '--force', '--no-interaction'], {
+    cwd: backendDir,
+    env,
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  if (settlementFixtures.error) fail('resetDatabase', `could not seed branch settlement fixture: ${settlementFixtures.error.message}`);
+  if (settlementFixtures.status !== 0) fail('resetDatabase', `branch settlement E2E seeder exited with code ${settlementFixtures.status}`);
+
   const transferFixtures = spawnSync('php', ['artisan', 'db:seed', '--class=E2EStockTransferSeeder', '--force', '--no-interaction'], {
     cwd: backendDir,
     env,

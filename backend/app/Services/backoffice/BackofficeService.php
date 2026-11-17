@@ -823,6 +823,39 @@ class BackofficeService
             ->all();
     }
 
+    /** @return array<int, array<string, mixed>> */
+    public function onlineManagerNotifications(): array
+    {
+        return SystemNotification::query()
+            ->where('audience', 'online-manager')
+            ->latest('id')
+            ->get()
+            ->map(fn (SystemNotification $notification): array => $this->mapNotification($notification))
+            ->values()
+            ->all();
+    }
+
+    /** @return array<string, mixed> */
+    public function markOnlineManagerNotificationRead(int $notificationId): array
+    {
+        $notification = SystemNotification::query()
+            ->where('audience', 'online-manager')
+            ->find($notificationId);
+
+        if (! $notification) {
+            throw new HttpException(404, 'Notification not found.');
+        }
+
+        $notification->forceFill(['is_read' => true])->save();
+
+        return $this->mapNotification($notification);
+    }
+
+    public function markAllOnlineManagerNotificationsRead(): void
+    {
+        $this->notificationService->markAllRead('online-manager');
+    }
+
     /**
      * @return array<string, mixed>
      */

@@ -109,6 +109,22 @@
   padding: var(--space-8);
 }
 
+.loading,
+.loadError {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  color: var(--color-text-primary);
+  background: var(--color-cream);
+}
+
+.loadError {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
 /* Notification items — staggered entrance (button reset + index-driven delay) */
 .notifItem {
   /* Button-default neutralisation */

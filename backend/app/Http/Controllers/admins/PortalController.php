@@ -9,6 +9,7 @@ use App\Services\backoffice\BackofficeService;
 use App\Services\backoffice\ProductRequestService;
 use App\Services\online\OnlineInventoryService;
 use App\Services\online\OnlineOrderFulfillmentService;
+use App\Services\treasury\BranchSettlementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -21,6 +22,7 @@ class PortalController extends Controller
         private readonly OnlineInventoryService $onlineInventoryService,
         private readonly ProductRequestService $productRequestService,
         private readonly OnlineOrderFulfillmentService $orderFulfillmentService,
+        private readonly BranchSettlementService $branchSettlementService,
     ) {}
 
     public function dashboard(): JsonResponse
@@ -36,6 +38,45 @@ class PortalController extends Controller
     public function financials(): JsonResponse
     {
         return $this->respond(fn (): array => $this->backofficeService->financials(), 'Financial data retrieved successfully.', 'Unable to retrieve financial data right now.');
+    }
+
+    public function branchSettlements(Request $request): JsonResponse
+    {
+        return $this->respond(fn (): array => $this->branchSettlementService->adminIndex($request->user()), 'Branch settlements retrieved successfully.', 'Unable to retrieve branch settlements right now.');
+    }
+
+    public function receiveBranchSettlement(Request $request, int $settlement): JsonResponse
+    {
+        return $this->handleRequestFailure(function () use ($request, $settlement): JsonResponse {
+            $data = $this->validateApiRequest($request, [
+                'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,2'],
+                'idempotency_key' => ['required', 'string', 'max:120'],
+            ]);
+            $result = $this->branchSettlementService->receive($request->user(), $settlement, $data);
+
+            return response()->json([
+                'message' => 'Settlement receipt recorded successfully.',
+                'data' => $result,
+            ], $result['replayed'] ? 200 : 201);
+        }, 'Unable to record the settlement receipt right now.', 'Unable to record the settlement receipt right now.', translateHttpExceptions: true, translateModelNotFound: true);
+    }
+
+    public function releaseBranchSettlementShortfall(Request $request, int $settlement): JsonResponse
+    {
+        return $this->handleRequestFailure(function () use ($request, $settlement): JsonResponse {
+            $data = $this->validateApiRequest($request, [
+                'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,2'],
+                'reason' => ['required', 'string', 'max:1000'],
+                'idempotency_key' => ['required', 'string', 'max:120'],
+            ]);
+
+            $result = $this->branchSettlementService->releaseShortfall($request->user(), $settlement, $data);
+
+            return response()->json([
+                'message' => 'Settlement shortfall released successfully.',
+                'data' => $result,
+            ], $result['replayed'] ? 200 : 201);
+        }, 'Unable to release the settlement shortfall right now.', 'Unable to release the settlement shortfall right now.', translateHttpExceptions: true, translateModelNotFound: true);
     }
 
     public function users(Request $request): JsonResponse

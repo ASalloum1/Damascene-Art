@@ -19,6 +19,8 @@ Route::middleware(['auth:sanctum', 'actor:store-manager'])->group(function (): v
     Route::get('return-visits', [PortalController::class, 'returnVisits']);
     Route::get('return-orders', [PortalController::class, 'lookupReturnOrder']);
     Route::post('return-visits/{visit}/confirm', [PortalController::class, 'confirmReturnVisit']);
+    Route::get('settlements', [PortalController::class, 'settlements']);
+    Route::post('settlements/{settlement}/receipts', [PortalController::class, 'receiveSettlement'])->whereNumber('settlement');
     Route::get('damaged-inventory', [PortalController::class, 'damagedInventory']);
     Route::post('damaged-inventory', [PortalController::class, 'classifyDamagedInventory']);
     Route::post('damaged-inventory/{unit}/repair-receipt', [PortalController::class, 'receiveDamagedInventoryRepair']);

@@ -78,6 +78,11 @@ export const NAV_ITEMS = [
     icon: ReceiptText,
   },
   {
+    id: 'branch-settlements',
+    label: 'تسويات الفروع',
+    icon: ReceiptText,
+  },
+  {
     id: 'analytics',
     label: 'التقارير والتحليلات',
     icon: BarChart2,

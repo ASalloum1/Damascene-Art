@@ -11,6 +11,7 @@ use App\Services\backoffice\ProductRequestService;
 use App\Services\online\OnlineOrderFulfillmentService;
 use App\Services\returns\CustomerReturnService;
 use App\Services\returns\DamagedInventoryService;
+use App\Services\treasury\BranchSettlementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -26,6 +27,7 @@ class PortalController extends Controller
         private readonly OnlineOrderFulfillmentService $orderFulfillmentService,
         private readonly CustomerReturnService $customerReturnService,
         private readonly DamagedInventoryService $damagedInventoryService,
+        private readonly BranchSettlementService $branchSettlementService,
     ) {}
 
     public function dashboard(Request $request): JsonResponse
@@ -132,6 +134,27 @@ class PortalController extends Controller
                 'visit' => $this->customerReturnService->confirmVisit($store, $request->user(), $visit, $data),
             ];
         }, 'Return confirmed successfully.', 'Unable to confirm return right now.');
+    }
+
+    public function settlements(Request $request): JsonResponse
+    {
+        return $this->respond($request, fn (): array => $this->branchSettlementService->branchIndex($request->user()), 'Settlements retrieved successfully.', 'Unable to retrieve settlements right now.', needsStore: false);
+    }
+
+    public function receiveSettlement(Request $request, int $settlement): JsonResponse
+    {
+        return $this->handleRequestFailure(function () use ($request, $settlement): JsonResponse {
+            $data = $this->validateApiRequest($request, [
+                'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,2'],
+                'idempotency_key' => ['required', 'string', 'max:120'],
+            ]);
+            $result = $this->branchSettlementService->receive($request->user(), $settlement, $data);
+
+            return response()->json([
+                'message' => 'Settlement receipt recorded successfully.',
+                'data' => $result,
+            ], $result['replayed'] ? 200 : 201);
+        }, 'Unable to record the settlement receipt right now.', 'Unable to record the settlement receipt right now.', translateHttpExceptions: true, translateModelNotFound: true);
     }
 
     public function damagedInventory(): JsonResponse

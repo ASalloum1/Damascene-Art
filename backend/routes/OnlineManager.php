@@ -5,6 +5,11 @@ use App\Http\Controllers\StockTransfers\StockTransferController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth:sanctum', 'actor:online-manager'])->group(function (): void {
+    Route::get('settlements', [PortalController::class, 'settlements']);
+    Route::post('settlements', [PortalController::class, 'sendSettlement']);
+    Route::get('notifications', [PortalController::class, 'notifications']);
+    Route::post('notifications/{notification}/read', [PortalController::class, 'markNotificationRead'])->whereNumber('notification');
+    Route::post('notifications/read-all', [PortalController::class, 'markAllNotificationsRead']);
     Route::get('return-requests', [PortalController::class, 'returnRequests']);
     Route::post('return-followups/{visitItem}/close', [PortalController::class, 'closeReturnFollowup']);
     Route::get('profile', [PortalController::class, 'profile']);

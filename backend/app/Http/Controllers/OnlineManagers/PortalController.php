@@ -10,6 +10,7 @@ use App\Services\backoffice\ProductRequestService;
 use App\Services\online\OnlineInventoryService;
 use App\Services\online\OnlineOrderFulfillmentService;
 use App\Services\returns\CustomerReturnRequestService;
+use App\Services\treasury\BranchSettlementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -23,7 +24,57 @@ class PortalController extends Controller
         private readonly ProductRequestService $productRequestService,
         private readonly OnlineOrderFulfillmentService $orderFulfillmentService,
         private readonly CustomerReturnRequestService $returnRequestService,
+        private readonly BranchSettlementService $branchSettlementService,
     ) {}
+
+    public function settlements(Request $request): JsonResponse
+    {
+        return $this->respond(
+            fn (): array => $this->branchSettlementService->onlineIndex($request->user()),
+            'Branch settlements retrieved successfully.',
+            'Unable to retrieve branch settlements right now.',
+        );
+    }
+
+    public function notifications(): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'notifications' => $this->backofficeService->onlineManagerNotifications(),
+        ], 'Notifications retrieved successfully.', 'Unable to retrieve notifications right now.');
+    }
+
+    public function markNotificationRead(int $notification): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'notification' => $this->backofficeService->markOnlineManagerNotificationRead($notification),
+        ], 'Notification marked as read successfully.', 'Unable to update notification right now.');
+    }
+
+    public function markAllNotificationsRead(): JsonResponse
+    {
+        return $this->respond(function (): array {
+            $this->backofficeService->markAllOnlineManagerNotificationsRead();
+
+            return [];
+        }, 'All notifications marked as read successfully.', 'Unable to update notifications right now.');
+    }
+
+    public function sendSettlement(Request $request): JsonResponse
+    {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
+            $data = $this->validateApiRequest($request, [
+                'branch_store_id' => ['required', 'integer', 'min:1', 'exists:stores,id'],
+                'amount' => ['required', 'numeric', 'min:0.01', 'decimal:0,2'],
+                'idempotency_key' => ['required', 'string', 'max:120'],
+            ]);
+            $result = $this->branchSettlementService->send($request->user(), $data);
+
+            return response()->json([
+                'message' => 'Branch settlement sent successfully.',
+                'data' => $result,
+            ], $result['replayed'] ? 200 : 201);
+        }, 'Unable to send branch settlement right now.', 'OnlineManagers.PortalController.sendSettlement', translateHttpExceptions: true);
+    }
 
     public function profile(Request $request): JsonResponse
     {
