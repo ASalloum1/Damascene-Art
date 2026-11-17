@@ -45,6 +45,9 @@ Route::middleware(['auth:sanctum', 'actor:admin'])->group(function (): void {
     Route::post('transfers/{transfer}/report-found', [StockTransferController::class, 'reportFound'])->whereNumber('transfer');
     Route::post('transfers/{transfer}/resolve-found', [StockTransferController::class, 'resolveFound'])->whereNumber('transfer');
     Route::post('transfers/{transfer}/resolve-lost', [StockTransferController::class, 'resolveLost'])->whereNumber('transfer');
+    Route::get('branch-settlements', [PortalController::class, 'branchSettlements']);
+    Route::post('branch-settlements/{settlement}/receipts', [PortalController::class, 'receiveBranchSettlement'])->whereNumber('settlement');
+    Route::post('branch-settlements/{settlement}/shortfall-release', [PortalController::class, 'releaseBranchSettlementShortfall'])->whereNumber('settlement');
     Route::get('products', [PortalController::class, 'products']);
     Route::post('products', [PortalController::class, 'storeProduct']);
     Route::get('products/{product}', [PortalController::class, 'showProduct']);

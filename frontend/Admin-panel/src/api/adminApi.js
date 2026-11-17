@@ -45,6 +45,11 @@ export const ENDPOINTS = {
   warehouseAllowance: (productId) => `/api/admin/warehouse-allowances/${productId}`,
   stockTransfers: '/api/admin/transfers',
   stockTransfer: (transferId) => `/api/admin/transfers/${transferId}`,
+  branchSettlements: '/api/admin/branch-settlements',
+  branchSettlement: (settlementId) => `/api/admin/branch-settlements/${settlementId}`,
+  notifications: '/api/admin/notifications',
+  notificationRead: (notificationId) => `/api/admin/notifications/${notificationId}/read`,
+  notificationsReadAll: '/api/admin/notifications/read-all',
   products: '/api/admin/products',
   productRequests: '/api/admin/product-requests',
   productRequestLocations: '/api/admin/product-requests/locations',
@@ -324,6 +329,36 @@ export function createStockTransfer(fields) {
 /** POST transfer actions use an idempotency key per user action. */
 export function performStockTransferAction(transferId, action, fields) {
   return request(`${ENDPOINTS.stockTransfer(transferId)}/${action}`, { method: 'POST', body: fields });
+}
+
+/** GET /api/admin/branch-settlements → { branches, settlements } */
+export function fetchBranchSettlements(options) {
+  return request(ENDPOINTS.branchSettlements, options);
+}
+
+/** POST /api/admin/branch-settlements/{id}/receipts → { settlement, receipt } */
+export function receiveBranchSettlement(settlementId, fields) {
+  return request(`${ENDPOINTS.branchSettlement(settlementId)}/receipts`, { method: 'POST', body: fields });
+}
+
+/** POST /api/admin/branch-settlements/{id}/shortfall-release → { settlement, resolution } */
+export function releaseBranchSettlementShortfall(settlementId, fields) {
+  return request(`${ENDPOINTS.branchSettlement(settlementId)}/shortfall-release`, { method: 'POST', body: fields });
+}
+
+/** GET /api/admin/notifications → { notifications } */
+export function fetchNotifications(options) {
+  return request(ENDPOINTS.notifications, options);
+}
+
+/** POST /api/admin/notifications/{id}/read */
+export function markNotificationRead(notificationId) {
+  return request(ENDPOINTS.notificationRead(notificationId), { method: 'POST' });
+}
+
+/** POST /api/admin/notifications/read-all */
+export function markAllNotificationsRead() {
+  return request(ENDPOINTS.notificationsReadAll, { method: 'POST' });
 }
 
 // ── Orders ─────────────────────────────────────────────────────────────

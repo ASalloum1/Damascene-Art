@@ -132,6 +132,22 @@ function resetDatabase(env) {
   });
   if (fulfillmentFixtures.error) fail('resetDatabase', `could not seed order fulfillment fixtures: ${fulfillmentFixtures.error.message}`);
   if (fulfillmentFixtures.status !== 0) fail('resetDatabase', `order fulfillment E2E seeder exited with code ${fulfillmentFixtures.status}`);
+
+  const onlineManagerFixtures = spawnSync('php', ['artisan', 'db:seed', '--class=E2EOnlineManagerSeeder', '--force', '--no-interaction'], {
+    cwd: backendDir,
+    env,
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  if (onlineManagerFixtures.error) fail('resetDatabase', `could not seed online manager fixture: ${onlineManagerFixtures.error.message}`);
+  if (onlineManagerFixtures.status !== 0) fail('resetDatabase', `online manager E2E seeder exited with code ${onlineManagerFixtures.status}`);
+
+  const settlementFixtures = spawnSync('php', ['artisan', 'db:seed', '--class=E2EBranchSettlementReviewSeeder', '--force', '--no-interaction'], {
+    cwd: backendDir,
+    env,
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  if (settlementFixtures.error) fail('resetDatabase', `could not seed branch settlement review fixture: ${settlementFixtures.error.message}`);
+  if (settlementFixtures.status !== 0) fail('resetDatabase', `branch settlement review E2E seeder exited with code ${settlementFixtures.status}`);
 }
 
 async function waitForBackend(url) {

@@ -3395,6 +3395,69 @@ Body:
 
 `PATCH /admin/expenses-vendors/expenses/{expense}/correction` accepts `description`, `category`, `amount`, and required `reason`. `PATCH /admin/expenses-vendors/vendor-payments/{payment}/correction` accepts `amount`, optional `note`, and required `reason`. `PATCH /admin/expenses-vendors/vendor-notes/{note}/correction` accepts `body` and required `reason`. Text fields and reasons have a 10,000-character maximum, except descriptions (255 characters). These actions retain the original paid/created date, append an audit record with actor, reason, and before/after values, and update the existing treasury movement when an expense or payment amount changes. They never create a second movement. Invalid request bodies return `422`; missing records return `404`.
 
+## Branch Return Settlements
+
+Settlement endpoints require a bearer token from the stated actor. They are separate from sales and return confirmation. The branch receivable is derived from confirmed `CustomerReturnVisit.actual_paid` values; a send reserves an amount in transit, and only a counted receipt credits branch treasury and reduces the receivable.
+
+### GET `/online-manager/settlements`
+
+Returns active branches with `accrued_amount`, `received_amount`, `receivable_amount`, `in_transit_amount`, `shortage_amount`, and `available_amount`, plus the online manager's settlement history.
+
+### POST `/online-manager/settlements`
+
+Send an amount up to the branch's `available_amount`.
+
+```json
+{
+  "branch_store_id": 12,
+  "amount": "200.00",
+  "idempotency_key": "settlement-send-2026-001"
+}
+```
+
+The first request returns `201`; an identical retry returns `200` with `data.replayed: true`. The send records one negative online-store treasury movement and creates a branch notification. Amounts above the available receivable return `422`; reusing the key with different data returns `409`.
+
+### GET `/store-manager/settlements`
+
+Returns only the authenticated branch manager's branch, balance summary, and incoming settlements.
+
+### POST `/store-manager/settlements/{settlement}/receipts`
+
+The branch manager counts and records cash actually received. A receipt may be partial; later cash can be confirmed on the same settlement while its outstanding amount is positive.
+
+```json
+{
+  "amount": "180.00",
+  "idempotency_key": "settlement-receipt-2026-001"
+}
+```
+
+The first request returns `201`; an identical retry returns `200`. The event records the authenticated recipient and branch, adds one positive branch treasury movement for the counted amount, and notifies the online manager. A first partial receipt also notifies the administrator; subsequent receipts on that settlement do not repeat the mismatch notice. A different branch manager receives `403`. A receipt above the outstanding amount returns `422`; reusing a key with different data returns `409`.
+
+### GET `/admin/branch-settlements`
+
+Lists all physical branch balances and settlements for administrators.
+
+### POST `/admin/branch-settlements/{settlement}/receipts`
+
+An administrator who is the actual recipient can record a receipt using the same body and amount rules as the branch route. The authenticated administrator and settlement branch are recorded as recipient and receiving location.
+
+### POST `/admin/branch-settlements/{settlement}/shortfall-release`
+
+After reviewing a shortage, an administrator can document an amount that will not arrive and release it for a new send.
+
+```json
+{
+  "amount": "20.00",
+  "reason": "The cash count was audited and the missing amount was confirmed lost.",
+  "idempotency_key": "settlement-release-2026-001"
+}
+```
+
+The release appends a resolution event without creating a treasury movement. It cannot exceed the open shortage and does not permit a later receipt of the released amount. An identical retry returns the original result; a different payload using the same key returns `409`. Only administrators can release a shortfall.
+
+Settlement status is derived as `in_transit`, `shortage`, `received`, or `resolved`. Online manager notification routes are `GET /online-manager/notifications`, `POST /online-manager/notifications/{notification}/read`, and `POST /online-manager/notifications/read-all`; the existing store-manager and administrator notification routes expose their settlement notices.
+
 ## Admin Warehouse Allowance APIs
 
 These endpoints require a bearer token from a user with actor type `admin`.

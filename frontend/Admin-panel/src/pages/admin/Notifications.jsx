@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import {
   Bell,
   ShoppingCart,
@@ -13,9 +13,9 @@ import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
-import { mockNotifications } from '../../data/mockData.js';
 import { relativeTime } from '../../utils/formatters.js';
 import styles from './Notifications.module.css';
+import { describeApiError, fetchNotifications, markAllNotificationsRead, markNotificationRead } from '../../api/adminApi.js';
 
 const MAIN_TABS = [
   { id: 'center', label: 'مركز الإشعارات' },
@@ -90,7 +90,36 @@ export default function NotificationsPage() {
   const { showToast } = useToast();
   const [mainTab, setMainTab] = useState('center');
   const [filterTab, setFilterTab] = useState('all');
-  const [notifications, setNotifications] = useState(() => mockNotifications);
+  const [notifications, setNotifications] = useState([]);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [revision, setRevision] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchNotifications({ signal: controller.signal })
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        setNotifications(result?.notifications ?? []);
+        setHasLoaded(true);
+        setLoadError(null);
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        console.error('AdminNotificationsPage: failed to load notifications', { status: error?.status, message: error?.message });
+        setLoadError(error);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoading(false);
+      });
+    return () => controller.abort();
+  }, [revision]);
+
+  function refresh() {
+    setIsLoading(true);
+    setRevision((value) => value + 1);
+  }
 
   const unreadCount = useMemo(() => notifications.filter((n) => !n.read).length, [notifications]);
 
@@ -113,15 +142,29 @@ export default function NotificationsPage() {
           : undefined,
     })), [notifications]);
 
-  function markAllRead() {
-    setNotifications((prev) => prev.map((n) => n.read ? n : { ...n, read: true }));
-    showToast({ message: 'تم تحديد جميع الإشعارات كمقروءة', type: 'success' });
+  async function markAllRead() {
+    try {
+      await markAllNotificationsRead();
+      setNotifications((prev) => prev.map((n) => n.read ? n : { ...n, read: true }));
+      window.dispatchEvent(new Event('system-notifications-updated'));
+      showToast({ message: 'تم تحديد جميع الإشعارات كمقروءة', type: 'success' });
+    } catch (error) {
+      console.error('AdminNotificationsPage.markAllRead: failed to update notifications', { status: error?.status, message: error?.message });
+      showToast({ message: describeApiError(error, 'تعذّر تحديث الإشعارات.'), type: 'error' });
+    }
   }
 
-  function markRead(id) {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id && !n.read ? { ...n, read: true } : n))
-    );
+  async function markRead(id) {
+    const notification = notifications.find((item) => item.id === id);
+    if (!notification || notification.read) return;
+    try {
+      await markNotificationRead(id);
+      setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+      window.dispatchEvent(new Event('system-notifications-updated'));
+    } catch (error) {
+      console.error('AdminNotificationsPage.markRead: failed to update notification', { notificationId: id, status: error?.status, message: error?.message });
+      showToast({ message: describeApiError(error, 'تعذّر تحديث الإشعار.'), type: 'error' });
+    }
   }
 
   return (
@@ -145,6 +188,8 @@ export default function NotificationsPage() {
 
         {mainTab === 'center' ? (
           <div className={styles.centerContent}>
+            {loadError ? <div className={styles.loadError} role="alert"><span>{describeApiError(loadError, 'تعذّر تحميل الإشعارات.')}</span><Button size="sm" variant="outline" onClick={refresh}>إعادة المحاولة</Button></div> : null}
+            {isLoading ? <p className={styles.loading} role="status">جارٍ تحميل الإشعارات...</p> : null}
             <div className={styles.centerToolbar}>
               <Tabs
                 tabs={filterTabsWithCounts}
@@ -157,14 +202,14 @@ export default function NotificationsPage() {
                 size="sm"
                 icon={CheckCheck}
                 onClick={markAllRead}
-                disabled={unreadCount === 0}
+                disabled={unreadCount === 0 || isLoading || Boolean(loadError)}
               >
                 تحديد الكل كمقروء
               </Button>
             </div>
 
             <div className={styles.notifList} role="list" aria-label="قائمة الإشعارات">
-              {filtered.length === 0 ? (
+              {isLoading || !hasLoaded ? null : filtered.length === 0 ? (
                 <div className={styles.notifEmpty}>
                   <EmptyState
                     icon={Bell}
