@@ -22,7 +22,17 @@ class ProductRequestMarketingSceneTest extends TestCase
     use CreatesPortalFixtures;
     use RefreshDatabase;
 
+    private const SCENE_SERVICE_URL = 'http://scene.internal:18003';
+
     private const PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGPY0mODFTEMLQkAPPNfATOleX8AAAAASUVORK5CYII=';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['services.scene.url' => self::SCENE_SERVICE_URL]);
+        Http::preventStrayRequests();
+    }
 
     public function test_branch_scene_stays_private_until_an_online_manager_approves_it_with_the_request(): void
     {
