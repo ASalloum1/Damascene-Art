@@ -1,72 +1,51 @@
-import { DollarSign, ShoppingCart, Package, Users, LayoutDashboard, AlertTriangle } from 'lucide-react';
-import StatCard from '../components/ui/StatCard.jsx';
-import DataTable from '../components/ui/DataTable.jsx';
-import Badge from '../components/ui/Badge.jsx';
-import MiniBar from '../components/ui/MiniBar.jsx';
+import { AlertTriangle, ArrowLeft, ClipboardCheck, LayoutDashboard, PackageCheck, ReceiptText, WalletCards } from 'lucide-react';
 import EmptyState from '../components/ui/EmptyState.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreResource } from '../context/StoreManagerContext.jsx';
-import { formatCurrency, formatDate, formatNumber, toArabicNum } from '../utils/formatters.js';
+import { formatCurrency, formatDate, formatNumber } from '../utils/formatters.js';
 import styles from './Dashboard.module.css';
 
-const ORDER_STATUS = {
-  new:        { label: 'جديد',         variant: 'info' },
-  processing: { label: 'قيد التجهيز',  variant: 'warning' },
-  shipped:    { label: 'تم الشحن',     variant: 'success' },
-  completed:  { label: 'مكتمل',        variant: 'success' },
-  cancelled:  { label: 'ملغي',         variant: 'danger' },
-  returned:   { label: 'مرتجع',        variant: 'default' },
+const TASK_LABELS = {
+  outgoing_transfers_awaiting_dispatch: 'تحويلات تنتظر تأكيد الإرسال',
+  branch_settlements_awaiting_receipt: 'دفعات تنتظر الاستلام',
+  order_allocations_awaiting_handoff: 'حصص تنتظر التسليم للأونلاين',
+  incoming_allocations_awaiting_receipt: 'حصص تنتظر العدّ والاستلام',
+  orders_ready_to_ship: 'طلبات جاهزة للشحن',
 };
 
-const recentOrderHeaders = [
-  { key: 'orderNumber', label: 'رقم الطلب' },
-  { key: 'customer', label: 'العميل' },
-  { key: 'items', label: 'المنتجات' },
-  { key: 'amount', label: 'المبلغ' },
-  {
-    key: 'status',
-    label: 'الحالة',
-    render: (val, row) => <Badge text={val} variant={row.statusVariant} />,
-  },
-  { key: 'date', label: 'التاريخ' },
-];
+const METRIC_LABELS = {
+  today_pos_sales: 'مبيعات نقاط البيع اليوم',
+  today_online_sales: 'مبيعات الأونلاين اليوم',
+  today_branch_pos_sales: 'مبيعات الفروع اليوم',
+  today_return_refunds: 'مبالغ الإرجاع المدفوعة اليوم',
+  current_treasury_balance: 'رصيد الخزينة الحالي',
+  branch_receivable: 'مستحق الفرع',
+  branch_receivables: 'مستحقات الفروع',
+};
 
-const weekdayFormat = new Intl.DateTimeFormat('ar', { weekday: 'short' });
+const TASK_ICONS = {
+  outgoing_transfers_awaiting_dispatch: PackageCheck,
+  branch_settlements_awaiting_receipt: ReceiptText,
+  order_allocations_awaiting_handoff: ClipboardCheck,
+  incoming_allocations_awaiting_receipt: PackageCheck,
+  orders_ready_to_ship: ClipboardCheck,
+};
 
-function toRecentOrderRow(order) {
-  const status = ORDER_STATUS[order.status] || { label: order.status_label, variant: 'default' };
-  return {
-    id: order.id,
-    orderNumber: order.order_number,
-    customer: order.customer || '—',
-    items: (order.items || [])
-      .map((item) => `${item.product_name} × ${toArabicNum(item.quantity)}`)
-      .join('، ') || '—',
-    amount: formatCurrency(order.amount),
-    status: status.label,
-    statusVariant: status.variant,
-    date: formatDate(order.date),
-  };
-}
-
-export default function DashboardPage() {
+export default function DashboardPage({ onNavigate = () => {} }) {
+  const { user } = useAuth();
   const { data, error, isLoading } = useStoreResource('dashboard');
+  const tasks = (data?.tasks || []).filter((task) => task.count > 0);
+  const metrics = data?.metrics || [];
+  const isOnlineManager = user?.role === 'online-manager';
 
-  const summary = data?.summary || {};
-  const sales = data?.sales_last_7_days || [];
-  const maxSale = Math.max(0, ...sales.map((d) => d.total));
-  const topProducts = data?.top_products || [];
-  const maxSold = Math.max(0, ...topProducts.map((p) => p.sold_count));
-  const recentOrders = (data?.recent_orders || []).map(toRecentOrderRow);
-  const statValue = (val, format = formatNumber) => (isLoading ? '…' : format(val ?? 0));
+  function openDestination(destination, options = {}) {
+    if (destination) onNavigate(destination, options);
+  }
 
   if (error) {
     return (
       <div className={`${styles.page} page-enter`}>
-        <EmptyState
-          icon={AlertTriangle}
-          title="تعذّر تحميل لوحة التحكم"
-          description="تحقق من اتصالك بالخادم ثم حدّث الصفحة"
-        />
+        <EmptyState icon={AlertTriangle} title="تعذّر تحميل لوحة العمل" description="تحقق من الاتصال بالخادم ثم حدّث الصفحة" />
       </div>
     );
   }
@@ -74,72 +53,79 @@ export default function DashboardPage() {
   return (
     <div className={`${styles.page} page-enter`}>
       <header className={styles.pageHeader}>
-        <div className={styles.headerIcon}>
-          <LayoutDashboard size={32} strokeWidth={2} />
+        <span className={styles.headerIcon}><LayoutDashboard size={26} aria-hidden="true" /></span>
+        <div>
+          <h1 className={styles.pageTitle}>{isOnlineManager ? 'لوحة الأونلاين' : 'لوحة الفرع'}</h1>
+          <p className={styles.asOf}>{data?.business_date ? `ملخص ${formatDate(data.business_date)}` : 'مهام اليوم ومؤشرات العمل'}</p>
         </div>
-        <h1 className={styles.pageTitle}>لوحة التحكم</h1>
       </header>
 
-      {/* الصف الأول: بطاقات الإحصائيات */}
-      <div className={styles.statsRow}>
-        <div className="stagger-1">
-          <StatCard icon={DollarSign} label="إجمالي المبيعات" value={statValue(summary.total_sales, formatCurrency)} color="green" subtitle="الإجمالي" />
+      <section className={styles.workSection} aria-labelledby="dashboard-tasks-heading" aria-busy={isLoading}>
+        <div className={styles.sectionHeader}>
+          <div><h2 id="dashboard-tasks-heading">تحتاج إجراءً</h2><p>افتح المهمة للانتقال إلى سجلّها ومتابعة الإجراء.</p></div>
+          <ClipboardCheck size={22} aria-hidden="true" />
         </div>
-        <div className="stagger-2">
-          <StatCard icon={ShoppingCart} label="طلبات جديدة" value={statValue(summary.new_orders_today)} color="blue" subtitle="اليوم" />
-        </div>
-        <div className="stagger-3">
-          <StatCard icon={Package} label="منتجات نشطة" value={statValue(summary.active_products)} color="gold" subtitle="إجمالي" />
-        </div>
-        <div className="stagger-4">
-          <StatCard icon={Users} label="عملاء جدد" value={statValue(summary.new_customers)} color="orange" subtitle="هذا الأسبوع" />
-        </div>
-      </div>
-
-      {/* الصف الثاني: المخطط والمنتجات */}
-      <div className={styles.grid2}>
-
-        {/* مخطط المبيعات - نسخة طبق الأصل من الأشهر */}
-        <section className={`${styles.chartCard} stagger-2`}>
-          <h3 className={styles.cardTitle}>المبيعات الأخيرة (آخر ٧ أيام)</h3>
-          <div className={styles.barChart}>
-            {sales.map((day, i) => (
-              <div key={day.date} className={styles.barCol} title={formatCurrency(day.total)}>
-                <div
-                  className={styles.bar}
-                  style={{
-                    height: `${maxSale > 0 ? (day.total / maxSale) * 100 : 0}%`,
-                    animationDelay: `${i * 0.05}s`,
-                  }}
-                />
-                <span className={styles.barLabel}>{weekdayFormat.format(new Date(`${day.date}T00:00:00`))}</span>
-              </div>
-            ))}
+        {isLoading && !data ? <p className={styles.state} role="status">جارٍ تحميل المهام...</p> : tasks.length ? (
+          <div className={styles.taskGroups}>
+            {tasks.map((task) => {
+              const Icon = TASK_ICONS[task.key] || ClipboardCheck;
+              const items = task.items || [];
+              return (
+                <section className={styles.taskGroup} key={task.key} data-testid={`dashboard-task-${task.key}`}>
+                  <header className={styles.taskHeader}>
+                    <span className={styles.taskIcon}><Icon size={18} aria-hidden="true" /></span>
+                    <h3>{TASK_LABELS[task.key] || task.key}</h3>
+                    <span className={styles.taskCount}>{formatNumber(task.count)}</span>
+                  </header>
+                  {items.length ? (
+                    <ul className={styles.taskItems}>
+                      {items.map((item) => (
+                        <li key={`${task.key}:${item.id}`}>
+                          <button
+                            type="button"
+                            className={styles.taskButton}
+                            data-testid={`dashboard-task-item-${item.id}`}
+                            onClick={() => openDestination(item.destination || task.destination, item.options)}
+                          >
+                            <span><strong>{item.reference}</strong>{item.label && item.label !== item.reference ? <small>{item.label}</small> : null}</span>
+                            <ArrowLeft size={16} aria-hidden="true" />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <button type="button" className={styles.taskButton} onClick={() => openDestination(task.destination, task.options)}>
+                      <span>عرض قائمة المهام</span><ArrowLeft size={16} aria-hidden="true" />
+                    </button>
+                  )}
+                </section>
+              );
+            })}
           </div>
-        </section>
+        ) : <p className={styles.state}>لا توجد مهام مفتوحة الآن.</p>}
+      </section>
 
-        {/* قائمة المنتجات الأكثر مبيعاً */}
-        <section className={`${styles.productListCard} stagger-3`}>
-          <h3 className={styles.cardTitle}>المنتجات الأكثر مبيعاً</h3>
-          <div className={styles.productList}>
-            {topProducts.map((p, i) => (
-              <div key={p.id} className={styles.productRow} style={{ animationDelay: `${i * 0.1}s` }}>
-                <span className={styles.rank}>{toArabicNum(i + 1)}</span>
-                <div className={styles.productInfo}>
-                  <div className={styles.productName}>{p.name}</div>
-                  <MiniBar percentage={maxSold > 0 ? (p.sold_count / maxSold) * 100 : 0} />
-                </div>
-                <span className={styles.soldCount}>{toArabicNum(p.sold_count)} قطعة</span>
-              </div>
-            ))}
-          </div>
-        </section>
-      </div>
-
-      {/* الصف الثالث: جدول الطلبات */}
-      <section className={`${styles.tableCard} stagger-4`}>
-        <h3 className={styles.cardTitle}>أحدث الطلبيات</h3>
-        <DataTable headers={recentOrderHeaders} rows={recentOrders} loading={isLoading} />
+      <section className={styles.workSection} aria-labelledby="dashboard-metrics-heading" aria-busy={isLoading}>
+        <div className={styles.sectionHeader}>
+          <div><h2 id="dashboard-metrics-heading">مؤشرات اليوم</h2><p>كل رقم يفتح التقرير المرتبط به.</p></div>
+          <WalletCards size={22} aria-hidden="true" />
+        </div>
+        <div className={styles.metricList}>
+          {metrics.map((metric) => (
+            <button
+              type="button"
+              className={styles.metricButton}
+              key={metric.key}
+              data-testid={`dashboard-metric-${metric.key}`}
+              onClick={() => openDestination(metric.destination, metric.options)}
+            >
+              <span>{METRIC_LABELS[metric.key] || metric.key}</span>
+              <strong>{isLoading ? '…' : formatCurrency(metric.amount)}</strong>
+              <ArrowLeft size={16} aria-hidden="true" />
+            </button>
+          ))}
+          {isLoading && !metrics.length ? <p className={styles.state} role="status">جارٍ تحميل المؤشرات...</p> : null}
+        </div>
       </section>
     </div>
   );

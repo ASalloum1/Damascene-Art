@@ -6,7 +6,7 @@ async function signIn(app, screen, main, account) {
   await screen.getByLabel('البريد الإلكتروني').fill(account.username);
   await screen.getByLabel('كلمة المرور').fill(account.password);
   await screen.getByRole('button', 'دخول').tap();
-  await expect(main.getByRole('heading', 'لوحة التحكم', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 10_000 });
 }
 
 test('admin documents a missing settlement amount and sees the branch available balance update', async ({ app, browser, screen }) => {

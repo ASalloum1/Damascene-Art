@@ -127,6 +127,7 @@
 .modalFooter p { flex: 1; min-width: 240px; margin: 0; font-size: var(--font-size-sm); }
 
 .page :focus-visible { outline: 2px solid var(--color-gold-dark); outline-offset: 3px; }
+.transfer:focus { outline: 2px solid var(--color-gold-dark); outline-offset: 3px; }
 
 @media (max-width: 760px) {
   .header,

@@ -372,6 +372,7 @@
 .hiddenSubmit { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 
 .page :focus-visible { outline: 2px solid var(--color-gold-dark); outline-offset: 3px; }
+.transfer:focus { outline: 2px solid var(--color-gold-dark); outline-offset: 3px; }
 .page input[type='number'] { font-variant-numeric: tabular-nums; }
 
 @media (max-width: 720px) {

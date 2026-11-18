@@ -5,12 +5,14 @@ namespace Tests\Feature\storeManagers;
 use App\Models\Cart;
 use App\Models\Category;
 use App\Models\Customer;
+use App\Models\InStoreSale;
 use App\Models\Product;
 use App\Models\ProductCart;
 use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -83,43 +85,37 @@ class StoreManagerPortalTest extends TestCase
             ->assertJsonFragment([
                 'message' => 'Dashboard retrieved successfully.',
             ])
-            ->assertJsonPath('data.summary.new_orders_today', 1);
+            ->assertJsonPath('data.scope', 'branch')
+            ->assertJsonPath('data.tasks.0.count', 0)
+            ->assertJsonMissing(['order_number' => 'ORD-20260505-0001'])
+            ->assertJsonMissing(['order_number' => 'ORD-20260505-0002']);
     }
 
-    public function test_dashboard_sales_include_today_order_without_placed_at(): void
+    public function test_dashboard_reports_confirmed_pos_sales_for_today(): void
     {
         [$managerUser, $store] = $this->createStoreManagerWithStore('manager@example.com', 'Main Store');
-        $product = $this->createProduct($store, 'Mosaic Mirror');
-        $customer = $this->createCustomer();
-
-        $cart = Cart::query()->create([
-            'customer_id' => $customer->id,
-            'status' => 'completed',
-            'total_price_before_coupon' => 120,
-            'total_price_after_coupon' => 120,
+        InStoreSale::query()->create([
+            'store_id' => $store->id,
+            'confirmed_by_user_id' => $managerUser->id,
+            'confirmation_key' => (string) Str::uuid(),
+            'request_fingerprint' => hash('sha256', 'branch-dashboard-pos-sale'),
+            'subtotal' => '120.00',
+            'total' => '120.00',
+            'confirmed_at' => now(),
         ]);
-
-        ProductCart::query()->create([
-            'cart_id' => $cart->id,
-            'count' => 1,
-            'sum_price' => 120,
-            'product_id' => $product->id,
-        ]);
-
-        $this->assertNull($cart->fresh()->placed_at);
 
         Sanctum::actingAs($managerUser);
 
-        $sales = $this->getJson('/api/store-manager/dashboard')
+        $dashboard = $this->getJson('/api/store-manager/dashboard')
             ->assertOk()
-            ->json('data.sales_last_7_days');
+            ->assertJsonPath('data.metrics.0.key', 'today_pos_sales')
+            ->assertJsonPath('data.metrics.0.amount', 120)
+            ->json('data');
 
-        $this->assertCount(7, $sales);
-        $this->assertSame(now()->toDateString(), $sales[6]['date']);
-        $this->assertEquals(120, $sales[6]['total']);
+        $this->assertSame(now()->toDateString(), $dashboard['business_date']);
     }
 
-    public function test_seeded_orders_appear_in_dashboard_sales_last_7_days(): void
+    public function test_seeded_store_manager_receives_role_dashboard_contract(): void
     {
         $this->seed();
 
@@ -130,11 +126,10 @@ class StoreManagerPortalTest extends TestCase
             ->assertOk()
             ->json('data');
 
-        $this->assertGreaterThan(0, $data['summary']['total_sales']);
-        $this->assertEquals(
-            $data['summary']['total_sales'],
-            collect($data['sales_last_7_days'])->sum('total'),
-        );
+        $this->assertSame('branch', $data['scope']);
+        $this->assertArrayHasKey('tasks', $data);
+        $this->assertArrayHasKey('metrics', $data);
+        $this->assertArrayHasKey('as_of', $data);
     }
 
     /**

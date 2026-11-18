@@ -2,7 +2,7 @@
 
 Postman-friendly reference for the current Laravel API in `backend/`.
 
-This file reflects the API routes and validation rules currently implemented in code on 2026-11-16. It also includes a frontend integration comment for every endpoint so the customer site, admin panel, physical store-manager dashboard, and online-manager dashboard can wire against the same source of truth.
+This file reflects the API routes and validation rules currently implemented in code on 2026-11-18. It also includes a frontend integration comment for every endpoint so the customer site, admin panel, physical store-manager dashboard, and online-manager dashboard can wire against the same source of truth.
 
 ## Base URL
 
@@ -109,7 +109,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/admin/tables` | Internal developer/admin schema helper. Local environment only; not intended for normal website flows. |
 | `POST` | `/admin/insert` | Internal developer/admin seed helper. Local environment only; not intended for normal website flows. |
 | `POST` | `/admin/store-managers` | Admin staff management page when creating a new store manager account. |
-| `GET` | `/admin/dashboard` | Admin dashboard landing page cards, recent orders widget, and top-product highlights. |
+| `GET` | `/admin/dashboard` | Admin intervention queues, channel/site sales, treasury balances, and branch receivables. |
 | `GET` | `/admin/analytics` | Admin analytics page with monthly revenue, order status charts, and activity timeline. |
 | `GET` | `/admin/financials` | Admin finance page with transaction list, revenue totals, refunds, and payment overview. |
 | `GET` | `/admin/expenses-vendors` | Admin cross-store ledger review and branch filter for expenses, vendor invoices, payments, notes, discounts, and treasury movements. |
@@ -205,7 +205,7 @@ Each endpoint below includes the intended integration comment for the website or
 
 | Method | Path | Integration note |
 | --- | --- | --- |
-| `GET` | `/store-manager/dashboard` | Store manager dashboard home with scoped sales and order widgets. |
+| `GET` | `/store-manager/dashboard` | Assigned branch tasks, today's POS/refund activity, current treasury, and branch receivable. |
 | `GET` | `/store-manager/inventory` | Store inventory page with low-stock alerts and recent movements. |
 | `GET` | `/store-manager/reports` | Store manager reports page with revenue, category sales, and satisfaction metrics. |
 | `GET` | `/store-manager/products` | Store manager products list page. |
@@ -253,6 +253,7 @@ Each endpoint below includes the intended integration comment for the website or
 
 | Method | Path | Integration note |
 | --- | --- | --- |
+| `GET` | `/online-manager/dashboard` | Online receipt and ready-to-ship tasks, online sales/refunds, current treasury, and total branch receivables. |
 | `GET` | `/online-manager/profile` | Online manager profile and Online-store assignment. |
 | `GET` | `/online-manager/return-requests?q=...` | Search customer return requests and open promises; includes confirmed actual-paid totals and treasury balances by branch. |
 | `POST` | `/online-manager/return-followups/{visitItem}/close` | Record that a customer retained a promised unit, with a resolution note. |
@@ -2185,7 +2186,7 @@ The token must belong to a user with actor type `admin`.
 
 ### GET `/admin/dashboard`
 
-Return the admin dashboard summary, recent orders, top products, and sales for the last 7 days.
+Return global intervention queues, channel/site financial metrics, and a site breakdown for the admin dashboard.
 
 Integration note: use on the admin landing page cards and charts.
 
@@ -2197,15 +2198,66 @@ Success `200`:
 {
   "message": "Dashboard retrieved successfully.",
   "data": {
-    "summary": {
-      "total_sales": 2400.5,
-      "new_orders_today": 4,
-      "active_products": 36,
-      "new_customers": 8
-    },
-    "recent_orders": [],
-    "top_products": [],
-    "sales_last_7_days": []
+    "scope": "admin",
+    "as_of": "2026-11-18T10:30:00+00:00",
+    "business_date": "2026-11-18",
+    "tasks": [
+      {
+        "key": "transfer_differences_awaiting_review",
+        "count": 1,
+        "destination": "stock-transfers",
+        "items": [
+          {
+            "id": 42,
+            "reference": "TR-0042",
+            "label": "Mosaic Mirror",
+            "location": "Damascene Art Downtown",
+            "destination": "stock-transfers",
+            "options": { "transferId": 42 }
+          }
+        ]
+      },
+      {
+        "key": "settlements_with_shortfalls",
+        "count": 1,
+        "destination": "branch-settlements",
+        "items": [
+          {
+            "id": 9,
+            "reference": "BS-0009",
+            "label": "Damascene Art Downtown",
+            "location": "Damascene Art Downtown",
+            "destination": "branch-settlements",
+            "options": { "settlementId": 9 }
+          }
+        ]
+      }
+    ],
+    "metrics": [
+      {
+        "key": "today_online_sales",
+        "amount": 380,
+        "destination": "financial-reports",
+        "options": { "tab": "sales", "filters": { "date": "2026-11-18" } }
+      },
+      {
+        "key": "today_branch_pos_sales",
+        "amount": 150,
+        "destination": "financial-reports",
+        "options": { "tab": "sales", "filters": { "date": "2026-11-18" } }
+      }
+    ],
+    "sites": [
+      {
+        "store_id": 2,
+        "store_name": "Damascene Art Downtown",
+        "kind": "branch",
+        "sales_amount": 150,
+        "refunds_amount": 20,
+        "treasury_balance": 1080,
+        "receivable_amount": 130
+      }
+    ]
   }
 }
 ```
@@ -2845,7 +2897,7 @@ Success `201` includes the confirmed total and item snapshots. Repeating the sam
 
 ### GET `/store-manager/dashboard`
 
-Return store-scoped dashboard metrics, recent orders, top products, and sales chart.
+Return tasks and financial metrics for the authenticated manager's assigned active physical branch. The response does not include other branches' records. Daily POS sales use `InStoreSale.total` by `confirmed_at`; return refunds use actual `customer_return_refund` treasury movements by `posted_at`; current treasury is the branch's signed movement balance; receivable follows confirmed actual-paid amounts less counted settlement receipts. Report metric options include a tab and date only; the API derives the branch from the authenticated manager.
 
 Integration note: use on the store manager dashboard home.
 
@@ -2857,15 +2909,45 @@ Success `200`:
 {
   "message": "Dashboard retrieved successfully.",
   "data": {
-    "summary": {
-      "total_sales": 4200,
-      "new_orders_today": 3,
-      "active_products": 12,
-      "new_customers": 8
-    },
-    "recent_orders": [],
-    "top_products": [],
-    "sales_last_7_days": []
+    "scope": "branch",
+    "as_of": "2026-11-18T10:30:00+00:00",
+    "business_date": "2026-11-18",
+    "tasks": [
+      {
+        "key": "outgoing_transfers_awaiting_dispatch",
+        "count": 1,
+        "destination": "stock-transfers",
+        "items": [
+          {
+            "id": 17,
+            "reference": "TR-0017",
+            "label": "Mosaic Mirror",
+            "destination": "stock-transfers",
+            "options": { "transferId": 17 }
+          }
+        ]
+      },
+      {
+        "key": "branch_settlements_awaiting_receipt",
+        "count": 0,
+        "destination": "settlements",
+        "items": []
+      }
+    ],
+    "metrics": [
+      {
+        "key": "today_pos_sales",
+        "amount": 150,
+        "destination": "financial-reports",
+        "options": { "tab": "sales", "filters": { "date": "2026-11-18" } }
+      },
+      {
+        "key": "branch_receivable",
+        "amount": 120,
+        "destination": "financial-reports",
+        "options": { "tab": "settlements", "filters": { "date": "2026-11-18" } }
+      }
+    ]
   }
 }
 ```
@@ -3236,6 +3318,65 @@ Success shape:
 All endpoints in this section require a bearer token from a user with actor type `online-manager`. That account must be assigned to the unique Online store. Physical store-manager tokens cannot use these routes.
 
 The online manager can configure physical branches and warehouse as sales sources. Its product response lists branch location quantity and the warehouse grant, but omits the raw physical warehouse quantity. Customer availability is the online store's own stock plus enabled sources selected for that product; a warehouse source contributes no more than the allowance remaining after consumption. Disabling a source globally does not change the product-specific `visible` setting.
+
+### GET `/online-manager/dashboard`
+
+Return role-scoped incoming order allocations, orders ready to ship, today's online sales/refunds, the Online store's current treasury balance, and physical-branch receivables. The manager's store is derived from authentication. In-transit allocations may originate from any branch or warehouse because the Online manager receives the handed-off allocation.
+
+Online sales use saved `Cart.total_price_after_coupon` at `COALESCE(placed_at, created_at)`, excluding cart and cancelled states. Return refunds use actual `customer_return_refund` treasury movements by `posted_at`; they remain separate from sales. Metric navigation options include a tab and business date, while task options identify the order and allocation detail.
+
+Integration note: use on the online manager dashboard home.
+
+Body: none
+
+Success `200`:
+
+```json
+{
+  "message": "Dashboard retrieved successfully.",
+  "data": {
+    "scope": "online",
+    "as_of": "2026-11-18T10:30:00+00:00",
+    "business_date": "2026-11-18",
+    "tasks": [
+      {
+        "key": "incoming_order_allocations",
+        "count": 1,
+        "destination": "online-orders",
+        "items": [
+          {
+            "id": 31,
+            "reference": "DA-0031",
+            "label": "Copper Tray",
+            "destination": "online-orders",
+            "options": { "orderId": 31, "allocationId": 58 }
+          }
+        ]
+      },
+      {
+        "key": "orders_ready_to_ship",
+        "count": 0,
+        "destination": "order-fulfillment-tasks",
+        "items": []
+      }
+    ],
+    "metrics": [
+      {
+        "key": "today_online_sales",
+        "amount": 380,
+        "destination": "financial-reports",
+        "options": { "tab": "sales", "filters": { "date": "2026-11-18" } }
+      },
+      {
+        "key": "branch_receivables",
+        "amount": 120,
+        "destination": "financial-reports",
+        "options": { "tab": "settlements", "filters": { "date": "2026-11-18" } }
+      }
+    ]
+  }
+}
+```
 
 ### GET `/online-manager/profile`
 

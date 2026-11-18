@@ -5,6 +5,7 @@ import EmptyState from '../../components/ui/EmptyState.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import { describeApiError, fetchBranchSettlements, receiveBranchSettlement, releaseBranchSettlementShortfall } from '../../api/adminApi.js';
 import { formatCurrency, formatDate } from '../../utils/formatters.js';
+import { focusDashboardRecord } from '../../utils/dashboardNavigation.js';
 import styles from './BranchSettlements.module.css';
 
 const STATUS_LABELS = {
@@ -35,7 +36,7 @@ function SettlementEvents({ settlement }) {
   );
 }
 
-export default function BranchSettlementsPage() {
+export default function BranchSettlementsPage({ navigationOptions = {} }) {
   const { showToast } = useToast();
   const [data, setData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -66,6 +67,12 @@ export default function BranchSettlementsPage() {
       });
     return () => controller.abort();
   }, [revision]);
+
+  useEffect(() => {
+    if (!isLoading && data && navigationOptions.settlementId) {
+      focusDashboardRecord(`dashboard-settlement-${navigationOptions.settlementId}`);
+    }
+  }, [data, isLoading, navigationOptions.settlementId]);
 
   function refresh() {
     setIsLoading(true);
@@ -170,7 +177,7 @@ export default function BranchSettlementsPage() {
         {settlements.length ? (
           <div className={styles.settlementList}>
             {settlements.map((settlement) => (
-              <article className={styles.settlement} key={settlement.id} data-status={settlement.status}>
+              <article id={`dashboard-settlement-${settlement.id}`} tabIndex={-1} className={styles.settlement} key={settlement.id} data-status={settlement.status}>
                 <header>
                   <div><h3>{settlement.reference} · {settlement.branch?.name}</h3><p>أرسلها {settlement.sent_by} في {formatDate(settlement.sent_at)}</p></div>
                   <span className={styles.status} data-status={settlement.status}>{STATUS_LABELS[settlement.status] || settlement.status}</span>

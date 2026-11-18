@@ -179,6 +179,8 @@
 .cancelPrompt { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); inline-size: 100%; }
 .cancelPrompt p { flex-basis: 100%; margin: 0; color: var(--color-red); line-height: 1.6; }
 .shippedNote { margin: 0; color: var(--color-green); font-weight: var(--font-weight-bold); }
+.detail:focus,
+.allocation:focus { outline: 2px solid var(--color-gold-dark); outline-offset: 3px; }
 
 @media (max-width: 900px) {
   .workspace { grid-template-columns: minmax(0, 1fr); }

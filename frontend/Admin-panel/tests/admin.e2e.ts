@@ -46,7 +46,7 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
   await screen.getByRole('button', 'دخول').tap();
 
   // Dashboard: values come from GET /api/admin/dashboard and /analytics.
-  await expect(main.getByRole('heading', 'لوحة التحكم', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText(SEED.totalSales)).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText(SEED.bestSeller)).toBeVisible();
   await expect(main.getByRole('row').filter({ hasText: new RegExp(`${SEED.customer}.*${SEED.deliveredLabel}`) }))

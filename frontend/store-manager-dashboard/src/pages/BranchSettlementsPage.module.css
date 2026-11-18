@@ -53,6 +53,8 @@
 .emptyInline { margin: 0; padding-block: var(--space-3); color: var(--color-text-secondary); }
 .error { display: flex; align-items: center; gap: var(--space-2); margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); background: var(--color-red-bg); color: var(--color-red); line-height: 1.6; }
 .error button { margin-inline-start: auto; }
+.branch:focus,
+.settlement:focus { outline: 2px solid var(--color-gold-dark); outline-offset: 3px; }
 
 @media (max-width: 760px) {
   .header { flex-wrap: wrap; }

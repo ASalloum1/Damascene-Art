@@ -38,6 +38,7 @@
 .actionForm input:focus-visible,
 .actionForm textarea:focus-visible { outline: 2px solid var(--color-gold-dark); outline-offset: 2px; }
 .actionForm small { color: var(--color-text-secondary); line-height: 1.6; }
+.settlement:focus { outline: 2px solid var(--color-gold-dark); outline-offset: 3px; }
 .events { display: grid; gap: var(--space-2); margin: 0; padding-inline-start: var(--space-5); color: var(--color-text-secondary); }
 .events li { padding-block: var(--space-1); line-height: 1.6; }
 .events li strong,
