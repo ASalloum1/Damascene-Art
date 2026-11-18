@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\FinancialReportsController;
 use App\Http\Controllers\StockTransfers\StockTransferController;
 use App\Http\Controllers\StoreManagers\ExpensesVendorsController;
 use App\Http\Controllers\StoreManagers\PortalController;
@@ -27,6 +28,9 @@ Route::middleware(['auth:sanctum', 'actor:store-manager'])->group(function (): v
     Route::get('dashboard', [PortalController::class, 'dashboard']);
     Route::get('inventory', [PortalController::class, 'inventory']);
     Route::get('reports', [PortalController::class, 'reports']);
+    Route::get('reports/financial', [FinancialReportsController::class, 'report']);
+    Route::get('treasury', [FinancialReportsController::class, 'treasury']);
+    Route::post('treasury/counts', [FinancialReportsController::class, 'storeCount']);
     Route::get('products', [PortalController::class, 'products']);
     Route::get('products/{product}', [PortalController::class, 'showProduct']);
     Route::post('product-requests', [PortalController::class, 'storeProductRequest']);

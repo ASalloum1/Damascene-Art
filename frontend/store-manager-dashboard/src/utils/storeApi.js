@@ -107,6 +107,9 @@ export const storeApi = {
   markAllNotificationsRead: (token) => apiFetch(`${BASE}/notifications/read-all`, { method: 'POST', token }),
   profile: (token, signal) => apiFetch(`${BASE}/profile`, { token, signal }),
   dashboard: (token, signal) => apiFetch(`${BASE}/dashboard`, { token, signal }),
+  financialReport: (token, query, signal) => apiFetch(`${BASE}/reports/financial`, { query, token, signal }),
+  treasuryReport: (token, query, signal) => apiFetch(`${BASE}/treasury`, { query, token, signal }),
+  recordTreasuryCount: (token, body) => apiFetch(`${BASE}/treasury/counts`, { method: 'POST', body, token }),
   products: (token, signal) => apiFetch(`${BASE}/products`, { token, signal }),
   productRequests: (token, signal) => apiFetch(`${BASE}/product-requests`, { token, signal }),
   submitProductRequest: (token, body) =>
@@ -152,7 +155,11 @@ export const storeApi = {
 
 export const onlineManagerApi = {
   ...transferApi(ONLINE_BASE),
+  dashboard: (token, signal) => apiFetch(`${ONLINE_BASE}/dashboard`, { token, signal }),
   settlements: (token, signal) => apiFetch(`${ONLINE_BASE}/settlements`, { token, signal }),
+  financialReport: (token, query, signal) => apiFetch(`${ONLINE_BASE}/reports/financial`, { query, token, signal }),
+  treasuryReport: (token, query, signal) => apiFetch(`${ONLINE_BASE}/treasury`, { query, token, signal }),
+  recordTreasuryCount: (token, body) => apiFetch(`${ONLINE_BASE}/treasury/counts`, { method: 'POST', body, token }),
   sendSettlement: (token, body) => apiFetch(`${ONLINE_BASE}/settlements`, { method: 'POST', body, token }),
   notifications: (token, signal) => apiFetch(`${ONLINE_BASE}/notifications`, { token, signal }),
   markNotificationRead: (token, notificationId) => apiFetch(`${ONLINE_BASE}/notifications/${notificationId}/read`, { method: 'POST', token }),

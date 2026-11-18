@@ -4,6 +4,7 @@ use App\Http\Controllers\admins\DatabaseTableController;
 use App\Http\Controllers\admins\ExpensesVendorsController;
 use App\Http\Controllers\admins\PortalController;
 use App\Http\Controllers\admins\StoreManagerController;
+use App\Http\Controllers\FinancialReportsController;
 use App\Http\Controllers\StockTransfers\StockTransferController;
 use Illuminate\Support\Facades\Route;
 
@@ -25,6 +26,10 @@ Route::middleware(['auth:sanctum', 'actor:admin'])->group(function (): void {
     Route::get('dashboard', [PortalController::class, 'dashboard']);
     Route::get('analytics', [PortalController::class, 'analytics']);
     Route::get('financials', [PortalController::class, 'financials']);
+    Route::get('reports/financial', [FinancialReportsController::class, 'report']);
+    Route::get('treasury', [FinancialReportsController::class, 'treasury']);
+    Route::get('treasury/counts', [FinancialReportsController::class, 'counts']);
+    Route::get('treasury/counts/{count}', [FinancialReportsController::class, 'count'])->whereNumber('count');
     Route::get('users', [PortalController::class, 'users']);
     Route::post('users', [PortalController::class, 'storeUser']);
     Route::get('users/{user}', [PortalController::class, 'showUser']);

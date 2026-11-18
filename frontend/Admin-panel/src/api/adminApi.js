@@ -34,6 +34,10 @@ export const ENDPOINTS = {
   profile: '/api/admin/profile',
   dashboard: '/api/admin/dashboard',
   analytics: '/api/admin/analytics',
+  financialReport: '/api/admin/reports/financial',
+  treasury: '/api/admin/treasury',
+  treasuryCounts: '/api/admin/treasury/counts',
+  treasuryCount: (countId) => `/api/admin/treasury/counts/${countId}`,
   users: '/api/admin/users',
   user: (userId) => `/api/admin/users/${userId}`,
   userStatus: (userId) => `/api/admin/users/${userId}/status`,
@@ -74,8 +78,12 @@ export const ENDPOINTS = {
   categories: '/api/customers/categories',
 };
 
-function buildUrl(path) {
-  return `${apiBaseUrl}${path.startsWith('/') ? '' : '/'}${path}`;
+function buildUrl(path, query) {
+  const url = new URL(`${apiBaseUrl}${path.startsWith('/') ? '' : '/'}${path}`, window.location.origin);
+  for (const [key, value] of Object.entries(query || {})) {
+    if (value !== undefined && value !== null && value !== '') url.searchParams.set(key, String(value));
+  }
+  return url.toString();
 }
 
 async function parseBody(response) {
@@ -92,7 +100,7 @@ async function parseBody(response) {
  *   `auth: false` skips the bearer token and the session-expiry handling
  *   (used by login).
  */
-async function request(path, { method = 'GET', body, signal, auth = true } = {}) {
+async function request(path, { method = 'GET', body, signal, auth = true, query } = {}) {
   const headers = { Accept: 'application/json' };
   if (body !== undefined) {
     if (!(body instanceof FormData)) headers['Content-Type'] = 'application/json';
@@ -104,7 +112,7 @@ async function request(path, { method = 'GET', body, signal, auth = true } = {})
 
   let response;
   try {
-    response = await fetch(buildUrl(path), {
+    response = await fetch(buildUrl(path, query), {
       method,
       headers,
       body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
@@ -182,6 +190,26 @@ export function fetchDashboard(options) {
 /** GET /api/admin/analytics → { monthly_revenue, orders_by_status, top_products, recent_activities } */
 export function fetchAnalytics(options) {
   return request(ENDPOINTS.analytics, options);
+}
+
+/** GET /api/admin/reports/financial → channel sales, refunds, settlements, receivables and expenses. */
+export function fetchFinancialReport({ from, to, store_id, signal }) {
+  return request(ENDPOINTS.financialReport, { query: { from, to, store_id }, signal });
+}
+
+/** GET /api/admin/treasury → one selected site or the active-site summaries. */
+export function fetchTreasury({ date, store_id, signal }) {
+  return request(ENDPOINTS.treasury, { query: { date, store_id }, signal });
+}
+
+/** GET /api/admin/treasury/counts → actual count history. */
+export function fetchTreasuryCounts({ from, to, store_id, signal } = {}) {
+  return request(ENDPOINTS.treasuryCounts, { query: { from, to, store_id }, signal });
+}
+
+/** GET /api/admin/treasury/counts/{id} → count detail from a notification. */
+export function fetchTreasuryCount(countId, options) {
+  return request(ENDPOINTS.treasuryCount(countId), options);
 }
 
 // ── Products ───────────────────────────────────────────────────────────

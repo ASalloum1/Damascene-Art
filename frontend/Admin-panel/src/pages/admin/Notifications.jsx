@@ -31,6 +31,16 @@ const FILTER_TABS = [
 ];
 
 
+function getTreasuryCountId(notification) {
+  if (!notification?.link) return null;
+  try {
+    const link = new URL(notification.link, window.location.origin);
+    return link.pathname === '/admin/financial-reports' ? link.searchParams.get('countId') : null;
+  } catch {
+    return null;
+  }
+}
+
 function getNotifIcon(type) {
   const map = {
     order: ShoppingCart,
@@ -86,7 +96,7 @@ function getNotifTypeLabel(type) {
   return map[type] || type;
 }
 
-export default function NotificationsPage() {
+export default function NotificationsPage({ onNavigate }) {
   const { showToast } = useToast();
   const [mainTab, setMainTab] = useState('center');
   const [filterTab, setFilterTab] = useState('all');
@@ -220,6 +230,7 @@ export default function NotificationsPage() {
               ) : (
                 filtered.map((notif, index) => {
                   const Icon = getNotifIcon(notif.type);
+                  const countId = getTreasuryCountId(notif);
                   return (
                     <div
                       key={notif.id}
@@ -253,6 +264,16 @@ export default function NotificationsPage() {
                         </div>
                         <p className={styles.notifDesc}>{notif.description}</p>
                         <span className={styles.notifTime}>{relativeTime(notif.timestamp)}</span>
+                        {countId ? <Button
+                          className={styles.notifAction}
+                          size="sm"
+                          variant="outline"
+                          onClick={async (event) => {
+                            event.stopPropagation();
+                            await markRead(notif.id);
+                            onNavigate?.('financial-reports', { tab: 'treasury', filters: { countId } });
+                          }}
+                        >عرض تفاصيل العدّ</Button> : null}
                       </div>
                       {!notif.read ? (
                         <span className={styles.unreadDot} aria-label="غير مقروء" />
