@@ -28,6 +28,7 @@ import OnlineOrdersPage from './pages/OnlineOrdersPage.jsx';
 import ReturnsPage from './pages/ReturnsPage.jsx';
 import ReturnFollowupsPage from './pages/ReturnFollowupsPage.jsx';
 import BranchSettlementsPage from './pages/BranchSettlementsPage.jsx';
+import FinancialReportsPage from './pages/FinancialReportsPage.jsx';
 import styles from './App.module.css';
 
 const pages = {
@@ -52,6 +53,7 @@ const pages = {
   returns: ReturnsPage,
   'return-followups': ReturnFollowupsPage,
   settlements: BranchSettlementsPage,
+  'financial-reports': FinancialReportsPage,
 };
 
 function Dashboard() {

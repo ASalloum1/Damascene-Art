@@ -16,6 +16,7 @@ const PAGE_TITLES = {
   finance: 'الإدارة المالية',
   'expenses-vendors': 'مراجعة المصروفات والتجار',
   'branch-settlements': 'تسويات الفروع',
+  'financial-reports': 'المبيعات والخزينة',
   analytics: 'التقارير والتحليلات',
   messages: 'الرسائل والطلبات',
   notifications: 'إدارة الإشعارات',

@@ -112,6 +112,10 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/admin/dashboard` | Admin intervention queues, channel/site sales, treasury balances, and branch receivables. |
 | `GET` | `/admin/analytics` | Admin analytics page with monthly revenue, order status charts, and activity timeline. |
 | `GET` | `/admin/financials` | Admin finance page with transaction list, revenue totals, refunds, and payment overview. |
+| `GET` | `/admin/reports/financial?from=YYYY-MM-DD&to=YYYY-MM-DD&store_id=...` | Financial report with sales by channel, actual refund dates, receivables, settlements, and paid expenses. |
+| `GET` | `/admin/treasury?date=YYYY-MM-DD&store_id=...` | Daily cash statement for one site, or all active sites when `store_id` is omitted. |
+| `GET` | `/admin/treasury/counts?from=YYYY-MM-DD&to=YYYY-MM-DD&store_id=...` | Cash-count audit history with optional date and site filters. |
+| `GET` | `/admin/treasury/counts/{count}` | Detail for a saved cash count, including the counted and calculated amounts, actor, site, and variance. |
 | `GET` | `/admin/expenses-vendors` | Admin cross-store ledger review and branch filter for expenses, vendor invoices, payments, notes, discounts, and treasury movements. |
 | `PATCH` | `/admin/expenses-vendors/expenses/{expense}/correction` | Admin correction form for a store expense; records before/after values and reason while updating its original treasury movement. |
 | `PATCH` | `/admin/expenses-vendors/vendor-payments/{payment}/correction` | Admin correction form for a vendor payment; records before/after values and reason while updating its original treasury movement. |
@@ -208,6 +212,9 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/store-manager/dashboard` | Assigned branch tasks, today's POS/refund activity, current treasury, and branch receivable. |
 | `GET` | `/store-manager/inventory` | Store inventory page with low-stock alerts and recent movements. |
 | `GET` | `/store-manager/reports` | Store manager reports page with revenue, category sales, and satisfaction metrics. |
+| `GET` | `/store-manager/reports/financial?from=YYYY-MM-DD&to=YYYY-MM-DD` | Assigned-site report with POS sales, site-paid online refunds, treasury-independent settlement balances, and paid expenses. |
+| `GET` | `/store-manager/treasury?date=YYYY-MM-DD` | Daily cash statement for the authenticated manager's assigned site. |
+| `POST` | `/store-manager/treasury/counts` | Save an actual cash count against the current calculated balance; mismatch notices administrators without creating a movement. |
 | `GET` | `/store-manager/products` | Store manager products list page. |
 | `POST` | `/store-manager/products` | Store manager create-product form. |
 | `GET` | `/store-manager/products/{product}` | Store manager product details page. |
@@ -255,6 +262,9 @@ Each endpoint below includes the intended integration comment for the website or
 | --- | --- | --- |
 | `GET` | `/online-manager/dashboard` | Online receipt and ready-to-ship tasks, online sales/refunds, current treasury, and total branch receivables. |
 | `GET` | `/online-manager/profile` | Online manager profile and Online-store assignment. |
+| `GET` | `/online-manager/reports/financial?from=YYYY-MM-DD&to=YYYY-MM-DD` | Online-channel sales and actual refunds, with branch settlement and receivable detail. |
+| `GET` | `/online-manager/treasury?date=YYYY-MM-DD` | Daily cash statement for the assigned Online store. |
+| `POST` | `/online-manager/treasury/counts` | Save an actual cash count for the assigned Online store. |
 | `GET` | `/online-manager/return-requests?q=...` | Search customer return requests and open promises; includes confirmed actual-paid totals and treasury balances by branch. |
 | `POST` | `/online-manager/return-followups/{visitItem}/close` | Record that a customer retained a promised unit, with a resolution note. |
 | `GET` | `/online-manager/products` | Source selection table with per-location quantity, online-owned stock, and calculated online availability. Raw warehouse quantity is omitted from this response. |
@@ -3598,6 +3608,43 @@ After reviewing a shortage, an administrator can document an amount that will no
 The release appends a resolution event without creating a treasury movement. It cannot exceed the open shortage and does not permit a later receipt of the released amount. An identical retry returns the original result; a different payload using the same key returns `409`. Only administrators can release a shortfall.
 
 Settlement status is derived as `in_transit`, `shortage`, `received`, or `resolved`. Online manager notification routes are `GET /online-manager/notifications`, `POST /online-manager/notifications/{notification}/read`, and `POST /online-manager/notifications/read-all`; the existing store-manager and administrator notification routes expose their settlement notices.
+
+## Financial Reports and Daily Treasury
+
+These endpoints require an authenticated administrator, assigned physical store manager, or assigned online manager. The manager scope comes from the authenticated account; a manager cannot select another `store_id`. Admin report requests may include `store_id` to filter to one site.
+
+### GET financial report
+
+`GET /admin/reports/financial`, `GET /store-manager/reports/financial`, and `GET /online-manager/reports/financial` accept required `from` and `to` dates in `YYYY-MM-DD` form. Dates are interpreted in the configured application timezone, with the start date included and the day after `to` excluded.
+
+Online sales use each saved post-coupon order total at `COALESCE(placed_at, created_at)`. Cart and cancelled orders are excluded; the original sale remains on its sale date even after a return. Physical store sales use the confirmed POS total and time. Refunds use the negative `customer_return_refund` treasury movement at its actual posting time and the site that paid it. Sales, refunds, and channel net amounts are returned separately; a branch report exposes its own POS sales and the refunds it paid without exposing the full online-sales total.
+
+Settlement sends, counted receipts, in-transit amounts, and under-review amounts are returned as receivable detail, separate from sales and refunds. Receivable totals and each settlement's status are current balances through `settlement_balances_as_of`, derived from confirmed `CustomerReturnVisit.actual_paid` less counted settlement receipts. The selected date range chooses settlement rows by their send or event date; each row's receipt and status figures include all events through that current cutoff. The `expenses` result includes site-paid expenses and vendor payments posted in the selected period.
+
+Money values are decimal strings with two fractional digits. The response includes `period`, `sales_by_channel`, detailed `sales` and `returns`, `settlements`, `receivables`, `settlement_balances_as_of`, and `expenses`.
+
+### GET daily treasury
+
+`GET /admin/treasury?date=YYYY-MM-DD[&store_id=...]`, `GET /store-manager/treasury?date=YYYY-MM-DD`, and `GET /online-manager/treasury?date=YYYY-MM-DD` return `opening_balance`, `incoming_amount`, `outgoing_amount`, `calculated_balance`, posted movement details, and cash counts for the site and date. An administrator without `store_id` receives a `sites` array with one statement per active site.
+
+The opening balance sums signed movements before the local day's start. A current-day statement includes movements through its `as_of` timestamp; a past-day statement includes the full local day. A statement is calculated from treasury movements and does not write a movement.
+
+### POST daily treasury cash count
+
+`POST /store-manager/treasury/counts` and `POST /online-manager/treasury/counts` record an optional actual cash count for the actor's assigned site. The manager supplies the actual amount and the balance shown in the statement:
+
+```json
+{
+  "actual_amount": "138.75",
+  "expected_balance": "140.00"
+}
+```
+
+The API locks the site, recalculates its current balance, and rejects a stale `expected_balance` with `409` so the manager can refresh and compare again. A saved count stores the actual amount, calculated amount, variance, server time, actor, and site in the count history. It never creates a treasury movement. A nonzero variance creates an administrator financial notification linking directly to `/admin/financial-reports?tab=treasury&countId={id}`. A matching count is saved without an administrator notification. Repeating a count is allowed and retains each recorded count for audit.
+
+### GET actual cash-count history and detail
+
+`GET /admin/treasury/counts` accepts optional local-date `from`, `to`, and `store_id` filters. `GET /admin/treasury/counts/{count}` returns one site's saved count with its calculated balance snapshot, actual amount, variance, time, and actor. Administrators use the detail route for the count-notification link.
 
 ## Admin Warehouse Allowance APIs
 

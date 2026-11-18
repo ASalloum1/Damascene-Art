@@ -83,6 +83,11 @@ export const NAV_ITEMS = [
     icon: ReceiptText,
   },
   {
+    id: 'financial-reports',
+    label: 'المبيعات والخزينة',
+    icon: ReceiptText,
+  },
+  {
     id: 'analytics',
     label: 'التقارير والتحليلات',
     icon: BarChart2,
