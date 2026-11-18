@@ -20,12 +20,13 @@ test('admin dashboard opens the settlement shortfall that needs review', async (
   await browser.setViewport({ width: 1280, height: 720 });
   const task = main.getByTestId('dashboard-task-settlements_with_shortfalls');
   await expect(task).toBeVisible();
-  const settlement = task.getByRole('button', /BS-0001/);
+  const settlement = task.getByRole('button', /BS-0002/);
   await expect(settlement).toBeVisible();
   await settlement.tap();
 
   await expect(main.getByRole('heading', 'متابعة تسويات الفروع', { level: 1 })).toBeVisible();
-  const selectedSettlement = main.getByRole('article').filter({ hasText: 'BS-0001' });
+  const selectedSettlement = main.getByRole('article').filter({ hasText: 'BS-0002' });
+  await expect(selectedSettlement).toContainText('Damascene Art Coast');
   await expect(selectedSettlement).toContainText('فرق قيد التحقق');
   await expect(selectedSettlement).toContainText('المبلغ الذي لن يصل');
 

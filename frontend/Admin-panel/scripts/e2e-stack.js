@@ -148,6 +148,14 @@ function resetDatabase(env) {
   });
   if (settlementFixtures.error) fail('resetDatabase', `could not seed branch settlement review fixture: ${settlementFixtures.error.message}`);
   if (settlementFixtures.status !== 0) fail('resetDatabase', `branch settlement review E2E seeder exited with code ${settlementFixtures.status}`);
+
+  const dashboardSettlementFixtures = spawnSync('php', ['artisan', 'db:seed', '--class=E2EDashboardSettlementSeeder', '--force', '--no-interaction'], {
+    cwd: backendDir,
+    env,
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  if (dashboardSettlementFixtures.error) fail('resetDatabase', `could not seed Admin dashboard settlement fixture: ${dashboardSettlementFixtures.error.message}`);
+  if (dashboardSettlementFixtures.status !== 0) fail('resetDatabase', `Admin dashboard settlement E2E seeder exited with code ${dashboardSettlementFixtures.status}`);
 }
 
 async function waitForBackend(url) {

@@ -5,6 +5,7 @@ import { credentials, expect } from 'e2e';
 // seeded stores start active.
 const SEED = {
   customerEmail: 'customer2@example.com',
+  onlineManagerEmail: 'online.manager@example.com',
   store: 'Damascene Art Coast',
 };
 
@@ -59,25 +60,35 @@ test('an admin lists and creates users, then changes a store status', async ({ a
   await expect(newUserRow).toContainText('عميل');
   await expect(newUserRow).toContainText('نشط');
 
-  const onlineManagerEmail = 'e2e-online-manager@example.com';
   await browser.setViewport({ width: 390, height: 844 });
-  const onlineManagerRow = main.getByRole('row').filter({ hasText: onlineManagerEmail });
-  if (await onlineManagerRow.count() === 0) {
-    await main.getByRole('button', 'إضافة مستخدم جديد').tap();
-    const onlineManagerDialog = screen.getByRole('dialog', 'إضافة مستخدم جديد');
-    await onlineManagerDialog.getByLabel('الاسم الأول').fill('Samar');
-    await onlineManagerDialog.getByLabel('اسم العائلة').fill(`Online ${stamp}`);
-    await onlineManagerDialog.getByLabel('البريد الإلكتروني').fill(onlineManagerEmail);
-    await onlineManagerDialog.getByLabel('كلمة المرور').fill('password123');
-    await onlineManagerDialog.getByLabel('تأكيد كلمة المرور').fill('password123');
-    await onlineManagerDialog.getByLabel('الدور').selectOption('مدير أونلاين');
-    await expect(onlineManagerDialog.getByText('سيُربط هذا الحساب تلقائياً بالمتجر الإلكتروني.')).toBeVisible();
-    await expectRtlViewport(browser, 390);
-    await onlineManagerDialog.getByRole('button', 'إنشاء المستخدم').tap();
-    await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
-  }
+  const onlineManagerRow = main.getByRole('row').filter({ hasText: SEED.onlineManagerEmail });
+  await expect(onlineManagerRow).toBeVisible({ timeout: 10_000 });
   await expect(onlineManagerRow).toContainText('مدير المتجر الإلكتروني');
   await expect(onlineManagerRow).toContainText('المتجر الإلكتروني');
+
+  // The seeded online manager owns the one online-store assignment. A second
+  // unique account must be rejected without replacing that existing manager.
+  const attemptedOnlineManagerEmail = `e2e-online-manager-${stamp}@example.com`;
+  await main.getByRole('button', 'إضافة مستخدم جديد').tap();
+  const onlineManagerDialog = screen.getByRole('dialog', 'إضافة مستخدم جديد');
+  await onlineManagerDialog.getByLabel('الاسم الأول').fill('Samar');
+  await onlineManagerDialog.getByLabel('اسم العائلة').fill(`Online ${stamp}`);
+  await onlineManagerDialog.getByLabel('البريد الإلكتروني').fill(attemptedOnlineManagerEmail);
+  await onlineManagerDialog.getByLabel('كلمة المرور').fill('password123');
+  await onlineManagerDialog.getByLabel('تأكيد كلمة المرور').fill('password123');
+  await onlineManagerDialog.getByLabel('الدور').selectOption('مدير أونلاين');
+  await expect(onlineManagerDialog.getByText('سيُربط هذا الحساب تلقائياً بالمتجر الإلكتروني.')).toBeVisible();
+  await expectRtlViewport(browser, 390);
+  const duplicateManagerResponse = browser.waitForResponse(/\/api\/admin\/users(?:\?|$)/);
+  await onlineManagerDialog.getByRole('button', 'إنشاء المستخدم').tap();
+  expect((await duplicateManagerResponse).status).toBe(422);
+  await expect(screen.getByRole('alert').filter({ hasText: 'تعذّرت إضافة المستخدم' }))
+    .toContainText('تعذّرت إضافة المستخدم');
+  await expect(onlineManagerDialog).toBeVisible();
+  await expect(main.getByRole('row').filter({ hasText: attemptedOnlineManagerEmail })).toHaveCount(0);
+  await expect(onlineManagerRow).toContainText('مدير المتجر الإلكتروني');
+  await onlineManagerDialog.getByRole('button', 'إلغاء').tap();
+  await expect(screen.getByRole('dialog')).toHaveCount(0);
 
   await browser.setViewport({ width: 1440, height: 900 });
   // Stores list: GET /api/admin/stores.

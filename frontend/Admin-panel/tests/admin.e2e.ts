@@ -1,14 +1,10 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 
-// Seeded by backend/database/seeders: four orders worth 587.49 in total,
-// including the #71 fulfillment order; "Mosaic Mirror" sold three times,
-// and Rama Ali's original order is delivered.
+// Seeded by backend/database/seeders plus the Admin E2E settlement fixtures.
 const SEED = {
-  totalSales: '٥٨٧.٤٩ $',
+  todayOnlineSales: '٩٠٧.٤٩ $',
   bestSeller: 'Mosaic Mirror',
-  customer: 'Rama Ali',
-  deliveredLabel: 'تم التسليم',
   store: 'Damascene Art Downtown',
   category: 'Handmade Decor',
 };
@@ -45,12 +41,11 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
   await screen.getByLabel('كلمة المرور').fill(admin.password);
   await screen.getByRole('button', 'دخول').tap();
 
-  // Dashboard: values come from GET /api/admin/dashboard and /analytics.
+  // Dashboard: the role-scoped metric comes from GET /api/admin/dashboard.
   await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText(SEED.totalSales)).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText(SEED.bestSeller)).toBeVisible();
-  await expect(main.getByRole('row').filter({ hasText: new RegExp(`${SEED.customer}.*${SEED.deliveredLabel}`) }))
-    .toContainText(SEED.deliveredLabel);
+  const onlineSales = main.getByTestId('dashboard-metric-today_online_sales');
+  await expect(onlineSales).toBeVisible({ timeout: 10_000 });
+  await expect(onlineSales).toContainText(SEED.todayOnlineSales);
 
   // Products list: GET /api/admin/products.
   await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
