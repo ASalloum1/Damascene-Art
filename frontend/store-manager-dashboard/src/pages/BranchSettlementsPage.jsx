@@ -6,6 +6,7 @@ import { useToast } from '../components/ui/toastContext.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
 import { formatCurrency, formatDate } from '../utils/formatters.js';
+import { focusDashboardRecord } from '../utils/dashboardNavigation.js';
 import styles from './BranchSettlementsPage.module.css';
 
 const STATUS_LABELS = {
@@ -47,7 +48,7 @@ function SettlementHistory({ settlements }) {
   return (
     <div className={styles.history} aria-label="سجل الدفعات">
       {settlements.map((settlement) => (
-        <article className={styles.settlement} key={settlement.id} data-status={settlement.status}>
+        <article id={`dashboard-settlement-${settlement.id}`} tabIndex={-1} className={styles.settlement} key={settlement.id} data-status={settlement.status}>
           <header className={styles.settlementHeader}>
             <div>
               <h3>{settlement.reference}</h3>
@@ -85,7 +86,7 @@ function SettlementEvents({ settlement }) {
   );
 }
 
-export default function BranchSettlementsPage() {
+export default function BranchSettlementsPage({ navigationOptions = {} }) {
   const { user } = useAuth();
   const { request } = useStoreManager();
   const { showToast } = useToast();
@@ -98,6 +99,12 @@ export default function BranchSettlementsPage() {
   const [amountDrafts, setAmountDrafts] = useState({});
   const [busyAction, setBusyAction] = useState('');
   const actionKeys = useRef({});
+
+  useEffect(() => {
+    if (!isLoading && data && navigationOptions.settlementId) {
+      focusDashboardRecord(`dashboard-settlement-${navigationOptions.settlementId}`);
+    }
+  }, [data, isLoading, navigationOptions.settlementId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -267,7 +274,7 @@ export default function BranchSettlementsPage() {
             {settlements.length ? (
               <div className={styles.branchList}>
                 {settlements.map((settlement) => (
-                  <article className={styles.branch} key={settlement.id} data-status={settlement.status}>
+                  <article id={`dashboard-settlement-${settlement.id}`} tabIndex={-1} className={styles.branch} key={settlement.id} data-status={settlement.status}>
                     <header><h3>{settlement.reference}</h3><span className={styles.status} data-status={settlement.status}>{STATUS_LABELS[settlement.status] || settlement.status}</span></header>
                     <dl className={styles.branchFacts}>
                       <div><dt>أُرسل</dt><dd>{formatCurrency(settlement.sent_amount)}</dd></div>

@@ -50,18 +50,24 @@ const PAGES = {
 
 function AdminShell() {
   const [activePage, setActivePage] = useState('dashboard');
+  const [navigationOptions, setNavigationOptions] = useState({});
   const { profile, logout } = useAdmin();
 
   const Page = PAGES[activePage] || DashboardPage;
 
+  function navigateToPage(page, options = {}) {
+    setActivePage(page);
+    setNavigationOptions(options || {});
+  }
+
   return (
     <AdminLayout
       activePage={activePage}
-      setActivePage={setActivePage}
+      setActivePage={navigateToPage}
       adminName={profile?.full_name || 'المشرف العام'}
       onLogout={logout}
     >
-      <Page onNavigate={setActivePage} />
+      <Page onNavigate={navigateToPage} navigationOptions={navigationOptions} />
     </AdminLayout>
   );
 }

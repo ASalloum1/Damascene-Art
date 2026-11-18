@@ -18,6 +18,7 @@ export const menuItems = [
 ];
 
 export const onlineManagerMenuItems = [
+  { id: 'dashboard', icon: 'dashboard', label: 'لوحة الأونلاين' },
   { id: 'online-orders', icon: 'orders', label: 'طلبات الأونلاين' },
   { id: 'return-followups', icon: 'orders', label: 'متابعة الإرجاع والمستحقات' },
   { id: 'settlements', icon: 'receipt', label: 'تسديد مستحقات الفروع' },

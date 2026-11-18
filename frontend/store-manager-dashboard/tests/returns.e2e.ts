@@ -1,7 +1,9 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 
-const ORDER_NUMBER = /^ORD-\d{8}-\d{4}$/;
+// CustomerActivitySeeder creates this customer's delivered order as sequence 0001.
+// Other E2E fixtures also create delivered carts, so anchor the flow to this order.
+const ORDER_NUMBER = /ORD-\d{8}-0001/;
 const DELIVERED = 'تم التسليم';
 
 async function signIn(app, screen, account, navigationLabel = 'القائمة الرئيسية') {
@@ -39,8 +41,9 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await browser.setViewport({ width: 1440, height: 900 });
   await signIn(app, screen, customer, 'التنقل الرئيسي');
   await main.getByRole('button', /^طلباتي\s*[٠-٩]+$/).tap();
-  const deliveredOrder = main.getByRole('listitem').filter({ hasText: DELIVERED });
+  const deliveredOrder = main.getByRole('listitem').filter({ hasText: ORDER_NUMBER });
   await expect(deliveredOrder).toHaveCount(1, { timeout: 10_000 });
+  await expect(deliveredOrder).toContainText(DELIVERED);
   await expect(deliveredOrder.getByText(ORDER_NUMBER)).toHaveCount(1);
   const orderNumber = (await deliveredOrder.getByText(ORDER_NUMBER).textContent()).trim();
   await deliveredOrder.getByRole('button', /^عرض تفاصيل الطلب ORD-/).tap();

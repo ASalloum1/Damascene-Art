@@ -207,6 +207,7 @@
 .messageForm label { display: flex; align-items: center; gap: var(--space-2); }
 .messageForm > div { display: flex; gap: var(--space-2); }
 .messageForm input { flex: 1; }
+.task:focus { outline: 2px solid var(--color-gold-dark); outline-offset: 3px; }
 
 @media (max-width: 760px) {
   .header { align-items: flex-start; flex-wrap: wrap; }

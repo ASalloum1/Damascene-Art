@@ -11,7 +11,7 @@ test('an admin reviews a branch request and directly adds a product into the war
   await main.getByLabel('البريد الإلكتروني').fill(admin.username);
   await main.getByLabel('كلمة المرور').fill(admin.password);
   await main.getByRole('button', 'دخول').tap();
-  await expect(main.getByRole('heading', 'لوحة التحكم', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 10_000 });
 
   const navigation = screen.getByRole('navigation');
   await navigation.getByRole('button', 'طلبات المنتجات').tap();

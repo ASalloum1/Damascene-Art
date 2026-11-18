@@ -22,7 +22,7 @@ test('an admin reviews and corrects expenses and vendor ledgers across stores', 
   await screen.getByLabel('البريد الإلكتروني').fill(admin.username);
   await screen.getByLabel('كلمة المرور').fill(admin.password);
   await screen.getByRole('button', 'دخول').tap();
-  await expect(main.getByRole('heading', 'لوحة التحكم', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 10_000 });
 
   const navigation = screen.getByRole('navigation');
   await navigation.getByRole('button', 'مراجعة المصروفات والتجار').tap();

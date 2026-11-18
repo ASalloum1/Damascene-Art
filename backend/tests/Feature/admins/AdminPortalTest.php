@@ -69,12 +69,15 @@ class AdminPortalTest extends TestCase
             ->assertJsonStructure([
                 'message',
                 'data' => [
-                    'summary',
-                    'recent_orders',
-                    'top_products',
-                    'sales_last_7_days',
+                    'scope',
+                    'as_of',
+                    'business_date',
+                    'tasks',
+                    'metrics',
+                    'sites',
                 ],
-            ]);
+            ])
+            ->assertJsonPath('data.scope', 'admin');
 
         $createUserResponse = $this->postJson('/api/admin/users', [
             'first_name' => 'New',

@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
 use App\Models\Store;
 use App\Services\backoffice\BackofficeService;
+use App\Services\backoffice\DashboardService;
 use App\Services\backoffice\ProductRequestService;
 use App\Services\online\OnlineInventoryService;
 use App\Services\online\OnlineOrderFulfillmentService;
@@ -20,12 +21,18 @@ class PortalController extends Controller
 
     public function __construct(
         private readonly BackofficeService $backofficeService,
+        private readonly DashboardService $dashboardService,
         private readonly OnlineInventoryService $onlineInventoryService,
         private readonly ProductRequestService $productRequestService,
         private readonly OnlineOrderFulfillmentService $orderFulfillmentService,
         private readonly CustomerReturnRequestService $returnRequestService,
         private readonly BranchSettlementService $branchSettlementService,
     ) {}
+
+    public function dashboard(Request $request): JsonResponse
+    {
+        return $this->respond(fn (): array => $this->dashboardService->forOnline($request->user()), 'Dashboard retrieved successfully.', 'Unable to retrieve dashboard right now.');
+    }
 
     public function settlements(Request $request): JsonResponse
     {

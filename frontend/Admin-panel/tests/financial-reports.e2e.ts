@@ -6,7 +6,7 @@ async function signIn(app, screen, main) {
   await screen.getByLabel('البريد الإلكتروني').fill(credentials.user('admin').username);
   await screen.getByLabel('كلمة المرور').fill(credentials.user('admin').password);
   await screen.getByRole('button', 'دخول').tap();
-  await expect(main.getByRole('heading', 'لوحة التحكم', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 10_000 });
 }
 
 test('admin drills from a daily treasury site into the saved cash-count detail', async ({ app, browser, screen }) => {

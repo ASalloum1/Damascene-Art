@@ -61,7 +61,8 @@ function Dashboard() {
   const { request } = useStoreManager();
   const isOnlineManager = user?.role === 'online-manager';
   const navigationItems = isOnlineManager ? onlineManagerMenuItems : menuItems;
-  const [selectedPage, setSelectedPage] = useState(() => (isOnlineManager ? 'online-orders' : 'dashboard'));
+  const [selectedPage, setSelectedPage] = useState('dashboard');
+  const [navigationOptions, setNavigationOptions] = useState({});
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notificationCount, setNotificationCount] = useState(0);
@@ -73,8 +74,9 @@ function Dashboard() {
     ? OnlineManagerProfilePage
     : pages[activePage];
 
-  function navigateToPage(page) {
+  function navigateToPage(page, options = {}) {
     setSelectedPage(page);
+    setNavigationOptions(options || {});
     setMobileOpen(false);
   }
 
@@ -139,7 +141,7 @@ function Dashboard() {
         />
         <main id="main-content" className={styles.content} aria-label="محتوى الصفحة">
           <div key={activePage} className={styles.pageWrapper}>
-            <ActivePage />
+            <ActivePage onNavigate={navigateToPage} navigationOptions={navigationOptions} />
           </div>
         </main>
       </div>

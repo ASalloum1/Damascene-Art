@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowDownLeft, ArrowUpRight, Check, Clock3, Package, Plus, Truck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { toArabicNum } from '../utils/formatters.js';
+import { focusDashboardRecord } from '../utils/dashboardNavigation.js';
 import Button from '../components/ui/Button.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import Modal from '../components/ui/Modal.jsx';
@@ -33,7 +34,7 @@ function transferSort(left, right) {
   return (right.id || 0) - (left.id || 0);
 }
 
-export default function StockTransfersPage() {
+export default function StockTransfersPage({ navigationOptions = {} }) {
   const { user } = useAuth();
   const { request } = useStoreManager();
   const { data, error, isLoading, refresh } = useStoreResource('transfers');
@@ -45,6 +46,12 @@ export default function StockTransfersPage() {
   const [busyAction, setBusyAction] = useState('');
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState('');
+
+  useEffect(() => {
+    if (!isLoading && data && navigationOptions.transferId) {
+      focusDashboardRecord(`dashboard-transfer-${navigationOptions.transferId}`);
+    }
+  }, [data, isLoading, navigationOptions.transferId]);
 
   const products = data?.products || [];
   const locations = data?.locations || [];
@@ -229,7 +236,7 @@ export default function StockTransfersPage() {
             const busy = busyAction.startsWith(`${transfer.id}:`);
 
             return (
-              <article className={styles.transfer} key={transfer.id} data-status={transfer.status} aria-label={`التحويل ${transfer.reference}`}>
+              <article id={`dashboard-transfer-${transfer.id}`} tabIndex={-1} className={styles.transfer} key={transfer.id} data-status={transfer.status} aria-label={`التحويل ${transfer.reference}`}>
                 <header className={styles.transferHeader}>
                   <div className={styles.productTitle}><span className={styles.productIcon}><Package size={21} /></span><div><h4>{transfer.product_name}</h4><p>{transfer.reference} · {quantity(transfer.quantity)} · وصل {quantity(transfer.received_quantity)}</p></div></div>
                   <span className={`${styles.status} ${styles[status.tone]}`}>{status.label}</span>

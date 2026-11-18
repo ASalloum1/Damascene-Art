@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, MapPin, PackageCheck, RefreshCw, Truck, XCircle } from 'lucide-react';
 import Button from '../components/ui/Button.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import FulfillmentTimeline from '../components/FulfillmentTimeline.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { formatCurrency, formatDate, toArabicNum } from '../utils/formatters.js';
+import { focusDashboardRecord } from '../utils/dashboardNavigation.js';
 import styles from './OnlineOrdersPage.module.css';
 
 function statusTone(status) {
@@ -13,7 +14,7 @@ function statusTone(status) {
   return 'moving';
 }
 
-export default function OnlineOrdersPage() {
+export default function OnlineOrdersPage({ navigationOptions = {} }) {
   const { request } = useStoreManager();
   const { data, error, isLoading, refresh } = useStoreResource('orders');
   const orders = useMemo(() => data?.orders ?? [], [data?.orders]);
@@ -24,6 +25,24 @@ export default function OnlineOrdersPage() {
   const [replacementSources, setReplacementSources] = useState({});
   const [messageDrafts, setMessageDrafts] = useState({});
   const selectedOrder = orders.find((order) => order.id === selectedId) ?? orders[0] ?? null;
+
+  useEffect(() => {
+    const requestedOrderId = Number(navigationOptions.orderId);
+    if (requestedOrderId && orders.some((order) => Number(order.id) === requestedOrderId)) {
+      setSelectedId(requestedOrderId);
+    }
+  }, [navigationOptions.orderId, orders]);
+
+  useEffect(() => {
+    if (!isLoading && selectedOrder) {
+      const targetId = navigationOptions.allocationId
+        ? `dashboard-allocation-${navigationOptions.allocationId}`
+        : navigationOptions.orderId
+          ? `dashboard-order-${navigationOptions.orderId}`
+          : null;
+      if (targetId) focusDashboardRecord(targetId);
+    }
+  }, [isLoading, navigationOptions.allocationId, navigationOptions.orderId, selectedOrder]);
 
   async function runAction(key, endpoint, ...args) {
     setSavingKey(key);
@@ -121,7 +140,7 @@ export default function OnlineOrdersPage() {
             ))}
           </aside>
 
-          <article className={styles.detail} aria-label={`تفاصيل الطلب ${selectedOrder.order_number}`}>
+          <article id={`dashboard-order-${selectedOrder.id}`} tabIndex={-1} className={styles.detail} aria-label={`تفاصيل الطلب ${selectedOrder.order_number}`}>
             <div className={styles.detailHeader}>
               <div>
                 <p className={styles.orderNumber}>طلب رقم {selectedOrder.order_number}</p>
@@ -157,7 +176,7 @@ export default function OnlineOrdersPage() {
                     </div>
                   </div>
                   {item.allocations.map((allocation) => (
-                    <section className={styles.allocation} key={allocation.id} aria-label={`${item.product_name} من ${allocation.source.name}`}>
+                    <section id={`dashboard-allocation-${allocation.id}`} tabIndex={-1} className={styles.allocation} key={allocation.id} aria-label={`${item.product_name} من ${allocation.source.name}`}>
                       <div className={styles.allocationHeader}>
                         <div>
                           <strong>{allocation.source.name}</strong>

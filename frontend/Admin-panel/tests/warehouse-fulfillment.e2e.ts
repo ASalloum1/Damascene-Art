@@ -10,7 +10,7 @@ test('an admin hands off only the warehouse allocation for an online order', asy
   await main.getByLabel('البريد الإلكتروني').fill(admin.username);
   await main.getByLabel('كلمة المرور').fill(admin.password);
   await screen.getByRole('button', 'دخول').tap();
-  await expect(main.getByRole('heading', 'لوحة التحكم', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 10_000 });
 
   await screen.getByRole('navigation').getByRole('button', 'تجهيز حصص المستودع').tap();
   await expect(main.getByRole('heading', 'تجهيز حصص المستودع', { level: 1 })).toBeVisible();

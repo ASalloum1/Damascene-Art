@@ -6,6 +6,7 @@ import Modal from '../../components/ui/Modal.jsx';
 import { describeApiError, fetchStockTransfers, createStockTransfer, performStockTransferAction } from '../../api/adminApi.js';
 import { useToast } from '../../components/ui/Toast.jsx';
 import { toArabicNum } from '../../utils/formatters.js';
+import { focusDashboardRecord } from '../../utils/dashboardNavigation.js';
 import styles from './StockTransfers.module.css';
 
 const STATUS = {
@@ -24,7 +25,7 @@ function quantity(value) {
   return `${toArabicNum(value)} قطعة`;
 }
 
-export default function StockTransfersPage() {
+export default function StockTransfersPage({ navigationOptions = {} }) {
   const { showToast } = useToast();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -56,6 +57,12 @@ export default function StockTransfersPage() {
       });
     return () => controller.abort();
   }, [revision]);
+
+  useEffect(() => {
+    if (!loading && data && navigationOptions.transferId) {
+      focusDashboardRecord(`dashboard-transfer-${navigationOptions.transferId}`);
+    }
+  }, [data, loading, navigationOptions.transferId]);
 
   const locations = data?.locations || [];
   const products = data?.products || [];
@@ -174,7 +181,7 @@ export default function StockTransfersPage() {
             const resolution = resolutionDrafts[transfer.id] || {};
 
             return (
-              <article className={styles.transfer} key={transfer.id} data-status={transfer.status} aria-label={`التحويل ${transfer.reference}`}>
+              <article id={`dashboard-transfer-${transfer.id}`} tabIndex={-1} className={styles.transfer} key={transfer.id} data-status={transfer.status} aria-label={`التحويل ${transfer.reference}`}>
                 <header className={styles.transferHeader}>
                   <div className={styles.productTitle}><span className={styles.productIcon}><Package size={20} /></span><div><h2>{transfer.product_name}</h2><p>{transfer.reference} · من {transfer.from.name} إلى {transfer.to.name}</p></div></div>
                   <span className={`${styles.status} ${styles[status.tone]}`}>{status.label}</span>

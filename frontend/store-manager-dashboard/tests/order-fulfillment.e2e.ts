@@ -48,6 +48,7 @@ test('branch and online managers move split stock through one customer order', a
   await signIn(app, screen, onlineManager);
   const onlineNavigation = screen.getByRole('navigation', 'القائمة الرئيسية');
   await expect(onlineNavigation.getByRole('button', 'طلبات الأونلاين')).toBeVisible();
+  await onlineNavigation.getByRole('button', 'طلبات الأونلاين').tap();
   await expect(main.getByRole('heading', 'طلبات الأونلاين', { level: 1 })).toBeVisible();
   const orderDetail = main.getByRole('article', 'تفاصيل الطلب DA-E2E-70-001');
   await expect(orderDetail.getByText('customer1@example.com')).toBeVisible();

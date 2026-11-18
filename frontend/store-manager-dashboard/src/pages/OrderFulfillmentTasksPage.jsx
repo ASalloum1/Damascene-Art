@@ -1,13 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AlertTriangle, Boxes, MessageSquare, PackageCheck, RefreshCw, Truck } from 'lucide-react';
 import Button from '../components/ui/Button.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import FulfillmentTimeline from '../components/FulfillmentTimeline.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { toArabicNum } from '../utils/formatters.js';
+import { focusDashboardRecord } from '../utils/dashboardNavigation.js';
 import styles from './OrderFulfillmentTasksPage.module.css';
 
-export default function OrderFulfillmentTasksPage() {
+export default function OrderFulfillmentTasksPage({ navigationOptions = {} }) {
   const { request } = useStoreManager();
   const { data, error, isLoading, refresh } = useStoreResource('orderFulfillmentTasks');
   const [savingId, setSavingId] = useState(null);
@@ -16,6 +17,12 @@ export default function OrderFulfillmentTasksPage() {
   const [messageDrafts, setMessageDrafts] = useState({});
   const [actionError, setActionError] = useState('');
   const tasks = data?.tasks ?? [];
+
+  useEffect(() => {
+    if (!isLoading && data && navigationOptions.allocationId) {
+      focusDashboardRecord(`dashboard-allocation-${navigationOptions.allocationId}`);
+    }
+  }, [data, isLoading, navigationOptions.allocationId]);
 
   async function perform(task, endpoint, ...args) {
     setSavingId(task.id);
@@ -95,7 +102,7 @@ export default function OrderFulfillmentTasksPage() {
       ) : (
         <section className={styles.taskList} aria-label="حصص تجهيز الطلبات">
           {tasks.map((task) => (
-            <article className={styles.task} key={task.id}>
+            <article id={`dashboard-allocation-${task.id}`} tabIndex={-1} className={styles.task} key={task.id}>
               <div className={styles.taskHeader}>
                 <div>
                   <p className={styles.orderNumber}>الطلب {task.order_number}</p>
