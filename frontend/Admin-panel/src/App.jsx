@@ -18,6 +18,7 @@ import AdminProfilePage from './pages/admin/AdminProfile.jsx';
 import CouponsManagementPage from './pages/admin/CouponsManagement.jsx';
 import ExpensesVendorsManagementPage from './pages/admin/ExpensesVendorsManagement.jsx';
 import BranchSettlementsPage from './pages/admin/BranchSettlements.jsx';
+import FinancialReportsPage from './pages/admin/FinancialReports.jsx';
 import MarketingScenePage from './pages/MarketingScenePage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import SessionScreen from './pages/SessionScreen.jsx';
@@ -37,6 +38,7 @@ const PAGES = {
   finance: FinancialManagementPage,
   'expenses-vendors': ExpensesVendorsManagementPage,
   'branch-settlements': BranchSettlementsPage,
+  'financial-reports': FinancialReportsPage,
   analytics: AnalyticsPage,
   messages: MessagesPage,
   notifications: NotificationsPage,

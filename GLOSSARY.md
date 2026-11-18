@@ -110,6 +110,10 @@ A cash record tied to the site and event that received or paid it. Receipts incr
 
 The site's net recorded cash after its treasury movements.
 
+**Treasury cash count**
+
+An actor's timestamped observation of the cash physically counted at a site, saved beside the calculated treasury balance for comparison. A count is an audit record and does not change the treasury balance.
+
 **Branch return receivable**
 
 The total actual cash paid by branches for confirmed online returns, before branch settlements. Confirmed return payouts are the source accruals; zero-payout receipts add none.

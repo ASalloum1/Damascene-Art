@@ -188,6 +188,8 @@
   min-width: 0;
 }
 
+.notifAction { margin-block-start: var(--space-2); }
+
 .notifTitleRow {
   display: flex;
   align-items: center;
