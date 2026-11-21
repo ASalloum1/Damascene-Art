@@ -4,7 +4,13 @@ namespace App\Http\Controllers\admins;
 
 use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
+use App\Models\Store;
 use App\Services\backoffice\BackofficeService;
+use App\Services\backoffice\DashboardService;
+use App\Services\backoffice\ProductRequestService;
+use App\Services\online\OnlineInventoryService;
+use App\Services\online\OnlineOrderFulfillmentService;
+use App\Services\treasury\BranchSettlementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -14,11 +20,16 @@ class PortalController extends Controller
 
     public function __construct(
         private readonly BackofficeService $backofficeService,
+        private readonly DashboardService $dashboardService,
+        private readonly OnlineInventoryService $onlineInventoryService,
+        private readonly ProductRequestService $productRequestService,
+        private readonly OnlineOrderFulfillmentService $orderFulfillmentService,
+        private readonly BranchSettlementService $branchSettlementService,
     ) {}
 
-    public function dashboard(): JsonResponse
+    public function dashboard(Request $request): JsonResponse
     {
-        return $this->respond(fn (): array => $this->backofficeService->dashboard(), 'Dashboard retrieved successfully.', 'Unable to retrieve dashboard right now.');
+        return $this->respond(fn (): array => $this->dashboardService->forAdmin($request->user()), 'Dashboard retrieved successfully.', 'Unable to retrieve dashboard right now.');
     }
 
     public function analytics(): JsonResponse
@@ -29,6 +40,45 @@ class PortalController extends Controller
     public function financials(): JsonResponse
     {
         return $this->respond(fn (): array => $this->backofficeService->financials(), 'Financial data retrieved successfully.', 'Unable to retrieve financial data right now.');
+    }
+
+    public function branchSettlements(Request $request): JsonResponse
+    {
+        return $this->respond(fn (): array => $this->branchSettlementService->adminIndex($request->user()), 'Branch settlements retrieved successfully.', 'Unable to retrieve branch settlements right now.');
+    }
+
+    public function receiveBranchSettlement(Request $request, int $settlement): JsonResponse
+    {
+        return $this->handleRequestFailure(function () use ($request, $settlement): JsonResponse {
+            $data = $this->validateApiRequest($request, [
+                'amount' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
+                'idempotency_key' => ['required', 'string', 'max:120'],
+            ]);
+            $result = $this->branchSettlementService->receive($request->user(), $settlement, $data);
+
+            return response()->json([
+                'message' => 'Settlement receipt recorded successfully.',
+                'data' => $result,
+            ], $result['replayed'] ? 200 : 201);
+        }, 'Unable to record the settlement receipt right now.', 'Unable to record the settlement receipt right now.', translateHttpExceptions: true, translateModelNotFound: true);
+    }
+
+    public function releaseBranchSettlementShortfall(Request $request, int $settlement): JsonResponse
+    {
+        return $this->handleRequestFailure(function () use ($request, $settlement): JsonResponse {
+            $data = $this->validateApiRequest($request, [
+                'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,2'],
+                'reason' => ['required', 'string', 'max:1000'],
+                'idempotency_key' => ['required', 'string', 'max:120'],
+            ]);
+
+            $result = $this->branchSettlementService->releaseShortfall($request->user(), $settlement, $data);
+
+            return response()->json([
+                'message' => 'Settlement shortfall released successfully.',
+                'data' => $result,
+            ], $result['replayed'] ? 200 : 201);
+        }, 'Unable to release the settlement shortfall right now.', 'Unable to release the settlement shortfall right now.', translateHttpExceptions: true, translateModelNotFound: true);
     }
 
     public function users(Request $request): JsonResponse
@@ -48,7 +98,7 @@ class PortalController extends Controller
                 'password' => ['required', 'string', 'min:8', 'confirmed'],
                 'phone' => ['nullable', 'string', 'max:255'],
                 'address' => ['nullable', 'string'],
-                'role' => ['required', 'string', 'max:255'],
+                'role' => ['required', 'string', 'in:admin,store-manager,online-manager,customers'],
                 'status' => ['required', 'string', 'max:255'],
                 'store_id' => ['nullable', 'integer', 'exists:stores,id'],
             ]);
@@ -75,7 +125,7 @@ class PortalController extends Controller
                 'email' => ['sometimes', 'email', 'max:255', 'unique:users,email,'.$user],
                 'phone' => ['sometimes', 'nullable', 'string', 'max:255'],
                 'address' => ['sometimes', 'nullable', 'string'],
-                'role' => ['sometimes', 'string', 'max:255'],
+                'role' => ['sometimes', 'string', 'in:admin,store-manager,online-manager,customers'],
                 'status' => ['sometimes', 'string', 'max:255'],
                 'store_id' => ['sometimes', 'nullable', 'integer', 'exists:stores,id'],
             ]);
@@ -177,6 +227,26 @@ class PortalController extends Controller
         }, 'Store status updated successfully.', 'Unable to update store status right now.');
     }
 
+    public function warehouseAllowances(): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'products' => $this->onlineInventoryService->warehouseAllowances(),
+        ], 'Warehouse allowances retrieved successfully.', 'Unable to retrieve warehouse allowances right now.');
+    }
+
+    public function updateWarehouseAllowance(Request $request, int $product): JsonResponse
+    {
+        return $this->respond(function () use ($request, $product): array {
+            $data = $this->validateApiRequest($request, [
+                'quantity' => ['required', 'integer', 'min:0'],
+            ]);
+
+            return [
+                'allowance' => $this->onlineInventoryService->setWarehouseAllowance($product, (int) $data['quantity']),
+            ];
+        }, 'Warehouse allowance updated successfully.', 'Unable to update warehouse allowance right now.');
+    }
+
     public function products(Request $request): JsonResponse
     {
         return $this->respond(fn (): array => [
@@ -261,11 +331,105 @@ class PortalController extends Controller
         }, 'Product status updated successfully.', 'Unable to update product status right now.');
     }
 
+    public function productRequests(Request $request): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'requests' => $this->productRequestService->requests($request->query()),
+        ], 'Product requests retrieved successfully.', 'Unable to retrieve product requests right now.');
+    }
+
+    public function productRequestLocations(): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'locations' => $this->productRequestService->directAddLocations(),
+        ], 'Stock locations retrieved successfully.', 'Unable to retrieve stock locations right now.');
+    }
+
+    public function reviewProductRequest(Request $request, int $productRequest): JsonResponse
+    {
+        return $this->respond(function () use ($request, $productRequest): array {
+            $data = $this->validateApiRequest($request, [
+                'decision' => ['required', 'in:approve,edit,link,reject'],
+                'linked_product_id' => ['nullable', 'required_if:decision,link', 'integer', 'exists:products,id'],
+                'rejection_reason' => ['nullable', 'required_if:decision,reject', 'string', 'max:2000'],
+                'name' => ['sometimes', 'string', 'max:255'],
+                'details' => ['sometimes', 'nullable', 'string', 'max:10000'],
+                'price' => ['sometimes', 'numeric', 'min:0'],
+                'image' => ['sometimes', 'image', 'mimes:jpeg,jpg,png,webp', 'max:10240'],
+                'approve_scene' => ['sometimes', 'boolean'],
+            ]);
+
+            return [
+                'request' => $this->productRequestService->review($request->user(), $productRequest, $data, $request->file('image')),
+            ];
+        }, 'Product request reviewed successfully.', 'Unable to review product request right now.');
+    }
+
+    public function directAddProductRequest(Request $request): JsonResponse
+    {
+        return $this->respond(function () use ($request): array {
+            $data = $this->validateApiRequest($request, [
+                'store_id' => ['required', 'integer', 'exists:stores,id'],
+                'product_id' => ['nullable', 'integer', 'exists:products,id'],
+                'quantity' => ['required', 'integer', 'min:1'],
+                'name' => ['nullable', 'required_without:product_id', 'string', 'max:255'],
+                'details' => ['nullable', 'required_without:product_id', 'string', 'max:10000'],
+                'price' => ['nullable', 'required_without:product_id', 'numeric', 'min:0'],
+                'image' => ['nullable', 'required_without:product_id', 'image', 'mimes:jpeg,jpg,png,webp', 'max:10240'],
+            ]);
+            $store = Store::query()->findOrFail((int) $data['store_id']);
+
+            return [
+                'request' => $this->productRequestService->directAdd($request->user(), $store, $data, $request->file('image')),
+            ];
+        }, 'Stock added successfully.', 'Unable to add stock right now.', 201);
+    }
+
     public function orders(Request $request): JsonResponse
     {
         return $this->respond(fn (): array => [
             'orders' => $this->backofficeService->orders($request->query()),
         ], 'Orders retrieved successfully.', 'Unable to retrieve orders right now.');
+    }
+
+    public function orderFulfillmentTasks(): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'tasks' => $this->orderFulfillmentService->sourceTasks($this->warehouseStore()),
+        ], 'Warehouse fulfillment tasks retrieved successfully.', 'Unable to retrieve warehouse fulfillment tasks right now.');
+    }
+
+    public function handoffOrderFulfillmentTask(Request $request, int $allocation): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'task' => $this->orderFulfillmentService->handoff($this->warehouseStore(), $allocation, $request->user()),
+        ], 'Warehouse fulfillment handoff recorded successfully.', 'Unable to record warehouse fulfillment handoff right now.');
+    }
+
+    public function reportOrderFulfillmentShortage(Request $request, int $allocation): JsonResponse
+    {
+        return $this->respond(function () use ($request, $allocation): array {
+            $data = $this->validateApiRequest($request, [
+                'note' => ['nullable', 'string', 'max:1000'],
+            ]);
+
+            return [
+                'task' => $this->orderFulfillmentService->reportShortage($this->warehouseStore(), $allocation, $request->user(), $data['note'] ?? null),
+            ];
+        }, 'Warehouse fulfillment shortage reported successfully.', 'Unable to report warehouse fulfillment shortage right now.');
+    }
+
+    public function addOrderFulfillmentMessage(Request $request, int $allocation): JsonResponse
+    {
+        return $this->respond(function () use ($request, $allocation): array {
+            $data = $this->validateApiRequest($request, [
+                'body' => ['required', 'string', 'max:2000'],
+            ]);
+
+            return [
+                'message_item' => $this->orderFulfillmentService->sourceMessage($this->warehouseStore(), $allocation, $request->user(), $data['body']),
+            ];
+        }, 'Warehouse fulfillment message sent successfully.', 'Unable to send warehouse fulfillment message right now.', 201);
     }
 
     public function showOrder(int $order): JsonResponse
@@ -384,6 +548,18 @@ class PortalController extends Controller
         }, 'Review updated successfully.', 'Unable to update review right now.');
     }
 
+    public function replyToReview(Request $request, string $source, int $review): JsonResponse
+    {
+        return $this->respond(function () use ($request, $source, $review): array {
+            $data = $this->validateApiRequest($request, [
+                'subject' => ['required', 'string', 'max:255'],
+                'message' => ['required', 'string', 'min:10', 'max:10000'],
+            ]);
+
+            return $this->backofficeService->replyToReview($source, $review, $data);
+        }, 'Review reply sent successfully.', 'Unable to send review reply right now.');
+    }
+
     public function notifications(): JsonResponse
     {
         return $this->respond(fn (): array => [
@@ -453,5 +629,10 @@ class PortalController extends Controller
                 'data' => $callback(),
             ], $status);
         }, $errorMessage, $errorMessage, translateHttpExceptions: true);
+    }
+
+    private function warehouseStore(): Store
+    {
+        return Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
     }
 }

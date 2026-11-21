@@ -2,6 +2,7 @@
 
 namespace App\Services\backoffice;
 
+use App\Mail\ReviewReplyMail;
 use App\Models\Admin;
 use App\Models\Cart;
 use App\Models\ContactUs;
@@ -13,6 +14,7 @@ use App\Models\RateFeedback;
 use App\Models\RateFeedbackProduct;
 use App\Models\SpecialCoupon;
 use App\Models\SpecialOrder;
+use App\Models\StockTransfer;
 use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\SystemNotification;
@@ -22,6 +24,8 @@ use App\Support\ApiPresenter;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class BackofficeService
@@ -37,8 +41,7 @@ class BackofficeService
     {
         $orders = $this->orderQuery($store)->get();
         $productsQuery = Product::query()
-            ->with('category.store')
-            ->when($store, fn ($query) => $query->whereHas('category', fn ($categoryQuery) => $categoryQuery->where('store_id', $store->id)));
+            ->with('category.store');
         $products = $productsQuery->get();
         $customersCount = Customer::query()->count();
 
@@ -151,6 +154,10 @@ class BackofficeService
                 ]);
             }
 
+            if ($type === 'online-manager') {
+                $this->assignOnlineStoreManager($user);
+            }
+
             return $user->fresh(['admin', 'customer', 'storeManager.store']);
         });
 
@@ -186,6 +193,7 @@ class BackofficeService
         }
 
         return DB::transaction(function () use ($user, $data): array {
+            $previousType = $user->type;
             $type = $this->normalizeRole((string) ($data['role'] ?? $user->type));
             $status = ApiPresenter::normalizeUserStatus((string) ($data['status'] ?? $user->status));
 
@@ -205,6 +213,14 @@ class BackofficeService
                 Store::query()->whereKey($data['store_id'])->update([
                     'store_manager_id' => $user->storeManager->id,
                 ]);
+            }
+
+            if ($previousType === 'online-manager' && $type !== 'online-manager') {
+                $this->releaseOnlineStoreManager($user);
+            }
+
+            if ($type === 'online-manager') {
+                $this->assignOnlineStoreManager($user);
             }
 
             return $this->mapUser($user->fresh(['admin', 'customer', 'storeManager.store']));
@@ -256,6 +272,7 @@ class BackofficeService
     public function stores(): array
     {
         return Store::query()
+            ->where('kind', 'physical')
             ->with(['manager.user', 'products'])
             ->latest('id')
             ->get()
@@ -278,6 +295,7 @@ class BackofficeService
 
         $store = Store::query()->create([
             'store_manager_id' => $manager->id,
+            'kind' => 'physical',
             'name' => $data['name'],
             'description' => $data['description'] ?? null,
             'email' => $data['email'] ?? null,
@@ -353,14 +371,14 @@ class BackofficeService
     {
         return Product::query()
             ->with('category.store')
-            ->when($store, fn ($query) => $query->whereHas('category', fn ($categoryQuery) => $categoryQuery->where('store_id', $store->id)))
+            ->when($store, fn ($query) => $query->with(['stockBalances' => fn ($balances) => $balances->where('store_id', $store->id)]))
             ->when($filters['search'] ?? null, fn ($query, string $search) => $query->where('name', 'like', '%'.$search.'%'))
-            ->when($filters['store_id'] ?? null, fn ($query, int $storeId) => $query->whereHas('category', fn ($categoryQuery) => $categoryQuery->where('store_id', $storeId)))
+            ->when(! $store && ($filters['store_id'] ?? null), fn ($query) => $query->whereHas('category', fn ($categoryQuery) => $categoryQuery->where('store_id', $filters['store_id'])))
             ->when($filters['category'] ?? null, fn ($query, string $category) => $query->whereHas('category', fn ($categoryQuery) => $categoryQuery->where('name', 'like', '%'.$category.'%')))
             ->when($filters['status'] ?? null, fn ($query, string $status) => $query->where('status', ApiPresenter::normalizeProductStatus($status)))
             ->latest('id')
             ->get()
-            ->map(fn (Product $product): array => $this->mapProduct($product))
+            ->map(fn (Product $product): array => $this->mapProduct($product, $store))
             ->values()
             ->all();
     }
@@ -399,7 +417,7 @@ class BackofficeService
     {
         $product = $this->resolveProduct($productId, $store);
 
-        return $this->mapProduct($product);
+        return $this->mapProduct($product, $store);
     }
 
     /**
@@ -437,6 +455,13 @@ class BackofficeService
     public function deleteProduct(int $productId, ?Store $store = null): void
     {
         $product = $this->resolveProduct($productId, $store);
+
+        if (StockTransfer::query()->where('product_id', $product->id)->whereNull('completed_at')->exists()) {
+            throw ValidationException::withMessages([
+                'product' => 'This product cannot be deleted while a transfer is still open.',
+            ]);
+        }
+
         $product->delete();
     }
 
@@ -501,6 +526,19 @@ class BackofficeService
         $newStatus = ApiPresenter::normalizeOrderStatus($status);
 
         DB::transaction(function () use ($cart, $oldStatus, $newStatus): void {
+            $lockedCart = Cart::query()->whereKey($cart->id)->lockForUpdate()->firstOrFail();
+            $currentStatus = ApiPresenter::normalizeOrderStatus($lockedCart->status);
+            if ($lockedCart->productCarts()->whereHas('allocations')->exists()) {
+                if ($newStatus === $currentStatus) {
+                    return;
+                }
+                if ($currentStatus !== 'shipped' || $newStatus !== 'completed' || ! $lockedCart->shipped_at) {
+                    throw new HttpException(409, 'Allocated orders must follow the online fulfillment workflow.');
+                }
+                $lockedCart->update(['status' => 'completed']);
+
+                return;
+            }
             if (in_array($newStatus, ['cancelled', 'returned'], true) && ! in_array($oldStatus, ['cancelled', 'returned'], true)) {
                 foreach ($cart->productCarts as $productCart) {
                     $product = $productCart->product;
@@ -719,6 +757,10 @@ class BackofficeService
      */
     public function updateReviewStatus(string $source, int $reviewId, array $data, ?Store $store = null): array
     {
+        if (! in_array($source, ['customer', 'product'], true)) {
+            throw new HttpException(404, 'Review not found.');
+        }
+
         $status = ApiPresenter::normalizeReviewStatus((string) ($data['status'] ?? 'published'));
 
         if ($source === 'customer') {
@@ -750,6 +792,29 @@ class BackofficeService
         return $this->mapProductReview($review);
     }
 
+    /** @param array{subject:string,message:string} $data @return array{sent:bool} */
+    public function replyToReview(string $source, int $reviewId, array $data): array
+    {
+        $review = match ($source) {
+            'customer' => RateFeedback::query()->with('customer.user')->find($reviewId),
+            'product' => RateFeedbackProduct::query()->with('customer.user')->find($reviewId),
+            default => null,
+        };
+
+        $recipient = $review?->customer?->user;
+        if (! $review || ! $recipient?->email) {
+            throw new HttpException(404, 'Review not found.');
+        }
+
+        Mail::to($recipient->email)->send(new ReviewReplyMail(
+            emailSubject: $data['subject'],
+            message: $data['message'],
+            customerName: ApiPresenter::fullName($recipient->first_name, $recipient->last_name),
+        ));
+
+        return ['sent' => true];
+    }
+
     /**
      * @return array<int, array<string, mixed>>
      */
@@ -769,6 +834,39 @@ class BackofficeService
             ->map(fn (SystemNotification $notification): array => $this->mapNotification($notification))
             ->values()
             ->all();
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    public function onlineManagerNotifications(): array
+    {
+        return SystemNotification::query()
+            ->where('audience', 'online-manager')
+            ->latest('id')
+            ->get()
+            ->map(fn (SystemNotification $notification): array => $this->mapNotification($notification))
+            ->values()
+            ->all();
+    }
+
+    /** @return array<string, mixed> */
+    public function markOnlineManagerNotificationRead(int $notificationId): array
+    {
+        $notification = SystemNotification::query()
+            ->where('audience', 'online-manager')
+            ->find($notificationId);
+
+        if (! $notification) {
+            throw new HttpException(404, 'Notification not found.');
+        }
+
+        $notification->forceFill(['is_read' => true])->save();
+
+        return $this->mapNotification($notification);
+    }
+
+    public function markAllOnlineManagerNotificationsRead(): void
+    {
+        $this->notificationService->markAllRead('online-manager');
     }
 
     /**
@@ -806,27 +904,27 @@ class BackofficeService
     public function inventory(Store $store): array
     {
         $products = Product::query()
-            ->with('category.store')
-            ->whereHas('category', fn ($query) => $query->where('store_id', $store->id))
+            ->with(['category.store', 'stockBalances' => fn ($query) => $query->where('store_id', $store->id)])
             ->latest('id')
             ->get();
+        $quantityFor = fn (Product $product): int => (int) ($product->stockBalances->first()?->quantity ?? 0);
 
         return [
             'summary' => [
                 'total_products' => $products->count(),
-                'low_stock_count' => $products->filter(fn (Product $product) => (int) $product->amount > 0 && (int) $product->amount <= 5)->count(),
-                'out_of_stock_count' => $products->filter(fn (Product $product) => (int) $product->amount === 0)->count(),
+                'low_stock_count' => $products->filter(fn (Product $product) => $quantityFor($product) > 0 && $quantityFor($product) <= 5)->count(),
+                'out_of_stock_count' => $products->filter(fn (Product $product) => $quantityFor($product) === 0)->count(),
             ],
             'alerts' => $products
-                ->filter(fn (Product $product) => (int) $product->amount <= 5)
+                ->filter(fn (Product $product) => $quantityFor($product) <= 5)
                 ->map(fn (Product $product): array => [
                     'product_id' => $product->id,
                     'product_name' => $product->name,
                     'category' => $product->category?->name,
-                    'current_quantity' => (int) $product->amount,
+                    'current_quantity' => $quantityFor($product),
                     'minimum_quantity' => 5,
-                    'status' => (int) $product->amount === 0 ? 'out_of_stock' : 'low_stock',
-                    'status_label' => (int) $product->amount === 0 ? 'نفد' : 'منخفض',
+                    'status' => $quantityFor($product) === 0 ? 'out_of_stock' : 'low_stock',
+                    'status_label' => $quantityFor($product) === 0 ? 'نفد' : 'منخفض',
                 ])
                 ->values()
                 ->all(),
@@ -931,7 +1029,7 @@ class BackofficeService
             return;
         }
 
-        if ($type === 'store-manager') {
+        if (in_array($type, ['store-manager', 'online-manager'], true)) {
             $user->storeManager()->updateOrCreate([], ['status' => $status]);
 
             return;
@@ -947,15 +1045,56 @@ class BackofficeService
         return match ($normalized) {
             'admin', 'أدمن' => 'admin',
             'store-manager', 'store_manager', 'مدير متجر' => 'store-manager',
+            'online-manager', 'online_manager', 'مدير المتجر الإلكتروني' => 'online-manager',
             default => 'customers',
         };
+    }
+
+    private function assignOnlineStoreManager(User $user): void
+    {
+        $manager = $user->storeManager()->firstOrFail();
+        $onlineStore = Store::query()
+            ->where('system_key', 'online-store')
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        $otherAssignment = Store::query()
+            ->where('store_manager_id', $manager->id)
+            ->whereKeyNot($onlineStore->id)
+            ->exists();
+
+        if ($otherAssignment) {
+            throw new HttpException(422, 'An online manager cannot also manage a physical store.');
+        }
+
+        if ($onlineStore->store_manager_id && $onlineStore->store_manager_id !== $manager->id) {
+            throw new HttpException(422, 'An online manager is already assigned.');
+        }
+
+        $onlineStore->forceFill([
+            'store_manager_id' => $manager->id,
+        ])->save();
+    }
+
+    private function releaseOnlineStoreManager(User $user): void
+    {
+        $manager = $user->storeManager()->first();
+
+        if (! $manager) {
+            return;
+        }
+
+        Store::query()
+            ->where('system_key', 'online-store')
+            ->where('store_manager_id', $manager->id)
+            ->update(['store_manager_id' => null]);
     }
 
     private function resolveProduct(int $productId, ?Store $store = null): Product
     {
         $product = Product::query()
             ->with('category.store')
-            ->when($store, fn ($query) => $query->whereHas('category', fn ($categoryQuery) => $categoryQuery->where('store_id', $store->id)))
+            ->when($store, fn ($query) => $query->with(['stockBalances' => fn ($balances) => $balances->where('store_id', $store->id)]))
             ->find($productId);
 
         if (! $product) {
@@ -1013,7 +1152,9 @@ class BackofficeService
             ->whereNotNull('status')
             ->where('status', '!=', 'in-progres')
             ->with(['productCarts.product.category.store', 'shipping', 'customer.user'])
-            ->when($store, fn ($query) => $query->whereHas('productCarts.product.category', fn ($categoryQuery) => $categoryQuery->where('store_id', $store->id)))
+            ->when($store, fn ($query) => $query
+                ->whereDoesntHave('productCarts.allocations')
+                ->whereHas('productCarts.product.category', fn ($categoryQuery) => $categoryQuery->where('store_id', $store->id)))
             ->orderByRaw('COALESCE(placed_at, created_at) DESC')
             ->latest('id');
     }
@@ -1041,12 +1182,25 @@ class BackofficeService
         }
 
         $scopedSubtotal = (float) $cart->productCarts
-            ->filter(fn (ProductCart $productCart) => $productCart->product?->category?->store_id === $store->id)
+            ->filter(fn (ProductCart $productCart) => $this->productCartStoreId($productCart) === $store->id)
             ->sum('sum_price');
 
         $scopedDiscount = $allSubtotal > 0 ? round($allDiscount * ($scopedSubtotal / $allSubtotal), 2) : 0.0;
 
         return [$scopedSubtotal, max(0, $scopedSubtotal - $scopedDiscount), $scopedDiscount];
+    }
+
+    private function productCartStoreId(ProductCart $productCart): ?int
+    {
+        $snapshotStoreId = $productCart->product_snapshot['store_id']
+            ?? $productCart->product_snapshot['store']['id']
+            ?? null;
+
+        return $snapshotStoreId !== null
+            ? (int) $snapshotStoreId
+            : ($productCart->product?->category?->store_id === null
+                ? null
+                : (int) $productCart->product->category->store_id);
     }
 
     /**
@@ -1117,18 +1271,21 @@ class BackofficeService
     /**
      * @return array<string, mixed>
      */
-    private function mapProduct(Product $product): array
+    private function mapProduct(Product $product, ?Store $inventoryStore = null): array
     {
         $product->loadMissing('category.store');
 
         return [
             'id' => $product->id,
             'name' => $product->name,
+            'details' => $product->details,
             'image' => $product->image,
             'price' => (float) ($product->new_price ?? $product->old_price ?? 0),
             'old_price' => $product->old_price,
             'new_price' => $product->new_price,
-            'stock' => (int) $product->amount,
+            'stock' => $inventoryStore
+                ? (int) ($product->stockBalances->first()?->quantity ?? 0)
+                : (int) $product->amount,
             'status' => ApiPresenter::normalizeProductStatus($product->status),
             'status_label' => ApiPresenter::productStatusLabel($product->status),
             'rating' => (float) ($product->average_rate ?? 0),
@@ -1152,13 +1309,25 @@ class BackofficeService
     private function mapOrder(Cart $cart, ?Store $store = null): array
     {
         [$subtotal, $merchandiseTotal, $discount] = $this->calculateScopedMerchandiseTotal($cart, $store);
-        $shippingCost = $store ? 0.0 : $this->shippingCost(ApiPresenter::normalizeShippingType($cart->shipping?->shipping_type));
+        $customerShippingCost = $cart->shipping?->shipping_fee !== null
+            ? (float) $cart->shipping->shipping_fee
+            : $this->shippingCost(ApiPresenter::normalizeShippingType($cart->shipping?->shipping_type));
+        $shippingCost = $store ? 0.0 : $customerShippingCost;
         $wrappingCost = $store ? 0.0 : $this->wrappingCost(ApiPresenter::normalizeWrappingType($cart->shipping?->wrapping_type));
         $items = $cart->productCarts
-            ->filter(fn (ProductCart $productCart) => ! $store || $productCart->product?->category?->store_id === $store->id)
+            ->filter(fn (ProductCart $productCart) => ! $store || $this->productCartStoreId($productCart) === $store->id)
             ->values();
         $stores = $cart->productCarts
-            ->map(fn (ProductCart $productCart) => $productCart->product?->category?->store)
+            ->map(function (ProductCart $productCart): ?array {
+                $snapshotStore = $productCart->product_snapshot['store'] ?? null;
+                if ($snapshotStore) {
+                    return $snapshotStore;
+                }
+
+                $store = $productCart->product?->category?->store;
+
+                return $store ? ['id' => $store->id, 'name' => $store->name] : null;
+            })
             ->filter()
             ->unique('id')
             ->values();
@@ -1167,14 +1336,14 @@ class BackofficeService
         return [
             'id' => $cart->id,
             'order_number' => ApiPresenter::orderNumber($cart),
-            'store' => $store?->name ?? ($stores->count() === 1 ? $stores->first()?->name : 'متعدد'),
-            'stores' => $stores->map(fn ($item) => ['id' => $item->id, 'name' => $item->name])->values()->all(),
+            'store' => $store?->name ?? ($stores->count() === 1 ? $stores->first()['name'] : 'متعدد'),
+            'stores' => $stores->all(),
             'customer' => $customerName,
             'email' => $cart->customer?->user?->email,
             'products_count' => $items->count(),
             'items_count' => (int) $items->sum('count'),
             'amount' => round($merchandiseTotal + $shippingCost + $wrappingCost, 2),
-            'order_total' => round($this->calculateScopedMerchandiseTotal($cart)[1] + $this->shippingCost(ApiPresenter::normalizeShippingType($cart->shipping?->shipping_type)) + $this->wrappingCost(ApiPresenter::normalizeWrappingType($cart->shipping?->wrapping_type)), 2),
+            'order_total' => round($this->calculateScopedMerchandiseTotal($cart)[1] + $customerShippingCost + $this->wrappingCost(ApiPresenter::normalizeWrappingType($cart->shipping?->wrapping_type)), 2),
             'subtotal' => round($subtotal, 2),
             'discount' => round($discount, 2),
             'payment_method' => ApiPresenter::normalizePaymentMethod($cart->payment_method),
@@ -1186,8 +1355,8 @@ class BackofficeService
             'items' => $items
                 ->map(fn (ProductCart $productCart) => [
                     'product_id' => $productCart->product_id,
-                    'product_name' => $productCart->product?->name,
-                    'store' => $productCart->product?->category?->store?->name,
+                    'product_name' => $productCart->product_snapshot['name'] ?? $productCart->product?->name,
+                    'store' => $productCart->product_snapshot['store']['name'] ?? $productCart->product?->category?->store?->name,
                     'quantity' => (int) $productCart->count,
                     'price' => (float) ($productCart->sum_price ?? 0),
                 ])
@@ -1341,6 +1510,7 @@ class BackofficeService
             'id' => $review->id,
             'source' => 'product',
             'customer' => $customerName,
+            'email' => $review->customer?->user?->email,
             'product' => $review->product?->name ?? 'منتج محذوف',
             'store' => $review->product?->category?->store?->name,
             'rating' => (int) ($review->rate ?? 0),
@@ -1360,6 +1530,7 @@ class BackofficeService
             'id' => $review->id,
             'source' => 'customer',
             'customer' => ApiPresenter::fullName($review->customer?->user?->first_name, $review->customer?->user?->last_name) ?: 'عميل',
+            'email' => $review->customer?->user?->email,
             'product' => 'تقييم عام',
             'store' => null,
             'rating' => (int) ($review->rate ?? 0),

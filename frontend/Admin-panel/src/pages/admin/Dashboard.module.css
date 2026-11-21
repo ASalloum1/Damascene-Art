@@ -273,6 +273,196 @@
   margin-block-end: 0;
 }
 
+.asOf {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.taskSection {
+  background: var(--color-white);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-block-end: var(--space-4);
+  color: var(--color-gold);
+}
+
+.sectionHeader h2 {
+  margin: 0;
+  color: var(--color-navy);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+}
+
+.sectionHeader p {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.taskGroups {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.taskGroup + .taskGroup {
+  border-block-start: 1px solid var(--glass-border);
+  padding-block-start: var(--space-4);
+}
+
+.taskHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block-end: var(--space-2);
+}
+
+.taskHeader h3 {
+  flex: 1;
+  margin: 0;
+  color: var(--color-navy);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+}
+
+.taskCount {
+  min-width: 2rem;
+  padding-inline: var(--space-2);
+  color: var(--color-navy);
+  background: var(--color-gold-bg);
+  border-radius: var(--radius-full);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.taskItems,
+.metricList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.taskItems li + li,
+.metricButton + .metricButton {
+  border-block-start: 1px solid var(--glass-border);
+}
+
+.taskButton,
+.metricButton {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--color-navy);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.taskButton > span:first-child,
+.metricButton > span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.taskButton strong,
+.taskButton small {
+  display: block;
+}
+
+.taskButton small {
+  margin-block-start: var(--space-1);
+  color: var(--color-text-secondary);
+}
+
+.taskButton > svg,
+.metricButton > svg {
+  flex: 0 0 auto;
+  color: var(--color-gold);
+}
+
+.taskButton:hover,
+.metricButton:hover {
+  background: var(--color-cream);
+}
+
+.taskButton:focus-visible,
+.metricButton:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+.metricButton strong {
+  min-width: 9rem;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.siteTableWrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.siteTable {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: collapse;
+  color: var(--color-navy);
+  text-align: start;
+}
+
+.siteTable th,
+.siteTable td {
+  padding: var(--space-3);
+  border-block-end: 1px solid var(--glass-border);
+  font-variant-numeric: tabular-nums;
+}
+
+.siteTable thead th {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.siteMetric {
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-navy);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.siteMetric:hover {
+  background: var(--color-cream);
+  color: var(--color-gold-dark);
+}
+
+.siteMetric:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+.emptyNote {
+  margin: 0;
+  padding-block: var(--space-4);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
 /* Responsive */
 @media (max-width: 1200px) {
   .row2 {
@@ -324,5 +514,17 @@
   .row2,
   .row3 {
     gap: var(--space-3);
+  }
+
+  .taskSection {
+    padding: var(--space-3);
+  }
+
+  .metricButton {
+    flex-wrap: wrap;
+  }
+
+  .metricButton strong {
+    min-width: 0;
   }
 }

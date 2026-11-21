@@ -1,0 +1,91 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class StockTransfer extends Model
+{
+    protected $fillable = [
+        'from_store_id',
+        'to_store_id',
+        'product_id',
+        'product_name',
+        'product_image',
+        'quantity',
+        'received_quantity',
+        'found_reported_quantity',
+        'found_resolved_quantity',
+        'lost_quantity',
+        'status',
+        'created_by_user_id',
+        'shipped_by_user_id',
+        'shipped_at',
+        'completed_at',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'quantity' => 'integer',
+            'received_quantity' => 'integer',
+            'found_reported_quantity' => 'integer',
+            'found_resolved_quantity' => 'integer',
+            'lost_quantity' => 'integer',
+            'shipped_at' => 'datetime',
+            'completed_at' => 'datetime',
+        ];
+    }
+
+    public function fromStore(): BelongsTo
+    {
+        return $this->belongsTo(Store::class, 'from_store_id');
+    }
+
+    public function toStore(): BelongsTo
+    {
+        return $this->belongsTo(Store::class, 'to_store_id');
+    }
+
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(Product::class);
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by_user_id');
+    }
+
+    public function shipper(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'shipped_by_user_id');
+    }
+
+    public function events(): HasMany
+    {
+        return $this->hasMany(StockTransferEvent::class)->orderBy('id');
+    }
+
+    public function reference(): string
+    {
+        return 'TR-'.str_pad((string) $this->getKey(), 4, '0', STR_PAD_LEFT);
+    }
+
+    public function outstandingQuantity(): int
+    {
+        return max(0, (int) $this->quantity
+            - (int) $this->received_quantity
+            - (int) $this->found_resolved_quantity
+            - (int) $this->lost_quantity);
+    }
+
+    public function receivableQuantity(): int
+    {
+        $unresolvedFound = max(0, (int) $this->found_reported_quantity - (int) $this->found_resolved_quantity);
+
+        return max(0, $this->outstandingQuantity() - $unresolvedFound);
+    }
+}

@@ -18,6 +18,7 @@ class ApiPresenter
         return match ($type) {
             'admin' => 'أدمن',
             'store-manager' => 'مدير متجر',
+            'online-manager' => 'مدير المتجر الإلكتروني',
             'customers' => 'عميل',
             default => 'غير معروف',
         };
@@ -75,7 +76,20 @@ class ApiPresenter
 
     public static function normalizeOrderStatus(?string $status): string
     {
-        return self::normalizeMappedValue($status, [
+        return self::normalizeMappedValue($status, self::orderStatusMap(), 'new');
+    }
+
+    /** @return list<string> */
+    public static function orderStatusAliases(array $statuses): array
+    {
+        $map = self::orderStatusMap();
+
+        return array_merge(...array_map(fn (string $status): array => $map[$status] ?? [], $statuses));
+    }
+
+    private static function orderStatusMap(): array
+    {
+        return [
             'cart' => ['in-progres', 'in_progress', 'cart'],
             'new' => ['new', 'pending', 'جديد'],
             'processing' => ['processing', 'preparing', 'قيد التجهيز'],
@@ -83,7 +97,7 @@ class ApiPresenter
             'completed' => ['completed', 'delivered', 'تم التسليم', 'مكتمل'],
             'cancelled' => ['cancelled', 'canceled', 'ملغي'],
             'returned' => ['returned', 'مرتجع'],
-        ], 'new');
+        ];
     }
 
     public static function orderStatusLabel(?string $status): string
@@ -244,6 +258,7 @@ class ApiPresenter
             'shipping_type_label' => self::shippingTypeLabel($shipping->shipping_type),
             'wrapping_type' => self::normalizeWrappingType($shipping->wrapping_type),
             'wrapping_type_label' => self::wrappingTypeLabel($shipping->wrapping_type),
+            'shipping_fee' => $shipping->shipping_fee === null ? null : (float) $shipping->shipping_fee,
             'created_at' => $shipping->created_at,
             'updated_at' => $shipping->updated_at,
         ];

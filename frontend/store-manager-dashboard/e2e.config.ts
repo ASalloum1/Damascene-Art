@@ -30,9 +30,12 @@ export default {
     },
   ],
   credentials: {
+    // The seeded customer owns the delivered multi-unit order used by the return workflow.
+    customer: { username: 'customer1@example.com', password: 'password123' },
     // The demo store manager from backend/database/seeders/UserRoleSeeder.php,
     // who runs "Damascene Art Downtown". Its password is public seed data;
     // E2E_USER_MANAGER_PASSWORD overrides it.
     manager: { username: 'manager1@example.com', password: 'password123' },
+    online: { username: 'online.manager@example.com', password: 'password123' },
   },
 } satisfies E2EConfig;

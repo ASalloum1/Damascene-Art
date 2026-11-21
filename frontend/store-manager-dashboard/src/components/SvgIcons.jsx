@@ -31,13 +31,15 @@ import {
   TrendingUp,
   Globe,
   Store,
+  Truck,
   AlertTriangle,
   Image as ImageIcon,
   Plus,
   XCircle,
   FileText,
   Pencil,
-  Sparkles
+  Sparkles,
+  ReceiptText,
 } from 'lucide-react';
 
 const iconsMap = {
@@ -71,10 +73,12 @@ const iconsMap = {
   trendUp: TrendingUp,
   globe: Globe,
   store: Store,
+  truck: Truck,
   xCircle: XCircle,
   fileText: FileText,
   pencil: Pencil,
   sparkles: Sparkles,
+  receipt: ReceiptText,
 };
 
 export function Icon({ name, size = 18, className = '', style = {}, 'aria-hidden': ariaHidden = true }) {

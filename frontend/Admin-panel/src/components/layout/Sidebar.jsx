@@ -42,7 +42,8 @@ export default function Sidebar({
               key={item.id}
               className={`${styles.navItem} ${isActive ? styles.active : ''}`}
               onClick={() => onNavigate(item.id)}
-              title={collapsed ? item.label : undefined}
+              aria-label={item.label}
+              title={item.label}
             >
               <Icon size={22} strokeWidth={1.8} />
               {!collapsed ? <span className={styles.navLabel}>{item.label}</span> : null}
@@ -54,7 +55,12 @@ export default function Sidebar({
         })}
       </div>
 
-      <button className={styles.toggle} onClick={onToggle}>
+      <button
+        className={styles.toggle}
+        onClick={onToggle}
+        aria-label={collapsed ? 'توسيع القائمة' : 'طي القائمة'}
+        title={collapsed ? 'توسيع القائمة' : 'طي القائمة'}
+      >
         {collapsed
           ? <ChevronLeft size={22} strokeWidth={1.8} />
           : <ChevronRight size={22} strokeWidth={1.8} />

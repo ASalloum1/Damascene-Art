@@ -88,7 +88,8 @@ await vite.listen();
 vite.printUrls();
 
 // Deletes the e2e database and rebuilds it from the migrations and seeders,
-// so every run starts from the same data (admin@example.com and the catalog).
+// so every run starts from the same data (admin@example.com, the catalog and
+// isolated location-stock fixtures).
 function resetDatabase(env) {
   rmSync(databasePath, { force: true });
   writeFileSync(databasePath, '');
@@ -99,6 +100,62 @@ function resetDatabase(env) {
   });
   if (result.error) fail('resetDatabase', `could not run php: ${result.error.message}`);
   if (result.status !== 0) fail('resetDatabase', `"php artisan migrate:fresh --seed" exited with code ${result.status}`);
+
+  const inventoryFixtures = spawnSync('php', ['artisan', 'db:seed', '--class=E2EOnlineInventorySeeder', '--force', '--no-interaction'], {
+    cwd: backendDir,
+    env,
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  if (inventoryFixtures.error) fail('resetDatabase', `could not seed online inventory fixtures: ${inventoryFixtures.error.message}`);
+  if (inventoryFixtures.status !== 0) fail('resetDatabase', `online inventory E2E seeder exited with code ${inventoryFixtures.status}`);
+
+  const productRequestFixtures = spawnSync('php', ['artisan', 'db:seed', '--class=E2EProductRequestSeeder', '--force', '--no-interaction'], {
+    cwd: backendDir,
+    env,
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  if (productRequestFixtures.error) fail('resetDatabase', `could not seed product request E2E fixture: ${productRequestFixtures.error.message}`);
+  if (productRequestFixtures.status !== 0) fail('resetDatabase', `product request E2E seeder exited with code ${productRequestFixtures.status}`);
+
+  const expenseVendorFixtures = spawnSync('php', ['artisan', 'db:seed', '--class=E2EExpensesVendorsSeeder', '--force', '--no-interaction'], {
+    cwd: backendDir,
+    env,
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  if (expenseVendorFixtures.error) fail('resetDatabase', `could not seed expense/vendor E2E fixtures: ${expenseVendorFixtures.error.message}`);
+  if (expenseVendorFixtures.status !== 0) fail('resetDatabase', `expense/vendor E2E seeder exited with code ${expenseVendorFixtures.status}`);
+
+  const fulfillmentFixtures = spawnSync('php', ['artisan', 'db:seed', '--class=E2EOrderFulfillmentSeeder', '--force', '--no-interaction'], {
+    cwd: backendDir,
+    env,
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  if (fulfillmentFixtures.error) fail('resetDatabase', `could not seed order fulfillment fixtures: ${fulfillmentFixtures.error.message}`);
+  if (fulfillmentFixtures.status !== 0) fail('resetDatabase', `order fulfillment E2E seeder exited with code ${fulfillmentFixtures.status}`);
+
+  const onlineManagerFixtures = spawnSync('php', ['artisan', 'db:seed', '--class=E2EOnlineManagerSeeder', '--force', '--no-interaction'], {
+    cwd: backendDir,
+    env,
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  if (onlineManagerFixtures.error) fail('resetDatabase', `could not seed online manager fixture: ${onlineManagerFixtures.error.message}`);
+  if (onlineManagerFixtures.status !== 0) fail('resetDatabase', `online manager E2E seeder exited with code ${onlineManagerFixtures.status}`);
+
+  const settlementFixtures = spawnSync('php', ['artisan', 'db:seed', '--class=E2EBranchSettlementReviewSeeder', '--force', '--no-interaction'], {
+    cwd: backendDir,
+    env,
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  if (settlementFixtures.error) fail('resetDatabase', `could not seed branch settlement review fixture: ${settlementFixtures.error.message}`);
+  if (settlementFixtures.status !== 0) fail('resetDatabase', `branch settlement review E2E seeder exited with code ${settlementFixtures.status}`);
+
+  const dashboardSettlementFixtures = spawnSync('php', ['artisan', 'db:seed', '--class=E2EDashboardSettlementSeeder', '--force', '--no-interaction'], {
+    cwd: backendDir,
+    env,
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  if (dashboardSettlementFixtures.error) fail('resetDatabase', `could not seed Admin dashboard settlement fixture: ${dashboardSettlementFixtures.error.message}`);
+  if (dashboardSettlementFixtures.status !== 0) fail('resetDatabase', `Admin dashboard settlement E2E seeder exited with code ${dashboardSettlementFixtures.status}`);
 }
 
 async function waitForBackend(url) {

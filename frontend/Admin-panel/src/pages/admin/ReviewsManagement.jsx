@@ -1,13 +1,17 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import { Star, Check, EyeOff, StarHalf, AlertTriangle } from 'lucide-react';
+import { Star, Check, EyeOff, StarHalf, AlertTriangle, Reply, Send } from 'lucide-react';
 import StatCard from '../../components/ui/StatCard.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
+import Modal from '../../components/ui/Modal.jsx';
+import InputField from '../../components/ui/InputField.jsx';
+import TextArea from '../../components/ui/TextArea.jsx';
 import MiniBar from '../../components/ui/MiniBar.jsx';
 import SelectField from '../../components/ui/SelectField.jsx';
 import SearchInput from '../../components/ui/SearchInput.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
+import { replyToReview } from '../../api/reviewsApi.js';
 import {
   describeApiError,
   fetchReviews,
@@ -83,6 +87,11 @@ export default function ReviewsManagementPage() {
   // the last error message per review.
   const [savingKey, setSavingKey]     = useState(null);
   const [cardErrors, setCardErrors]   = useState({});
+  const [replyReview, setReplyReview] = useState(null);
+  const [replySubject, setReplySubject] = useState('');
+  const [replyMessage, setReplyMessage] = useState('');
+  const [replyError, setReplyError] = useState('');
+  const [sendingReply, setSendingReply] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -170,6 +179,55 @@ export default function ReviewsManagementPage() {
     }
   }
 
+  function openReply(review) {
+    setReplyReview(review);
+    setReplySubject(`رد من الفن الدمشقي على تقييمك: ${review.product}`);
+    setReplyMessage('');
+    setReplyError('');
+  }
+
+  function closeReply() {
+    if (sendingReply) return;
+    setReplyReview(null);
+    setReplySubject('');
+    setReplyMessage('');
+    setReplyError('');
+  }
+
+  async function sendReply() {
+    if (!replyReview) return;
+    const subject = replySubject.trim();
+    const message = replyMessage.trim();
+    if (!subject) {
+      setReplyError('يرجى إدخال موضوع الرسالة');
+      return;
+    }
+    if (message.length < 10) {
+      setReplyError('يجب أن يحتوي الرد على ١٠ أحرف على الأقل');
+      return;
+    }
+
+    setSendingReply(true);
+    setReplyError('');
+    try {
+      await replyToReview(replyReview.source, replyReview.id, { subject, message });
+      showToast({ message: 'تم إرسال الرد إلى العميل', type: 'success' });
+      setReplyReview(null);
+      setReplySubject('');
+      setReplyMessage('');
+      setReplyError('');
+    } catch (error) {
+      console.error('ReviewsManagementPage.sendReply: email reply failed', {
+        reviewId: replyReview.id,
+        source: replyReview.source,
+        status: error?.status,
+      });
+      setReplyError(describeApiError(error, 'تعذّر إرسال الرد، حاول مرة أخرى'));
+    } finally {
+      setSendingReply(false);
+    }
+  }
+
   function renderList() {
     if (loadError) {
       return (
@@ -247,6 +305,17 @@ export default function ReviewsManagementPage() {
               <div className={styles.reviewFooter}>
                 <span className={styles.reviewStore}>{review.store || 'تقييم عام للمتجر'}</span>
                 <div className={styles.reviewActions}>
+                  {review.email ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      icon={Reply}
+                      disabled={busy}
+                      onClick={() => openReply(review)}
+                    >
+                      رد بالبريد
+                    </Button>
+                  ) : null}
                   {review.status !== 'published' ? (
                     <Button
                       variant="ghost"
@@ -371,6 +440,33 @@ export default function ReviewsManagementPage() {
       </div>
 
       {renderList()}
+
+      <Modal
+        isOpen={!!replyReview}
+        onClose={closeReply}
+        title="الرد على التقييم بالبريد الإلكتروني"
+        size="md"
+        closeOnBackdrop={!sendingReply}
+        footer={(
+          <>
+            <Button variant="ghost" onClick={closeReply} disabled={sendingReply}>إلغاء</Button>
+            <Button variant="primary" icon={Send} loading={sendingReply} onClick={sendReply}>إرسال الرد</Button>
+          </>
+        )}
+      >
+        {replyReview ? (
+          <div className={styles.replyModalBody}>
+            <div className={styles.replyModalSummary}>
+              <div className={styles.replyMetaRow}><span className={styles.replyMetaLabel}>العميل</span><span className={styles.replyMetaValue}>{replyReview.customer}</span></div>
+              <div className={styles.replyMetaRow}><span className={styles.replyMetaLabel}>البريد الإلكتروني</span><span className={styles.replyMetaValue}>{replyReview.email}</span></div>
+              <div className={styles.replyMetaRow}><span className={styles.replyMetaLabel}>المنتج</span><span className={styles.replyMetaValue}>{replyReview.product}</span></div>
+              <p className={styles.replyQuote}>{replyReview.text}</p>
+            </div>
+            <InputField label="الموضوع" value={replySubject} onChange={(event) => setReplySubject(event.target.value)} required disabled={sendingReply} />
+            <TextArea label="نص الرد" value={replyMessage} onChange={(event) => setReplyMessage(event.target.value)} rows={5} required disabled={sendingReply} error={replyError || undefined} placeholder="اكتب ردّك للعميل" />
+          </div>
+        ) : null}
+      </Modal>
     </div>
   );
 }

@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Sidebar from './Sidebar.jsx';
 import TopBar from './TopBar.jsx';
+import { fetchNotifications } from '../../api/adminApi.js';
 import styles from './AdminLayout.module.css';
 
 const PAGE_TITLES = {
@@ -8,8 +9,14 @@ const PAGE_TITLES = {
   users: 'إدارة المستخدمين',
   stores: 'إدارة المتاجر',
   products: 'إدارة المنتجات',
+  'warehouse-stock': 'منح مخزون المستودع',
+  'stock-transfers': 'تحويلات البضاعة',
+  'warehouse-fulfillment': 'تجهيز حصص المستودع',
   orders: 'إدارة الطلبات',
   finance: 'الإدارة المالية',
+  'expenses-vendors': 'مراجعة المصروفات والتجار',
+  'branch-settlements': 'تسويات الفروع',
+  'financial-reports': 'المبيعات والخزينة',
   analytics: 'التقارير والتحليلات',
   messages: 'الرسائل والطلبات',
   notifications: 'إدارة الإشعارات',
@@ -36,6 +43,36 @@ export default function AdminLayout({ children, activePage, setActivePage, admin
       return false;
     }
   });
+  const [notificationCount, setNotificationCount] = useState(0);
+
+  const refreshNotifications = useCallback(async () => {
+    try {
+      const result = await fetchNotifications();
+      setNotificationCount((result?.notifications ?? []).filter((notification) => !notification.read).length);
+    } catch (error) {
+      console.error('AdminLayout.refreshNotifications: failed to load unread count', { status: error?.status, message: error?.message });
+    }
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchNotifications({ signal: controller.signal })
+      .then((result) => {
+        if (!controller.signal.aborted) {
+          setNotificationCount((result?.notifications ?? []).filter((notification) => !notification.read).length);
+        }
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          console.error('AdminLayout: failed to load unread notification count', { status: error?.status, message: error?.message });
+        }
+      });
+    window.addEventListener('system-notifications-updated', refreshNotifications);
+    return () => {
+      controller.abort();
+      window.removeEventListener('system-notifications-updated', refreshNotifications);
+    };
+  }, [refreshNotifications]);
 
   function toggleSidebar() {
     setSidebarCollapsed((prev) => {
@@ -54,12 +91,12 @@ export default function AdminLayout({ children, activePage, setActivePage, admin
         onToggle={toggleSidebar}
         activePage={activePage}
         onNavigate={setActivePage}
-        badgeCounts={{ messages: 3, notifications: 5, reviews: 2 }}
+        badgeCounts={{ messages: 3, notifications: notificationCount, reviews: 2 }}
       />
       <div className={styles.main}>
         <TopBar
           title={PAGE_TITLES[activePage] || 'لوحة التحكم'}
-          notificationCount={5}
+          notificationCount={notificationCount}
           adminName={adminName}
           onNotificationClick={() => setActivePage('notifications')}
           onProfileClick={() => setActivePage('profile')}

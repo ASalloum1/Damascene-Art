@@ -1,6 +1,6 @@
 # Damascene Art backend
 
-Laravel 13 API that serves the customer site, the admin panel, and the store-manager dashboard. Authentication uses Laravel Sanctum tokens, and the default database is SQLite.
+Laravel 13 API that serves the customer site, the admin panel, and the physical store-manager and online-manager dashboards. Authentication uses Laravel Sanctum tokens, and the default database is SQLite.
 
 ## Requirements
 
@@ -11,14 +11,16 @@ Laravel 13 API that serves the customer site, the admin panel, and the store-man
 
 ```bash
 composer install
-cp .env.example .env
-php artisan key:generate
+test -f .env || cp .env.example .env
+grep -Eq '^APP_KEY=base64:.+' .env || php artisan key:generate
 touch database/database.sqlite
 php artisan migrate --seed
 php artisan serve            # http://127.0.0.1:8000
 ```
 
-`migrate --seed` loads demo data: an admin, two store managers, customers, a catalog, and coupons. The demo accounts are listed in `database/seeders/UserRoleSeeder.php`; all use the password `password123`. They are for local development only.
+`migrate` creates the central warehouse and online store system locations with empty location balances; it does not convert legacy `products.amount` values into location stock. The production start approved for [#64](https://github.com/ASalloum1/Damascene-Art/issues/64) has no opening inventory import: earlier app stock and orders were experimental, and actual goods enter through approved intake. [#67](https://github.com/ASalloum1/Damascene-Art/issues/67) was closed as not required, so there is no historical order attribution migration.
+
+`migrate --seed` also loads local demo data: an admin, two physical store managers, customers, a catalog, and coupons. The demo accounts are listed in `database/seeders/UserRoleSeeder.php`; all use the password `password123`. They are for local development only, and demo quantities are not production opening balances. Admins create online-manager accounts through user management; `DatabaseSeeder` does not create one. E2E stack scripts seed stock fixtures with `E2EOnlineInventorySeeder`; only the store-manager dashboard E2E stack creates the online-manager login with `E2EOnlineManagerSeeder`. Neither fixture seeder is part of normal application seeding.
 
 The AI gateway in `ai-services/serve_all.py` also defaults to port 8000. If you run both, start this API on another port (`php artisan serve --port=8001`) and point the frontends' `VITE_API_BASE_URL` at it.
 
@@ -36,14 +38,14 @@ Apply formatting locally with `vendor/bin/pint`, then rerun the check. CI runs t
 php artisan test
 ```
 
-Tests run against an in-memory SQLite database (see `phpunit.xml`), so they need no `.env` database setup. [TESTING.md](TESTING.md) describes the unit, API, and whole-system test layers.
+Tests run against an in-memory SQLite database (see `phpunit.xml`), so they need no developer database or migration. Laravel still boots application configuration, so provide `backend/.env` and a non-empty `APP_KEY` before running tests; the setup commands above create the file only when missing and generate a key only when empty. [TESTING.md](TESTING.md) describes the unit, API, and whole-system test layers.
 
 ## Layout
 
 | Path | What it holds |
 | --- | --- |
-| `routes/Api.php` | Mounts the three route groups: `/api/admin`, `/api/customers`, `/api/store-manager` |
-| `routes/Admin.php`, `routes/Customers.php`, `routes/StoreManager.php` | Routes for each actor |
+| `routes/Api.php` | Mounts the route groups: `/api/admin`, `/api/customers`, `/api/store-manager`, `/api/online-manager` |
+| `routes/Admin.php`, `routes/Customers.php`, `routes/StoreManager.php`, `routes/OnlineManager.php` | Routes for each actor; online-manager access requires an account assigned to the unique Online store |
 | `app/Http/Controllers/` | Controllers, grouped by actor |
 | `app/Http/Requests/` | Form request validation |
 | `app/Services/` | Business logic, grouped by actor plus `shared` and `backoffice` |

@@ -2,7 +2,7 @@
 
 Postman-friendly reference for the current Laravel API in `backend/`.
 
-This file reflects the `95` API routes and validation rules currently implemented in code on `2026-05-05`. It also includes a frontend integration comment for every endpoint so the customer site, admin panel, and store manager dashboard can wire against the same source of truth.
+This file reflects the API routes and validation rules currently implemented in code on 2026-11-18. It also includes a frontend integration comment for every endpoint so the customer site, admin panel, physical store-manager dashboard, and online-manager dashboard can wire against the same source of truth.
 
 ## Base URL
 
@@ -73,6 +73,8 @@ Unexpected server errors usually use HTTP `500`:
 
 - Customer-only endpoints require a token from a user with `type = customers`.
 - Admin-only endpoints require a token from a user with `type = admin`.
+- Physical store-manager endpoints require `type = store-manager` and an assigned physical store.
+- Online-manager endpoints require `type = online-manager` and assignment to the unique Online store.
 - The returned token from `/login` should be copied into Postman as `{{token}}`.
 - The `password` field is hidden on the `user` model in API responses.
 
@@ -81,7 +83,7 @@ Unexpected server errors usually use HTTP `500`:
 1. Register a customer with `POST {{base_url}}/customers/register`.
 2. Log in with `POST {{base_url}}/login`.
 3. Save `data.token` into the Postman environment variable `token`.
-4. Call protected customer endpoints with `Authorization: Bearer {{token}}`.
+4. Call protected customer endpoints with `Authorization: Bearer {{token}}`. For staff endpoints, create the appropriate account as an admin first; the online-manager role is assigned automatically to the Online store.
 
 ## Frontend Integration Map
 
@@ -107,9 +109,17 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/admin/tables` | Internal developer/admin schema helper. Local environment only; not intended for normal website flows. |
 | `POST` | `/admin/insert` | Internal developer/admin seed helper. Local environment only; not intended for normal website flows. |
 | `POST` | `/admin/store-managers` | Admin staff management page when creating a new store manager account. |
-| `GET` | `/admin/dashboard` | Admin dashboard landing page cards, recent orders widget, and top-product highlights. |
+| `GET` | `/admin/dashboard` | Admin intervention queues, channel/site sales, treasury balances, and branch receivables. |
 | `GET` | `/admin/analytics` | Admin analytics page with monthly revenue, order status charts, and activity timeline. |
 | `GET` | `/admin/financials` | Admin finance page with transaction list, revenue totals, refunds, and payment overview. |
+| `GET` | `/admin/reports/financial?from=YYYY-MM-DD&to=YYYY-MM-DD&store_id=...` | Financial report with sales by channel, actual refund dates, receivables, settlements, and paid expenses. |
+| `GET` | `/admin/treasury?date=YYYY-MM-DD&store_id=...` | Daily cash statement for one site, or all active sites when `store_id` is omitted. |
+| `GET` | `/admin/treasury/counts?from=YYYY-MM-DD&to=YYYY-MM-DD&store_id=...` | Cash-count audit history with optional date and site filters. |
+| `GET` | `/admin/treasury/counts/{count}` | Detail for a saved cash count, including the counted and calculated amounts, actor, site, and variance. |
+| `GET` | `/admin/expenses-vendors` | Admin cross-store ledger review and branch filter for expenses, vendor invoices, payments, notes, discounts, and treasury movements. |
+| `PATCH` | `/admin/expenses-vendors/expenses/{expense}/correction` | Admin correction form for a store expense; records before/after values and reason while updating its original treasury movement. |
+| `PATCH` | `/admin/expenses-vendors/vendor-payments/{payment}/correction` | Admin correction form for a vendor payment; records before/after values and reason while updating its original treasury movement. |
+| `PATCH` | `/admin/expenses-vendors/vendor-notes/{note}/correction` | Admin correction form for a vendor invoice note; records before/after text and reason. |
 | `GET` | `/admin/users` | Admin user management list with search and filters. |
 | `POST` | `/admin/users` | Admin create-user modal or full user creation form. |
 | `GET` | `/admin/users/{user}` | Admin user details drawer or edit page. |
@@ -121,6 +131,15 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/admin/stores/{store}` | Admin store details page or side panel. |
 | `PUT` | `/admin/stores/{store}` | Admin store edit form. |
 | `POST` | `/admin/stores/{store}/status` | Admin store status toggle in the stores list. |
+| `GET` | `/admin/warehouse-allowances` | Admin warehouse stock page listing physical warehouse quantities and online grants. |
+| `PUT` | `/admin/warehouse-allowances/{product}` | Admin sets the online grant for a product, bounded by warehouse stock and already-consumed units. |
+| `GET` | `/admin/transfers` | Admin transfer console with all transfer history and location balances. |
+| `POST` | `/admin/transfers` | Admin creates a transfer between any two active locations; a branch sender still confirms shipment. |
+| `POST` | `/admin/transfers/{transfer}/ship` | Admin confirms shipment only when the central warehouse is the sender. |
+| `POST` | `/admin/transfers/{transfer}/receipt` | Admin confirms counted receipt only when the central warehouse is the destination. |
+| `POST` | `/admin/transfers/{transfer}/report-found` | Admin reports found stock when the central warehouse is the sender. |
+| `POST` | `/admin/transfers/{transfer}/resolve-found` | Admin approves release of a shortage quantity reported found at its sender. |
+| `POST` | `/admin/transfers/{transfer}/resolve-lost` | Admin records a lost shortage quantity and its reason. |
 | `GET` | `/admin/products` | Admin catalog products page with search, category, store, and status filters. |
 | `POST` | `/admin/products` | Admin create-product form. |
 | `GET` | `/admin/products/{product}` | Admin product details view. |
@@ -150,7 +169,7 @@ Each endpoint below includes the intended integration comment for the website or
 | Method | Path | Integration note |
 | --- | --- | --- |
 | `GET` | `/customers/categories` | Homepage category grid, navbar category list, and guest browsing entry points. |
-| `GET` | `/customers/products` | Main shop page product listing. |
+| `GET` | `/customers/products` | Main shop page product listing. For products with location balances, `amount` is available online stock; products without location balances keep the legacy amount value. |
 | `POST` | `/customers/products/details` | Product details page initial load. |
 | `POST` | `/customers/products/by-category` | Legacy category-specific listings and home sections that still post category ids. |
 | `GET` | `/customers/search` | Search page, header search modal, or autocomplete results. |
@@ -168,6 +187,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/customers/orders` | Full order-history page. |
 | `GET` | `/customers/orders/latest` | Customer homepage/account “last orders” card like the recent-orders widget in the design. |
 | `GET` | `/customers/orders/{cart}` | Order details page or order confirmation details lookup. |
+| `POST` | `/customers/orders/{cart}/return-requests` | Optional customer request for selected units of a delivered order; records intent only. |
 | `GET` | `/customers/orders/{cart}/tracking` | Customer order tracking page and status timeline. |
 | `POST` | `/customers/checkout` | Checkout page submit action that converts the in-progress cart into an order. |
 | `GET` | `/customers/carts/in-progres` | Cart page initial load. |
@@ -185,19 +205,44 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/customers/contact-us` | Logged-in customer contact page. |
 | `POST` | `/customers/special-orders` | Custom order / bespoke request page. |
 
-### Store Manager
+### Physical Store Manager
 
 | Method | Path | Integration note |
 | --- | --- | --- |
-| `GET` | `/store-manager/dashboard` | Store manager dashboard home with scoped sales and order widgets. |
+| `GET` | `/store-manager/dashboard` | Assigned branch tasks, today's POS/refund activity, current treasury, and branch receivable. |
 | `GET` | `/store-manager/inventory` | Store inventory page with low-stock alerts and recent movements. |
 | `GET` | `/store-manager/reports` | Store manager reports page with revenue, category sales, and satisfaction metrics. |
+| `GET` | `/store-manager/reports/financial?from=YYYY-MM-DD&to=YYYY-MM-DD` | Assigned-site report with POS sales, site-paid online refunds, treasury-independent settlement balances, and paid expenses. |
+| `GET` | `/store-manager/treasury?date=YYYY-MM-DD` | Daily cash statement for the authenticated manager's assigned site. |
+| `POST` | `/store-manager/treasury/counts` | Save an actual cash count against the current calculated balance; mismatch notices administrators without creating a movement. |
 | `GET` | `/store-manager/products` | Store manager products list page. |
 | `POST` | `/store-manager/products` | Store manager create-product form. |
 | `GET` | `/store-manager/products/{product}` | Store manager product details page. |
 | `PUT` | `/store-manager/products/{product}` | Store manager edit-product form. |
 | `DELETE` | `/store-manager/products/{product}` | Store manager delete-product action for products in the assigned store only. |
 | `POST` | `/store-manager/products/{product}/status` | Store manager quick stock/visibility action. |
+| `GET` | `/store-manager/pos/products?search=Mosaic` | Branch-scoped product search for an in-store sale. |
+| `POST` | `/store-manager/pos/sales` | Confirm a sale, decrement branch stock, and record its cash receipt atomically. |
+| `GET` | `/store-manager/expenses-vendors` | Branch ledger for expenses, vendor invoices, payments, notes, discounts, and treasury movements. |
+| `POST` | `/store-manager/expenses` | Record an ordinary store expense and its paid cash outflow in the assigned branch. |
+| `POST` | `/store-manager/vendor-invoices` | Record a vendor invoice when goods are received, including an optional receiving note. |
+| `POST` | `/store-manager/vendor-invoices/{invoice}/payments` | Record a partial, full, or additional payment against a branch invoice and post the cash actually paid. |
+| `POST` | `/store-manager/vendor-invoices/{invoice}/notes` | Add a dated receiving or follow-up note without recording cash. |
+| `POST` | `/store-manager/vendor-invoices/{invoice}/discounts` | Record a reasoned discount that reduces the invoice balance without recording cash. |
+| `PATCH` | `/store-manager/vendor-invoices/{invoice}/status` | Manually set invoice status to open, on hold, or closed; closed invoices must be reopened before adding a payment, note, or discount. |
+| `GET` | `/store-manager/return-orders?order_number=...` | Look up saved purchase facts, available units, customer request intent, and branch treasury balance without exposing customer identity. |
+| `GET` | `/store-manager/return-visits` | List this branch's inspection drafts. |
+| `POST` | `/store-manager/return-visits` | Start an inspection draft with one decision per purchased unit; has no stock or cash effect. |
+| `PATCH` | `/store-manager/return-visits/{visit}` | Replace the unit decisions in an unconfirmed draft and return the recalculated payable amount. |
+| `POST` | `/store-manager/return-visits/{visit}/confirm` | Confirm accepted units and actual cash paid; applies stock/damaged custody and a treasury refund movement atomically. |
+| `GET` | `/store-manager/damaged-inventory` | Read the shared list of damaged units and their current custody. |
+| `POST` | `/store-manager/damaged-inventory` | Classify in-store damage and remove only available stock, preserving transfer reservations. |
+| `POST` | `/store-manager/damaged-inventory/{unit}/repair-receipt` | Receive a repaired unit into the assigned branch's physical stock once. |
+| `GET` | `/store-manager/transfers` | Assigned branch transfer history, its own balances, and transfer notices. |
+| `POST` | `/store-manager/transfers` | Create a transfer from the assigned branch to another active location. |
+| `POST` | `/store-manager/transfers/{transfer}/ship` | Sender confirms shipment; quantity becomes reserved without changing physical stock. |
+| `POST` | `/store-manager/transfers/{transfer}/receipt` | Recipient records the actual quantity received; stock moves once from sender to destination. |
+| `POST` | `/store-manager/transfers/{transfer}/report-found` | Sender reports shortage stock found at the source for admin approval. |
 | `GET` | `/store-manager/orders` | Store manager order list page scoped to the assigned store. |
 | `GET` | `/store-manager/orders/{order}` | Store manager order details page scoped to the assigned store. |
 | `POST` | `/store-manager/orders/{order}/status` | Store manager order workflow controls. |
@@ -212,11 +257,76 @@ Each endpoint below includes the intended integration comment for the website or
 | `PUT` | `/store-manager/profile` | Store manager profile/settings form save. |
 | `PUT` | `/store-manager/profile/password` | Store manager password change form submit. |
 
+### Online Manager
+
+| Method | Path | Integration note |
+| --- | --- | --- |
+| `GET` | `/online-manager/dashboard` | Online receipt and ready-to-ship tasks, online sales/refunds, current treasury, and total branch receivables. |
+| `GET` | `/online-manager/profile` | Online manager profile and Online-store assignment. |
+| `GET` | `/online-manager/reports/financial?from=YYYY-MM-DD&to=YYYY-MM-DD` | Online-channel sales and actual refunds, with branch settlement and receivable detail. |
+| `GET` | `/online-manager/treasury?date=YYYY-MM-DD` | Daily cash statement for the assigned Online store. |
+| `POST` | `/online-manager/treasury/counts` | Save an actual cash count for the assigned Online store. |
+| `GET` | `/online-manager/return-requests?q=...` | Search customer return requests and open promises; includes confirmed actual-paid totals and treasury balances by branch. |
+| `POST` | `/online-manager/return-followups/{visitItem}/close` | Record that a customer retained a promised unit, with a resolution note. |
+| `GET` | `/online-manager/products` | Source selection table with per-location quantity, online-owned stock, and calculated online availability. Raw warehouse quantity is omitted from this response. |
+| `PUT` | `/online-manager/sources/{store}/status` | Online manager globally enables or disables a physical branch or warehouse source. Disabling a source retains every product-specific visibility choice. |
+| `PUT` | `/online-manager/products/{product}/sources/{store}` | Online manager saves whether one product is visible from one source, including while that source is globally disabled. |
+| `GET` | `/online-manager/transfers` | Assigned Online-store transfer history, its own balances, and incoming transfer notices. |
+| `POST` | `/online-manager/transfers` | Create a transfer from the Online store to another active location. |
+| `POST` | `/online-manager/transfers/{transfer}/ship` | Online manager confirms shipment from the Online store. |
+| `POST` | `/online-manager/transfers/{transfer}/receipt` | Online manager records the actual quantity received into the Online store. |
+| `POST` | `/online-manager/transfers/{transfer}/report-found` | Online sender reports shortage stock found for admin approval. |
+
+### Stock Transfer Lifecycle
+
+Transfer creation does not hold inventory. The sender's `ship` confirmation atomically increases `reserved_quantity` while leaving physical `quantity` unchanged. Transfer responses use `awaiting_sender`, `in_transit`, `shortage`, `received`, or `resolved` statuses and include sent, received, unresolved, event-history, and location details.
+
+Every action body includes an `idempotency_key` (string, max 120 characters). Receipt and shortage-resolution actions also include `quantity` (integer, at least 1). Lost resolution also requires `reason` (string, max 2000 characters). Repeating an action with the same transfer key does not apply stock movement twice.
+
+Managers can read balances only for their assigned location. Admins can read balances for all locations and create transfers between any active locations. Admin shipment and receipt confirmations apply only to the warehouse side; branch and Online-store managers confirm their own side. A branch-to-branch transfer created by an admin waits for its actual branch sender.
+
+Partial receipt moves only the counted quantity to the recipient. The remaining quantity stays reserved and keeps the transfer in `shortage` until it is received, released as found by an admin, or recorded as lost by an admin with a reason. The recipient's incoming notice and sender/admin shortage follow-up are available in the transfer response.
+
+### Returns, refunds, and damaged inventory
+
+Customer return intent is optional and separate from a physical branch visit. A customer can submit a request only for a delivered order they own. The body selects one or more purchased units by `product_cart_id` and one-based `unit_ordinal`, with a reason (`customer_preference`, `store_error`, `arrival_damage`, `customer_damage`, or `other`) and an optional note. The response includes a `RET-...` reference and request-item statuses. Submitting intent does not change stock or cash, and branch staff may start a visit without it.
+
+`GET /store-manager/return-orders?order_number=...` returns saved product snapshots, per-unit refundable amounts, which units remain available, open promises, any open customer request, and the assigned branch treasury balance. It omits customer name, email, and address. New checkout snapshots store each unit's share of the net merchandise total in integer cents. An older complete snapshot is allocated once from its saved gross prices and net order total while the order is locked; missing or inconsistent amounts return `422` for review rather than using current catalog prices.
+
+Start a branch inspection with `POST /store-manager/return-visits`:
+
+```json
+{
+  "order_number": "ORD-EXAMPLE",
+  "return_request_id": 123,
+  "items": [
+    {
+      "product_cart_id": 456,
+      "unit_ordinal": 1,
+      "decision": "accepted_damaged",
+      "reason": "arrival_damage",
+      "note": "Cracked on arrival",
+      "return_request_item_id": 789
+    }
+  ]
+}
+```
+
+`return_request_id`, `return_request_item_id`, and `note` are optional. Decisions are `accepted_sellable`, `accepted_damaged`, `rejected`, or `promised`. A later visit can fulfill a promise by sending its `fulfills_visit_item_id`. Creating or updating a draft has no stock or cash effect. Use `PATCH /store-manager/return-visits/{visit}` with a complete nonempty `items` array and the last `preview_fingerprint` to save revisions; the response's `due_amount` previews the current invoice and is recalculated at confirmation. Pass the reviewed `preview_fingerprint` on confirmation to reject stale reviews with `409`; tokenless legacy confirmation settles the latest saved draft. Only delivered orders are eligible. Rolling back the concurrent-draft migration requires resolving duplicate promise links first; the rollback refuses to alter them.
+
+Confirm with `POST /store-manager/return-visits/{visit}/confirm`. The optional `actual_paid` amount is in the currency's major unit and may be less than or equal to the visit due amount. If omitted, the due amount is paid; an explicit `0` records physical receipt without cash movement or receivable accrual. Confirmation is idempotent: retrying a confirmed visit returns the original totals and does not accept stock or post cash twice. Refunds are limited to the current assigned-branch treasury balance under the shared Store lock. Positive payouts create one negative `treasury_movements` row with `source_type=customer_return` and `movement_type=customer_return_refund`, keyed by the visit ID. Confirmed `actual_paid` is the durable return-receivable source for branch settlement reporting.
+
+Sellable receipts increase physical stock while preserving reservations. Damaged receipts create a shared damaged-unit record and do not increase sellable stock. In-store damage classification takes only available quantity, so active transfer reservations remain held. Any branch manager can inspect the shared damaged-unit list; receiving a repaired item records the receiving branch, staff member, time, and note, then increases that branch's physical quantity once without changing reservations.
+
+For cash-on-delivery orders only, shipping can be refunded once when every purchased unit has been accepted for `store_error` or `arrival_damage`. The claim is consumed on confirmation even if `actual_paid` is zero, and previous unit acceptances and shipping claims remain part of the eligibility check.
+
+Online managers can search `/online-manager/return-requests?q=...` by request reference, order number, or customer contact details. Results include request status, customer/order information for follow-up, confirmed actual-paid visit totals by order and branch, open promises, and treasury balances by branch. `POST /online-manager/return-followups/{visitItem}/close` accepts an optional note and records that the customer retained the promised unit; this closes the request when all requested items reach a terminal state.
+
 ## Auth
 
 ### POST `/login`
 
-Log in as `admin`, `customers`, or `store-manager`.
+Log in as `admin`, `customers`, `store-manager`, or `online-manager`.
 
 Auth: none
 
@@ -751,6 +861,8 @@ Success `200`:
 
 List all products with their category relation.
 
+For a product with at least one `store_stock_balances` row, `amount` is calculated from the Online-store balance plus enabled sources whose product visibility is on. Warehouse stock contributes at most the remaining admin grant. When a product has no location balance rows, `amount` falls back to its legacy `products.amount` value.
+
 Auth: none
 
 Body: none
@@ -874,6 +986,12 @@ The token must belong to a user with actor type `customers`.
 
 Get the latest cart for the logged-in customer where `status = in-progres`.
 
+Cart and line totals in this response are a current-price quote. Each product
+line retains `sum_price` as its recorded line amount;
+`current_unit_price`, `current_sum_price`, and `price_changed` show the current
+catalog price and whether it differs from that recorded amount. The cart also
+includes `price_review_required` and the current `price_review_token`.
+
 Auth: customer token
 
 Body: none
@@ -889,8 +1007,10 @@ Success `200` when cart exists:
       "customer_id": 1,
       "status": "in-progres",
       "coupon_name": null,
-      "total_price_before_coupon": "95.00",
-      "total_price_after_coupon": "95.00"
+      "total_price_before_coupon": "90.00",
+      "total_price_after_coupon": "90.00",
+      "price_review_required": true,
+      "price_review_token": "<64-character HMAC-SHA256 token>"
     },
     "product_carts": [
       {
@@ -898,6 +1018,9 @@ Success `200` when cart exists:
         "cart_id": 5,
         "count": 1,
         "sum_price": "95.00",
+        "current_unit_price": 90,
+        "current_sum_price": 90,
+        "price_changed": true,
         "product_id": 1,
         "product": {
           "id": 1,
@@ -924,6 +1047,9 @@ Success `200` when no cart exists:
 Note:
 
 - The route path is spelled `in-progres` in code, not `in-progress`
+- An in-progress cart expires seven days after its most recent item add, remove,
+  or quantity change. Exactly seven days is expired. Reads and coupon changes do
+  not extend that window; adding to an expired cart creates a new in-progress cart.
 
 ### GET `/customers/orders/latest`
 
@@ -1810,7 +1936,8 @@ Possible errors:
 
 ### GET `/customers/cart-summary`
 
-Return a compact cart summary with computed totals, shipping cost, and wrapping cost.
+Return a compact current-price cart summary with computed totals, shipping cost,
+wrapping cost, and a signed token for the exact quote.
 
 Integration note: use on the navbar cart badge, mini cart, checkout summary sidebar, and confirmation preview.
 
@@ -1833,13 +1960,32 @@ Success `200`:
     "products_count": 1,
     "subtotal": 120,
     "discount": 10,
+    "price_review_required": true,
+    "price_review_token": "<64-character HMAC-SHA256 token>",
     "shipping_cost": 35,
     "wrapping_cost": 30,
     "total": 175,
-    "product_carts": []
+    "product_carts": [
+      {
+        "id": 9,
+        "cart_id": 5,
+        "product_id": 1,
+        "count": 2,
+        "sum_price": "80.00",
+        "current_unit_price": 60,
+        "current_sum_price": 120,
+        "price_changed": true,
+        "product": { "id": 1, "name": "Handmade Table" }
+      }
+    ]
   }
 }
 ```
+
+`price_review_required` becomes true when a current line total differs from its
+recorded `sum_price`. Refresh this endpoint when the customer needs to see the
+current quote. The token is bound to the cart, customer, item quantities and
+current effective prices, coupon totals, and cart pricing revision.
 
 ### GET `/customers/orders`
 
@@ -1979,9 +2125,24 @@ Body:
   "shipping_type": "standard",
   "wrapping_type": "gift",
   "payment_method": "bank_transfer",
+  "price_review_token": "<64-character HMAC-SHA256 token>",
   "note": "Handle with care"
 }
 ```
+
+Send `price_review_token` from the latest cart summary when the customer has
+reviewed changed prices. If current prices require review and the token is
+missing, or if any submitted token no longer matches the current cart quote,
+checkout returns `409` with `Cart prices changed. Review the current prices before confirming.`
+Refresh the summary, show the current prices, and ask the
+customer to acknowledge them before submitting the new token. A token is tied
+to one cart revision and cannot be reused after a line edit or another price
+change, even if prices later return to their earlier values. When no price
+review is required, the token may be omitted.
+
+Until online stock allocation is available, checkout also returns `409` when
+any cart product has a location stock balance. The cart remains in progress;
+no profile, shipping, order, or stock changes are made.
 
 Notes:
 
@@ -2022,6 +2183,7 @@ Possible errors:
 
 - `404` no in-progress cart found
 - `422` your cart is empty
+- `409` the quote needs review or the supplied review token is stale
 
 ## Admin Portal APIs
 
@@ -2035,7 +2197,7 @@ The token must belong to a user with actor type `admin`.
 
 ### GET `/admin/dashboard`
 
-Return the admin dashboard summary, recent orders, top products, and sales for the last 7 days.
+Return global intervention queues, channel/site financial metrics, and a site breakdown for the admin dashboard.
 
 Integration note: use on the admin landing page cards and charts.
 
@@ -2047,15 +2209,66 @@ Success `200`:
 {
   "message": "Dashboard retrieved successfully.",
   "data": {
-    "summary": {
-      "total_sales": 2400.5,
-      "new_orders_today": 4,
-      "active_products": 36,
-      "new_customers": 8
-    },
-    "recent_orders": [],
-    "top_products": [],
-    "sales_last_7_days": []
+    "scope": "admin",
+    "as_of": "2026-11-18T10:30:00+00:00",
+    "business_date": "2026-11-18",
+    "tasks": [
+      {
+        "key": "transfer_differences_awaiting_review",
+        "count": 1,
+        "destination": "stock-transfers",
+        "items": [
+          {
+            "id": 42,
+            "reference": "TR-0042",
+            "label": "Mosaic Mirror",
+            "location": "Damascene Art Downtown",
+            "destination": "stock-transfers",
+            "options": { "transferId": 42 }
+          }
+        ]
+      },
+      {
+        "key": "settlements_with_shortfalls",
+        "count": 1,
+        "destination": "branch-settlements",
+        "items": [
+          {
+            "id": 9,
+            "reference": "BS-0009",
+            "label": "Damascene Art Downtown",
+            "location": "Damascene Art Downtown",
+            "destination": "branch-settlements",
+            "options": { "settlementId": 9 }
+          }
+        ]
+      }
+    ],
+    "metrics": [
+      {
+        "key": "today_online_sales",
+        "amount": 380,
+        "destination": "financial-reports",
+        "options": { "tab": "sales", "filters": { "date": "2026-11-18" } }
+      },
+      {
+        "key": "today_branch_pos_sales",
+        "amount": 150,
+        "destination": "financial-reports",
+        "options": { "tab": "sales", "filters": { "date": "2026-11-18" } }
+      }
+    ],
+    "sites": [
+      {
+        "store_id": 2,
+        "store_name": "Damascene Art Downtown",
+        "kind": "branch",
+        "sales_amount": 150,
+        "refunds_amount": 20,
+        "treasury_balance": 1080,
+        "receivable_amount": 130
+      }
+    ]
   }
 }
 ```
@@ -2123,8 +2336,10 @@ Integration note: use on the admin user list, user details drawer, create-user m
 Query params for `GET /admin/users`:
 
 - `search` optional text filter over first name, last name, and email
-- `role` optional role filter, for example `admin`, `customers`, or `store-manager`
+- `role` optional role filter, for example `admin`, `customers`, `store-manager`, or `online-manager`
 - `status` optional status filter
+
+Accepted roles are `admin`, `store-manager`, `online-manager`, and `customers`. Creating an `online-manager` automatically assigns its manager profile to the unique Online store; do not supply `store_id` for this role. Admin store lists contain physical branches only.
 
 Create body for `POST /admin/users`:
 
@@ -2638,16 +2853,62 @@ All endpoints in this section require:
 Authorization: Bearer {{token}}
 ```
 
-The token must belong to a user with actor type `store-manager`.
+The token must belong to a user with actor type `store-manager` assigned to a physical store.
 
 Important:
 
 - The authenticated store manager must be assigned to a store
 - All product, order, review, message, inventory, and notification data is automatically scoped to that assigned store
 
+### GET `/store-manager/pos/products`
+
+Search active products in the manager's branch by name. Results include the current branch balance from `store_stock_balances`; looking up or composing an invoice does not change stock or cash.
+
+Integration note: use from the in-store POS product search.
+
+Query params:
+
+- `search` required product-name search, up to 100 characters
+
+Success `200`:
+
+```json
+{
+  "message": "POS products retrieved successfully.",
+  "data": {
+    "products": [
+      {
+        "id": 5,
+        "name": "Mosaic Mirror",
+        "price": 120,
+        "available_quantity": 3
+      }
+    ]
+  }
+}
+```
+
+### POST `/store-manager/pos/sales`
+
+Confirm the reviewed invoice. Confirmation records a sale and immutable line snapshots, conditionally decrements branch stock, and posts a signed treasury movement equal to the confirmed total in one transaction. Negotiated unit prices and an optional final total do not update catalog prices. When omitted, line prices use the current catalog price and the total is the line subtotal.
+
+Integration note: submit only after the manager confirms the invoice; keep draft changes client-side.
+
+```json
+{
+  "confirmation_key": "8d8ca221-5c8e-47d5-b896-a4607744f802",
+  "items": [
+    { "product_id": 5, "quantity": 2, "unit_price": 80 }
+  ],
+  "final_total": 150
+}
+```
+
+Success `201` includes the confirmed total and item snapshots. Repeating the same request with the same key returns the existing sale without another stock decrement or treasury movement. Reusing a key for a different invoice, or confirming when the branch balance is insufficient, returns `409` and leaves the sale, stock, and treasury unchanged.
+
 ### GET `/store-manager/dashboard`
 
-Return store-scoped dashboard metrics, recent orders, top products, and sales chart.
+Return tasks and financial metrics for the authenticated manager's assigned active physical branch. The response does not include other branches' records. Daily POS sales use `InStoreSale.total` by `confirmed_at`; return refunds use actual `customer_return_refund` treasury movements by `posted_at`; current treasury is the branch's signed movement balance; receivable follows confirmed actual-paid amounts less counted settlement receipts. Report metric options include a tab and date only; the API derives the branch from the authenticated manager.
 
 Integration note: use on the store manager dashboard home.
 
@@ -2659,15 +2920,45 @@ Success `200`:
 {
   "message": "Dashboard retrieved successfully.",
   "data": {
-    "summary": {
-      "total_sales": 4200,
-      "new_orders_today": 3,
-      "active_products": 12,
-      "new_customers": 8
-    },
-    "recent_orders": [],
-    "top_products": [],
-    "sales_last_7_days": []
+    "scope": "branch",
+    "as_of": "2026-11-18T10:30:00+00:00",
+    "business_date": "2026-11-18",
+    "tasks": [
+      {
+        "key": "outgoing_transfers_awaiting_dispatch",
+        "count": 1,
+        "destination": "stock-transfers",
+        "items": [
+          {
+            "id": 17,
+            "reference": "TR-0017",
+            "label": "Mosaic Mirror",
+            "destination": "stock-transfers",
+            "options": { "transferId": 17 }
+          }
+        ]
+      },
+      {
+        "key": "branch_settlements_awaiting_receipt",
+        "count": 0,
+        "destination": "settlements",
+        "items": []
+      }
+    ],
+    "metrics": [
+      {
+        "key": "today_pos_sales",
+        "amount": 150,
+        "destination": "financial-reports",
+        "options": { "tab": "sales", "filters": { "date": "2026-11-18" } }
+      },
+      {
+        "key": "branch_receivable",
+        "amount": 120,
+        "destination": "financial-reports",
+        "options": { "tab": "settlements", "filters": { "date": "2026-11-18" } }
+      }
+    ]
   }
 }
 ```
@@ -3032,3 +3323,348 @@ Success shape:
   }
 }
 ```
+
+## Online Manager Portal APIs
+
+All endpoints in this section require a bearer token from a user with actor type `online-manager`. That account must be assigned to the unique Online store. Physical store-manager tokens cannot use these routes.
+
+The online manager can configure physical branches and warehouse as sales sources. Its product response lists branch location quantity and the warehouse grant, but omits the raw physical warehouse quantity. Customer availability is the online store's own stock plus enabled sources selected for that product; a warehouse source contributes no more than the allowance remaining after consumption. Disabling a source globally does not change the product-specific `visible` setting.
+
+### GET `/online-manager/dashboard`
+
+Return role-scoped incoming order allocations, orders ready to ship, today's online sales/refunds, the Online store's current treasury balance, and physical-branch receivables. The manager's store is derived from authentication. In-transit allocations may originate from any branch or warehouse because the Online manager receives the handed-off allocation.
+
+Online sales use saved `Cart.total_price_after_coupon` at `COALESCE(placed_at, created_at)`, excluding cart and cancelled states. Return refunds use actual `customer_return_refund` treasury movements by `posted_at`; they remain separate from sales. Metric navigation options include a tab and business date, while task options identify the order and allocation detail.
+
+Integration note: use on the online manager dashboard home.
+
+Body: none
+
+Success `200`:
+
+```json
+{
+  "message": "Dashboard retrieved successfully.",
+  "data": {
+    "scope": "online",
+    "as_of": "2026-11-18T10:30:00+00:00",
+    "business_date": "2026-11-18",
+    "tasks": [
+      {
+        "key": "incoming_order_allocations",
+        "count": 1,
+        "destination": "online-orders",
+        "items": [
+          {
+            "id": 31,
+            "reference": "DA-0031",
+            "label": "Copper Tray",
+            "destination": "online-orders",
+            "options": { "orderId": 31, "allocationId": 58 }
+          }
+        ]
+      },
+      {
+        "key": "orders_ready_to_ship",
+        "count": 0,
+        "destination": "order-fulfillment-tasks",
+        "items": []
+      }
+    ],
+    "metrics": [
+      {
+        "key": "today_online_sales",
+        "amount": 380,
+        "destination": "financial-reports",
+        "options": { "tab": "sales", "filters": { "date": "2026-11-18" } }
+      },
+      {
+        "key": "branch_receivables",
+        "amount": 120,
+        "destination": "financial-reports",
+        "options": { "tab": "settlements", "filters": { "date": "2026-11-18" } }
+      }
+    ]
+  }
+}
+```
+
+### GET `/online-manager/profile`
+
+Return the signed-in online manager's profile and Online-store assignment.
+
+### GET `/online-manager/products`
+
+Return products with source availability and manager-editable visibility choices.
+
+Success `200` contains `sources` for global source status and `products` with a per-product `sources` array:
+
+```json
+{
+  "message": "Products retrieved successfully.",
+  "data": {
+    "sources": [
+      {
+        "store_id": 2,
+        "name": "Damascene Art Downtown",
+        "kind": "physical",
+        "enabled": true
+      }
+    ],
+    "products": [
+      {
+        "id": 11,
+        "name": "Copper Tray",
+        "own_stock": 0,
+        "available_quantity": 8,
+        "sources": [
+          {
+            "store_id": 2,
+            "name": "Damascene Art Downtown",
+            "kind": "physical",
+            "enabled": true,
+            "visible": true,
+            "available_quantity": 3,
+            "location_quantity": 3
+          },
+          {
+            "store_id": 1,
+            "name": "المستودع المركزي",
+            "kind": "warehouse",
+            "enabled": true,
+            "visible": true,
+            "available_quantity": 2,
+            "granted_quantity": 2,
+            "warehouse_allowance_remaining": 2
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+Warehouse source objects do not include `physical_quantity`. `available_quantity` is zero when a source is disabled globally or hidden for that product.
+
+### PUT `/online-manager/sources/{store}/status`
+
+Enable or disable a physical branch or the central warehouse as a global online source. Existing product choices are preserved.
+
+Body:
+
+```json
+{
+  "enabled": false
+}
+```
+
+### PUT `/online-manager/products/{product}/sources/{store}`
+
+Save the product-specific visibility for a physical branch or warehouse source. This setting may be changed while the source is globally disabled.
+
+Body:
+
+```json
+{
+  "visible": false
+}
+```
+
+Both update routes return the saved `source` inside the standard `{message, data}` envelope. Invalid source or product ids return `404`; invalid request bodies return `422`.
+
+## Store Expenses and Vendor Invoices
+
+Physical store-manager endpoints require a bearer token from a `store-manager` assigned to a physical store. Ledger reads and writes are scoped to that assigned store. Invalid or foreign-store record ids return `404`. Admin review and corrections require a bearer token from an `admin`; the admin ledger may be filtered with `GET /admin/expenses-vendors?store_id={store}`.
+
+Amounts must be positive numbers with at most two decimal places. Expense categories are `supplies`, `staff`, `transport`, and `misc`. Creation endpoints accept a UUID `request_key`; repeating a key with the same data returns the original record without creating another entry, while reusing it with different data returns `409`.
+
+### POST `/store-manager/expenses`
+
+Body:
+
+```json
+{
+  "request_key": "3598b56c-077d-40ad-925b-c6759899d40a",
+  "description": "Packing material",
+  "category": "supplies",
+  "amount": 85000
+}
+```
+
+Returns `data.expense` with the paid date and store. The same transaction records one negative treasury movement for the actual amount paid.
+
+### POST `/store-manager/vendor-invoices`
+
+Body:
+
+```json
+{
+  "request_key": "5cd3c85b-ae27-4e55-84c0-717d03b464e1",
+  "vendor_name": "Cedar Workshop",
+  "total_amount": 1000000,
+  "received_note": "First half of the order received"
+}
+```
+
+`vendor_name` is required (maximum 255 characters), `total_amount` must be positive, and `received_note` is optional (maximum 10,000 characters). Vendors with the same normalized name share one vendor record across stores. Receiving goods creates the invoice even if no payment has been made.
+
+### POST `/store-manager/vendor-invoices/{invoice}/payments`
+
+Body:
+
+```json
+{
+  "request_key": "2ebc4200-9bfe-4361-a277-9d2a276c46d5",
+  "amount": 900000,
+  "note": "First payment"
+}
+```
+
+`note` is optional (maximum 10,000 characters). Multiple payments and payments above the remaining invoice amount are allowed. The outstanding amount never falls below zero, while `paid_amount` retains the full amount paid. A closed invoice returns `409` until reopened. A valid invoice outside the manager's store returns `404`. Only the amount actually paid creates one negative treasury movement, posted at the payment's original date.
+
+### POST `/store-manager/vendor-invoices/{invoice}/notes`
+
+Body: `{ "request_key": "<uuid>", "body": "Remaining items expected tomorrow" }`. The body is required (maximum 10,000 characters). A note records its creation date and creates no treasury movement. Closed invoices must be reopened before adding a note.
+
+### POST `/store-manager/vendor-invoices/{invoice}/discounts`
+
+Body: `{ "request_key": "<uuid>", "amount": 100000, "reason": "Missing items" }`. The reason is required (maximum 10,000 characters). A discount reduces the outstanding amount without creating a cash movement; a closed invoice must be reopened first.
+
+### PATCH `/store-manager/vendor-invoices/{invoice}/status`
+
+Body:
+
+```json
+{
+  "status": "on_hold",
+  "hold_reason": "Waiting for the remaining delivery"
+}
+```
+
+`status` must be `open`, `on_hold`, or `closed`; `hold_reason` is required for `on_hold` and is cleared for the other statuses. Status is manually controlled and stays independent of the invoice balance. Each actual status or hold-reason change records the acting user and before/after values.
+
+### Admin correction endpoints
+
+`PATCH /admin/expenses-vendors/expenses/{expense}/correction` accepts `description`, `category`, `amount`, and required `reason`. `PATCH /admin/expenses-vendors/vendor-payments/{payment}/correction` accepts `amount`, optional `note`, and required `reason`. `PATCH /admin/expenses-vendors/vendor-notes/{note}/correction` accepts `body` and required `reason`. Text fields and reasons have a 10,000-character maximum, except descriptions (255 characters). These actions retain the original paid/created date, append an audit record with actor, reason, and before/after values, and update the existing treasury movement when an expense or payment amount changes. They never create a second movement. Invalid request bodies return `422`; missing records return `404`.
+
+## Branch Return Settlements
+
+Settlement endpoints require a bearer token from the stated actor. They are separate from sales and return confirmation. The branch receivable is derived from confirmed `CustomerReturnVisit.actual_paid` values; a send reserves an amount in transit, and only a counted receipt credits branch treasury and reduces the receivable.
+
+### GET `/online-manager/settlements`
+
+Returns active branches with `accrued_amount`, `received_amount`, `receivable_amount`, `in_transit_amount`, `shortage_amount`, and `available_amount`, plus the online manager's settlement history.
+
+### POST `/online-manager/settlements`
+
+Send an amount up to the branch's `available_amount`.
+
+```json
+{
+  "branch_store_id": 12,
+  "amount": "200.00",
+  "idempotency_key": "settlement-send-2026-001"
+}
+```
+
+The first request returns `201`; an identical retry returns `200` with `data.replayed: true`. The send records one negative online-store treasury movement and creates a branch notification. Amounts above the available receivable return `422`; reusing the key with different data returns `409`.
+
+### GET `/store-manager/settlements`
+
+Returns only the authenticated branch manager's branch, balance summary, and incoming settlements.
+
+### POST `/store-manager/settlements/{settlement}/receipts`
+
+The branch manager counts and records cash actually received. A receipt may be partial; later cash can be confirmed on the same settlement while its outstanding amount is positive.
+
+```json
+{
+  "amount": "180.00",
+  "idempotency_key": "settlement-receipt-2026-001"
+}
+```
+
+The first request returns `201`; an identical retry returns `200`. The event records the authenticated recipient and branch, adds one positive branch treasury movement for a positive counted amount, and notifies the online manager. An explicit zero count records a receipt event without a treasury movement and places the full amount under review. A first partial or zero receipt also notifies the administrator; subsequent receipts on that settlement do not repeat the mismatch notice. A different branch manager receives `403`. A receipt above the outstanding amount returns `422`; reusing a key with different data returns `409`.
+
+### GET `/admin/branch-settlements`
+
+Lists all physical branch balances and settlements for administrators.
+
+### POST `/admin/branch-settlements/{settlement}/receipts`
+
+An administrator who is the actual recipient can record a receipt using the same body and amount rules as the branch route. The authenticated administrator and settlement branch are recorded as recipient and receiving location.
+
+### POST `/admin/branch-settlements/{settlement}/shortfall-release`
+
+After reviewing a shortage, an administrator can document an amount that will not arrive and release it for a new send.
+
+```json
+{
+  "amount": "20.00",
+  "reason": "The cash count was audited and the missing amount was confirmed lost.",
+  "idempotency_key": "settlement-release-2026-001"
+}
+```
+
+The release appends a resolution event without creating a treasury movement. It cannot exceed the open shortage and does not permit a later receipt of the released amount. An identical retry returns the original result; a different payload using the same key returns `409`. Only administrators can release a shortfall.
+
+Settlement status is derived as `in_transit`, `shortage`, `received`, or `resolved`. Online manager notification routes are `GET /online-manager/notifications`, `POST /online-manager/notifications/{notification}/read`, and `POST /online-manager/notifications/read-all`; the existing store-manager and administrator notification routes expose their settlement notices.
+
+## Financial Reports and Daily Treasury
+
+These endpoints require an authenticated administrator, assigned physical store manager, or assigned online manager. The manager scope comes from the authenticated account; a manager cannot select another `store_id`. Admin report requests may include `store_id` to filter to one site.
+
+### GET financial report
+
+`GET /admin/reports/financial`, `GET /store-manager/reports/financial`, and `GET /online-manager/reports/financial` accept required `from` and `to` dates in `YYYY-MM-DD` form. Dates are interpreted in the configured application timezone, with the start date included and the day after `to` excluded.
+
+Online sales use each saved post-coupon order total at `COALESCE(placed_at, created_at)`. Cart and cancelled orders are excluded; the original sale remains on its sale date even after a return. Physical store sales use the confirmed POS total and time. Refunds use the negative `customer_return_refund` treasury movement at its actual posting time and the site that paid it. Sales, refunds, and channel net amounts are returned separately; a branch report exposes its own POS sales and the refunds it paid without exposing the full online-sales total.
+
+Settlement sends, counted receipts, in-transit amounts, and under-review amounts are returned as receivable detail, separate from sales and refunds. Receivable totals and each settlement's status are current balances through `settlement_balances_as_of`, derived from confirmed `CustomerReturnVisit.actual_paid` less counted settlement receipts. The selected date range chooses settlement rows by their send or event date; each row's receipt and status figures include all events through that current cutoff. The `expenses` result includes site-paid expenses and vendor payments posted in the selected period.
+
+Money values are decimal strings with two fractional digits. The response includes `period`, `sales_by_channel`, detailed `sales` and `returns`, `settlements`, `receivables`, `settlement_balances_as_of`, and `expenses`.
+
+### GET daily treasury
+
+`GET /admin/treasury?date=YYYY-MM-DD[&store_id=...]`, `GET /store-manager/treasury?date=YYYY-MM-DD`, and `GET /online-manager/treasury?date=YYYY-MM-DD` return `opening_balance`, `incoming_amount`, `outgoing_amount`, `calculated_balance`, posted movement details, and cash counts for the site and date. An administrator without `store_id` receives a `sites` array with one statement per active site.
+
+The opening balance sums signed movements before the local day's start. A current-day statement includes movements through its `as_of` timestamp; a past-day statement includes the full local day. A statement is calculated from treasury movements and does not write a movement.
+
+### POST daily treasury cash count
+
+`POST /store-manager/treasury/counts` and `POST /online-manager/treasury/counts` record an optional actual cash count for the actor's assigned site. The manager supplies the actual amount and the balance shown in the statement:
+
+```json
+{
+  "actual_amount": "138.75",
+  "expected_balance": "140.00"
+}
+```
+
+The API locks the site, recalculates its current balance, and rejects a stale `expected_balance` with `409` so the manager can refresh and compare again. A saved count stores the actual amount, calculated amount, variance, server time, actor, and site in the count history. It never creates a treasury movement. A nonzero variance creates an administrator financial notification linking directly to `/admin/financial-reports?tab=treasury&countId={id}`. A matching count is saved without an administrator notification. Repeating a count is allowed and retains each recorded count for audit.
+
+### GET actual cash-count history and detail
+
+`GET /admin/treasury/counts` accepts optional local-date `from`, `to`, and `store_id` filters. `GET /admin/treasury/counts/{count}` returns one site's saved count with its calculated balance snapshot, actual amount, variance, time, and actor. Administrators use the detail route for the count-notification link.
+
+## Admin Warehouse Allowance APIs
+
+These endpoints require a bearer token from a user with actor type `admin`.
+
+### GET `/admin/warehouse-allowances`
+
+List products with physical warehouse balances or an existing online allowance. `warehouse_quantity` is the physical balance; `granted_quantity` and `remaining_quantity` are online-sale limits. The list is empty until warehouse balances are recorded.
+
+### PUT `/admin/warehouse-allowances/{product}`
+
+Set the maximum quantity of one warehouse product that can be offered for online sale.
+
+Body:
+
+```json
+{
+  "quantity": 2
+}
+```
+
+Success `200` returns `data.allowance` with `warehouse_quantity`, `granted_quantity`, and `remaining_quantity`. The grant must not exceed physical warehouse stock or fall below the quantity already consumed. Invalid amounts return `422` and do not change the grant.

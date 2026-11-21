@@ -32,8 +32,22 @@ Route::prefix('scene')->middleware('auth:sanctum')->group(function (): void {
             ->whereNumber('sceneEdit')
             ->middleware('throttle:30,1');
     });
+
+    Route::post('marketing', [SceneController::class, 'storeMarketingDraft'])
+        ->middleware('throttle:scene-customer-edit');
+    Route::post('marketing/{draft}/save', [SceneController::class, 'saveMarketingDraft'])->whereUuid('draft');
 });
+
+Route::get('scene/marketing-drafts/{draft}/preview', [SceneController::class, 'previewMarketingDraft'])
+    ->whereUuid('draft')
+    ->middleware('signed')
+    ->name('scene.marketing-draft.preview');
+Route::get('scene/marketing-requests/{productRequest}/preview', [SceneController::class, 'previewProductRequestScene'])
+    ->whereNumber('productRequest')
+    ->middleware('signed')
+    ->name('scene.marketing-request.preview');
 
 Route::prefix('admin')->group(__DIR__.'/Admin.php');
 Route::prefix('customers')->group(__DIR__.'/Customers.php');
 Route::prefix('store-manager')->group(__DIR__.'/StoreManager.php');
+Route::prefix('online-manager')->group(__DIR__.'/OnlineManager.php');

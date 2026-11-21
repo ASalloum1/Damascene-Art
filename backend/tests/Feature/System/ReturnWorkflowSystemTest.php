@@ -1,0 +1,628 @@
+<?php
+
+namespace Tests\Feature\System;
+
+use App\Models\Cart;
+use App\Models\ProductCart;
+use App\Models\Shipping;
+use App\Models\StoreStockBalance;
+use App\Models\TreasuryMovement;
+use App\Support\ApiPresenter;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\Concerns\CreatesPortalFixtures;
+use Tests\TestCase;
+
+class ReturnWorkflowSystemTest extends TestCase
+{
+    use CreatesPortalFixtures;
+    use RefreshDatabase;
+
+    public function test_branch_can_start_a_return_without_customer_request_and_draft_has_no_stock_or_cash_effects(): void
+    {
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore('returns-branch@example.com', 'Return Branch');
+        [, $customer] = $this->createCustomer('returns-customer@example.com');
+        $product = $this->createProduct($branch, 'Return Bowl', oldPrice: 100, newPrice: 100, amount: 0);
+        $balance = StoreStockBalance::query()->create([
+            'product_id' => $product->id,
+            'store_id' => $branch->id,
+            'quantity' => 5,
+            'reserved_quantity' => 2,
+        ]);
+        $order = Cart::query()->create([
+            'customer_id' => $customer->id,
+            'status' => 'completed',
+            'order_number' => 'ORD-RET-001',
+            'payment_method' => 'cash_on_delivery',
+            'placed_at' => now(),
+            'shipped_at' => now(),
+            'total_price_before_coupon' => 200,
+            'total_price_after_coupon' => 200,
+        ]);
+        $line = ProductCart::query()->create([
+            'cart_id' => $order->id,
+            'product_id' => $product->id,
+            'count' => 2,
+            'sum_price' => 200,
+            'product_snapshot' => [
+                'product_id' => $product->id,
+                'name' => 'Return Bowl at purchase',
+                'image' => 'return-bowl.jpg',
+                'price' => 100,
+            ],
+        ]);
+        Shipping::query()->create([
+            'cart_id' => $order->id,
+            'recipient_name' => 'Rama Ali',
+            'recipient_phone' => '0999000003',
+            'country' => 'Syria',
+            'street' => 'Bab Touma',
+            'city' => 'Damascus',
+            'shipping_type' => 'standard',
+            'wrapping_type' => 'standard',
+            'shipping_fee' => 30,
+        ]);
+
+        $order->update(['status' => 'shipped']);
+        $this->actingAs($branchManager)->getJson('/api/store-manager/return-orders?order_number='.$order->order_number)->assertStatus(422);
+        $this->actingAs($branchManager)->postJson('/api/store-manager/return-visits', [
+            'order_number' => $order->order_number,
+            'items' => [['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'accepted_sellable', 'reason' => 'customer_preference']],
+        ])->assertStatus(422);
+        $order->update(['status' => 'completed']);
+        $response = $this->actingAs($branchManager)->postJson('/api/store-manager/return-visits', [
+            'order_number' => $order->order_number,
+            'items' => [[
+                'product_cart_id' => $line->id,
+                'unit_ordinal' => 1,
+                'decision' => 'accepted_sellable',
+                'reason' => 'customer_preference',
+                'note' => 'Customer changed their mind.',
+            ]],
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.visit.status', 'draft')
+            ->assertJsonPath('data.visit.order_number', $order->order_number)
+            ->assertJsonPath('data.visit.store.id', $branch->id)
+            ->assertJsonPath('data.visit.items.0.snapshot.name', 'Return Bowl at purchase')
+            ->assertJsonPath('data.visit.items.0.refundable_amount', 100)
+            ->assertJsonPath('data.visit.due_amount', 100);
+
+        $this->actingAs($branchManager)->getJson('/api/store-manager/return-visits')->assertOk()
+            ->assertJsonPath('data.drafts.0.due_amount', 100)
+            ->assertJsonPath('data.drafts.0.items.0.reason', 'customer_preference')
+            ->assertJsonPath('data.drafts.0.items.0.note', 'Customer changed their mind.');
+
+        $this->assertSame(5, (int) $balance->fresh()->quantity);
+        $this->assertSame(2, (int) $balance->fresh()->reserved_quantity);
+        $this->assertSame(0, DB::table('treasury_movements')->count());
+        $this->assertSame(0, DB::table('damaged_inventory_units')->count());
+        $this->assertStringNotContainsString('returns-customer@example.com', $response->getContent());
+
+        $visitId = $response->json('data.visit.id');
+        $reviewedFingerprint = $response->json('data.visit.preview_fingerprint');
+        $updated = $this->actingAs($branchManager)->patchJson('/api/store-manager/return-visits/'.$visitId, [
+            'preview_fingerprint' => $reviewedFingerprint,
+            'items' => [['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'rejected', 'reason' => 'other', 'note' => 'Revised inspection']],
+        ])->assertOk()->assertJsonPath('data.visit.due_amount', 0)->assertJsonPath('data.visit.items.0.note', 'Revised inspection');
+        $this->actingAs($branchManager)->postJson('/api/store-manager/return-visits/'.$visitId.'/confirm', [
+            'preview_fingerprint' => $reviewedFingerprint,
+        ])->assertStatus(409);
+        $updated = $this->actingAs($branchManager)->patchJson('/api/store-manager/return-visits/'.$visitId, [
+            'preview_fingerprint' => $updated->json('data.visit.preview_fingerprint'),
+            'items' => [['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'accepted_sellable', 'reason' => 'customer_preference']],
+        ])->assertOk()->assertJsonPath('data.visit.due_amount', 100);
+        $this->actingAs($branchManager)->postJson('/api/store-manager/return-visits/'.$visitId.'/confirm', [
+            'actual_paid' => 500,
+        ])->assertStatus(422);
+        $this->actingAs($branchManager)->getJson('/api/store-manager/return-visits')->assertOk()
+            ->assertJsonPath('data.drafts.0.items.0.unit_ordinal', 1)
+            ->assertJsonPath('data.drafts.0.items.0.decision', 'accepted_sellable');
+        $this->assertSame(5, (int) $balance->fresh()->quantity);
+        $this->assertSame(0, DB::table('treasury_movements')->count());
+
+        $this->actingAs($branchManager)->postJson('/api/store-manager/return-visits/'.$visitId.'/confirm', [
+            'items' => [['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'rejected', 'reason' => 'other']],
+        ])->assertStatus(422);
+        $this->actingAs($branchManager)->patchJson('/api/store-manager/return-visits/'.$visitId, [
+            'preview_fingerprint' => $updated->json('data.visit.preview_fingerprint'),
+            'items' => [['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'rejected', 'reason' => 'other', 'note' => 'Inspection rejected']],
+        ])->assertOk();
+        $this->actingAs($branchManager)->postJson('/api/store-manager/return-visits/'.$visitId.'/confirm', [])
+            ->assertOk()->assertJsonPath('data.visit.items.0.decision', 'rejected')->assertJsonPath('data.visit.actual_paid', 0);
+        $this->assertSame(5, (int) $balance->fresh()->quantity);
+        $this->assertSame(0, DB::table('treasury_movements')->count());
+    }
+
+    public function test_branch_lookup_displays_saved_purchase_facts_without_customer_identity(): void
+    {
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore('lookup-branch@example.com', 'Lookup Branch');
+        [, $customer] = $this->createCustomer('lookup-customer@example.com');
+        $product = $this->createProduct($branch, 'Snapshot Tray', oldPrice: 120, newPrice: 90, amount: 0);
+        $order = Cart::query()->create([
+            'customer_id' => $customer->id,
+            'status' => 'completed',
+            'order_number' => 'ORD-RET-LOOKUP',
+            'payment_method' => 'cash_on_delivery',
+            'placed_at' => now(),
+            'shipped_at' => now(),
+            'total_price_before_coupon' => 180,
+            'total_price_after_coupon' => 150,
+        ]);
+        $line = ProductCart::query()->create([
+            'cart_id' => $order->id,
+            'product_id' => $product->id,
+            'count' => 2,
+            'sum_price' => 180,
+            'product_snapshot' => [
+                'product_id' => $product->id,
+                'name' => 'Snapshot Tray at purchase',
+                'image' => 'snapshot-tray.jpg',
+                'price' => 90,
+            ],
+        ]);
+        Shipping::query()->create([
+            'cart_id' => $order->id,
+            'recipient_name' => 'Private Customer Name',
+            'recipient_phone' => '0999000088',
+            'country' => 'Syria',
+            'street' => 'Private Street',
+            'city' => 'Damascus',
+            'shipping_type' => 'standard',
+            'wrapping_type' => 'standard',
+            'shipping_fee' => 25,
+        ]);
+
+        $response = $this->actingAs($branchManager)->getJson('/api/store-manager/return-orders?order_number='.$order->order_number);
+
+        $response->assertOk()
+            ->assertJsonPath('data.order.order_number', $order->order_number)
+            ->assertJsonPath('data.order.items.0.product_cart_id', $line->id)
+            ->assertJsonPath('data.order.items.0.snapshot.name', 'Snapshot Tray at purchase')
+            ->assertJsonPath('data.order.items.0.units.0.refundable_amount', 75)
+            ->assertJsonPath('data.order.items.0.units.1.refundable_amount', 75)
+            ->assertJsonPath('data.order.shipping_fee', 25)
+            ->assertJsonMissingPath('data.order.customer');
+        $this->assertStringNotContainsString('lookup-customer@example.com', $response->getContent());
+        $this->assertStringNotContainsString('Private Customer Name', $response->getContent());
+        $this->assertSame(['75.00', '75.00'], $line->fresh()->product_snapshot['refundable_unit_prices']);
+    }
+
+    public function test_branch_lookup_accepts_the_generated_order_number_for_a_legacy_order(): void
+    {
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore('legacy-return-branch@example.com', 'Legacy Return Branch');
+        [, $customer] = $this->createCustomer('legacy-return-customer@example.com');
+        $product = $this->createProduct($branch, 'Legacy Snapshot Bowl', oldPrice: 70, newPrice: 70, amount: 0);
+        $order = Cart::query()->create([
+            'customer_id' => $customer->id,
+            'status' => 'completed',
+            'order_number' => null,
+            'payment_method' => 'cash_on_delivery',
+            'placed_at' => now(),
+            'shipped_at' => now(),
+            'total_price_before_coupon' => 70,
+            'total_price_after_coupon' => 70,
+        ]);
+        ProductCart::query()->create([
+            'cart_id' => $order->id,
+            'product_id' => $product->id,
+            'count' => 1,
+            'sum_price' => 70,
+            'product_snapshot' => ['product_id' => $product->id, 'name' => 'Legacy Snapshot Bowl', 'price' => 70],
+        ]);
+
+        $orderNumber = ApiPresenter::orderNumber($order);
+        $this->actingAs($branchManager)->getJson('/api/store-manager/return-orders?order_number='.$orderNumber)
+            ->assertOk()
+            ->assertJsonPath('data.order.order_number', $orderNumber);
+
+        $this->assertDatabaseHas('carts', ['id' => $order->id, 'order_number' => $orderNumber]);
+    }
+
+    public function test_confirmation_receives_sellable_units_pays_actual_cash_once_and_creates_the_branch_receivable(): void
+    {
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore('confirm-branch@example.com', 'Confirm Branch');
+        [, $customer] = $this->createCustomer('confirm-customer@example.com');
+        $product = $this->createProduct($branch, 'Returnable Tray', oldPrice: 100, newPrice: 100, amount: 0);
+        $balance = StoreStockBalance::query()->create([
+            'product_id' => $product->id,
+            'store_id' => $branch->id,
+            'quantity' => 4,
+            'reserved_quantity' => 1,
+        ]);
+        $order = Cart::query()->create([
+            'customer_id' => $customer->id,
+            'status' => 'completed',
+            'order_number' => 'ORD-RET-CONFIRM',
+            'payment_method' => 'cash_on_delivery',
+            'placed_at' => now(),
+            'shipped_at' => now(),
+            'total_price_before_coupon' => 200,
+            'total_price_after_coupon' => 200,
+        ]);
+        $line = ProductCart::query()->create([
+            'cart_id' => $order->id,
+            'product_id' => $product->id,
+            'count' => 2,
+            'sum_price' => 200,
+            'product_snapshot' => [
+                'product_id' => $product->id,
+                'name' => 'Returnable Tray',
+                'image' => 'tray.jpg',
+                'price' => 100,
+            ],
+        ]);
+        Shipping::query()->create([
+            'cart_id' => $order->id,
+            'recipient_name' => 'Customer Name',
+            'recipient_phone' => '0999000003',
+            'country' => 'Syria',
+            'street' => 'Main Road',
+            'city' => 'Damascus',
+            'shipping_type' => 'standard',
+            'wrapping_type' => 'standard',
+            'shipping_fee' => 30,
+        ]);
+        TreasuryMovement::query()->create([
+            'store_id' => $branch->id,
+            'movement_type' => 'opening_balance',
+            'source_type' => 'test_fixture',
+            'source_id' => $branch->id,
+            'signed_amount' => 150,
+            'recorded_by_user_id' => $branchManager->id,
+            'posted_at' => now(),
+        ]);
+
+        $draft = $this->actingAs($branchManager)->postJson('/api/store-manager/return-visits', [
+            'order_number' => $order->order_number,
+            'items' => [[
+                'product_cart_id' => $line->id,
+                'unit_ordinal' => 1,
+                'decision' => 'accepted_sellable',
+                'reason' => 'store_error',
+            ]],
+        ])->assertCreated();
+        $visitId = $draft->json('data.visit.id');
+
+        $this->postJson('/api/store-manager/return-visits/'.$visitId.'/confirm', ['actual_paid' => 100])
+            ->assertOk()
+            ->assertJsonPath('data.visit.status', 'confirmed')
+            ->assertJsonPath('data.visit.merchandise_due_amount', 100)
+            ->assertJsonPath('data.visit.shipping_due_amount', 0)
+            ->assertJsonPath('data.visit.due_amount', 100)
+            ->assertJsonPath('data.visit.actual_paid', 100);
+
+        $this->assertSame(5, (int) $balance->fresh()->quantity);
+        $this->assertSame(1, (int) $balance->fresh()->reserved_quantity);
+        $this->assertDatabaseHas('customer_return_unit_acceptances', [
+            'product_cart_id' => $line->id,
+            'unit_ordinal' => 1,
+            'customer_return_visit_item_id' => $draft->json('data.visit.items.0.id'),
+            'store_id' => $branch->id,
+        ]);
+        $this->assertDatabaseHas('treasury_movements', [
+            'store_id' => $branch->id,
+            'movement_type' => 'customer_return_refund',
+            'source_type' => 'customer_return',
+            'source_id' => $visitId,
+            'signed_amount' => '-100.00',
+            'recorded_by_user_id' => $branchManager->id,
+        ]);
+        $this->assertSame(50.0, (float) DB::table('treasury_movements')->where('store_id', $branch->id)->sum('signed_amount'));
+        $this->assertSame(100.0, (float) DB::table('customer_return_visits')->where('store_id', $branch->id)->where('status', 'confirmed')->sum('actual_paid'));
+
+        $this->postJson('/api/store-manager/return-visits/'.$visitId.'/confirm', ['actual_paid' => 0])
+            ->assertOk()
+            ->assertJsonPath('data.visit.actual_paid', 100);
+        $this->assertSame(5, (int) $balance->fresh()->quantity);
+        $this->assertSame(2, TreasuryMovement::query()->where('store_id', $branch->id)->count());
+        $this->assertSame(1, DB::table('customer_return_unit_acceptances')->where('product_cart_id', $line->id)->count());
+    }
+
+    public function test_payout_cannot_exceed_due_or_branch_treasury_and_explicit_zero_still_receives_once(): void
+    {
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore('zero-branch@example.com', 'Zero Branch');
+        [, $customer] = $this->createCustomer('zero-customer@example.com');
+        $product = $this->createProduct($branch, 'Zero Payout Bowl', oldPrice: 100, newPrice: 100, amount: 0);
+        $balance = StoreStockBalance::query()->create([
+            'product_id' => $product->id,
+            'store_id' => $branch->id,
+            'quantity' => 0,
+            'reserved_quantity' => 0,
+        ]);
+        $order = Cart::query()->create([
+            'customer_id' => $customer->id,
+            'status' => 'completed',
+            'order_number' => 'ORD-RET-ZERO',
+            'payment_method' => 'cash_on_delivery',
+            'placed_at' => now(),
+            'shipped_at' => now(),
+            'total_price_before_coupon' => 100,
+            'total_price_after_coupon' => 100,
+        ]);
+        $line = ProductCart::query()->create([
+            'cart_id' => $order->id,
+            'product_id' => $product->id,
+            'count' => 1,
+            'sum_price' => 100,
+            'product_snapshot' => ['product_id' => $product->id, 'name' => 'Zero Payout Bowl', 'price' => 100],
+        ]);
+        TreasuryMovement::query()->create([
+            'store_id' => $branch->id,
+            'movement_type' => 'opening_balance',
+            'source_type' => 'test_fixture',
+            'source_id' => $branch->id,
+            'signed_amount' => 25,
+            'recorded_by_user_id' => $branchManager->id,
+            'posted_at' => now(),
+        ]);
+
+        $draft = $this->actingAs($branchManager)->postJson('/api/store-manager/return-visits', [
+            'order_number' => $order->order_number,
+            'items' => [[
+                'product_cart_id' => $line->id,
+                'unit_ordinal' => 1,
+                'decision' => 'accepted_sellable',
+                'reason' => 'customer_preference',
+            ]],
+        ])->assertCreated();
+        $visitId = $draft->json('data.visit.id');
+
+        $this->postJson('/api/store-manager/return-visits/'.$visitId.'/confirm', ['actual_paid' => 101])->assertStatus(422);
+        $this->postJson('/api/store-manager/return-visits/'.$visitId.'/confirm', ['actual_paid' => 26])->assertStatus(409);
+        $this->assertSame('draft', DB::table('customer_return_visits')->where('id', $visitId)->value('status'));
+        $this->assertSame(0, (int) $balance->fresh()->quantity);
+        $this->assertSame(1, TreasuryMovement::query()->where('store_id', $branch->id)->count());
+
+        $this->postJson('/api/store-manager/return-visits/'.$visitId.'/confirm', ['actual_paid' => 0])
+            ->assertOk()
+            ->assertJsonPath('data.visit.due_amount', 100)
+            ->assertJsonPath('data.visit.actual_paid', 0);
+        $this->assertSame(1, (int) $balance->fresh()->quantity);
+        $this->assertSame(1, TreasuryMovement::query()->where('store_id', $branch->id)->count());
+        $this->assertSame(0.0, (float) DB::table('customer_return_visits')->where('id', $visitId)->value('actual_paid'));
+        $this->assertSame(0, DB::table('customer_return_visits')->where('store_id', $branch->id)->where('status', 'confirmed')->sum('actual_paid'));
+
+        $this->postJson('/api/store-manager/return-visits/'.$visitId.'/confirm', ['actual_paid' => 20])
+            ->assertOk()
+            ->assertJsonPath('data.visit.actual_paid', 0);
+        $this->assertSame(1, (int) $balance->fresh()->quantity);
+        $this->assertSame(1, TreasuryMovement::query()->where('store_id', $branch->id)->count());
+    }
+
+    public function test_two_units_returned_at_different_branches_claim_cod_shipping_once_on_the_second_visit(): void
+    {
+        [$firstManager, , $firstBranch] = $this->createStoreManagerWithStore('two-visits-one@example.com', 'First Return Branch');
+        [$secondManager, , $secondBranch] = $this->createStoreManagerWithStore('two-visits-two@example.com', 'Second Return Branch');
+        [, $customer] = $this->createCustomer('two-visits-customer@example.com');
+        $product = $this->createProduct($firstBranch, 'Two Visit Vase', oldPrice: 100, newPrice: 100, amount: 0);
+        $firstBalance = StoreStockBalance::query()->create([
+            'product_id' => $product->id,
+            'store_id' => $firstBranch->id,
+            'quantity' => 0,
+            'reserved_quantity' => 0,
+        ]);
+        $secondBalance = StoreStockBalance::query()->create([
+            'product_id' => $product->id,
+            'store_id' => $secondBranch->id,
+            'quantity' => 0,
+            'reserved_quantity' => 0,
+        ]);
+        $order = Cart::query()->create([
+            'customer_id' => $customer->id,
+            'status' => 'completed',
+            'order_number' => 'ORD-RET-TWO-VISITS',
+            'payment_method' => 'cash_on_delivery',
+            'placed_at' => now(),
+            'shipped_at' => now(),
+            'total_price_before_coupon' => 200,
+            'total_price_after_coupon' => 200,
+        ]);
+        $line = ProductCart::query()->create([
+            'cart_id' => $order->id,
+            'product_id' => $product->id,
+            'count' => 2,
+            'sum_price' => 200,
+            'product_snapshot' => ['product_id' => $product->id, 'name' => 'Two Visit Vase', 'price' => 100],
+        ]);
+        Shipping::query()->create([
+            'cart_id' => $order->id,
+            'recipient_name' => 'Customer Name',
+            'recipient_phone' => '0999000003',
+            'country' => 'Syria',
+            'street' => 'Main Road',
+            'city' => 'Damascus',
+            'shipping_type' => 'standard',
+            'wrapping_type' => 'standard',
+            'shipping_fee' => 30,
+        ]);
+        foreach ([[$firstManager, $firstBranch], [$secondManager, $secondBranch]] as [$manager, $branch]) {
+            TreasuryMovement::query()->create([
+                'store_id' => $branch->id,
+                'movement_type' => 'opening_balance',
+                'source_type' => 'test_fixture',
+                'source_id' => $branch->id,
+                'signed_amount' => 150,
+                'recorded_by_user_id' => $manager->id,
+                'posted_at' => now(),
+            ]);
+        }
+
+        $firstDraft = $this->actingAs($firstManager)->postJson('/api/store-manager/return-visits', [
+            'order_number' => $order->order_number,
+            'items' => [[
+                'product_cart_id' => $line->id,
+                'unit_ordinal' => 1,
+                'decision' => 'accepted_sellable',
+                'reason' => 'store_error',
+            ]],
+        ])->assertCreated();
+        $firstVisitId = $firstDraft->json('data.visit.id');
+        $this->postJson('/api/store-manager/return-visits/'.$firstVisitId.'/confirm', ['actual_paid' => 50])
+            ->assertOk()
+            ->assertJsonPath('data.visit.merchandise_due_amount', 100)
+            ->assertJsonPath('data.visit.shipping_due_amount', 0)
+            ->assertJsonPath('data.visit.actual_paid', 50);
+
+        $secondDraft = $this->actingAs($secondManager)->postJson('/api/store-manager/return-visits', [
+            'order_number' => $order->order_number,
+            'items' => [[
+                'product_cart_id' => $line->id,
+                'unit_ordinal' => 2,
+                'decision' => 'accepted_sellable',
+                'reason' => 'arrival_damage',
+            ]],
+        ])->assertCreated();
+        $secondVisitId = $secondDraft->json('data.visit.id');
+        $this->actingAs($secondManager)->postJson('/api/store-manager/return-visits/'.$secondVisitId.'/confirm')
+            ->assertOk()
+            ->assertJsonPath('data.visit.merchandise_due_amount', 100)
+            ->assertJsonPath('data.visit.shipping_due_amount', 30)
+            ->assertJsonPath('data.visit.due_amount', 130)
+            ->assertJsonPath('data.visit.actual_paid', 130);
+
+        $this->assertSame(1, (int) $firstBalance->fresh()->quantity);
+        $this->assertSame(1, (int) $secondBalance->fresh()->quantity);
+        $this->assertSame(1, DB::table('customer_return_visits')->where('id', $secondVisitId)->whereNotNull('shipping_claimed_at')->count());
+        $this->assertSame(180.0, (float) DB::table('customer_return_visits')->where('cart_id', $order->id)->where('status', 'confirmed')->sum('actual_paid'));
+        $this->assertSame(2, DB::table('customer_return_unit_acceptances')->where('product_cart_id', $line->id)->count());
+
+        $this->actingAs($secondManager)->postJson('/api/store-manager/return-visits/'.$secondVisitId.'/confirm', ['actual_paid' => 0])
+            ->assertOk()
+            ->assertJsonPath('data.visit.actual_paid', 130);
+        $this->assertSame(1, (int) $secondBalance->fresh()->quantity);
+        $this->assertSame(1, TreasuryMovement::query()->where('store_id', $secondBranch->id)->where('source_type', 'customer_return')->count());
+    }
+
+    public function test_discounted_unit_refunds_conserve_saved_cents_across_visits_and_branches(): void
+    {
+        [$firstManager, , $firstBranch] = $this->createStoreManagerWithStore('cents-first-branch@example.com', 'Cents First Branch');
+        [$secondManager, , $secondBranch] = $this->createStoreManagerWithStore('cents-second-branch@example.com', 'Cents Second Branch');
+        [, $customer] = $this->createCustomer('cents-return-customer@example.com');
+        $product = $this->createProduct($firstBranch, 'Discounted Unit Bowl', oldPrice: 100, newPrice: 100, amount: 0);
+        $firstBalance = StoreStockBalance::query()->create([
+            'product_id' => $product->id,
+            'store_id' => $firstBranch->id,
+            'quantity' => 0,
+            'reserved_quantity' => 0,
+        ]);
+        $secondBalance = StoreStockBalance::query()->create([
+            'product_id' => $product->id,
+            'store_id' => $secondBranch->id,
+            'quantity' => 0,
+            'reserved_quantity' => 0,
+        ]);
+        $order = Cart::query()->create([
+            'customer_id' => $customer->id,
+            'status' => 'completed',
+            'order_number' => 'ORD-RET-CENTS-SPLIT',
+            'payment_method' => 'cash_on_delivery',
+            'placed_at' => now(),
+            'shipped_at' => now(),
+            'total_price_before_coupon' => 2,
+            'total_price_after_coupon' => '1.01',
+        ]);
+        $line = ProductCart::query()->create([
+            'cart_id' => $order->id,
+            'product_id' => $product->id,
+            'count' => 2,
+            'sum_price' => 2,
+            'product_snapshot' => ['product_id' => $product->id, 'name' => 'Discounted Unit Bowl', 'price' => '1.00'],
+        ]);
+
+        foreach ([[$firstManager, $firstBranch], [$secondManager, $secondBranch]] as [$manager, $branch]) {
+            TreasuryMovement::query()->create([
+                'store_id' => $branch->id,
+                'movement_type' => 'opening_balance',
+                'source_type' => 'test_fixture',
+                'source_id' => $branch->id,
+                'signed_amount' => 2,
+                'recorded_by_user_id' => $manager->id,
+                'posted_at' => now(),
+            ]);
+        }
+
+        $firstDraft = $this->actingAs($firstManager)->postJson('/api/store-manager/return-visits', [
+            'order_number' => $order->order_number,
+            'items' => [[
+                'product_cart_id' => $line->id,
+                'unit_ordinal' => 1,
+                'decision' => 'accepted_sellable',
+                'reason' => 'customer_preference',
+            ]],
+        ])->assertCreated()
+            ->assertJsonPath('data.visit.items.0.refundable_amount', 0.51);
+        $firstVisitId = $firstDraft->json('data.visit.id');
+        $this->postJson('/api/store-manager/return-visits/'.$firstVisitId.'/confirm')
+            ->assertOk()
+            ->assertJsonPath('data.visit.actual_paid', 0.51);
+
+        $secondDraft = $this->actingAs($secondManager)->postJson('/api/store-manager/return-visits', [
+            'order_number' => $order->order_number,
+            'items' => [[
+                'product_cart_id' => $line->id,
+                'unit_ordinal' => 2,
+                'decision' => 'accepted_sellable',
+                'reason' => 'customer_preference',
+            ]],
+        ])->assertCreated()
+            ->assertJsonPath('data.visit.items.0.refundable_amount', 0.5);
+        $secondVisitId = $secondDraft->json('data.visit.id');
+        $this->postJson('/api/store-manager/return-visits/'.$secondVisitId.'/confirm')
+            ->assertOk()
+            ->assertJsonPath('data.visit.actual_paid', 0.5);
+
+        $this->assertSame(['0.51', '0.50'], $line->fresh()->product_snapshot['refundable_unit_prices']);
+        $visitPaidCents = DB::table('customer_return_visits')
+            ->whereIn('id', [$firstVisitId, $secondVisitId])
+            ->orderBy('id')
+            ->pluck('actual_paid')
+            ->map(fn (string|int|float $amount): int => (int) round((float) $amount * 100))
+            ->all();
+        $this->assertSame([51, 50], $visitPaidCents);
+        $movementCents = DB::table('treasury_movements')
+            ->where('source_type', 'customer_return')
+            ->whereIn('source_id', [$firstVisitId, $secondVisitId])
+            ->pluck('signed_amount')
+            ->map(fn (string|int|float $amount): int => (int) round(abs((float) $amount) * 100))
+            ->all();
+        $this->assertSame(101, array_sum($movementCents));
+        $this->assertSame(1, (int) $firstBalance->fresh()->quantity);
+        $this->assertSame(1, (int) $secondBalance->fresh()->quantity);
+        $this->assertSame(2, DB::table('customer_return_unit_acceptances')->where('product_cart_id', $line->id)->count());
+    }
+
+    public function test_saved_refundable_unit_values_must_match_the_order_net_total(): void
+    {
+        [$manager, , $branch] = $this->createStoreManagerWithStore('inconsistent-allocation-branch@example.com', 'Inconsistent Allocation Branch');
+        [, $customer] = $this->createCustomer('inconsistent-allocation-customer@example.com');
+        $product = $this->createProduct($branch, 'Inconsistent Allocation Vase', oldPrice: 100, newPrice: 100, amount: 0);
+        $order = Cart::query()->create([
+            'customer_id' => $customer->id,
+            'status' => 'completed',
+            'order_number' => 'ORD-RET-BAD-ALLOCATION',
+            'payment_method' => 'cash_on_delivery',
+            'placed_at' => now(),
+            'shipped_at' => now(),
+            'total_price_before_coupon' => 2,
+            'total_price_after_coupon' => '1.01',
+        ]);
+        ProductCart::query()->create([
+            'cart_id' => $order->id,
+            'product_id' => $product->id,
+            'count' => 2,
+            'sum_price' => 2,
+            'product_snapshot' => [
+                'product_id' => $product->id,
+                'name' => 'Inconsistent Allocation Vase',
+                'price' => '1.00',
+                'refundable_unit_prices' => ['0.51', '0.51'],
+            ],
+        ]);
+
+        $this->actingAs($manager)->getJson('/api/store-manager/return-orders?order_number='.$order->order_number)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('order_number');
+    }
+}

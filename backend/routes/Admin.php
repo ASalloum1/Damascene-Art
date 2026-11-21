@@ -1,11 +1,19 @@
 <?php
 
 use App\Http\Controllers\admins\DatabaseTableController;
+use App\Http\Controllers\admins\ExpensesVendorsController;
 use App\Http\Controllers\admins\PortalController;
 use App\Http\Controllers\admins\StoreManagerController;
+use App\Http\Controllers\FinancialReportsController;
+use App\Http\Controllers\StockTransfers\StockTransferController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth:sanctum', 'actor:admin'])->group(function (): void {
+    Route::get('expenses-vendors', [ExpensesVendorsController::class, 'index']);
+    Route::patch('expenses-vendors/expenses/{expense}/correction', [ExpensesVendorsController::class, 'correctExpense']);
+    Route::patch('expenses-vendors/vendor-payments/{payment}/correction', [ExpensesVendorsController::class, 'correctVendorPayment']);
+    Route::patch('expenses-vendors/vendor-notes/{note}/correction', [ExpensesVendorsController::class, 'correctVendorNote']);
+
     // Database inspector: a local development tool. In every other environment
     // the routes are not registered, so they answer 404 like any unknown path.
     if (app()->environment('local')) {
@@ -18,6 +26,10 @@ Route::middleware(['auth:sanctum', 'actor:admin'])->group(function (): void {
     Route::get('dashboard', [PortalController::class, 'dashboard']);
     Route::get('analytics', [PortalController::class, 'analytics']);
     Route::get('financials', [PortalController::class, 'financials']);
+    Route::get('reports/financial', [FinancialReportsController::class, 'report']);
+    Route::get('treasury', [FinancialReportsController::class, 'treasury']);
+    Route::get('treasury/counts', [FinancialReportsController::class, 'counts']);
+    Route::get('treasury/counts/{count}', [FinancialReportsController::class, 'count'])->whereNumber('count');
     Route::get('users', [PortalController::class, 'users']);
     Route::post('users', [PortalController::class, 'storeUser']);
     Route::get('users/{user}', [PortalController::class, 'showUser']);
@@ -29,15 +41,35 @@ Route::middleware(['auth:sanctum', 'actor:admin'])->group(function (): void {
     Route::get('stores/{store}', [PortalController::class, 'showStore']);
     Route::put('stores/{store}', [PortalController::class, 'updateStore']);
     Route::post('stores/{store}/status', [PortalController::class, 'updateStoreStatus']);
+    Route::get('warehouse-allowances', [PortalController::class, 'warehouseAllowances']);
+    Route::put('warehouse-allowances/{product}', [PortalController::class, 'updateWarehouseAllowance']);
+    Route::get('transfers', [StockTransferController::class, 'adminIndex']);
+    Route::post('transfers', [StockTransferController::class, 'adminStore']);
+    Route::post('transfers/{transfer}/ship', [StockTransferController::class, 'ship'])->whereNumber('transfer');
+    Route::post('transfers/{transfer}/receipt', [StockTransferController::class, 'receive'])->whereNumber('transfer');
+    Route::post('transfers/{transfer}/report-found', [StockTransferController::class, 'reportFound'])->whereNumber('transfer');
+    Route::post('transfers/{transfer}/resolve-found', [StockTransferController::class, 'resolveFound'])->whereNumber('transfer');
+    Route::post('transfers/{transfer}/resolve-lost', [StockTransferController::class, 'resolveLost'])->whereNumber('transfer');
+    Route::get('branch-settlements', [PortalController::class, 'branchSettlements']);
+    Route::post('branch-settlements/{settlement}/receipts', [PortalController::class, 'receiveBranchSettlement'])->whereNumber('settlement');
+    Route::post('branch-settlements/{settlement}/shortfall-release', [PortalController::class, 'releaseBranchSettlementShortfall'])->whereNumber('settlement');
     Route::get('products', [PortalController::class, 'products']);
     Route::post('products', [PortalController::class, 'storeProduct']);
     Route::get('products/{product}', [PortalController::class, 'showProduct']);
     Route::put('products/{product}', [PortalController::class, 'updateProduct']);
     Route::delete('products/{product}', [PortalController::class, 'destroyProduct']);
     Route::post('products/{product}/status', [PortalController::class, 'updateProductStatus']);
+    Route::get('product-requests', [PortalController::class, 'productRequests']);
+    Route::get('product-requests/locations', [PortalController::class, 'productRequestLocations']);
+    Route::post('product-requests/direct-add', [PortalController::class, 'directAddProductRequest']);
+    Route::post('product-requests/{productRequest}/review', [PortalController::class, 'reviewProductRequest']);
     Route::get('orders', [PortalController::class, 'orders']);
     Route::get('orders/{order}', [PortalController::class, 'showOrder']);
     Route::post('orders/{order}/status', [PortalController::class, 'updateOrderStatus']);
+    Route::get('order-fulfillment-tasks', [PortalController::class, 'orderFulfillmentTasks']);
+    Route::post('order-fulfillment-tasks/{allocation}/handoff', [PortalController::class, 'handoffOrderFulfillmentTask']);
+    Route::post('order-fulfillment-tasks/{allocation}/shortage', [PortalController::class, 'reportOrderFulfillmentShortage']);
+    Route::post('order-fulfillment-tasks/{allocation}/messages', [PortalController::class, 'addOrderFulfillmentMessage']);
     Route::get('coupons', [PortalController::class, 'coupons']);
     Route::post('coupons', [PortalController::class, 'storeCoupon']);
     Route::put('coupons/{audience}/{coupon}', [PortalController::class, 'updateCoupon']);
@@ -46,6 +78,7 @@ Route::middleware(['auth:sanctum', 'actor:admin'])->group(function (): void {
     Route::post('messages/{kind}/{message}/status', [PortalController::class, 'updateMessageStatus']);
     Route::get('reviews', [PortalController::class, 'reviews']);
     Route::post('reviews/{source}/{review}/status', [PortalController::class, 'updateReviewStatus']);
+    Route::post('reviews/{source}/{review}/reply', [PortalController::class, 'replyToReview']);
     Route::get('notifications', [PortalController::class, 'notifications']);
     Route::post('notifications/{notification}/read', [PortalController::class, 'markNotificationRead']);
     Route::post('notifications/read-all', [PortalController::class, 'markAllNotificationsRead']);

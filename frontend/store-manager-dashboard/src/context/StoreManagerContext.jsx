@@ -3,6 +3,7 @@ import { useAuth } from './AuthContext.jsx';
 import {
   clearStoredSession,
   isAuthError,
+  onlineManagerApi,
   redirectToLogin,
   storeApi,
 } from '../utils/storeApi.js';
@@ -13,7 +14,8 @@ import {
 const StoreManagerContext = createContext(null);
 
 export function StoreManagerProvider({ children }) {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
+  const role = user?.role;
 
   const logout = useCallback(() => {
     clearStoredSession();
@@ -25,13 +27,14 @@ export function StoreManagerProvider({ children }) {
   const request = useCallback(
     async (endpoint, ...args) => {
       try {
-        return await storeApi[endpoint](token, ...args);
+        const api = role === 'online-manager' ? onlineManagerApi : storeApi;
+        return await api[endpoint](token, ...args);
       } catch (err) {
         if (isAuthError(err)) logout();
         throw err;
       }
     },
-    [token, logout],
+    [token, role, logout],
   );
 
   const value = useMemo(() => ({ request, logout }), [request, logout]);
@@ -49,7 +52,7 @@ export function useStoreManager() {
 /**
  * useStoreResource — loads one store-manager endpoint on mount.
  *
- * @param {'dashboard'|'products'|'orders'} endpoint  key of storeApi
+ * @param {'dashboard'|'products'|'productRequests'|'orders'} endpoint  key of storeApi
  * @returns {{ data: object|null, error: Error|null, isLoading: boolean, refresh: () => void }}
  *   refresh() reloads from the server; the previous data stays on screen
  *   until the new response arrives.

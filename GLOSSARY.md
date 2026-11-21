@@ -1,0 +1,147 @@
+# Damascene Art
+
+## Ordering
+
+**Cart**
+
+A customer's selection of products and quantities for a potential order. Items in a cart remain available to other customers.
+
+**Order confirmation**
+
+The point at which the customer secures all the requested quantities together and those quantities leave available stock.
+
+**Available stock**
+
+The quantity that can still be sold or reserved for another outgoing transfer. For location-managed stock, this is physical stock minus quantity held for confirmed outgoing transfers.
+
+**Cancellation**
+
+The reversal of a confirmed order before shipment. The online store manager handles this reversal for online orders. The location holding the goods determines where they become available.
+
+**Customer return**
+
+The handover of purchased items by a customer who received them. Any store can receive and inspect them, regardless of which store supplied the order.
+
+**Return inspection**
+
+The store's assessment of received items from a shipped order. The sellable quantity is the number of received items fit to offer for sale again.
+
+**Return request**
+
+An optional customer-submitted intent to return selected purchased units. It records reasons and follow-up but does not receive stock or move money.
+
+**Return visit**
+
+A branch's record of the units the customer physically presents for inspection. Its draft has no stock or cash effect; confirmation records accepted units and actual payout.
+
+**Return promise**
+
+A follow-up for one purchased unit the customer will bring later. It remains eligible for receipt at any branch and creates no current stock or payout.
+
+**Refundable unit value**
+
+The saved portion of the order's net merchandise amount allocated to one purchased unit. It preserves coupon effects and does not change with catalog prices.
+
+## Inventory
+
+**Central warehouse**
+
+The admin-managed location that holds goods for distribution to stores and can receive goods back from stores.
+
+**Store stock**
+
+The quantities of each product held by a particular store. A store manager manages their own store's stock.
+
+**Physical stock**
+
+The quantity still recorded at a location before subtracting outgoing transfer holds. A confirmed shipment remains physical stock at its source until the recipient confirms the counted receipt.
+
+**Reserved stock**
+
+The portion of physical stock held for confirmed outgoing transfers. It cannot be sold or reserved again while the transfer is in transit or its shortage is under verification.
+
+**Shared product card**
+
+The product's common name, image, description, price, and category information, independent of stock at any one location.
+
+**Product request**
+
+A location-specific request to add incoming stock, propose a shared product card, or change an existing card. A pending request changes neither shared product information nor location stock until a reviewer decides it.
+
+**Stock transfer**
+
+A movement of a specified product quantity from one named location to another. The sender confirms shipment, then the recipient records the actual count. A partial count leaves the remainder reserved for follow-up.
+
+**Online store**
+
+The named store that holds its own stock, offers eligible stock from other locations, and assembles and ships online orders.
+
+**Online manager**
+
+The staff role assigned to the Online store. It manages which locations and product/location pairs can supply online sales, but cannot manage a physical store or grant warehouse stock.
+
+**Online sales source**
+
+A physical store or the central warehouse whose stock the online store may offer when the source is enabled and the product is visible from that source.
+
+**Product source choice**
+
+The saved visibility setting for one product at one online sales source. Disabling a source globally does not remove these product-specific choices.
+
+**Warehouse allowance**
+
+The quantity of a warehouse product the admin makes available for online sale.
+
+**Available online stock**
+
+The online store's own stock plus the stock of enabled, product-visible sources. Warehouse stock contributes only up to the allowance remaining for online sale.
+
+**Damaged inventory**
+
+The shared count of damaged goods across stores, excluded from available stock until repaired, inspected and released by the receiving manager.
+
+## Treasury
+
+**Treasury movement**
+
+A cash record tied to the site and event that received or paid it. Receipts increase the recorded cash; payments reduce it.
+
+**Treasury balance**
+
+The site's net recorded cash after its treasury movements.
+
+**Treasury cash count**
+
+An actor's timestamped observation of the cash physically counted at a site, saved beside the calculated treasury balance for comparison. A count is an audit record and does not change the treasury balance.
+
+**Branch return receivable**
+
+The total actual cash paid by branches for confirmed online returns, before branch settlements. Confirmed return payouts are the source accruals; zero-payout receipts add none.
+
+**In-store sale**
+
+A confirmed sale made at a physical store, where the agreed invoice total is collected there and the sold quantities leave that store's available stock.
+
+## Store accounting
+
+**Vendor**
+
+A merchant that supplies goods to one or more stores.
+_Avoid_: Supplier, merchant
+
+**Vendor invoice**
+
+A record of goods received from a vendor and the amount owed by the store that received them.
+_Avoid_: Purchase order, bill
+
+**Vendor payment**
+
+Cash a store pays to a vendor against a vendor invoice. One invoice may have multiple payments, and the paid amount may exceed the invoice amount.
+
+**Invoice discount**
+
+A stated reduction to the amount owed on a vendor invoice. It changes the outstanding amount without recording a cash payment.
+
+**Store expense**
+
+Cash a store pays for operating purchases that are not recorded against a vendor invoice.

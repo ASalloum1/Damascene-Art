@@ -15,6 +15,8 @@ class Store extends Model
     protected $fillable = [
         'store_manager_id',
         'name',
+        'kind',
+        'system_key',
         'description',
         'email',
         'phone',

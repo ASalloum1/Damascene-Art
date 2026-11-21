@@ -25,10 +25,19 @@ class EnsureUserHasActor
             'admin' => 'admin',
             'customers' => 'customer',
             'store-manager' => 'storeManager',
+            'online-manager' => 'storeManager',
             default => null,
         };
 
         if (! $relation || ! $user->{$relation}()->exists()) {
+            return response()->json([
+                'message' => 'This actor account is not configured correctly.',
+            ], 403);
+        }
+
+        if ($actor === 'online-manager' && ! $user->storeManager()
+            ->whereHas('store', fn ($query) => $query->where('system_key', 'online-store'))
+            ->exists()) {
             return response()->json([
                 'message' => 'This actor account is not configured correctly.',
             ], 403);

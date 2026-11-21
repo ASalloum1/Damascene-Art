@@ -6,10 +6,10 @@ Apply the global `AGENTS.md` first. This file adds repository-specific guidance.
 
 | Path | What it holds |
 | --- | --- |
-| `backend/` | Laravel 13 API (PHP 8.4+), Sanctum auth, SQLite by default. Routes per actor in `routes/Admin.php`, `routes/Customers.php`, `routes/StoreManager.php`. |
+| `backend/` | Laravel 13 API (PHP 8.4+), Sanctum auth, SQLite by default. Routes per actor in `routes/Admin.php`, `routes/Customers.php`, `routes/StoreManager.php`, and `routes/OnlineManager.php`. |
 | `frontend/customer-guest/` | Customer storefront (React + Vite) |
 | `frontend/Admin-panel/` | Admin panel (React + Vite) |
-| `frontend/store-manager-dashboard/` | Store-manager dashboard (React + Vite) |
+| `frontend/store-manager-dashboard/` | Physical store-manager and online-manager dashboards (React + Vite); the role selects its own protected route group and navigation. |
 | `ai-services/` | Python 3.12 FastAPI services: `damascene-chatbot/`, `visual-search/`, `scene-generation/`, plus the `serve_all.py` gateway |
 | `docs/` | Requirements, architecture, academic report, API reference (`docs/api.md`) |
 | `decisions/` | Architecture decision records |

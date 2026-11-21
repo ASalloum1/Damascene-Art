@@ -1,0 +1,449 @@
+<?php
+
+namespace Tests\Feature\System;
+
+use App\Models\BranchSettlement;
+use App\Models\BranchSettlementEvent;
+use App\Models\Cart;
+use App\Models\CustomerReturnVisit;
+use App\Models\InStoreSale;
+use App\Models\OrderItemAllocation;
+use App\Models\ProductCart;
+use App\Models\StockTransfer;
+use App\Models\Store;
+use App\Models\StoreManager;
+use App\Models\TreasuryMovement;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\CreatesPortalFixtures;
+use Tests\TestCase;
+
+class RoleDashboardSystemTest extends TestCase
+{
+    use CreatesPortalFixtures;
+    use RefreshDatabase;
+
+    public function test_branch_dashboard_shows_only_its_tasks_and_today_cash_activity(): void
+    {
+        [$manager, , $branch] = $this->createStoreManagerWithStore('branch-one@example.com', 'Branch One');
+        [$otherManager, , $otherBranch] = $this->createStoreManagerWithStore('branch-two@example.com', 'Branch Two');
+        $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
+        $product = $this->createProduct($branch, 'Mosaic Mirror');
+        $otherProduct = $this->createProduct($otherBranch, 'Copper Tray');
+
+        $branchTransfer = StockTransfer::query()->create([
+            'from_store_id' => $branch->id,
+            'to_store_id' => $onlineStore->id,
+            'product_id' => $product->id,
+            'product_name' => $product->name,
+            'quantity' => 2,
+            'status' => 'awaiting_sender',
+            'created_by_user_id' => $manager->id,
+        ]);
+        $otherTransfer = StockTransfer::query()->create([
+            'from_store_id' => $otherBranch->id,
+            'to_store_id' => $onlineStore->id,
+            'product_id' => $otherProduct->id,
+            'product_name' => $otherProduct->name,
+            'quantity' => 1,
+            'status' => 'awaiting_sender',
+            'created_by_user_id' => $otherManager->id,
+        ]);
+
+        $this->createSale($branch, $manager->id, '150.00', now());
+        $this->createSale($branch, $manager->id, '42.00', now()->subDay());
+        $this->createSale($otherBranch, $otherManager->id, '900.00', now());
+
+        [, $customer] = $this->createCustomer();
+        $order = Cart::query()->create([
+            'customer_id' => $customer->id,
+            'status' => 'completed',
+            'order_number' => 'ORD-DASHBOARD-RETURN',
+            'payment_method' => 'cash_on_delivery',
+            'total_price_before_coupon' => 120,
+            'total_price_after_coupon' => 120,
+            'placed_at' => now(),
+        ]);
+        $returnVisit = CustomerReturnVisit::query()->create([
+            'cart_id' => $order->id,
+            'store_id' => $branch->id,
+            'status' => 'confirmed',
+            'merchandise_due_amount' => '80.00',
+            'shipping_due_amount' => '0.00',
+            'due_amount' => '80.00',
+            'actual_paid' => '80.00',
+            'created_by_user_id' => $manager->id,
+            'confirmed_by_user_id' => $manager->id,
+            'confirmed_at' => now(),
+        ]);
+
+        TreasuryMovement::query()->create([
+            'store_id' => $branch->id,
+            'movement_type' => 'opening_cash',
+            'source_type' => 'dashboard_test',
+            'source_id' => 1,
+            'signed_amount' => '500.00',
+            'recorded_by_user_id' => $manager->id,
+            'posted_at' => now()->subDays(2),
+        ]);
+        TreasuryMovement::query()->create([
+            'store_id' => $branch->id,
+            'movement_type' => 'customer_return_refund',
+            'source_type' => 'customer_return_visit',
+            'source_id' => $returnVisit->id,
+            'signed_amount' => '-80.00',
+            'recorded_by_user_id' => $manager->id,
+            'posted_at' => now(),
+        ]);
+        TreasuryMovement::query()->create([
+            'store_id' => $otherBranch->id,
+            'movement_type' => 'opening_cash',
+            'source_type' => 'other_dashboard_test',
+            'source_id' => 1,
+            'signed_amount' => '3000.00',
+            'recorded_by_user_id' => $otherManager->id,
+            'posted_at' => now(),
+        ]);
+
+        $settlement = BranchSettlement::query()->create([
+            'online_store_id' => $onlineStore->id,
+            'branch_store_id' => $branch->id,
+            'sent_amount' => '25.00',
+            'sent_by_user_id' => $manager->id,
+            'idempotency_key' => 'dashboard-settlement',
+            'request_fingerprint' => str_repeat('a', 64),
+            'sent_at' => now(),
+        ]);
+
+        Sanctum::actingAs($manager);
+
+        $this->getJson('/api/store-manager/dashboard')
+            ->assertOk()
+            ->assertJsonPath('data.scope', 'branch')
+            ->assertJsonPath('data.business_date', now()->toDateString())
+            ->assertJsonPath('data.tasks.0.key', 'outgoing_transfers_awaiting_dispatch')
+            ->assertJsonPath('data.tasks.0.count', 1)
+            ->assertJsonPath('data.tasks.0.destination', 'stock-transfers')
+            ->assertJsonPath('data.tasks.0.items.0.id', $branchTransfer->id)
+            ->assertJsonPath('data.tasks.0.items.0.reference', $branchTransfer->reference())
+            ->assertJsonPath('data.tasks.1.key', 'branch_settlements_awaiting_receipt')
+            ->assertJsonPath('data.tasks.1.count', 1)
+            ->assertJsonPath('data.tasks.1.destination', 'settlements')
+            ->assertJsonPath('data.tasks.1.items.0.reference', $settlement->reference())
+            ->assertJsonPath('data.metrics.0.key', 'today_pos_sales')
+            ->assertJsonPath('data.metrics.0.amount', 150)
+            ->assertJsonPath('data.metrics.0.destination', 'financial-reports')
+            ->assertJsonPath('data.metrics.0.options.tab', 'sales')
+            ->assertJsonPath('data.metrics.0.options.filters.date', now()->toDateString())
+            ->assertJsonMissingPath('data.metrics.0.options.filters.storeId')
+            ->assertJsonPath('data.metrics.1.key', 'today_return_refunds')
+            ->assertJsonPath('data.metrics.1.amount', 80)
+            ->assertJsonPath('data.metrics.2.key', 'current_treasury_balance')
+            ->assertJsonPath('data.metrics.2.amount', 420)
+            ->assertJsonPath('data.metrics.3.key', 'branch_receivable')
+            ->assertJsonPath('data.metrics.3.amount', 80)
+            ->assertJsonMissing(['reference' => $otherTransfer->reference()])
+            ->assertJsonMissing(['amount' => 900])
+            ->assertJsonMissing(['amount' => 3000]);
+    }
+
+    public function test_online_manager_dashboard_shows_online_fulfillment_and_role_scoped_metrics(): void
+    {
+        $onlineManager = $this->createOnlineManager();
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore('online-dashboard-branch@example.com', 'Online Dashboard Branch');
+        [, , $otherBranch] = $this->createStoreManagerWithStore('online-dashboard-other@example.com', 'Other Dashboard Branch');
+        $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
+        [, $customer] = $this->createCustomer('online-dashboard-customer@example.com');
+
+        $completedOrder = $this->createOrder($customer->id, 'completed', 'ORD-ONLINE-SALES', '250.00', now());
+        $this->createOrder($customer->id, 'in-progres', 'ORD-CART-EXCLUDED', '500.00', now());
+        $this->createOrder($customer->id, 'cancelled', 'ORD-CANCELLED-EXCLUDED', '125.00', now());
+        $incomingOrder = $this->createOrder($customer->id, 'processing', 'ORD-INCOMING-ONLINE', '60.00', now());
+        $incomingLine = $this->createOrderLine($incomingOrder->id);
+        $incomingAllocation = OrderItemAllocation::query()->create([
+            'product_cart_id' => $incomingLine->id,
+            'store_id' => $branch->id,
+            'quantity' => 1,
+            'stock_type' => 'location',
+            'fulfillment_status' => 'in_transit',
+        ]);
+
+        $readyOrder = $this->createOrder($customer->id, 'processing', 'ORD-READY-ONLINE', '100.00', now());
+        $readyLine = $this->createOrderLine($readyOrder->id);
+        OrderItemAllocation::query()->create([
+            'product_cart_id' => $readyLine->id,
+            'store_id' => $onlineStore->id,
+            'quantity' => 1,
+            'stock_type' => 'location',
+            'fulfillment_status' => 'received',
+        ]);
+
+        $deliveredAlias = $this->createOrder($customer->id, 'تم التسليم', 'ORD-DELIVERED-ALIAS', '0.00', now()->subDay());
+        $deliveredLine = $this->createOrderLine($deliveredAlias->id);
+        OrderItemAllocation::query()->create([
+            'product_cart_id' => $deliveredLine->id, 'store_id' => $onlineStore->id,
+            'quantity' => 1, 'stock_type' => 'location', 'fulfillment_status' => 'received',
+        ]);
+
+        $otherIncomingOrder = $this->createOrder($customer->id, 'processing', 'ORD-OTHER-BRANCH', '900.00', now());
+        $otherLine = $this->createOrderLine($otherIncomingOrder->id);
+        OrderItemAllocation::query()->create([
+            'product_cart_id' => $otherLine->id,
+            'store_id' => $otherBranch->id,
+            'quantity' => 1,
+            'stock_type' => 'location',
+            'fulfillment_status' => 'reserved',
+        ]);
+
+        $this->createOrder($customer->id, 'completed', 'ORD-ONLINE-YESTERDAY', '77.00', now()->subDay());
+        CustomerReturnVisit::query()->create([
+            'cart_id' => $completedOrder->id,
+            'store_id' => $branch->id,
+            'status' => 'confirmed',
+            'merchandise_due_amount' => '100.00',
+            'shipping_due_amount' => '0.00',
+            'due_amount' => '100.00',
+            'actual_paid' => '100.00',
+            'created_by_user_id' => $branchManager->id,
+            'confirmed_by_user_id' => $branchManager->id,
+            'confirmed_at' => now(),
+        ]);
+        $otherReturnOrder = $this->createOrder($customer->id, 'completed', 'ORD-OTHER-RETURN', '80.00', now());
+        CustomerReturnVisit::query()->create([
+            'cart_id' => $otherReturnOrder->id,
+            'store_id' => $otherBranch->id,
+            'status' => 'confirmed',
+            'merchandise_due_amount' => '50.00',
+            'shipping_due_amount' => '0.00',
+            'due_amount' => '50.00',
+            'actual_paid' => '50.00',
+            'created_by_user_id' => $branchManager->id,
+            'confirmed_by_user_id' => $branchManager->id,
+            'confirmed_at' => now(),
+        ]);
+
+        TreasuryMovement::query()->create([
+            'store_id' => $onlineStore->id,
+            'movement_type' => 'opening_cash',
+            'source_type' => 'online_dashboard_test',
+            'source_id' => 1,
+            'signed_amount' => '300.00',
+            'recorded_by_user_id' => $onlineManager->id,
+            'posted_at' => now()->subDays(2),
+        ]);
+        TreasuryMovement::query()->create([
+            'store_id' => $branch->id,
+            'movement_type' => 'customer_return_refund',
+            'source_type' => 'online_dashboard_refund',
+            'source_id' => 1,
+            'signed_amount' => '-45.00',
+            'recorded_by_user_id' => $branchManager->id,
+            'posted_at' => now(),
+        ]);
+
+        Sanctum::actingAs($onlineManager);
+
+        $this->getJson('/api/online-manager/dashboard')
+            ->assertOk()
+            ->assertJsonPath('data.scope', 'online')
+            ->assertJsonPath('data.tasks.0.key', 'incoming_allocations_awaiting_receipt')
+            ->assertJsonPath('data.tasks.0.count', 1)
+            ->assertJsonPath('data.tasks.0.destination', 'online-orders')
+            ->assertJsonPath('data.tasks.0.items.0.id', $incomingAllocation->id)
+            ->assertJsonPath('data.tasks.1.key', 'orders_ready_to_ship')
+            ->assertJsonPath('data.tasks.1.count', 1)
+            ->assertJsonPath('data.tasks.1.items.0.reference', 'ORD-READY-ONLINE')
+            ->assertJsonPath('data.metrics.0.key', 'today_online_sales')
+            ->assertJsonPath('data.metrics.0.amount', 1390)
+            ->assertJsonPath('data.metrics.0.options.tab', 'sales')
+            ->assertJsonPath('data.metrics.1.key', 'today_return_refunds')
+            ->assertJsonPath('data.metrics.1.amount', 45)
+            ->assertJsonPath('data.metrics.2.key', 'current_treasury_balance')
+            ->assertJsonPath('data.metrics.2.amount', 300)
+            ->assertJsonPath('data.metrics.3.key', 'branch_receivables')
+            ->assertJsonPath('data.metrics.3.amount', 150)
+            ->assertJsonMissing(['reference' => 'ORD-OTHER-BRANCH'])
+            ->assertJsonMissing(['amount' => 900]);
+    }
+
+    public function test_admin_dashboard_prioritizes_global_differences_and_reports_site_metrics(): void
+    {
+        $admin = $this->createAdmin('role-dashboard-admin@example.com');
+        $onlineManager = $this->createOnlineManager();
+        [$manager, , $branch] = $this->createStoreManagerWithStore('role-dashboard-admin-branch@example.com', 'Admin Dashboard Branch');
+        [$otherManager, , $otherBranch] = $this->createStoreManagerWithStore('role-dashboard-admin-other@example.com', 'Other Admin Branch');
+        $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
+        $product = $this->createProduct($branch, 'Admin Dashboard Mosaic');
+        $openDifference = StockTransfer::query()->create([
+            'from_store_id' => $branch->id,
+            'to_store_id' => $onlineStore->id,
+            'product_id' => $product->id,
+            'product_name' => $product->name,
+            'quantity' => 3,
+            'received_quantity' => 1,
+            'status' => 'shortage',
+            'created_by_user_id' => $manager->id,
+        ]);
+        StockTransfer::query()->create([
+            'from_store_id' => $otherBranch->id,
+            'to_store_id' => $onlineStore->id,
+            'product_id' => $product->id,
+            'product_name' => $product->name,
+            'quantity' => 1,
+            'status' => 'in_transit',
+            'created_by_user_id' => $otherManager->id,
+        ]);
+
+        [, $customer] = $this->createCustomer('role-dashboard-admin-customer@example.com');
+        $onlineOrder = $this->createOrder($customer->id, 'completed', 'ORD-ADMIN-ONLINE', '200.00', now());
+        $branchReturnOrder = $this->createOrder($customer->id, 'completed', 'ORD-ADMIN-BRANCH-RETURN', '100.00', now());
+        $otherReturnOrder = $this->createOrder($customer->id, 'completed', 'ORD-ADMIN-OTHER-RETURN', '80.00', now());
+        CustomerReturnVisit::query()->create([
+            'cart_id' => $branchReturnOrder->id,
+            'store_id' => $branch->id,
+            'status' => 'confirmed',
+            'merchandise_due_amount' => '100.00',
+            'shipping_due_amount' => '0.00',
+            'due_amount' => '100.00',
+            'actual_paid' => '100.00',
+            'created_by_user_id' => $manager->id,
+            'confirmed_by_user_id' => $manager->id,
+            'confirmed_at' => now(),
+        ]);
+        CustomerReturnVisit::query()->create([
+            'cart_id' => $otherReturnOrder->id,
+            'store_id' => $otherBranch->id,
+            'status' => 'confirmed',
+            'merchandise_due_amount' => '80.00',
+            'shipping_due_amount' => '0.00',
+            'due_amount' => '80.00',
+            'actual_paid' => '80.00',
+            'created_by_user_id' => $otherManager->id,
+            'confirmed_by_user_id' => $otherManager->id,
+            'confirmed_at' => now(),
+        ]);
+
+        $shortSettlement = BranchSettlement::query()->create([
+            'online_store_id' => $onlineStore->id,
+            'branch_store_id' => $branch->id,
+            'sent_amount' => '100.00',
+            'sent_by_user_id' => $onlineManager->id,
+            'idempotency_key' => 'admin-dashboard-settlement',
+            'request_fingerprint' => str_repeat('b', 64),
+            'sent_at' => now(),
+        ]);
+        BranchSettlementEvent::query()->create([
+            'branch_settlement_id' => $shortSettlement->id,
+            'event_type' => 'receipt',
+            'amount' => '50.00',
+            'recorded_by_user_id' => $manager->id,
+            'actual_recipient_user_id' => $manager->id,
+            'received_at_store_id' => $branch->id,
+            'idempotency_key' => 'admin-dashboard-partial-receipt',
+            'request_fingerprint' => str_repeat('c', 64),
+        ]);
+
+        $this->createSale($branch, $manager->id, '90.00', now());
+        $this->createSale($otherBranch, $otherManager->id, '60.00', now());
+        foreach ([[$onlineStore, $onlineManager, '100.00', 'online'], [$branch, $manager, '300.00', 'branch'], [$otherBranch, $otherManager, '700.00', 'other']] as [$store, $recordedBy, $amount, $source]) {
+            TreasuryMovement::query()->create([
+                'store_id' => $store->id,
+                'movement_type' => 'opening_cash',
+                'source_type' => 'admin_dashboard_'.$source,
+                'source_id' => 1,
+                'signed_amount' => $amount,
+                'recorded_by_user_id' => $recordedBy->id,
+                'posted_at' => now()->subDays(2),
+            ]);
+        }
+        TreasuryMovement::query()->create([
+            'store_id' => $branch->id,
+            'movement_type' => 'customer_return_refund',
+            'source_type' => 'admin_dashboard_refund',
+            'source_id' => 1,
+            'signed_amount' => '-20.00',
+            'recorded_by_user_id' => $manager->id,
+            'posted_at' => now(),
+        ]);
+
+        Sanctum::actingAs($admin);
+
+        $this->getJson('/api/admin/dashboard')
+            ->assertOk()
+            ->assertJsonPath('data.scope', 'admin')
+            ->assertJsonPath('data.tasks.0.key', 'transfer_differences_awaiting_review')
+            ->assertJsonPath('data.tasks.0.count', 1)
+            ->assertJsonPath('data.tasks.0.items.0.id', $openDifference->id)
+            ->assertJsonPath('data.tasks.1.key', 'settlements_with_shortfalls')
+            ->assertJsonPath('data.tasks.1.count', 1)
+            ->assertJsonPath('data.tasks.1.items.0.id', $shortSettlement->id)
+            ->assertJsonPath('data.metrics.0.key', 'today_online_sales')
+            ->assertJsonPath('data.metrics.0.amount', 380)
+            ->assertJsonPath('data.metrics.0.options.tab', 'sales')
+            ->assertJsonPath('data.metrics.1.key', 'today_branch_pos_sales')
+            ->assertJsonPath('data.metrics.1.amount', 150)
+            ->assertJsonPath('data.metrics.2.key', 'today_return_refunds')
+            ->assertJsonPath('data.metrics.2.amount', 20)
+            ->assertJsonPath('data.metrics.3.key', 'current_treasury_balance')
+            ->assertJsonPath('data.metrics.3.amount', 1080)
+            ->assertJsonPath('data.metrics.4.key', 'branch_receivables')
+            ->assertJsonPath('data.metrics.4.amount', 130)
+            ->assertJsonPath('data.sites.0.store_id', $onlineStore->id)
+            ->assertJsonMissing(['reference' => 'ORD-ADMIN-ONLINE']);
+    }
+
+    private function createOnlineManager(): User
+    {
+        $user = User::query()->create([
+            'first_name' => 'Online',
+            'last_name' => 'Manager',
+            'email' => 'role-dashboard-online@example.com',
+            'password' => 'password123',
+            'type' => 'online-manager',
+            'status' => 'active',
+        ]);
+        $profile = StoreManager::query()->create(['user_id' => $user->id, 'status' => 'active']);
+        Store::query()->where('system_key', 'online-store')->update(['store_manager_id' => $profile->id]);
+
+        return $user;
+    }
+
+    private function createOrder(int $customerId, string $status, string $number, string $total, Carbon $placedAt): Cart
+    {
+        return Cart::query()->create([
+            'customer_id' => $customerId,
+            'status' => $status,
+            'order_number' => $number,
+            'payment_method' => 'cash_on_delivery',
+            'total_price_before_coupon' => $total,
+            'total_price_after_coupon' => $total,
+            'placed_at' => $placedAt,
+        ]);
+    }
+
+    private function createOrderLine(int $cartId): ProductCart
+    {
+        return ProductCart::query()->create([
+            'cart_id' => $cartId,
+            'count' => 1,
+            'sum_price' => '10.00',
+            'product_snapshot' => ['name' => 'Dashboard Task Item'],
+        ]);
+    }
+
+    private function createSale(Store $store, int $managerId, string $amount, Carbon $confirmedAt): void
+    {
+        InStoreSale::query()->create([
+            'store_id' => $store->id,
+            'confirmed_by_user_id' => $managerId,
+            'confirmation_key' => (string) Str::uuid(),
+            'request_fingerprint' => hash('sha256', $amount.$confirmedAt->timestamp.$store->id),
+            'subtotal' => $amount,
+            'total' => $amount,
+            'confirmed_at' => $confirmedAt,
+        ]);
+    }
+}

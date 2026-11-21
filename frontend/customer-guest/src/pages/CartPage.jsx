@@ -35,7 +35,7 @@ export function CartPage({ onNavigate, onCartChange }) {
     setError('');
 
     try {
-      const response = await fetch(`${baseUrl}/api/customers/carts/in-progres`, {
+      const response = await fetch(`${baseUrl}/api/customers/cart-summary`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -111,7 +111,9 @@ export function CartPage({ onNavigate, onCartChange }) {
           ...prev,
           cart: data.data.cart,
           product_carts: prev.product_carts.map((item) =>
-            item.id === cartItemId ? data.data.product_cart : item
+            item.id === cartItemId
+              ? { ...data.data.product_cart, available_quantity: item.available_quantity }
+              : item
           ),
         }));
 
@@ -152,7 +154,9 @@ export function CartPage({ onNavigate, onCartChange }) {
           ...prev,
           cart: data.data.cart,
           product_carts: prev.product_carts.map((item) =>
-            item.id === cartItemId ? data.data.product_cart : item
+            item.id === cartItemId
+              ? { ...data.data.product_cart, available_quantity: item.available_quantity }
+              : item
           ),
         }));
 
@@ -200,6 +204,7 @@ export function CartPage({ onNavigate, onCartChange }) {
       setCartData(data.data);
       setCouponCode('');
       setCouponMessage('✓ تم تطبيق الكود بنجاح');
+      await fetchCart();
       setTimeout(() => setCouponMessage(''), 2000);
     } catch (err) {
       setCouponMessage(`خطأ: ${err.message}`);
@@ -269,12 +274,13 @@ export function CartPage({ onNavigate, onCartChange }) {
 
   // Format number to Arabic numerals
   const formatPrice = (price) => {
-    return parseFloat(price).toFixed(2);
+    return (Number(price) || 0).toFixed(2);
   };
+  const formatQuantity = (quantity) => Number(quantity || 0).toLocaleString('ar');
 
   // Calculate totals
   const calculateTotals = () => {
-    if (!cartData?.product_carts) return { subtotal: 0, discount: 0, total: 0 };
+    if (!cartData?.cart || !cartData?.product_carts) return { subtotal: 0, discount: 0, total: 0 };
 
     const subtotal = parseFloat(cartData.cart.total_price_before_coupon) || 0;
     const total = parseFloat(cartData.cart.total_price_after_coupon) || 0;
@@ -284,7 +290,7 @@ export function CartPage({ onNavigate, onCartChange }) {
   };
 
   const totals = calculateTotals();
-  const isEmpty = !cartData?.product_carts || cartData.product_carts.length === 0;
+  const isEmpty = !cartData?.product_carts?.length;
 
   // Calculate total item count
   const totalItemsCount = cartData?.product_carts?.reduce((sum, item) => {
@@ -330,10 +336,10 @@ export function CartPage({ onNavigate, onCartChange }) {
   // Prepare summary items from cart data
   const summaryItems = cartData?.product_carts?.map((item) => {
     const qty = quantityMap[item.id] || item.count;
-    const unitPrice = parseFloat(item.product.new_price);
+    const unitPrice = Number(item.current_unit_price ?? item.product?.new_price ?? item.product?.old_price) || 0;
     const subtotal = unitPrice * qty;
     return {
-      name: item.product.name,
+      name: item.product?.name ?? `#${item.product_id}`,
       unitPrice: formatPrice(unitPrice),
       qty: qty,
       subtotal: formatPrice(subtotal),
@@ -354,6 +360,7 @@ export function CartPage({ onNavigate, onCartChange }) {
           />
           <p className={styles.emptyTitle}>سلة المشتريات فارغة</p>
           <p className={styles.emptyDesc}>لم تُضف أي قطعة بعد إلى سلتك. تصفّح مجموعتنا واختر ما يناسبك.</p>
+          <p className={styles.emptyTotal}>إجمالي السلة: {formatPrice(totals.total)} $</p>
           <Button variant="primary" onClick={() => onNavigate?.('shop')}>
             تصفّح المتجر
           </Button>
@@ -393,13 +400,25 @@ export function CartPage({ onNavigate, onCartChange }) {
                   <p className={styles.itemCat}>
                     السعر: {item.product.new_price} $
                   </p>
+                  {item.available_quantity != null
+                    && (quantityMap[item.id] || item.count) > item.available_quantity ? (
+                      <div className={styles.stockNotice} role="status">
+                        <p>
+                          طلبت {formatQuantity(quantityMap[item.id] || item.count)}، والمتاح حالياً {formatQuantity(item.available_quantity)}.
+                          عدّل الكمية التي تريدها قبل تأكيد الطلب.
+                        </p>
+                        <Button variant="ghost" size="sm" onClick={() => onNavigate?.('contact')}>
+                          التواصل مع دعم المتجر الإلكتروني
+                        </Button>
+                      </div>
+                    ) : null}
                   <QuantitySelector
                     value={quantityMap[item.id] || item.count}
                     onChange={(newQty) => handleQuantityChange(item.id, newQty)}
                   />
                 </div>
                 <span className={styles.itemPrice}>
-                  {formatPrice(item.sum_price)} $
+                  {formatPrice(item.current_sum_price ?? item.sum_price)} $
                 </span>
                 <button
                   type="button"

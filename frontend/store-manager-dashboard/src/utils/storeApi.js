@@ -11,8 +11,9 @@
 
 import { apiFetch } from '../api/_client.js';
 
-const STORE_MANAGER_TYPE = 'store-manager';
+const STORE_MANAGER_TYPES = new Set(['store-manager', 'online-manager']);
 const BASE = '/api/store-manager';
+const ONLINE_BASE = '/api/online-manager';
 
 export function readStoredToken() {
   try {
@@ -35,7 +36,11 @@ function normalizeType(user) {
 }
 
 export function isStoreManager(user) {
-  return normalizeType(user) === STORE_MANAGER_TYPE;
+  return STORE_MANAGER_TYPES.has(normalizeType(user));
+}
+
+export function isOnlineManager(user) {
+  return normalizeType(user) === 'online-manager';
 }
 
 export function clearStoredSession() {
@@ -52,6 +57,28 @@ export function redirectToLogin() {
   window.location.assign('/');
 }
 
+function transferApi(base) {
+  return {
+    transfers: (token, signal) => apiFetch(`${base}/transfers`, { token, signal }),
+    createTransfer: (token, body) => apiFetch(`${base}/transfers`, { method: 'POST', body, token }),
+    shipTransfer: (token, transferId, idempotencyKey) => apiFetch(`${base}/transfers/${transferId}/ship`, {
+      method: 'POST', body: { idempotency_key: idempotencyKey }, token,
+    }),
+    receiveTransfer: (token, transferId, quantity, idempotencyKey) => apiFetch(`${base}/transfers/${transferId}/receipt`, {
+      method: 'POST', body: { quantity, idempotency_key: idempotencyKey }, token,
+    }),
+    reportFoundTransfer: (token, transferId, quantity, idempotencyKey) => apiFetch(`${base}/transfers/${transferId}/report-found`, {
+      method: 'POST', body: { quantity, idempotency_key: idempotencyKey }, token,
+    }),
+    resolveFoundTransfer: (token, transferId, quantity, idempotencyKey) => apiFetch(`${base}/transfers/${transferId}/resolve-found`, {
+      method: 'POST', body: { quantity, idempotency_key: idempotencyKey }, token,
+    }),
+    resolveLostTransfer: (token, transferId, quantity, reason, idempotencyKey) => apiFetch(`${base}/transfers/${transferId}/resolve-lost`, {
+      method: 'POST', body: { quantity, reason, idempotency_key: idempotencyKey }, token,
+    }),
+  };
+}
+
 export function isAuthError(error) {
   return error?.status === 401 || error?.status === 403;
 }
@@ -62,20 +89,48 @@ export function isAuthError(error) {
 // GET /products   → { products: [{ id, name, price, stock, status, status_label, rating, store, category, ... }] }
 // GET /orders     → { orders: [{ id, order_number, customer, email, products_count, amount, payment_method_label, status, date, items, ... }] }
 //
-// Writes (PortalController, BackofficeService). The server scopes every
-// product and order to the manager's store, so no store_id is sent.
-// POST   /products               { name, price, quantity } → 201 { product }
-// PUT    /products/{id}          { name?, price?, quantity? } → { product }
-// DELETE /products/{id}          → {}
-// POST   /products/{id}/status   { status: 'active'|'hidden'|'out_of_stock' } → { product }
+// Product stock and card changes go through review requests; POS sales are
+// confirmed against the manager's assigned store.
+// POST   /product-requests       intake or card-change proposal
+// GET    /product-requests       this location's request history
+// GET    /pos/products           location-scoped sale search
+// POST   /pos/sales              confirmed sale and stock movement
 // POST   /orders/{id}/status     { status: 'cancelled'|... } → { order }
 // Validation failures are 422 `{ message, errors: { field: [text] } }`; a
 // store or category problem is 422 `{ message }` only.
 export const storeApi = {
+  ...transferApi(BASE),
+  settlements: (token, signal) => apiFetch(`${BASE}/settlements`, { token, signal }),
+  receiveSettlement: (token, settlementId, body) => apiFetch(`${BASE}/settlements/${settlementId}/receipts`, { method: 'POST', body, token }),
+  notifications: (token, signal) => apiFetch(`${BASE}/notifications`, { token, signal }),
+  markNotificationRead: (token, notificationId) => apiFetch(`${BASE}/notifications/${notificationId}/read`, { method: 'POST', token }),
+  markAllNotificationsRead: (token) => apiFetch(`${BASE}/notifications/read-all`, { method: 'POST', token }),
   profile: (token, signal) => apiFetch(`${BASE}/profile`, { token, signal }),
   dashboard: (token, signal) => apiFetch(`${BASE}/dashboard`, { token, signal }),
+  financialReport: (token, query, signal) => apiFetch(`${BASE}/reports/financial`, { query, token, signal }),
+  treasuryReport: (token, query, signal) => apiFetch(`${BASE}/treasury`, { query, token, signal }),
+  recordTreasuryCount: (token, body) => apiFetch(`${BASE}/treasury/counts`, { method: 'POST', body, token }),
   products: (token, signal) => apiFetch(`${BASE}/products`, { token, signal }),
+  productRequests: (token, signal) => apiFetch(`${BASE}/product-requests`, { token, signal }),
+  submitProductRequest: (token, body) =>
+    apiFetch(`${BASE}/product-requests`, { method: 'POST', body, token }),
+  generateProductRequestScene: (token, requestId, body) =>
+    apiFetch(`${BASE}/product-requests/${requestId}/scene`, { method: 'POST', body, token }),
+  posProducts: (token, search, signal) => apiFetch(`${BASE}/pos/products?${new URLSearchParams({ search })}`, { token, signal }),
+  createPosSale: (token, body) => apiFetch(`${BASE}/pos/sales`, { method: 'POST', body, token }),
+  returnVisits: (token, signal) => apiFetch(`${BASE}/return-visits`, { token, signal }),
+  lookupReturnOrder: (token, orderNumber, signal) => apiFetch(`${BASE}/return-orders?${new URLSearchParams({ order_number: orderNumber })}`, { token, signal }),
+  createReturnVisit: (token, body) => apiFetch(`${BASE}/return-visits`, { method: 'POST', body, token }),
+  updateReturnVisit: (token, visitId, body) => apiFetch(`${BASE}/return-visits/${visitId}`, { method: 'PATCH', body, token }),
+  confirmReturnVisit: (token, visitId, body = {}) => apiFetch(`${BASE}/return-visits/${visitId}/confirm`, { method: 'POST', body, token }),
+  damagedInventory: (token, signal) => apiFetch(`${BASE}/damaged-inventory`, { token, signal }),
+  classifyDamagedInventory: (token, body) => apiFetch(`${BASE}/damaged-inventory`, { method: 'POST', body, token }),
+  receiveDamagedRepair: (token, unitId, body = {}) => apiFetch(`${BASE}/damaged-inventory/${unitId}/repair-receipt`, { method: 'POST', body, token }),
   orders: (token, signal) => apiFetch(`${BASE}/orders`, { token, signal }),
+  orderFulfillmentTasks: (token, signal) => apiFetch(`${BASE}/order-fulfillment-tasks`, { token, signal }),
+  handoffFulfillmentTask: (token, allocationId) => apiFetch(`${BASE}/order-fulfillment-tasks/${allocationId}/handoff`, { method: 'POST', token }),
+  reportFulfillmentShortage: (token, allocationId, note) => apiFetch(`${BASE}/order-fulfillment-tasks/${allocationId}/shortage`, { method: 'POST', body: { note }, token }),
+  sendFulfillmentMessage: (token, allocationId, body) => apiFetch(`${BASE}/order-fulfillment-tasks/${allocationId}/messages`, { method: 'POST', body: { body }, token }),
   createProduct: (token, body) =>
     apiFetch(`${BASE}/products`, { method: 'POST', body, token }),
   updateProduct: (token, productId, body) =>
@@ -86,6 +141,72 @@ export const storeApi = {
     apiFetch(`${BASE}/products/${productId}/status`, { method: 'POST', body: { status }, token }),
   updateOrderStatus: (token, orderId, status) =>
     apiFetch(`${BASE}/orders/${orderId}/status`, { method: 'POST', body: { status }, token }),
+  expensesVendors: (token, signal) => apiFetch(`${BASE}/expenses-vendors`, { token, signal }),
+  createExpense: (token, body) => apiFetch(`${BASE}/expenses`, { method: 'POST', body, token }),
+  createVendorInvoice: (token, body) => apiFetch(`${BASE}/vendor-invoices`, { method: 'POST', body, token }),
+  createVendorPayment: (token, invoiceId, body) =>
+    apiFetch(`${BASE}/vendor-invoices/${invoiceId}/payments`, { method: 'POST', body, token }),
+  createVendorNote: (token, invoiceId, body) =>
+    apiFetch(`${BASE}/vendor-invoices/${invoiceId}/notes`, { method: 'POST', body, token }),
+  createVendorDiscount: (token, invoiceId, body) =>
+    apiFetch(`${BASE}/vendor-invoices/${invoiceId}/discounts`, { method: 'POST', body, token }),
+  updateVendorInvoiceStatus: (token, invoiceId, body) =>
+    apiFetch(`${BASE}/vendor-invoices/${invoiceId}/status`, { method: 'PATCH', body, token }),
+};
+
+export const onlineManagerApi = {
+  ...transferApi(ONLINE_BASE),
+  dashboard: (token, signal) => apiFetch(`${ONLINE_BASE}/dashboard`, { token, signal }),
+  settlements: (token, signal) => apiFetch(`${ONLINE_BASE}/settlements`, { token, signal }),
+  financialReport: (token, query, signal) => apiFetch(`${ONLINE_BASE}/reports/financial`, { query, token, signal }),
+  treasuryReport: (token, query, signal) => apiFetch(`${ONLINE_BASE}/treasury`, { query, token, signal }),
+  recordTreasuryCount: (token, body) => apiFetch(`${ONLINE_BASE}/treasury/counts`, { method: 'POST', body, token }),
+  sendSettlement: (token, body) => apiFetch(`${ONLINE_BASE}/settlements`, { method: 'POST', body, token }),
+  notifications: (token, signal) => apiFetch(`${ONLINE_BASE}/notifications`, { token, signal }),
+  markNotificationRead: (token, notificationId) => apiFetch(`${ONLINE_BASE}/notifications/${notificationId}/read`, { method: 'POST', token }),
+  markAllNotificationsRead: (token) => apiFetch(`${ONLINE_BASE}/notifications/read-all`, { method: 'POST', token }),
+  profile: (token, signal) => apiFetch(`${ONLINE_BASE}/profile`, { token, signal }),
+  returnRequests: (token, search = '', signal) => {
+    const query = search ? `?${new URLSearchParams({ q: search })}` : '';
+    return apiFetch(`${ONLINE_BASE}/return-requests${query}`, { token, signal });
+  },
+  closeReturnFollowup: (token, itemId, note) => apiFetch(`${ONLINE_BASE}/return-followups/${itemId}/close`, { method: 'POST', body: { note }, token }),
+  orders: (token, signal) => apiFetch(`${ONLINE_BASE}/orders`, { token, signal }),
+  order: (token, orderId, signal) => apiFetch(`${ONLINE_BASE}/orders/${orderId}`, { token, signal }),
+  receiveOrderAllocation: (token, orderId, allocationId) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/allocations/${allocationId}/receive`, { method: 'POST', token }),
+  replaceOrderAllocation: (token, orderId, allocationId, sourceStoreId) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/allocations/${allocationId}/replace`, { method: 'POST', body: { source_store_id: sourceStoreId }, token }),
+  sendFulfillmentMessage: (token, orderId, allocationId, body) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/allocations/${allocationId}/messages`, { method: 'POST', body: { body }, token }),
+  cancelOrder: (token, orderId) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/cancel`, { method: 'POST', token }),
+  shipOrder: (token, orderId) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/ship`, { method: 'POST', token }),
+  products: (token, signal) => apiFetch(`${ONLINE_BASE}/products`, { token, signal }),
+  productRequests: (token, signal) => apiFetch(`${ONLINE_BASE}/product-requests`, { token, signal }),
+  reviews: (token, signal) => apiFetch(`${ONLINE_BASE}/reviews`, { token, signal }),
+  updateReviewStatus: (token, source, reviewId, status) =>
+    apiFetch(`${ONLINE_BASE}/reviews/${source}/${reviewId}/status`, { method: 'POST', body: { status }, token }),
+  replyToReview: (token, source, reviewId, body) =>
+    apiFetch(`${ONLINE_BASE}/reviews/${source}/${reviewId}/reply`, { method: 'POST', body, token }),
+  reviewProductRequest: (token, requestId, body) =>
+    apiFetch(`${ONLINE_BASE}/product-requests/${requestId}/review`, { method: 'POST', body, token }),
+  directAddProductRequest: (token, body) =>
+    apiFetch(`${ONLINE_BASE}/product-requests/direct-add`, { method: 'POST', body, token }),
+  updateSourceOrder: (token, storeIds) =>
+    apiFetch(`${ONLINE_BASE}/sources/order`, {
+      method: 'PUT',
+      body: { store_ids: storeIds },
+      token,
+    }),
+  updateSourceStatus: (token, storeId, enabled) =>
+    apiFetch(`${ONLINE_BASE}/sources/${storeId}/status`, {
+      method: 'PUT',
+      body: { enabled },
+      token,
+    }),
+  updateProductSource: (token, productId, storeId, visible) =>
+    apiFetch(`${ONLINE_BASE}/products/${productId}/sources/${storeId}`, {
+      method: 'PUT',
+      body: { visible },
+      token,
+    }),
 };
 
 // Field messages from a 422 response, first message per field:

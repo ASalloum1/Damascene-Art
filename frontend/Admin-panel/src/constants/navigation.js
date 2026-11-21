@@ -3,7 +3,11 @@ import {
   Users,
   Store,
   Package,
+  ClipboardList,
+  Warehouse,
+  Truck,
   ShoppingCart,
+  PackageCheck,
   DollarSign,
   BarChart2,
   MessageSquare,
@@ -12,6 +16,7 @@ import {
   UserCircle,
   TicketPercent,
   Sparkles,
+  ReceiptText,
 } from 'lucide-react';
 
 // Navigation items for the admin sidebar
@@ -38,14 +43,49 @@ export const NAV_ITEMS = [
     icon: Package,
   },
   {
+    id: 'product-requests',
+    label: 'طلبات المنتجات',
+    icon: ClipboardList,
+  },
+  {
+    id: 'warehouse-stock',
+    label: 'منح مخزون المستودع',
+    icon: Warehouse,
+  },
+  {
+    id: 'stock-transfers',
+    label: 'تحويلات البضاعة',
+    icon: Truck,
+  },
+  {
     id: 'orders',
     label: 'إدارة الطلبات',
     icon: ShoppingCart,
   },
   {
+    id: 'warehouse-fulfillment',
+    label: 'تجهيز حصص المستودع',
+    icon: PackageCheck,
+  },
+  {
     id: 'finance',
     label: 'الإدارة المالية',
     icon: DollarSign,
+  },
+  {
+    id: 'expenses-vendors',
+    label: 'مراجعة المصروفات والتجار',
+    icon: ReceiptText,
+  },
+  {
+    id: 'branch-settlements',
+    label: 'تسويات الفروع',
+    icon: ReceiptText,
+  },
+  {
+    id: 'financial-reports',
+    label: 'المبيعات والخزينة',
+    icon: ReceiptText,
   },
   {
     id: 'analytics',

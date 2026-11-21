@@ -23,9 +23,8 @@ import {
   saveMarketingScene,
   SceneApiError,
 } from '../api/sceneMarketingApi.js';
+import { fetchProducts } from '../api/adminApi.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
-// TODO: replace with GET /api/admin/products when wired
-import { mockProducts } from '../data/mockData.js';
 import ThemeStrip from '../components/scene/ThemeStrip.jsx';
 import styles from './MarketingScenePage.module.css';
 
@@ -220,6 +219,9 @@ function ProductPicker({ products, productId, onChange }) {
 
 // ── Main page ─────────────────────────────────────────────────────────
 export default function MarketingScenePage() {
+  const [products, setProducts] = useState([]);
+  const [productsLoading, setProductsLoading] = useState(true);
+  const [productsError, setProductsError] = useState(false);
   // Form state
   const [productId, setProductId] = useState(null);
   const [imageFile, setImageFile] = useState(null);
@@ -243,6 +245,21 @@ export default function MarketingScenePage() {
   const uploadZoneRef = useRef(null);
   const fileInputRef = useRef(null);
   const blobUrlsRef = useRef(new Set());
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchProducts({ signal: controller.signal })
+      .then((data) => {
+        if (!controller.signal.aborted) setProducts(data?.products ?? []);
+      })
+      .catch((loadError) => {
+        if (!controller.signal.aborted && loadError?.name !== 'AbortError') setProductsError(true);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setProductsLoading(false);
+      });
+    return () => controller.abort();
+  }, []);
 
   // Track blob URLs so we can revoke on unmount.
   const trackBlobUrl = useCallback((url) => {
@@ -539,10 +556,12 @@ export default function MarketingScenePage() {
           <h2 className={styles.stepTitle}>اختر المنتج</h2>
         </div>
         <ProductPicker
-          products={mockProducts}
+          products={products}
           productId={productId}
           onChange={setProductId}
         />
+        {productsLoading ? <p role="status">جاري تحميل المنتجات...</p> : null}
+        {productsError ? <p className={styles.errorBanner} role="alert">تعذّر تحميل المنتجات المسموح بإدارتها.</p> : null}
       </section>
 
       <section className={styles.card}>

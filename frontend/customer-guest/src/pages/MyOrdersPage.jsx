@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Package } from 'lucide-react';
+import { Package, RotateCcw } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { Button } from '../components/Button.jsx';
@@ -59,6 +59,10 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
   const [order, setOrder] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const [returnSelection, setReturnSelection] = useState({});
+  const [returnError, setReturnError] = useState('');
+  const [returnMessage, setReturnMessage] = useState('');
+  const [isSubmittingReturn, setIsSubmittingReturn] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -101,6 +105,60 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
   const { variant, label } = mapStatus(order);
   const shipping = order.shipping;
   const address = [shipping?.street, shipping?.city, shipping?.country].filter(Boolean).join('، ');
+  const delivered = order.status === 'completed';
+  const hasOpenRequest = order.return_request?.status === 'open';
+
+  function updateReturnUnit(key, update) {
+    setReturnSelection((current) => ({
+      ...current,
+      [key]: { reason: 'customer_preference', note: '', ...current[key], ...update },
+    }));
+  }
+
+  async function submitReturnRequest(event) {
+    event.preventDefault();
+    const items = Object.entries(returnSelection)
+      .filter(([, selection]) => selection.selected)
+      .map(([key, selection]) => {
+        const [productCartId, unitOrdinal] = key.split(':').map(Number);
+        return {
+          product_cart_id: productCartId,
+          unit_ordinal: unitOrdinal,
+          reason: selection.reason,
+          note: selection.note.trim() || null,
+        };
+      });
+    if (!items.length) {
+      setReturnError('اختر قطعة واحدة على الأقل لطلب الإرجاع.');
+      return;
+    }
+
+    setIsSubmittingReturn(true);
+    setReturnError('');
+    setReturnMessage('');
+    try {
+      const response = await fetch(
+        `${baseUrl}/api/customers/orders/${orderId}/return-requests`,
+        buildRequestInit({
+          method: 'POST',
+          includeAuth: true,
+          body: JSON.stringify({ items }),
+        }),
+      );
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data?.message || 'تعذّر إرسال الطلب. حدّث الصفحة وحاول مرة أخرى.');
+      }
+      const request = data?.data?.request;
+      setOrder((current) => ({ ...current, return_request: request }));
+      setReturnSelection({});
+      setReturnMessage(`تم إرسال طلب الإرجاع. احتفظ بالمرجع ${request.reference_code}.`);
+    } catch (requestError) {
+      setReturnError(requestError.message || 'تعذّر إرسال الطلب. حاول مرة أخرى.');
+    } finally {
+      setIsSubmittingReturn(false);
+    }
+  }
 
   return (
     <section aria-labelledby="order-details-heading" className={styles.details}>
@@ -181,6 +239,95 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
         </Button>
         {backButton}
       </div>
+
+      {delivered ? (
+        <section className={styles.returnSection} aria-labelledby="return-request-heading">
+          <div className={styles.returnHeading}>
+            <RotateCcw size={18} aria-hidden="true" />
+            <div>
+              <h5 id="return-request-heading">طلب إرجاع اختياري</h5>
+              <p>اختر القطع التي ترغب بمراجعتها في أحد الفروع. لا يؤكد هذا الطلب استلام القطعة أو ردّ المبلغ.</p>
+            </div>
+          </div>
+
+          {order.return_request ? (
+            <div className={styles.returnRequestStatus} role="status">
+              <strong>{hasOpenRequest ? 'طلبك قيد المتابعة' : 'آخر طلب إرجاع'}</strong>
+              <span>المرجع: <bdi>{order.return_request.reference_code}</bdi></span>
+              <ul>
+                {order.return_request.items.map((item) => (
+                  <li key={item.id}>
+                    {item.product?.name || 'قطعة من الطلب'}، القطعة {toArabicDigits(item.unit_ordinal)} · {item.status === 'promised' ? 'متاحة للإحضار لاحقاً' : item.status === 'received' ? 'تم استلامها' : item.status === 'retained' ? 'أُغلقت المتابعة' : item.status === 'rejected' ? 'لم تُقبل' : 'بانتظار مراجعة الفرع'}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          {!hasOpenRequest ? (
+            <form className={styles.returnForm} onSubmit={submitReturnRequest}>
+              <fieldset className={styles.returnLines}>
+                <legend>اختر القطع وحدّد السبب لكل قطعة</legend>
+                {(order.product_carts ?? []).map((line) => {
+                  const productName = line.product?.name || 'منتج غير متوفر';
+                  return Array.from({ length: Number(line.count) || 0 }, (_, index) => {
+                    const ordinal = index + 1;
+                    const key = `${line.id}:${ordinal}`;
+                    const selection = returnSelection[key] ?? {};
+                    return (
+                      <div className={styles.returnUnit} key={key}>
+                        <label className={styles.returnUnitChoice}>
+                          <input
+                            type="checkbox"
+                            aria-label={`طلب إرجاع القطعة ${ordinal} من ${productName}`}
+                            checked={Boolean(selection.selected)}
+                            onChange={(event) => updateReturnUnit(key, { selected: event.target.checked })}
+                          />
+                          <span>
+                            <strong>{productName}</strong>
+                            <small>القطعة {toArabicDigits(ordinal)} من الطلب · {formatTotal(Number(line.sum_price || 0) / Math.max(1, Number(line.count) || 1))} ل.س</small>
+                          </span>
+                        </label>
+                        {selection.selected ? (
+                          <div className={styles.returnUnitFields}>
+                            <label>
+                              سبب الطلب
+                              <select
+                                aria-label={`سبب طلب الإرجاع للقطعة ${ordinal}`}
+                                value={selection.reason || 'customer_preference'}
+                                onChange={(event) => updateReturnUnit(key, { reason: event.target.value })}
+                              >
+                                <option value="customer_preference">رغبة الزبون</option>
+                                <option value="store_error">خطأ من المتجر</option>
+                                <option value="arrival_damage">تلف عند الوصول</option>
+                              </select>
+                            </label>
+                            <label>
+                              ملاحظة اختيارية
+                              <textarea
+                                aria-label={`ملاحظة القطعة ${ordinal}`}
+                                rows={2}
+                                maxLength={1000}
+                                value={selection.note || ''}
+                                onChange={(event) => updateReturnUnit(key, { note: event.target.value })}
+                              />
+                            </label>
+                          </div>
+                        ) : null}
+                      </div>
+                    );
+                  });
+                })}
+              </fieldset>
+              {returnError ? <p className={styles.returnError} role="alert">{returnError}</p> : null}
+              {returnMessage ? <p className={styles.returnSuccess} role="status">{returnMessage}</p> : null}
+              <Button type="submit" variant="outline" loading={isSubmittingReturn} disabled={isSubmittingReturn}>
+                إرسال طلب الإرجاع
+              </Button>
+            </form>
+          ) : null}
+        </section>
+      ) : null}
     </section>
   );
 }

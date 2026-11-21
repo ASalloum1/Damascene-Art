@@ -1,15 +1,16 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { priceChangeTest } from './support/price-change-fixture.ts';
 
 // Seeded by backend/database/seeders/CatalogSeeder.php (new_price 42) and
-// CustomerActivitySeeder.php (the demo customer's only address). Another test
-// may leave a Mosaic Mirror in the cart, so this test checks its own product
-// and reads the total from the checkout summary instead of hard-coding it.
+// CustomerActivitySeeder.php (the demo customer's only address).
 const PRODUCT = { name: 'Wooden Box' };
 const SEEDED_ADDRESS = 'Bab Touma Street, Damascus, Syria';
 const ORDER_NUMBER = /^ORD-\d{8}-\d{4}$/;
+const PRICE_REVIEW_LABEL = 'أوافق على الأسعار المحدثة قبل تأكيد الطلب';
+const PRICE_REVIEW_ERROR = 'تغيّرت أسعار السلة. راجع الأسعار الحالية ووافق عليها قبل إتمام الطلب.';
 
-test('a signed-in customer buys a product and finds the order in My orders', async ({ app, screen }) => {
+priceChangeTest('a signed-in customer buys a product and finds the order in My orders', async ({ app, screen, browser, changeProductPrice }) => {
   const customer = credentials.user('customer');
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
@@ -21,16 +22,30 @@ test('a signed-in customer buys a product and finds the order in My orders', asy
   await main.getByRole('button', 'تسجيل الدخول').tap();
   await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
 
+  await changeProductPrice(PRODUCT.name, 60);
+
   // Add the product from the shop.
   await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
   await main.getByRole('button', PRODUCT.name).tap();
   await expect(main.getByRole('heading', PRODUCT.name, { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('60 $', { exact: true })).toBeVisible();
   await main.getByRole('button', 'أضف للسلة').tap();
   await expect(main.getByText('✓ تم إضافة المنتج للسلة بنجاح')).toBeVisible({ timeout: 10_000 });
+  await changeProductPrice(PRODUCT.name, 55);
 
-  // Open the cart, then checkout.
+  // The current cart quote must show the product's live price.
   await header.getByRole('button', /^السلة — [1-9]\d* منتج$/).tap();
   await expect(main.getByRole('heading', 'سلة المشتريات')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('السعر: 55 $')).toBeVisible();
+  const desktopCartLayout = await browser.evaluate(() => ({
+    direction: getComputedStyle(document.documentElement).direction,
+    viewportWidth: window.innerWidth,
+    documentWidth: document.documentElement.scrollWidth,
+  }));
+  expect(desktopCartLayout.direction).toBe('rtl');
+  expect(desktopCartLayout.viewportWidth).toBeGreaterThanOrEqual(1024);
+  expect(desktopCartLayout.documentWidth).toBeLessThanOrEqual(desktopCartLayout.viewportWidth);
+
   await main.getByRole('button', 'متابعة الشراء').tap();
   await expect(main.getByRole('heading', 'إتمام الطلب')).toBeVisible({ timeout: 10_000 });
 
@@ -41,14 +56,39 @@ test('a signed-in customer buys a product and finds the order in My orders', asy
   await expect(main.getByLabel('عنوان التوصيل')).toHaveValue(SEEDED_ADDRESS, { timeout: 10_000 });
   // The Stripe step is hidden until a payments backend exists.
   await expect(main.getByRole('button', 'متابعة إلى الدفع')).toHaveCount(0);
+  const priceReviewCheckbox = main.getByRole('checkbox', PRICE_REVIEW_LABEL);
+  await expect(priceReviewCheckbox).toBeVisible();
+  await expect(priceReviewCheckbox).not.toBeChecked();
+  const desktopCheckoutLayout = await browser.evaluate(() => ({
+    direction: getComputedStyle(document.documentElement).direction,
+    viewportWidth: window.innerWidth,
+    documentWidth: document.documentElement.scrollWidth,
+  }));
+  expect(desktopCheckoutLayout.direction).toBe('rtl');
+  expect(desktopCheckoutLayout.viewportWidth).toBeGreaterThanOrEqual(1024);
+  expect(desktopCheckoutLayout.documentWidth).toBeLessThanOrEqual(desktopCheckoutLayout.viewportWidth);
+  const placeOrderButton = main.getByRole('button', 'تأكيد الطلب');
+  await expect(placeOrderButton).toBeDisabled();
+  await priceReviewCheckbox.check();
+  await expect(main.getByText('55.00 $ ×1 = 55.00 $')).toBeVisible();
+
+  // A second change after review must invalidate that acknowledgement. The page
+  // refreshes the quote and asks the customer to review it again.
+  await changeProductPrice(PRODUCT.name, 60);
+  await placeOrderButton.tap();
+  await expect(main.getByRole('alert')).toHaveText(PRICE_REVIEW_ERROR, { timeout: 10_000 });
+  await expect(priceReviewCheckbox).not.toBeChecked();
+  await expect(main.getByText('60.00 $ ×1 = 60.00 $')).toBeVisible();
+  await priceReviewCheckbox.check();
 
   // Standard shipping is the default; the summary's large total reads "$ <amount>".
   const summaryTotal = main.getByText(/^\$ \d+\.\d{2}$/);
   await expect(summaryTotal).toBeVisible();
+  await expect(summaryTotal).toHaveText('$ 95.00');
   const amount = (await summaryTotal.textContent())!.replace('$', '').trim();
 
   // POST /api/customers/checkout.
-  await main.getByRole('button', 'تأكيد الطلب').tap();
+  await placeOrderButton.tap();
 
   // The confirmation shows the order the backend returned.
   await expect(main.getByRole('heading', 'شكراً لك! تم تأكيد طلبك', { level: 1 })).toBeVisible({ timeout: 10_000 });
@@ -71,4 +111,54 @@ test('a signed-in customer buys a product and finds the order in My orders', asy
   await expect(main.getByRole('heading', `تفاصيل الطلب ${orderNumber}`)).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('list', 'منتجات الطلب').getByText(PRODUCT.name)).toBeVisible();
   await expect(main.getByText('جديد').first()).toBeVisible();
+});
+
+test('a customer reviews an inventory shortage, adjusts the quantity, and confirms the order', async ({ app, screen }) => {
+  const customer = credentials.user('stockCheckout');
+  const header = screen.getByRole('banner');
+  const main = screen.getByRole('main');
+
+  await app.open('/');
+  await header.getByRole('button', 'الدخول').tap();
+  await main.getByLabel('البريد الإلكتروني').fill(customer.username);
+  await main.getByLabel('كلمة المرور').fill(customer.password);
+  await main.getByRole('button', 'تسجيل الدخول').tap();
+  await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
+
+  await header.getByRole('button', /^السلة/).tap();
+  await expect(main.getByRole('heading', 'سلة المشتريات')).toBeVisible();
+  const productLine = main.getByRole('listitem').filter({ hasText: 'Limited Quantity Bowl' });
+  await expect(productLine).toContainText('Limited Quantity Bowl');
+  await expect(main.getByText(/طلبت 5، والمتاح حالياً 2/)).toBeVisible();
+  await expect(main.getByRole('button', 'التواصل مع دعم المتجر الإلكتروني')).toBeVisible();
+
+  await main.getByRole('button', 'متابعة الشراء').tap();
+  await expect(main.getByRole('heading', 'إتمام الطلب')).toBeVisible();
+  await expect(main.getByRole('status')).toContainText('35.00 $', { timeout: 10_000 });
+  await main.getByRole('button', 'تأكيد الطلب').tap();
+  await expect(main.getByText(/طلبت 5، والمتاح الآن 2/)).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('button', 'التواصل مع دعم المتجر الإلكتروني')).toBeVisible();
+
+  await main.getByRole('button', 'العودة للسلة واختيار الكمية').tap();
+  await expect(main.getByRole('heading', 'سلة المشتريات')).toBeVisible();
+
+  const decreaseQuantity = main.getByRole('button', 'تقليل الكمية');
+  await decreaseQuantity.tap();
+  await decreaseQuantity.tap();
+  await decreaseQuantity.tap();
+  await expect(main.getByText(/طلبت 5، والمتاح حالياً 2/)).toHaveCount(0);
+
+  await main.getByRole('button', 'متابعة الشراء').tap();
+  await expect(main.getByRole('heading', 'إتمام الطلب')).toBeVisible();
+  await expect(main.getByRole('status')).toContainText('35.00 $', { timeout: 10_000 });
+  await expect(main.getByText('95.00 $ ×2 = 190.00 $')).toBeVisible();
+
+  const summaryTotal = main.getByText(/^\$ \d+\.\d{2}$/);
+  await expect(summaryTotal).toBeVisible();
+  const amount = (await summaryTotal.textContent())!.replace('$', '').trim();
+  await main.getByRole('button', 'تأكيد الطلب').tap();
+
+  await expect(main.getByRole('heading', 'شكراً لك! تم تأكيد طلبك', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('list', 'منتجات الطلب').getByText('Limited Quantity Bowl × 2')).toBeVisible();
+  await expect(main.getByText(`${amount} $`, { exact: true })).toBeVisible();
 });

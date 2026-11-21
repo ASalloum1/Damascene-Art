@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\customers;
 
+use App\Exceptions\StockUnavailableException;
 use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Services\customers\CustomerPortalService;
+use App\Services\returns\CustomerReturnRequestService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -16,6 +18,7 @@ class PortalController extends Controller
 
     public function __construct(
         private readonly CustomerPortalService $customerPortalService,
+        private readonly CustomerReturnRequestService $returnRequestService,
     ) {}
 
     public function search(Request $request): JsonResponse
@@ -129,6 +132,22 @@ class PortalController extends Controller
         }, 'Unable to retrieve cart summary right now.', 'Customer cart summary failed.');
     }
 
+    public function checkoutQuote(Request $request): JsonResponse
+    {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
+            $data = $this->validateApiRequest($request, [
+                'address_id' => ['required', 'integer', 'exists:addresses,id'],
+                'shipping_type' => ['required', 'string', 'in:standard,express,economy,عادي,سريع'],
+                'wrapping_type' => ['nullable', 'string', 'in:standard,normal,wooden_box,wooden,gift,gift_wrap,عادي,صندوق خشبي فاخر,تغليف هدايا مزخرف'],
+            ]);
+
+            return response()->json([
+                'message' => 'Checkout quote calculated successfully.',
+                'data' => $this->customerPortalService->checkoutQuote($request->user()->customer, $data),
+            ]);
+        }, 'Unable to calculate checkout quote right now.', 'Customer checkout quote failed.', translateHttpExceptions: true);
+    }
+
     public function orders(Request $request): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request): JsonResponse {
@@ -144,13 +163,36 @@ class PortalController extends Controller
     public function showOrder(Request $request, int $cart): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request, $cart): JsonResponse {
+            $order = $this->customerPortalService->showOrder($request->user()->customer, $cart);
+            $order['return_request'] = $this->returnRequestService->customerSummary($request->user()->customer, $cart);
+
             return response()->json([
                 'message' => 'Order retrieved successfully.',
                 'data' => [
-                    'order' => $this->customerPortalService->showOrder($request->user()->customer, $cart),
+                    'order' => $order,
                 ],
             ]);
         }, 'Unable to retrieve order right now.', 'Customer order retrieval failed.', translateHttpExceptions: true);
+    }
+
+    public function createReturnRequest(Request $request, int $cart): JsonResponse
+    {
+        return $this->handleRequestFailure(function () use ($request, $cart): JsonResponse {
+            $data = $this->validateApiRequest($request, [
+                'items' => ['required', 'array', 'min:1', 'max:100'],
+                'items.*.product_cart_id' => ['required', 'integer', 'min:1'],
+                'items.*.unit_ordinal' => ['required', 'integer', 'min:1'],
+                'items.*.reason' => ['required', 'in:customer_preference,store_error,arrival_damage'],
+                'items.*.note' => ['nullable', 'string', 'max:1000'],
+            ]);
+
+            return response()->json([
+                'message' => 'Return request submitted successfully.',
+                'data' => [
+                    'request' => $this->returnRequestService->submit($request->user()->customer, $cart, $data),
+                ],
+            ], 201);
+        }, 'Unable to submit return request right now.', 'Customer return request failed.', translateHttpExceptions: true);
     }
 
     public function trackOrder(Request $request, int $cart): JsonResponse
@@ -181,13 +223,24 @@ class PortalController extends Controller
                 'wrapping_type' => ['nullable', 'string', 'max:255'],
                 'payment_method' => ['required', 'string', 'max:255'],
                 'note' => ['nullable', 'string'],
-                'status' => ['nullable', 'string', 'max:255'],
+                'price_review_token' => ['nullable', 'string', 'size:64'],
             ]);
+
+            try {
+                $order = $this->customerPortalService->checkout($request->user()->customer, $data);
+            } catch (StockUnavailableException $exception) {
+                return response()->json([
+                    'message' => 'بعض المنتجات لم تعد متاحة بهذه الكمية. عدّل السلة بعد مراجعة الكمية المتاحة.',
+                    'data' => [
+                        'unavailable_items' => $exception->items,
+                    ],
+                ], 409);
+            }
 
             return response()->json([
                 'message' => 'Order placed successfully.',
                 'data' => [
-                    'order' => $this->customerPortalService->checkout($request->user()->customer, $data),
+                    'order' => $order,
                 ],
             ], 201);
         }, 'Unable to place order right now.', 'Customer checkout failed.', translateHttpExceptions: true);

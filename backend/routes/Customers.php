@@ -24,9 +24,11 @@ Route::middleware(['auth:sanctum', 'actor:customers'])->group(function (): void 
     Route::put('profile', [PortalController::class, 'updateProfile']);
     Route::put('profile/password', [PortalController::class, 'updatePassword']);
     Route::get('cart-summary', [PortalController::class, 'cartSummary']);
+    Route::post('checkout/quote', [PortalController::class, 'checkoutQuote']);
     Route::get('orders', [PortalController::class, 'orders']);
     Route::get('orders/latest', [CartController::class, 'indexLatestOrders']);
     Route::get('orders/{cart}', [PortalController::class, 'showOrder']);
+    Route::post('orders/{cart}/return-requests', [PortalController::class, 'createReturnRequest']);
     Route::get('orders/{cart}/tracking', [PortalController::class, 'trackOrder']);
     Route::post('checkout', [PortalController::class, 'checkout']);
     Route::get('carts/in-progres', [CartController::class, 'showInProgress']);

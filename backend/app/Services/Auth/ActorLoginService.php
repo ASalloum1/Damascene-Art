@@ -30,12 +30,19 @@ class ActorLoginService
             'admin' => 'admin',
             'customers' => 'customer',
             'store-manager' => 'storeManager',
+            'online-manager' => 'storeManager',
             default => throw new HttpException(403, 'This account is not allowed to log in.'),
         };
 
         $user->load($relation);
 
         if (! $user->{$relation}) {
+            throw new HttpException(403, 'This actor account is not configured correctly.');
+        }
+
+        if ($user->type === 'online-manager' && ! $user->storeManager()
+            ->whereHas('store', fn ($query) => $query->where('system_key', 'online-store'))
+            ->exists()) {
             throw new HttpException(403, 'This actor account is not configured correctly.');
         }
 

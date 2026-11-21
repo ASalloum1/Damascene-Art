@@ -4,6 +4,10 @@ import DashboardPage from './pages/admin/Dashboard.jsx';
 import UserManagementPage from './pages/admin/UserManagement.jsx';
 import StoresManagementPage from './pages/admin/StoresManagement.jsx';
 import ProductsManagementPage from './pages/admin/ProductsManagement.jsx';
+import ProductRequestsManagementPage from './pages/admin/ProductRequestsManagement.jsx';
+import WarehouseAllowancesPage from './pages/admin/WarehouseAllowances.jsx';
+import StockTransfersPage from './pages/admin/StockTransfers.jsx';
+import WarehouseFulfillmentPage from './pages/admin/WarehouseFulfillment.jsx';
 import OrdersManagementPage from './pages/admin/OrdersManagement.jsx';
 import FinancialManagementPage from './pages/admin/FinancialManagement.jsx';
 import AnalyticsPage from './pages/admin/Analytics.jsx';
@@ -12,6 +16,9 @@ import NotificationsPage from './pages/admin/Notifications.jsx';
 import ReviewsManagementPage from './pages/admin/ReviewsManagement.jsx';
 import AdminProfilePage from './pages/admin/AdminProfile.jsx';
 import CouponsManagementPage from './pages/admin/CouponsManagement.jsx';
+import ExpensesVendorsManagementPage from './pages/admin/ExpensesVendorsManagement.jsx';
+import BranchSettlementsPage from './pages/admin/BranchSettlements.jsx';
+import FinancialReportsPage from './pages/admin/FinancialReports.jsx';
 import MarketingScenePage from './pages/MarketingScenePage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import SessionScreen from './pages/SessionScreen.jsx';
@@ -23,8 +30,15 @@ const PAGES = {
   users: UserManagementPage,
   stores: StoresManagementPage,
   products: ProductsManagementPage,
+  'product-requests': ProductRequestsManagementPage,
+  'warehouse-stock': WarehouseAllowancesPage,
+  'stock-transfers': StockTransfersPage,
+  'warehouse-fulfillment': WarehouseFulfillmentPage,
   orders: OrdersManagementPage,
   finance: FinancialManagementPage,
+  'expenses-vendors': ExpensesVendorsManagementPage,
+  'branch-settlements': BranchSettlementsPage,
+  'financial-reports': FinancialReportsPage,
   analytics: AnalyticsPage,
   messages: MessagesPage,
   notifications: NotificationsPage,
@@ -36,18 +50,24 @@ const PAGES = {
 
 function AdminShell() {
   const [activePage, setActivePage] = useState('dashboard');
+  const [navigationOptions, setNavigationOptions] = useState({});
   const { profile, logout } = useAdmin();
 
   const Page = PAGES[activePage] || DashboardPage;
 
+  function navigateToPage(page, options = {}) {
+    setActivePage(page);
+    setNavigationOptions(options || {});
+  }
+
   return (
     <AdminLayout
       activePage={activePage}
-      setActivePage={setActivePage}
+      setActivePage={navigateToPage}
       adminName={profile?.full_name || 'المشرف العام'}
       onLogout={logout}
     >
-      <Page onNavigate={setActivePage} />
+      <Page onNavigate={navigateToPage} navigationOptions={navigationOptions} />
     </AdminLayout>
   );
 }

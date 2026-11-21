@@ -1,0 +1,281 @@
+<?php
+
+namespace Tests\Feature\storeManagers;
+
+use App\Models\StoreStockBalance;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\CreatesPortalFixtures;
+use Tests\TestCase;
+
+class PointOfSaleTest extends TestCase
+{
+    use CreatesPortalFixtures;
+    use RefreshDatabase;
+
+    public function test_sale_defaults_to_catalog_prices_and_total_when_no_negotiation_is_entered(): void
+    {
+        [$manager, , $store] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($store, 'Mosaic Mirror', oldPrice: 150, newPrice: 120, amount: 8);
+        StoreStockBalance::query()->create([
+            'product_id' => $product->id,
+            'store_id' => $store->id,
+            'quantity' => 1,
+        ]);
+
+        Sanctum::actingAs($manager);
+
+        $this->postJson('/api/store-manager/pos/sales', [
+            'confirmation_key' => (string) Str::uuid(),
+            'items' => [[
+                'product_id' => $product->id,
+                'quantity' => 1,
+            ]],
+        ])
+            ->assertCreated()
+            ->assertJsonPath('data.sale.subtotal', 120)
+            ->assertJsonPath('data.sale.total', 120)
+            ->assertJsonPath('data.sale.items.0.catalog_unit_price', 120)
+            ->assertJsonPath('data.sale.items.0.unit_price', 120);
+
+        $this->assertDatabaseHas('treasury_movements', [
+            'store_id' => $store->id,
+            'movement_type' => 'pos_sale',
+            'signed_amount' => 120,
+        ]);
+    }
+
+    public function test_pos_search_and_sale_exclude_stock_reserved_for_an_outgoing_transfer(): void
+    {
+        [$manager, , $store] = $this->createStoreManagerWithStore('reserved-pos@example.com', 'Reserved POS Branch');
+        $product = $this->createProduct($store, 'Reserved POS Bowl', amount: 0);
+        $balance = StoreStockBalance::query()->create([
+            'product_id' => $product->id,
+            'store_id' => $store->id,
+            'quantity' => 5,
+            'reserved_quantity' => 2,
+        ]);
+
+        Sanctum::actingAs($manager);
+
+        $this->getJson('/api/store-manager/pos/products?search=Reserved')
+            ->assertOk()
+            ->assertJsonPath('data.products.0.available_quantity', 3);
+
+        $this->postJson('/api/store-manager/pos/sales', [
+            'confirmation_key' => (string) Str::uuid(),
+            'items' => [['product_id' => $product->id, 'quantity' => 3]],
+        ])->assertCreated();
+
+        $this->assertSame(2, (int) $balance->fresh()->quantity);
+        $this->assertSame(2, (int) $balance->fresh()->reserved_quantity);
+        $this->assertSame(0, $balance->fresh()->availableQuantity());
+        $this->assertDatabaseCount('in_store_sales', 1);
+
+        $this->postJson('/api/store-manager/pos/sales', [
+            'confirmation_key' => (string) Str::uuid(),
+            'items' => [['product_id' => $product->id, 'quantity' => 1]],
+        ])->assertStatus(409);
+
+        $this->assertSame(2, (int) $balance->fresh()->quantity);
+        $this->assertSame(2, (int) $balance->fresh()->reserved_quantity);
+        $this->assertDatabaseCount('in_store_sales', 1);
+        $this->assertDatabaseCount('treasury_movements', 1);
+    }
+
+    public function test_store_manager_can_confirm_a_negotiated_cash_sale_once(): void
+    {
+        [$manager, , $store] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($store, 'Mosaic Mirror', oldPrice: 150, newPrice: 120, amount: 8);
+        $balance = StoreStockBalance::query()->create([
+            'product_id' => $product->id,
+            'store_id' => $store->id,
+            'quantity' => 3,
+        ]);
+        $confirmationKey = (string) Str::uuid();
+
+        Sanctum::actingAs($manager);
+
+        $this->getJson('/api/store-manager/pos/products?search=Mosaic')
+            ->assertOk()
+            ->assertJsonPath('data.products.0.id', $product->id)
+            ->assertJsonPath('data.products.0.name', 'Mosaic Mirror')
+            ->assertJsonPath('data.products.0.price', 120)
+            ->assertJsonPath('data.products.0.available_quantity', 3);
+        $this->assertSame(3, (int) $balance->fresh()->quantity);
+        $this->assertDatabaseCount('in_store_sales', 0);
+        $this->assertDatabaseCount('treasury_movements', 0);
+
+        $payload = [
+            'confirmation_key' => $confirmationKey,
+            'items' => [[
+                'product_id' => $product->id,
+                'quantity' => 2,
+                'unit_price' => 80,
+            ]],
+            'final_total' => 150,
+        ];
+
+        $sale = $this->postJson('/api/store-manager/pos/sales', $payload)
+            ->assertCreated()
+            ->assertJsonPath('data.sale.subtotal', 160)
+            ->assertJsonPath('data.sale.total', 150)
+            ->assertJsonPath('data.sale.items.0.unit_price', 80)
+            ->assertJsonPath('data.sale.items.0.line_total', 160);
+
+        $saleId = $sale->json('data.sale.id');
+
+        $this->assertDatabaseHas('in_store_sales', [
+            'id' => $saleId,
+            'store_id' => $store->id,
+            'confirmation_key' => $confirmationKey,
+            'subtotal' => 160,
+            'total' => 150,
+        ]);
+        $this->assertDatabaseHas('in_store_sale_items', [
+            'in_store_sale_id' => $saleId,
+            'product_id' => $product->id,
+            'quantity' => 2,
+            'unit_price' => 80,
+            'line_total' => 160,
+        ]);
+        $this->assertDatabaseHas('treasury_movements', [
+            'store_id' => $store->id,
+            'movement_type' => 'pos_sale',
+            'source_type' => 'in_store_sale',
+            'source_id' => $saleId,
+            'signed_amount' => 150,
+        ]);
+
+        $this->getJson('/api/store-manager/pos/products?search=Mosaic')
+            ->assertOk()
+            ->assertJsonPath('data.products.0.available_quantity', 1);
+        $this->getJson('/api/store-manager/products')
+            ->assertOk()
+            ->assertJsonPath('data.products.0.price', 120);
+
+        $this->postJson('/api/store-manager/pos/sales', $payload)
+            ->assertCreated()
+            ->assertJsonPath('data.sale.id', $saleId);
+
+        $this->assertSame(1, (int) $balance->fresh()->quantity);
+        $this->assertSame(120.0, (float) $product->fresh()->new_price);
+        $this->assertDatabaseCount('in_store_sales', 1);
+        $this->assertDatabaseCount('in_store_sale_items', 1);
+        $this->assertDatabaseCount('treasury_movements', 1);
+    }
+
+    public function test_insufficient_stock_leaves_every_sale_line_and_treasury_unchanged(): void
+    {
+        [$manager, , $store] = $this->createStoreManagerWithStore();
+        $firstProduct = $this->createProduct($store, 'Mosaic Mirror');
+        $secondProduct = $this->createProduct($store, 'Copper Tray');
+        $firstBalance = StoreStockBalance::query()->create([
+            'product_id' => $firstProduct->id,
+            'store_id' => $store->id,
+            'quantity' => 3,
+        ]);
+        $secondBalance = StoreStockBalance::query()->create([
+            'product_id' => $secondProduct->id,
+            'store_id' => $store->id,
+            'quantity' => 1,
+        ]);
+
+        Sanctum::actingAs($manager);
+
+        $this->postJson('/api/store-manager/pos/sales', [
+            'confirmation_key' => (string) Str::uuid(),
+            'items' => [
+                ['product_id' => $firstProduct->id, 'quantity' => 1],
+                ['product_id' => $secondProduct->id, 'quantity' => 2],
+            ],
+            'final_total' => 200,
+        ])->assertStatus(409);
+
+        $this->assertSame(3, (int) $firstBalance->fresh()->quantity);
+        $this->assertSame(1, (int) $secondBalance->fresh()->quantity);
+        $this->assertDatabaseCount('in_store_sales', 0);
+        $this->assertDatabaseCount('in_store_sale_items', 0);
+        $this->assertDatabaseCount('treasury_movements', 0);
+    }
+
+    public function test_store_manager_cannot_search_or_sell_a_product_from_another_store(): void
+    {
+        [$manager, , $store] = $this->createStoreManagerWithStore('manager@example.com', 'Main Store');
+        [, , $otherStore] = $this->createStoreManagerWithStore('other@example.com', 'Other Store');
+        $ownProduct = $this->createProduct($store, 'Mosaic Mirror');
+        $otherProduct = $this->createProduct($otherStore, 'Mosaic Mirror Elsewhere');
+        $ownBalance = StoreStockBalance::query()->create([
+            'product_id' => $ownProduct->id,
+            'store_id' => $store->id,
+            'quantity' => 2,
+        ]);
+        $otherBalance = StoreStockBalance::query()->create([
+            'product_id' => $otherProduct->id,
+            'store_id' => $otherStore->id,
+            'quantity' => 2,
+        ]);
+
+        Sanctum::actingAs($manager);
+
+        $this->getJson('/api/store-manager/pos/products?search=Mosaic')
+            ->assertOk()
+            ->assertJsonPath('data.products.0.id', $ownProduct->id)
+            ->assertJsonMissing(['id' => $otherProduct->id]);
+
+        $this->postJson('/api/store-manager/pos/sales', [
+            'confirmation_key' => (string) Str::uuid(),
+            'items' => [['product_id' => $otherProduct->id, 'quantity' => 1]],
+        ])->assertNotFound();
+
+        $this->assertSame(2, (int) $ownBalance->fresh()->quantity);
+        $this->assertSame(2, (int) $otherBalance->fresh()->quantity);
+        $this->assertDatabaseCount('in_store_sales', 0);
+        $this->assertDatabaseCount('treasury_movements', 0);
+    }
+
+    public function test_confirmation_key_cannot_be_reused_for_a_different_sale(): void
+    {
+        [$manager, , $store] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($store, 'Mosaic Mirror');
+        StoreStockBalance::query()->create([
+            'product_id' => $product->id,
+            'store_id' => $store->id,
+            'quantity' => 2,
+        ]);
+        $confirmationKey = (string) Str::uuid();
+
+        Sanctum::actingAs($manager);
+
+        $payload = [
+            'confirmation_key' => $confirmationKey,
+            'items' => [['product_id' => $product->id, 'quantity' => 1]],
+            'final_total' => 120,
+        ];
+
+        $this->postJson('/api/store-manager/pos/sales', $payload)->assertCreated();
+        $this->postJson('/api/store-manager/pos/sales', array_merge($payload, ['final_total' => 100]))
+            ->assertStatus(409);
+
+        $this->assertDatabaseCount('in_store_sales', 1);
+        $this->assertDatabaseCount('in_store_sale_items', 1);
+        $this->assertDatabaseCount('treasury_movements', 1);
+        $this->assertDatabaseHas('store_stock_balances', [
+            'store_id' => $store->id,
+            'product_id' => $product->id,
+            'quantity' => 1,
+        ]);
+    }
+
+    public function test_blank_product_search_is_rejected(): void
+    {
+        [$manager, , $store] = $this->createStoreManagerWithStore();
+        $this->createProduct($store, 'Mosaic Mirror');
+        Sanctum::actingAs($manager);
+
+        $this->getJson('/api/store-manager/pos/products?search=%20%20')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('search');
+    }
+}

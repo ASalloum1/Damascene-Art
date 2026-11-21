@@ -1,0 +1,521 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, Check, PackageCheck, RotateCcw, Search, ShieldAlert } from 'lucide-react';
+import Button from '../components/ui/Button.jsx';
+import EmptyState from '../components/ui/EmptyState.jsx';
+import { useStoreManager } from '../context/StoreManagerContext.jsx';
+import { formatCurrency, formatDate, toArabicNum } from '../utils/formatters.js';
+import styles from './ReturnsPage.module.css';
+
+const DECISIONS = [
+  ['accepted_sellable', 'قبول وإعادة للسليم'],
+  ['accepted_damaged', 'قبول وتسجيل كتالف'],
+  ['rejected', 'رفض الإرجاع'],
+  ['promised', 'وعد بإحضارها لاحقاً'],
+];
+
+const REASONS = [
+  ['customer_preference', 'رغبة الزبون'],
+  ['store_error', 'خطأ من المتجر'],
+  ['arrival_damage', 'تلف عند الوصول'],
+  ['customer_damage', 'تلف من الزبون'],
+  ['other', 'سبب آخر'],
+];
+
+const REQUEST_REASONS = {
+  customer_preference: 'رغبة الزبون',
+  store_error: 'خطأ من المتجر',
+  arrival_damage: 'تلف عند الوصول',
+};
+
+function unitKey(productCartId, ordinal) {
+  return `${productCartId}:${ordinal}`;
+}
+
+function decisionLabel(decision) {
+  return DECISIONS.find(([value]) => value === decision)?.[1] ?? decision;
+}
+
+export default function ReturnsPage() {
+  const { request } = useStoreManager();
+  const [orderNumber, setOrderNumber] = useState('');
+  const [order, setOrder] = useState(null);
+  const [selectedUnits, setSelectedUnits] = useState({});
+  const [drafts, setDrafts] = useState([]);
+  const [damagedItems, setDamagedItems] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSearching, setIsSearching] = useState(false);
+  const [savingKey, setSavingKey] = useState('');
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [currentVisit, setCurrentVisit] = useState(null);
+  const [draftDirty, setDraftDirty] = useState(false);
+  const [actualPaid, setActualPaid] = useState('');
+  const [productId, setProductId] = useState('');
+  const [damageQuantity, setDamageQuantity] = useState('1');
+  const [damageReason, setDamageReason] = useState('in_store_damage');
+  const [damageNote, setDamageNote] = useState('');
+  const [repairNotes, setRepairNotes] = useState({});
+
+  const refreshOperations = useCallback(async () => {
+    const [draftData, damageData, productData] = await Promise.all([
+      request('returnVisits'),
+      request('damagedInventory'),
+      request('products'),
+    ]);
+    setDrafts(draftData?.drafts ?? []);
+    setDamagedItems(damageData?.items ?? []);
+    setProducts(productData?.products ?? []);
+  }, [request]);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([request('returnVisits'), request('damagedInventory'), request('products')])
+      .then(([draftData, damageData, productData]) => {
+        if (!active) return;
+        setDrafts(draftData?.drafts ?? []);
+        setDamagedItems(damageData?.items ?? []);
+        setProducts(productData?.products ?? []);
+      })
+      .catch((loadError) => {
+        if (!active) return;
+        console.error('ReturnsPage.load: failed to retrieve branch returns and damaged stock', {
+          status: loadError?.status,
+          message: loadError?.message,
+        });
+        setError('تعذّر تحميل الإرجاعات والمخزون التالف. أعد المحاولة.');
+      })
+      .finally(() => { if (active) setIsLoading(false); });
+    return () => { active = false; };
+  }, [request]);
+
+  const requestItemsByUnit = useMemo(() => new Map(
+    (order?.return_request?.items ?? []).map((item) => [unitKey(item.product_cart_id, item.unit_ordinal), item]),
+  ), [order?.return_request?.items]);
+
+  async function lookup(event) {
+    event.preventDefault();
+    const number = orderNumber.trim();
+    if (!number) return;
+    setIsSearching(true);
+    setError('');
+    setNotice('');
+    setCurrentVisit(null);
+    try {
+      const result = await request('lookupReturnOrder', number);
+      const loadedOrder = result?.order;
+      if (!loadedOrder) throw new Error('لم نعثر على طلب بهذا الرقم. راجع الرقم وحاول مرة أخرى.');
+      setOrder(loadedOrder);
+      setSelectedUnits({});
+    } catch (lookupError) {
+      setOrder(null);
+      setError(lookupError?.status === 404
+        ? 'لم نعثر على طلب بهذا الرقم. راجع الرقم وحاول مرة أخرى.'
+        : 'تعذّر فتح الطلب. راجع الرقم وحاول مرة أخرى.');
+    } finally {
+      setIsSearching(false);
+    }
+  }
+
+  function toggleUnit(line, unit, checked) {
+    setDraftDirty(true);
+    const key = unitKey(line.product_cart_id, unit.unit_ordinal);
+    const requestItem = requestItemsByUnit.get(key);
+    setSelectedUnits((current) => ({
+      ...current,
+      [key]: {
+        selected: checked,
+        decision: unit.open_promise_item_id ? 'accepted_sellable' : 'accepted_sellable',
+        reason: requestItem?.reason ?? 'customer_preference',
+        note: requestItem?.note ?? '',
+        fulfills_visit_item_id: unit.open_promise_item_id ?? null,
+        return_request_item_id: requestItem && ['requested', 'promised'].includes(requestItem.status) ? requestItem.id : null,
+      },
+    }));
+  }
+
+  function updateUnit(key, change) {
+    setDraftDirty(true);
+    setSelectedUnits((current) => ({ ...current, [key]: { ...current[key], ...change } }));
+  }
+
+  function selectedItems() {
+    return Object.entries(selectedUnits)
+      .filter(([, value]) => value.selected)
+      .map(([key, value]) => {
+        const [product_cart_id, unit_ordinal] = key.split(':').map(Number);
+        return {
+          product_cart_id,
+          unit_ordinal,
+          decision: value.decision,
+          reason: value.reason,
+          note: value.note?.trim() || null,
+          ...(value.fulfills_visit_item_id && ['accepted_sellable', 'accepted_damaged'].includes(value.decision) ? { fulfills_visit_item_id: value.fulfills_visit_item_id } : {}),
+          ...(value.return_request_item_id ? { return_request_item_id: value.return_request_item_id } : {}),
+        };
+      });
+  }
+
+  async function saveDraft() {
+    if (!order) return;
+    const items = selectedItems();
+    if (!items.length) {
+      setError('اختر القطع التي أحضرها الزبون للفحص.');
+      return;
+    }
+
+    setSavingKey('draft');
+    setError('');
+    setNotice('');
+    try {
+      const result = currentVisit
+        ? await request('updateReturnVisit', currentVisit.id, { items, preview_fingerprint: currentVisit.preview_fingerprint })
+        : await request('createReturnVisit', {
+          order_number: order.order_number,
+          ...(order.return_request?.status === 'open' ? { return_request_id: order.return_request.id } : {}),
+          items,
+        });
+      setCurrentVisit(result?.visit ?? null);
+      setDraftDirty(false);
+      setActualPaid('');
+      setNotice('حُفظت مسودة الفحص. لم يتغير المخزون أو رصيد الخزينة.');
+      await refreshOperations();
+    } catch (saveError) {
+      if (saveError?.status === 409) await refreshOperations();
+      setError(saveError?.status === 409
+        ? 'تغيّرت الفاتورة. افتح المسودة المحدثة وراجع القطع مجدداً.'
+        : 'تعذّر حفظ المسودة. راجع القطع المحددة وحاول مرة أخرى.');
+    } finally {
+      setSavingKey('');
+    }
+  }
+
+  async function confirmVisit(visit = currentVisit) {
+    if (!visit) return;
+    setSavingKey(`confirm-${visit.id}`);
+    setError('');
+    setNotice('');
+    const payment = actualPaid.trim();
+    const payload = { ...(payment === '' ? {} : { actual_paid: payment }), preview_fingerprint: visit.preview_fingerprint };
+    try {
+      const result = await request('confirmReturnVisit', visit.id, payload);
+      const confirmed = result?.visit;
+      setCurrentVisit(confirmed ?? visit);
+      setNotice(`تم تأكيد الإرجاع. المبلغ المدفوع فعلياً: ${formatCurrency(confirmed?.actual_paid ?? 0)}.`);
+      if (order) {
+        const refreshed = await request('lookupReturnOrder', order.order_number);
+        setOrder(refreshed?.order ?? order);
+      }
+      await refreshOperations();
+    } catch (confirmError) {
+      if (confirmError?.status === 409) await refreshOperations();
+      setError(confirmError?.status === 409
+        ? 'تغيّرت الفاتورة أو لا يكفي رصيد الخزينة. افتح المسودة المحدثة وراجع المبلغ.'
+        : 'تعذّر تأكيد الإرجاع. راجع المبلغ والقطع وحاول مرة أخرى.');
+    } finally {
+      setSavingKey('');
+    }
+  }
+
+  async function editDraft(visit) {
+    setSavingKey('edit-draft');
+    setError('');
+    try {
+      const result = await request('lookupReturnOrder', visit.order_number);
+      setOrder(result.order);
+      setCurrentVisit(visit);
+      setDraftDirty(false);
+      setSelectedUnits(Object.fromEntries(visit.items.map((item) => [unitKey(item.product_cart_id, item.unit_ordinal), {
+        selected: true,
+        decision: item.decision,
+        reason: item.reason,
+        note: item.note ?? '',
+        fulfills_visit_item_id: item.fulfills_visit_item_id ?? result.order.items.find((line) => line.product_cart_id === item.product_cart_id)?.units.find((unit) => unit.unit_ordinal === item.unit_ordinal)?.open_promise_item_id ?? null,
+        return_request_item_id: item.return_request_item_id,
+      }])));
+    } catch (editError) {
+      console.error('ReturnsPage.editDraft: failed to retrieve order', { visitId: visit.id, status: editError?.status, message: editError?.message });
+      setError('تعذّر فتح الفحص للتعديل. حدّث الطلب وحاول مرة أخرى.');
+    } finally {
+      setSavingKey('');
+    }
+  }
+
+  async function classifyDamage(event) {
+    event.preventDefault();
+    setSavingKey('damage');
+    setError('');
+    setNotice('');
+    try {
+      await request('classifyDamagedInventory', {
+        product_id: Number(productId),
+        quantity: Number(damageQuantity),
+        reason: damageReason,
+        note: damageNote.trim() || null,
+      });
+      setDamageNote('');
+      setDamageQuantity('1');
+      setNotice('نُقلت القطع المتاحة إلى سجل التالف.');
+      await refreshOperations();
+    } catch (damageError) {
+      setError(damageError?.status === 409
+        ? 'الكمية المتاحة بعد الحجوزات لا تكفي لهذا التالف.'
+        : 'تعذّر تسجيل التالف. راجع المنتج والكمية وحاول مرة أخرى.');
+    } finally {
+      setSavingKey('');
+    }
+  }
+
+  async function receiveRepair(item) {
+    setSavingKey(`repair-${item.id}`);
+    setError('');
+    setNotice('');
+    try {
+      await request('receiveDamagedRepair', item.id, { note: repairNotes[item.id]?.trim() || null });
+      setNotice('سُجل الاستلام بعد الفحص وأضيفت قطعة واحدة إلى رصيد هذا الفرع.');
+      await refreshOperations();
+    } catch (repairError) {
+      setError(repairError?.status === 409
+        ? 'تغيّرت حالة القطعة. حدّث القائمة قبل إعادة المحاولة.'
+        : 'تعذّر تسجيل الاستلام بعد الإصلاح. حاول مرة أخرى.');
+    } finally {
+      setSavingKey('');
+    }
+  }
+
+  return (
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <div className={styles.headerMark} aria-hidden="true"><RotateCcw size={24} /></div>
+        <div>
+          <h1>الإرجاعات والتالف</h1>
+          <p>افحص كل قطعة على حدة، ثم أكد ما دفعه الفرع فعلياً بعد مراجعة الفاتورة والخزينة.</p>
+        </div>
+      </header>
+
+      {error ? <p className={styles.alert} role="alert"><AlertTriangle size={18} />{error}</p> : null}
+      {notice ? <p className={styles.notice} role="status"><Check size={18} />{notice}</p> : null}
+
+      <section className={styles.workspace} aria-labelledby="return-lookup-heading">
+        <div className={styles.sectionTitle}>
+          <div><h2 id="return-lookup-heading">استلام إرجاع أونلاين</h2><p>يستطيع الفرع بدء الإرجاع مباشرة حتى من دون طلب مسبق.</p></div>
+          <span className={styles.balance}>الخزينة الحالية · {formatCurrency(order?.treasury_balance ?? 0)}</span>
+        </div>
+        <form className={styles.searchForm} onSubmit={lookup}>
+          <label htmlFor="return-order-number">رقم الطلب</label>
+          <div className={styles.searchRow}>
+            <input
+              id="return-order-number"
+              value={orderNumber}
+              onChange={(event) => setOrderNumber(event.target.value)}
+              placeholder="ORD-…"
+              autoComplete="off"
+              required
+            />
+            <Button type="submit" icon={Search} loading={isSearching} disabled={isSearching}>فتح الطلب</Button>
+          </div>
+          <small>إذا لم يتذكر الزبون مرجع طلب الإرجاع، يمكن لمدير الأونلاين البحث برقم الطلب أو بيانات الحساب.</small>
+        </form>
+
+        {order?.return_request ? (
+          <div className={styles.requestBanner}>
+            <strong>طلب إرجاع مرتبط</strong>
+            <span>المرجع <bdi>{order.return_request.reference_code}</bdi></span>
+            <span>{toArabicNum(order.return_request.items.length)} قطع محددة من الزبون</span>
+          </div>
+        ) : null}
+
+        {order ? (
+          <>
+            <div className={styles.orderHeading}>
+              <div><strong>{order.order_number}</strong><span>· {order.status}</span></div>
+              <span>الشحن الأصلي: {formatCurrency(order.shipping_fee ?? 0)} · يُرد مرة واحدة عند اكتمال إرجاع نقدي مؤهل</span>
+            </div>
+            <div className={styles.unitList} aria-label="وحدات الطلب للفحص">
+              {order.items.map((line) => line.units.map((unit) => {
+                const key = unitKey(line.product_cart_id, unit.unit_ordinal);
+                const value = selectedUnits[key] ?? {};
+                const requestItem = requestItemsByUnit.get(key);
+                const blocked = !unit.available_for_return && !unit.open_promise_item_id;
+                return (
+                  <article className={styles.unit} key={key}>
+                    <div className={styles.unitIntro}>
+                      {line.snapshot.image ? <img src={line.snapshot.image} alt={line.snapshot.name ?? ''} /> : <div className={styles.imageFallback} aria-hidden="true"><PackageCheck size={22} /></div>}
+                      <div className={styles.unitIdentity}>
+                        <h3>{line.snapshot.name || 'قطعة من الطلب'}</h3>
+                        <p>القطعة {toArabicNum(unit.unit_ordinal)} · من لقطة الشراء المحفوظة</p>
+                        <p>سعر الشراء {formatCurrency(unit.gross_unit_amount)} · قيمة الاسترداد {formatCurrency(unit.refundable_amount)}</p>
+                        {requestItem ? <small>سبب الزبون: {REQUEST_REASONS[requestItem.reason] ?? requestItem.reason} · {requestItem.status === 'promised' ? 'موعد إحضار لاحق' : 'طلب اختياري'}</small> : null}
+                        {unit.open_promise_item_id ? <small className={styles.promiseNote}>هذه قطعة موعودة. اربط الفحص الحالي بالوعد المفتوح.</small> : null}
+                      </div>
+                    </div>
+                    <label className={styles.inspectToggle}>
+                      <input
+                        type="checkbox"
+                        aria-label={`فحص القطعة ${unit.unit_ordinal}: ${line.snapshot.name}`}
+                        checked={Boolean(value.selected)}
+                        disabled={(blocked && !value.selected) || currentVisit?.status === 'confirmed' || savingKey !== ''}
+                        onChange={(event) => toggleUnit(line, unit, event.target.checked)}
+                      />
+                      <span>{blocked ? 'استُلمت هذه القطعة سابقاً' : 'القطعة حاضرة للفحص'}</span>
+                    </label>
+                    {value.selected ? (
+                      <div className={styles.inspectionFields}>
+                        <label>
+                          قرار الفحص
+                          <select
+                            aria-label={`قرار الوحدة ${unit.unit_ordinal}: ${line.snapshot.name}`}
+                            value={value.decision ?? 'accepted_sellable'}
+                            disabled={savingKey !== '' || currentVisit?.status === 'confirmed'}
+                            onChange={(event) => updateUnit(key, { decision: event.target.value })}
+                          >
+                            {DECISIONS.map(([decision, label]) => <option value={decision} key={decision} disabled={blocked && ['accepted_sellable', 'accepted_damaged', 'promised'].includes(decision)}>{label}</option>)}
+                          </select>
+                        </label>
+                        <label>
+                          سبب الإرجاع
+                          <select
+                            aria-label={`سبب الوحدة ${unit.unit_ordinal}: ${line.snapshot.name}`}
+                            value={value.reason ?? 'customer_preference'}
+                            disabled={savingKey !== '' || currentVisit?.status === 'confirmed'}
+                            onChange={(event) => updateUnit(key, { reason: event.target.value })}
+                          >
+                            {REASONS.map(([reason, label]) => <option value={reason} key={reason}>{label}</option>)}
+                          </select>
+                        </label>
+                        <label className={styles.noteField}>
+                          ملاحظة الفحص
+                          <textarea
+                            aria-label={`ملاحظة الوحدة ${unit.unit_ordinal}: ${line.snapshot.name}`}
+                            rows={2}
+                            maxLength={1000}
+                            value={value.note ?? ''}
+                            disabled={savingKey !== '' || currentVisit?.status === 'confirmed'}
+                            onChange={(event) => updateUnit(key, { note: event.target.value })}
+                          />
+                        </label>
+                        {value.fulfills_visit_item_id ? <input type="hidden" value={value.fulfills_visit_item_id} readOnly aria-label={`معرّف الوعد للقطعة ${unit.unit_ordinal}`} /> : null}
+                      </div>
+                    ) : null}
+                  </article>
+                );
+              }))}
+            </div>
+
+            {!currentVisit || currentVisit.status !== 'confirmed' ? (
+              <div className={styles.returnActions}>
+                {!currentVisit ? (
+                  <>
+                    <p>المسودة تحفظ قرارات الفحص فقط، ولا تغير المخزون أو الخزينة.</p>
+                    <Button icon={Check} loading={savingKey === 'draft'} disabled={savingKey !== ''} onClick={saveDraft}>حفظ مسودة الفحص</Button>
+                  </>
+                ) : (
+                  <div className={styles.invoice}>
+                    <div>
+                      <h3>فاتورة الإرجاع · {toArabicNum(selectedItems().length)} وحدات مفحوصة</h3>
+                      <ul>{selectedItems().map((item) => {
+                        const line = order.items.find((entry) => entry.product_cart_id === item.product_cart_id);
+                        const unit = line?.units.find((entry) => entry.unit_ordinal === item.unit_ordinal);
+                        return <li key={unitKey(item.product_cart_id, item.unit_ordinal)}>{line?.snapshot.name}، القطعة {toArabicNum(item.unit_ordinal)} · {decisionLabel(item.decision)} · {formatCurrency(unit?.refundable_amount ?? 0)} · {REASONS.find(([value]) => value === item.reason)?.[1] ?? item.reason} · {item.note || 'لا توجد ملاحظات'}</li>;
+                      })}</ul>
+                      {draftDirty ? <p>احفظ التغييرات لتحديث المبلغ المستحق.</p> : currentVisit.preview_valid ? <p>المستحق المحسوب: {formatCurrency(currentVisit.due_amount)}</p> : <p>تغيرت حالة إحدى القطع. عدّل الفحص قبل التأكيد.</p>}
+                      {draftDirty ? <Button icon={Check} loading={savingKey === 'draft'} disabled={savingKey !== ''} onClick={saveDraft}>حفظ التغييرات</Button> : null}
+                      <p>ترك المبلغ فارغاً يعتمد المستحق المحسوب بعد استبعاد ما سُوّي سابقاً. أدخل ٠ لتسجيل الاستلام بلا صرف.</p>
+                    </div>
+                    {currentVisit.status === 'confirmed' ? (
+                      <strong role="status">تم التأكيد · المدفوع فعلياً {formatCurrency(currentVisit.actual_paid)}</strong>
+                    ) : (
+                      <form className={styles.confirmForm} onSubmit={(event) => { event.preventDefault(); confirmVisit(); }}>
+                        <label htmlFor="return-actual-paid">المبلغ المدفوع فعلياً</label>
+                        <input id="return-actual-paid" type="number" min="0" step="0.01" value={actualPaid} onChange={(event) => setActualPaid(event.target.value)} placeholder="اتركه فارغاً لحساب الفاتورة" />
+                        <Button type="submit" icon={Check} loading={savingKey === `confirm-${currentVisit.id}`} disabled={savingKey !== '' || draftDirty || !currentVisit.preview_valid}>تأكيد الاستلام والصرف</Button>
+                      </form>
+                    )}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <p className={styles.confirmed} role="status">تم تأكيد الإرجاع · المدفوع فعلياً {formatCurrency(currentVisit.actual_paid)}</p>
+            )}
+          </>
+        ) : null}
+      </section>
+
+      {drafts.length ? (
+        <section className={styles.drafts} aria-labelledby="drafts-heading">
+          <div className={styles.sectionTitle}><div><h2 id="drafts-heading">مسودات بانتظار التأكيد</h2><p>يمكن استكمال الفاتورة هنا بعد حفظ المسودة.</p></div><span>{toArabicNum(drafts.length)}</span></div>
+          {drafts.map((draft) => (
+            <article className={styles.draftRow} key={draft.id}>
+              <div><strong>{draft.order_number}</strong><span>{toArabicNum(draft.items.length)} وحدات · {formatDate(draft.created_at)}</span></div>
+              <Button size="sm" variant="outline" onClick={() => { setOrder(null); setCurrentVisit(draft); setActualPaid(''); }}>فتح الفاتورة</Button>
+            </article>
+          ))}
+          {currentVisit?.status === 'draft' && !order ? (
+            <div className={styles.invoice}>
+              <div><h3>فاتورة الإرجاع · {currentVisit.order_number}</h3><ul>{currentVisit.items.map((item) => <li key={item.id}>{item.snapshot.name}، القطعة {toArabicNum(item.unit_ordinal)} · {decisionLabel(item.decision)} · {formatCurrency(item.refundable_amount)} · {REASONS.find(([value]) => value === item.reason)?.[1] ?? item.reason} · {item.note || 'لا توجد ملاحظات'}</li>)}</ul>{currentVisit.preview_valid ? <p>المستحق المحسوب: {formatCurrency(currentVisit.due_amount)}</p> : <p>تغيرت حالة إحدى القطع. عدّل الفحص قبل التأكيد.</p>}<p>المبلغ الفارغ يستخدم المستحق المحسوب عند التأكيد، والصفر يسجل الاستلام بلا صرف.</p><Button size="sm" variant="outline" loading={savingKey === 'edit-draft'} disabled={savingKey !== ''} onClick={() => editDraft(currentVisit)}>تعديل الفحص</Button></div>
+              <form className={styles.confirmForm} onSubmit={(event) => { event.preventDefault(); confirmVisit(); }}>
+                <label htmlFor="draft-actual-paid">المبلغ المدفوع فعلياً</label>
+                <input id="draft-actual-paid" type="number" min="0" step="0.01" value={actualPaid} onChange={(event) => setActualPaid(event.target.value)} placeholder="اتركه فارغاً لحساب الفاتورة" />
+                <Button type="submit" icon={Check} loading={savingKey === `confirm-${currentVisit.id}`} disabled={savingKey !== '' || !currentVisit.preview_valid}>تأكيد الاستلام والصرف</Button>
+              </form>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
+      <section className={styles.damageWorkspace} aria-labelledby="damaged-inventory-heading">
+        <div className={styles.sectionTitle}>
+          <div><h2 id="damaged-inventory-heading">سجل التالف المشترك</h2><p>تظهر هوية من صنّف القطعة والفرع الحالي. لا تدخل القطع التالفة في المتاح للبيع.</p></div>
+          <ShieldAlert size={21} aria-hidden="true" />
+        </div>
+
+        <form className={styles.damageForm} onSubmit={classifyDamage}>
+          <h3>تسجيل تلف داخل الفرع</h3>
+          <label htmlFor="damage-product">المنتج</label>
+          <select id="damage-product" value={productId} onChange={(event) => setProductId(event.target.value)} required>
+            <option value="">اختر منتجاً</option>
+            {products.map((product) => <option value={product.id} key={product.id}>{product.name}</option>)}
+          </select>
+          <div className={styles.damageFormFields}>
+            <label>الكمية المتضررة<input type="number" min="1" max="100" value={damageQuantity} onChange={(event) => setDamageQuantity(event.target.value)} required /></label>
+            <label>سبب التلف<select value={damageReason} onChange={(event) => setDamageReason(event.target.value)}><option value="in_store_damage">تلف داخل الفرع</option><option value="handling_damage">تلف أثناء المناولة</option><option value="other">سبب آخر</option></select></label>
+          </div>
+          <label htmlFor="damage-note">ملاحظة اختيارية<textarea id="damage-note" rows={2} maxLength={1000} value={damageNote} onChange={(event) => setDamageNote(event.target.value)} /></label>
+          <small>تُخصم الكمية من المتاح بعد الحجوزات، ولا يمكن تصنيف القطع المحجوزة كتالف.</small>
+          <Button type="submit" icon={ShieldAlert} loading={savingKey === 'damage'} disabled={savingKey !== '' || !productId}>تسجيل التالف وخصمه</Button>
+        </form>
+
+        {isLoading ? <p className={styles.loading} role="status">جارٍ تحميل سجل التالف...</p> : null}
+        {!isLoading && damagedItems.length === 0 ? <EmptyState icon={PackageCheck} title="لا توجد قطع تالفة مسجلة" description="ستظهر هنا القطع المصنفة داخل أي فرع أو المستلمة كتالف من طلب مرتجع." /> : null}
+        {damagedItems.length ? (
+          <div className={styles.damagedList}>
+            {damagedItems.map((item) => (
+              <article className={styles.damagedItem} key={item.id}>
+                {item.product_image ? <img src={item.product_image} alt={item.product_name} /> : <div className={styles.imageFallback} aria-hidden="true"><AlertTriangle size={20} /></div>}
+                <div className={styles.damagedDetails}>
+                  <h3>{item.product_name}</h3>
+                  <p>{item.classification_reason} · {item.status === 'damaged' ? 'بانتظار الإصلاح والفحص' : 'عادت إلى المخزون السليم'}</p>
+                  <dl>
+                    <div><dt>صنّفها</dt><dd>{item.classified_by?.name ?? 'غير معروف'}</dd></div>
+                    <div><dt>فرع التصنيف</dt><dd>{item.classified_store?.name ?? 'غير معروف'}</dd></div>
+                    <div><dt>الموقع الحالي</dt><dd>{item.current_store?.name ?? 'غير معروف'}</dd></div>
+                    {item.repair_received_by ? <div><dt>استلمها بعد الإصلاح</dt><dd>{item.repair_received_by.name} · {item.repair_received_store?.name}</dd></div> : null}
+                  </dl>
+                  {item.status === 'damaged' ? (
+                    <div className={styles.repairAction}>
+                      <label>
+                        ملاحظة فحص الإصلاح
+                        <input value={repairNotes[item.id] ?? ''} onChange={(event) => setRepairNotes((current) => ({ ...current, [item.id]: event.target.value }))} maxLength={1000} />
+                      </label>
+                      <Button size="sm" loading={savingKey === `repair-${item.id}`} disabled={savingKey !== ''} onClick={() => receiveRepair(item)}>استلام بعد الإصلاح</Button>
+                    </div>
+                  ) : <small>أضيفت إلى رصيد {item.repair_received_store?.name ?? item.current_store?.name ?? 'الفرع المستلم'} · {formatDate(item.released_to_stock_at)}</small>}
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : null}
+      </section>
+    </div>
+  );
+}

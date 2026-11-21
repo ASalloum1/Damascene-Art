@@ -72,6 +72,7 @@ class WholeSystemFlowTest extends TestCase
             'wrapping_type' => 'wooden_box',
             'payment_method' => 'bank_transfer',
             'note' => 'Handle with care',
+            'status' => 'completed',
         ]);
 
         $checkoutResponse
@@ -155,9 +156,16 @@ class WholeSystemFlowTest extends TestCase
 
         $this->getJson('/api/store-manager/orders')
             ->assertOk()
-            ->assertJsonFragment([
-                'order_number' => $orderNumber,
-            ]);
+            ->assertJsonCount(0, 'data.orders')
+            ->assertJsonMissing(['order_number' => $orderNumber]);
+
+        $this->getJson('/api/store-manager/order-fulfillment-tasks')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.tasks')
+            ->assertJsonPath('data.tasks.0.order_number', $orderNumber)
+            ->assertJsonPath('data.tasks.0.product_name', 'Mosaic Mirror')
+            ->assertJsonPath('data.tasks.0.quantity', 2)
+            ->assertJsonMissing(['email' => 'customer@example.com']);
 
         $this->getJson('/api/store-manager/messages')
             ->assertOk()

@@ -5,10 +5,92 @@ namespace App\Services\customers;
 use App\Models\Cart;
 use App\Models\Coupon;
 use App\Models\Customer;
+use App\Models\Product;
+use App\Models\ProductCart;
 use App\Models\SpecialCoupon;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class CartPricingService
 {
+    /**
+     * @return array{
+     *     subtotal: float,
+     *     discounted_total: float,
+     *     discount: float,
+     *     price_review_required: bool,
+     *     price_review_token: string
+     * }
+     */
+    public function quoteCart(Cart $cart, Customer $customer): array
+    {
+        return $this->buildQuote($cart, $customer);
+    }
+
+    public function presentCartQuote(Cart $cart, Customer $customer): Cart
+    {
+        $quote = $this->buildQuote($cart, $customer);
+        $cart->forceFill([
+            'total_price_before_coupon' => $quote['subtotal'],
+            'total_price_after_coupon' => $quote['discounted_total'],
+        ]);
+        $cart->setAttribute('price_review_required', $quote['price_review_required']);
+        $cart->setAttribute('price_review_token', $quote['price_review_token']);
+
+        return $cart;
+    }
+
+    public function recalculateCart(Cart $cart, Customer $customer): Cart
+    {
+        $quote = $this->buildQuote($cart, $customer);
+        $cart->forceFill([
+            'total_price_before_coupon' => $quote['subtotal'],
+            'total_price_after_coupon' => $quote['discounted_total'],
+        ])->save();
+
+        return $cart;
+    }
+
+    public function lockCartProducts(Cart $cart): void
+    {
+        $productCarts = ProductCart::query()
+            ->where('cart_id', $cart->id)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+        $productIds = $productCarts->pluck('product_id')->filter()->unique()->sort()->values();
+        $products = $productIds->isEmpty()
+            ? collect()
+            : Product::query()
+                ->with('category.store')
+                ->whereIn('id', $productIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+        foreach ($productCarts as $productCart) {
+            $productCart->setRelation('product', $products->get($productCart->product_id));
+        }
+
+        $cart->setRelation('productCarts', $productCarts);
+    }
+
+    /** @param array<string, mixed> $quote */
+    public function assertCurrentPriceReview(array $quote, ?string $reviewToken): void
+    {
+        if ($reviewToken === null) {
+            if ($quote['price_review_required']) {
+                throw new HttpException(409, 'Cart prices changed. Review the current prices before confirming.');
+            }
+
+            return;
+        }
+
+        if (! hash_equals($quote['price_review_token'], $reviewToken)) {
+            throw new HttpException(409, 'Cart prices changed. Review the current prices before confirming.');
+        }
+    }
+
     public function syncCartTotals(Cart $cart, Customer $customer, float $totalPriceBeforeCoupon): Cart
     {
         $totalPriceBeforeCoupon = round(max(0, $totalPriceBeforeCoupon), 2);
@@ -83,6 +165,89 @@ class CartPricingService
         };
 
         return round(max(0, $discountedTotal), 2);
+    }
+
+    /**
+     * @return array{
+     *     subtotal: float,
+     *     discounted_total: float,
+     *     discount: float,
+     *     price_review_required: bool,
+     *     price_review_token: string
+     * }
+     */
+    private function buildQuote(Cart $cart, Customer $customer): array
+    {
+        $cart->loadMissing('productCarts.product');
+
+        $subtotal = 0.0;
+        $priceReviewRequired = false;
+        $tokenItems = [];
+
+        foreach ($cart->productCarts->sortBy('id') as $productCart) {
+            $count = (int) $productCart->count;
+            $storedLineTotal = round((float) ($productCart->sum_price ?? 0), 2);
+            $product = $productCart->product;
+            $unitPrice = $product
+                ? (float) ($product->new_price ?? $product->old_price ?? 0)
+                : ($count > 0 ? $storedLineTotal / $count : 0);
+            $unitPrice = round($unitPrice, 2);
+            $currentLineTotal = round($unitPrice * $count, 2);
+            $linePriceChanged = ! $product || $currentLineTotal !== $storedLineTotal;
+            $priceReviewRequired = $priceReviewRequired || $linePriceChanged;
+            $subtotal += $currentLineTotal;
+
+            $productCart->setAttribute('current_unit_price', $unitPrice);
+            $productCart->setAttribute('current_sum_price', $currentLineTotal);
+            $productCart->setAttribute('price_changed', $linePriceChanged);
+
+            $tokenItems[] = [
+                'id' => (int) $productCart->id,
+                'product_id' => $productCart->product_id ? (int) $productCart->product_id : null,
+                'name' => $product?->name,
+                'count' => $count,
+                'unit_price' => $this->money($unitPrice),
+                'line_total' => $this->money($currentLineTotal),
+            ];
+        }
+
+        $subtotal = round($subtotal, 2);
+        $coupon = $this->findStoredCouponForCustomer($customer, $cart->coupon_name);
+        $discountedTotal = $this->calculateDiscountedTotalFromCoupon($subtotal, $coupon);
+        $discount = round(max(0, $subtotal - $discountedTotal), 2);
+        $token = $this->reviewToken($cart, $customer, $tokenItems, $subtotal, $discount, $discountedTotal);
+
+        return [
+            'subtotal' => $subtotal,
+            'discounted_total' => $discountedTotal,
+            'discount' => $discount,
+            'price_review_required' => $priceReviewRequired,
+            'price_review_token' => $token,
+        ];
+    }
+
+    /**
+     * @param  list<array{id: int, product_id: int|null, name: string|null, count: int, unit_price: string, line_total: string}>  $items
+     */
+    private function reviewToken(Cart $cart, Customer $customer, array $items, float $subtotal, float $discount, float $discountedTotal): string
+    {
+        $payload = json_encode([
+            'cart_id' => (int) $cart->id,
+            'customer_id' => (int) $customer->id,
+            'pricing_revision' => (int) ($cart->pricing_revision ?? 0),
+            'coupon_name' => $cart->coupon_name,
+            'items' => $items,
+            'subtotal' => $this->money($subtotal),
+            'discount' => $this->money($discount),
+            'discounted_total' => $this->money($discountedTotal),
+        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+
+        return hash_hmac('sha256', $payload, (string) config('app.key'));
+    }
+
+    private function money(float $amount): string
+    {
+        return number_format(round($amount, 2), 2, '.', '');
     }
 
     private function normalizeCode(?string $code): ?string

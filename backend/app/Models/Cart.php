@@ -25,10 +25,20 @@ class Cart extends Model
         'coupon_name',
         'total_price_after_coupon',
         'total_price_before_coupon',
+        'last_items_changed_at',
+        'pricing_revision',
+        'shipped_by_user_id',
+        'cancelled_by_user_id',
+        'shipped_at',
+        'cancelled_at',
     ];
 
     protected $casts = [
         'placed_at' => 'datetime',
+        'last_items_changed_at' => 'datetime',
+        'pricing_revision' => 'integer',
+        'shipped_at' => 'datetime',
+        'cancelled_at' => 'datetime',
     ];
 
     public function customer(): BelongsTo

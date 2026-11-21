@@ -34,6 +34,10 @@ export const ENDPOINTS = {
   profile: '/api/admin/profile',
   dashboard: '/api/admin/dashboard',
   analytics: '/api/admin/analytics',
+  financialReport: '/api/admin/reports/financial',
+  treasury: '/api/admin/treasury',
+  treasuryCounts: '/api/admin/treasury/counts',
+  treasuryCount: (countId) => `/api/admin/treasury/counts/${countId}`,
   users: '/api/admin/users',
   user: (userId) => `/api/admin/users/${userId}`,
   userStatus: (userId) => `/api/admin/users/${userId}/status`,
@@ -41,12 +45,31 @@ export const ENDPOINTS = {
   stores: '/api/admin/stores',
   store: (storeId) => `/api/admin/stores/${storeId}`,
   storeStatus: (storeId) => `/api/admin/stores/${storeId}/status`,
+  warehouseAllowances: '/api/admin/warehouse-allowances',
+  warehouseAllowance: (productId) => `/api/admin/warehouse-allowances/${productId}`,
+  stockTransfers: '/api/admin/transfers',
+  stockTransfer: (transferId) => `/api/admin/transfers/${transferId}`,
+  branchSettlements: '/api/admin/branch-settlements',
+  branchSettlement: (settlementId) => `/api/admin/branch-settlements/${settlementId}`,
+  notifications: '/api/admin/notifications',
+  notificationRead: (notificationId) => `/api/admin/notifications/${notificationId}/read`,
+  notificationsReadAll: '/api/admin/notifications/read-all',
   products: '/api/admin/products',
+  productRequests: '/api/admin/product-requests',
+  productRequestLocations: '/api/admin/product-requests/locations',
   product: (productId) => `/api/admin/products/${productId}`,
   productStatus: (productId) => `/api/admin/products/${productId}/status`,
   orders: '/api/admin/orders',
+  expenseVendors: '/api/admin/expenses-vendors',
+  expenseCorrection: (expenseId) => `/api/admin/expenses-vendors/expenses/${expenseId}/correction`,
+  vendorPaymentCorrection: (paymentId) => `/api/admin/expenses-vendors/vendor-payments/${paymentId}/correction`,
+  vendorNoteCorrection: (noteId) => `/api/admin/expenses-vendors/vendor-notes/${noteId}/correction`,
   order: (orderId) => `/api/admin/orders/${orderId}`,
   orderStatus: (orderId) => `/api/admin/orders/${orderId}/status`,
+  orderFulfillmentTasks: '/api/admin/order-fulfillment-tasks',
+  orderFulfillmentHandoff: (allocationId) => `/api/admin/order-fulfillment-tasks/${allocationId}/handoff`,
+  orderFulfillmentShortage: (allocationId) => `/api/admin/order-fulfillment-tasks/${allocationId}/shortage`,
+  orderFulfillmentMessage: (allocationId) => `/api/admin/order-fulfillment-tasks/${allocationId}/messages`,
   reviews: '/api/admin/reviews',
   reviewStatus: (source, reviewId) => `/api/admin/reviews/${source}/${reviewId}/status`,
   // The only category listing the backend has. It is public and returns
@@ -55,8 +78,12 @@ export const ENDPOINTS = {
   categories: '/api/customers/categories',
 };
 
-function buildUrl(path) {
-  return `${apiBaseUrl}${path.startsWith('/') ? '' : '/'}${path}`;
+function buildUrl(path, query) {
+  const url = new URL(`${apiBaseUrl}${path.startsWith('/') ? '' : '/'}${path}`, window.location.origin);
+  for (const [key, value] of Object.entries(query || {})) {
+    if (value !== undefined && value !== null && value !== '') url.searchParams.set(key, String(value));
+  }
+  return url.toString();
 }
 
 async function parseBody(response) {
@@ -73,10 +100,10 @@ async function parseBody(response) {
  *   `auth: false` skips the bearer token and the session-expiry handling
  *   (used by login).
  */
-async function request(path, { method = 'GET', body, signal, auth = true } = {}) {
+async function request(path, { method = 'GET', body, signal, auth = true, query } = {}) {
   const headers = { Accept: 'application/json' };
   if (body !== undefined) {
-    headers['Content-Type'] = 'application/json';
+    if (!(body instanceof FormData)) headers['Content-Type'] = 'application/json';
   }
   const token = auth ? readStoredToken() : '';
   if (token) {
@@ -85,10 +112,10 @@ async function request(path, { method = 'GET', body, signal, auth = true } = {})
 
   let response;
   try {
-    response = await fetch(buildUrl(path), {
+    response = await fetch(buildUrl(path, query), {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
       signal,
     });
   } catch (error) {
@@ -165,6 +192,26 @@ export function fetchAnalytics(options) {
   return request(ENDPOINTS.analytics, options);
 }
 
+/** GET /api/admin/reports/financial → channel sales, refunds, settlements, receivables and expenses. */
+export function fetchFinancialReport({ from, to, store_id, signal }) {
+  return request(ENDPOINTS.financialReport, { query: { from, to, store_id }, signal });
+}
+
+/** GET /api/admin/treasury → one selected site or the active-site summaries. */
+export function fetchTreasury({ date, store_id, signal }) {
+  return request(ENDPOINTS.treasury, { query: { date, store_id }, signal });
+}
+
+/** GET /api/admin/treasury/counts → actual count history. */
+export function fetchTreasuryCounts({ from, to, store_id, signal } = {}) {
+  return request(ENDPOINTS.treasuryCounts, { query: { from, to, store_id }, signal });
+}
+
+/** GET /api/admin/treasury/counts/{id} → count detail from a notification. */
+export function fetchTreasuryCount(countId, options) {
+  return request(ENDPOINTS.treasuryCount(countId), options);
+}
+
 // ── Products ───────────────────────────────────────────────────────────
 
 /** GET /api/admin/products → { products } */
@@ -193,6 +240,26 @@ export function updateProductStatus(productId, status) {
     method: 'POST',
     body: { status },
   });
+}
+
+/** GET /api/admin/product-requests → { requests } */
+export function fetchProductRequests(options) {
+  return request(ENDPOINTS.productRequests, options);
+}
+
+/** GET /api/admin/product-requests/locations → { locations } */
+export function fetchProductRequestLocations(options) {
+  return request(ENDPOINTS.productRequestLocations, options);
+}
+
+/** POST /api/admin/product-requests/{id}/review → { request } */
+export function reviewProductRequest(requestId, fields) {
+  return request(`${ENDPOINTS.productRequests}/${requestId}/review`, { method: 'POST', body: fields });
+}
+
+/** POST /api/admin/product-requests/direct-add → { request } */
+export function directAddProductRequest(fields) {
+  return request(`${ENDPOINTS.productRequests}/direct-add`, { method: 'POST', body: fields });
 }
 
 // ── Users ──────────────────────────────────────────────────────────────
@@ -264,6 +331,64 @@ export function updateStoreStatus(storeId, status) {
   return request(ENDPOINTS.storeStatus(storeId), { method: 'POST', body: { status } });
 }
 
+/** GET /api/admin/warehouse-allowances → { products } */
+export function fetchWarehouseAllowances(options) {
+  return request(ENDPOINTS.warehouseAllowances, options);
+}
+
+/** PUT /api/admin/warehouse-allowances/{productId} → { allowance } */
+export function updateWarehouseAllowance(productId, quantity) {
+  return request(ENDPOINTS.warehouseAllowance(productId), {
+    method: 'PUT',
+    body: { quantity },
+  });
+}
+
+/** GET /api/admin/transfers → { current_location, locations, products, balances, transfers } */
+export function fetchStockTransfers(options) {
+  return request(ENDPOINTS.stockTransfers, options);
+}
+
+/** POST /api/admin/transfers → { transfer } */
+export function createStockTransfer(fields) {
+  return request(ENDPOINTS.stockTransfers, { method: 'POST', body: fields });
+}
+
+/** POST transfer actions use an idempotency key per user action. */
+export function performStockTransferAction(transferId, action, fields) {
+  return request(`${ENDPOINTS.stockTransfer(transferId)}/${action}`, { method: 'POST', body: fields });
+}
+
+/** GET /api/admin/branch-settlements → { branches, settlements } */
+export function fetchBranchSettlements(options) {
+  return request(ENDPOINTS.branchSettlements, options);
+}
+
+/** POST /api/admin/branch-settlements/{id}/receipts → { settlement, receipt } */
+export function receiveBranchSettlement(settlementId, fields) {
+  return request(`${ENDPOINTS.branchSettlement(settlementId)}/receipts`, { method: 'POST', body: fields });
+}
+
+/** POST /api/admin/branch-settlements/{id}/shortfall-release → { settlement, resolution } */
+export function releaseBranchSettlementShortfall(settlementId, fields) {
+  return request(`${ENDPOINTS.branchSettlement(settlementId)}/shortfall-release`, { method: 'POST', body: fields });
+}
+
+/** GET /api/admin/notifications → { notifications } */
+export function fetchNotifications(options) {
+  return request(ENDPOINTS.notifications, options);
+}
+
+/** POST /api/admin/notifications/{id}/read */
+export function markNotificationRead(notificationId) {
+  return request(ENDPOINTS.notificationRead(notificationId), { method: 'POST' });
+}
+
+/** POST /api/admin/notifications/read-all */
+export function markAllNotificationsRead() {
+  return request(ENDPOINTS.notificationsReadAll, { method: 'POST' });
+}
+
 // ── Orders ─────────────────────────────────────────────────────────────
 //
 // An order is { id, order_number ('ORD-…'), store (name, or 'متعدد'),
@@ -293,6 +418,26 @@ export function updateOrderStatus(orderId, status) {
   return request(ENDPOINTS.orderStatus(orderId), { method: 'POST', body: { status } });
 }
 
+/** GET /api/admin/order-fulfillment-tasks → { tasks } */
+export function fetchOrderFulfillmentTasks(options) {
+  return request(ENDPOINTS.orderFulfillmentTasks, options);
+}
+
+/** POST /api/admin/order-fulfillment-tasks/{id}/handoff → { task } */
+export function handoffOrderFulfillmentTask(allocationId) {
+  return request(ENDPOINTS.orderFulfillmentHandoff(allocationId), { method: 'POST' });
+}
+
+/** POST /api/admin/order-fulfillment-tasks/{id}/shortage → { task } */
+export function reportOrderFulfillmentShortage(allocationId, note) {
+  return request(ENDPOINTS.orderFulfillmentShortage(allocationId), { method: 'POST', body: { note } });
+}
+
+/** POST /api/admin/order-fulfillment-tasks/{id}/messages → { message_item } */
+export function sendOrderFulfillmentMessage(allocationId, body) {
+  return request(ENDPOINTS.orderFulfillmentMessage(allocationId), { method: 'POST', body: { body } });
+}
+
 // ── Reviews ────────────────────────────────────────────────────────────
 //
 // A review is { id, source ('product' | 'customer'), customer, product
@@ -311,6 +456,29 @@ export function updateReviewStatus(source, reviewId, status) {
     method: 'POST',
     body: { status },
   });
+}
+
+// ── Store expenses and vendor ledgers ──────────────────────────────────
+
+/** GET /api/admin/expenses-vendors[?store_id=...] → { stores, expenses, invoices, vendors, treasury_movements, totals } */
+export function fetchExpenseVendorLedger(storeId, options) {
+  const query = storeId ? `?store_id=${encodeURIComponent(storeId)}` : '';
+  return request(`${ENDPOINTS.expenseVendors}${query}`, options);
+}
+
+/** PATCH /api/admin/expenses-vendors/expenses/{id}/correction → { expense } */
+export function correctStoreExpense(expenseId, fields) {
+  return request(ENDPOINTS.expenseCorrection(expenseId), { method: 'PATCH', body: fields });
+}
+
+/** PATCH /api/admin/expenses-vendors/vendor-payments/{id}/correction → { payment } */
+export function correctVendorPayment(paymentId, fields) {
+  return request(ENDPOINTS.vendorPaymentCorrection(paymentId), { method: 'PATCH', body: fields });
+}
+
+/** PATCH /api/admin/expenses-vendors/vendor-notes/{id}/correction → { note } */
+export function correctVendorNote(noteId, fields) {
+  return request(ENDPOINTS.vendorNoteCorrection(noteId), { method: 'PATCH', body: fields });
 }
 
 /**

@@ -1,0 +1,186 @@
+import { useEffect, useState } from 'react';
+import { AlertTriangle, Boxes, MessageSquare, PackageCheck, RefreshCw, Truck } from 'lucide-react';
+import Button from '../components/ui/Button.jsx';
+import EmptyState from '../components/ui/EmptyState.jsx';
+import FulfillmentTimeline from '../components/FulfillmentTimeline.jsx';
+import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
+import { toArabicNum } from '../utils/formatters.js';
+import { focusDashboardRecord } from '../utils/dashboardNavigation.js';
+import styles from './OrderFulfillmentTasksPage.module.css';
+
+export default function OrderFulfillmentTasksPage({ navigationOptions = {} }) {
+  const { request } = useStoreManager();
+  const { data, error, isLoading, refresh } = useStoreResource('orderFulfillmentTasks');
+  const [savingId, setSavingId] = useState(null);
+  const [shortageTaskId, setShortageTaskId] = useState(null);
+  const [shortageNote, setShortageNote] = useState('');
+  const [messageDrafts, setMessageDrafts] = useState({});
+  const [actionError, setActionError] = useState('');
+  const tasks = data?.tasks ?? [];
+
+  useEffect(() => {
+    if (!isLoading && data && navigationOptions.allocationId) {
+      focusDashboardRecord(`dashboard-allocation-${navigationOptions.allocationId}`);
+    }
+  }, [data, isLoading, navigationOptions.allocationId]);
+
+  async function perform(task, endpoint, ...args) {
+    setSavingId(task.id);
+    setActionError('');
+    try {
+      await request(endpoint, task.id, ...args);
+      setShortageTaskId(null);
+      setShortageNote('');
+      refresh();
+    } catch (requestError) {
+      console.error(`OrderFulfillmentTasksPage.${endpoint}: action failed`, {
+        allocationId: task.id,
+        status: requestError?.status,
+        message: requestError?.message,
+      });
+      setActionError('تعذّر تحديث المهمة. حدّث القائمة وحاول مرة أخرى.');
+    } finally {
+      setSavingId(null);
+    }
+  }
+
+  function submitShortage(event, task) {
+    event.preventDefault();
+    perform(task, 'reportFulfillmentShortage', shortageNote.trim());
+  }
+
+  async function sendMessage(event, task) {
+    event.preventDefault();
+    const body = (messageDrafts[task.id] ?? '').trim();
+    if (!body) return;
+    setSavingId(task.id);
+    setActionError('');
+    try {
+      await request('sendFulfillmentMessage', task.id, body);
+      setMessageDrafts((current) => ({ ...current, [task.id]: '' }));
+      refresh();
+    } catch (requestError) {
+      console.error('OrderFulfillmentTasksPage.sendMessage: message failed', {
+        allocationId: task.id,
+        status: requestError?.status,
+        message: requestError?.message,
+      });
+      setActionError('تعذّر إرسال الرسالة. أعد المحاولة.');
+    } finally {
+      setSavingId(null);
+    }
+  }
+
+  return (
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <div className={styles.headerMark} aria-hidden="true"><Boxes size={24} /></div>
+        <div>
+          <h1>تجهيز طلبات الأونلاين</h1>
+          <p>راجع حصص المنتجات المخصصة لفرعك، ثم سجّل التسليم أو أبلغ عن نقص قبل إرسالها.</p>
+        </div>
+        <Button variant="outline" icon={RefreshCw} onClick={refresh} disabled={isLoading}>تحديث المهام</Button>
+      </header>
+
+      {error ? (
+        <div className={styles.notice} role="alert">
+          <AlertTriangle size={18} aria-hidden="true" />
+          <span>تعذّر تحميل مهام الفرع.</span>
+          <Button size="sm" variant="outline" onClick={refresh}>إعادة المحاولة</Button>
+        </div>
+      ) : null}
+      {actionError ? <p className={styles.actionError} role="alert">{actionError}</p> : null}
+
+      {isLoading ? (
+        <p className={styles.loading} role="status">جارٍ تحميل مهام الفرع...</p>
+      ) : tasks.length === 0 ? (
+        <EmptyState
+          icon={PackageCheck}
+          title="لا توجد حصص تجهيز لهذا الفرع"
+          description="ستظهر هنا المنتجات التي حُجزت من مخزون فرعك لطلبات المتجر الإلكتروني."
+        />
+      ) : (
+        <section className={styles.taskList} aria-label="حصص تجهيز الطلبات">
+          {tasks.map((task) => (
+            <article id={`dashboard-allocation-${task.id}`} tabIndex={-1} className={styles.task} key={task.id}>
+              <div className={styles.taskHeader}>
+                <div>
+                  <p className={styles.orderNumber}>الطلب {task.order_number}</p>
+                  <h2>{task.product_name}</h2>
+                </div>
+                <span className={styles.status} data-status={task.status}>{task.status_label}</span>
+              </div>
+
+              <dl className={styles.facts}>
+                <div><dt>الكمية المطلوبة</dt><dd>{toArabicNum(task.quantity)} قطعة</dd></div>
+                <div><dt>المصدر</dt><dd>{task.source_name}</dd></div>
+                <div><dt>وجهة التسليم</dt><dd>{task.destination.name}</dd></div>
+              </dl>
+
+              <FulfillmentTimeline status={task.status} />
+
+              {task.shortage_note ? (
+                <p className={styles.shortageNote}><AlertTriangle size={16} aria-hidden="true" />{task.shortage_note}</p>
+              ) : null}
+              {task.order_cancelled && task.status === 'in_transit' ? (
+                <p className={styles.transitNote}>أُلغي الطلب أثناء النقل. أبقِ الحصة في عهدة النقل وأكّد الاستلام عند وصولها، وسيُعاد رصيدها إلى الأونلاين.</p>
+              ) : null}
+
+              {task.messages?.length ? (
+                <div className={styles.messages} aria-label="رسائل تنسيق الحصة">
+                  {task.messages.map((message) => (
+                    <p key={message.id}><strong>{message.sender}</strong><span>{message.body}</span></p>
+                  ))}
+                </div>
+              ) : null}
+
+              {task.status === 'reserved' && !task.order_cancelled ? (
+                <div className={styles.actions}>
+                  <Button icon={Truck} loading={savingId === task.id} onClick={() => perform(task, 'handoffFulfillmentTask')}>
+                    تسجيل التسليم إلى الأونلاين
+                  </Button>
+                  {shortageTaskId === task.id ? (
+                    <form className={styles.shortageForm} onSubmit={(event) => submitShortage(event, task)}>
+                      <label htmlFor={`shortage-${task.id}`}>ما الكمية غير المتاحة؟ (اختياري)</label>
+                      <textarea
+                        id={`shortage-${task.id}`}
+                        value={shortageNote}
+                        onChange={(event) => setShortageNote(event.target.value)}
+                        maxLength={1000}
+                        rows={2}
+                      />
+                      <div className={styles.formActions}>
+                        <Button variant="danger" type="submit" loading={savingId === task.id}>إرسال بلاغ النقص</Button>
+                        <Button variant="outline" onClick={() => { setShortageTaskId(null); setShortageNote(''); }}>إلغاء</Button>
+                      </div>
+                    </form>
+                  ) : (
+                    <Button variant="outline" icon={AlertTriangle} disabled={savingId === task.id} onClick={() => setShortageTaskId(task.id)}>
+                      الإبلاغ عن نقص
+                    </Button>
+                  )}
+                </div>
+              ) : null}
+
+              <form className={styles.messageForm} onSubmit={(event) => sendMessage(event, task)}>
+                <label htmlFor={`message-${task.id}`}><MessageSquare size={16} aria-hidden="true" />رسالة عن هذه الحصة</label>
+                <div>
+                  <input
+                    id={`message-${task.id}`}
+                    value={messageDrafts[task.id] ?? ''}
+                    onChange={(event) => setMessageDrafts((current) => ({ ...current, [task.id]: event.target.value }))}
+                    maxLength={2000}
+                    placeholder="اكتب ملاحظة لفريق الأونلاين"
+                  />
+                  <Button type="submit" size="sm" variant="outline" loading={savingId === task.id} disabled={!(messageDrafts[task.id] ?? '').trim()}>
+                    إرسال
+                  </Button>
+                </div>
+              </form>
+            </article>
+          ))}
+        </section>
+      )}
+    </div>
+  );
+}

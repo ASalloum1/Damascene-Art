@@ -4,6 +4,7 @@ namespace Tests\Feature\Api;
 
 use App\Http\Controllers\Controller;
 use Error;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
@@ -21,9 +22,9 @@ class RequestFailureHandlerTest extends TestCase
     {
         return new class extends Controller
         {
-            public function handle(callable $callback, bool $translate = false): JsonResponse
+            public function handle(callable $callback, bool $translate = false, bool $translateMissingRecords = false): JsonResponse
             {
-                return $this->handleRequestFailure($callback, 'Unable to complete request.', 'Test operation failed.', $translate);
+                return $this->handleRequestFailure($callback, 'Unable to complete request.', 'Test operation failed.', $translate, $translateMissingRecords);
             }
         };
     }
@@ -117,6 +118,33 @@ class RequestFailureHandlerTest extends TestCase
         $this->assertSame(409, $response->getStatusCode());
         $this->assertSame('{"message":"Expected conflict."}', $response->getContent());
         $this->assertFalse($response->headers->has('X-Expected'));
+        Log::shouldNotHaveReceived('error');
+    }
+
+    public function test_model_not_found_remains_unexpected_for_existing_http_exception_callers(): void
+    {
+        $exception = new ModelNotFoundException('Model not found.');
+        Log::spy();
+
+        $response = $this->controller()->handle(fn () => throw $exception, true);
+
+        $this->assertSame(500, $response->getStatusCode());
+        $this->assertSame('{"message":"Unable to complete request."}', $response->getContent());
+        Log::shouldHaveReceived('error')->with('Test operation failed.', [
+            'exception_class' => $exception::class,
+            'file' => $exception->getFile(),
+            'line' => $exception->getLine(),
+        ])->once();
+    }
+
+    public function test_model_not_found_can_be_translated_by_explicit_opt_in(): void
+    {
+        $exception = new ModelNotFoundException('Model not found.');
+        Log::spy();
+        $response = $this->controller()->handle(fn () => throw $exception, true, true);
+
+        $this->assertSame(404, $response->getStatusCode());
+        $this->assertSame('{"message":"Resource not found."}', $response->getContent());
         Log::shouldNotHaveReceived('error');
     }
 }

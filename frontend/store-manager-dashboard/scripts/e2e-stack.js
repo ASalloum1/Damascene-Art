@@ -18,7 +18,8 @@
 // start; your own backend/database/database.sqlite is never touched.
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer as createHttpServer } from 'node:http';
+import { existsSync, lstatSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -43,8 +44,46 @@ if (!existsSync(path.join(customerDir, 'node_modules', 'vite'))) {
 
 const backendPort = await freePort();
 const customerPort = await freePort();
+const sceneServicePort = await freePort();
 const backendUrl = `http://127.0.0.1:${backendPort}`;
 const customerUrl = `http://127.0.0.1:${customerPort}`;
+const sceneServiceUrl = `http://127.0.0.1:${sceneServicePort}`;
+const sceneImageBase64 = readFileSync(path.join(appDir, 'tests/fixtures/product-request.png')).toString('base64');
+const sceneService = createHttpServer(async (request, response) => {
+  const url = new URL(request.url, sceneServiceUrl);
+  response.setHeader('content-type', 'application/json');
+
+  if (request.headers['x-api-key'] !== 'e2e-scene-key') {
+    response.writeHead(403).end(JSON.stringify({ error: 'invalid test key' }));
+    return;
+  }
+
+  if (request.method === 'GET' && url.pathname === '/themes') {
+    response.writeHead(200).end(JSON.stringify({
+      themes: [{ id: 'old_damascus_wall', name_en: 'Old Damascus', name_ar: 'دمشق القديمة' }],
+    }));
+    return;
+  }
+
+  if (request.method === 'POST' && url.pathname === '/marketing') {
+    const chunks = [];
+    for await (const chunk of request) chunks.push(chunk);
+    const multipartBody = Buffer.concat(chunks).toString('latin1');
+    if (!multipartBody.includes('name="image"') || !multipartBody.includes('name="theme_id"')) {
+      response.writeHead(422).end(JSON.stringify({ error: 'expected image and theme' }));
+      return;
+    }
+
+    response.writeHead(200).end(JSON.stringify({ image_base64: sceneImageBase64 }));
+    return;
+  }
+
+  response.writeHead(404).end(JSON.stringify({ error: 'not found' }));
+});
+await new Promise((resolve, reject) => {
+  sceneService.once('error', reject);
+  sceneService.listen(sceneServicePort, '127.0.0.1', resolve);
+});
 // Environment variables win over backend/.env (Laravel never overwrites
 // them), so a developer's own .env keeps working and is never edited.
 const backendEnv = {
@@ -57,8 +96,11 @@ const backendEnv = {
   DB_DATABASE: databasePath,
   LOG_CHANNEL: 'stderr',
   MAIL_MAILER: 'log',
+  SCENE_SERVICE_URL: sceneServiceUrl,
+  SCENE_SERVICE_API_KEY: 'e2e-scene-key',
 };
 
+ensurePublicStorageLink(backendEnv);
 resetDatabase(backendEnv);
 
 // --no-reload passes this environment on to the PHP server it starts;
@@ -75,7 +117,13 @@ let stopping = false;
 async function stop(code) {
   if (stopping) return;
   stopping = true;
-  await Promise.all(viteServers.map((server) => server.close().catch(() => {})));
+  await Promise.all([
+    ...viteServers.map((server) => server.close().catch(() => {})),
+    new Promise((resolve) => {
+      if (sceneService.listening) sceneService.close(resolve);
+      else resolve();
+    }),
+  ]);
   if (backend.exitCode === null && backend.signalCode === null) backend.kill('SIGTERM');
   process.exit(code);
 }
@@ -125,7 +173,8 @@ await store.listen();
 store.printUrls();
 
 // Deletes the e2e database and rebuilds it from the migrations and seeders,
-// so every run starts from the same data (manager1@example.com and the catalog).
+// so every run starts from the same data (both manager logins, the catalog and
+// the isolated location-stock fixtures).
 function resetDatabase(env) {
   rmSync(databasePath, { force: true });
   writeFileSync(databasePath, '');
@@ -136,6 +185,64 @@ function resetDatabase(env) {
   });
   if (result.error) fail('resetDatabase', `could not run php: ${result.error.message}`);
   if (result.status !== 0) fail('resetDatabase', `"php artisan migrate:fresh --seed" exited with code ${result.status}`);
+
+  const inventoryFixtures = spawnSync('php', ['artisan', 'db:seed', '--class=E2EOnlineInventorySeeder', '--force', '--no-interaction'], {
+    cwd: backendDir,
+    env,
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  if (inventoryFixtures.error) fail('resetDatabase', `could not seed online inventory fixtures: ${inventoryFixtures.error.message}`);
+  if (inventoryFixtures.status !== 0) fail('resetDatabase', `online inventory E2E seeder exited with code ${inventoryFixtures.status}`);
+
+  const managerFixture = spawnSync('php', ['artisan', 'db:seed', '--class=E2EOnlineManagerSeeder', '--force', '--no-interaction'], {
+    cwd: backendDir,
+    env,
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  if (managerFixture.error) fail('resetDatabase', `could not seed online manager fixture: ${managerFixture.error.message}`);
+  if (managerFixture.status !== 0) fail('resetDatabase', `online manager E2E seeder exited with code ${managerFixture.status}`);
+
+  const settlementFixtures = spawnSync('php', ['artisan', 'db:seed', '--class=E2EBranchSettlementSeeder', '--force', '--no-interaction'], {
+    cwd: backendDir,
+    env,
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  if (settlementFixtures.error) fail('resetDatabase', `could not seed branch settlement fixture: ${settlementFixtures.error.message}`);
+  if (settlementFixtures.status !== 0) fail('resetDatabase', `branch settlement E2E seeder exited with code ${settlementFixtures.status}`);
+
+  const transferFixtures = spawnSync('php', ['artisan', 'db:seed', '--class=E2EStockTransferSeeder', '--force', '--no-interaction'], {
+    cwd: backendDir,
+    env,
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  if (transferFixtures.error) fail('resetDatabase', `could not seed stock transfer fixture: ${transferFixtures.error.message}`);
+  if (transferFixtures.status !== 0) fail('resetDatabase', `stock transfer E2E seeder exited with code ${transferFixtures.status}`);
+
+  const fulfillmentFixtures = spawnSync('php', ['artisan', 'db:seed', '--class=E2EOrderFulfillmentSeeder', '--force', '--no-interaction'], {
+    cwd: backendDir,
+    env: { ...env, E2E_FULFILLMENT_WAREHOUSE_STATUS: 'in_transit' },
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  if (fulfillmentFixtures.error) fail('resetDatabase', `could not seed order fulfillment fixtures: ${fulfillmentFixtures.error.message}`);
+  if (fulfillmentFixtures.status !== 0) fail('resetDatabase', `order fulfillment E2E seeder exited with code ${fulfillmentFixtures.status}`);
+}
+
+function ensurePublicStorageLink(env) {
+  const linkPath = path.join(backendDir, 'public', 'storage');
+  try {
+    lstatSync(linkPath);
+    return;
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+
+  const result = spawnSync('php', ['artisan', 'storage:link'], {
+    cwd: backendDir,
+    env,
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  if (result.error) fail('ensurePublicStorageLink', `could not create the public storage link: ${result.error.message}`);
+  if (result.status !== 0) fail('ensurePublicStorageLink', `"php artisan storage:link" exited with code ${result.status}`);
 }
 
 async function waitForBackend(url) {

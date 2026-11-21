@@ -9,7 +9,7 @@ import { credentials, expect } from 'e2e';
 const ORDER_NUMBER = /^ORD-\d{8}-\d{4}$/;
 const DELIVERED = 'تم التسليم';
 
-test('a signed-in customer opens an order, its details and its tracking', async ({ app, screen }) => {
+test('a signed-in customer opens an order, its details and its tracking', async ({ app, browser, screen }) => {
   const customer = credentials.user('customer');
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
@@ -19,9 +19,9 @@ test('a signed-in customer opens an order, its details and its tracking', async 
   await main.getByLabel('البريد الإلكتروني').fill(customer.username);
   await main.getByLabel('كلمة المرور').fill(customer.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();
-  // Login lands on the account page; its orders count reads data.orders
-  // (one seeded order, two once the checkout test has run).
-  const ordersStat = main.getByRole('button', /^طلباتي\s*[١٢]$/);
+  // The account count includes orders created by earlier tests in this suite.
+  // The seeded delivered order below is the stable contract for this journey.
+  const ordersStat = main.getByRole('button', /^طلباتي\s*[٠-٩]+$/);
   await expect(ordersStat).toBeVisible({ timeout: 10_000 });
   await ordersStat.tap();
 
@@ -37,6 +37,19 @@ test('a signed-in customer opens an order, its details and its tracking', async 
   await expect(main.getByRole('heading', /^تفاصيل الطلب ORD-\d{8}-\d{4}$/)).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('list', 'منتجات الطلب').getByText('Mosaic Mirror')).toBeVisible();
   await expect(main.getByText(DELIVERED).first()).toBeVisible();
+  await expect(main.getByRole('heading', 'طلب إرجاع اختياري')).toBeVisible();
+
+  await main.getByRole('button', 'العودة إلى الطلبات').tap();
+  await browser.route(/\/api\/customers\/orders\/\d+$/, async (route) => {
+    const id = Number(new URL(route.request.url).pathname.split('/').pop());
+    await route.fulfill({ status: 200, json: { data: { order: {
+      id, order_number: 'ORD-SHIPPED', status: 'shipped', status_label: 'تم الشحن',
+      shipped_at: '2026-11-21T00:00:00Z', product_carts: [], total_price: 0,
+    } } } });
+  });
+  await seededOrder.getByRole('button', /^عرض تفاصيل الطلب ORD-/).tap();
+  await expect(main.getByRole('heading', 'تفاصيل الطلب ORD-SHIPPED')).toBeVisible();
+  await expect(main.getByRole('heading', 'طلب إرجاع اختياري')).toHaveCount(0);
 
   // Tracking comes from GET /api/customers/orders/{cart}/tracking.
   await main.getByRole('button', 'تتبّع الطلب').tap();
