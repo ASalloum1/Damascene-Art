@@ -351,7 +351,6 @@ class CustomerPortalService
                 'address' => $data['address'] ?? $address?->street ?? $user->address,
             ])->save();
 
-            $status = ApiPresenter::normalizeOrderStatus($data['status'] ?? 'new');
             $shippingType = ApiPresenter::normalizeShippingType((string) ($data['shipping_type'] ?? 'standard'));
             $wrappingType = ApiPresenter::normalizeWrappingType((string) ($data['wrapping_type'] ?? 'standard'));
             $country = $data['country'] ?? $address?->country;
@@ -359,7 +358,7 @@ class CustomerPortalService
             $shippingFee = $this->shippingQuoteService->fee($shippingType, $country, $city);
 
             $cart->forceFill([
-                'status' => $status,
+                'status' => 'new',
                 'payment_method' => ApiPresenter::normalizePaymentMethod((string) ($data['payment_method'] ?? 'credit_card')),
                 'secondary_phone' => $data['phone'] ?? $user->phone,
                 'note' => $data['note'] ?? $cart->note,

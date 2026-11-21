@@ -223,7 +223,6 @@ class PortalController extends Controller
                 'wrapping_type' => ['nullable', 'string', 'max:255'],
                 'payment_method' => ['required', 'string', 'max:255'],
                 'note' => ['nullable', 'string'],
-                'status' => ['nullable', 'string', 'max:255'],
                 'price_review_token' => ['nullable', 'string', 'size:64'],
             ]);
 

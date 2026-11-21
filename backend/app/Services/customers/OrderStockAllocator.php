@@ -203,10 +203,11 @@ class OrderStockAllocator
         $quantity = (int) $allocation->quantity;
         $usedStoreIds = $allocation->productCart->allocations->pluck('store_id')->map(fn ($id): int => (int) $id)->all();
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
-        $onlineQuantity = (int) StoreStockBalance::query()
+        $onlineBalance = StoreStockBalance::query()
             ->where('product_id', $product->id)
             ->where('store_id', $onlineStore->id)
-            ->value('quantity');
+            ->first();
+        $onlineQuantity = $onlineBalance?->availableQuantity() ?? 0;
         $alternatives = [];
 
         if (! in_array((int) $onlineStore->id, $usedStoreIds, true) && $onlineQuantity >= $quantity) {
@@ -249,7 +250,7 @@ class OrderStockAllocator
                 continue;
             }
 
-            $physicalQuantity = max(0, (int) ($balances->get($source->id)?->quantity ?? 0));
+            $physicalQuantity = $balances->get($source->id)?->availableQuantity() ?? 0;
             $available = $source->system_key === 'central-warehouse'
                 ? min($physicalQuantity, $allowance?->remainingQuantity() ?? 0)
                 : $physicalQuantity;

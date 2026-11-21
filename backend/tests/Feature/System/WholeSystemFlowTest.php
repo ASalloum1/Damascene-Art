@@ -72,6 +72,7 @@ class WholeSystemFlowTest extends TestCase
             'wrapping_type' => 'wooden_box',
             'payment_method' => 'bank_transfer',
             'note' => 'Handle with care',
+            'status' => 'completed',
         ]);
 
         $checkoutResponse
