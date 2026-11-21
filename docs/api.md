@@ -3583,7 +3583,7 @@ The branch manager counts and records cash actually received. A receipt may be p
 }
 ```
 
-The first request returns `201`; an identical retry returns `200`. The event records the authenticated recipient and branch, adds one positive branch treasury movement for the counted amount, and notifies the online manager. A first partial receipt also notifies the administrator; subsequent receipts on that settlement do not repeat the mismatch notice. A different branch manager receives `403`. A receipt above the outstanding amount returns `422`; reusing a key with different data returns `409`.
+The first request returns `201`; an identical retry returns `200`. The event records the authenticated recipient and branch, adds one positive branch treasury movement for a positive counted amount, and notifies the online manager. An explicit zero count records a receipt event without a treasury movement and places the full amount under review. A first partial or zero receipt also notifies the administrator; subsequent receipts on that settlement do not repeat the mismatch notice. A different branch manager receives `403`. A receipt above the outstanding amount returns `422`; reusing a key with different data returns `409`.
 
 ### GET `/admin/branch-settlements`
 

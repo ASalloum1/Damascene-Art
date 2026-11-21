@@ -48,6 +48,9 @@ test('admin documents a missing settlement amount and sees the branch available 
 
   const settlement = main.getByRole('article').filter({ hasText: 'BS-0001' });
   await expect(settlement).toContainText('فرق قيد التحقق');
+  await settlement.getByLabel('المبلغ المستلم للدفعة BS-0001').fill('0');
+  await settlement.getByRole('button', 'تأكيد الاستلام').tap();
+  await expect(settlement).toContainText('استلام ٠');
   await settlement.getByLabel('مبلغ الفرق المحرر للدفعة BS-0001').fill('20');
   await settlement.getByLabel('سبب الحسم الموثق').fill('تم تدقيق النقد وتأكيد فقد المبلغ المتبقي.');
   const failedReleaseResponse = browser.waitForResponse(/\/api\/admin\/branch-settlements\/\d+\/shortfall-release(?:\?|$)/);

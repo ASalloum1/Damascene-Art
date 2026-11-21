@@ -326,7 +326,7 @@ class FinancialReportService
                 $released = $currentEvents->where('event_type', 'shortfall_release')->sum(fn (BranchSettlementEvent $event): int => $this->cents($event->amount));
                 $outstanding = max(0, $this->cents($settlement->sent_amount) - $receivedBySettlement - $released);
                 $blocked += $outstanding;
-                if ($outstanding > 0 && $receivedBySettlement === 0) {
+                if ($outstanding > 0 && ! $currentEvents->contains('event_type', 'receipt')) {
                     $inTransit += $outstanding;
                 } elseif ($outstanding > 0) {
                     $underReview += $outstanding;
@@ -441,7 +441,7 @@ class FinancialReportService
             'received_amount' => $this->money($received),
             'released_amount' => $this->money($released),
             'outstanding_amount' => $this->money($outstanding),
-            'status' => $outstanding === 0 ? ($released > 0 ? 'resolved' : 'received') : ($received > 0 ? 'under_review' : 'in_transit'),
+            'status' => $outstanding === 0 ? ($released > 0 ? 'resolved' : 'received') : ($events->contains('event_type', 'receipt') ? 'under_review' : 'in_transit'),
             'sent_at' => $settlement->sent_at?->toIso8601String(),
             'events' => $events->map(fn (BranchSettlementEvent $event): array => [
                 'id' => $event->id,
