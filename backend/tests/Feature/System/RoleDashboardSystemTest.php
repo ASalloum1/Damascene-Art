@@ -181,6 +181,13 @@ class RoleDashboardSystemTest extends TestCase
             'fulfillment_status' => 'received',
         ]);
 
+        $deliveredAlias = $this->createOrder($customer->id, 'تم التسليم', 'ORD-DELIVERED-ALIAS', '0.00', now()->subDay());
+        $deliveredLine = $this->createOrderLine($deliveredAlias->id);
+        OrderItemAllocation::query()->create([
+            'product_cart_id' => $deliveredLine->id, 'store_id' => $onlineStore->id,
+            'quantity' => 1, 'stock_type' => 'location', 'fulfillment_status' => 'received',
+        ]);
+
         $otherIncomingOrder = $this->createOrder($customer->id, 'processing', 'ORD-OTHER-BRANCH', '900.00', now());
         $otherLine = $this->createOrderLine($otherIncomingOrder->id);
         OrderItemAllocation::query()->create([

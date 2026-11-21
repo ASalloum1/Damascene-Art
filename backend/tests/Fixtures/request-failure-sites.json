@@ -1,8 +1,8 @@
 [
   {
     "action": "App\\Http\\Controllers\\admins\\PortalController@dashboard",
-    "service": "App\\Services\\backoffice\\BackofficeService",
-    "method": "dashboard",
+    "service": "App\\Services\\backoffice\\DashboardService",
+    "method": "forAdmin",
     "verb": "GET",
     "uri": "api/admin/dashboard",
     "fallback": "Unable to retrieve dashboard right now.",
@@ -51,8 +51,8 @@
   },
   {
     "action": "App\\Http\\Controllers\\StoreManagers\\PortalController@dashboard",
-    "service": "App\\Services\\backoffice\\BackofficeService",
-    "method": "dashboard",
+    "service": "App\\Services\\backoffice\\DashboardService",
+    "method": "forBranch",
     "verb": "GET",
     "uri": "api/store-manager/dashboard",
     "fallback": "Unable to retrieve dashboard right now.",
