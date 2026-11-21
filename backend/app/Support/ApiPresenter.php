@@ -76,7 +76,20 @@ class ApiPresenter
 
     public static function normalizeOrderStatus(?string $status): string
     {
-        return self::normalizeMappedValue($status, [
+        return self::normalizeMappedValue($status, self::orderStatusMap(), 'new');
+    }
+
+    /** @return list<string> */
+    public static function orderStatusAliases(array $statuses): array
+    {
+        $map = self::orderStatusMap();
+
+        return array_merge(...array_map(fn (string $status): array => $map[$status] ?? [], $statuses));
+    }
+
+    private static function orderStatusMap(): array
+    {
+        return [
             'cart' => ['in-progres', 'in_progress', 'cart'],
             'new' => ['new', 'pending', 'جديد'],
             'processing' => ['processing', 'preparing', 'قيد التجهيز'],
@@ -84,7 +97,7 @@ class ApiPresenter
             'completed' => ['completed', 'delivered', 'تم التسليم', 'مكتمل'],
             'cancelled' => ['cancelled', 'canceled', 'ملغي'],
             'returned' => ['returned', 'مرتجع'],
-        ], 'new');
+        ];
     }
 
     public static function orderStatusLabel(?string $status): string

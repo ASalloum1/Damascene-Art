@@ -526,6 +526,19 @@ class BackofficeService
         $newStatus = ApiPresenter::normalizeOrderStatus($status);
 
         DB::transaction(function () use ($cart, $oldStatus, $newStatus): void {
+            $lockedCart = Cart::query()->whereKey($cart->id)->lockForUpdate()->firstOrFail();
+            $currentStatus = ApiPresenter::normalizeOrderStatus($lockedCart->status);
+            if ($lockedCart->productCarts()->whereHas('allocations')->exists()) {
+                if ($newStatus === $currentStatus) {
+                    return;
+                }
+                if ($currentStatus !== 'shipped' || $newStatus !== 'completed' || ! $lockedCart->shipped_at) {
+                    throw new HttpException(409, 'Allocated orders must follow the online fulfillment workflow.');
+                }
+                $lockedCart->update(['status' => 'completed']);
+
+                return;
+            }
             if (in_array($newStatus, ['cancelled', 'returned'], true) && ! in_array($oldStatus, ['cancelled', 'returned'], true)) {
                 foreach ($cart->productCarts as $productCart) {
                     $product = $productCart->product;

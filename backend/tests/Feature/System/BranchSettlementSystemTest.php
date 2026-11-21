@@ -21,6 +21,30 @@ class BranchSettlementSystemTest extends TestCase
     use CreatesPortalFixtures;
     use RefreshDatabase;
 
+    public function test_zero_count_is_audited_as_shortage_and_can_be_released_and_resent(): void
+    {
+        [$manager, , $branch] = $this->createStoreManagerWithStore('zero-count@example.com', 'Zero Count');
+        $online = $this->createOnlineManager();
+        $admin = $this->createAdmin('zero-count-admin@example.com');
+        $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
+        $this->createReturnAccrual($manager, $branch, '300.00', 'ORD-ZERO-COUNT');
+        $this->recordTreasuryMovement($onlineStore, $online, 'opening_cash', 'zero-opening', '1000.00');
+        $id = $this->sendSettlement($online, $branch, '200.00', 'zero-send');
+        $receipt = ['amount' => '0', 'idempotency_key' => 'zero-receipt'];
+        $this->actingAs($manager)->postJson('/api/store-manager/settlements/'.$id.'/receipts', $receipt)
+            ->assertCreated()->assertJsonPath('data.settlement.status', 'shortage');
+        $this->actingAs($manager)->postJson('/api/store-manager/settlements/'.$id.'/receipts', $receipt)
+            ->assertOk()->assertJsonPath('data.replayed', true);
+        $this->assertSame(0, DB::table('treasury_movements')->where('store_id', $branch->id)->where('movement_type', 'branch_settlement_receipt')->count());
+        $this->actingAs($manager)->getJson('/api/store-manager/settlements')->assertOk()
+            ->assertJsonPath('data.summary.shortage_amount', 200)
+            ->assertJsonPath('data.summary.in_transit_amount', 0);
+        $this->actingAs($admin)->postJson('/api/admin/branch-settlements/'.$id.'/shortfall-release', [
+            'amount' => '200', 'reason' => 'Cash confirmed lost', 'idempotency_key' => 'zero-release',
+        ])->assertCreated()->assertJsonPath('data.settlement.status', 'resolved');
+        $this->sendSettlement($online, $branch, '200.00', 'zero-resend');
+    }
+
     public function test_online_manager_sends_from_actual_paid_receivable_once_and_keeps_in_transit_amount_blocked(): void
     {
         [$branchManager, , $branch] = $this->createStoreManagerWithStore('settlement-branch@example.com', 'Settlement Branch');
@@ -291,7 +315,7 @@ class BranchSettlementSystemTest extends TestCase
         ]);
         $order = Cart::query()->create([
             'customer_id' => $customer->id,
-            'status' => 'shipped',
+            'status' => 'completed',
             'order_number' => $orderNumber,
             'payment_method' => 'bank_transfer',
             'placed_at' => now(),

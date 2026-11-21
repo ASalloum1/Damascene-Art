@@ -176,7 +176,10 @@ class BranchSettlementService
     {
         $candidate = BranchSettlement::query()->with(['branchStore', 'onlineStore'])->findOrFail($settlementId);
         $this->authorizeReceipt($actor, $candidate->branchStore);
-        $amountCents = $this->positiveAmountCents($data['amount'], 'amount');
+        $amountCents = $this->toCents($data['amount']);
+        if ($amountCents < 0) {
+            throw ValidationException::withMessages(['amount' => 'Enter a non-negative amount.']);
+        }
         $idempotencyKey = trim($data['idempotency_key']);
         $fingerprint = $this->fingerprint([
             'event_type' => 'receipt',
@@ -233,18 +236,20 @@ class BranchSettlementService
                     'created_at' => $receivedAt,
                     'updated_at' => $receivedAt,
                 ]);
-                TreasuryMovement::query()->create([
-                    'store_id' => $branch->id,
-                    'movement_type' => 'branch_settlement_receipt',
-                    'source_type' => 'branch_settlement_event',
-                    'source_id' => $event->id,
-                    'signed_amount' => $this->money($amountCents),
-                    'recorded_by_user_id' => $actor->id,
-                    'posted_at' => $receivedAt,
-                ]);
+                if ($amountCents > 0) {
+                    TreasuryMovement::query()->create([
+                        'store_id' => $branch->id,
+                        'movement_type' => 'branch_settlement_receipt',
+                        'source_type' => 'branch_settlement_event',
+                        'source_id' => $event->id,
+                        'signed_amount' => $this->money($amountCents),
+                        'recorded_by_user_id' => $actor->id,
+                        'posted_at' => $receivedAt,
+                    ]);
+                }
 
                 $this->notifyOnlineReceipt($settlement, $event, $actor, $amountCents);
-                if ($balances['received_cents'] === 0 && $amountCents < $this->toCents($settlement->sent_amount)) {
+                if (! $settlement->events->contains('event_type', 'receipt') && $amountCents < $this->toCents($settlement->sent_amount)) {
                     $this->notifyAdminMismatch($settlement, $branch, $amountCents, $this->toCents($settlement->sent_amount));
                 }
 
@@ -315,7 +320,7 @@ class BranchSettlementService
                 }
 
                 $balances = $this->settlementBalances($settlement);
-                if ($balances['received_cents'] === 0 || $balances['outstanding_cents'] <= 0) {
+                if (! $settlement->events->contains('event_type', 'receipt') || $balances['outstanding_cents'] <= 0) {
                     throw new HttpException(409, 'This settlement has no shortfall awaiting review.');
                 }
                 if ($amountCents > $balances['outstanding_cents']) {
@@ -393,7 +398,7 @@ class BranchSettlementService
             $receivedCents += $amounts['received_cents'];
             $blockedCents += $amounts['outstanding_cents'];
             if ($amounts['outstanding_cents'] > 0) {
-                if ($amounts['received_cents'] === 0) {
+                if (! $settlement->events->contains('event_type', 'receipt')) {
                     $inTransitCents += $amounts['outstanding_cents'];
                 } else {
                     $shortageCents += $amounts['outstanding_cents'];
@@ -446,7 +451,7 @@ class BranchSettlementService
         $sentCents = $this->toCents($settlement->sent_amount);
         $status = $balances['outstanding_cents'] === 0
             ? ($balances['released_cents'] > 0 ? 'resolved' : 'received')
-            : ($balances['received_cents'] > 0 ? 'shortage' : 'in_transit');
+            : ($settlement->events->contains('event_type', 'receipt') ? 'shortage' : 'in_transit');
 
         return [
             'id' => $settlement->id,

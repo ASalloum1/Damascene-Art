@@ -14,7 +14,7 @@ class NotificationService
 {
     public function notifyNewOrder(Cart $cart): void
     {
-        $cart->loadMissing('customer.user', 'productCarts.product.category.store');
+        $cart->loadMissing('customer.user', 'productCarts.product.category.store', 'productCarts.allocations.store');
 
         $customerName = ApiPresenter::fullName(
             $cart->customer?->user?->first_name,
@@ -29,6 +29,19 @@ class NotificationService
         ));
 
         $this->createNotification('admin', null, 'order', $title, $description, '/admin/orders/'.$cart->id);
+
+        $allocations = $cart->productCarts->flatMap->allocations;
+        if ($allocations->isNotEmpty()) {
+            foreach ($allocations->where('fulfillment_status', 'reserved')->groupBy('store_id') as $storeId => $tasks) {
+                if ($tasks->first()->store?->kind !== 'physical') {
+                    continue;
+                }
+                $this->createNotification('store-manager', (int) $storeId, 'order', $title,
+                    'لديك مهمة تجهيز لهذا الطلب إلى المتجر الإلكتروني.', '/store/order-fulfillment-tasks');
+            }
+
+            return;
+        }
 
         $storeIds = $cart->productCarts
             ->map(fn ($productCart) => $productCart->product?->category?->store_id)

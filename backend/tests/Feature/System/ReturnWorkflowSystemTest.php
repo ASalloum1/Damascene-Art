@@ -31,7 +31,7 @@ class ReturnWorkflowSystemTest extends TestCase
         ]);
         $order = Cart::query()->create([
             'customer_id' => $customer->id,
-            'status' => 'shipped',
+            'status' => 'completed',
             'order_number' => 'ORD-RET-001',
             'payment_method' => 'cash_on_delivery',
             'placed_at' => now(),
@@ -63,6 +63,13 @@ class ReturnWorkflowSystemTest extends TestCase
             'shipping_fee' => 30,
         ]);
 
+        $order->update(['status' => 'shipped']);
+        $this->actingAs($branchManager)->getJson('/api/store-manager/return-orders?order_number='.$order->order_number)->assertStatus(422);
+        $this->actingAs($branchManager)->postJson('/api/store-manager/return-visits', [
+            'order_number' => $order->order_number,
+            'items' => [['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'accepted_sellable', 'reason' => 'customer_preference']],
+        ])->assertStatus(422);
+        $order->update(['status' => 'completed']);
         $response = $this->actingAs($branchManager)->postJson('/api/store-manager/return-visits', [
             'order_number' => $order->order_number,
             'items' => [[
@@ -79,13 +86,53 @@ class ReturnWorkflowSystemTest extends TestCase
             ->assertJsonPath('data.visit.order_number', $order->order_number)
             ->assertJsonPath('data.visit.store.id', $branch->id)
             ->assertJsonPath('data.visit.items.0.snapshot.name', 'Return Bowl at purchase')
-            ->assertJsonPath('data.visit.items.0.refundable_amount', 100);
+            ->assertJsonPath('data.visit.items.0.refundable_amount', 100)
+            ->assertJsonPath('data.visit.due_amount', 100);
+
+        $this->actingAs($branchManager)->getJson('/api/store-manager/return-visits')->assertOk()
+            ->assertJsonPath('data.drafts.0.due_amount', 100)
+            ->assertJsonPath('data.drafts.0.items.0.reason', 'customer_preference')
+            ->assertJsonPath('data.drafts.0.items.0.note', 'Customer changed their mind.');
 
         $this->assertSame(5, (int) $balance->fresh()->quantity);
         $this->assertSame(2, (int) $balance->fresh()->reserved_quantity);
         $this->assertSame(0, DB::table('treasury_movements')->count());
         $this->assertSame(0, DB::table('damaged_inventory_units')->count());
         $this->assertStringNotContainsString('returns-customer@example.com', $response->getContent());
+
+        $visitId = $response->json('data.visit.id');
+        $reviewedFingerprint = $response->json('data.visit.preview_fingerprint');
+        $updated = $this->actingAs($branchManager)->patchJson('/api/store-manager/return-visits/'.$visitId, [
+            'preview_fingerprint' => $reviewedFingerprint,
+            'items' => [['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'rejected', 'reason' => 'other', 'note' => 'Revised inspection']],
+        ])->assertOk()->assertJsonPath('data.visit.due_amount', 0)->assertJsonPath('data.visit.items.0.note', 'Revised inspection');
+        $this->actingAs($branchManager)->postJson('/api/store-manager/return-visits/'.$visitId.'/confirm', [
+            'preview_fingerprint' => $reviewedFingerprint,
+        ])->assertStatus(409);
+        $updated = $this->actingAs($branchManager)->patchJson('/api/store-manager/return-visits/'.$visitId, [
+            'preview_fingerprint' => $updated->json('data.visit.preview_fingerprint'),
+            'items' => [['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'accepted_sellable', 'reason' => 'customer_preference']],
+        ])->assertOk()->assertJsonPath('data.visit.due_amount', 100);
+        $this->actingAs($branchManager)->postJson('/api/store-manager/return-visits/'.$visitId.'/confirm', [
+            'actual_paid' => 500,
+        ])->assertStatus(422);
+        $this->actingAs($branchManager)->getJson('/api/store-manager/return-visits')->assertOk()
+            ->assertJsonPath('data.drafts.0.items.0.unit_ordinal', 1)
+            ->assertJsonPath('data.drafts.0.items.0.decision', 'accepted_sellable');
+        $this->assertSame(5, (int) $balance->fresh()->quantity);
+        $this->assertSame(0, DB::table('treasury_movements')->count());
+
+        $this->actingAs($branchManager)->postJson('/api/store-manager/return-visits/'.$visitId.'/confirm', [
+            'items' => [['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'rejected', 'reason' => 'other']],
+        ])->assertStatus(422);
+        $this->actingAs($branchManager)->patchJson('/api/store-manager/return-visits/'.$visitId, [
+            'preview_fingerprint' => $updated->json('data.visit.preview_fingerprint'),
+            'items' => [['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'rejected', 'reason' => 'other', 'note' => 'Inspection rejected']],
+        ])->assertOk();
+        $this->actingAs($branchManager)->postJson('/api/store-manager/return-visits/'.$visitId.'/confirm', [])
+            ->assertOk()->assertJsonPath('data.visit.items.0.decision', 'rejected')->assertJsonPath('data.visit.actual_paid', 0);
+        $this->assertSame(5, (int) $balance->fresh()->quantity);
+        $this->assertSame(0, DB::table('treasury_movements')->count());
     }
 
     public function test_branch_lookup_displays_saved_purchase_facts_without_customer_identity(): void
@@ -286,7 +333,7 @@ class ReturnWorkflowSystemTest extends TestCase
         ]);
         $order = Cart::query()->create([
             'customer_id' => $customer->id,
-            'status' => 'shipped',
+            'status' => 'completed',
             'order_number' => 'ORD-RET-ZERO',
             'payment_method' => 'cash_on_delivery',
             'placed_at' => now(),

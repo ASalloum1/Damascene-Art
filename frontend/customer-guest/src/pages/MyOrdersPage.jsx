@@ -105,7 +105,7 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
   const { variant, label } = mapStatus(order);
   const shipping = order.shipping;
   const address = [shipping?.street, shipping?.city, shipping?.country].filter(Boolean).join('، ');
-  const delivered = ['shipped', 'completed'].includes(order.status) && Boolean(order.shipped_at);
+  const delivered = order.status === 'completed';
   const hasOpenRequest = order.return_request?.status === 'open';
 
   function updateReturnUnit(key, update) {

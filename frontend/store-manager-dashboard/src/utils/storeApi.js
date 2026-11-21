@@ -121,6 +121,7 @@ export const storeApi = {
   returnVisits: (token, signal) => apiFetch(`${BASE}/return-visits`, { token, signal }),
   lookupReturnOrder: (token, orderNumber, signal) => apiFetch(`${BASE}/return-orders?${new URLSearchParams({ order_number: orderNumber })}`, { token, signal }),
   createReturnVisit: (token, body) => apiFetch(`${BASE}/return-visits`, { method: 'POST', body, token }),
+  updateReturnVisit: (token, visitId, body) => apiFetch(`${BASE}/return-visits/${visitId}`, { method: 'PATCH', body, token }),
   confirmReturnVisit: (token, visitId, body = {}) => apiFetch(`${BASE}/return-visits/${visitId}/confirm`, { method: 'POST', body, token }),
   damagedInventory: (token, signal) => apiFetch(`${BASE}/damaged-inventory`, { token, signal }),
   classifyDamagedInventory: (token, body) => apiFetch(`${BASE}/damaged-inventory`, { method: 'POST', body, token }),

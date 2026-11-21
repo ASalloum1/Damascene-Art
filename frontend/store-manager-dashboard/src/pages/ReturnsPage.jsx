@@ -49,6 +49,7 @@ export default function ReturnsPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [currentVisit, setCurrentVisit] = useState(null);
+  const [draftDirty, setDraftDirty] = useState(false);
   const [actualPaid, setActualPaid] = useState('');
   const [productId, setProductId] = useState('');
   const [damageQuantity, setDamageQuantity] = useState('1');
@@ -117,6 +118,7 @@ export default function ReturnsPage() {
   }
 
   function toggleUnit(line, unit, checked) {
+    setDraftDirty(true);
     const key = unitKey(line.product_cart_id, unit.unit_ordinal);
     const requestItem = requestItemsByUnit.get(key);
     setSelectedUnits((current) => ({
@@ -133,12 +135,12 @@ export default function ReturnsPage() {
   }
 
   function updateUnit(key, change) {
+    setDraftDirty(true);
     setSelectedUnits((current) => ({ ...current, [key]: { ...current[key], ...change } }));
   }
 
-  async function saveDraft() {
-    if (!order) return;
-    const items = Object.entries(selectedUnits)
+  function selectedItems() {
+    return Object.entries(selectedUnits)
       .filter(([, value]) => value.selected)
       .map(([key, value]) => {
         const [product_cart_id, unit_ordinal] = key.split(':').map(Number);
@@ -148,10 +150,15 @@ export default function ReturnsPage() {
           decision: value.decision,
           reason: value.reason,
           note: value.note?.trim() || null,
-          ...(value.fulfills_visit_item_id ? { fulfills_visit_item_id: value.fulfills_visit_item_id } : {}),
+          ...(value.fulfills_visit_item_id && ['accepted_sellable', 'accepted_damaged'].includes(value.decision) ? { fulfills_visit_item_id: value.fulfills_visit_item_id } : {}),
           ...(value.return_request_item_id ? { return_request_item_id: value.return_request_item_id } : {}),
         };
       });
+  }
+
+  async function saveDraft() {
+    if (!order) return;
+    const items = selectedItems();
     if (!items.length) {
       setError('اختر القطع التي أحضرها الزبون للفحص.');
       return;
@@ -161,18 +168,22 @@ export default function ReturnsPage() {
     setError('');
     setNotice('');
     try {
-      const result = await request('createReturnVisit', {
-        order_number: order.order_number,
-        ...(order.return_request?.status === 'open' ? { return_request_id: order.return_request.id } : {}),
-        items,
-      });
+      const result = currentVisit
+        ? await request('updateReturnVisit', currentVisit.id, { items, preview_fingerprint: currentVisit.preview_fingerprint })
+        : await request('createReturnVisit', {
+          order_number: order.order_number,
+          ...(order.return_request?.status === 'open' ? { return_request_id: order.return_request.id } : {}),
+          items,
+        });
       setCurrentVisit(result?.visit ?? null);
+      setDraftDirty(false);
       setActualPaid('');
       setNotice('حُفظت مسودة الفحص. لم يتغير المخزون أو رصيد الخزينة.');
       await refreshOperations();
     } catch (saveError) {
+      if (saveError?.status === 409) await refreshOperations();
       setError(saveError?.status === 409
-        ? 'تغيّر وضع إحدى القطع. حدّث الطلب وراجع الوحدات المحددة.'
+        ? 'تغيّرت الفاتورة. افتح المسودة المحدثة وراجع القطع مجدداً.'
         : 'تعذّر حفظ المسودة. راجع القطع المحددة وحاول مرة أخرى.');
     } finally {
       setSavingKey('');
@@ -185,7 +196,7 @@ export default function ReturnsPage() {
     setError('');
     setNotice('');
     const payment = actualPaid.trim();
-    const payload = payment === '' ? {} : { actual_paid: payment };
+    const payload = { ...(payment === '' ? {} : { actual_paid: payment }), preview_fingerprint: visit.preview_fingerprint };
     try {
       const result = await request('confirmReturnVisit', visit.id, payload);
       const confirmed = result?.visit;
@@ -197,9 +208,34 @@ export default function ReturnsPage() {
       }
       await refreshOperations();
     } catch (confirmError) {
+      if (confirmError?.status === 409) await refreshOperations();
       setError(confirmError?.status === 409
-        ? 'رصيد الخزينة لا يكفي للمبلغ المدخل أو تغيّر الطلب. راجع الرصيد ثم حاول مرة أخرى.'
+        ? 'تغيّرت الفاتورة أو لا يكفي رصيد الخزينة. افتح المسودة المحدثة وراجع المبلغ.'
         : 'تعذّر تأكيد الإرجاع. راجع المبلغ والقطع وحاول مرة أخرى.');
+    } finally {
+      setSavingKey('');
+    }
+  }
+
+  async function editDraft(visit) {
+    setSavingKey('edit-draft');
+    setError('');
+    try {
+      const result = await request('lookupReturnOrder', visit.order_number);
+      setOrder(result.order);
+      setCurrentVisit(visit);
+      setDraftDirty(false);
+      setSelectedUnits(Object.fromEntries(visit.items.map((item) => [unitKey(item.product_cart_id, item.unit_ordinal), {
+        selected: true,
+        decision: item.decision,
+        reason: item.reason,
+        note: item.note ?? '',
+        fulfills_visit_item_id: item.fulfills_visit_item_id ?? result.order.items.find((line) => line.product_cart_id === item.product_cart_id)?.units.find((unit) => unit.unit_ordinal === item.unit_ordinal)?.open_promise_item_id ?? null,
+        return_request_item_id: item.return_request_item_id,
+      }])));
+    } catch (editError) {
+      console.error('ReturnsPage.editDraft: failed to retrieve order', { visitId: visit.id, status: editError?.status, message: editError?.message });
+      setError('تعذّر فتح الفحص للتعديل. حدّث الطلب وحاول مرة أخرى.');
     } finally {
       setSavingKey('');
     }
@@ -318,7 +354,7 @@ export default function ReturnsPage() {
                         type="checkbox"
                         aria-label={`فحص القطعة ${unit.unit_ordinal}: ${line.snapshot.name}`}
                         checked={Boolean(value.selected)}
-                        disabled={blocked || currentVisit?.status === 'confirmed'}
+                        disabled={(blocked && !value.selected) || currentVisit?.status === 'confirmed' || savingKey !== ''}
                         onChange={(event) => toggleUnit(line, unit, event.target.checked)}
                       />
                       <span>{blocked ? 'استُلمت هذه القطعة سابقاً' : 'القطعة حاضرة للفحص'}</span>
@@ -330,9 +366,10 @@ export default function ReturnsPage() {
                           <select
                             aria-label={`قرار الوحدة ${unit.unit_ordinal}: ${line.snapshot.name}`}
                             value={value.decision ?? 'accepted_sellable'}
+                            disabled={savingKey !== '' || currentVisit?.status === 'confirmed'}
                             onChange={(event) => updateUnit(key, { decision: event.target.value })}
                           >
-                            {DECISIONS.map(([decision, label]) => <option value={decision} key={decision}>{label}</option>)}
+                            {DECISIONS.map(([decision, label]) => <option value={decision} key={decision} disabled={blocked && ['accepted_sellable', 'accepted_damaged', 'promised'].includes(decision)}>{label}</option>)}
                           </select>
                         </label>
                         <label>
@@ -340,6 +377,7 @@ export default function ReturnsPage() {
                           <select
                             aria-label={`سبب الوحدة ${unit.unit_ordinal}: ${line.snapshot.name}`}
                             value={value.reason ?? 'customer_preference'}
+                            disabled={savingKey !== '' || currentVisit?.status === 'confirmed'}
                             onChange={(event) => updateUnit(key, { reason: event.target.value })}
                           >
                             {REASONS.map(([reason, label]) => <option value={reason} key={reason}>{label}</option>)}
@@ -352,6 +390,7 @@ export default function ReturnsPage() {
                             rows={2}
                             maxLength={1000}
                             value={value.note ?? ''}
+                            disabled={savingKey !== '' || currentVisit?.status === 'confirmed'}
                             onChange={(event) => updateUnit(key, { note: event.target.value })}
                           />
                         </label>
@@ -373,8 +412,14 @@ export default function ReturnsPage() {
                 ) : (
                   <div className={styles.invoice}>
                     <div>
-                      <h3>فاتورة الإرجاع · {toArabicNum(currentVisit.items.length)} وحدات مفحوصة</h3>
-                      <ul>{currentVisit.items.map((item) => <li key={item.id}>{item.snapshot.name}، القطعة {toArabicNum(item.unit_ordinal)} · {decisionLabel(item.decision)} · {formatCurrency(item.refundable_amount)}</li>)}</ul>
+                      <h3>فاتورة الإرجاع · {toArabicNum(selectedItems().length)} وحدات مفحوصة</h3>
+                      <ul>{selectedItems().map((item) => {
+                        const line = order.items.find((entry) => entry.product_cart_id === item.product_cart_id);
+                        const unit = line?.units.find((entry) => entry.unit_ordinal === item.unit_ordinal);
+                        return <li key={unitKey(item.product_cart_id, item.unit_ordinal)}>{line?.snapshot.name}، القطعة {toArabicNum(item.unit_ordinal)} · {decisionLabel(item.decision)} · {formatCurrency(unit?.refundable_amount ?? 0)} · {REASONS.find(([value]) => value === item.reason)?.[1] ?? item.reason} · {item.note || 'لا توجد ملاحظات'}</li>;
+                      })}</ul>
+                      {draftDirty ? <p>احفظ التغييرات لتحديث المبلغ المستحق.</p> : currentVisit.preview_valid ? <p>المستحق المحسوب: {formatCurrency(currentVisit.due_amount)}</p> : <p>تغيرت حالة إحدى القطع. عدّل الفحص قبل التأكيد.</p>}
+                      {draftDirty ? <Button icon={Check} loading={savingKey === 'draft'} disabled={savingKey !== ''} onClick={saveDraft}>حفظ التغييرات</Button> : null}
                       <p>ترك المبلغ فارغاً يعتمد المستحق المحسوب بعد استبعاد ما سُوّي سابقاً. أدخل ٠ لتسجيل الاستلام بلا صرف.</p>
                     </div>
                     {currentVisit.status === 'confirmed' ? (
@@ -383,7 +428,7 @@ export default function ReturnsPage() {
                       <form className={styles.confirmForm} onSubmit={(event) => { event.preventDefault(); confirmVisit(); }}>
                         <label htmlFor="return-actual-paid">المبلغ المدفوع فعلياً</label>
                         <input id="return-actual-paid" type="number" min="0" step="0.01" value={actualPaid} onChange={(event) => setActualPaid(event.target.value)} placeholder="اتركه فارغاً لحساب الفاتورة" />
-                        <Button type="submit" icon={Check} loading={savingKey === `confirm-${currentVisit.id}`} disabled={savingKey !== ''}>تأكيد الاستلام والصرف</Button>
+                        <Button type="submit" icon={Check} loading={savingKey === `confirm-${currentVisit.id}`} disabled={savingKey !== '' || draftDirty || !currentVisit.preview_valid}>تأكيد الاستلام والصرف</Button>
                       </form>
                     )}
                   </div>
@@ -407,11 +452,11 @@ export default function ReturnsPage() {
           ))}
           {currentVisit?.status === 'draft' && !order ? (
             <div className={styles.invoice}>
-              <div><h3>فاتورة الإرجاع · {currentVisit.order_number}</h3><ul>{currentVisit.items.map((item) => <li key={item.id}>{item.snapshot.name}، القطعة {toArabicNum(item.unit_ordinal)} · {decisionLabel(item.decision)} · {formatCurrency(item.refundable_amount)}</li>)}</ul><p>المبلغ الفارغ يستخدم المستحق المحسوب عند التأكيد، والصفر يسجل الاستلام بلا صرف.</p></div>
+              <div><h3>فاتورة الإرجاع · {currentVisit.order_number}</h3><ul>{currentVisit.items.map((item) => <li key={item.id}>{item.snapshot.name}، القطعة {toArabicNum(item.unit_ordinal)} · {decisionLabel(item.decision)} · {formatCurrency(item.refundable_amount)} · {REASONS.find(([value]) => value === item.reason)?.[1] ?? item.reason} · {item.note || 'لا توجد ملاحظات'}</li>)}</ul>{currentVisit.preview_valid ? <p>المستحق المحسوب: {formatCurrency(currentVisit.due_amount)}</p> : <p>تغيرت حالة إحدى القطع. عدّل الفحص قبل التأكيد.</p>}<p>المبلغ الفارغ يستخدم المستحق المحسوب عند التأكيد، والصفر يسجل الاستلام بلا صرف.</p><Button size="sm" variant="outline" loading={savingKey === 'edit-draft'} disabled={savingKey !== ''} onClick={() => editDraft(currentVisit)}>تعديل الفحص</Button></div>
               <form className={styles.confirmForm} onSubmit={(event) => { event.preventDefault(); confirmVisit(); }}>
                 <label htmlFor="draft-actual-paid">المبلغ المدفوع فعلياً</label>
                 <input id="draft-actual-paid" type="number" min="0" step="0.01" value={actualPaid} onChange={(event) => setActualPaid(event.target.value)} placeholder="اتركه فارغاً لحساب الفاتورة" />
-                <Button type="submit" icon={Check} loading={savingKey === `confirm-${currentVisit.id}`} disabled={savingKey !== ''}>تأكيد الاستلام والصرف</Button>
+                <Button type="submit" icon={Check} loading={savingKey === `confirm-${currentVisit.id}`} disabled={savingKey !== '' || !currentVisit.preview_valid}>تأكيد الاستلام والصرف</Button>
               </form>
             </div>
           ) : null}

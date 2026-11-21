@@ -119,14 +119,8 @@ class DashboardService
         $asOf = CarbonImmutable::now($timezone);
         $start = $asOf->startOfDay();
         $end = $start->addDay();
-        $terminalStatuses = [
-            'in-progres', 'in_progress', 'cart',
-            'cancelled', 'canceled', 'ملغي',
-            'shipped', 'تم الشحن',
-            'completed', 'delivered', 'مكتمل',
-            'returned', 'مرتجع',
-        ];
-        $nonSalesStatuses = ['in-progres', 'in_progress', 'cart', 'cancelled', 'canceled', 'ملغي'];
+        $terminalStatuses = ApiPresenter::orderStatusAliases(['cart', 'cancelled', 'shipped', 'completed', 'returned']);
+        $nonSalesStatuses = ApiPresenter::orderStatusAliases(['cart', 'cancelled']);
 
         $incomingQuery = OrderItemAllocation::query()
             ->where('fulfillment_status', 'in_transit')

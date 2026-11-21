@@ -12,8 +12,10 @@ use App\Models\Shipping;
 use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\StoreStockBalance;
+use App\Models\SystemNotification;
 use App\Models\User;
 use App\Services\customers\OrderStockAllocator;
+use App\Services\shared\NotificationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
@@ -22,6 +24,30 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
 {
     use CreatesPortalFixtures;
     use RefreshDatabase;
+
+    public function test_allocated_order_notifications_are_limited_to_sources_and_admin_cannot_bypass_custody(): void
+    {
+        $admin = $this->createAdmin();
+        [, , $categoryBranch] = $this->createStoreManagerWithStore('category@example.com', 'Category Branch');
+        [, , $source] = $this->createStoreManagerWithStore('source@example.com', 'Source Branch');
+        [, $customer] = $this->createCustomer('private-order@example.com');
+        $product = $this->createProduct($categoryBranch, 'Private Order Vase', amount: 0);
+        [$order] = $this->createOrder($customer->id, [[$product, $source, 1, 'location', 'reserved']]);
+
+        app(NotificationService::class)->notifyNewOrder($order);
+        $this->assertDatabaseMissing('system_notifications', ['audience' => 'store-manager', 'store_id' => $categoryBranch->id, 'type' => 'order']);
+        $notification = SystemNotification::query()->where('audience', 'store-manager')->where('store_id', $source->id)->firstOrFail();
+        $this->assertStringNotContainsString('Rama', $notification->description);
+        $this->assertStringNotContainsString('300.00', $notification->description);
+        foreach (['shipped', 'cancelled', 'completed', 'returned'] as $status) {
+            $this->actingAs($admin)->postJson('/api/admin/orders/'.$order->id.'/status', ['status' => $status])->assertStatus(409);
+        }
+        $this->assertSame('new', $order->fresh()->status);
+        $this->assertSame(0, (int) $product->fresh()->amount);
+        $order->update(['status' => 'shipped', 'shipped_at' => now()]);
+        $this->actingAs($admin)->postJson('/api/admin/orders/'.$order->id.'/status', ['status' => 'completed'])
+            ->assertOk()->assertJsonPath('data.order.status', 'completed');
+    }
 
     public function test_sources_see_only_their_task_and_online_manager_receives_every_piece_before_shipping_one_parcel(): void
     {
@@ -259,6 +285,10 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
 
         $this->assertSame(3, (int) StoreStockBalance::query()->where('product_id', $product->id)->where('store_id', $alternative->id)->value('quantity'));
         $this->assertSame(2, (int) StoreStockBalance::query()->where('product_id', $product->id)->where('store_id', $alternative->id)->value('reserved_quantity'));
+
+        OnlineSourcePreference::query()->create(['store_id' => $alternative->id, 'enabled' => true]);
+        OnlineProductSourcePreference::query()->create(['product_id' => $product->id, 'store_id' => $alternative->id, 'visible' => true]);
+        $this->assertSame([], app(OrderStockAllocator::class)->suggestedAlternativeSources($allocation));
 
         $staleAllocator = new class($alternative->id) extends OrderStockAllocator
         {

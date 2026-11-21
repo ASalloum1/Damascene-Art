@@ -51,7 +51,7 @@ class PortalController extends Controller
     {
         return $this->handleRequestFailure(function () use ($request, $settlement): JsonResponse {
             $data = $this->validateApiRequest($request, [
-                'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,2'],
+                'amount' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
                 'idempotency_key' => ['required', 'string', 'max:120'],
             ]);
             $result = $this->branchSettlementService->receive($request->user(), $settlement, $data);

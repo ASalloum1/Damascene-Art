@@ -130,12 +130,33 @@ class PortalController extends Controller
         return $this->respond($request, function (Store $store) use ($request, $visit): array {
             $data = $this->validateApiRequest($request, [
                 'actual_paid' => ['sometimes', 'nullable', 'numeric', 'min:0', 'decimal:0,2'],
+                'preview_fingerprint' => ['sometimes', 'string', 'size:64'],
+                'items' => ['prohibited'],
             ]);
 
             return [
                 'visit' => $this->customerReturnService->confirmVisit($store, $request->user(), $visit, $data),
             ];
         }, 'Return confirmed successfully.', 'Unable to confirm return right now.');
+    }
+
+    public function updateReturnVisit(Request $request, int $visit): JsonResponse
+    {
+        return $this->respond($request, function (Store $store) use ($request, $visit): array {
+            $data = $this->validateApiRequest($request, [
+                'preview_fingerprint' => ['required', 'string', 'size:64'],
+                'items' => ['required', 'array', 'min:1', 'max:100'],
+                'items.*.product_cart_id' => ['required', 'integer', 'min:1'],
+                'items.*.unit_ordinal' => ['required', 'integer', 'min:1'],
+                'items.*.decision' => ['required', 'in:accepted_sellable,accepted_damaged,rejected,promised'],
+                'items.*.reason' => ['required', 'in:customer_preference,store_error,arrival_damage,customer_damage,other'],
+                'items.*.note' => ['nullable', 'string', 'max:1000'],
+                'items.*.fulfills_visit_item_id' => ['nullable', 'integer', 'min:1'],
+                'items.*.return_request_item_id' => ['nullable', 'integer', 'min:1'],
+            ]);
+
+            return ['visit' => $this->customerReturnService->updateDraft($store, $visit, $data)];
+        }, 'Return draft updated successfully.', 'Unable to update return draft right now.');
     }
 
     public function settlements(Request $request): JsonResponse
@@ -147,7 +168,7 @@ class PortalController extends Controller
     {
         return $this->handleRequestFailure(function () use ($request, $settlement): JsonResponse {
             $data = $this->validateApiRequest($request, [
-                'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,2'],
+                'amount' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
                 'idempotency_key' => ['required', 'string', 'max:120'],
             ]);
             $result = $this->branchSettlementService->receive($request->user(), $settlement, $data);

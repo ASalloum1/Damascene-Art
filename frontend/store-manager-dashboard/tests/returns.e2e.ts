@@ -68,10 +68,17 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await expect(main.getByText('طلب إرجاع مرتبط')).toBeVisible({ timeout: 10_000 });
   await main.getByRole('checkbox', 'فحص القطعة 1: Mosaic Mirror').tap();
   await main.getByRole('checkbox', 'فحص القطعة 2: Mosaic Mirror').tap();
-  await main.getByLabel('قرار الوحدة 1: Mosaic Mirror').selectOption({ label: 'قبول وتسجيل كتالف' });
+  await main.getByLabel('قرار الوحدة 1: Mosaic Mirror').selectOption({ label: 'قبول وإعادة للسليم' });
   await main.getByLabel('قرار الوحدة 2: Mosaic Mirror').selectOption({ label: 'وعد بإحضارها لاحقاً' });
   await main.getByRole('button', 'حفظ مسودة الفحص').tap();
   await expect(main.getByRole('status').filter({ hasText: 'حُفظت مسودة الفحص' })).toContainText('حُفظت مسودة الفحص', { timeout: 10_000 });
+  await main.getByRole('button', 'فتح الفاتورة').tap();
+  await expect(main.getByText(/المستحق المحسوب:/)).toBeVisible();
+  await expect(main.getByText(/لا توجد ملاحظات/)).toBeVisible();
+  await main.getByRole('button', 'تعديل الفحص').tap();
+  await main.getByLabel('قرار الوحدة 1: Mosaic Mirror').selectOption({ label: 'قبول وتسجيل كتالف' });
+  await main.getByRole('button', 'حفظ التغييرات').tap();
+  await expect(main.getByText(/المستحق المحسوب:/).first()).toBeVisible();
   await main.getByLabel('المبلغ المدفوع فعلياً').fill('0');
   await main.getByRole('button', 'تأكيد الاستلام والصرف').tap();
   await expect(main.getByText(/^تم تأكيد الإرجاع · المدفوع فعلياً/)).toBeVisible({ timeout: 10_000 });

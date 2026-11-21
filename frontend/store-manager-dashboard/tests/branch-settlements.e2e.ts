@@ -114,6 +114,10 @@ test('online manager sends and branch manager confirms actual cash with a later 
   await expect(incoming.getByRole('alert')).toContainText('تعذّر تسجيل الاستلام.');
   await expect(incoming.getByLabel('المبلغ المعدود للدفعة BS-0001')).toHaveValue('180');
   failures.branchReceipt = false;
+  await incoming.getByLabel('المبلغ المعدود للدفعة BS-0001').fill('0');
+  await incoming.getByRole('button', 'تأكيد الاستلام الفعلي').tap();
+  await expect(incoming).toContainText('فرق قيد التحقق', { timeout: 10_000 });
+  await incoming.getByLabel('المبلغ المعدود للدفعة BS-0001').fill('180');
   await incoming.getByRole('button', 'تأكيد الاستلام الفعلي').tap();
   await expect(incoming).toContainText('فرق قيد التحقق', { timeout: 10_000 });
   await expect(incoming).toContainText('المستلم: Store Manager One');

@@ -32,6 +32,12 @@ class ReturnRequestWorkflowSystemTest extends TestCase
         $order = $this->deliveredOrder($customer->id, 'ORD-REQUEST-001', $product->id, 'Requested Return Vase', 2, 200);
         $line = $order->productCarts()->firstOrFail();
 
+        $order->update(['status' => 'shipped']);
+        $this->actingAs($customerUser)->postJson('/api/customers/orders/'.$order->id.'/return-requests', [
+            'items' => [['product_cart_id' => $line->id, 'unit_ordinal' => 2, 'reason' => 'arrival_damage']],
+        ])->assertStatus(422);
+        $order->update(['status' => 'completed']);
+
         $requestResponse = $this->actingAs($customerUser)->postJson('/api/customers/orders/'.$order->id.'/return-requests', [
             'items' => [[
                 'product_cart_id' => $line->id,
@@ -60,6 +66,16 @@ class ReturnRequestWorkflowSystemTest extends TestCase
             ->assertJsonPath('data.order.return_request.reference_code', $reference)
             ->assertJsonPath('data.order.return_request.items.0.unit_ordinal', 2);
         $this->assertStringNotContainsString('optional-return@example.com', $branchLookup->getContent());
+
+        $requestId = $requestResponse->json('data.request.id');
+        $requestItemId = $requestResponse->json('data.request.items.0.id');
+        $draft = $this->actingAs($branchManager)->postJson('/api/store-manager/return-visits', [
+            'order_number' => $order->order_number, 'return_request_id' => $requestId,
+            'items' => [['product_cart_id' => $line->id, 'unit_ordinal' => 2, 'decision' => 'rejected', 'reason' => 'other', 'return_request_item_id' => $requestItemId]],
+        ])->assertCreated();
+        DB::table('customer_return_request_items')->where('id', $requestItemId)->update(['status' => 'retained']);
+        $this->postJson('/api/store-manager/return-visits/'.$draft->json('data.visit.id').'/confirm', ['actual_paid' => 0])->assertStatus(422);
+        $this->assertDatabaseHas('customer_return_request_items', ['id' => $requestItemId, 'status' => 'retained']);
     }
 
     public function test_online_manager_can_find_request_by_order_number_and_close_a_retained_promised_unit(): void
@@ -97,11 +113,13 @@ class ReturnRequestWorkflowSystemTest extends TestCase
             ]],
         ])->assertCreated();
         $promiseItemId = $draft->json('data.visit.items.0.id');
+        $onlineManager = $this->createOnlineManager();
+        $this->actingAs($onlineManager)->postJson('/api/online-manager/return-followups/'.$promiseItemId.'/close', ['note' => 'Too early'])->assertNotFound();
+        $this->actingAs($branchManager);
         $this->postJson('/api/store-manager/return-visits/'.$draft->json('data.visit.id').'/confirm', ['actual_paid' => 0])->assertOk();
         $this->assertDatabaseHas('customer_return_request_items', ['id' => $requestItemId, 'status' => 'promised']);
         $this->assertSame(0, TreasuryMovement::query()->count());
 
-        $onlineManager = $this->createOnlineManager();
         $this->actingAs($onlineManager)->getJson('/api/online-manager/return-requests?q='.$order->order_number)
             ->assertOk()
             ->assertJsonPath('data.requests.0.reference_code', $draft->json('data.visit.return_request.reference_code'))
@@ -178,7 +196,19 @@ class ReturnRequestWorkflowSystemTest extends TestCase
         ])->assertCreated();
         $receiptVisitId = $receiptDraft->json('data.visit.id');
         $receiptItemId = $receiptDraft->json('data.visit.items.0.id');
+        $this->actingAs($firstManager)->postJson('/api/store-manager/return-visits', [
+            'order_number' => $order->order_number, 'return_request_id' => $requestId,
+            'items' => [['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'accepted_sellable', 'reason' => 'customer_preference', 'fulfills_visit_item_id' => 999999, 'return_request_item_id' => $requestItemId]],
+        ])->assertStatus(422);
+        $secondDraft = $this->actingAs($firstManager)->postJson('/api/store-manager/return-visits', [
+            'order_number' => $order->order_number, 'return_request_id' => $requestId,
+            'items' => [['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'accepted_sellable', 'reason' => 'customer_preference', 'fulfills_visit_item_id' => $promiseItemId, 'return_request_item_id' => $requestItemId]],
+        ])->assertCreated();
+        $this->actingAs($secondManager);
         $this->postJson('/api/store-manager/return-visits/'.$receiptVisitId.'/confirm', ['actual_paid' => 0])->assertOk();
+        $this->actingAs($firstManager)->getJson('/api/store-manager/return-visits')->assertOk()->assertJsonPath('data.drafts.0.preview_valid', false);
+        $this->actingAs($firstManager)->postJson('/api/store-manager/return-visits/'.$secondDraft->json('data.visit.id').'/confirm', ['preview_fingerprint' => $secondDraft->json('data.visit.preview_fingerprint')])->assertStatus(409);
+        $this->actingAs($firstManager)->postJson('/api/store-manager/return-visits/'.$secondDraft->json('data.visit.id').'/confirm', ['actual_paid' => 0])->assertStatus(422);
 
         $this->assertSame(1, (int) $balance->fresh()->quantity);
         $this->assertDatabaseHas('customer_return_visit_items', [
