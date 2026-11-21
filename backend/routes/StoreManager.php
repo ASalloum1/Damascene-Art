@@ -17,6 +17,7 @@ Route::middleware(['auth:sanctum', 'actor:store-manager'])->group(function (): v
     Route::get('pos/products', [PortalController::class, 'posProducts']);
     Route::post('pos/sales', [PortalController::class, 'confirmPosSale']);
     Route::post('return-visits', [PortalController::class, 'createReturnVisit']);
+    Route::patch('return-visits/{visit}', [PortalController::class, 'updateReturnVisit']);
     Route::get('return-visits', [PortalController::class, 'returnVisits']);
     Route::get('return-orders', [PortalController::class, 'lookupReturnOrder']);
     Route::post('return-visits/{visit}/confirm', [PortalController::class, 'confirmReturnVisit']);

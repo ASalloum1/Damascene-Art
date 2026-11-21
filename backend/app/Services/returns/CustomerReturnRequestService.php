@@ -35,7 +35,7 @@ class CustomerReturnRequestService
                 throw new HttpException(404, 'Order not found for your account.');
             }
 
-            if (! in_array($order->status, ['shipped', 'completed'], true) || ! $order->shipped_at) {
+            if (ApiPresenter::normalizeOrderStatus($order->status) !== 'completed') {
                 throw ValidationException::withMessages([
                     'order' => 'A return request is available after the order is delivered.',
                 ]);
@@ -181,6 +181,7 @@ class CustomerReturnRequestService
             $item = CustomerReturnVisitItem::query()
                 ->with(['visit', 'returnRequestItem.returnRequest', 'productCart'])
                 ->whereKey($visitItemId)
+                ->whereHas('visit', fn ($query) => $query->where('status', 'confirmed'))
                 ->lockForUpdate()
                 ->first();
             if (! $item || $item->decision !== 'promised') {
