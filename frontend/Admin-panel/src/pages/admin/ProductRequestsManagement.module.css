@@ -352,3 +352,21 @@
     flex-direction: column;
   }
 }
+
+.impactPreview {
+  overflow-x: auto;
+  padding: var(--space-3);
+  border: 1px solid var(--color-cream-dark);
+  border-radius: var(--radius-md);
+  color: var(--color-text-secondary);
+}
+
+.impactPreview h3 { margin: 0; color: var(--color-navy); font-size: var(--font-size-sm); }
+.impactPreview p { margin: var(--space-2) 0; font-size: var(--font-size-sm); }
+.impactPreview table { inline-size: 100%; border-collapse: collapse; text-align: start; font-variant-numeric: tabular-nums; }
+.impactPreview th, .impactPreview td { padding: var(--space-2); text-align: start; border-block-end: 1px solid var(--color-cream-dark); }
+
+@media (max-width: 720px) {
+  .cardBody { flex-wrap: wrap; }
+  .requestContent { flex-basis: 100%; }
+}

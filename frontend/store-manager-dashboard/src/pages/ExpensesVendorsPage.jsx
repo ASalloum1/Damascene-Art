@@ -335,18 +335,30 @@ export default function ExpensesVendorsPage() {
 
         {section === 'vendors' ? (
           isLoading && !data ? <LoadingState /> : visibleVendors.length ? (
-            <div className={styles.tableWrap}>
-              <table className={styles.table}>
-                <thead><tr><th>التاجر</th><th>عدد الفواتير</th><th>مدفوع</th><th>مستحق</th></tr></thead>
-                <tbody>{visibleVendors.map((vendor) => (
-                  <tr key={vendor.id}>
-                    <td><b>{vendor.name}</b></td>
-                    <td>{toArabicNum(vendor.invoice_count)}</td>
-                    <td>{formatCurrency(vendor.paid_amount)}</td>
-                    <td className={styles.moneyCell}>{formatCurrency(vendor.outstanding_amount)}</td>
-                  </tr>
-                ))}</tbody>
-              </table>
+            <div className={styles.vendorGroups}>
+              {visibleVendors.map((vendor) => (
+                <section className={styles.vendorGroup} key={vendor.id} aria-label={`فواتير ${vendor.name}`}>
+                  <div className={styles.vendorHeader}>
+                    <h3>{vendor.name}</h3>
+                    <span>{toArabicNum(vendor.invoice_count)} فاتورة · مدفوع {formatCurrency(vendor.paid_amount)} · مستحق {formatCurrency(vendor.outstanding_amount)}</span>
+                  </div>
+                  <div className={styles.invoiceList}>
+                    {invoices.filter((invoice) => invoice.vendor.id === vendor.id).map((invoice) => (
+                      <button type="button" key={invoice.id} aria-label={`فتح فاتورة ${vendor.name} ${invoice.invoice_number}`} onClick={() => {
+                        setSearch('');
+                        setStatusFilter('all');
+                        setSelectedInvoiceId(invoice.id);
+                        setSection('invoices');
+                      }}>
+                        <b>{invoice.invoice_number}</b>
+                        <span className={`${styles.status} ${styles[STATUS_CLASSES[invoice.status]]}`}>{STATUS_LABELS[invoice.status] || invoice.status}</span>
+                        <small>{formatDate(invoice.received_at)} · الإجمالي {formatCurrency(invoice.total_amount)} · المدفوع {formatCurrency(invoice.paid_amount)}</small>
+                        <strong>المتبقي {formatCurrency(invoice.remaining_amount)}</strong>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              ))}
             </div>
           ) : <EmptyState title="لا يوجد سجل للتجار" description="يظهر التاجر هنا بعد تسجيل أول فاتورة له." />
         ) : null}

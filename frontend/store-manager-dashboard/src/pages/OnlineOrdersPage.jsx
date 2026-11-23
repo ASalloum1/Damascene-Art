@@ -25,6 +25,9 @@ export default function OnlineOrdersPage({ navigationOptions = {} }) {
   const [replacementSources, setReplacementSources] = useState({});
   const [messageDrafts, setMessageDrafts] = useState({});
   const selectedOrder = orders.find((order) => order.id === selectedId) ?? orders[0] ?? null;
+  const pendingItems = selectedOrder?.items.filter((item) => item.allocations.some(
+    (allocation) => !['received', 'replaced'].includes(allocation.status),
+  )) ?? [];
 
   useEffect(() => {
     const requestedOrderId = Number(navigationOptions.orderId);
@@ -161,6 +164,16 @@ export default function OnlineOrdersPage({ navigationOptions = {} }) {
                 <p className={styles.address}><span><MapPin size={15} aria-hidden="true" />عنوان التسليم</span><strong>{selectedOrder.shipping?.street}، {selectedOrder.shipping?.city}، {selectedOrder.shipping?.country}</strong></p>
               </div>
             </section>
+
+            {selectedOrder.can_cancel ? (
+              <section className={styles.assemblyStatus} aria-label="حالة التجميع">
+                <Truck size={21} aria-hidden="true" />
+                <div>
+                  <h3>{pendingItems.length ? 'الشحن ينتظر اكتمال التجميع' : 'اكتمل الاستلام، الطلب جاهز للتجهيز في طرد واحد'}</h3>
+                  <p>{pendingItems.length ? `بانتظار استكمال: ${pendingItems.map((item) => item.product_name).join('، ')}` : 'يبقى الإلغاء متاحاً حتى تأكيد الشحن.'}</p>
+                </div>
+              </section>
+            ) : null}
 
             <section className={styles.items} aria-label="حصص الطلب ومصادرها">
               <div className={styles.sectionHeading}>

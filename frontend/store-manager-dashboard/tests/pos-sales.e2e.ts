@@ -14,17 +14,30 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', as
 
   await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'البيع الحضوري').tap();
   await expect(main.getByRole('heading', 'البيع الحضوري', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('button', 'إضافة Mosaic Mirror')).toBeVisible();
   await app.screenshot('pos-desktop');
   await browser.setViewport({ width: 390, height: 844 });
+  await expect.poll(() => browser.evaluate(() => {
+    const bounds = document.querySelector('aside')?.getBoundingClientRect();
+    return bounds && (bounds.right <= 0 || bounds.left >= window.innerWidth);
+  })).toBe(true);
   await app.screenshot('pos-mobile');
-  await main.getByLabel('البحث عن منتج بالاسم').fill('Mosaic Mirror');
+  const quickAdd = main.getByRole('region', 'إضافة سريعة من الكتالوج');
+  await quickAdd.getByLabel('البحث عن منتج بالاسم').fill('Mosaic Mirror');
 
-  const addMirror = main.getByRole('button', 'إضافة Mosaic Mirror');
+  const addMirror = quickAdd.getByRole('button', 'إضافة Mosaic Mirror');
   await expect(addMirror).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('المتاح في الفرع ٣')).toBeVisible();
   await addMirror.tap();
   await addMirror.tap();
   await expect(main.getByText('٢ قطعة')).toBeVisible();
+  await expect(main.getByText('Mosaic Mirror × ٢')).toBeVisible();
+  await app.screenshot('pos-mobile-cart');
+  await main.getByText('تعديل الكميات أو حذف صنف').tap();
+  const cartEditor = main.getByRole('group', 'تعديل بنود الفاتورة');
+  await cartEditor.getByRole('button', 'إنقاص كمية Mosaic Mirror').tap();
+  await expect(main.getByText('Mosaic Mirror × ١')).toBeVisible();
+  await cartEditor.getByRole('button', 'زيادة كمية Mosaic Mirror').tap();
   await main.getByRole('button', 'مراجعة الفاتورة').tap();
 
   const dialog = screen.getByRole('dialog');
@@ -41,4 +54,7 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', as
   await expect(main.getByText('فاتورة بيع حضوري', { exact: true })).toBeVisible();
   await app.screenshot('pos-mobile-receipt');
   await main.getByRole('button', 'طباعة الفاتورة').tap();
+  await main.getByRole('button', 'بيع جديد').tap();
+  await main.getByRole('region', 'إضافة سريعة من الكتالوج').getByLabel('البحث عن منتج بالاسم').fill('Mosaic Mirror');
+  await expect(main.getByText('المتاح في الفرع ١')).toBeVisible();
 });

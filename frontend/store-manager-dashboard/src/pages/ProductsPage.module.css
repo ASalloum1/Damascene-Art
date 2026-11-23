@@ -97,6 +97,7 @@
 
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   border-block-end: 1px solid var(--color-cream-deep);
 }
@@ -512,3 +513,25 @@
     padding-inline: var(--space-3);
   }
 }
+
+.intakeCard {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--color-cream-deep);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  color: var(--color-text-primary);
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+
+.intakeCard:hover, .intakeCard:focus-visible {
+  border-color: var(--color-gold-dark);
+  outline-color: var(--color-gold-dark);
+}
+
+.intakeCardBody { display: grid; gap: var(--space-2); padding: var(--space-4); }
+.intakeCardBody small { color: var(--color-text-secondary); }

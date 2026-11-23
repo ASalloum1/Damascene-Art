@@ -58,11 +58,11 @@ class PortalController extends Controller
     {
         return $this->respond($request, function (Store $store) use ($request): array {
             $data = $this->validateApiRequest($request, [
-                'search' => ['required', 'string', 'max:100'],
+                'search' => ['sometimes', 'required', 'string', 'max:100'],
             ]);
 
             return [
-                'products' => $this->pointOfSaleService->searchProducts($store, trim($data['search'])),
+                'products' => $this->pointOfSaleService->searchProducts($store, isset($data['search']) ? trim($data['search']) : null),
             ];
         }, 'POS products retrieved successfully.', 'Unable to retrieve POS products right now.');
     }

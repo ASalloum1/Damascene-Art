@@ -625,3 +625,21 @@
     display: none !important;
   }
 }
+
+.productPhoto { display: grid; place-items: center; inline-size: 52px; block-size: 52px; overflow: hidden; border-radius: var(--radius-sm); background: var(--color-cream); color: var(--color-gold-dark); }
+.productPhoto img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.productRow { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+.mobileQuick, .mobileCart { display: none; }
+@media (max-width: 760px) {
+  .workbench { grid-template-columns: minmax(0, 1fr); grid-template-areas: "ticket" "catalog"; }
+  .catalogSearch { display: none; }
+  .mobileQuick { display: grid; gap: var(--space-2); }
+  .mobileQuick > button { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) 0; border: 0; border-block-end: 1px solid var(--color-cream-dark); background: transparent; color: var(--color-text-primary); text-align: start; font: inherit; cursor: pointer; }
+  .mobileQuick > button span { flex: 1; }
+  .mobileQuick > button:disabled { opacity: .5; }
+  .desktopCart { display: none; }
+  .mobileCart { display: grid; gap: var(--space-2); }
+  .mobileCartLine { display: flex; justify-content: space-between; gap: var(--space-2); }
+  .mobileCart summary { cursor: pointer; color: var(--color-navy); font-weight: var(--font-weight-semibold); }
+  .productRow { grid-template-columns: auto minmax(0, 1fr) auto; }
+}

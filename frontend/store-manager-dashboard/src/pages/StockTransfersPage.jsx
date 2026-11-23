@@ -3,6 +3,7 @@ import { ArrowDownLeft, ArrowUpRight, Check, Clock3, Package, Plus, Truck } from
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { toArabicNum } from '../utils/formatters.js';
+import { resolveImageUrl } from '../utils/imageUrl.js';
 import { focusDashboardRecord } from '../utils/dashboardNavigation.js';
 import Button from '../components/ui/Button.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
@@ -34,7 +35,13 @@ function transferSort(left, right) {
   return (right.id || 0) - (left.id || 0);
 }
 
-export default function StockTransfersPage({ navigationOptions = {} }) {
+function ProductPhoto({ product }) {
+  const [failed, setFailed] = useState(false);
+  const src = resolveImageUrl(product.image);
+  return src && !failed ? <img src={src} alt="" onError={() => setFailed(true)} /> : <Package size={24} aria-hidden="true" />;
+}
+
+export default function StockTransfersPage({ navigationOptions = {}, embedded = false }) {
   const { user } = useAuth();
   const { request } = useStoreManager();
   const { data, error, isLoading, refresh } = useStoreResource('transfers');
@@ -173,7 +180,7 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
     <section className={styles.page} aria-labelledby="transfers-heading">
       <header className={styles.header}>
         <div>
-          <h1 id="transfers-heading">تحويلات البضاعة</h1>
+          {embedded ? <h2 id="transfers-heading">تحويلات البضاعة</h2> : <h1 id="transfers-heading">تحويلات البضاعة</h1>}
           <p>كل إرسال يبقى محجوزًا حتى يعدّ المستلم الكمية ويؤكدها.</p>
         </div>
         <Button icon={Plus} onClick={openCreate} disabled={!products.length || !destinations.length}>
@@ -295,11 +302,17 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
           {actionError ? <p className={styles.error} role="alert">{actionError}</p> : null}
           <label htmlFor="transfer-product-search">ابحث عن المنتج</label>
           <input id="transfer-product-search" type="search" value={productSearch} onChange={(event) => setProductSearch(event.target.value)} placeholder="الاسم أو رقم المنتج" autoComplete="off" />
-          <label htmlFor="transfer-product">المنتج</label>
-          <select id="transfer-product" aria-label="المنتج" value={selectedProduct?.id || ''} onChange={(event) => updateDraft('productId', event.target.value)}>
-            {matchingProducts.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}
-          </select>
-          {!matchingProducts.length ? <p className={styles.state}>لا توجد منتجات تطابق البحث.</p> : null}
+          {productSearch.trim() ? <div className={styles.productResults} aria-label="نتائج البحث عن الأصناف">
+            {matchingProducts.map((product) => <button key={product.id} type="button" aria-pressed={selectedProduct?.id === product.id} onClick={() => { updateDraft('productId', String(product.id)); setProductSearch(''); }}>
+              <ProductPhoto product={product} />
+              <span><strong>{product.name}</strong><small>{product.id}</small></span>
+            </button>)}
+            {!matchingProducts.length ? <p className={styles.state}>لا توجد منتجات تطابق البحث.</p> : null}
+          </div> : null}
+          {selectedProduct ? <div className={styles.selectedProduct}>
+            <ProductPhoto key={selectedProduct.id} product={selectedProduct} />
+            <span><strong>{selectedProduct.name}</strong><small>{selectedProduct.id}</small></span><Check size={18} aria-hidden="true" />
+          </div> : null}
           <label htmlFor="transfer-destination">إلى موقع</label>
           <select id="transfer-destination" aria-label="وجهة التحويل" value={selectedDestination?.id || ''} onChange={(event) => updateDraft('destinationId', event.target.value)}>
             {destinations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}

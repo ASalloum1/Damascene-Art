@@ -35,6 +35,36 @@ function decisionLabel(decision) {
   return DECISIONS.find(([value]) => value === decision)?.[1] ?? decision;
 }
 
+function ReturnInvoice({ visit, items, dirty = false, savingKey, actualPaid, onActualPaid, onConfirm, onSave, onEdit, inputId }) {
+  return (
+    <div className={styles.invoice}>
+      <div>
+        <h3>تفاصيل الفاتورة · {toArabicNum(items.length)} وحدات مفحوصة</h3>
+        <table className={styles.invoiceLines} aria-label="بنود فاتورة الإرجاع">
+          <thead><tr><th scope="col">القطعة وقرار الفحص</th><th scope="col">قيمة الاسترداد</th></tr></thead>
+          <tbody>{items.map((item) => (
+            <tr key={unitKey(item.product_cart_id, item.unit_ordinal)}>
+              <td>{item.name}، القطعة {toArabicNum(item.unit_ordinal)}<br /><small>{decisionLabel(item.decision)} · {REASONS.find(([value]) => value === item.reason)?.[1] ?? item.reason} · {item.note || 'لا توجد ملاحظات'}</small></td>
+              <td>{formatCurrency(item.refundable_amount ?? 0)}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+        {dirty ? <p>احفظ التغييرات لتحديث المبلغ المستحق.</p> : visit.preview_valid ? <p>المستحق المحسوب: {formatCurrency(visit.due_amount)}</p> : <p>تغيرت حالة إحدى القطع. عدّل الفحص قبل التأكيد.</p>}
+        {dirty ? <Button icon={Check} loading={savingKey === 'draft'} disabled={savingKey !== ''} onClick={onSave}>حفظ التغييرات</Button> : null}
+        <p>المبلغ الفارغ يعتمد المستحق المحسوب بعد استبعاد ما سُوّي سابقاً، والصفر يسجل الاستلام بلا صرف.</p>
+      </div>
+      <form className={styles.confirmForm} onSubmit={(event) => { event.preventDefault(); onConfirm(); }}>
+        <h3>المبلغ المحسوب من الفاتورة</h3>
+        <strong>{visit.preview_valid && !dirty ? formatCurrency(visit.due_amount) : 'راجع الفحص أولاً'}</strong>
+        <label htmlFor={inputId}>المبلغ المدفوع فعلياً</label>
+        <input id={inputId} type="number" min="0" step="0.01" value={actualPaid} onChange={(event) => onActualPaid(event.target.value)} placeholder="اتركه فارغاً لحساب الفاتورة" />
+        <Button type="submit" icon={Check} loading={savingKey === `confirm-${visit.id}`} disabled={savingKey !== '' || dirty || !visit.preview_valid}>تأكيد الاستلام والصرف</Button>
+        {onEdit ? <Button type="button" variant="outline" loading={savingKey === 'edit-draft'} disabled={savingKey !== ''} onClick={onEdit}>تعديل الفحص</Button> : null}
+      </form>
+    </div>
+  );
+}
+
 export default function ReturnsPage() {
   const { request } = useStoreManager();
   const [orderNumber, setOrderNumber] = useState('');
@@ -124,10 +154,11 @@ export default function ReturnsPage() {
     setSelectedUnits((current) => ({
       ...current,
       [key]: {
+        ...current[key],
         selected: checked,
-        decision: unit.open_promise_item_id ? 'accepted_sellable' : 'accepted_sellable',
-        reason: requestItem?.reason ?? 'customer_preference',
-        note: requestItem?.note ?? '',
+        decision: current[key]?.decision ?? '',
+        reason: current[key]?.reason ?? requestItem?.reason ?? 'customer_preference',
+        note: current[key]?.note ?? requestItem?.note ?? '',
         fulfills_visit_item_id: unit.open_promise_item_id ?? null,
         return_request_item_id: requestItem && ['requested', 'promised'].includes(requestItem.status) ? requestItem.id : null,
       },
@@ -137,6 +168,14 @@ export default function ReturnsPage() {
   function updateUnit(key, change) {
     setDraftDirty(true);
     setSelectedUnits((current) => ({ ...current, [key]: { ...current[key], ...change } }));
+  }
+
+  function toggleAllUnits() {
+    const available = order.items.flatMap((line) => line.units
+      .filter((unit) => unit.available_for_return || unit.open_promise_item_id)
+      .map((unit) => ({ line, unit })));
+    const select = available.some(({ line, unit }) => !selectedUnits[unitKey(line.product_cart_id, unit.unit_ordinal)]?.selected);
+    available.forEach(({ line, unit }) => toggleUnit(line, unit, select));
   }
 
   function selectedItems() {
@@ -161,6 +200,10 @@ export default function ReturnsPage() {
     const items = selectedItems();
     if (!items.length) {
       setError('اختر القطع التي أحضرها الزبون للفحص.');
+      return;
+    }
+    if (items.some((item) => !DECISIONS.some(([decision]) => decision === item.decision))) {
+      setError('أكمل قرار الفحص وحالة القطعة المقبولة قبل حفظ المسودة.');
       return;
     }
 
@@ -327,10 +370,14 @@ export default function ReturnsPage() {
 
         {order ? (
           <>
+            <div className={styles.inspectionLayout}>
+            <div>
             <div className={styles.orderHeading}>
-              <div><strong>{order.order_number}</strong><span>· {order.status}</span></div>
+              <div><h3>قطع الطلب <bdi>{order.order_number}</bdi></h3><span>· {order.status}</span></div>
+              <Button size="sm" variant="outline" disabled={savingKey !== '' || currentVisit?.status === 'confirmed' || !order.items.some((line) => line.units.some((unit) => unit.available_for_return || unit.open_promise_item_id))} onClick={toggleAllUnits}>تحديد أو إلغاء تحديد الكل</Button>
               <span>الشحن الأصلي: {formatCurrency(order.shipping_fee ?? 0)} · يُرد مرة واحدة عند اكتمال إرجاع نقدي مؤهل</span>
             </div>
+
             <div className={styles.unitList} aria-label="وحدات الطلب للفحص">
               {order.items.map((line) => line.units.map((unit) => {
                 const key = unitKey(line.product_cart_id, unit.unit_ordinal);
@@ -361,17 +408,20 @@ export default function ReturnsPage() {
                     </label>
                     {value.selected ? (
                       <div className={styles.inspectionFields}>
-                        <label>
-                          قرار الفحص
-                          <select
-                            aria-label={`قرار الوحدة ${unit.unit_ordinal}: ${line.snapshot.name}`}
-                            value={value.decision ?? 'accepted_sellable'}
-                            disabled={savingKey !== '' || currentVisit?.status === 'confirmed'}
-                            onChange={(event) => updateUnit(key, { decision: event.target.value })}
-                          >
-                            {DECISIONS.map(([decision, label]) => <option value={decision} key={decision} disabled={blocked && ['accepted_sellable', 'accepted_damaged', 'promised'].includes(decision)}>{label}</option>)}
-                          </select>
-                        </label>
+                        <fieldset className={styles.choices} disabled={savingKey !== '' || currentVisit?.status === 'confirmed'}>
+                          <legend>قرار الفحص</legend>
+                          {[['accepted', 'قبول الإرجاع'], ['rejected', 'رفض الإرجاع'], ['promised', 'وعد بإحضارها لاحقاً']].map(([decision, label]) => (
+                            <label key={decision}><input type="radio" name={`decision-${key}`} aria-label={`${label}: ${line.snapshot.name}، القطعة ${unit.unit_ordinal}`} checked={decision === 'accepted' ? ['accepted', 'accepted_sellable', 'accepted_damaged'].includes(value.decision) : value.decision === decision} disabled={blocked && decision !== 'rejected'} onChange={() => updateUnit(key, { decision })} />{label}</label>
+                          ))}
+                        </fieldset>
+                        {['accepted', 'accepted_sellable', 'accepted_damaged'].includes(value.decision) ? (
+                          <fieldset className={styles.choices} disabled={savingKey !== '' || currentVisit?.status === 'confirmed'}>
+                            <legend>حالة القطعة المقبولة</legend>
+                            {[["accepted_sellable", 'سليمة'], ['accepted_damaged', 'تالفة']].map(([decision, label]) => (
+                              <label key={decision}><input type="radio" name={`condition-${key}`} aria-label={`${label}: ${line.snapshot.name}، القطعة ${unit.unit_ordinal}`} checked={value.decision === decision} disabled={blocked} onChange={() => updateUnit(key, { decision })} />{label}</label>
+                            ))}
+                          </fieldset>
+                        ) : null}
                         <label>
                           سبب الإرجاع
                           <select
@@ -401,37 +451,32 @@ export default function ReturnsPage() {
                 );
               }))}
             </div>
+            </div>
+            <aside id="return-summary" className={styles.summary} aria-labelledby="return-summary-heading">
+              <h3 id="return-summary-heading">ملخّص الاستلام</h3>
+              <div className={styles.summaryCount}><span>القطع المحددة</span><strong>{toArabicNum(selectedItems().length)}</strong></div>
+              {selectedItems().length ? <ul>{selectedItems().map((item) => {
+                const line = order.items.find((entry) => entry.product_cart_id === item.product_cart_id);
+                return <li key={unitKey(item.product_cart_id, item.unit_ordinal)}><strong>{line?.snapshot.name}، القطعة {toArabicNum(item.unit_ordinal)}</strong><span>{item.decision === 'accepted' ? 'اختر حالة القطعة' : decisionLabel(item.decision) || 'اختر قرار الفحص'}</span></li>;
+              })}</ul> : <p>اختر قطعة أو أكثر من الطلب للفحص.</p>}
+              {!currentVisit ? <Button icon={Check} loading={savingKey === 'draft'} disabled={savingKey !== '' || !selectedItems().length || selectedItems().some((item) => !DECISIONS.some(([decision]) => decision === item.decision))} onClick={saveDraft}>حفظ مسودة الفحص</Button> : null}
+              <small>لا تتغير الأرصدة حتى تأكيد الاستلام والصرف.</small>
+            </aside>
+            </div>
+            {!currentVisit && selectedItems().length ? <nav className={styles.mobileReview} aria-label="مراجعة الاختيارات"><span>{toArabicNum(selectedItems().length)} قطع مختارة</span><a href="#return-summary">مراجعة الاختيارات</a></nav> : null}
 
             {!currentVisit || currentVisit.status !== 'confirmed' ? (
               <div className={styles.returnActions}>
                 {!currentVisit ? (
                   <>
                     <p>المسودة تحفظ قرارات الفحص فقط، ولا تغير المخزون أو الخزينة.</p>
-                    <Button icon={Check} loading={savingKey === 'draft'} disabled={savingKey !== ''} onClick={saveDraft}>حفظ مسودة الفحص</Button>
                   </>
                 ) : (
-                  <div className={styles.invoice}>
-                    <div>
-                      <h3>فاتورة الإرجاع · {toArabicNum(selectedItems().length)} وحدات مفحوصة</h3>
-                      <ul>{selectedItems().map((item) => {
-                        const line = order.items.find((entry) => entry.product_cart_id === item.product_cart_id);
-                        const unit = line?.units.find((entry) => entry.unit_ordinal === item.unit_ordinal);
-                        return <li key={unitKey(item.product_cart_id, item.unit_ordinal)}>{line?.snapshot.name}، القطعة {toArabicNum(item.unit_ordinal)} · {decisionLabel(item.decision)} · {formatCurrency(unit?.refundable_amount ?? 0)} · {REASONS.find(([value]) => value === item.reason)?.[1] ?? item.reason} · {item.note || 'لا توجد ملاحظات'}</li>;
-                      })}</ul>
-                      {draftDirty ? <p>احفظ التغييرات لتحديث المبلغ المستحق.</p> : currentVisit.preview_valid ? <p>المستحق المحسوب: {formatCurrency(currentVisit.due_amount)}</p> : <p>تغيرت حالة إحدى القطع. عدّل الفحص قبل التأكيد.</p>}
-                      {draftDirty ? <Button icon={Check} loading={savingKey === 'draft'} disabled={savingKey !== ''} onClick={saveDraft}>حفظ التغييرات</Button> : null}
-                      <p>ترك المبلغ فارغاً يعتمد المستحق المحسوب بعد استبعاد ما سُوّي سابقاً. أدخل ٠ لتسجيل الاستلام بلا صرف.</p>
-                    </div>
-                    {currentVisit.status === 'confirmed' ? (
-                      <strong role="status">تم التأكيد · المدفوع فعلياً {formatCurrency(currentVisit.actual_paid)}</strong>
-                    ) : (
-                      <form className={styles.confirmForm} onSubmit={(event) => { event.preventDefault(); confirmVisit(); }}>
-                        <label htmlFor="return-actual-paid">المبلغ المدفوع فعلياً</label>
-                        <input id="return-actual-paid" type="number" min="0" step="0.01" value={actualPaid} onChange={(event) => setActualPaid(event.target.value)} placeholder="اتركه فارغاً لحساب الفاتورة" />
-                        <Button type="submit" icon={Check} loading={savingKey === `confirm-${currentVisit.id}`} disabled={savingKey !== '' || draftDirty || !currentVisit.preview_valid}>تأكيد الاستلام والصرف</Button>
-                      </form>
-                    )}
-                  </div>
+                  <ReturnInvoice visit={currentVisit} items={selectedItems().map((item) => {
+                    const line = order.items.find((entry) => entry.product_cart_id === item.product_cart_id);
+                    const unit = line?.units.find((entry) => entry.unit_ordinal === item.unit_ordinal);
+                    return { ...item, name: line?.snapshot.name, refundable_amount: unit?.refundable_amount };
+                  })} dirty={draftDirty} savingKey={savingKey} actualPaid={actualPaid} onActualPaid={setActualPaid} onConfirm={confirmVisit} onSave={saveDraft} inputId="return-actual-paid" />
                 )}
               </div>
             ) : (
@@ -451,14 +496,7 @@ export default function ReturnsPage() {
             </article>
           ))}
           {currentVisit?.status === 'draft' && !order ? (
-            <div className={styles.invoice}>
-              <div><h3>فاتورة الإرجاع · {currentVisit.order_number}</h3><ul>{currentVisit.items.map((item) => <li key={item.id}>{item.snapshot.name}، القطعة {toArabicNum(item.unit_ordinal)} · {decisionLabel(item.decision)} · {formatCurrency(item.refundable_amount)} · {REASONS.find(([value]) => value === item.reason)?.[1] ?? item.reason} · {item.note || 'لا توجد ملاحظات'}</li>)}</ul>{currentVisit.preview_valid ? <p>المستحق المحسوب: {formatCurrency(currentVisit.due_amount)}</p> : <p>تغيرت حالة إحدى القطع. عدّل الفحص قبل التأكيد.</p>}<p>المبلغ الفارغ يستخدم المستحق المحسوب عند التأكيد، والصفر يسجل الاستلام بلا صرف.</p><Button size="sm" variant="outline" loading={savingKey === 'edit-draft'} disabled={savingKey !== ''} onClick={() => editDraft(currentVisit)}>تعديل الفحص</Button></div>
-              <form className={styles.confirmForm} onSubmit={(event) => { event.preventDefault(); confirmVisit(); }}>
-                <label htmlFor="draft-actual-paid">المبلغ المدفوع فعلياً</label>
-                <input id="draft-actual-paid" type="number" min="0" step="0.01" value={actualPaid} onChange={(event) => setActualPaid(event.target.value)} placeholder="اتركه فارغاً لحساب الفاتورة" />
-                <Button type="submit" icon={Check} loading={savingKey === `confirm-${currentVisit.id}`} disabled={savingKey !== '' || !currentVisit.preview_valid}>تأكيد الاستلام والصرف</Button>
-              </form>
-            </div>
+            <ReturnInvoice visit={currentVisit} items={currentVisit.items.map((item) => ({ ...item, name: item.snapshot.name }))} savingKey={savingKey} actualPaid={actualPaid} onActualPaid={setActualPaid} onConfirm={confirmVisit} onEdit={() => editDraft(currentVisit)} inputId="draft-actual-paid" />
           ) : null}
         </section>
       ) : null}

@@ -268,6 +268,29 @@ class PointOfSaleTest extends TestCase
         ]);
     }
 
+    public function test_initial_catalog_is_bounded_to_available_stock_at_the_managers_store(): void
+    {
+        [$manager, , $store] = $this->createStoreManagerWithStore();
+        [, , $otherStore] = $this->createStoreManagerWithStore('other-pos@example.com', 'Other POS');
+        $foreign = $this->createProduct($otherStore, '000 Foreign POS');
+        StoreStockBalance::query()->create(['product_id' => $foreign->id, 'store_id' => $otherStore->id, 'quantity' => 5]);
+        $reserved = $this->createProduct($store, '001 Fully Reserved');
+        StoreStockBalance::query()->create(['product_id' => $reserved->id, 'store_id' => $store->id, 'quantity' => 2, 'reserved_quantity' => 2]);
+        for ($index = 0; $index < 51; $index++) {
+            $product = $this->createProduct($store, sprintf('Available %02d', $index));
+            StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $store->id, 'quantity' => 3, 'reserved_quantity' => 1]);
+        }
+
+        Sanctum::actingAs($manager);
+        $this->getJson('/api/store-manager/pos/products')
+            ->assertOk()
+            ->assertJsonCount(50, 'data.products')
+            ->assertJsonPath('data.products.0.image', 'mosaic-mirror.jpg')
+            ->assertJsonPath('data.products.0.available_quantity', 2)
+            ->assertJsonMissing(['id' => $foreign->id])
+            ->assertJsonMissing(['id' => $reserved->id]);
+    }
+
     public function test_blank_product_search_is_rejected(): void
     {
         [$manager, , $store] = $this->createStoreManagerWithStore();
