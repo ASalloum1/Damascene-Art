@@ -61,8 +61,10 @@ function Dashboard() {
   const { request } = useStoreManager();
   const isOnlineManager = user?.role === 'online-manager';
   const navigationItems = isOnlineManager ? onlineManagerMenuItems : menuItems;
-  const [selectedPage, setSelectedPage] = useState('dashboard');
-  const [navigationOptions, setNavigationOptions] = useState({});
+  const initialParams = new URLSearchParams(window.location.search);
+  const initialPage = initialParams.get('page');
+  const [selectedPage, setSelectedPage] = useState(() => initialPage === 'stock-transfers' && !isOnlineManager ? 'products' : initialPage || 'dashboard');
+  const [navigationOptions, setNavigationOptions] = useState(() => ({ tab: initialParams.get('tab') || (initialPage === 'stock-transfers' && !isOnlineManager ? 'transfers' : undefined) }));
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notificationCount, setNotificationCount] = useState(0);
@@ -75,8 +77,9 @@ function Dashboard() {
     : pages[activePage];
 
   function navigateToPage(page, options = {}) {
-    setSelectedPage(page);
-    setNavigationOptions(options || {});
+    const branchTransfer = !isOnlineManager && page === 'stock-transfers';
+    setSelectedPage(branchTransfer ? 'products' : page);
+    setNavigationOptions(branchTransfer ? { ...options, tab: 'transfers' } : options || {});
     setMobileOpen(false);
   }
 

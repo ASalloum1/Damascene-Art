@@ -221,7 +221,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `PUT` | `/store-manager/products/{product}` | Store manager edit-product form. |
 | `DELETE` | `/store-manager/products/{product}` | Store manager delete-product action for products in the assigned store only. |
 | `POST` | `/store-manager/products/{product}/status` | Store manager quick stock/visibility action. |
-| `GET` | `/store-manager/pos/products?search=Mosaic` | Branch-scoped product search for an in-store sale. |
+| `GET` | `/store-manager/pos/products` | Branch POS catalog with optional product-name search. |
 | `POST` | `/store-manager/pos/sales` | Confirm a sale, decrement branch stock, and record its cash receipt atomically. |
 | `GET` | `/store-manager/expenses-vendors` | Branch ledger for expenses, vendor invoices, payments, notes, discounts, and treasury movements. |
 | `POST` | `/store-manager/expenses` | Record an ordinary store expense and its paid cash outflow in the assigned branch. |
@@ -2862,13 +2862,13 @@ Important:
 
 ### GET `/store-manager/pos/products`
 
-Search active products in the manager's branch by name. Results include the current branch balance from `store_stock_balances`; looking up or composing an invoice does not change stock or cash.
+Return up to 50 visible products, ordered by name and then ID, with their available quantities at the manager's branch. With no search term, the catalog includes products with positive available stock. A name search can also return matching products with zero available stock. Looking up products and composing an invoice leave stock and cash unchanged.
 
-Integration note: use from the in-store POS product search.
+The POS uses this endpoint for the initial catalog and product-name search.
 
 Query params:
 
-- `search` required product-name search, up to 100 characters
+- `search` is optional. When provided, it must be a non-blank product name or partial name of up to 100 characters.
 
 Success `200`:
 
@@ -2880,6 +2880,7 @@ Success `200`:
       {
         "id": 5,
         "name": "Mosaic Mirror",
+        "image": "mosaic-mirror.jpg",
         "price": 120,
         "available_quantity": 3
       }
@@ -2887,6 +2888,8 @@ Success `200`:
   }
 }
 ```
+
+The `image` field contains the product image reference or `null`.
 
 ### POST `/store-manager/pos/sales`
 

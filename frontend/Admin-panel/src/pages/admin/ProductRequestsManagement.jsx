@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BadgeCheck, ClipboardList, ImagePlus, Package, Plus, RefreshCw, XCircle } from 'lucide-react';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
@@ -9,6 +9,7 @@ import {
   describeApiError,
   directAddProductRequest,
   fetchProductRequestLocations,
+  fetchProductRequestLinkPreview,
   fetchProductRequests,
   fetchProducts,
   reviewProductRequest,
@@ -35,6 +36,8 @@ export default function ProductRequestsManagementPage() {
   const [drafts, setDrafts] = useState({});
   const [sceneApprovals, setSceneApprovals] = useState({});
   const [linkTargets, setLinkTargets] = useState({});
+  const [linkPreviews, setLinkPreviews] = useState({});
+  const previewSequence = useRef({});
   const [rejectTargets, setRejectTargets] = useState({});
   const [busyId, setBusyId] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -85,6 +88,25 @@ export default function ProductRequestsManagementPage() {
 
   function updateDraft(item, field, value) {
     setDrafts((current) => ({ ...current, [item.id]: { ...draftFor(item), [field]: value } }));
+  }
+
+  async function selectLink(item, productId) {
+    setLinkTargets((current) => ({ ...current, [item.id]: productId }));
+    const sequence = (previewSequence.current[item.id] || 0) + 1;
+    previewSequence.current[item.id] = sequence;
+    setLinkPreviews((current) => ({ ...current, [item.id]: productId ? { loading: true } : null }));
+    if (!productId) return;
+    try {
+      const result = await fetchProductRequestLinkPreview(item.id, productId);
+      if (previewSequence.current[item.id] === sequence) {
+        setLinkPreviews((current) => ({ ...current, [item.id]: result.preview }));
+      }
+    } catch (error) {
+      console.error('ProductRequestsManagementPage.selectLink: preview failed', { requestId: item.id, productId, status: error?.status });
+      if (previewSequence.current[item.id] === sequence) {
+        setLinkPreviews((current) => ({ ...current, [item.id]: { error: true } }));
+      }
+    }
   }
 
   async function decide(item, decision) {
@@ -232,9 +254,19 @@ export default function ProductRequestsManagementPage() {
                   <label>السعر المعتمد<input aria-label={`السعر المعتمد ${item.number}`} type="number" min="0" step="0.01" value={draft.price} onChange={(event) => updateDraft(item, 'price', event.target.value)} /></label>
                   <label className={styles.wideField}>المواصفات<textarea aria-label={`المواصفات ${item.number}`} rows={2} value={draft.details} onChange={(event) => updateDraft(item, 'details', event.target.value)} /></label>
                 </> : null}
-                {item.type === 'addition' ? <label className={styles.wideField}>ربط ببطاقة موجودة<select aria-label={`بطاقة الربط ${item.number}`} value={linkTargets[item.id] || ''} onChange={(event) => setLinkTargets((current) => ({ ...current, [item.id]: event.target.value }))}><option value="">اختر بطاقة عند وجود تكرار</option>{products.map((product) => <option key={product.id} value={product.id}>{product.name} · {formatCurrency(product.price)}</option>)}</select></label> : null}
+                {item.type === 'addition' ? <label className={styles.wideField}>ربط ببطاقة موجودة<select aria-label={`بطاقة الربط ${item.number}`} value={linkTargets[item.id] || ''} onChange={(event) => selectLink(item, event.target.value)}><option value="">اختر بطاقة عند وجود تكرار</option>{products.map((product) => <option key={product.id} value={product.id}>{product.name} · {formatCurrency(product.price)}</option>)}</select></label> : null}
               </div> : null}
               {item.status !== 'pending' ? <div className={styles.resolution} role="status">{item.status === 'rejected' ? <XCircle size={18} /> : <BadgeCheck size={18} />}<span>حسمه {item.reviewer?.name || 'مراجع'}{item.resolved_product ? ` · البطاقة: ${item.resolved_product.name}` : ''}{item.rejection_reason ? ` · السبب: ${item.rejection_reason}` : ''}</span></div> : null}
+              {item.status === 'pending' ? <section className={styles.impactPreview} aria-label={`أثر القرار ${item.number}`}>
+                <h3>أثر القرار على رصيد الموقع</h3>
+                {item.type === 'modification' ? <p>تعديل البطاقة لا يغيّر رصيد الموقع.</p> : <>
+                  <p>معاينة {linkTargets[item.id] ? 'عند الربط بالبطاقة المختارة' : 'عند اعتماد الإضافة'}، قد يتغير الرصيد قبل تثبيت القرار.</p>
+                  {linkTargets[item.id] && linkPreviews[item.id]?.loading ? <p role="status">جاري تحميل الرصيد...</p> : linkTargets[item.id] && (!linkPreviews[item.id] || linkPreviews[item.id].error) ? <p role="alert">تعذّرت معاينة الرصيد. أعد اختيار البطاقة للمحاولة مجددًا.</p> :
+                    <table><thead><tr><th scope="col">الموقع</th><th scope="col">قبل القرار</th><th scope="col">بعد القرار</th></tr></thead>
+                      <tbody><tr><th scope="row">{item.store.name}</th><td>{toArabicNum(linkTargets[item.id] ? linkPreviews[item.id].before : item.preview_quantity)}</td><td>{toArabicNum(linkTargets[item.id] ? linkPreviews[item.id].after : item.preview_quantity + item.quantity)}</td></tr></tbody>
+                    </table>}
+                </>}
+              </section> : null}
               {item.impact ? <p className={styles.impact}>رصيد {item.store.name}: {toArabicNum(item.impact.before?.quantity ?? 0)} ← {toArabicNum(item.impact.after?.quantity ?? 0)}</p> : null}
             </div>
           </div>

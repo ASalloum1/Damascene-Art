@@ -81,11 +81,24 @@ class ProductRequestWorkflowTest extends TestCase
             ->assertCreated()
             ->json('data.request');
 
+        Sanctum::actingAs($branchManager);
+        $this->getJson('/api/admin/product-requests/'.$request['id'].'/link-preview/'.$product->id)->assertForbidden();
+        $this->getJson('/api/online-manager/product-requests/'.$request['id'].'/link-preview/'.$product->id)->assertForbidden();
+
+        Sanctum::actingAs($onlineManager);
+        $this->getJson('/api/online-manager/product-requests')->assertOk()->assertJsonPath('data.requests.0.preview_quantity', 0);
+        $this->getJson('/api/online-manager/product-requests/'.$request['id'].'/link-preview/'.$product->id)
+            ->assertOk()->assertJsonPath('data.preview.before', 2)->assertJsonPath('data.preview.after', 5);
+
         Sanctum::actingAs($admin);
         $this->getJson('/api/admin/product-requests')
             ->assertOk()
             ->assertJsonPath('data.requests.0.id', $request['id'])
             ->assertJsonPath('data.requests.0.status', 'pending');
+
+        $this->getJson('/api/admin/product-requests/'.$request['id'].'/link-preview/'.$product->id)
+            ->assertOk()->assertJsonPath('data.preview.before', 2)->assertJsonPath('data.preview.after', 5);
+        $this->getJson('/api/admin/product-requests/'.$request['id'].'/link-preview/999999')->assertNotFound();
 
         $this->postJson('/api/admin/product-requests/'.$request['id'].'/review', [
             'decision' => 'link',
@@ -97,6 +110,7 @@ class ProductRequestWorkflowTest extends TestCase
             ->assertJsonPath('data.request.resolved_product.id', $product->id);
 
         Sanctum::actingAs($onlineManager);
+        $this->getJson('/api/online-manager/product-requests/'.$request['id'].'/link-preview/'.$product->id)->assertStatus(409);
         $this->getJson('/api/online-manager/product-requests')
             ->assertOk()
             ->assertJsonPath('data.requests.0.status', 'linked')

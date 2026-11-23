@@ -16,9 +16,9 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 class PointOfSaleService
 {
     /**
-     * @return array<int, array{id:int,name:string,price:float,available_quantity:int}>
+     * @return array<int, array{id:int,name:string,image:?string,price:float,available_quantity:int}>
      */
-    public function searchProducts(Store $store, string $search): array
+    public function searchProducts(Store $store, ?string $search): array
     {
         return Product::query()
             ->with(['stockBalances' => fn ($query) => $query->where('store_id', $store->id)])
@@ -26,7 +26,10 @@ class PointOfSaleService
             ->where(function ($query): void {
                 $query->whereNull('status')->orWhereNotIn('status', ['hidden', 'مخفي']);
             })
-            ->where('name', 'like', '%'.$search.'%')
+            ->when($search !== null, fn ($query) => $query->where('name', 'like', '%'.$search.'%'))
+            ->when($search === null, fn ($query) => $query->whereHas('stockBalances', fn ($balance) => $balance
+                ->where('store_id', $store->id)
+                ->whereColumn('quantity', '>', 'reserved_quantity')))
             ->orderBy('name')
             ->orderBy('id')
             ->limit(50)
@@ -34,6 +37,7 @@ class PointOfSaleService
             ->map(fn (Product $product): array => [
                 'id' => $product->id,
                 'name' => $product->name,
+                'image' => $product->image,
                 'price' => (float) ($product->new_price ?? $product->old_price ?? 0),
                 'available_quantity' => $product->stockBalances->first()?->availableQuantity() ?? 0,
             ])

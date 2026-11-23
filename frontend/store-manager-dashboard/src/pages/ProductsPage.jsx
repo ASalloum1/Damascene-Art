@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Boxes, Check, ClipboardList, Grid2X2, ImagePlus, List, Package, Pencil, Plus, RefreshCw, Search } from 'lucide-react';
+import { Boxes, Check, ClipboardList, Grid2X2, ImagePlus, List, Package, Pencil, Plus, RefreshCw, Search, Truck } from 'lucide-react';
 import Badge from '../components/ui/Badge.jsx';
 import Button from '../components/ui/Button.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
@@ -9,6 +9,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { formatCurrency, toArabicNum } from '../utils/formatters.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
+import StockTransfersPage from './StockTransfersPage.jsx';
 import styles from './ProductsPage.module.css';
 
 const STATUS_LABELS = {
@@ -27,13 +28,14 @@ function statusVariant(status) {
 }
 
 function ProductImage({ image, name, className }) {
+  const [failed, setFailed] = useState(false);
   const src = resolveImageUrl(image);
-  return src
-    ? <img className={className} src={src} alt={name} />
+  return src && !failed
+    ? <img className={className} src={src} alt={name} onError={() => setFailed(true)} />
     : <div className={className} aria-label={`لا توجد صورة لـ ${name}`}><Package size={22} aria-hidden="true" /></div>;
 }
 
-export default function ProductsPage() {
+export default function ProductsPage({ navigationOptions = {} }) {
   const { showToast } = useToast();
   const { storeName } = useAuth();
   const { request } = useStoreManager();
@@ -42,7 +44,10 @@ export default function ProductsPage() {
   const products = useMemo(() => productsResource.data?.products ?? [], [productsResource.data]);
   const requests = useMemo(() => requestsResource.data?.requests ?? [], [requestsResource.data]);
 
-  const [tab, setTab] = useState('catalog');
+  const [tab, setTab] = useState(() => navigationOptions.tab === 'transfers' ? 'transfers' : 'catalog');
+  useEffect(() => {
+    if (navigationOptions.tab === 'transfers') setTab('transfers');
+  }, [navigationOptions]);
   const [view, setView] = useState('table');
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
@@ -63,7 +68,7 @@ export default function ProductsPage() {
     const normalizedSearch = search.trim().toLocaleLowerCase('ar');
     if (!normalizedSearch) return products;
     return products.filter((product) =>
-      `${product.name} ${product.details ?? ''} ${product.category?.name ?? ''}`
+      `${product.name} ${product.id} ${product.details ?? ''} ${product.category?.name ?? ''}`
         .toLocaleLowerCase('ar')
         .includes(normalizedSearch),
     );
@@ -169,15 +174,18 @@ export default function ProductsPage() {
               <button type="button" aria-label="عرض الشبكة" aria-pressed={view === 'grid'} onClick={() => setView('grid')}><Grid2X2 size={18} /></button>
             </div>
             <Button icon={Plus} onClick={() => openIntake()}>إضافة صنف جديد</Button>
+            <Button variant="outline" icon={Boxes} onClick={() => setTab('intake')}>إضافة بضاعة لصنف موجود</Button>
           </div>
-        ) : (
+        ) : tab === 'requests' ? (
           <Button variant="outline" icon={RefreshCw} onClick={requestsResource.refresh} disabled={requestsResource.isLoading}>تحديث الطلبات</Button>
-        )}
+        ) : null}
       </header>
 
       <nav className={styles.tabs} aria-label="إدارة المنتجات">
         <button type="button" aria-current={tab === 'catalog' ? 'page' : undefined} onClick={() => setTab('catalog')}><Package size={17} />المنتجات</button>
+        <button type="button" aria-current={tab === 'intake' ? 'page' : undefined} onClick={() => setTab('intake')}><Boxes size={17} />إضافة البضاعة</button>
         <button type="button" aria-current={tab === 'requests' ? 'page' : undefined} onClick={() => setTab('requests')}><ClipboardList size={17} />طلباتي<span>{toArabicNum(requests.length)}</span></button>
+        <button type="button" aria-current={tab === 'transfers' ? 'page' : undefined} onClick={() => setTab('transfers')}><Truck size={17} />تحويلات البضاعة</button>
       </nav>
 
       {tab === 'catalog' ? (
@@ -228,6 +236,29 @@ export default function ProductsPage() {
             ))}</div>
           ) : null}
         </section>
+      ) : tab === 'intake' ? (
+        <section className={styles.section} aria-labelledby="intake-heading">
+          <div className={styles.sectionHeader}>
+            <div><h2 id="intake-heading">اختر الصنف الموجود</h2><p>اختر بطاقة الصنف لإضافة دفعة إلى {storeName}.</p></div>
+            <label className={styles.search}>
+              <Search size={17} aria-hidden="true" />
+              <span className={styles.visuallyHidden}>البحث عن صنف</span>
+              <input aria-label="البحث عن صنف" placeholder="ابحث بالاسم أو رقم البطاقة أو المواصفات" value={search} onChange={(event) => setSearch(event.target.value)} />
+            </label>
+            <Button icon={Plus} onClick={() => openIntake()}>اقتراح صنف جديد</Button>
+          </div>
+          {productsResource.error ? <p className={styles.error} role="alert">تعذّر تحميل المنتجات. حدّث الصفحة أو تحقق من الاتصال.</p> : null}
+          {productsResource.isLoading ? <div className={styles.loading} role="status">جاري تحميل بطاقات الأصناف...</div> : null}
+          {!productsResource.isLoading && !productsResource.error && !filteredProducts.length ? <EmptyState icon={Boxes} title="لا توجد أصناف مطابقة" description="جرّب كلمة بحث أخرى أو اقترح صنفًا جديدًا." actionLabel="اقتراح صنف جديد" onAction={() => openIntake()} /> : null}
+          {!productsResource.isLoading && filteredProducts.length > 0 ? <div className={styles.grid}>{filteredProducts.map((product) => (
+            <button type="button" className={styles.intakeCard} key={product.id} onClick={() => openIntake(product)} aria-label={`إضافة دفعة ${product.name}`}>
+              <ProductImage image={product.image} name={product.name} className={styles.cardImage} />
+              <span className={styles.intakeCardBody}><strong>{product.name}</strong><small>#{product.id} · {product.details || 'لا توجد مواصفات مسجلة'}</small><span>رصيد {storeName}: {toArabicNum(product.stock ?? 0)} قطعة</span><span>{formatCurrency(product.price)} · إضافة دفعة</span></span>
+            </button>
+          ))}</div> : null}
+        </section>
+      ) : tab === 'transfers' ? (
+        <StockTransfersPage navigationOptions={navigationOptions} embedded />
       ) : (
         <section className={styles.section} aria-labelledby="requests-heading">
           <div className={styles.sectionHeader}><div><h2 id="requests-heading">طلبات هذا الموقع</h2><p>تُضاف الكمية بعد اعتماد المراجع فقط.</p></div></div>

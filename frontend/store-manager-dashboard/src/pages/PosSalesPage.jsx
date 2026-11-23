@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Minus, Plus, Printer, Search, Store, Trash2 } from 'lucide-react';
+import { Check, Minus, Package, Plus, Printer, Search, Store, Trash2 } from 'lucide-react';
 import Button from '../components/ui/Button.jsx';
 import Modal from '../components/ui/Modal.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
 import { formatCurrency, formatDate, formatTime, toArabicNum } from '../utils/formatters.js';
+import { resolveImageUrl } from '../utils/imageUrl.js';
 import styles from './PosSalesPage.module.css';
 
 function confirmationKey() {
@@ -15,6 +16,14 @@ function confirmationKey() {
 function lineSubtotal(line) {
   const unitPrice = line.unitPrice === '' ? Number(line.product.price) : Number(line.unitPrice);
   return Math.round(unitPrice * line.quantity * 100) / 100;
+}
+
+function ProductPhoto({ product }) {
+  const [failed, setFailed] = useState(false);
+  const src = resolveImageUrl(product.image);
+  return <span className={styles.productPhoto}>{src && !failed
+    ? <img src={src} alt="" onError={() => setFailed(true)} />
+    : <Package size={22} aria-label={`لا توجد صورة لـ ${product.name}`} />}</span>;
 }
 
 function ReviewDialog({
@@ -205,13 +214,6 @@ export default function PosSalesPage() {
 
   useEffect(() => {
     const term = search.trim();
-    if (!term) {
-      setProducts([]);
-      setCatalogError('');
-      setIsSearching(false);
-      return undefined;
-    }
-
     const controller = new AbortController();
     setIsSearching(true);
     setCatalogError('');
@@ -228,7 +230,7 @@ export default function PosSalesPage() {
       });
 
     return () => controller.abort();
-  }, [request, search]);
+  }, [request, search, sale]);
 
   const subtotal = useMemo(
     () => cart.reduce((sum, line) => sum + lineSubtotal(line), 0),
@@ -305,12 +307,24 @@ export default function PosSalesPage() {
     setSale(null);
     setCart([]);
     setSearch('');
-    setProducts([]);
     setManualTotal('');
     setReviewOpen(false);
     setConfirmationError('');
     setCurrentConfirmationKey(confirmationKey());
   }
+
+  const cartList = <ul className={styles.cartLines} aria-label="المنتجات المضافة للفاتورة">
+    {cart.map((line) => (
+      <li className={styles.cartLine} key={line.product.id}>
+        <div className={styles.cartLineInfo}><strong>{line.product.name}</strong><span>{formatCurrency(line.product.price)} للوحدة</span></div>
+        <div className={styles.cartLineActions}>
+          <QuantityControl line={line} onChange={(quantity) => changeQuantity(line.product.id, quantity)} />
+          <strong>{formatCurrency(lineSubtotal(line))}</strong>
+          <button type="button" className={styles.removeButton} aria-label={`حذف ${line.product.name} من الفاتورة`} onClick={() => removeProduct(line.product.id)}><Trash2 size={16} aria-hidden="true" /></button>
+        </div>
+      </li>
+    ))}
+  </ul>;
 
   return (
     <div className={styles.page} dir="rtl">
@@ -338,7 +352,7 @@ export default function PosSalesPage() {
               <span className={styles.countLabel}>{toArabicNum(products.length)} صنف</span>
             </div>
 
-            <label className={styles.searchField}>
+            <label className={`${styles.searchField} ${styles.catalogSearch}`}>
               <Search size={17} aria-hidden="true" />
               <span className="visually-hidden">البحث عن منتج بالاسم</span>
               <input
@@ -353,11 +367,8 @@ export default function PosSalesPage() {
 
             {catalogError ? <p className={styles.errorMessage} role="alert">{catalogError}</p> : null}
             {isSearching ? <p className={styles.loadingMessage} role="status">جاري البحث...</p> : null}
-            {!search.trim() && !isSearching ? (
-              <p className={styles.emptyMessage}>ابدأ بكتابة اسم المنتج للبحث في كتالوج فرعك.</p>
-            ) : null}
-            {search.trim() && !isSearching && !catalogError && products.length === 0 ? (
-              <p className={styles.emptyMessage}>ما لقينا صنفاً بهذا الاسم في فرعك.</p>
+            {!isSearching && !catalogError && products.length === 0 ? (
+              <p className={styles.emptyMessage}>{search.trim() ? 'ما لقينا صنفاً بهذا الاسم في فرعك.' : 'لا توجد أصناف متاحة في فرعك.'}</p>
             ) : null}
 
             <ul className={styles.productList} aria-label="نتائج البحث عن المنتجات">
@@ -368,6 +379,7 @@ export default function PosSalesPage() {
 
                 return (
                   <li className={styles.productRow} key={product.id}>
+                    <ProductPhoto product={product} />
                     <div className={styles.productInfo}>
                       <strong>{product.name}</strong>
                       <span>المتاح في الفرع {toArabicNum(product.available_quantity)}</span>
@@ -390,6 +402,14 @@ export default function PosSalesPage() {
           </section>
 
           <section className={styles.ticketPanel} aria-labelledby="pos-ticket-title">
+            <section className={styles.mobileQuick} aria-label="إضافة سريعة من الكتالوج">
+              <strong>أضف قطعة من الكتالوج</strong>
+              <label className={styles.searchField}><Search size={17} aria-hidden="true" /><span className="visually-hidden">البحث عن منتج بالاسم</span><input aria-label="البحث عن منتج بالاسم" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="ابحث باسم الصنف" autoComplete="off" /></label>
+              {products.slice(0, 2).map((product) => {
+                const inCart = cart.find((line) => line.product.id === product.id);
+                return <button type="button" key={product.id} aria-label={`إضافة ${product.name}`} disabled={product.available_quantity < 1 || inCart?.quantity >= product.available_quantity} onClick={() => addProduct(product)}><span>{product.name}</span><strong>{formatCurrency(product.price)}</strong><Plus size={15} aria-hidden="true" /></button>;
+              })}
+            </section>
             <div className={styles.sectionHeading}>
               <div>
                 <h2 id="pos-ticket-title">الفاتورة الحالية</h2>
@@ -399,28 +419,13 @@ export default function PosSalesPage() {
             </div>
 
             {cart.length ? (
-              <ul className={styles.cartLines} aria-label="المنتجات المضافة للفاتورة">
-                {cart.map((line) => (
-                  <li className={styles.cartLine} key={line.product.id}>
-                    <div className={styles.cartLineInfo}>
-                      <strong>{line.product.name}</strong>
-                      <span>{formatCurrency(line.product.price)} للوحدة</span>
-                    </div>
-                    <div className={styles.cartLineActions}>
-                      <QuantityControl line={line} onChange={(quantity) => changeQuantity(line.product.id, quantity)} />
-                      <strong>{formatCurrency(lineSubtotal(line))}</strong>
-                      <button
-                        type="button"
-                        className={styles.removeButton}
-                        aria-label={`حذف ${line.product.name} من الفاتورة`}
-                        onClick={() => removeProduct(line.product.id)}
-                      >
-                        <Trash2 size={16} aria-hidden="true" />
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <>
+                <div className={styles.desktopCart}>{cartList}</div>
+                <div className={styles.mobileCart}>
+                  {cart.map((line) => <div className={styles.mobileCartLine} key={line.product.id}><span>{line.product.name} × {toArabicNum(line.quantity)}</span><strong>{formatCurrency(lineSubtotal(line))}</strong></div>)}
+                  <details aria-label="تعديل بنود الفاتورة"><summary>تعديل الكميات أو حذف صنف</summary>{cartList}</details>
+                </div>
+              </>
             ) : (
               <div className={styles.emptyCart}>
                 <p>الفاتورة فارغة</p>

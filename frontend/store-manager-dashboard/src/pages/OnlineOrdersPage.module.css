@@ -114,6 +114,10 @@
 .customerGrid strong { overflow-wrap: anywhere; color: var(--color-navy); font-size: var(--font-size-sm); }
 .address > span { display: flex; align-items: center; gap: var(--space-1); }
 
+.assemblyStatus { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-blue-bg); color: var(--color-navy); }
+.assemblyStatus h3 { margin: 0; font-size: var(--font-size-md); }
+.assemblyStatus p { margin: var(--space-1) 0 0; line-height: 1.6; overflow-wrap: anywhere; }
+
 .items { padding-block-start: var(--space-4); border-block-start: 1px solid var(--color-cream-dark); }
 .item { display: grid; gap: var(--space-3); padding-block-end: var(--space-4); border-block-end: 1px solid var(--color-cream-dark); }
 .item:last-child { border-block-end: 0; }

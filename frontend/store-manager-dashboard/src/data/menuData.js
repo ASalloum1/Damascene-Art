@@ -1,7 +1,6 @@
 export const menuItems = [
   { id: 'dashboard',     icon: 'dashboard',     label: 'لوحة التحكم' },
   { id: 'products',      icon: 'products',      label: 'إدارة المنتجات' },
-  { id: 'stock-transfers', icon: 'truck',       label: 'تحويلات البضاعة' },
   { id: 'inventory',     icon: 'inventory',     label: 'إدارة المخزون' },
   { id: 'pos',           icon: 'store',         label: 'البيع الحضوري' },
   { id: 'returns',       icon: 'inventory',     label: 'الإرجاعات والتالف' },

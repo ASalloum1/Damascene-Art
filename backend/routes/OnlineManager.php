@@ -28,6 +28,7 @@ Route::middleware(['auth:sanctum', 'actor:online-manager'])->group(function (): 
     Route::get('products', [PortalController::class, 'products']);
     Route::get('product-requests', [PortalController::class, 'productRequests']);
     Route::post('product-requests/direct-add', [PortalController::class, 'directAddProductRequest']);
+    Route::get('product-requests/{productRequest}/link-preview/{product}', [PortalController::class, 'productRequestLinkPreview'])->whereNumber(['productRequest', 'product']);
     Route::post('product-requests/{productRequest}/review', [PortalController::class, 'reviewProductRequest']);
     Route::get('reviews', [PortalController::class, 'reviews']);
     Route::post('reviews/{source}/{review}/status', [PortalController::class, 'updateReviewStatus']);

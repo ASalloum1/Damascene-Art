@@ -54,7 +54,10 @@ test('branch and online managers move split stock through one customer order', a
   await expect(orderDetail.getByText('customer1@example.com')).toBeVisible();
   await expect(orderDetail.getByRole('region', 'بيانات العميل والتوصيل').getByText('Rama Ali')).toBeVisible();
   await expect(orderDetail.getByText('٣٨.٥ $')).toBeVisible();
+  await expect(orderDetail.getByRole('region', 'حالة التجميع')).toContainText('بانتظار استكمال: Fulfillment Test Bowl');
   await expectRtlViewport(browser, 1440);
+  await browser.evaluate(() => document.querySelector('section[aria-label="حالة التجميع"]')?.scrollIntoView({ block: 'center' }));
+  await app.screenshot('online-order-fulfillment-desktop');
 
   const branchAllocation = main.getByRole('region', 'Fulfillment Test Bowl من Damascene Art Downtown');
   const warehouseAllocation = main.getByRole('region', 'Fulfillment Test Bowl من المستودع المركزي');
@@ -63,10 +66,13 @@ test('branch and online managers move split stock through one customer order', a
   await expect(branchAllocation.getByText('مستلم لدى الأونلاين')).toBeVisible({ timeout: 10_000 });
   await warehouseAllocation.getByRole('button', 'تأكيد استلام الكمية').tap();
   await expect(warehouseAllocation.getByText('مستلم لدى الأونلاين')).toBeVisible({ timeout: 10_000 });
+  await expect(orderDetail.getByRole('region', 'حالة التجميع')).toContainText('اكتمل الاستلام');
   await expect(main.getByRole('button', 'شحن الطلب في طرد واحد')).toBeEnabled();
 
   await browser.setViewport({ width: 390, height: 844 });
   await expectRtlViewport(browser, 390);
+  await expect.poll(() => browser.evaluate(() => document.querySelector('aside[aria-label="القائمة الجانبية"]')?.getBoundingClientRect().right)).toBeLessThanOrEqual(0);
+  await browser.evaluate(() => document.querySelector('section[aria-label="حالة التجميع"]')?.scrollIntoView({ block: 'center' }));
   await app.screenshot('online-order-fulfillment-mobile');
   await main.getByRole('button', 'شحن الطلب في طرد واحد').tap();
   await expect(main.getByText('تم شحن الطلب في طرد واحد', { exact: false })).toBeVisible({ timeout: 10_000 });

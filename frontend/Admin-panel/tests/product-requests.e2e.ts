@@ -1,7 +1,7 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 
-test('an admin reviews a branch request and directly adds a product into the warehouse', async ({ app, screen }) => {
+test('an admin reviews a branch request and directly adds a product into the warehouse', async ({ app, screen, browser }) => {
   const admin = credentials.user('admin');
   const pendingProduct = 'E2E Pending Brass Tray';
   const product = `E2E Warehouse Card ${Date.now()}`;
@@ -23,11 +23,29 @@ test('an admin reviews a branch request and directly adds a product into the war
   const pendingRequest = () => main.getByRole('article').filter({ hasText: pendingProduct });
   await expect(pendingRequest().getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
   await expect(pendingRequest()).toContainText('الكمية المطلوبة: ٣');
-  await pendingRequest().getByLabel(/السعر المعتمد/).fill('290');
-  await pendingRequest().getByRole('button', 'اعتماد الإضافة').tap();
-  await expect(pendingRequest().getByText('تم الاعتماد')).toBeVisible({ timeout: 10_000 });
+  await expect(pendingRequest()).toContainText('أثر القرار على رصيد الموقع');
+  await expect(pendingRequest().getByRole('table')).toContainText('٣');
+  const mosaicId = await browser.evaluate(() => Array.from(document.querySelector('select[aria-label^="بطاقة الربط"]').options).find((option) => option.text.includes('Mosaic Mirror')).value);
+  await pendingRequest().getByLabel(/بطاقة الربط/).selectOption({ value: mosaicId });
+  await expect(pendingRequest()).toContainText('عند الربط بالبطاقة المختارة');
+  await expect(pendingRequest().getByRole('table')).toBeVisible();
+  await expect(pendingRequest().getByRole('table')).toContainText('٣');
+  await expect(pendingRequest().getByRole('table')).toContainText('٦');
+  await browser.evaluate(() => document.querySelector('section[aria-label^="أثر القرار"]')?.scrollIntoView({ block: 'center' }));
+  await app.screenshot('pendingRequest-desktop');
+  await browser.setViewport({ width: 390, height: 844 });
+  await expect.poll(() => browser.evaluate(() => document.querySelector('nav[class*="sidebar"]')?.getBoundingClientRect().width ?? 0)).toBeLessThanOrEqual(80);
+  await browser.evaluate(() => document.querySelector('section[aria-label^="أثر القرار"]')?.scrollIntoView({ block: 'center' }));
+  const viewport = await browser.evaluate(() => ({ width: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth }));
+  expect(viewport.scrollWidth).toBeLessThanOrEqual(viewport.width);
+  const panelFits = await browser.evaluate(() => { const panel = document.querySelector('section[aria-label^="أثر القرار"]'); return panel.scrollWidth <= panel.clientWidth; });
+  expect(panelFits).toBe(true);
+  await app.screenshot('pendingRequest-mobile');
+  await browser.setViewport({ width: 1280, height: 720 });
+  await pendingRequest().getByRole('button', 'ربط بالبطاقة المختارة').tap();
+  await expect(pendingRequest().getByText('تم الربط')).toBeVisible({ timeout: 10_000 });
   await expect(pendingRequest()).toContainText('حسمه Admin User');
-  await expect(pendingRequest()).toContainText('٠ ← ٣');
+  await expect(pendingRequest()).toContainText('٣ ← ٦');
 
   await main.getByRole('button', 'إضافة مباشرة').tap();
   const dialog = screen.getByRole('dialog');

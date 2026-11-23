@@ -48,6 +48,22 @@ test('a branch records expenses and vendor invoices in its treasury', async ({ a
   await expect(invoiceDetails.getByRole('group', 'إجمالي الفاتورة').getByText('١,٠٠٠,٠٠٠ $', { exact: true })).toBeVisible();
   await expect(main.getByText('استلام نصف البضاعة', { exact: true })).toBeVisible();
 
+  await main.getByRole('tab', /سجل التجار/).tap();
+  const vendor = main.getByRole('region', `فواتير ${supplier}`);
+  await expect(vendor).toContainText('١,٠٠٠,٠٠٠ $');
+  await app.screenshot('expenses-vendor-ledger-desktop');
+  await browser.setViewport({ width: 390, height: 844 });
+  await expect.poll(() => browser.evaluate(() => {
+    const bounds = document.querySelector('aside')?.getBoundingClientRect();
+    return bounds && (bounds.right <= 0 || bounds.left >= window.innerWidth);
+  })).toBe(true);
+  await expectRtlViewport(browser, 390);
+  await browser.evaluate(() => document.querySelector('section[aria-label^="فواتير "]')?.scrollIntoView());
+  await app.screenshot('expenses-vendor-ledger-mobile');
+  await vendor.getByRole('button', new RegExp(`فتح فاتورة ${supplier}`)).tap();
+  await expect(invoiceDetails.getByRole('group', 'المتبقي للتاجر')).toContainText('١,٠٠٠,٠٠٠ $');
+  await browser.setViewport({ width: 1440, height: 900 });
+
   await main.getByRole('button', 'تسجيل دفعة').tap();
   const paymentDialog = screen.getByRole('dialog');
   await paymentDialog.getByLabel('مبلغ الدفعة').fill('900000');

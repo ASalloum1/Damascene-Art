@@ -35,7 +35,11 @@ class ProductRequestIntakeTest extends TestCase
             ->assertJsonPath('data.request.type', 'addition')
             ->assertJsonPath('data.request.status', 'pending')
             ->assertJsonPath('data.request.quantity', 3)
+            ->assertJsonPath('data.request.preview_quantity', 4)
             ->assertJsonPath('data.request.store.id', $requesterStore->id);
+
+        Sanctum::actingAs($this->createAdmin());
+        $this->getJson('/api/admin/product-requests')->assertOk()->assertJsonPath('data.requests.0.preview_quantity', 4);
 
         $this->assertSame(4, (int) $balance->fresh()->quantity);
         $this->assertSame(20, (int) $product->fresh()->amount);

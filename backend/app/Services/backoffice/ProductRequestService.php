@@ -82,6 +82,18 @@ class ProductRequestService
             ->all();
     }
 
+    /** @return array{before:int,after:int} */
+    public function linkPreview(int $requestId, int $productId): array
+    {
+        $request = ProductRequest::query()->find($requestId);
+        abort_unless($request, 404, 'Product request not found.');
+        abort_unless($request->status === 'pending' && $request->type === 'addition', 409, 'Only a pending addition can be previewed.');
+        abort_unless(Product::query()->whereKey($productId)->exists(), 404, 'Product not found.');
+        $before = $this->balanceQuantity($productId, $request->store_id);
+
+        return ['before' => $before, 'after' => $before + (int) $request->quantity];
+    }
+
     /** @return array<string, mixed> */
     public function generateRequestScene(User $actor, int $requestId, string $themeId, ?Store $store = null): array
     {
@@ -468,6 +480,9 @@ class ProductRequestService
                 'name' => $request->reviewer_name,
             ] : null,
             'rejection_reason' => $request->rejection_reason,
+            'preview_quantity' => $request->status === 'pending' && $request->type === 'addition'
+                ? ($request->product ? $this->balanceQuantity($request->product->id, $request->store_id) : 0)
+                : null,
             'impact' => $request->impact_before !== null || $request->impact_after !== null ? [
                 'before' => $request->impact_before,
                 'after' => $request->impact_after,

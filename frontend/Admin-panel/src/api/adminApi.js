@@ -252,6 +252,10 @@ export function fetchProductRequestLocations(options) {
   return request(ENDPOINTS.productRequestLocations, options);
 }
 
+export function fetchProductRequestLinkPreview(requestId, productId) {
+  return request(`${ENDPOINTS.productRequests}/${requestId}/link-preview/${productId}`);
+}
+
 /** POST /api/admin/product-requests/{id}/review → { request } */
 export function reviewProductRequest(requestId, fields) {
   return request(`${ENDPOINTS.productRequests}/${requestId}/review`, { method: 'POST', body: fields });
