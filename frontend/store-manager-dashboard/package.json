@@ -4,6 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "prototype:home": "vite --host 127.0.0.1 --port 5187 --open /?prototype=manager-home",
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",

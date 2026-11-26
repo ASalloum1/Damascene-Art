@@ -1,16 +1,17 @@
 /**
  * Throwaway UI Prototype for Issue #87 (Wayfinder Map #57):
- * Three structurally different variants (A, B, C) of the Manager Home Page,
- * switchable via `?variant=A|B|C` and the floating bottom switcher bar.
+ * Approved Design B (Split Workbench) for Manager Home Page
+ * (Branch Manager, Online Manager, Stores Manager/Admin).
  *
- * Revisions applied per Owner Reviews #11 & #17:
- * 1. Centered Popup Windows (focus-trapped Modal) replacing all Side Drawers.
- * 2. Branch accounting splits returns into 2 lines (in-store branch returns vs online returns paid by branch)
- *    AND adds explicit "Online settlements received today" inside Branch Cash Inflows.
- * 3. Online Treasury Section 2 shows clean line-by-line actual settlement payments dispatched today
- *    to each branch (subtracted from Section 1 subtotal) without mixing unpaid receivables.
- * 4. Removed duplicated full treasury cards from Online & Branch Variant A Home pages (full breakdown lives in Popup).
- * 5. Renamed cash movements to "حركات الخزينة النقدية اليوم" in a clean collapsible accordion, clearly distinguished from inventory Daily Log.
+ * Revisions applied per Owner Reviews #11, #17, #19:
+ * 1. Design B locked as the single layout (Variants A & C and A/B/C switcher removed).
+ * 2. Online Manager 3-section Treasury Popup preserved verbatim (approved & locked).
+ * 3. Branch 3-section Treasury Popup refactored to match Online's clarity with zero repeated numbers:
+ *    - Section 1: Branch daily accounts (Opening + POS - Branch Returns - Expenses = Subtotal before Online)
+ *    - Section 2: Online movements with branch today (Received from Online - Online Returns Paid = Net Online Impact)
+ *    - Section 3: Final Calculated Branch Treasury = Sec 1 + Sec 2 (plus Inflows/Outflows & live Cash Count status)
+ * 4. Central Warehouse removed from Sales/Treasury Sites Comparison table and Financial Audit site tabs (4 sales sites only).
+ * 5. Fixed #settle-branch-select and all <select> controls with custom centered chevron and uniform 40px height.
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -50,8 +51,6 @@ import {
   ROLE_NOTIFICATIONS,
   ROLES,
   SIDEBAR_MENUS,
-  VARIANT_META,
-  VARIANTS,
   calcBranchAccounting,
   calcOnlineAccounting,
   calcReceivableTotal,
@@ -60,6 +59,7 @@ import {
   createInitialTasks,
   fmtMoney,
   fmtNum,
+  fmtSignedMoney,
   getCashCountStatus,
 } from './ManagerHomePrototypeData.js';
 import styles from './ManagerHomePrototype.module.css';
@@ -108,7 +108,6 @@ function pillClass(tone) {
 
 export default function ManagerHomePrototype() {
   const [role, setRole] = useState(() => readParam('role', ROLES, 'branch'));
-  const [variant, setVariant] = useState(() => readParam('variant', VARIANTS, 'A'));
   const [lang, setLang] = useState(() => readParam('lang', ['ar', 'en'], 'ar'));
   const [theme, setTheme] = useState(readInitialTheme);
   const [simulateEmpty, setSimulateEmpty] = useState(() => (
@@ -118,10 +117,8 @@ export default function ManagerHomePrototype() {
   const [sites, setSites] = useState(createInitialSites);
   const [tasks, setTasks] = useState(createInitialTasks);
   const [taskFilter, setTaskFilter] = useState('all');
-  const [adminSiteScope, setAdminSiteScope] = useState('all'); // Used in Variant C
-  const [cLedgerTab, setCLedgerTab] = useState('sales'); // 'sales' | 'treasury' | 'receivables'
-  const [expandedTaskId, setExpandedTaskId] = useState(null); // Used in Variant B inline expansion
-  const [modal, setModal] = useState(null); // Centered Popup Window: { type: 'task' | 'site' | 'cashCount' | 'receivables', ... }
+  const [expandedTaskId, setExpandedTaskId] = useState(null);
+  const [modal, setModal] = useState(null); // { type: 'task' | 'site' | 'cashCount' | 'receivables', ... }
   const [toast, setToast] = useState('');
   const [mutated, setMutated] = useState(false);
 
@@ -135,14 +132,13 @@ export default function ManagerHomePrototype() {
   const popoverRef = useRef(null);
   const isEn = lang === 'en';
 
-  // Sync document dir, lang, title, theme, and URL search params
   useEffect(() => {
     document.documentElement.dir = isEn ? 'ltr' : 'rtl';
     document.documentElement.lang = lang;
     document.title = isEn
-      ? `Damascene Art: Home (${ROLE_META[role].en.label}) · Variant ${variant}`
-      : `الفن الدمشقي: الرئيسية (${ROLE_META[role].ar.label}) · البديل ${variant}`;
-  }, [isEn, lang, role, variant]);
+      ? `Damascene Art: Home (${ROLE_META[role].en.label})`
+      : `الفن الدمشقي: الرئيسية (${ROLE_META[role].ar.label})`;
+  }, [isEn, lang, role]);
 
   useEffect(() => {
     document.body.dataset.theme = theme;
@@ -153,16 +149,15 @@ export default function ManagerHomePrototype() {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     params.set('prototype', 'manager-home');
-    params.set('variant', variant);
+    params.delete('variant');
     params.set('role', role);
     params.set('lang', lang);
     params.set('theme', theme);
     if (simulateEmpty) params.set('empty', '1');
     else params.delete('empty');
     window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
-  }, [variant, role, lang, theme, simulateEmpty]);
+  }, [role, lang, theme, simulateEmpty]);
 
-  // Keyboard shortcuts: Left/Right arrows cycle variants (disabled while popup modal is open)
   useEffect(() => {
     function onKeyDown(event) {
       if (event.key === 'Escape') {
@@ -170,26 +165,12 @@ export default function ManagerHomePrototype() {
         setNotifOpen(false);
         setAccountOpen(false);
         setMobileMenuOpen(false);
-        return;
-      }
-      if (modal) return;
-      const tag = event.target?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || event.target?.isContentEditable) {
-        return;
-      }
-      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
-        const delta = event.key === 'ArrowRight' ? (isEn ? 1 : -1) : (isEn ? -1 : 1);
-        setVariant((cur) => {
-          const idx = VARIANTS.indexOf(cur);
-          return VARIANTS[(idx + delta + VARIANTS.length) % VARIANTS.length];
-        });
       }
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isEn, modal]);
+  }, []);
 
-  // Close popovers on outside click
   useEffect(() => {
     if (!notifOpen && !accountOpen) return undefined;
     function onPointerDown(event) {
@@ -202,7 +183,6 @@ export default function ManagerHomePrototype() {
     return () => document.removeEventListener('mousedown', onPointerDown);
   }, [notifOpen, accountOpen]);
 
-  // Derived operational state
   const roleCopy = ROLE_META[role][lang];
   const siteMap = useMemo(() => Object.fromEntries(sites.map((s) => [s.id, s])), [sites]);
   const branchSite = siteMap.midan;
@@ -228,7 +208,6 @@ export default function ManagerHomePrototype() {
       onlinePaidToBranchesToday: onlineAcct.paidToBranchesToday,
       branchPosSales,
       branchPosRefunds,
-      totalDirectAndBranchRefunds: onlineAcct.directShippingRefunds + onlineAcct.branchRefundsToday + branchPosRefunds,
       totalTreasury,
       cashAlertCount,
       totalRecAvail: onlineAcct.recAvailable,
@@ -244,15 +223,9 @@ export default function ManagerHomePrototype() {
   }, [role, simulateEmpty, tasks]);
 
   const scopedTasks = useMemo(() => {
-    let list = roleTasks;
-    if (role === 'admin' && variant === 'C' && adminSiteScope !== 'all') {
-      list = list.filter((t) => t.siteId === adminSiteScope);
-    }
-    if (taskFilter !== 'all') {
-      list = list.filter((t) => t.category === taskFilter);
-    }
-    return list;
-  }, [roleTasks, role, variant, adminSiteScope, taskFilter]);
+    if (taskFilter === 'all') return roleTasks;
+    return roleTasks.filter((t) => t.category === taskFilter);
+  }, [roleTasks, taskFilter]);
 
   const roleNotifications = ROLE_NOTIFICATIONS[role];
   const unreadNotifCount = roleNotifications.filter((n) => n.unread && !readNotifs[n.id]).length;
@@ -260,18 +233,10 @@ export default function ManagerHomePrototype() {
   function switchRole(nextRole) {
     setRole(nextRole);
     setTaskFilter('all');
-    setAdminSiteScope('all');
     setExpandedTaskId(null);
     setModal(null);
     setNotifOpen(false);
     setAccountOpen(false);
-  }
-
-  function cycleVariant(step) {
-    setVariant((cur) => {
-      const idx = VARIANTS.indexOf(cur);
-      return VARIANTS[(idx + step + VARIANTS.length) % VARIANTS.length];
-    });
   }
 
   function resetDemo() {
@@ -280,7 +245,6 @@ export default function ManagerHomePrototype() {
     settlementSeqRef.current = 41;
     setSimulateEmpty(false);
     setTaskFilter('all');
-    setAdminSiteScope('all');
     setExpandedTaskId(null);
     setModal(null);
     setMutated(false);
@@ -295,7 +259,6 @@ export default function ManagerHomePrototype() {
     setToast(isEn ? messageEn : messageAr);
   }
 
-  // Interactive Action: Branch counts and confirms settlement receipt (adds to settlementsReceivedToday -> Branch Inflows!)
   function handleBranchConfirmSettlement(task, receivedAmount) {
     const sent = task.sentAmount || 200;
     const received = Math.max(0, Math.min(sent, Number(receivedAmount) || 0));
@@ -308,6 +271,7 @@ export default function ManagerHomePrototype() {
         receivableInTransit: Math.max(0, site.receivableInTransit - sent),
         receivableVerifying: site.receivableVerifying + shortfall,
         movements: [
+          ...site.movements,
           {
             id: `MV-LIVE-${Date.now()}`,
             time: '14:35',
@@ -317,27 +281,25 @@ export default function ManagerHomePrototype() {
             ref: task.ref,
             ar: shortfall > 0
               ? `استلام جزئي للدفعة ${task.ref} من المتجر الإلكتروني (${fmtMoney(received, 'ar')} من ${fmtMoney(sent, 'ar')}، فرق ${fmtMoney(shortfall, 'ar')} قيد التحقق)`
-              : `استلام كامل للدفعة ${task.ref} من المتجر الإلكتروني وإضافتها لداخل الخزينة`,
+              : `استلام كامل للدفعة ${task.ref} من المتجر الإلكتروني وإضافتها لحركات الأونلاين والداخل`,
             en: shortfall > 0
               ? `Partial receipt on ${task.ref} from Online Store (${fmtMoney(received, 'en')} of ${fmtMoney(sent, 'en')}, ${fmtMoney(shortfall, 'en')} verifying)`
               : `Full settlement receipt ${task.ref} from Online Store added to inflows`,
           },
-          ...site.movements,
         ],
       };
     }));
     completeTask(
       task.id,
       shortfall > 0
-        ? `تم تسجيل استلام ${fmtMoney(received, 'ar')} ضمن داخل خزينة فرع الميدان وبقي ${fmtMoney(shortfall, 'ar')} قيد التحقق مع إشعار مدير المتاجر.`
-        : `تم تأكيد استلام ${fmtMoney(received, 'ar')} من الأونلاين وإضافتها لداخل خزينة فرع الميدان وتخفيض المستحق.`,
+        ? `تم تسجيل استلام ${fmtMoney(received, 'ar')} ضمن حركات الأونلاين وداخل خزينة فرع الميدان وبقي ${fmtMoney(shortfall, 'ar')} قيد التحقق مع إشعار مدير المتاجر.`
+        : `تم تأكيد استلام ${fmtMoney(received, 'ar')} من الأونلاين وتحديث خزينة فرع الميدان وتخفيض المستحق.`,
       shortfall > 0
         ? `Recorded ${fmtMoney(received, 'en')} into Al-Midan inflows; ${fmtMoney(shortfall, 'en')} moved to verification and Admin notified.`
-        : `Confirmed ${fmtMoney(received, 'en')} received from Online into Al-Midan inflows and reduced receivable.`,
+        : `Confirmed ${fmtMoney(received, 'en')} received from Online into Al-Midan treasury and reduced receivable.`,
     );
   }
 
-  // Interactive Action: Online pays & dispatches settlement to a branch (adds line item directly to Section 2!)
   function handleOnlineSendSettlement(targetSiteId, amountInput, taskId = null) {
     const target = siteMap[targetSiteId];
     if (!target) return;
@@ -372,6 +334,7 @@ export default function ManagerHomePrototype() {
             },
           ],
           movements: [
+            ...site.movements,
             {
               id: `MV-SEND-${Date.now()}-${settlementSeqRef.current}`,
               time: timeStr,
@@ -382,7 +345,6 @@ export default function ManagerHomePrototype() {
               ar: `تسديد لـ${target.arName} (${refCode} · بالطريق)`,
               en: `Settlement paid to ${target.enName} (${refCode} · in transit)`,
             },
-            ...site.movements,
           ],
         };
       }
@@ -401,7 +363,6 @@ export default function ManagerHomePrototype() {
     );
   }
 
-  // Interactive Action: Admin resolves ST-0039 shortfall per #50
   function handleAdminResolveShortfall(task, outcome) {
     setSites((prev) => prev.map((site) => {
       if (site.id !== 'babtouma') return site;
@@ -412,6 +373,7 @@ export default function ManagerHomePrototype() {
           settlementsReceivedToday: (site.settlementsReceivedToday || 0) + verifying,
           receivableVerifying: 0,
           movements: [
+            ...site.movements,
             {
               id: `MV-RES-${Date.now()}`,
               time: '14:40',
@@ -422,7 +384,6 @@ export default function ManagerHomePrototype() {
               ar: `استلام لاحق للفرق ${fmtMoney(verifying, 'ar')} على الدفعة ${task.ref} وإغلاق التحقق`,
               en: `Late receipt of ${fmtMoney(verifying, 'en')} on ${task.ref}; verification closed`,
             },
-            ...site.movements,
           ],
         };
       }
@@ -443,7 +404,6 @@ export default function ManagerHomePrototype() {
     );
   }
 
-  // Interactive Action: Optional Physical Cash Count
   function handleSaveCashCount(siteId, countedValue) {
     const site = siteMap[siteId];
     if (!site) return;
@@ -484,7 +444,6 @@ export default function ManagerHomePrototype() {
     }
   }
 
-  // Category filter definitions per role
   const filterCategories = useMemo(() => {
     const counts = roleTasks.reduce((acc, item) => {
       acc[item.category] = (acc[item.category] || 0) + 1;
@@ -513,161 +472,6 @@ export default function ManagerHomePrototype() {
       { id: 'operations', ar: 'مهام تشغيلية', en: 'Operations', count: counts.operations || 0 },
     ];
   }, [role, roleTasks]);
-
-  // Role-specific KPI descriptors
-  const kpiCards = useMemo(() => {
-    if (role === 'branch') {
-      const recTotal = calcReceivableTotal(branchSite);
-      const cashStatus = getCashCountStatus(branchSite, lang);
-      return [
-        {
-          id: 'sales',
-          title: isEn ? "Today's In-Store Sales" : 'مبيعات اليوم الحضورية',
-          value: fmtMoney(branchAcct.posSales, lang),
-          formula: isEn
-            ? `${fmtNum(branchSite.ordersCount)} POS invoices · Branch returns -${fmtMoney(branchAcct.posReturns, lang)} · Net ${fmtMoney(branchAcct.netPosSales, lang)}`
-            : `${fmtNum(branchSite.ordersCount)} فواتير · مرتجعات الفرع -${fmtMoney(branchAcct.posReturns, lang)} · الصافي ${fmtMoney(branchAcct.netPosSales, lang)}`,
-          cta: isEn ? 'Open branch statement' : 'فتح كشف وحسابات الفرع',
-          onClick: () => setModal({ type: 'site', siteId: 'midan', focus: 'sales' }),
-        },
-        {
-          id: 'refunds',
-          title: isEn ? 'Refunds Paid Today (Split)' : 'المرتجعات المدفوعة اليوم',
-          value: fmtMoney(branchAcct.posReturns + branchAcct.onlineReturnsPaid, lang),
-          formula: isEn
-            ? `Branch returns ${fmtMoney(branchAcct.posReturns, lang)} · Online returns ${fmtMoney(branchAcct.onlineReturnsPaid, lang)} (receivable)`
-            : `مرتجعات الفرع ${fmtMoney(branchAcct.posReturns, lang)} · مرتجعات الأونلاين ${fmtMoney(branchAcct.onlineReturnsPaid, lang)} (مستحق)`,
-          cta: isEn ? 'View split returns' : 'عرض تفصيل المرتجعات',
-          onClick: () => setModal({ type: 'site', siteId: 'midan', focus: 'refunds' }),
-        },
-        {
-          id: 'treasury',
-          title: isEn ? 'Calculated Treasury' : 'رصيد الخزينة المحسوب',
-          value: fmtMoney(branchAcct.calculatedTreasury, lang),
-          formula: isEn
-            ? `Open ${fmtMoney(branchAcct.opening, lang)} + In ${fmtMoney(branchAcct.totalInflows, lang)} (incl. ${fmtMoney(branchAcct.onlineSettlementsReceived, lang)} from Online) - Out ${fmtMoney(branchAcct.totalOutflows, lang)}`
-            : `افتتاحي ${fmtMoney(branchAcct.opening, lang)} + داخل ${fmtMoney(branchAcct.totalInflows, lang)} (منها ${fmtMoney(branchAcct.onlineSettlementsReceived, lang)} من الأونلاين) - خارج ${fmtMoney(branchAcct.totalOutflows, lang)}`,
-          cta: isEn ? 'Open treasury & cash count' : 'فتح كشف الخزينة والعدّ الفعلي',
-          badge: { tone: cashStatus.tone, text: cashStatus.pill },
-          onClick: () => setModal({ type: 'site', siteId: 'midan', focus: 'treasury' }),
-        },
-        {
-          id: 'receivable',
-          title: isEn ? 'Receivable on Online' : 'مستحق الفرع على الأونلاين',
-          value: fmtMoney(recTotal, lang),
-          formula: isEn
-            ? `${fmtMoney(branchSite.receivableInTransit, lang)} in transit · ${fmtMoney(branchSite.receivableAvailable, lang)} available${branchSite.receivableVerifying > 0 ? ` · ${fmtMoney(branchSite.receivableVerifying, lang)} verifying` : ''}`
-            : `${fmtMoney(branchSite.receivableInTransit, lang)} بالطريق · ${fmtMoney(branchSite.receivableAvailable, lang)} متاح${branchSite.receivableVerifying > 0 ? ` · ${fmtMoney(branchSite.receivableVerifying, lang)} قيد التحقق` : ''}`,
-          cta: isEn ? 'Inspect settlement status' : 'تفاصيل المستحق والدفعات',
-          onClick: () => setModal({ type: 'receivables', focusSiteId: 'midan' }),
-        },
-      ];
-    }
-
-    if (role === 'online') {
-      const onlineCashStatus = getCashCountStatus(onlineSite, lang);
-      return [
-        {
-          id: 'online-daily',
-          title: isEn ? 'Online Direct Daily Sales' : 'صافي يوم الأونلاين المباشر',
-          value: fmtMoney(onlineAcct.directDailyNetSales, lang),
-          formula: isEn
-            ? `Sales ${fmtMoney(onlineAcct.grossSales, lang)} - direct shipping refunds ${fmtMoney(onlineAcct.directShippingRefunds, lang)}`
-            : `مبيعات ${fmtMoney(onlineAcct.grossSales, lang)} - مرتجعات شحن مباشرة ${fmtMoney(onlineAcct.directShippingRefunds, lang)}`,
-          cta: isEn ? 'Open treasury statement' : 'فتح كشف خزينة الأونلاين',
-          onClick: () => setModal({ type: 'site', siteId: 'online', focus: 'treasury' }),
-        },
-        {
-          id: 'paid-to-branches',
-          title: isEn ? 'Paid to Branches Today' : 'المدفوع للفروع اليوم',
-          value: fmtMoney(onlineAcct.paidToBranchesToday, lang),
-          formula: isEn
-            ? `${fmtNum(onlineAcct.settlementPaymentsToday.length)} payment(s) deducted from Online treasury today`
-            : `${fmtNum(onlineAcct.settlementPaymentsToday.length)} حركة دفع فعلية مخصومة من خزينة الأونلاين اليوم`,
-          cta: isEn ? 'View payment lines' : 'عرض حركات الدفع للفروع',
-          onClick: () => setModal({ type: 'site', siteId: 'online', focus: 'treasury' }),
-        },
-        {
-          id: 'branch-receivables',
-          title: isEn ? 'Remaining Owed to Branches' : 'المتبقي المستحق للفروع',
-          value: fmtMoney(onlineAcct.recTotal, lang),
-          formula: isEn
-            ? `${fmtMoney(onlineAcct.recAvailable, lang)} payable · ${fmtMoney(onlineAcct.recInTransit, lang)} transit · ${fmtMoney(onlineAcct.recVerifying, lang)} verifying`
-            : `${fmtMoney(onlineAcct.recAvailable, lang)} متاح للدفع · ${fmtMoney(onlineAcct.recInTransit, lang)} بالطريق · ${fmtMoney(onlineAcct.recVerifying, lang)} تحقق`,
-          cta: isEn ? 'Send branch settlement' : 'إرسال دفعة تسديد لفرع',
-          onClick: () => setModal({ type: 'receivables' }),
-        },
-        {
-          id: 'online-treasury',
-          title: isEn ? 'Final Online Treasury' : 'الناتج النهائي لخزينة الأونلاين',
-          value: fmtMoney(onlineAcct.finalCalculatedTreasury, lang),
-          formula: isEn
-            ? `Sec 1 (${fmtMoney(onlineAcct.dailySubtotalBeforeBranches, lang)}) - Paid to branches (${fmtMoney(onlineAcct.paidToBranchesToday, lang)})`
-            : `مجموع القسم 1 (${fmtMoney(onlineAcct.dailySubtotalBeforeBranches, lang)}) - المدفوع للفروع (${fmtMoney(onlineAcct.paidToBranchesToday, lang)})`,
-          badge: { tone: onlineCashStatus.tone, text: onlineCashStatus.pill },
-          cta: isEn ? 'Open full treasury & cash count' : 'فتح كشف الخزينة والعدّ الفعلي',
-          onClick: () => setModal({ type: 'site', siteId: 'online', focus: 'treasury' }),
-        },
-      ];
-    }
-
-    // Admin (Stores Manager)
-    return [
-      {
-        id: 'online-channel',
-        title: isEn ? 'Online Direct Net Sales' : 'صافي الأونلاين المباشر',
-        value: fmtMoney(adminTotals.onlineDirectNet, lang),
-        formula: isEn
-          ? `Sales ${fmtMoney(adminTotals.onlineGross, lang)} - shipping refunds ${fmtMoney(adminTotals.onlineDirectRefunds, lang)}`
-          : `مبيعات ${fmtMoney(adminTotals.onlineGross, lang)} - مرتجعات شحن ${fmtMoney(adminTotals.onlineDirectRefunds, lang)}`,
-        cta: isEn ? 'Audit Online Store' : 'تدقيق المتجر الإلكتروني',
-        onClick: () => setModal({ type: 'site', siteId: 'online', focus: 'treasury' }),
-      },
-      {
-        id: 'branches-channel',
-        title: isEn ? 'Branches POS Sales' : 'مبيعات الفروع الحضورية',
-        value: fmtMoney(adminTotals.branchPosSales, lang),
-        formula: isEn
-          ? '3 physical branches · separate from online handoffs'
-          : '3 فروع حضورية · مستقلة عن تجهيز طلبات الأونلاين',
-        cta: isEn ? 'Audit Al-Midan Branch' : 'تدقيق الفروع',
-        onClick: () => setModal({ type: 'site', siteId: 'midan', focus: 'treasury' }),
-      },
-      {
-        id: 'all-refunds',
-        title: isEn ? 'Refunds Today (All Channels)' : 'إجمالي الإرجاعات اليوم',
-        value: fmtMoney(adminTotals.totalDirectAndBranchRefunds, lang),
-        formula: isEn
-          ? `Shipping ${fmtMoney(adminTotals.onlineDirectRefunds, lang)} · Via branches ${fmtMoney(adminTotals.onlineBranchRefundsToday, lang)} · POS ${fmtMoney(adminTotals.branchPosRefunds, lang)}`
-          : `شحن ${fmtMoney(adminTotals.onlineDirectRefunds, lang)} · عبر الفروع ${fmtMoney(adminTotals.onlineBranchRefundsToday, lang)} · حضوري ${fmtMoney(adminTotals.branchPosRefunds, lang)}`,
-        cta: isEn ? 'Inspect refunds' : 'تفاصيل الإرجاعات',
-        onClick: () => setModal({ type: 'site', siteId: 'midan', focus: 'treasury' }),
-      },
-      {
-        id: 'all-treasuries',
-        title: isEn ? 'All Treasuries Total' : 'مجموع أرصدة الخزائن',
-        value: fmtMoney(adminTotals.totalTreasury, lang),
-        formula: isEn
-          ? `Online + 3 branches · ${fmtNum(adminTotals.cashAlertCount)} cash count alert(s)`
-          : `الأونلاين + 3 فروع · ${fmtNum(adminTotals.cashAlertCount)} تنبيه عدّ فعلي`,
-        badge: adminTotals.cashAlertCount > 0
-          ? { tone: 'danger', text: isEn ? `${fmtNum(adminTotals.cashAlertCount)} alert(s)` : `${fmtNum(adminTotals.cashAlertCount)} تنبيه عدّ` }
-          : { tone: 'success', text: isEn ? 'All matched' : 'الكل مطابق' },
-        cta: isEn ? 'Audit treasuries' : 'تدقيق الخزائن',
-        onClick: () => setModal({ type: 'site', siteId: 'midan', focus: 'treasury' }),
-      },
-      {
-        id: 'all-receivables',
-        title: isEn ? 'Branch Receivables' : 'مستحقات الفروع القائمة',
-        value: fmtMoney(adminTotals.totalReceivables, lang),
-        formula: isEn
-          ? `${fmtMoney(adminTotals.totalRecAvail, lang)} payable · ${fmtMoney(adminTotals.totalRecTransit, lang)} transit · ${fmtMoney(adminTotals.totalRecVerify, lang)} verifying`
-          : `${fmtMoney(adminTotals.totalRecAvail, lang)} متاح · ${fmtMoney(adminTotals.totalRecTransit, lang)} بالطريق · ${fmtMoney(adminTotals.totalRecVerify, lang)} تحقق`,
-        cta: isEn ? 'Inspect receivables' : 'كشف المستحقات',
-        onClick: () => setModal({ type: 'receivables' }),
-      },
-    ];
-  }, [role, branchSite, branchAcct, onlineSite, onlineAcct, adminTotals, isEn, lang]);
 
   const sidebarItems = SIDEBAR_MENUS[role];
   const openTasksCount = roleTasks.length;
@@ -719,8 +523,8 @@ export default function ManagerHomePrototype() {
                   if (!isHome) {
                     setToast(
                       isEn
-                        ? `«${label}» is outside this Home prototype. Stay on Home to review layouts A, B, and C.`
-                        : `صفحة «${label}» خارج نطاق نموذج الرئيسية الحالي، ويمكن معاينة تدفّقها من الروابط داخل الصفحة.`,
+                        ? `«${label}» is outside this Home prototype scope.`
+                        : `صفحة «${label}» خارج نطاق نموذج الرئيسية الحالي.`,
                     );
                   }
                 }}
@@ -928,7 +732,7 @@ export default function ManagerHomePrototype() {
           </div>
         </header>
 
-        {/* Active Home Content */}
+        {/* Active Home Content — Approved Design B (Split Workbench) */}
         <main className={styles.content}>
           {toast ? (
             <div className={styles.toastBanner} role="status" aria-live="polite">
@@ -942,7 +746,7 @@ export default function ManagerHomePrototype() {
           <header className={styles.pageHeader}>
             <div className={styles.pageHeadingGroup}>
               <div className={styles.headerGlyph} aria-hidden="true">
-                <LayoutDashboard size={22} />
+                <LayoutDashboard size={26} strokeWidth={2} />
               </div>
               <div>
                 <h1 className={styles.pageTitle}>
@@ -1006,83 +810,32 @@ export default function ManagerHomePrototype() {
             </div>
           </header>
 
-          {/* ── VARIANT A: Priority Command (Clean, zero duplicated treasury card!) ── */}
-          {variant === 'A' ? (
-            <VariantA
-              role={role}
-              roleCopy={roleCopy}
-              lang={lang}
-              isEn={isEn}
-              filterCategories={filterCategories}
-              taskFilter={taskFilter}
-              setTaskFilter={setTaskFilter}
-              scopedTasks={scopedTasks}
-              kpiCards={kpiCards}
-              sites={sites}
-              physicalBranches={physicalBranches}
-              onOpenTask={(task) => setModal({ type: 'task', taskId: task.id })}
-              onAuditSite={(siteId, focus = 'treasury') => setModal({ type: 'site', siteId, focus })}
-              onOpenReceivables={(focusSiteId) => setModal({ type: 'receivables', focusSiteId })}
-            />
-          ) : null}
-
-          {/* ── VARIANT B: Split Workbench ── */}
-          {variant === 'B' ? (
-            <VariantB
-              role={role}
-              roleCopy={roleCopy}
-              lang={lang}
-              isEn={isEn}
-              filterCategories={filterCategories}
-              taskFilter={taskFilter}
-              setTaskFilter={setTaskFilter}
-              scopedTasks={scopedTasks}
-              expandedTaskId={expandedTaskId}
-              setExpandedTaskId={setExpandedTaskId}
-              sites={sites}
-              branchSite={branchSite}
-              branchAcct={branchAcct}
-              onlineSite={onlineSite}
-              onlineAcct={onlineAcct}
-              physicalBranches={physicalBranches}
-              adminTotals={adminTotals}
-              onAuditSite={(siteId, focus = 'treasury') => setModal({ type: 'site', siteId, focus })}
-              onCompleteSimpleTask={completeTask}
-              onBranchConfirmSettlement={handleBranchConfirmSettlement}
-              onOnlineSendSettlement={handleOnlineSendSettlement}
-              onAdminResolveShortfall={handleAdminResolveShortfall}
-              onSaveCashCount={handleSaveCashCount}
-            />
-          ) : null}
-
-          {/* ── VARIANT C: Focused Daily Brief ── */}
-          {variant === 'C' ? (
-            <VariantC
-              role={role}
-              roleCopy={roleCopy}
-              lang={lang}
-              isEn={isEn}
-              filterCategories={filterCategories}
-              taskFilter={taskFilter}
-              setTaskFilter={setTaskFilter}
-              scopedTasks={scopedTasks}
-              sites={sites}
-              siteMap={siteMap}
-              branchSite={branchSite}
-              branchAcct={branchAcct}
-              onlineSite={onlineSite}
-              onlineAcct={onlineAcct}
-              physicalBranches={physicalBranches}
-              adminTotals={adminTotals}
-              adminSiteScope={adminSiteScope}
-              setAdminSiteScope={setAdminSiteScope}
-              cLedgerTab={cLedgerTab}
-              setCLedgerTab={setCLedgerTab}
-              onOpenTask={(task) => setModal({ type: 'task', taskId: task.id })}
-              onSaveCashCount={handleSaveCashCount}
-              onOnlineSendSettlement={handleOnlineSendSettlement}
-            />
-          ) : null}
+          <SplitWorkbenchHome
+            role={role}
+            roleCopy={roleCopy}
+            lang={lang}
+            isEn={isEn}
+            filterCategories={filterCategories}
+            taskFilter={taskFilter}
+            setTaskFilter={setTaskFilter}
+            scopedTasks={scopedTasks}
+            expandedTaskId={expandedTaskId}
+            setExpandedTaskId={setExpandedTaskId}
+            sites={sites}
+            branchSite={branchSite}
+            branchAcct={branchAcct}
+            onlineSite={onlineSite}
+            onlineAcct={onlineAcct}
+            physicalBranches={physicalBranches}
+            adminTotals={adminTotals}
+            onAuditSite={(siteId, focus = 'treasury') => setModal({ type: 'site', siteId, focus })}
+            onOpenReceivables={(focusSiteId) => setModal({ type: 'receivables', focusSiteId })}
+            onCompleteSimpleTask={completeTask}
+            onBranchConfirmSettlement={handleBranchConfirmSettlement}
+            onOnlineSendSettlement={handleOnlineSendSettlement}
+            onAdminResolveShortfall={handleAdminResolveShortfall}
+            onSaveCashCount={handleSaveCashCount}
+          />
         </main>
       </div>
 
@@ -1108,33 +861,9 @@ export default function ManagerHomePrototype() {
         />
       ) : null}
 
-      {/* Floating Prototype Variant Switcher Bar (DEV-only) */}
+      {/* Compact DEV Preview Utility Pill (Empty & Reset only — A/B/C switcher removed) */}
       {import.meta.env.DEV ? (
-        <div className={styles.floatingBar} role="region" aria-label={isEn ? 'Prototype variant switcher' : 'مبدّل بدائل النموذج'}>
-          <button
-            type="button"
-            className={styles.floatArrow}
-            onClick={() => cycleVariant(-1)}
-            aria-label={isEn ? 'Previous layout variant' : 'البديل السابق'}
-          >
-            {isEn ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
-          </button>
-
-          <span className={styles.floatLabel} data-testid="prototype-variant-label">
-            {VARIANT_META[variant][lang].short}
-          </span>
-
-          <button
-            type="button"
-            className={styles.floatArrow}
-            onClick={() => cycleVariant(1)}
-            aria-label={isEn ? 'Next layout variant' : 'البديل التالي'}
-          >
-            {isEn ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
-          </button>
-
-          <span className={styles.floatDivider} aria-hidden="true" />
-
+        <div className={styles.previewToolsBar} role="region" aria-label={isEn ? 'Prototype preview tools' : 'أدوات معاينة النموذج'}>
           <button
             type="button"
             className={`${styles.floatToolBtn} ${simulateEmpty ? styles.floatToolActive : ''}`}
@@ -1142,7 +871,7 @@ export default function ManagerHomePrototype() {
             title={isEn ? 'Toggle zero-tasks state preview' : 'معاينة حالة عدم وجود مهام مفتوحة'}
           >
             <CheckCircle2 size={13} aria-hidden="true" />
-            <span>{isEn ? (simulateEmpty ? 'Empty: On' : 'Empty') : (simulateEmpty ? 'فراغ: مفعّل' : 'حالة فراغ')}</span>
+            <span>{isEn ? (simulateEmpty ? 'Empty: On' : 'Empty State') : (simulateEmpty ? 'حالة فراغ: مفعّلة' : 'حالة فراغ')}</span>
           </button>
 
           {mutated ? (
@@ -1153,7 +882,7 @@ export default function ManagerHomePrototype() {
               title={isEn ? 'Reset prototype demo actions' : 'إعادة ضبط بيانات النموذج'}
             >
               <RotateCcw size={13} aria-hidden="true" />
-              <span>{isEn ? 'Reset' : 'إعادة'}</span>
+              <span>{isEn ? 'Reset Demo' : 'إعادة ضبط'}</span>
             </button>
           ) : null}
         </div>
@@ -1163,199 +892,9 @@ export default function ManagerHomePrototype() {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
- * VARIANT A — Operational Command (Clean: no duplicated treasury card on Home)
+ * APPROVED DESIGN B — Split Workbench (Inline Expandable Queue + Sticky Rail)
  * ═══════════════════════════════════════════════════════════════════════════ */
-function VariantA({
-  role,
-  roleCopy,
-  lang,
-  isEn,
-  filterCategories,
-  taskFilter,
-  setTaskFilter,
-  scopedTasks,
-  kpiCards,
-  sites,
-  physicalBranches,
-  onOpenTask,
-  onAuditSite,
-  onOpenReceivables,
-}) {
-  const urgentTasks = role === 'admin' ? scopedTasks.filter((t) => t.category === 'intervention') : [];
-  const otherTasks = role === 'admin' ? scopedTasks.filter((t) => t.category !== 'intervention') : scopedTasks;
-
-  return (
-    <>
-      {/* Band 1: Priority Action Queue */}
-      <section className={styles.panel} aria-labelledby="va-tasks-heading">
-        <div className={styles.panelHead}>
-          <div>
-            <div className={styles.panelTitleRow}>
-              <h2 id="va-tasks-heading" className={styles.panelTitle}>{roleCopy.tasksTitle}</h2>
-              <span className={`${styles.pill} ${scopedTasks.length > 0 ? (role === 'admin' && urgentTasks.length > 0 ? styles.pillDanger : styles.pillGold) : styles.pillSuccess} ${styles.num}`}>
-                {fmtNum(scopedTasks.length)} {isEn ? 'open' : 'مفتوحة'}
-              </span>
-            </div>
-            <p className={styles.panelHint}>{roleCopy.tasksHint}</p>
-          </div>
-
-          <div className={styles.filterChips} role="group" aria-label={isEn ? 'Filter tasks' : 'تصفية المهام'}>
-            {filterCategories.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                className={`${styles.chip} ${taskFilter === cat.id ? styles.chipActive : ''}`}
-                aria-pressed={taskFilter === cat.id}
-                onClick={() => setTaskFilter(cat.id)}
-              >
-                <span>{isEn ? cat.en : cat.ar}</span>
-                <span className={styles.chipCount}>{fmtNum(cat.count)}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {scopedTasks.length === 0 ? (
-          <EmptyQueueState role={role} isEn={isEn} />
-        ) : role === 'admin' ? (
-          <>
-            {urgentTasks.length > 0 ? (
-              <>
-                <div className={styles.taskSectionLabel}>
-                  <span>{isEn ? 'Open Discrepancies & Escalations' : 'فروقات وحالات تدخل مفتوحة'}</span>
-                  <span className={`${styles.pill} ${styles.pillDanger} ${styles.num}`}>{fmtNum(urgentTasks.length)}</span>
-                </div>
-                <div className={styles.taskList}>
-                  {urgentTasks.map((task) => (
-                    <TaskRow key={task.id} task={task} lang={lang} isEn={isEn} onOpen={() => onOpenTask(task)} />
-                  ))}
-                </div>
-              </>
-            ) : null}
-            {otherTasks.length > 0 ? (
-              <>
-                <div className={styles.taskSectionLabel}>
-                  <span>{isEn ? 'Active Admin Operations' : 'مهام تشغيلية بانتظار إجراء الإدارة'}</span>
-                  <span className={`${styles.pill} ${styles.pillNeutral} ${styles.num}`}>{fmtNum(otherTasks.length)}</span>
-                </div>
-                <div className={styles.taskList}>
-                  {otherTasks.map((task) => (
-                    <TaskRow key={task.id} task={task} lang={lang} isEn={isEn} onOpen={() => onOpenTask(task)} />
-                  ))}
-                </div>
-              </>
-            ) : null}
-          </>
-        ) : (
-          <div className={styles.taskList}>
-            {scopedTasks.map((task) => (
-              <TaskRow key={task.id} task={task} lang={lang} isEn={isEn} onOpen={() => onOpenTask(task)} />
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Band 2: Concise Financial & Operations KPI Strip (each opens Centered Popup) */}
-      <section aria-labelledby="va-summary-heading">
-        <div style={{ marginBlockEnd: 10 }}>
-          <h2 id="va-summary-heading" className={styles.panelTitle}>{roleCopy.summaryTitle}</h2>
-          <p className={styles.panelHint}>{roleCopy.summaryHint}</p>
-        </div>
-        <div className={`${styles.ledgerStrip} ${kpiCards.length === 5 ? styles.ledgerStripFive : ''}`}>
-          {kpiCards.map((kpi) => (
-            <button key={kpi.id} type="button" className={styles.ledgerCell} onClick={kpi.onClick}>
-              <div className={styles.ledgerCellHead}>
-                <span>{kpi.title}</span>
-                {kpi.badge ? <span className={`${styles.pill} ${pillClass(kpi.badge.tone)}`}>{kpi.badge.text}</span> : null}
-              </div>
-              <div className={styles.ledgerValue}>{kpi.value}</div>
-              <div className={styles.ledgerFormula}>{kpi.formula}</div>
-              <span className={styles.ledgerActionHint}>
-                <span>{kpi.cta}</span>
-                <DirectionalArrow isEn={isEn} size={14} />
-              </span>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {/* Band 3: Role-specific Table (Online: Branch Receivables; Admin: Sites Comparison; Branch: none so no duplication!) */}
-      {role === 'online' ? (
-        <section className={styles.panel} aria-labelledby="va-rec-heading">
-          <div className={styles.panelHead}>
-            <div>
-              <h2 id="va-rec-heading" className={styles.panelTitle}>
-                {isEn ? 'Branch Receivables Breakdown' : 'تفصيل مستحقات الفروع على الأونلاين'}
-              </h2>
-              <p className={styles.panelHint}>
-                {isEn
-                  ? 'Remaining receivables owed to each branch (kept separate from the Online treasury popup). Amounts under verification cannot be re-dispatched.'
-                  : 'المستحقات المتبقية لكل فرع على الأونلاين (منفصلة عن معادلة خزينة اليوم). المبالغ الظاهرة «قيد التحقق» لا يمكن إعادة إرسالها حتى قرار مدير المتاجر.'}
-              </p>
-            </div>
-          </div>
-          <div className={styles.tableWrap}>
-            <table className={styles.dataTable}>
-              <thead>
-                <tr>
-                  <th>{isEn ? 'Branch' : 'الفرع'}</th>
-                  <th>{isEn ? 'Total Receivable' : 'إجمالي المستحق'}</th>
-                  <th>{isEn ? 'Available to Settle' : 'متاح للتسديد'}</th>
-                  <th>{isEn ? 'In Transit' : 'بالطريق'}</th>
-                  <th>{isEn ? 'Under Verification' : 'قيد التحقق'}</th>
-                  <th>{isEn ? 'Action' : 'إجراء'}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {physicalBranches.map((b) => (
-                  <tr key={b.id}>
-                    <td>
-                      <div className={styles.siteNameInner}>
-                        <Store size={15} aria-hidden="true" />
-                        <span>{isEn ? b.enName : b.arName}</span>
-                      </div>
-                    </td>
-                    <td className={styles.num}><strong>{fmtMoney(calcReceivableTotal(b), lang)}</strong></td>
-                    <td className={styles.num}>{fmtMoney(b.receivableAvailable, lang)}</td>
-                    <td className={styles.num}>
-                      {b.receivableInTransit > 0
-                        ? <span className={`${styles.pill} ${styles.pillInfo}`}>{fmtMoney(b.receivableInTransit, lang)}</span>
-                        : fmtMoney(0, lang)}
-                    </td>
-                    <td className={styles.num}>
-                      {b.receivableVerifying > 0
-                        ? <span className={`${styles.pill} ${styles.pillWarning}`}>{fmtMoney(b.receivableVerifying, lang)}</span>
-                        : fmtMoney(0, lang)}
-                    </td>
-                    <td>
-                      <button
-                        type="button"
-                        className={`${styles.secondaryBtn} ${styles.smallBtn}`}
-                        disabled={b.receivableAvailable <= 0}
-                        onClick={() => onOpenReceivables(b.id)}
-                      >
-                        {isEn ? 'Send Payment' : 'إرسال دفعة'}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      ) : null}
-
-      {role === 'admin' ? (
-        <SitesAuditTable sites={sites} lang={lang} isEn={isEn} onAuditSite={onAuditSite} />
-      ) : null}
-    </>
-  );
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
- * VARIANT B — Split Workbench (Inline Expandable Queue + Sticky Pulse Rail)
- * ═══════════════════════════════════════════════════════════════════════════ */
-function VariantB({
+function SplitWorkbenchHome({
   role,
   roleCopy,
   lang,
@@ -1374,6 +913,7 @@ function VariantB({
   physicalBranches,
   adminTotals,
   onAuditSite,
+  onOpenReceivables,
   onCompleteSimpleTask,
   onBranchConfirmSettlement,
   onOnlineSendSettlement,
@@ -1384,23 +924,72 @@ function VariantB({
   const branchCashStatus = getCashCountStatus(branchSite, lang);
   const onlineCashStatus = getCashCountStatus(onlineSite, lang);
 
+  const urgentTasks = role === 'admin' ? scopedTasks.filter((t) => t.category === 'intervention') : [];
+  const otherTasks = role === 'admin' ? scopedTasks.filter((t) => t.category !== 'intervention') : scopedTasks;
+
+  function renderExpandableTask(task) {
+    const isOpen = expandedTaskId === task.id;
+    const tone = taskToneFor(task);
+    const tCopy = task[lang];
+    return (
+      <div key={task.id} className={styles.expandableItem}>
+        <button
+          type="button"
+          className={`${styles.expandTrigger} ${isOpen ? styles.expandTriggerOpen : ''}`}
+          aria-expanded={isOpen}
+          onClick={() => setExpandedTaskId(isOpen ? null : task.id)}
+        >
+          <div className={styles.taskRowMain}>
+            <span className={`${styles.taskIconBox} ${tone === 'danger' ? styles.taskIconUrgent : tone === 'warning' ? styles.taskIconHigh : ''}`}>
+              <TaskGlyph category={task.category} size={17} />
+            </span>
+            <div className={styles.taskCopy}>
+              <div className={styles.taskTopLine}>
+                <span className={styles.taskRef}>{task.ref}</span>
+                <span className={`${styles.pill} ${pillClass(tone)}`}>{tCopy.typeLabel}</span>
+                <span className={styles.taskTime}>{task.time}</span>
+              </div>
+              <div className={styles.taskTitle}>{tCopy.title}</div>
+              <div className={styles.taskSub}>{tCopy.subtitle}</div>
+            </div>
+          </div>
+          {isOpen ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
+        </button>
+
+        {isOpen ? (
+          <div className={styles.inlineActionPane}>
+            <TaskExecutionControls
+              task={task}
+              lang={lang}
+              isEn={isEn}
+              onCompleteSimpleTask={onCompleteSimpleTask}
+              onBranchConfirmSettlement={onBranchConfirmSettlement}
+              onOnlineSendSettlement={onOnlineSendSettlement}
+              onAdminResolveShortfall={onAdminResolveShortfall}
+              onAuditSite={onAuditSite}
+            />
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+
   return (
     <div className={styles.splitGrid}>
+      {/* Start Column: Inline Expandable Task Workspace + Role Table */}
       <div className={styles.splitMain}>
-        <section className={styles.panel} aria-labelledby="vb-tasks-heading">
+        <section className={styles.panel} aria-labelledby="home-tasks-heading">
           <div className={styles.panelHead}>
             <div>
               <div className={styles.panelTitleRow}>
-                <h2 id="vb-tasks-heading" className={styles.panelTitle}>{roleCopy.tasksTitle}</h2>
-                <span className={`${styles.pill} ${styles.pillGold} ${styles.num}`}>{fmtNum(scopedTasks.length)}</span>
+                <h2 id="home-tasks-heading" className={styles.panelTitle}>{roleCopy.tasksTitle}</h2>
+                <span className={`${styles.pill} ${scopedTasks.length > 0 ? (role === 'admin' && urgentTasks.length > 0 ? styles.pillDanger : styles.pillGold) : styles.pillSuccess} ${styles.num}`}>
+                  {fmtNum(scopedTasks.length)}
+                </span>
               </div>
-              <p className={styles.panelHint}>
-                {isEn
-                  ? 'Select any task to expand its action panel inline without leaving the queue.'
-                  : 'اضغط على أي مهمة لتوسيع تفاصيلها وتنفيذ الإجراء مباشرة داخل القائمة.'}
-              </p>
+              <p className={styles.panelHint}>{roleCopy.tasksHint}</p>
             </div>
-            <div className={styles.filterChips}>
+            <div className={styles.filterChips} role="group" aria-label={isEn ? 'Filter tasks' : 'تصفية المهام'}>
               {filterCategories.map((cat) => (
                 <button
                   key={cat.id}
@@ -1418,57 +1007,40 @@ function VariantB({
 
           {scopedTasks.length === 0 ? (
             <EmptyQueueState role={role} isEn={isEn} />
-          ) : (
+          ) : role === 'admin' ? (
             <div>
-              {scopedTasks.map((task) => {
-                const isOpen = expandedTaskId === task.id;
-                const tone = taskToneFor(task);
-                const tCopy = task[lang];
-                return (
-                  <div key={task.id} className={styles.expandableItem}>
-                    <button
-                      type="button"
-                      className={`${styles.expandTrigger} ${isOpen ? styles.expandTriggerOpen : ''}`}
-                      aria-expanded={isOpen}
-                      onClick={() => setExpandedTaskId(isOpen ? null : task.id)}
-                    >
-                      <div className={styles.taskRowMain}>
-                        <span className={`${styles.taskIconBox} ${tone === 'danger' ? styles.taskIconUrgent : tone === 'warning' ? styles.taskIconHigh : ''}`}>
-                          <TaskGlyph category={task.category} size={17} />
-                        </span>
-                        <div className={styles.taskCopy}>
-                          <div className={styles.taskTopLine}>
-                            <span className={styles.taskRef}>{task.ref}</span>
-                            <span className={`${styles.pill} ${pillClass(tone)}`}>{tCopy.typeLabel}</span>
-                            <span className={styles.taskTime}>{task.time}</span>
-                          </div>
-                          <div className={styles.taskTitle}>{tCopy.title}</div>
-                          <div className={styles.taskSub}>{tCopy.subtitle}</div>
-                        </div>
-                      </div>
-                      {isOpen ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
-                    </button>
-
-                    {isOpen ? (
-                      <div className={styles.inlineActionPane}>
-                        <TaskExecutionControls
-                          task={task}
-                          lang={lang}
-                          isEn={isEn}
-                          onCompleteSimpleTask={onCompleteSimpleTask}
-                          onBranchConfirmSettlement={onBranchConfirmSettlement}
-                          onOnlineSendSettlement={onOnlineSendSettlement}
-                          onAdminResolveShortfall={onAdminResolveShortfall}
-                          onAuditSite={onAuditSite}
-                        />
-                      </div>
-                    ) : null}
+              {urgentTasks.length > 0 ? (
+                <>
+                  <div className={styles.taskSectionLabel}>
+                    <span>{isEn ? 'Open Discrepancies & Escalations' : 'فروقات وحالات تدخل مفتوحة'}</span>
+                    <span className={`${styles.pill} ${styles.pillDanger} ${styles.num}`}>{fmtNum(urgentTasks.length)}</span>
                   </div>
-                );
-              })}
+                  {urgentTasks.map(renderExpandableTask)}
+                </>
+              ) : null}
+              {otherTasks.length > 0 ? (
+                <>
+                  <div className={styles.taskSectionLabel}>
+                    <span>{isEn ? 'Active Admin Operations' : 'مهام تشغيلية بانتظار إجراء الإدارة'}</span>
+                    <span className={`${styles.pill} ${styles.pillNeutral} ${styles.num}`}>{fmtNum(otherTasks.length)}</span>
+                  </div>
+                  {otherTasks.map(renderExpandableTask)}
+                </>
+              ) : null}
             </div>
+          ) : (
+            <div>{scopedTasks.map(renderExpandableTask)}</div>
           )}
         </section>
+
+        {role === 'online' ? (
+          <BranchReceivablesTable
+            physicalBranches={physicalBranches}
+            lang={lang}
+            isEn={isEn}
+            onOpenReceivables={onOpenReceivables}
+          />
+        ) : null}
 
         {role === 'admin' ? (
           <SitesAuditTable sites={sites} lang={lang} isEn={isEn} onAuditSite={onAuditSite} />
@@ -1529,16 +1101,16 @@ function VariantB({
             {role === 'branch' ? (
               <>
                 <div className={styles.railRow}>
-                  <span>{isEn ? 'Received from Online today' : 'مستلم من الأونلاين اليوم'}</span>
-                  <strong className={styles.amountIn}>+{fmtMoney(branchAcct.onlineSettlementsReceived, lang)}</strong>
-                </div>
-                <div className={styles.railRow}>
                   <span>{isEn ? 'Branch in-store returns' : 'مرتجعات الفرع الحضورية'}</span>
                   <strong className={styles.amountOut}>-{fmtMoney(branchAcct.posReturns, lang)}</strong>
                 </div>
                 <div className={styles.railRow}>
-                  <span>{isEn ? 'Online returns paid by branch' : 'مرتجعات الأونلاين المدفوعة'}</span>
-                  <strong className={styles.amountOut}>-{fmtMoney(branchAcct.onlineReturnsPaid, lang)}</strong>
+                  <span>{isEn ? 'Net branch POS sales' : 'صافي مبيعات الفرع الحضورية'}</span>
+                  <strong>{fmtMoney(branchAcct.netPosSales, lang)}</strong>
+                </div>
+                <div className={styles.railRow}>
+                  <span>{isEn ? 'Sec 1: Before Online Movements' : 'مجموع القسم 1 (قبل الأونلاين)'}</span>
+                  <strong>{fmtMoney(branchAcct.branchSubtotalBeforeOnline, lang)}</strong>
                 </div>
               </>
             ) : null}
@@ -1560,6 +1132,30 @@ function VariantB({
               </>
             ) : null}
           </div>
+
+          {role === 'branch' ? (
+            <div className={styles.railSection}>
+              <div className={styles.railRow}>
+                <span style={{ fontWeight: 700, color: 'var(--home-ink)' }}>
+                  {isEn ? '2. Online Movements Today' : '2. حركات الأونلاين مع الفرع اليوم'}
+                </span>
+              </div>
+              <div className={styles.railRow}>
+                <span>{isEn ? 'Received from Online today' : 'مستلم من الأونلاين اليوم'}</span>
+                <strong className={styles.amountIn}>+{fmtMoney(branchAcct.onlineSettlementsReceived, lang)}</strong>
+              </div>
+              <div className={styles.railRow}>
+                <span>{isEn ? 'Online returns paid by branch' : 'مرتجعات الأونلاين المدفوعة'}</span>
+                <strong className={styles.amountOut}>-{fmtMoney(branchAcct.onlineReturnsPaid, lang)}</strong>
+              </div>
+              <div className={styles.railRow}>
+                <span style={{ fontWeight: 700 }}>{isEn ? 'Net Online Impact' : 'صافي أثر حركات الأونلاين'}</span>
+                <strong className={branchAcct.netOnlineImpact < 0 ? styles.amountOut : styles.amountIn}>
+                  {fmtSignedMoney(branchAcct.netOnlineImpact, lang)}
+                </strong>
+              </div>
+            </div>
+          ) : null}
 
           {role === 'online' ? (
             <div className={styles.railSection}>
@@ -1585,10 +1181,10 @@ function VariantB({
             <div className={styles.railRow}>
               <span style={{ fontWeight: 700, color: 'var(--home-ink)' }}>
                 {role === 'admin'
-                  ? (isEn ? 'Combined Treasuries' : 'مجموع أرصدة الخزائن')
+                  ? (isEn ? 'Combined Treasuries (4)' : 'مجموع أرصدة الخزائن (4)')
                   : role === 'online'
                     ? (isEn ? '3. Final Online Treasury' : '3. الناتج النهائي للخزينة')
-                    : (isEn ? 'Calculated Treasury' : 'رصيد الخزينة المحسوب')}
+                    : (isEn ? '3. Calculated Branch Treasury' : '3. الناتج النهائي للخزينة')}
               </span>
               <strong style={{ fontSize: 18 }}>
                 {role === 'branch'
@@ -1602,14 +1198,14 @@ function VariantB({
             {role === 'branch' ? (
               <>
                 <div className={styles.railRow}>
-                  <span style={{ color: 'var(--home-ink-muted)' }}>{isEn ? 'Open / In / Out' : 'افتتاحي / داخل / خارج'}</span>
+                  <span style={{ color: 'var(--home-ink-muted)' }}>{isEn ? 'Inflows / Outflows' : 'الداخل / الخارج اليوم'}</span>
                   <span className={styles.num} style={{ fontSize: 12 }}>
-                    {fmtMoney(branchAcct.opening, lang)} · +{fmtMoney(branchAcct.totalInflows, lang)} · -{fmtMoney(branchAcct.totalOutflows, lang)}
+                    +{fmtMoney(branchAcct.totalInflows, lang)} / -{fmtMoney(branchAcct.totalOutflows, lang)}
                   </span>
                 </div>
                 <div className={styles.railRow}>
                   <span style={{ color: 'var(--home-ink-muted)' }}>{isEn ? 'Last Cash Count' : 'آخر عدّ فعلي'}</span>
-                  <span className={`${styles.pill} ${pillClass(branchCashStatus.tone)} ${styles.num}`}>
+                  <span className={`${styles.pill} ${pillClass(branchCashStatus.tone)}`}>
                     {branchCashStatus.pill}
                   </span>
                 </div>
@@ -1651,7 +1247,7 @@ function VariantB({
                 {role === 'online' ? (
                   <div className={styles.railRow}>
                     <span style={{ color: 'var(--home-ink-muted)' }}>{isEn ? 'Last Cash Count' : 'آخر عدّ فعلي'}</span>
-                    <span className={`${styles.pill} ${pillClass(onlineCashStatus.tone)} ${styles.num}`}>
+                    <span className={`${styles.pill} ${pillClass(onlineCashStatus.tone)}`}>
                       {onlineCashStatus.pill}
                     </span>
                   </div>
@@ -1704,7 +1300,7 @@ function VariantB({
                   <span>{isEn ? b.enName : b.arName}</span>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                     {b.receivableVerifying > 0 ? (
-                      <span className={`${styles.pill} ${styles.pillWarning} ${styles.num}`}>
+                      <span className={`${styles.pill} ${styles.pillWarning}`}>
                         {isEn ? `Verify ${fmtMoney(b.receivableVerifying, lang)}` : `تحقق ${fmtMoney(b.receivableVerifying, lang)}`}
                       </span>
                     ) : null}
@@ -1721,337 +1317,7 @@ function VariantB({
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
- * VARIANT C — Focused Daily Brief (Scope Switcher + Action Table + Tabbed Ledger)
- * ═══════════════════════════════════════════════════════════════════════════ */
-function VariantC({
-  role,
-  roleCopy,
-  lang,
-  isEn,
-  filterCategories,
-  taskFilter,
-  setTaskFilter,
-  scopedTasks,
-  sites,
-  siteMap,
-  branchSite,
-  branchAcct,
-  onlineSite,
-  onlineAcct,
-  physicalBranches,
-  adminTotals,
-  adminSiteScope,
-  setAdminSiteScope,
-  cLedgerTab,
-  setCLedgerTab,
-  onOpenTask,
-  onSaveCashCount,
-  onOnlineSendSettlement,
-}) {
-  const activeAuditSite = role === 'branch'
-    ? branchSite
-    : role === 'online'
-      ? onlineSite
-      : (adminSiteScope === 'all' ? siteMap.online : siteMap[adminSiteScope]);
-
-  const activeLedgerTitle = role === 'admin' && adminSiteScope !== 'all'
-    ? (isEn ? `Scoped to: ${activeAuditSite.enName}` : `معروض لموقع: ${activeAuditSite.arName}`)
-    : roleCopy.summaryTitle;
-
-  return (
-    <>
-      <section className={styles.briefBar} aria-label={isEn ? 'Daily brief summary' : 'موجز اليوم'}>
-        <div className={styles.briefSummaryStats}>
-          <div className={styles.briefStat}>
-            <span>{isEn ? 'Open Actions' : 'مهام بانتظارك'}</span>
-            <strong>{fmtNum(scopedTasks.length)}</strong>
-          </div>
-          <div className={styles.briefStat}>
-            <span>
-              {role === 'branch'
-                ? (isEn ? 'POS Sales' : 'مبيعات الحضوري')
-                : role === 'online'
-                  ? (isEn ? 'Online Direct Net' : 'صافي الأونلاين المباشر')
-                  : adminSiteScope === 'all'
-                    ? (isEn ? 'Online + Branches' : 'أونلاين + فروع')
-                    : (isEn ? 'Site Sales' : 'مبيعات الموقع')}
-            </span>
-            <strong>
-              {role === 'branch'
-                ? fmtMoney(branchAcct.posSales, lang)
-                : role === 'online'
-                  ? fmtMoney(onlineAcct.directDailyNetSales, lang)
-                  : adminSiteScope === 'all'
-                    ? `${fmtMoney(adminTotals.onlineDirectNet, lang)} + ${fmtMoney(adminTotals.branchPosSales, lang)}`
-                    : fmtMoney(activeAuditSite.grossSales - activeAuditSite.channelRefunds, lang)}
-            </strong>
-          </div>
-          <div className={styles.briefStat}>
-            <span>{isEn ? 'Treasury' : 'الخزينة النهائية'}</span>
-            <strong>
-              {role === 'branch'
-                ? fmtMoney(branchAcct.calculatedTreasury, lang)
-                : role === 'online'
-                  ? fmtMoney(onlineAcct.finalCalculatedTreasury, lang)
-                  : adminSiteScope === 'all'
-                    ? fmtMoney(adminTotals.totalTreasury, lang)
-                    : fmtMoney(calcTreasury(activeAuditSite), lang)}
-            </strong>
-          </div>
-          <div className={styles.briefStat}>
-            <span>{isEn ? 'Receivables' : 'المستحقات'}</span>
-            <strong>
-              {role === 'branch'
-                ? fmtMoney(calcReceivableTotal(branchSite), lang)
-                : role === 'online'
-                  ? fmtMoney(onlineAcct.recTotal, lang)
-                  : adminSiteScope === 'all'
-                    ? fmtMoney(adminTotals.totalReceivables, lang)
-                    : fmtMoney(calcReceivableTotal(activeAuditSite), lang)}
-            </strong>
-          </div>
-        </div>
-
-        {role === 'admin' ? (
-          <div className={styles.siteScopeBar} role="group" aria-label={isEn ? 'Audit site scope' : 'نطاق تدقيق الموقع'}>
-            <button
-              type="button"
-              className={`${styles.chip} ${adminSiteScope === 'all' ? styles.chipActive : ''}`}
-              onClick={() => setAdminSiteScope('all')}
-            >
-              {isEn ? 'All Sites (5)' : 'كل المواقع (5)'}
-            </button>
-            {sites.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                className={`${styles.chip} ${adminSiteScope === s.id ? styles.chipActive : ''}`}
-                onClick={() => setAdminSiteScope(s.id)}
-              >
-                {isEn ? s.enName : s.arName}
-              </button>
-            ))}
-          </div>
-        ) : null}
-      </section>
-
-      <section className={styles.panel} aria-labelledby="vc-table-heading">
-        <div className={styles.panelHead}>
-          <div className={styles.panelTitleRow}>
-            <h2 id="vc-table-heading" className={styles.panelTitle}>{roleCopy.tasksTitle}</h2>
-            <span className={`${styles.pill} ${styles.pillGold} ${styles.num}`}>{fmtNum(scopedTasks.length)}</span>
-          </div>
-          <div className={styles.filterChips}>
-            {filterCategories.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                className={`${styles.chip} ${taskFilter === cat.id ? styles.chipActive : ''}`}
-                onClick={() => setTaskFilter(cat.id)}
-              >
-                <span>{isEn ? cat.en : cat.ar}</span>
-                <span className={styles.chipCount}>{fmtNum(cat.count)}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {scopedTasks.length === 0 ? (
-          <EmptyQueueState role={role} isEn={isEn} />
-        ) : (
-          <div className={styles.tableWrap}>
-            <table className={styles.dataTable}>
-              <thead>
-                <tr>
-                  <th>{isEn ? 'Ref' : 'المرجع'}</th>
-                  <th>{isEn ? 'Type' : 'النوع'}</th>
-                  <th>{isEn ? 'Summary' : 'الوصف'}</th>
-                  <th>{isEn ? 'Location / Party' : 'الموقع / الطرف'}</th>
-                  <th>{isEn ? 'Value / Qty' : 'القيمة / الكمية'}</th>
-                  <th>{isEn ? 'Action' : 'إجراء'}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {scopedTasks.map((task) => {
-                  const tone = taskToneFor(task);
-                  const tCopy = task[lang];
-                  return (
-                    <tr key={task.id}>
-                      <td><strong className={styles.num}>{task.ref}</strong><div className={styles.taskTime}>{task.time}</div></td>
-                      <td><span className={`${styles.pill} ${pillClass(tone)}`}>{tCopy.typeLabel}</span></td>
-                      <td>
-                        <strong style={{ color: 'var(--home-ink)' }}>{tCopy.title}</strong>
-                        <div className={styles.taskSub}>{tCopy.subtitle}</div>
-                      </td>
-                      <td>{tCopy.counterparty}</td>
-                      <td>
-                        {task.amount !== undefined
-                          ? <strong className={styles.num}>{fmtMoney(task.amount, lang)}</strong>
-                          : task.qty !== undefined
-                            ? <strong>{fmtNum(task.qty)} {isEn ? 'pcs' : 'قطعة'}</strong>
-                            : '·'}
-                      </td>
-                      <td>
-                        <button type="button" className={`${styles.primaryBtn} ${styles.smallBtn}`} onClick={() => onOpenTask(task)}>
-                          {tCopy.cta}
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      <section className={styles.panel} aria-labelledby="vc-ledger-heading">
-        <div className={styles.panelHead}>
-          <div>
-            <h2 id="vc-ledger-heading" className={styles.panelTitle}>{activeLedgerTitle}</h2>
-            <p className={styles.panelHint}>{roleCopy.summaryHint}</p>
-          </div>
-        </div>
-
-        <div className={styles.tabBar} role="tablist" aria-label={isEn ? 'Financial ledger tabs' : 'تبويبات الملخص المالي'}>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={cLedgerTab === 'sales'}
-            className={`${styles.tabBtn} ${cLedgerTab === 'sales' ? styles.tabBtnActive : ''}`}
-            onClick={() => setCLedgerTab('sales')}
-          >
-            {isEn ? 'Sales & Returns Split' : 'المبيعات وتقسيم المرتجعات'}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={cLedgerTab === 'treasury'}
-            className={`${styles.tabBtn} ${cLedgerTab === 'treasury' ? styles.tabBtnActive : ''}`}
-            onClick={() => setCLedgerTab('treasury')}
-          >
-            {isEn ? 'Treasury & Cash Count' : 'كشف الخزينة والعدّ الفعلي'}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={cLedgerTab === 'receivables'}
-            className={`${styles.tabBtn} ${cLedgerTab === 'receivables' ? styles.tabBtnActive : ''}`}
-            onClick={() => setCLedgerTab('receivables')}
-          >
-            {isEn ? 'Branch Receivables' : 'مستحقات الفروع'}
-          </button>
-        </div>
-
-        {cLedgerTab === 'sales' ? (
-          <div className={styles.tableWrap}>
-            <table className={styles.dataTable}>
-              <thead>
-                <tr>
-                  <th>{isEn ? 'Site / Channel' : 'الموقع / القناة'}</th>
-                  <th>{isEn ? 'Gross Sales' : 'إجمالي المبيعات'}</th>
-                  <th>{isEn ? 'Own Channel Returns' : 'مرتجعات الموقع نفسه'}</th>
-                  <th>{isEn ? 'Online Returns at Branch' : 'مرتجعات الأونلاين بالفرع'}</th>
-                  <th>{isEn ? 'Net Channel Sales' : 'صافي المبيعات'}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(role === 'branch' ? [branchSite] : role === 'online' ? [onlineSite] : adminSiteScope === 'all' ? sites : [activeAuditSite]).map((s) => (
-                  <tr key={s.id}>
-                    <td>
-                      <div className={styles.siteNameInner}>
-                        <span>{isEn ? s.enName : s.arName}</span>
-                      </div>
-                    </td>
-                    <td className={styles.num}>{fmtMoney(s.grossSales, lang)}</td>
-                    <td className={`${styles.num} ${s.channelRefunds > 0 ? styles.amountOut : ''}`}>
-                      {s.channelRefunds > 0 ? `-${fmtMoney(s.channelRefunds, lang)}` : fmtMoney(0, lang)}
-                    </td>
-                    <td className={styles.num}>
-                      {s.kind === 'branch' ? fmtMoney(s.onlineRefundsPaidAtSite, lang) : '·'}
-                    </td>
-                    <td className={styles.num}><strong>{fmtMoney(s.grossSales - s.channelRefunds, lang)}</strong></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : null}
-
-        {cLedgerTab === 'treasury' ? (
-          <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-            {activeAuditSite.kind === 'online' ? (
-              <OnlineAccountingBreakdown onlineSite={activeAuditSite} onlineAcct={onlineAcct} lang={lang} isEn={isEn} />
-            ) : activeAuditSite.kind === 'branch' ? (
-              <BranchAccountingBreakdown site={activeAuditSite} lang={lang} isEn={isEn} />
-            ) : (
-              <p style={{ fontSize: 13, color: 'var(--home-ink-muted)' }}>
-                {isEn ? 'Central Warehouse holds stock only (no cash treasury).' : 'المستودع المركزي لإدارة المخزون فقط ولا يحتوي خزينة نقدية.'}
-              </p>
-            )}
-
-            {activeAuditSite.kind !== 'warehouse' && role !== 'admin' ? (
-              <CashCountForm site={activeAuditSite} lang={lang} isEn={isEn} onSave={(val) => onSaveCashCount(activeAuditSite.id, val)} />
-            ) : null}
-
-            <CashMovementsAccordion site={activeAuditSite} lang={lang} isEn={isEn} />
-          </div>
-        ) : null}
-
-        {cLedgerTab === 'receivables' ? (
-          <div className={styles.tableWrap}>
-            <table className={styles.dataTable}>
-              <thead>
-                <tr>
-                  <th>{isEn ? 'Branch' : 'الفرع'}</th>
-                  <th>{isEn ? 'Total Receivable' : 'إجمالي المستحق'}</th>
-                  <th>{isEn ? 'Available' : 'متاح للتسديد'}</th>
-                  <th>{isEn ? 'In Transit' : 'بالطريق'}</th>
-                  <th>{isEn ? 'Under Verification' : 'قيد التحقق'}</th>
-                  {role === 'online' ? <th>{isEn ? 'Quick Action' : 'إجراء سريع'}</th> : null}
-                </tr>
-              </thead>
-              <tbody>
-                {(role === 'branch' ? [branchSite] : physicalBranches).map((b) => (
-                  <tr key={b.id}>
-                    <td>
-                      <div className={styles.siteNameInner}>
-                        <span>{isEn ? b.enName : b.arName}</span>
-                      </div>
-                    </td>
-                    <td className={styles.num}><strong>{fmtMoney(calcReceivableTotal(b), lang)}</strong></td>
-                    <td className={styles.num}>{fmtMoney(b.receivableAvailable, lang)}</td>
-                    <td className={styles.num}>{fmtMoney(b.receivableInTransit, lang)}</td>
-                    <td className={styles.num}>
-                      {b.receivableVerifying > 0
-                        ? <span className={`${styles.pill} ${styles.pillWarning}`}>{fmtMoney(b.receivableVerifying, lang)}</span>
-                        : fmtMoney(0, lang)}
-                    </td>
-                    {role === 'online' ? (
-                      <td>
-                        <button
-                          type="button"
-                          className={`${styles.primaryBtn} ${styles.smallBtn}`}
-                          disabled={b.receivableAvailable <= 0}
-                          onClick={() => onOnlineSendSettlement(b.id, b.receivableAvailable)}
-                        >
-                          {isEn ? `Settle ${fmtMoney(b.receivableAvailable, lang)}` : `تسديد ${fmtMoney(b.receivableAvailable, lang)}`}
-                        </button>
-                      </td>
-                    ) : null}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : null}
-      </section>
-    </>
-  );
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
- * BRANCH 3-SECTION ACCOUNTING BREAKDOWN (Owner Review #17: split returns + Online inflows)
+ * BRANCH 3-SECTION ACCOUNTING BREAKDOWN (Owner Review #19 — Zero Duplication)
  * ═══════════════════════════════════════════════════════════════════════════ */
 function BranchAccountingBreakdown({ site, lang, isEn }) {
   const acct = calcBranchAccounting(site);
@@ -2059,83 +1325,70 @@ function BranchAccountingBreakdown({ site, lang, isEn }) {
 
   return (
     <>
-      {/* Section 1: Branch Sales & Split Returns (2 explicit lines!) */}
+      {/* Section 1: Branch Daily Accounts (with subtle Net Branch Sales pill in header) */}
       <div className={styles.acctSection}>
         <div className={styles.acctSectionHead}>
-          <h3>{isEn ? '1. Today Sales & Split Returns' : '1. مبيعات الفرع وتقسيم المرتجعات اليوم'}</h3>
+          <h3>{isEn ? '1. Branch Own Daily Accounts' : '1. الحسابات اليومية للفرع نفسه'}</h3>
           <span className={`${styles.pill} ${styles.pillInfo}`}>
-            {isEn ? 'Branch vs Online returns separated' : 'فصل مرتجعات الفرع عن الأونلاين'}
+            {isEn
+              ? `Net Branch Sales: ${fmtMoney(acct.netPosSales, lang)}`
+              : `صافي مبيعات الفرع: ${fmtMoney(acct.netPosSales, lang)}`}
           </span>
         </div>
         <div className={styles.kvList} style={{ border: 'none', borderRadius: 0 }}>
           <div className={styles.kvRow}>
-            <span>{isEn ? `In-Store POS Sales Today (${fmtNum(site.ordersCount)} invoices)` : `مبيعات الفرع الحضورية اليوم (${fmtNum(site.ordersCount)} فواتير)`}</span>
-            <strong>{fmtMoney(acct.posSales, lang)}</strong>
-          </div>
-          <div className={styles.kvRow}>
-            <span>{isEn ? 'Branch In-Store Returns Today (deducts from branch POS net)' : 'مرتجعات الفرع الحضورية اليوم (تؤثر في صافي مبيعات الفرع)'}</span>
-            <strong className={acct.posReturns > 0 ? styles.amountOut : ''}>
-              {acct.posReturns > 0 ? `-${fmtMoney(acct.posReturns, lang)}` : fmtMoney(0, lang)}
-            </strong>
-          </div>
-          <div className={`${styles.kvRow} ${styles.kvRowSubtotal}`}>
-            <span>{isEn ? 'Net In-Store POS Sales' : 'صافي مبيعات الفرع الحضورية'}</span>
-            <strong>{fmtMoney(acct.netPosSales, lang)}</strong>
-          </div>
-          <div className={styles.kvRow}>
-            <span>{isEn ? 'Online Order Returns Paid by Branch Today (accrues receivable on Online)' : 'مرتجعات طلبات الأونلاين المدفوعة من الفرع اليوم (مستحق على الأونلاين)'}</span>
-            <strong className={acct.onlineReturnsPaid > 0 ? styles.amountOut : ''}>
-              {acct.onlineReturnsPaid > 0 ? `-${fmtMoney(acct.onlineReturnsPaid, lang)}` : fmtMoney(0, lang)}
-            </strong>
-          </div>
-        </div>
-      </div>
-
-      {/* Section 2: Daily Treasury Inflows (incl. Received from Online!) & Outflows */}
-      <div className={styles.acctSection}>
-        <div className={styles.acctSectionHead}>
-          <h3>{isEn ? '2. Branch Treasury Equation (Inflows & Outflows)' : '2. معادلة خزينة الفرع اليوم (الداخل والخارج)'}</h3>
-        </div>
-        <div className={styles.kvList} style={{ border: 'none', borderRadius: 0 }}>
-          <div className={styles.kvRow}>
-            <span>{isEn ? 'Opening Treasury Balance' : 'رصيد أول اليوم في الخزينة'}</span>
+            <span>{isEn ? 'Opening Branch Treasury Balance' : 'رصيد أول اليوم في خزينة الفرع'}</span>
             <strong>{fmtMoney(acct.opening, lang)}</strong>
           </div>
           <div className={styles.kvRow}>
-            <span>{isEn ? 'Inflow: In-Store POS Sales Today' : 'داخل: مبيعات الفرع الحضورية اليوم'}</span>
+            <span>{isEn ? `Today's In-Store POS Sales (${fmtNum(site.ordersCount)} invoices)` : `مبيعات الفرع الحضورية اليوم (${fmtNum(site.ordersCount)} فواتير)`}</span>
             <strong className={styles.amountIn}>+{fmtMoney(acct.posSales, lang)}</strong>
           </div>
           <div className={styles.kvRow}>
-            <span>{isEn ? 'Inflow: Received from Online Store Today (Return Settlements)' : 'داخل: مبالغ مستلمة من المتجر الإلكتروني اليوم (تسديدات مرتجعات)'}</span>
-            <strong className={acct.onlineSettlementsReceived > 0 ? styles.amountIn : ''}>
-              +{fmtMoney(acct.onlineSettlementsReceived, lang)}
-            </strong>
-          </div>
-          <div className={`${styles.kvRow} ${styles.kvRowSubtotal}`}>
-            <span>{isEn ? 'Total Cash Inflows Today' : 'إجمالي المبالغ الداخلة اليوم'}</span>
-            <strong className={styles.amountIn}>+{fmtMoney(acct.totalInflows, lang)}</strong>
-          </div>
-          <div className={styles.kvRow}>
-            <span>{isEn ? 'Outflow: Branch In-Store Returns Today' : 'خارج: مرتجعات الفرع الحضورية اليوم'}</span>
+            <span>{isEn ? 'Branch In-Store Returns Today' : 'مرتجعات الفرع الحضورية اليوم'}</span>
             <strong className={acct.posReturns > 0 ? styles.amountOut : ''}>
               {acct.posReturns > 0 ? `-${fmtMoney(acct.posReturns, lang)}` : fmtMoney(0, lang)}
             </strong>
           </div>
           <div className={styles.kvRow}>
-            <span>{isEn ? 'Outflow: Online Order Returns Paid by Branch Today' : 'خارج: مرتجعات الأونلاين المدفوعة من الفرع اليوم'}</span>
-            <strong className={acct.onlineReturnsPaid > 0 ? styles.amountOut : ''}>
-              {acct.onlineReturnsPaid > 0 ? `-${fmtMoney(acct.onlineReturnsPaid, lang)}` : fmtMoney(0, lang)}
-            </strong>
-          </div>
-          <div className={styles.kvRow}>
-            <span>{isEn ? 'Outflow: Branch Expenses & Vendor Payments Today' : 'خارج: مصاريف ودفعات الفرع اليوم'}</span>
+            <span>{isEn ? 'Branch Expenses & Vendor Payments Today' : 'مصاريف ودفعات الفرع اليوم'}</span>
             <strong className={acct.expenses > 0 ? styles.amountOut : ''}>
               {acct.expenses > 0 ? `-${fmtMoney(acct.expenses, lang)}` : fmtMoney(0, lang)}
             </strong>
           </div>
           <div className={`${styles.kvRow} ${styles.kvRowSubtotal}`}>
-            <span>{isEn ? 'Total Cash Outflows Today' : 'إجمالي المبالغ الخارجة اليوم'}</span>
-            <strong className={styles.amountOut}>-{fmtMoney(acct.totalOutflows, lang)}</strong>
+            <span>{isEn ? 'Branch Treasury Subtotal (Before Online Movements)' : 'مجموع خزينة الفرع قبل حركات الأونلاين'}</span>
+            <strong>{fmtMoney(acct.branchSubtotalBeforeOnline, lang)}</strong>
+          </div>
+        </div>
+      </div>
+
+      {/* Section 2: Online Movements with Branch Today */}
+      <div className={styles.acctSection}>
+        <div className={styles.acctSectionHead}>
+          <h3>{isEn ? '2. Online Movements with Branch Today' : '2. حركات الأونلاين مع الفرع اليوم'}</h3>
+          <span className={`${styles.pill} ${styles.pillWarning}`}>
+            {isEn ? 'Added & subtracted from Section 1' : 'تُضاف وتُطرح من القسم 1'}
+          </span>
+        </div>
+        <div className={styles.kvList} style={{ border: 'none', borderRadius: 0 }}>
+          <div className={styles.kvRow}>
+            <span>{isEn ? 'Received from Online Store Today (Return Settlements)' : 'مبالغ مستلمة من المتجر الإلكتروني اليوم (تسديدات مرتجعات)'}</span>
+            <strong className={acct.onlineSettlementsReceived > 0 ? styles.amountIn : ''}>
+              +{fmtMoney(acct.onlineSettlementsReceived, lang)}
+            </strong>
+          </div>
+          <div className={styles.kvRow}>
+            <span>{isEn ? 'Online Order Returns Paid from Branch Cash (Receivable on Online)' : 'مرتجعات طلبات الأونلاين المدفوعة من خزينة الفرع اليوم (مستحق على الأونلاين)'}</span>
+            <strong className={acct.onlineReturnsPaid > 0 ? styles.amountOut : ''}>
+              {acct.onlineReturnsPaid > 0 ? `-${fmtMoney(acct.onlineReturnsPaid, lang)}` : fmtMoney(0, lang)}
+            </strong>
+          </div>
+          <div className={`${styles.kvRow} ${styles.kvRowSubtotal}`}>
+            <span>{isEn ? 'Net Impact of Online Movements Today' : 'صافي أثر حركات الأونلاين على خزينة الفرع اليوم'}</span>
+            <strong className={acct.netOnlineImpact < 0 ? styles.amountOut : acct.netOnlineImpact > 0 ? styles.amountIn : ''}>
+              {fmtSignedMoney(acct.netOnlineImpact, lang)}
+            </strong>
           </div>
         </div>
       </div>
@@ -2144,20 +1397,20 @@ function BranchAccountingBreakdown({ site, lang, isEn }) {
       <div className={styles.acctFinalCard}>
         <div className={styles.acctFinalTop}>
           <span className={styles.acctFinalLabel}>
-            {isEn ? '3. Calculated Branch Treasury Now' : '3. الناتج النهائي لخزينة الفرع (الرصيد المحسوب الآن)'}
+            {isEn ? '3. Final Calculated Branch Treasury Now' : '3. الناتج النهائي لخزينة الفرع (الرصيد المحسوب الآن)'}
           </span>
           <span className={styles.acctFinalValue}>{fmtMoney(acct.calculatedTreasury, lang)}</span>
         </div>
         <div className={styles.acctFinalFormula}>
           {isEn
-            ? `Opening ${fmtMoney(acct.opening, lang)} + Inflows ${fmtMoney(acct.totalInflows, lang)} - Outflows ${fmtMoney(acct.totalOutflows, lang)} = ${fmtMoney(acct.calculatedTreasury, lang)}`
-            : `الافتتاحي ${fmtMoney(acct.opening, lang)} + الداخل ${fmtMoney(acct.totalInflows, lang)} - الخارج ${fmtMoney(acct.totalOutflows, lang)} = ${fmtMoney(acct.calculatedTreasury, lang)}`}
+            ? `Section 1 (${fmtMoney(acct.branchSubtotalBeforeOnline, lang)}) + Net Online (${fmtSignedMoney(acct.netOnlineImpact, lang)}) = ${fmtMoney(acct.calculatedTreasury, lang)} · (Inflows +${fmtMoney(acct.totalInflows, lang)} / Outflows -${fmtMoney(acct.totalOutflows, lang)})`
+            : `مجموع القسم 1 (${fmtMoney(acct.branchSubtotalBeforeOnline, lang)}) + صافي حركات الأونلاين (${fmtSignedMoney(acct.netOnlineImpact, lang)}) = ${fmtMoney(acct.calculatedTreasury, lang)} · (الداخل +${fmtMoney(acct.totalInflows, lang)} / الخارج -${fmtMoney(acct.totalOutflows, lang)})`}
         </div>
         <div className={styles.railRow} style={{ paddingBlockStart: 6, borderBlockStart: '1px solid var(--home-gold-border)' }}>
           <span style={{ fontSize: 12, color: 'var(--home-ink)' }}>
             {isEn ? 'Latest Physical Cash Count Status' : 'حالة آخر عدّ فعلي للخزينة'}
           </span>
-          <span className={`${styles.pill} ${pillClass(cashStatus.tone)} ${styles.num}`}>{cashStatus.detail}</span>
+          <span className={`${styles.pill} ${pillClass(cashStatus.tone)}`}>{cashStatus.detail}</span>
         </div>
       </div>
     </>
@@ -2165,7 +1418,7 @@ function BranchAccountingBreakdown({ site, lang, isEn }) {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
- * ONLINE 3-SECTION ACCOUNTING BREAKDOWN (Owner Review #17: line-by-line branch payments)
+ * ONLINE 3-SECTION ACCOUNTING BREAKDOWN (LOCKED AS APPROVED IN #17/#19)
  * ═══════════════════════════════════════════════════════════════════════════ */
 function OnlineAccountingBreakdown({ onlineSite, onlineAcct, lang, isEn }) {
   const cashStatus = getCashCountStatus(onlineSite, lang);
@@ -2253,7 +1506,7 @@ function OnlineAccountingBreakdown({ onlineSite, onlineAcct, lang, isEn }) {
           <span style={{ fontSize: 12, color: 'var(--home-ink)' }}>
             {isEn ? 'Latest Physical Cash Count Status' : 'حالة آخر عدّ فعلي للخزينة'}
           </span>
-          <span className={`${styles.pill} ${pillClass(cashStatus.tone)} ${styles.num}`}>{cashStatus.detail}</span>
+          <span className={`${styles.pill} ${pillClass(cashStatus.tone)}`}>{cashStatus.detail}</span>
         </div>
       </div>
     </>
@@ -2261,11 +1514,15 @@ function OnlineAccountingBreakdown({ onlineSite, onlineAcct, lang, isEn }) {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
- * COLLAPSIBLE CASH TREASURY MOVEMENTS (Distinguished from Inventory Daily Log)
+ * COLLAPSIBLE CASH TREASURY MOVEMENTS & TABLES
  * ═══════════════════════════════════════════════════════════════════════════ */
 function CashMovementsAccordion({ site, lang, isEn }) {
   const [open, setOpen] = useState(false);
-  const count = site.movements?.length || 0;
+  const orderedMovements = useMemo(
+    () => [...(site.movements || [])].sort((a, b) => String(a.time || '').localeCompare(String(b.time || ''))),
+    [site.movements],
+  );
+  const count = orderedMovements.length;
   return (
     <div className={styles.movementsSection}>
       <button
@@ -2284,17 +1541,17 @@ function CashMovementsAccordion({ site, lang, isEn }) {
           </div>
           <div className={styles.cashLogSub}>
             {isEn
-              ? 'Cash inflows and outflows behind treasury balance (separate from the inventory Daily Log)'
-              : 'حركة النقد الداخلة والخارجة لتفسير رصيد الخزينة وفروقات العدّ (مستقلة عن «السجل اليومي» للمخزون)'}
+              ? 'Chronological oldest-to-newest cash inflows and outflows behind treasury balance (separate from the inventory Daily Log)'
+              : 'حركة النقد الداخلة والخارجة من الأقدم إلى الأحدث لتفسير رصيد الخزينة وفروقات العدّ (مستقلة عن «السجل اليومي» للمخزون)'}
           </div>
         </div>
         {open ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
       </button>
 
       {open ? (
-        <div className={styles.cashLogBody}>
-          {site.movements.map((mv) => (
-            <div key={mv.id} className={styles.movementItem}>
+        <div className={styles.cashLogBody} data-testid="cash-movements-list">
+          {orderedMovements.map((mv) => (
+            <div key={mv.id} className={styles.movementItem} data-testid="cash-movement-item">
               <div>
                 <div className={styles.movementDesc}>{isEn ? mv.en : mv.ar}</div>
                 <div className={styles.movementMeta}>{mv.ref} · {mv.time}</div>
@@ -2310,43 +1567,70 @@ function CashMovementsAccordion({ site, lang, isEn }) {
   );
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
- * SHARED SUBCOMPONENTS (TaskRow, SitesAuditTable, CashCountForm, Centered Modal)
- * ═══════════════════════════════════════════════════════════════════════════ */
-function TaskRow({ task, lang, isEn, onOpen }) {
-  const tone = taskToneFor(task);
-  const tCopy = task[lang];
+function BranchReceivablesTable({ physicalBranches, lang, isEn, onOpenReceivables }) {
   return (
-    <div className={styles.taskRow}>
-      <div className={styles.taskRowMain}>
-        <span className={`${styles.taskIconBox} ${tone === 'danger' ? styles.taskIconUrgent : tone === 'warning' ? styles.taskIconHigh : ''}`}>
-          <TaskGlyph category={task.category} size={18} />
-        </span>
-        <div className={styles.taskCopy}>
-          <div className={styles.taskTopLine}>
-            <span className={styles.taskRef}>{task.ref}</span>
-            <span className={`${styles.pill} ${pillClass(tone)}`}>{tCopy.typeLabel}</span>
-            <span className={`${styles.pill} ${styles.pillNeutral}`}>{tCopy.counterparty}</span>
-          </div>
-          <div className={styles.taskTitle}>{tCopy.title}</div>
-          <div className={styles.taskSub}>{tCopy.subtitle}</div>
+    <section className={styles.panel} aria-labelledby="online-rec-table-heading">
+      <div className={styles.panelHead}>
+        <div>
+          <h2 id="online-rec-table-heading" className={styles.panelTitle}>
+            {isEn ? 'Branch Receivables Breakdown' : 'تفصيل مستحقات الفروع على الأونلاين'}
+          </h2>
+          <p className={styles.panelHint}>
+            {isEn
+              ? 'Remaining receivables owed to each branch (kept separate from the Online treasury popup). Amounts under verification cannot be re-dispatched.'
+              : 'المستحقات المتبقية لكل فرع على الأونلاين (منفصلة عن معادلة خزينة اليوم). المبالغ الظاهرة «قيد التحقق» لا يمكن إعادة إرسالها حتى قرار مدير المتاجر.'}
+          </p>
         </div>
       </div>
-
-      <div className={styles.taskRowEnd}>
-        <div className={styles.taskMetaCol}>
-          {task.amount !== undefined ? <span className={`${styles.taskValue} ${styles.num}`}>{fmtMoney(task.amount, lang)}</span> : null}
-          {task.amount === undefined && task.qty !== undefined ? (
-            <span className={styles.taskValue}>{fmtNum(task.qty)} {isEn ? 'pcs' : 'قطعة'}</span>
-          ) : null}
-          <span className={styles.taskTime}>{task.time}</span>
-        </div>
-        <button type="button" className={`${styles.primaryBtn} ${styles.smallBtn}`} onClick={onOpen}>
-          <span>{tCopy.cta}</span>
-          <DirectionalArrow isEn={isEn} size={14} />
-        </button>
+      <div className={styles.tableWrap}>
+        <table className={styles.dataTable}>
+          <thead>
+            <tr>
+              <th>{isEn ? 'Branch' : 'الفرع'}</th>
+              <th>{isEn ? 'Total Receivable' : 'إجمالي المستحق'}</th>
+              <th>{isEn ? 'Available to Settle' : 'متاح للتسديد'}</th>
+              <th>{isEn ? 'In Transit' : 'بالطريق'}</th>
+              <th>{isEn ? 'Under Verification' : 'قيد التحقق'}</th>
+              <th>{isEn ? 'Action' : 'إجراء'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {physicalBranches.map((b) => (
+              <tr key={b.id}>
+                <td>
+                  <div className={styles.siteNameInner}>
+                    <Store size={15} aria-hidden="true" />
+                    <span>{isEn ? b.enName : b.arName}</span>
+                  </div>
+                </td>
+                <td className={styles.num}><strong>{fmtMoney(calcReceivableTotal(b), lang)}</strong></td>
+                <td className={styles.num}>{fmtMoney(b.receivableAvailable, lang)}</td>
+                <td className={styles.num}>
+                  {b.receivableInTransit > 0
+                    ? <span className={`${styles.pill} ${styles.pillInfo}`}>{fmtMoney(b.receivableInTransit, lang)}</span>
+                    : fmtMoney(0, lang)}
+                </td>
+                <td className={styles.num}>
+                  {b.receivableVerifying > 0
+                    ? <span className={`${styles.pill} ${styles.pillWarning}`}>{fmtMoney(b.receivableVerifying, lang)}</span>
+                    : fmtMoney(0, lang)}
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    className={`${styles.secondaryBtn} ${styles.smallBtn}`}
+                    disabled={b.receivableAvailable <= 0}
+                    onClick={() => onOpenReceivables(b.id)}
+                  >
+                    {isEn ? 'Send Payment' : 'إرسال دفعة'}
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -2356,11 +1640,11 @@ function SitesAuditTable({ sites, lang, isEn, onAuditSite }) {
       <div className={styles.panelHead}>
         <div>
           <h2 id="admin-sites-heading" className={styles.panelTitle}>
-            {isEn ? 'Sites Comparison & Single-Site Audit' : 'مقارنة المواقع وتدقيق حركة كل موقع'}
+            {isEn ? 'Sales Locations Comparison & Audit (4)' : 'مقارنة مواقع البيع وتدقيق حركة كل موقع (4)'}
           </h2>
           <p className={styles.panelHint}>
             {isEn
-              ? 'Online Store sales are reported separately from physical branch POS sales. Select any site or figure to audit movements.'
+              ? 'Online Store sales are reported separately from physical branch POS sales. Select any location or figure to open its treasury audit popup.'
               : 'مبيعات الأونلاين منفصلة عن مبيعات الفروع الحضورية. اضغط على أي رقم أو زر «تدقيق» لعرض كشف الموقع.'}
           </p>
         </div>
@@ -2408,7 +1692,7 @@ function SitesAuditTable({ sites, lang, isEn, onAuditSite }) {
                     </button>
                   </td>
                   <td>
-                    <span className={`${styles.pill} ${pillClass(cashStatus.tone)} ${styles.num}`}>
+                    <span className={`${styles.pill} ${pillClass(cashStatus.tone)}`}>
                       {cashStatus.pill}
                     </span>
                   </td>
@@ -2453,7 +1737,7 @@ function EmptyQueueState({ role, isEn }) {
       </h3>
       <p>
         {role === 'admin'
-          ? (isEn ? 'All transfers, branch settlements, and physical cash counts are currently reconciled.' : 'جميع التحويلات ودفعات الفروع وعدّ الخزائن مطابقة حالياً، ويمكنك تدقيق أي موقع من الملخص أدناه.')
+          ? (isEn ? 'All transfers, branch settlements, and physical cash counts are currently reconciled.' : 'جميع التحويلات ودفعات الفروع وعدّ الخزائن مطابقة حالياً، ويمكنك تدقيق أي موقع من الجدول أدناه.')
           : (isEn ? 'New transfers, settlement payments, or order tasks assigned to your scope will appear here automatically.' : 'أي تحويل جديد أو دفعة تسديد أو مهمة تجهيز ضمن نطاقك ستظهر هنا فور صدورها.')}
       </p>
     </div>
@@ -2804,13 +2088,12 @@ function CenteredPopupModal({
     body = (
       <>
         <div className={styles.kvList}>
-          <div className={styles.kvRow}><span>{isEn ? 'Opening Balance' : 'رصيد أول اليوم'}</span><strong>{fmtMoney(acct.opening, lang)}</strong></div>
-          <div className={styles.kvRow}><span>{isEn ? 'Cash Inflows (POS + Online Settlements)' : 'الداخل اليوم (مبيعات + مستلم من الأونلاين)'}</span><strong className={styles.amountIn}>+{fmtMoney(acct.totalInflows, lang)}</strong></div>
-          <div className={styles.kvRow}><span>{isEn ? 'Cash Outflows (Returns + Expenses)' : 'الخارج اليوم (مرتجعات + مصاريف)'}</span><strong className={styles.amountOut}>-{fmtMoney(acct.totalOutflows, lang)}</strong></div>
+          <div className={styles.kvRow}><span>{isEn ? 'Sec 1: Branch Before Online' : 'القسم 1: خزينة الفرع قبل الأونلاين'}</span><strong>{fmtMoney(acct.branchSubtotalBeforeOnline, lang)}</strong></div>
+          <div className={styles.kvRow}><span>{isEn ? 'Sec 2: Net Online Movements' : 'القسم 2: صافي حركات الأونلاين اليوم'}</span><strong className={acct.netOnlineImpact < 0 ? styles.amountOut : styles.amountIn}>{fmtSignedMoney(acct.netOnlineImpact, lang)}</strong></div>
           <div className={`${styles.kvRow} ${styles.kvRowSubtotal}`}><span>{isEn ? 'Calculated Balance Now' : 'الرصيد المحسوب حتى اللحظة'}</span><strong>{fmtMoney(acct.calculatedTreasury, lang)}</strong></div>
           <div className={styles.kvRow}>
             <span>{isEn ? 'Latest Count Status' : 'حالة آخر عدّ فعلي'}</span>
-            <span className={`${styles.pill} ${pillClass(cashStatus.tone)} ${styles.num}`}>{cashStatus.pill}</span>
+            <span className={`${styles.pill} ${pillClass(cashStatus.tone)}`}>{cashStatus.pill}</span>
           </div>
         </div>
         <CashCountForm site={site} lang={lang} isEn={isEn} onSave={(val) => onSaveCashCount(site.id, val)} />
@@ -2848,21 +2131,24 @@ function CenteredPopupModal({
             </h3>
             <div className={styles.field}>
               <label htmlFor="settle-branch-select">{isEn ? 'Target Branch' : 'الفرع المستلم'}</label>
-              <select
-                id="settle-branch-select"
-                className={styles.input}
-                value={settleSiteId}
-                onChange={(e) => {
-                  setSettleSiteId(e.target.value);
-                  setSettleAmount(String(siteMap[e.target.value]?.receivableAvailable || 0));
-                }}
-              >
-                {physicalBranches.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {isEn ? b.enName : b.arName} ({isEn ? 'Available' : 'متاح'}: {fmtMoney(b.receivableAvailable, lang)})
-                  </option>
-                ))}
-              </select>
+              <div className={styles.selectWrap}>
+                <select
+                  id="settle-branch-select"
+                  className={styles.selectInput}
+                  value={settleSiteId}
+                  onChange={(e) => {
+                    setSettleSiteId(e.target.value);
+                    setSettleAmount(String(siteMap[e.target.value]?.receivableAvailable || 0));
+                  }}
+                >
+                  {physicalBranches.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {isEn ? b.enName : b.arName} ({isEn ? 'Available' : 'متاح'}: {fmtMoney(b.receivableAvailable, lang)})
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown size={16} className={styles.selectChevron} aria-hidden="true" />
+              </div>
             </div>
             <div className={styles.formRow}>
               <div className={styles.field}>
@@ -2892,8 +2178,8 @@ function CenteredPopupModal({
       </>
     );
   } else {
-    // Site Audit & Daily Treasury Popup
-    const site = siteMap[modal.siteId || 'midan'];
+    // Site Audit & Daily Treasury Popup (strictly the 4 sales locations!)
+    const site = siteMap[modal.siteId || 'midan'] || sites[0];
     if (!site) return null;
     title = isEn ? `Treasury & Audit: ${site.enName}` : `تدقيق وكشف خزينة: ${site.arName}`;
     subtitle = isEn ? `Business day ${BUSINESS_DATE_DISPLAY}` : `الحسابات اليومية ليوم ${BUSINESS_DATE_DISPLAY}`;
@@ -2916,18 +2202,11 @@ function CenteredPopupModal({
 
         {site.kind === 'online' ? (
           <OnlineAccountingBreakdown onlineSite={site} onlineAcct={onlineAcct} lang={lang} isEn={isEn} />
-        ) : site.kind === 'branch' ? (
-          <BranchAccountingBreakdown site={site} lang={lang} isEn={isEn} />
         ) : (
-          <div className={styles.kvList}>
-            <div className={styles.kvRow}>
-              <span>{isEn ? 'Location Type' : 'نوع الموقع'}</span>
-              <strong>{isEn ? 'Central Warehouse (Stock only)' : 'مستودع مركزي (مخزون فقط)'}</strong>
-            </div>
-          </div>
+          <BranchAccountingBreakdown site={site} lang={lang} isEn={isEn} />
         )}
 
-        {site.kind !== 'warehouse' && role !== 'admin' ? (
+        {role !== 'admin' ? (
           <CashCountForm site={site} lang={lang} isEn={isEn} onSave={(val) => onSaveCashCount(site.id, val)} />
         ) : null}
 

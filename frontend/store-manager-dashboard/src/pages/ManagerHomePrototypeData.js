@@ -1,21 +1,16 @@
 /**
  * Throwaway prototype data & bilingual dictionary for Issue #87
- * (Manager Home Page Redesign: Branch Manager, Online Manager, Stores Manager/Admin).
+ * (Approved Design B — Split Workbench for Manager Home Page:
+ *  Branch Manager, Online Manager, Stores Manager/Admin).
  *
- * Rules honored (including Owner Review #11 & #17):
- * - Branch Accounting (calcBranchAccounting):
- *   - Branch Returns split into 2 explicit lines:
- *     (1) In-store branch returns today (affects net POS sales & cash outflows)
- *     (2) Online order refunds paid by branch today (affects cash outflows & accrues receivable on Online; independent of branch POS sales)
- *   - Branch Cash Inflows = Today's In-Store POS Sales + Online Settlements Received Today
- *   - Branch Cash Outflows = In-Store Returns + Online Returns Paid by Branch + Store Expenses/Vendor Payments
- *   - Calculated Treasury = Opening + Total Inflows - Total Outflows
- * - Online Accounting (calcOnlineAccounting):
- *   - Section 1: Online Daily Accounts (Opening + Online Sales - Direct Shipping Refunds - Online Expenses = Subtotal before branch settlements)
- *   - Section 2: Line-by-line Actual Settlement Payments Dispatched Today to Each Branch -> Total Paid to Branches Today
- *   - Section 3: Final Calculated Online Treasury Balance = Section 1 Subtotal - Total Paid to Branches Today
- *   - (Remaining branch receivables stay cleanly separated in the Branch Receivables table, never mixed into the treasury equation.)
- * - Cash Movements inside Treasury Popup labeled "حركات الخزينة النقدية اليوم" (separate from Inventory Daily Log).
+ * Rules honored (Owner Reviews #11, #17, #19):
+ * - Approved Design B (Split Workbench) locked as the single layout (Variants A & C removed).
+ * - Online Store 3-section treasury model locked as approved (#17/#19).
+ * - Branch 3-section treasury model (zero repeated numbers):
+ *   (1) Branch daily accounts: Opening + POS Sales - In-Store Returns - Expenses = Subtotal before Online
+ *   (2) Online movements with branch today: Received from Online - Online Returns Paid by Branch = Net Online Impact
+ *   (3) Final Calculated Branch Treasury = Sec 1 + Sec 2 (also showing Total Inflows / Total Outflows)
+ * - Sales/Treasury sites strictly list the 4 selling locations (Online + 3 Branches); Central Warehouse excluded.
  * - Issue #59 sidebars (9/10/12), Issue #57 AR/EN + Light/Dark + Western 0-9 numerals only.
  */
 
@@ -23,7 +18,6 @@ export const BUSINESS_DATE_ISO = '2026-11-26';
 export const BUSINESS_DATE_DISPLAY = '26/11/2026';
 
 export const ROLES = ['branch', 'online', 'admin'];
-export const VARIANTS = ['A', 'B', 'C'];
 
 export const ROLE_META = {
   branch: {
@@ -36,9 +30,8 @@ export const ROLE_META = {
       siteName: 'فرع الميدان',
       scopeNote: 'مهام فرع الميدان ومؤشراته اليومية',
       tasksTitle: 'بانتظارك',
-      tasksHint: 'المهام المفتوحة لفرع الميدان والتي تنتظر إجراءك الآن.',
+      tasksHint: 'اضغط على أي مهمة لتوسيع تفاصيلها وتنفيذ الإجراء مباشرة داخل القائمة.',
       summaryTitle: 'ملخّص الفرع اليوم',
-      summaryHint: 'اضغط على أي مؤشر لفتح كشف الخزينة وتفاصيل الحسابات في نافذة منبثقة.',
     },
     en: {
       label: 'Branch Manager',
@@ -47,9 +40,8 @@ export const ROLE_META = {
       siteName: 'Al-Midan Branch',
       scopeNote: 'Al-Midan Branch tasks and daily indicators',
       tasksTitle: 'Waiting for You',
-      tasksHint: 'Open tasks at Al-Midan Branch awaiting your action.',
+      tasksHint: 'Select any task to expand its details and act inline without leaving the queue.',
       summaryTitle: 'Branch Summary Today',
-      summaryHint: 'Select any indicator to open the treasury breakdown popup.',
     },
   },
   online: {
@@ -62,9 +54,8 @@ export const ROLE_META = {
       siteName: 'المتجر الإلكتروني',
       scopeNote: 'مهام المتجر الإلكتروني وحساباته اليومية ومستحقات الفروع',
       tasksTitle: 'بانتظارك',
-      tasksHint: 'طلبات التجهيز والقطع الواردة والطلبات الجاهزة للشحن ومستحقات الفروع.',
+      tasksHint: 'اضغط على أي مهمة لتوسيع تفاصيلها وتنفيذ الإجراء مباشرة داخل القائمة.',
       summaryTitle: 'ملخّص وحسابات الأونلاين اليوم',
-      summaryHint: 'مرتجعات الشحن المباشرة تُخصم من اليومي، وتسديدات الفروع تُخصم من الخزينة عند الدفع فقط.',
     },
     en: {
       label: 'Online Manager',
@@ -73,9 +64,8 @@ export const ROLE_META = {
       siteName: 'Online Store',
       scopeNote: 'Online store tasks, daily accounts, and branch receivables',
       tasksTitle: 'Waiting for You',
-      tasksHint: 'Incoming items to count, orders ready to ship, product reviews, and settlements.',
+      tasksHint: 'Select any task to expand its details and act inline without leaving the queue.',
       summaryTitle: 'Online Daily Accounts & Summary',
-      summaryHint: 'Direct shipping refunds deduct daily; branch settlements deduct from treasury only when paid.',
     },
   },
   admin: {
@@ -85,65 +75,21 @@ export const ROLE_META = {
       label: 'مدير المتاجر',
       panelSub: 'لوحة مدير المتاجر',
       userName: 'أحمد سلّوم',
-      siteName: 'جميع المواقع (5)',
-      scopeNote: 'حالات التدخل المفتوحة ومؤشرات القنوات وتدقيق كل موقع',
+      siteName: 'جميع مواقع البيع (4)',
+      scopeNote: 'حالات التدخل المفتوحة ومؤشرات القنوات وتدقيق كل موقع بيع',
       tasksTitle: 'بحاجة لمتابعتك',
       tasksHint: 'الفروقات وحالات التدخل المفتوحة أولاً، تليها مهام الإدارة الجارية.',
       summaryTitle: 'ملخّص اليوم حسب القناة والمواقع',
-      summaryHint: 'مبيعات الأونلاين منفصلة عن مبيعات الفروع الحضورية، ويمكن تدقيق أي موقع بمفرده.',
     },
     en: {
       label: 'Stores Manager',
       panelSub: 'Stores Manager Panel',
       userName: 'Ahmed Salloum',
-      siteName: 'All Locations (5)',
+      siteName: 'All Sales Locations (4)',
       scopeNote: 'Open interventions, channel KPIs, and single-site auditing',
       tasksTitle: 'Needs Your Attention',
       tasksHint: 'Open discrepancies and interventions first, followed by active admin tasks.',
       summaryTitle: 'Today by Channel & Locations',
-      summaryHint: 'Online sales stay separate from branch POS sales; select any site to audit its accounts.',
-    },
-  },
-};
-
-export const VARIANT_META = {
-  A: {
-    id: 'A',
-    ar: {
-      name: 'الهرمي الموجّه بالمهام',
-      short: 'A · هرمي بالمهام',
-      summary: 'صفوف مهام واضحة بالأعلى ثم شريط مؤشرات موجز يفتح التفصيل في نافذة منبثقة وسطية دون تكرار',
-    },
-    en: {
-      name: 'Priority Command',
-      short: 'A · Priority Command',
-      summary: 'Top priority queue followed by a concise KPI strip opening centered detail popups without duplication',
-    },
-  },
-  B: {
-    id: 'B',
-    ar: {
-      name: 'لوحة العمل الثنائية',
-      short: 'B · ثنائية مع توسيع فوري',
-      summary: 'المهام مع توسيع الإجراء داخل القائمة يميناً، وعمود مالي وخزينة ثابت يساراً',
-    },
-    en: {
-      name: 'Split Workbench',
-      short: 'B · Split Workbench',
-      summary: 'Inline expandable task workspace paired with a sticky financial and cash rail',
-    },
-  },
-  C: {
-    id: 'C',
-    ar: {
-      name: 'الموجز التنفيذي المبوّب',
-      short: 'C · موجز وجدول مبوّب',
-      summary: 'جدول مهام موحّد بفلتر موقع علوي للأدمن وتبويبات مالية مباشرة على الصفحة',
-    },
-    en: {
-      name: 'Focused Daily Brief',
-      short: 'C · Focused Brief',
-      summary: 'Unified action table, top site-scope switcher for Admin, and on-page tabbed ledger',
     },
   },
 };
@@ -188,6 +134,10 @@ export const SIDEBAR_MENUS = {
   ],
 };
 
+/**
+ * Only the 4 selling / treasury locations: Online Store + 3 Physical Branches.
+ * Central Warehouse is stock-only and excluded from sales/treasury tables and financial audits (#19).
+ */
 export function createInitialSites() {
   return [
     {
@@ -205,7 +155,6 @@ export function createInitialSites() {
       onlineRefundsPaidAtSite: 90,
       refundsPaidAtSite: 90,
       channelRefunds: 90,
-      // Section 2 (Online): line-by-line actual settlement payments dispatched today to branches
       settlementPaymentsToday: [
         {
           id: 'SP-0041',
@@ -229,11 +178,11 @@ export function createInitialSites() {
       receivableInTransit: 0,
       receivableVerifying: 0,
       movements: [
-        { id: 'MV-901', time: '14:20', kind: 'in', category: 'sales', amount: 340, ref: 'ORD-2026-412', ar: 'تحصيل طلب أونلاين مؤكد (3 أصناف)', en: 'Confirmed online order payment (3 items)' },
-        { id: 'MV-905', time: '13:00', kind: 'out', category: 'shipping_refund', amount: 90, ref: 'RET-312', ar: 'إرجاع طلب أونلاين مباشر عبر الشحن', en: 'Direct shipping return refund' },
-        { id: 'MV-902', time: '12:45', kind: 'out', category: 'settlement', amount: 200, ref: 'ST-0041', ar: 'تسديد لفرع الميدان (ST-0041 · بالطريق)', en: 'Settlement paid to Al-Midan Branch (ST-0041 · in transit)' },
-        { id: 'MV-903', time: '11:15', kind: 'in', category: 'sales', amount: 2110, ref: 'ORD-2026-399..411', ar: 'تحصيل 13 طلب أونلاين (بعد الكوبونات)', en: '13 confirmed online orders (after coupons)' },
         { id: 'MV-904', time: '10:30', kind: 'out', category: 'expense', amount: 200, ref: 'EXP-118', ar: 'مصاريف الأونلاين اليوم (شركة الشحن والتغليف)', en: 'Online daily expenses (courier and packaging)' },
+        { id: 'MV-903', time: '11:15', kind: 'in', category: 'sales', amount: 2110, ref: 'ORD-2026-399..411', ar: 'تحصيل 13 طلب أونلاين (بعد الكوبونات)', en: '13 confirmed online orders (after coupons)' },
+        { id: 'MV-902', time: '12:45', kind: 'out', category: 'settlement', amount: 200, ref: 'ST-0041', ar: 'تسديد لفرع الميدان (ST-0041 · بالطريق)', en: 'Settlement paid to Al-Midan Branch (ST-0041 · in transit)' },
+        { id: 'MV-905', time: '13:00', kind: 'out', category: 'shipping_refund', amount: 90, ref: 'RET-312', ar: 'إرجاع طلب أونلاين مباشر عبر الشحن', en: 'Direct shipping return refund' },
+        { id: 'MV-901', time: '14:20', kind: 'in', category: 'sales', amount: 340, ref: 'ORD-2026-412', ar: 'تحصيل طلب أونلاين مؤكد (3 أصناف)', en: 'Confirmed online order payment (3 items)' },
       ],
     },
     {
@@ -243,9 +192,10 @@ export function createInitialSites() {
       enName: 'Al-Midan Branch',
       grossSales: 1180,
       ordersCount: 9,
-      // Inflows = 1,180 (POS) + 100 (online settlement received earlier today) = 1,280
+      // Sec 1: Opening 520 + POS 1,180 - Branch Returns 45 - Expenses 215 = 1,440 (Net POS Sales: 1,135)
+      // Sec 2: Received from Online +100 - Online Returns Paid -120 = -20
+      // Sec 3: 1,440 + (-20) = 1,420 (Inflows +1,280 / Outflows -380)
       settlementsReceivedToday: 100,
-      // Outflows = 45 (in-store returns) + 120 (online returns paid by branch) + 215 (expenses) = 380
       posRefundsPaidAtSite: 45,
       onlineRefundsPaidAtSite: 120,
       operatingExpenses: 215,
@@ -253,7 +203,6 @@ export function createInitialSites() {
       branchOnlineRefundsToday: 0,
       channelRefunds: 45,
       refundsPaidAtSite: 165,
-      // Opening 520 + In 1,280 - Out 380 = 1,420 (matches CC-0114: 1,420 calculated vs 1,410 counted = -10)
       treasuryOpening: 520,
       settlementPaymentsToday: [],
       lastCashCount: {
@@ -267,12 +216,12 @@ export function createInitialSites() {
       receivableInTransit: 200,
       receivableVerifying: 0,
       movements: [
-        { id: 'MV-501', time: '14:10', kind: 'in', category: 'sales', amount: 260, ref: 'POS-884', ar: 'فاتورة بيع حضوري (بعد المفاصلة)', en: 'In-store POS invoice (after bargaining)' },
-        { id: 'MV-502', time: '13:20', kind: 'out', category: 'online_return', amount: 120, ref: 'RET-310', ar: 'مرتجع طلب أونلاين مدفوع من خزينة الفرع (يثبت مستحقاً على الأونلاين)', en: 'Online return refunded from branch cash (accrues receivable on Online)' },
-        { id: 'MV-503', time: '12:05', kind: 'out', category: 'pos_return', amount: 45, ref: 'RET-308', ar: 'مرتجع بيع حضوري للفرع', en: 'In-store branch sale return refund' },
-        { id: 'MV-504', time: '11:30', kind: 'out', category: 'expense', amount: 215, ref: 'VND-044', ar: 'دفعة فاتورة مورّد نحاسيات ومصاريف تشغيل', en: 'Vendor invoice payment and store expenses' },
-        { id: 'MV-506', time: '10:40', kind: 'in', category: 'settlement', amount: 100, ref: 'ST-0038', ar: 'استلام دفعة تسديد من المتجر الإلكتروني (تُضاف لداخل الخزينة)', en: 'Settlement payment received from Online Store (added to inflows)' },
         { id: 'MV-505', time: '10:15', kind: 'in', category: 'sales', amount: 920, ref: 'POS-876..883', ar: '8 فواتير بيع حضوري صباحية', en: '8 morning in-store POS invoices' },
+        { id: 'MV-506', time: '10:40', kind: 'in', category: 'settlement', amount: 100, ref: 'ST-0038', ar: 'استلام دفعة تسديد من المتجر الإلكتروني (تُضاف لداخل الخزينة)', en: 'Settlement payment received from Online Store (added to inflows)' },
+        { id: 'MV-504', time: '11:30', kind: 'out', category: 'expense', amount: 215, ref: 'VND-044', ar: 'دفعة فاتورة مورّد نحاسيات ومصاريف تشغيل', en: 'Vendor invoice payment and store expenses' },
+        { id: 'MV-503', time: '12:05', kind: 'out', category: 'pos_return', amount: 45, ref: 'RET-308', ar: 'مرتجع بيع حضوري للفرع', en: 'In-store branch sale return refund' },
+        { id: 'MV-502', time: '13:20', kind: 'out', category: 'online_return', amount: 120, ref: 'RET-310', ar: 'مرتجع طلب أونلاين مدفوع من خزينة الفرع (يثبت مستحقاً على الأونلاين)', en: 'Online return refunded from branch cash (accrues receivable on Online)' },
+        { id: 'MV-501', time: '14:10', kind: 'in', category: 'sales', amount: 260, ref: 'POS-884', ar: 'فاتورة بيع حضوري (بعد المفاصلة)', en: 'In-store POS invoice (after bargaining)' },
       ],
     },
     {
@@ -282,9 +231,8 @@ export function createInitialSites() {
       enName: 'Bab Touma Branch',
       grossSales: 890,
       ordersCount: 7,
-      // Inflows = 890 (POS) + 180 (ST-0039 partial receipt) = 1,070
+      // Sec 1: Opening 480 + POS 890 - 0 - 90 = 1,280; Sec 2: +180 - 60 = +120; Sec 3: 1,400
       settlementsReceivedToday: 180,
-      // Outflows = 0 (in-store) + 60 (online return paid) + 90 (expenses) = 150
       posRefundsPaidAtSite: 0,
       onlineRefundsPaidAtSite: 60,
       operatingExpenses: 90,
@@ -292,7 +240,6 @@ export function createInitialSites() {
       branchOnlineRefundsToday: 0,
       channelRefunds: 0,
       refundsPaidAtSite: 60,
-      // Opening 480 + In 1,070 - Out 150 = 1,400
       treasuryOpening: 480,
       settlementPaymentsToday: [],
       lastCashCount: {
@@ -306,10 +253,10 @@ export function createInitialSites() {
       receivableInTransit: 0,
       receivableVerifying: 20,
       movements: [
-        { id: 'MV-601', time: '13:05', kind: 'in', category: 'settlement', amount: 180, ref: 'ST-0039', ar: 'استلام جزئي لدفعة تسديد من المتجر الإلكتروني (180 $ من 200 $ · فرق 20 $ قيد التحقق)', en: 'Partial settlement received from Online Store ($180 of $200 · $20 verifying)' },
-        { id: 'MV-602', time: '12:20', kind: 'out', category: 'online_return', amount: 60, ref: 'RET-309', ar: 'مرتجع طلب أونلاين مدفوع من الفرع (مستحق على الأونلاين)', en: 'Online return refunded by branch (accrues receivable)' },
-        { id: 'MV-603', time: '11:00', kind: 'in', category: 'sales', amount: 890, ref: 'POS-511..517', ar: '7 فواتير بيع حضوري (بعد المفاصلة)', en: '7 in-store POS invoices (after bargaining)' },
         { id: 'MV-604', time: '09:50', kind: 'out', category: 'expense', amount: 90, ref: 'EXP-091', ar: 'مصاريف تغليف ومستلزمات عرض', en: 'Packaging and display supplies' },
+        { id: 'MV-603', time: '11:00', kind: 'in', category: 'sales', amount: 890, ref: 'POS-511..517', ar: '7 فواتير بيع حضوري (بعد المفاصلة)', en: '7 in-store POS invoices (after bargaining)' },
+        { id: 'MV-602', time: '12:20', kind: 'out', category: 'online_return', amount: 60, ref: 'RET-309', ar: 'مرتجع طلب أونلاين مدفوع من الفرع (مستحق على الأونلاين)', en: 'Online return refunded by branch (accrues receivable)' },
+        { id: 'MV-601', time: '13:05', kind: 'in', category: 'settlement', amount: 180, ref: 'ST-0039', ar: 'استلام جزئي لدفعة تسديد من المتجر الإلكتروني (180 $ من 200 $ · فرق 20 $ قيد التحقق)', en: 'Partial settlement received from Online Store ($180 of $200 · $20 verifying)' },
       ],
     },
     {
@@ -319,6 +266,7 @@ export function createInitialSites() {
       enName: 'Al-Hamra Branch',
       grossSales: 640,
       ordersCount: 5,
+      // Sec 1: Opening 350 + POS 640 - 0 - 80 = 910; Sec 2: 0; Sec 3: 910
       settlementsReceivedToday: 0,
       posRefundsPaidAtSite: 0,
       onlineRefundsPaidAtSite: 0,
@@ -327,7 +275,6 @@ export function createInitialSites() {
       branchOnlineRefundsToday: 0,
       channelRefunds: 0,
       refundsPaidAtSite: 0,
-      // Opening 350 + In 640 - Out 80 = 910
       treasuryOpening: 350,
       settlementPaymentsToday: [],
       lastCashCount: {
@@ -341,34 +288,8 @@ export function createInitialSites() {
       receivableInTransit: 0,
       receivableVerifying: 0,
       movements: [
-        { id: 'MV-701', time: '12:40', kind: 'in', category: 'sales', amount: 640, ref: 'POS-204..208', ar: '5 فواتير بيع حضوري', en: '5 in-store POS invoices' },
         { id: 'MV-702', time: '10:10', kind: 'out', category: 'expense', amount: 80, ref: 'EXP-077', ar: 'صيانة إضاءة واجهة الفرع', en: 'Storefront lighting maintenance' },
-      ],
-    },
-    {
-      id: 'warehouse',
-      kind: 'warehouse',
-      arName: 'المستودع المركزي',
-      enName: 'Central Warehouse',
-      grossSales: 0,
-      ordersCount: 0,
-      settlementsReceivedToday: 0,
-      posRefundsPaidAtSite: 0,
-      onlineRefundsPaidAtSite: 0,
-      operatingExpenses: 0,
-      directShippingRefunds: 0,
-      branchOnlineRefundsToday: 0,
-      channelRefunds: 0,
-      refundsPaidAtSite: 0,
-      treasuryOpening: 0,
-      settlementPaymentsToday: [],
-      lastCashCount: null,
-      receivableAvailable: 0,
-      receivableInTransit: 0,
-      receivableVerifying: 0,
-      movements: [
-        { id: 'MV-801', time: '11:45', kind: 'neutral', category: 'transfer', amount: 0, ref: 'TR-0205', ar: 'إرسال 4 قطع إبريق نحاس منقوش إلى فرع الميدان (حركة مخزون)', en: 'Dispatched 4 engraved brass pitchers to Al-Midan (stock)' },
-        { id: 'MV-802', time: '09:30', kind: 'neutral', category: 'allowance', amount: 0, ref: 'WH-0052', ar: 'تخصيص 2 قطعة لطلب أونلاين ORD-2026-421 (حركة مخزون)', en: 'Allocated 2 units for online order ORD-2026-421 (stock)' },
+        { id: 'MV-701', time: '12:40', kind: 'in', category: 'sales', amount: 640, ref: 'POS-204..208', ar: '5 فواتير بيع حضوري', en: '5 in-store POS invoices' },
       ],
     },
   ];
@@ -746,7 +667,7 @@ export function createInitialTasks() {
     {
       id: 'ad-wh-0052',
       role: 'admin',
-      siteId: 'warehouse',
+      siteId: 'online',
       category: 'operations',
       subType: 'warehouse_handoff',
       priority: 'normal',
@@ -758,7 +679,7 @@ export function createInitialTasks() {
         typeLabel: 'حصة مستودع للتجهيز',
         title: 'تجهيز حصة المستودع لطلب أونلاين ORD-2026-421',
         subtitle: '2 قطعة من حصة المستودع المعتمدة · بانتظار التسليم للأونلاين',
-        counterparty: 'المستودع المركزي',
+        counterparty: 'حصة المستودع للأونلاين',
         cta: 'تأكيد التسليم',
         destination: 'طلبات الزبائن · تجهيز المستودع',
       },
@@ -766,7 +687,7 @@ export function createInitialTasks() {
         typeLabel: 'Warehouse Fulfillment',
         title: 'Prepare warehouse share for online order ORD-2026-421',
         subtitle: '2 units from approved warehouse allowance · Awaiting handoff to Online',
-        counterparty: 'Central Warehouse',
+        counterparty: 'Warehouse Share for Online',
         cta: 'Confirm Handoff',
         destination: 'Customer Orders · Warehouse Fulfillment',
       },
@@ -885,44 +806,46 @@ export function fmtNum(value) {
 }
 
 /**
- * Branch accounting model (Owner Review #17):
- * - Inflows = POS Sales Today + Settlements Received from Online Store Today
- * - Outflows = In-Store Branch Returns Today + Online Returns Paid by Branch Today + Store Expenses Today
- * - Calculated Treasury = Opening + Total Inflows - Total Outflows
+ * Clean 3-section Branch accounting model (Owner Review #19 — zero repeated numbers):
+ * - Section 1: Branch daily accounts = Opening + POS Sales - In-Store Returns - Expenses = branchSubtotalBeforeOnline
+ * - Section 2: Online movements with branch today = Received from Online - Online Returns Paid by Branch = netOnlineImpact
+ * - Section 3: Final Calculated Branch Treasury = branchSubtotalBeforeOnline + netOnlineImpact
+ *   (Also exposes totalInflows = POS + Received from Online, totalOutflows = Branch Returns + Online Returns + Expenses)
  */
 export function calcBranchAccounting(site) {
   const opening = site.treasuryOpening || 0;
   const posSales = site.grossSales || 0;
-  const onlineSettlementsReceived = site.settlementsReceivedToday || 0;
-  const totalInflows = posSales + onlineSettlementsReceived;
-
   const posReturns = site.posRefundsPaidAtSite || 0;
-  const onlineReturnsPaid = site.onlineRefundsPaidAtSite || 0;
   const expenses = site.operatingExpenses || 0;
-  const totalOutflows = posReturns + onlineReturnsPaid + expenses;
-
   const netPosSales = posSales - posReturns;
-  const calculatedTreasury = opening + totalInflows - totalOutflows;
+  const branchSubtotalBeforeOnline = opening + posSales - posReturns - expenses;
+
+  const onlineSettlementsReceived = site.settlementsReceivedToday || 0;
+  const onlineReturnsPaid = site.onlineRefundsPaidAtSite || 0;
+  const netOnlineImpact = onlineSettlementsReceived - onlineReturnsPaid;
+
+  const totalInflows = posSales + onlineSettlementsReceived;
+  const totalOutflows = posReturns + onlineReturnsPaid + expenses;
+  const calculatedTreasury = branchSubtotalBeforeOnline + netOnlineImpact;
 
   return {
     opening,
     posSales,
-    onlineSettlementsReceived,
-    totalInflows,
     posReturns,
-    onlineReturnsPaid,
     expenses,
-    totalOutflows,
     netPosSales,
+    branchSubtotalBeforeOnline,
+    onlineSettlementsReceived,
+    onlineReturnsPaid,
+    netOnlineImpact,
+    totalInflows,
+    totalOutflows,
     calculatedTreasury,
   };
 }
 
 /**
- * Online Store 3-section accounting model (Owner Review #17):
- * - Section 1: Online own daily accounts (Opening + Sales - Direct Shipping Refunds - Expenses = Subtotal before branches)
- * - Section 2: Line-by-line actual settlement payments dispatched today to branches -> Total Paid to Branches Today
- * - Section 3: Final Calculated Online Treasury Balance = Section 1 Subtotal - Total Paid to Branches Today
+ * Locked Online Store 3-section accounting model (Approved in Owner Review #17/#19).
  */
 export function calcOnlineAccounting(onlineSite, physicalBranches = []) {
   const opening = onlineSite.treasuryOpening || 0;
@@ -981,15 +904,14 @@ export function calcReceivableTotal(site) {
 }
 
 /**
- * Dynamically compares latest physical cash count against the CURRENT calculated treasury balance,
- * preventing stale "Matched" badges after new treasury movements occur.
+ * Dynamically compares latest physical cash count against the CURRENT calculated treasury balance.
  */
 export function getCashCountStatus(site, lang = 'ar') {
   if (!site.lastCashCount) {
     return {
       state: 'none',
       tone: 'neutral',
-      pill: lang === 'en' ? 'Stock only' : 'مخزون فقط',
+      pill: lang === 'en' ? 'No count' : 'بلا عدّ',
       detail: lang === 'en' ? 'No physical cash count recorded.' : 'لا يوجد عدّ فعلي مسجّل.',
       currentDiff: 0,
       hasAlert: false,

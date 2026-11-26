@@ -1,7 +1,8 @@
 /**
- * Throwaway UI Prototype Styles for Issue #87 (Manager Home Page — 3 Structural Variants A/B/C).
+ * Approved Design B (Split Workbench) UI Prototype Styles for Issue #87.
  * Honors Damascene Art Light & Dark tokens (from #86), RTL/LTR logical properties,
- * WCAG AA contrast, tabular numerals, and 390x844 mobile layout without horizontal overflow.
+ * WCAG AA contrast, tabular numerals, uniform table cells, centered Popup Windows,
+ * and 390x844 mobile layout without horizontal overflow.
  */
 
 /* ─── Root Theme Tokens ────────────────────────────────────────── */
@@ -20,6 +21,13 @@
   --home-gold-text: #8C661D;
   --home-gold-bg: rgba(200, 164, 90, 0.14);
   --home-gold-border: rgba(200, 164, 90, 0.38);
+  --home-gradient-gold: linear-gradient(135deg, #C8A45A 0%, #E8D5A3 40%, #C8A45A 60%, #A07830 100%);
+  --home-glow-gold: 0 0 0 1px rgba(200, 164, 90, 0.25), 0 4px 16px rgba(200, 164, 90, 0.18);
+  --home-header-bg: #1A1F3A;
+  --home-header-border: #1A1F3A;
+  --home-header-icon-bg: #252B4A;
+  --home-header-shadow: 0 4px 18px rgba(17, 21, 40, 0.16);
+  --home-header-shadow-hover: 0 10px 30px rgba(17, 21, 40, 0.24), 0 2px 10px rgba(200, 164, 90, 0.18);
   --home-on-gold: #121628;
 
   --home-danger: #B3261E;
@@ -67,6 +75,13 @@
   --home-gold-text: #E8D5A3;
   --home-gold-bg: rgba(212, 176, 98, 0.16);
   --home-gold-border: rgba(212, 176, 98, 0.38);
+  --home-gradient-gold: linear-gradient(135deg, #D4B062 0%, #F2E2B8 40%, #D4B062 60%, #B38A38 100%);
+  --home-glow-gold: 0 0 0 1px rgba(212, 176, 98, 0.35), 0 4px 18px rgba(212, 176, 98, 0.24);
+  --home-header-bg: #1B2240;
+  --home-header-border: #323E6B;
+  --home-header-icon-bg: #263059;
+  --home-header-shadow: 0 6px 22px rgba(0, 0, 0, 0.36);
+  --home-header-shadow-hover: 0 12px 34px rgba(0, 0, 0, 0.48), 0 2px 12px rgba(212, 176, 98, 0.20);
   --home-on-gold: #121628;
 
   --home-danger: #FF8A7A;
@@ -352,6 +367,7 @@
   flex-wrap: wrap;
 }
 
+/* Uniform custom-chevron select controls (topbar + modals) */
 .roleSelectWrap {
   position: relative;
   display: inline-flex;
@@ -360,9 +376,14 @@
 
 .roleSelect {
   appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  display: block;
   height: 36px;
-  padding-inline-start: 12px;
-  padding-inline-end: 30px;
+  line-height: 34px;
+  padding-block: 0;
+  padding-inline-start: 14px;
+  padding-inline-end: 32px;
   border-radius: 9999px;
   border: 1px solid var(--home-border-strong);
   background: var(--home-surface-subtle);
@@ -372,9 +393,56 @@
   cursor: pointer;
 }
 
+.roleSelect:hover {
+  background: var(--home-surface-hover);
+}
+
 .roleChevron {
   position: absolute;
-  inset-inline-end: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  inset-inline-end: 11px;
+  color: var(--home-ink-muted);
+  pointer-events: none;
+}
+
+.selectWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.selectInput {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  display: block;
+  width: 100%;
+  height: 40px;
+  line-height: 38px;
+  padding-block: 0;
+  padding-inline-start: 12px;
+  padding-inline-end: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--home-border-strong);
+  background: var(--home-surface);
+  color: var(--home-ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.selectInput:hover {
+  background: var(--home-surface-subtle);
+}
+
+.selectChevron {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  inset-inline-end: 12px;
   color: var(--home-ink-muted);
   pointer-events: none;
 }
@@ -591,7 +659,7 @@
   width: 100%;
   max-width: 1360px;
   margin-inline: auto;
-  padding: 24px 28px 104px;
+  padding: 24px 28px 92px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -621,13 +689,24 @@
   border: 1px solid var(--home-border);
 }
 
-/* Page Header (clean, no eyebrow/kicker above heading!) */
 .pageHeader {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
+  background: var(--home-header-bg);
+  padding: 16px 20px;
+  border-radius: 14px;
+  border: 1px solid var(--home-header-border);
+  border-block-start: 3px solid var(--home-gold);
+  box-shadow: var(--home-header-shadow);
+  transition: box-shadow var(--transition-base, 200ms ease), transform var(--transition-base, 200ms ease), border-color var(--transition-base, 200ms ease);
+}
+
+.pageHeader:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--home-header-shadow-hover);
 }
 
 .pageHeadingGroup {
@@ -638,29 +717,55 @@
 }
 
 .headerGlyph {
-  width: 46px;
-  height: 46px;
-  border-radius: 12px;
-  background: var(--home-gold-bg);
-  border: 1px solid var(--home-gold-border);
-  color: var(--home-gold-text);
-  display: grid;
-  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: var(--radius-md, 10px);
+  background: var(--home-header-icon-bg);
+  color: var(--home-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+  transition: transform var(--transition-base, 200ms ease), box-shadow var(--transition-base, 200ms ease);
+}
+
+.pageHeader:hover .headerGlyph,
+.pageHeadingGroup:hover .headerGlyph {
+  transform: translateY(-2px);
+  box-shadow: var(--home-glow-gold);
 }
 
 .pageTitle {
-  font-size: 24px;
-  font-weight: 800;
-  color: var(--home-ink);
+  font-size: var(--font-size-2xl, 22px);
+  font-weight: var(--font-weight-black, 800);
+  color: #FFFFFF;
+  margin: 0;
+  position: relative;
   letter-spacing: -0.01em;
-  line-height: 1.2;
+  line-height: 1.25;
+}
+
+.pageTitle::after {
+  content: '';
+  display: block;
+  width: 55px;
+  height: 4px;
+  background: var(--home-gradient-gold);
+  border-radius: var(--radius-full, 9999px);
+  margin-block-start: 6px;
+  margin-block-end: 6px;
+  transition: width var(--transition-base, 200ms ease);
+}
+
+.pageHeader:hover .pageTitle::after,
+.pageHeadingGroup:hover .pageTitle::after {
+  width: 155px;
 }
 
 .pageSubtitle {
-  margin-block-start: 4px;
+  margin: 0;
   font-size: 13px;
-  color: var(--home-ink-muted);
+  color: rgba(255, 255, 255, 0.80);
 }
 
 .headerActions {
@@ -668,6 +773,17 @@
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.pageHeader .secondaryBtn {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(232, 213, 163, 0.34);
+  color: #FFFFFF;
+}
+
+.pageHeader .secondaryBtn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: var(--home-gold);
 }
 
 /* ─── Buttons & Semantic Pills ─────────────────────────────────── */
@@ -686,8 +802,14 @@
   transition: filter 150ms ease;
 }
 
-.primaryBtn:hover {
+.primaryBtn:hover:not(:disabled) {
   filter: brightness(1.06);
+}
+
+.primaryBtn:disabled,
+.secondaryBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .secondaryBtn {
@@ -706,7 +828,7 @@
   transition: background-color 150ms ease;
 }
 
-.secondaryBtn:hover {
+.secondaryBtn:hover:not(:disabled) {
   background: var(--home-surface-hover);
 }
 
@@ -765,7 +887,7 @@
   border: 1px solid var(--home-gold-border);
 }
 
-/* ─── Shared Panel Surface (1px elevation, zero nested cards) ─── */
+/* ─── Shared Panel Surface ─────────────────────────────────────── */
 .panel {
   background: var(--home-surface);
   border: 1px solid var(--home-border);
@@ -845,9 +967,32 @@
   opacity: 0.85;
 }
 
-/* ─── Task Rows (Clean Dividers, High Scanability) ─────────────── */
+/* ─── Split Workbench (Approved Design B) ──────────────────────── */
+.splitGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(320px, 0.95fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.splitMain {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.splitRail {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  position: sticky;
+  inset-block-start: 80px;
+  min-width: 0;
+}
+
 .taskSectionLabel {
-  padding: 9px 20px;
+  padding: 9px 18px;
   background: var(--home-surface-subtle);
   border-block-end: 1px solid var(--home-border);
   font-size: 12px;
@@ -859,26 +1004,30 @@
   gap: 8px;
 }
 
-.taskList {
-  display: flex;
-  flex-direction: column;
-}
-
-.taskRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 15px 20px;
+.expandableItem {
   border-block-end: 1px solid var(--home-border);
-  transition: background-color 140ms ease;
 }
 
-.taskRow:last-child {
+.expandableItem:last-child {
   border-block-end: none;
 }
 
-.taskRow:hover {
+.expandTrigger {
+  width: 100%;
+  padding: 15px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: start;
+  transition: background-color 140ms ease;
+}
+
+.expandTrigger:hover {
+  background: var(--home-surface-subtle);
+}
+
+.expandTriggerOpen {
   background: var(--home-surface-subtle);
 }
 
@@ -948,31 +1097,19 @@
   line-height: 1.5;
 }
 
-.taskRowEnd {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-shrink: 0;
-}
-
-.taskMetaCol {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 3px;
-}
-
-.taskValue {
-  font-size: 14px;
-  font-weight: 800;
-  color: var(--home-ink);
-  font-variant-numeric: tabular-nums;
-}
-
 .taskTime {
   font-size: 11px;
   color: var(--home-ink-muted);
   font-variant-numeric: tabular-nums;
+}
+
+.inlineActionPane {
+  padding: 16px 20px 18px;
+  background: var(--home-surface-subtle);
+  border-block-start: 1px solid var(--home-border);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .emptyQueue {
@@ -1007,104 +1144,37 @@
   max-width: 420px;
 }
 
-/* ─── Variant A: Accounting Ledger Strip ───────────────────────── */
-.ledgerStrip {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  background: var(--home-surface);
-  border: 1px solid var(--home-border);
-  border-radius: 14px;
-  overflow: hidden;
-}
-
-.ledgerStripFive {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-}
-
-.ledgerCell {
-  padding: 18px 18px 16px;
-  text-align: start;
+/* Sticky Financial & Treasury Rail */
+.railSection {
+  padding: 16px 18px;
+  border-block-end: 1px solid var(--home-border);
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  border-inline-end: 1px solid var(--home-border);
-  transition: background-color 140ms ease;
+  gap: 10px;
 }
 
-.ledgerCell:last-child {
-  border-inline-end: none;
+.railSection:last-child {
+  border-block-end: none;
 }
 
-.ledgerCell:hover {
-  background: var(--home-surface-subtle);
-}
-
-.ledgerCellHead {
+.railRow {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--home-ink-muted);
+  gap: 10px;
+  font-size: 13px;
 }
 
-.ledgerValue {
-  font-size: 22px;
-  font-weight: 800;
-  color: var(--home-ink);
+.railRow strong {
   font-variant-numeric: tabular-nums;
-  line-height: 1.2;
+  color: var(--home-ink);
   direction: ltr;
   unicode-bidi: isolate;
-  align-self: flex-start;
+  white-space: nowrap;
 }
 
-.ledgerFormula {
-  font-size: 12px;
-  color: var(--home-ink-muted);
-  line-height: 1.45;
-  font-variant-numeric: tabular-nums;
-}
-
-.ledgerActionHint {
-  margin-block-start: auto;
-  padding-block-start: 6px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--home-gold-text);
-}
-
-/* Equation Bar (Treasury / Receivables details) */
-.equationGrid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  border-block-end: 1px solid var(--home-border);
-}
-
-.equationCell {
-  padding: 14px 18px;
-  border-inline-end: 1px solid var(--home-border);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.equationCell:last-child {
-  border-inline-end: none;
-}
-
-.equationLabel {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--home-ink-muted);
-}
-
-.equationAmount {
-  font-size: 17px;
+.railBigNum {
+  font-size: 24px;
   font-weight: 800;
   color: var(--home-ink);
   font-variant-numeric: tabular-nums;
@@ -1116,18 +1186,26 @@
 .amountIn { color: var(--home-success); }
 .amountOut { color: var(--home-danger); }
 
-.equationFoot {
-  padding: 14px 20px;
+.proportionBar {
+  height: 8px;
+  width: 100%;
+  border-radius: 9999px;
+  background: var(--home-border);
+  overflow: hidden;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  background: var(--home-surface-subtle);
-  font-size: 12px;
 }
 
-/* ─── Tables (Sites Audit, Variant C Unified Action Table) ─────── */
+.barSegmentNet {
+  background: var(--home-success);
+  height: 100%;
+}
+
+.barSegmentRefund {
+  background: var(--home-danger);
+  height: 100%;
+}
+
+/* ─── Tables (Strict display:table-cell for uniform row heights) ── */
 .tableWrap {
   width: 100%;
   overflow-x: auto;
@@ -1198,208 +1276,7 @@
   color: var(--home-gold-text);
 }
 
-/* ─── Variant B: Split Workbench ───────────────────────────────── */
-.splitGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(320px, 0.95fr);
-  gap: 20px;
-  align-items: start;
-}
-
-.splitMain {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  min-width: 0;
-}
-
-.splitRail {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  position: sticky;
-  inset-block-start: 80px;
-  min-width: 0;
-}
-
-.expandableItem {
-  border-block-end: 1px solid var(--home-border);
-}
-
-.expandableItem:last-child {
-  border-block-end: none;
-}
-
-.expandTrigger {
-  width: 100%;
-  padding: 15px 18px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  text-align: start;
-  transition: background-color 140ms ease;
-}
-
-.expandTrigger:hover {
-  background: var(--home-surface-subtle);
-}
-
-.expandTriggerOpen {
-  background: var(--home-surface-subtle);
-}
-
-.inlineActionPane {
-  padding: 16px 20px 18px;
-  background: var(--home-surface-subtle);
-  border-block-start: 1px solid var(--home-border);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.railSection {
-  padding: 16px 18px;
-  border-block-end: 1px solid var(--home-border);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.railSection:last-child {
-  border-block-end: none;
-}
-
-.railRow {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 13px;
-}
-
-.railRow strong {
-  font-variant-numeric: tabular-nums;
-  color: var(--home-ink);
-  direction: ltr;
-  unicode-bidi: isolate;
-}
-
-.railBigNum {
-  font-size: 24px;
-  font-weight: 800;
-  color: var(--home-ink);
-  font-variant-numeric: tabular-nums;
-  direction: ltr;
-  unicode-bidi: isolate;
-  align-self: flex-start;
-}
-
-.proportionBar {
-  height: 8px;
-  width: 100%;
-  border-radius: 9999px;
-  background: var(--home-border);
-  overflow: hidden;
-  display: flex;
-}
-
-.barSegmentNet {
-  background: var(--home-success);
-  height: 100%;
-}
-
-.barSegmentRefund {
-  background: var(--home-danger);
-  height: 100%;
-}
-
-.barSegmentTransit {
-  background: var(--home-info);
-  height: 100%;
-}
-
-.barSegmentVerify {
-  background: var(--home-warning);
-  height: 100%;
-}
-
-/* ─── Variant C: Daily Brief & On-Page Tabbed Ledger ───────────── */
-.briefBar {
-  padding: 16px 20px;
-  background: var(--home-surface);
-  border: 1px solid var(--home-border);
-  border-radius: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
-}
-
-.briefSummaryStats {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  flex-wrap: wrap;
-}
-
-.briefStat {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.briefStat span {
-  font-size: 11px;
-  color: var(--home-ink-muted);
-  font-weight: 600;
-}
-
-.briefStat strong {
-  font-size: 17px;
-  font-weight: 800;
-  color: var(--home-ink);
-  font-variant-numeric: tabular-nums;
-}
-
-.siteScopeBar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.tabBar {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 10px 16px 0;
-  border-block-end: 1px solid var(--home-border);
-  background: var(--home-surface-subtle);
-  overflow-x: auto;
-}
-
-.tabBtn {
-  padding: 10px 14px;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--home-ink-muted);
-  border-block-end: 2px solid transparent;
-  white-space: nowrap;
-  transition: color 140ms ease, border-color 140ms ease;
-}
-
-.tabBtn:hover {
-  color: var(--home-ink);
-}
-
-.tabBtnActive {
-  color: var(--home-ink);
-  border-block-end-color: var(--home-gold);
-}
-
-/* ─── Interactive Action Form & Cash Count Controls ────────────── */
+/* ─── Form & Cash Count Controls ───────────────────────────────── */
 .formRow {
   display: flex;
   align-items: flex-end;
@@ -1410,7 +1287,7 @@
 .field {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
   flex: 1;
   min-width: 150px;
 }
@@ -1422,7 +1299,7 @@
 }
 
 .input {
-  height: 38px;
+  height: 40px;
   padding-inline: 12px;
   border-radius: 10px;
   border: 1px solid var(--home-border-strong);
@@ -1453,7 +1330,7 @@
   color: var(--home-danger);
 }
 
-/* ─── Centered Popup Window (Modal — replaces all side drawers) ── */
+/* ─── Centered Popup Window (Focus-trapped Modal) ──────────────── */
 .modalBackdrop {
   position: fixed;
   inset: 0;
@@ -1541,7 +1418,6 @@
   gap: 16px;
 }
 
-/* Guarantee zero vertical squishing or clipping inside scrollable popup */
 .modalBody > * {
   flex-shrink: 0;
 }
@@ -1591,7 +1467,7 @@
   font-weight: 700;
 }
 
-/* Structured 3-section Online accounting blocks */
+/* Clean 3-section Accounting Blocks (Online & Branch) */
 .acctSection {
   flex-shrink: 0;
   border: 1px solid var(--home-border);
@@ -1616,17 +1492,6 @@
   font-size: 13px;
   font-weight: 800;
   color: var(--home-ink);
-}
-
-.acctNote {
-  padding: 9px 14px;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--home-ink-muted);
-  background: var(--home-gold-bg);
-  border-block-start: 1px solid var(--home-border);
-  border-end-start-radius: 11px;
-  border-end-end-radius: 11px;
 }
 
 .acctFinalCard {
@@ -1670,6 +1535,7 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Collapsible Cash Treasury Movements Accordion */
 .movementsSection {
   flex-shrink: 0;
   border: 1px solid var(--home-border);
@@ -1759,8 +1625,8 @@
   unicode-bidi: isolate;
 }
 
-/* ─── Floating Bottom Prototype Variant Bar (UI.md spec) ───────── */
-.floatingBar {
+/* ─── Compact DEV Preview Utility Pill (Empty & Reset only) ────── */
+.previewToolsBar {
   position: fixed;
   inset-block-end: 16px;
   inset-inline-start: 50%;
@@ -1773,52 +1639,22 @@
   border-radius: 9999px;
   background: #111528;
   color: #F3EDE2;
-  border: 1px solid rgba(212, 176, 98, 0.5);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.38);
-  max-width: calc(100vw - 20px);
+  border: 1px solid rgba(212, 176, 98, 0.45);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.36);
 }
 
-[dir="rtl"] .floatingBar {
+[dir="rtl"] .previewToolsBar {
   transform: translateX(50%);
-}
-
-.floatArrow {
-  width: 32px;
-  height: 32px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #E8D5A3;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-}
-
-.floatArrow:hover {
-  background: rgba(212, 176, 98, 0.24);
-}
-
-.floatLabel {
-  padding-inline: 8px;
-  font-size: 12px;
-  font-weight: 700;
-  color: #F3EDE2;
-  white-space: nowrap;
-}
-
-.floatDivider {
-  width: 1px;
-  height: 18px;
-  background: rgba(212, 176, 98, 0.3);
 }
 
 .floatToolBtn {
   height: 30px;
-  padding-inline: 10px;
+  padding-inline: 11px;
   border-radius: 9999px;
   font-size: 11px;
   font-weight: 700;
   color: #E8D5A3;
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.08);
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -1835,34 +1671,12 @@
 }
 
 /* ─── Responsive Breakpoints (Tablet & 390x844 Mobile) ─────────── */
-@media (max-width: 1180px) {
-  .ledgerStripFive {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .ledgerStripFive .ledgerCell {
-    border-block-end: 1px solid var(--home-border);
-  }
-}
-
 @media (max-width: 960px) {
   .splitGrid {
     grid-template-columns: 1fr;
   }
   .splitRail {
     position: static;
-  }
-  .ledgerStrip,
-  .ledgerStripFive {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .ledgerCell {
-    border-block-end: 1px solid var(--home-border);
-  }
-  .equationGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .equationCell {
-    border-block-end: 1px solid var(--home-border);
   }
 }
 
@@ -1917,8 +1731,18 @@
   }
 
   .content {
-    padding: 16px 12px 110px;
+    padding: 16px 12px 96px;
     gap: 16px;
+  }
+
+  .pageHeader {
+    padding: 14px;
+    gap: 12px;
+  }
+
+  .headerGlyph {
+    width: 48px;
+    height: 48px;
   }
 
   .pageTitle {
@@ -1926,46 +1750,20 @@
   }
 
   .panelHead {
-    padding: 14px 14px;
-  }
-
-  .taskRow {
-    flex-direction: column;
-    align-items: stretch;
     padding: 14px;
-    gap: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pageHeader,
+  .headerGlyph,
+  .pageTitle::after {
+    transition: none;
   }
 
-  .taskRowEnd {
-    justify-content: space-between;
-    padding-block-start: 6px;
-    border-block-start: 1px dashed var(--home-border);
-  }
-
-  .taskMetaCol {
-    align-items: flex-start;
-  }
-
-  .ledgerStrip,
-  .ledgerStripFive {
-    grid-template-columns: 1fr;
-  }
-
-  .ledgerCell {
-    border-inline-end: none;
-  }
-
-  .equationGrid {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .floatingBar {
-    padding: 5px 8px;
-    gap: 4px;
-  }
-
-  .floatLabel {
-    font-size: 11px;
-    padding-inline: 4px;
+  .pageHeader:hover,
+  .pageHeader:hover .headerGlyph,
+  .pageHeadingGroup:hover .headerGlyph {
+    transform: none;
   }
 }
