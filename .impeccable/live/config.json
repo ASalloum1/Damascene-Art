@@ -1,0 +1,15 @@
+{
+  "files": [
+    "frontend/customer-guest/index.html",
+    "frontend/Admin-panel/index.html",
+    "frontend/store-manager-dashboard/index.html"
+  ],
+  "exclude": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "frontend/store-manager-dashboard/src/pages/*.prototype.html"
+  ],
+  "insertBefore": "</body>",
+  "commentSyntax": "html",
+  "cspChecked": true
+}
