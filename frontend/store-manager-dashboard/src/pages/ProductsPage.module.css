@@ -307,7 +307,7 @@
   color: var(--color-text-secondary);
   font-size: var(--font-size-sm);
   font-family: var(--font-arabic);
-  direction: rtl;
+  direction: inherit;
 }
 
 /* View Product Modal */

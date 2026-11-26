@@ -1,36 +1,36 @@
-// Formatters — Eastern Arabic numerals (٠١٢٣٤٥٦٧٨٩) for all displayed data
+// Formatters — Unified Western/English numerals (0-9) for both Arabic and English UIs.
 
-const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+const EASTERN_TO_WESTERN = { '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4', '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9' };
 
 /**
- * Converts Western Arabic digits (0-9) to Eastern Arabic numerals (٠-٩)
+ * Normalizes any digits to unified Western/English numerals (0-9)
  * @param {number|string} num
  * @returns {string}
  */
 export function toArabicNum(num) {
-  return String(num).replace(/[0-9]/g, (d) => ARABIC_DIGITS[parseInt(d, 10)]);
+  return String(num ?? '').replace(/[٠-٩]/g, (d) => EASTERN_TO_WESTERN[d] ?? d);
 }
 
 /**
- * Formats a number with commas (Eastern Arabic numerals)
+ * Formats a number with commas using unified English numerals (0-9)
  * @param {number} num
- * @returns {string}  e.g. ١,٢٤٥
+ * @returns {string}  e.g. 1,245
  */
 export function formatNumber(num) {
   if (num === null || num === undefined || isNaN(num)) return '—';
-  const formatted = Number(num).toLocaleString('en-US');
-  return toArabicNum(formatted);
+  return Number(num).toLocaleString('en-US');
 }
 
 /**
- * Formats currency with Arabic numerals + $ suffix
+ * Formats currency using unified English numerals (0-9)
  * @param {number} amount
- * @returns {string}  e.g. ١٢٥,٤٣٠ $
+ * @param {'ar'|'en'} [lang='ar']
+ * @returns {string}  e.g. 240 $ or $240
  */
-export function formatCurrency(amount) {
+export function formatCurrency(amount, lang = 'ar') {
   if (amount === null || amount === undefined || isNaN(amount)) return '—';
   const formatted = Number(amount).toLocaleString('en-US');
-  return `${toArabicNum(formatted)} $`;
+  return lang === 'en' ? `$${formatted}` : `${formatted} $`;
 }
 
 /**

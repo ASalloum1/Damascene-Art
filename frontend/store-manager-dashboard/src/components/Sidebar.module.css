@@ -289,34 +289,95 @@ display: flex;
   padding: var(--space-4);
 }
 
+/* ─── Mobile Close Button (shown only inside mobile drawer) ──── */
+.mobileCloseBtn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin-inline-start: auto;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-gold-alpha-30);
+  background: var(--color-white-alpha-07);
+  color: var(--color-text-on-navy);
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.mobileCloseBtn:hover {
+  background: var(--color-gold-alpha-18);
+  border-color: var(--color-gold);
+  color: var(--color-gold);
+}
+
+.mobileCloseBtn:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
 /* ─── Mobile Responsive ──────────────────────────────────────── */
 .backdrop {
   position: fixed;
   inset: 0;
   background: var(--color-navy-alpha-60);
-  z-index: 99;
+  z-index: 199;
   backdrop-filter: blur(2px);
 }
 
 @media (max-width: 768px) {
   .sidebar {
     position: fixed;
-    top: 0;
-    inset-inline-end: 0;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+    width: var(--sidebar-width);
+    max-width: 85vw;
     height: 100%;
+    height: 100dvh;
     transform: translateX(100%);
-    transition: transform var(--transition-layout);
+    visibility: hidden;
+    pointer-events: none;
+    transition: transform var(--transition-layout), visibility 0s linear 300ms;
     z-index: 200;
-  }
-  .sidebar.mobileOpen {
-    transform: translateX(0);
   }
   .collapsed {
     width: var(--sidebar-width);
     transform: translateX(100%);
   }
-  .collapsed.mobileOpen {
+  :global([dir="ltr"]) .sidebar,
+  :global([dir="ltr"]) .collapsed {
+    transform: translateX(-100%);
+  }
+  .sidebar.mobileOpen,
+  .collapsed.mobileOpen,
+  :global([dir="ltr"]) .sidebar.mobileOpen,
+  :global([dir="ltr"]) .collapsed.mobileOpen {
     transform: translateX(0);
+    visibility: visible;
+    pointer-events: auto;
+    transition: transform var(--transition-layout), visibility 0s linear 0s;
+  }
+  .collapsed.mobileOpen .navItem {
+    justify-content: flex-start;
+    padding: var(--space-3) var(--space-4);
+  }
+  .collapsed.mobileOpen .navLabel,
+  .collapsed.mobileOpen .badge {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .logo {
+    justify-content: flex-start;
+    padding-inline: var(--space-4);
+    gap: var(--space-3);
+  }
+  .mobileCloseBtn {
+    display: inline-flex;
+  }
+  .toggleBtn {
+    display: none;
   }
 }
 

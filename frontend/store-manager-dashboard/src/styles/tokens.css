@@ -194,5 +194,8 @@
   --color-text-secondary: var(--color-stone-mid);
   --color-text-on-navy:   var(--color-white);
   --color-text-on-gold:   var(--color-navy);
+
+  /* ── Accessible Focus Ring ── */
+  --color-focus-ring:     #85601E;
 }
 

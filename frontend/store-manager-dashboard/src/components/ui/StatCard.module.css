@@ -71,6 +71,10 @@
   line-height: 1.2;
 }
 
+:global(body[data-theme="dark"]) .value {
+  color: #F3EDE2;
+}
+
 .label {
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);

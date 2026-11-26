@@ -1,5 +1,4 @@
 import { useId } from 'react';
-import { ChevronDown } from 'lucide-react';
 import styles from './SelectField.module.css';
 
 /**
@@ -59,12 +58,6 @@ export default function SelectField({
             </option>
           ))}
         </select>
-        <ChevronDown
-          size={16}
-          strokeWidth={1.8}
-          className={styles.chevron}
-          aria-hidden="true"
-        />
       </div>
       {error ? (
         <span className={styles.errorMsg} role="alert">

@@ -10,16 +10,20 @@ const SIZE_MAP = {
   xl: '900px',
 };
 
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 /**
  * Modal — generic modal dialog with portal, backdrop, focus trap
  *
  * @param {boolean} isOpen
  * @param {function} onClose
- * @param {string} title — Arabic title
+ * @param {string} title — dialog title
  * @param {'sm'|'md'|'lg'|'xl'} [size='md']
  * @param {ReactNode} children
  * @param {ReactNode} [footer] — custom footer
  * @param {boolean} [closeOnBackdrop=true]
+ * @param {string} [closeLabel] — accessible label for the close button
  */
 export default function Modal({
   isOpen,
@@ -29,25 +33,38 @@ export default function Modal({
   children,
   footer,
   closeOnBackdrop = true,
+  closeLabel,
 }) {
   const titleId = useId();
   const dialogRef = useRef(null);
   const previousFocusRef = useRef(null);
 
+  const resolvedCloseLabel =
+    closeLabel ||
+    (typeof document !== 'undefined' && document.documentElement.lang === 'en' ? 'Close' : 'إغلاق');
+
   function trapFocus(e) {
     if (!dialogRef.current) return;
-    const focusable = dialogRef.current.querySelectorAll(
-      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    const focusable = Array.from(dialogRef.current.querySelectorAll(FOCUSABLE_SELECTOR)).filter(
+      (el) => !el.closest('[hidden]')
     );
+    if (focusable.length === 0) {
+      e.preventDefault();
+      dialogRef.current.focus();
+      return;
+    }
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
+    const active = document.activeElement;
+    const insideDialog = dialogRef.current.contains(active);
+
     if (e.shiftKey) {
-      if (document.activeElement === first) {
+      if (active === first || active === dialogRef.current || !insideDialog) {
         e.preventDefault();
         last?.focus();
       }
     } else {
-      if (document.activeElement === last) {
+      if (active === last || !insideDialog) {
         e.preventDefault();
         first?.focus();
       }
@@ -114,9 +131,9 @@ export default function Modal({
             type="button"
             onClick={onClose}
             className={styles.closeBtn}
-            aria-label="إغلاق"
+            aria-label={resolvedCloseLabel}
           >
-            <X size={18} strokeWidth={1.8} />
+            <X size={18} strokeWidth={1.8} aria-hidden="true" />
           </button>
         </div>
 

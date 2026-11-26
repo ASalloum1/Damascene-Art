@@ -29,8 +29,8 @@
 }
 
 .btn:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
+  outline: 2px solid var(--color-focus-ring, #85601E);
+  outline-offset: 2px;
 }
 
 /* ── Sizes ── */

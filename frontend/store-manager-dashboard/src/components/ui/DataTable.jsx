@@ -32,7 +32,9 @@ export default function DataTable({
   selected = [],
   onSelectChange,
   pagination,
+  lang = 'ar',
 }) {
+  const isEn = lang === 'en';
   const selectedSet = new Set(selected);
 
   const allPageSelected =
@@ -94,7 +96,7 @@ export default function DataTable({
                       }
                     }}
                     onChange={handleSelectAll}
-                    aria-label="تحديد الكل"
+                    aria-label={isEn ? 'Select all' : 'تحديد الكل'}
                   />
                 </th>
               ) : null}
@@ -154,8 +156,8 @@ export default function DataTable({
                   {emptyState || (
                     <EmptyState
                       icon={Package}
-                      title="لا توجد بيانات"
-                      description="لا توجد نتائج تطابق معايير البحث أو التصفية."
+                      title={isEn ? 'No data' : 'لا توجد بيانات'}
+                      description={isEn ? 'No results match the current search or filters.' : 'لا توجد نتائج تطابق معايير البحث أو التصفية.'}
                     />
                   )}
                 </td>
@@ -181,7 +183,7 @@ export default function DataTable({
                           className={styles.checkbox}
                           checked={isSelected}
                           onChange={(e) => handleSelectRow(row.id, e.target.checked)}
-                          aria-label={`تحديد الصف ${toArabicNum(rowIndex + 1)}`}
+                          aria-label={isEn ? `Select row ${rowIndex + 1}` : `تحديد الصف ${toArabicNum(rowIndex + 1)}`}
                         />
                       </td>
                     ) : null}
@@ -205,7 +207,7 @@ export default function DataTable({
         <div className={styles.paginationBar}>
           <div className={styles.paginationInfo}>
             <span className={styles.infoText}>
-              عرض{' '}
+              {isEn ? 'Showing ' : 'عرض '}
               <strong>{toArabicNum(
                 Math.min(
                   (pagination.page - 1) * pagination.pageSize + 1,
@@ -216,18 +218,18 @@ export default function DataTable({
               <strong>{toArabicNum(
                 Math.min(pagination.page * pagination.pageSize, pagination.total)
               )}</strong>{' '}
-              من{' '}
+              {isEn ? 'of ' : 'من '}
               <strong>{toArabicNum(pagination.total)}</strong>
             </span>
           </div>
 
           <div className={styles.paginationControls}>
-            <span className={styles.pageSizeLabel}>صفوف في الصفحة:</span>
+            <span className={styles.pageSizeLabel}>{isEn ? 'Rows per page:' : 'صفوف في الصفحة:'}</span>
             <select
               className={styles.pageSizeSelect}
               value={pagination.pageSize}
               onChange={(e) => pagination.onPageSizeChange?.(Number(e.target.value))}
-              aria-label="عدد الصفوف في الصفحة"
+              aria-label={isEn ? 'Rows per page' : 'عدد الصفوف في الصفحة'}
             >
               {PAGE_SIZE_OPTIONS.map((size) => (
                 <option key={size} value={size}>
@@ -242,7 +244,7 @@ export default function DataTable({
                 className={styles.pageBtn}
                 onClick={() => pagination.onPageChange?.(1)}
                 disabled={pagination.page <= 1}
-                aria-label="الصفحة الأولى"
+                aria-label={isEn ? 'First page' : 'الصفحة الأولى'}
               >
                 ««
               </button>
@@ -251,7 +253,7 @@ export default function DataTable({
                 className={styles.pageBtn}
                 onClick={() => pagination.onPageChange?.(pagination.page - 1)}
                 disabled={pagination.page <= 1}
-                aria-label="الصفحة السابقة"
+                aria-label={isEn ? 'Previous page' : 'الصفحة السابقة'}
               >
                 ‹
               </button>
@@ -263,7 +265,7 @@ export default function DataTable({
                 className={styles.pageBtn}
                 onClick={() => pagination.onPageChange?.(pagination.page + 1)}
                 disabled={pagination.page >= Math.ceil(pagination.total / pagination.pageSize)}
-                aria-label="الصفحة التالية"
+                aria-label={isEn ? 'Next page' : 'الصفحة التالية'}
               >
                 ›
               </button>
@@ -272,7 +274,7 @@ export default function DataTable({
                 className={styles.pageBtn}
                 onClick={() => pagination.onPageChange?.(Math.ceil(pagination.total / pagination.pageSize))}
                 disabled={pagination.page >= Math.ceil(pagination.total / pagination.pageSize)}
-                aria-label="الصفحة الأخيرة"
+                aria-label={isEn ? 'Last page' : 'الصفحة الأخيرة'}
               >
                 »»
               </button>

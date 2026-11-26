@@ -28,45 +28,88 @@
   padding-inline: 6px;
 }
 
-/* ── Variants ── */
+/* ── Variants (Light Mode — WCAG AA ≥ 4.5:1) ── */
 .variant-success {
-  color: var(--color-green);
+  color: #1D6A42;
   background-color: var(--color-green-bg);
-  border: 1px solid rgba(39, 174, 96, 0.2);
+  border: 1px solid rgba(39, 174, 96, 0.24);
 }
 
 .variant-danger {
-  color: var(--color-red);
+  color: #A52F24;
   background-color: var(--color-red-bg);
-  border: 1px solid rgba(192, 57, 43, 0.2);
+  border: 1px solid rgba(192, 57, 43, 0.24);
 }
 
 .variant-warning {
-  color: var(--color-orange);
+  color: #9A5208;
   background-color: var(--color-orange-bg);
-  border: 1px solid rgba(230, 126, 34, 0.2);
+  border: 1px solid rgba(230, 126, 34, 0.24);
 }
 
 .variant-info {
-  color: var(--color-blue);
+  color: #1B5E8A;
   background-color: var(--color-blue-bg);
-  border: 1px solid rgba(41, 128, 185, 0.2);
+  border: 1px solid rgba(41, 128, 185, 0.24);
 }
 
 .variant-purple {
-  color: var(--color-purple);
+  color: #6C3483;
   background-color: var(--color-purple-bg);
-  border: 1px solid rgba(142, 68, 173, 0.2);
+  border: 1px solid rgba(142, 68, 173, 0.24);
 }
 
 .variant-gold {
-  color: var(--color-gold-dark);
+  color: #7A5616;
   background-color: var(--color-gold-bg);
-  border: 1px solid rgba(200, 164, 90, 0.2);
+  border: 1px solid rgba(200, 164, 90, 0.28);
 }
 
 .variant-default {
   color: var(--color-text-secondary);
   background-color: var(--color-cream-dark);
   border: 1px solid rgba(122, 122, 122, 0.2);
+}
+
+/* ── Dark Mode Overrides (WCAG AA ≥ 4.5:1) ── */
+:global(body[data-theme="dark"]) .variant-success {
+  color: #7BE3A5;
+  background-color: rgba(39, 174, 96, 0.22);
+  border-color: rgba(123, 227, 165, 0.3);
+}
+
+:global(body[data-theme="dark"]) .variant-danger {
+  color: #FF8A7A;
+  background-color: rgba(192, 57, 43, 0.24);
+  border-color: rgba(255, 138, 122, 0.32);
+}
+
+:global(body[data-theme="dark"]) .variant-warning {
+  color: #FFC078;
+  background-color: rgba(230, 126, 34, 0.22);
+  border-color: rgba(255, 192, 120, 0.3);
+}
+
+:global(body[data-theme="dark"]) .variant-info {
+  color: #7CC4FA;
+  background-color: rgba(41, 128, 185, 0.24);
+  border-color: rgba(124, 196, 250, 0.32);
+}
+
+:global(body[data-theme="dark"]) .variant-purple {
+  color: #DFB5FF;
+  background-color: rgba(155, 89, 182, 0.26);
+  border-color: rgba(223, 181, 255, 0.32);
+}
+
+:global(body[data-theme="dark"]) .variant-gold {
+  color: #F3D999;
+  background-color: rgba(212, 176, 98, 0.2);
+  border-color: rgba(243, 217, 153, 0.32);
+}
+
+:global(body[data-theme="dark"]) .variant-default {
+  color: #C2C8DC;
+  background-color: #232B4A;
+  border-color: rgba(194, 200, 220, 0.22);
 }
