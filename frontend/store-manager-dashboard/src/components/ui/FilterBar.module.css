@@ -55,3 +55,4 @@
     transform: scale(1);
   }
 }
+.searchLabel { display:block; margin-block-end:8px; color:var(--color-text-secondary); font-size:var(--font-size-sm); font-weight:600; }

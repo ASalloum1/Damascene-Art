@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { MoreVertical } from 'lucide-react';
+import { createPortal } from 'react-dom';
 import styles from './ActionMenu.module.css';
 
 /**
@@ -10,12 +11,14 @@ import styles from './ActionMenu.module.css';
 export default function ActionMenu({ actions = [] }) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef(null);
+  const menuRef = useRef(null);
+  const [position,setPosition]=useState({});
 
   // Close on click outside
   useEffect(() => {
     if (!isOpen) return;
     const handleClick = (e) => {
-      if (!containerRef.current?.contains(e.target)) {
+      if (!containerRef.current?.contains(e.target) && !menuRef.current?.contains(e.target)) {
         setIsOpen(false);
       }
     };
@@ -40,7 +43,7 @@ export default function ActionMenu({ actions = [] }) {
         className={[styles.trigger, isOpen ? styles.triggerOpen : '']
           .filter(Boolean)
           .join(' ')}
-        onClick={() => setIsOpen((v) => !v)}
+        onClick={event => {const rect=event.currentTarget.getBoundingClientRect();setPosition({position:'fixed',insetInlineEnd:'auto',insetInlineStart:'auto',left:Math.min(window.innerWidth-188,Math.max(12,rect.left)),top:Math.min(rect.bottom+6,window.innerHeight-actions.length*40-24)});setIsOpen(v=>!v);}}
         aria-haspopup="menu"
         aria-expanded={isOpen}
         aria-label="خيارات"
@@ -48,8 +51,8 @@ export default function ActionMenu({ actions = [] }) {
         <MoreVertical size={18} strokeWidth={1.8} />
       </button>
 
-      {isOpen ? (
-        <div className={styles.dropdown} role="menu">
+      {isOpen ? createPortal(
+        <div ref={menuRef} className={styles.dropdown} role="menu" style={position} dir="rtl">
           {actions.map((action, index) => {
             const Icon = action.icon;
             return (
@@ -80,7 +83,7 @@ export default function ActionMenu({ actions = [] }) {
               </button>
             );
           })}
-        </div>
+        </div>, document.body
       ) : null}
     </div>
   );

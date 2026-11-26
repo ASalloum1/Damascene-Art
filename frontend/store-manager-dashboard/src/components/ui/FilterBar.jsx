@@ -12,19 +12,21 @@ import styles from './FilterBar.module.css';
  * @param {function} [onReset] — "مسح الفلاتر" button handler
  * @param {number} [activeCount] — number of active filters (shows badge)
  */
-export default function FilterBar({ filters = [], onReset, activeCount = 0 }) {
+export default function FilterBar({ filters = [], onReset, activeCount = 0, className = '', resetIcon }) {
   return (
-    <div className={styles.bar}>
+    <div className={`${styles.bar} ${className}`}>
       {filters.map((filter, index) => {
         const key = `filter-${index}`;
 
         if (filter.type === 'search') {
           return (
             <div key={key} className={styles.filterItem}>
+              {filter.label && <span className={styles.searchLabel}>{filter.label}</span>}
               <SearchInput
                 placeholder={filter.placeholder || 'بحث...'}
                 onSearch={filter.onChange}
                 value={filter.value}
+                onChange={filter.onChange}
               />
             </div>
           );
@@ -66,6 +68,7 @@ export default function FilterBar({ filters = [], onReset, activeCount = 0 }) {
             variant="ghost"
             size="sm"
             onClick={onReset}
+            icon={resetIcon}
           >
             مسح الفلاتر
             {activeCount > 0 ? (

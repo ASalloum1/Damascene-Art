@@ -1,0 +1,1084 @@
+// Approved Variant A prototype for Issue #85 (Wayfinder Map #57):
+//   - Optional shared QR toggle card in Add Product dialog
+//   - Row QR toggle button beside Actions + 1-line selection bar + Batch & Single-Product Print Popups (A4 / Thermal 300-DPI PDF)
+//   - POS A with passive background hardware QR scanner + mobile-only continuous camera scan modal + "+" on invoice line
+//   - Arabic/English & Light/Dark theme support
+import { useEffect, useState } from 'react';
+import {
+  ArrowRight,
+  ClipboardList,
+  Download,
+  Eye,
+  Globe,
+  Grid2X2,
+  List,
+  Menu,
+  Minus,
+  Moon,
+  Package,
+  Pencil,
+  Plus,
+  Power,
+  Printer,
+  QrCode,
+  RotateCcw,
+  ScanLine,
+  Send,
+  Sun,
+  Truck,
+  X,
+} from 'lucide-react';
+import Sidebar from '../components/Sidebar.jsx';
+import { menuItems } from '../data/menuData.js';
+import Button from '../components/ui/Button.jsx';
+import DataTable from '../components/ui/DataTable.jsx';
+import FilterBar from '../components/ui/FilterBar.jsx';
+import PrototypePhotoUpload from './PrototypePhotoUpload.jsx';
+import intakeStyles from './ProductIntakeCardsPrototype.module.css';
+import Badge from '../components/ui/Badge.jsx';
+import ActionMenu from '../components/ui/ActionMenu.jsx';
+import Modal from '../components/ui/Modal.jsx';
+import ProductRequestReviewPrototype from './ProductRequestReviewPrototype.jsx';
+import ProductIntakeDialogPrototype from './ProductIntakeDialogPrototype.jsx';
+import MarketingSceneDraftPrototype from './MarketingSceneDraftPrototype.jsx';
+import StockTransfersPrototype from './StockTransfersPrototype.jsx';
+import PosPrototypePage from './PosPrototypePage.jsx';
+import BranchInventoryPrototype, { BranchDayPrototype } from './BranchInventoryPrototype.jsx';
+import { prototypePhoto, quantityLabel } from './productRequestPrototypePhotos.js';
+import {
+  QrCodeSvg,
+  ROLE_LABELS,
+  displayCategory,
+  displayCount,
+  displayDetails,
+  displayMoney,
+  displayName,
+  displaySite,
+  downloadLabelsPdf,
+  printLabelsSheet,
+  qrCodeFor,
+} from './qrLabelPrototypeUtils.jsx';
+import shell from '../App.module.css';
+import original from './ProductsPage.module.css';
+import styles from './ProductsManagementIntegrationPrototype.module.css';
+import qrStyles from './QrPosLabelsPrototype.module.css';
+import vaseSource from '../assets/marketing-vase-source-prototype.png';
+import vaseScene from '../assets/marketing-vase-scene-prototype.png';
+import mosaicScene from '../assets/marketing-mosaic-scene-prototype.png';
+
+const sites = ['الميدان', 'باب توما', 'الأونلاين', 'المستودع'];
+const freshDraft = (productId = 'DA-518') => ({
+  kind: 'existing',
+  productId,
+  quantity: '1',
+  location: 'المستودع',
+  name: '',
+  details: '',
+  price: '',
+  image: '',
+  sceneImage: '',
+  includeMarketingScene: false,
+  enableQr: true,
+  qrLabelQty: '2',
+});
+const initialTransfers = [
+  {
+    id: 'TR-0204',
+    productId: 'DA-518',
+    productName: 'صندوق موزاييك يدوي',
+    creator: 'مدير المتاجر',
+    sender: 'الميدان',
+    receiver: 'باب توما',
+    sentQuantity: 2,
+    receivedQuantity: 0,
+    status: 'awaiting_sender',
+  },
+];
+
+function readInitialTheme() {
+  if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
+    return 'dark';
+  }
+  return 'light';
+}
+
+function VisibilitySwitch({ label, name, checked, disabled = false, disabledText = 'المتجر مخفي بالكامل', iconOnly = false, onChange }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-label={name}
+      aria-checked={checked}
+      title={disabled ? disabledText : checked ? 'ظاهر أونلاين' : 'مخفي أونلاين'}
+      disabled={disabled}
+      className={`${styles.visibilitySwitch} ${iconOnly ? styles.iconOnly : ''}`}
+      onClick={onChange}
+    >
+      {!iconOnly && <span><strong>{label}</strong></span>}
+      <Power size={20} className={styles.powerIndicator} aria-hidden="true" />
+    </button>
+  );
+}
+
+export default function ProductsManagementIntegrationPrototype() {
+  const [role, setRole] = useState('branch');
+  useEffect(() => {
+    document.body.classList.add('product-management-prototype');
+    return () => document.body.classList.remove('product-management-prototype');
+  }, []);
+  return (
+    <ProductRequestReviewPrototype
+      reviewerRole={role === 'online' ? ROLE_LABELS.ar.online : ROLE_LABELS.ar.stores}
+      renderWorkspace={(model) => <Workspace model={model} role={role} setRole={setRole} />}
+    />
+  );
+}
+
+function Workspace({ model, role, setRole }) {
+  const { catalogCards, requests, review, submitIntake, submitModification, updateLocationStock } = model;
+  const searchParams = new URLSearchParams(window.location.search);
+  const scenario = searchParams.get('scenario');
+  const initialSection = searchParams.get('section') || 'products';
+  const isNewSceneScenario = scenario === 'marketing-add';
+  const isEditSceneScenario = scenario === 'marketing-edit';
+  const sceneEditCard = catalogCards.find((item) => item.id === 'DA-518');
+
+  const [lang, setLang] = useState('ar');
+  const [theme, setTheme] = useState(readInitialTheme);
+  useEffect(() => {
+    document.body.dataset.theme = theme;
+    return () => { delete document.body.dataset.theme; };
+  }, [theme]);
+  const [section, setSection] = useState(initialSection);
+  const [view, setView] = useState('table');
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('');
+  const [status, setStatus] = useState('');
+  const [price, setPrice] = useState('');
+  const [locationFilter, setLocationFilter] = useState('');
+  const [selectedId, setSelectedId] = useState('DA-518');
+  const [draft, setDraft] = useState(() => (
+    isNewSceneScenario
+      ? {
+          ...freshDraft(null),
+          kind: 'new',
+          name: 'مزهرية زجاج منفوخ',
+          details: 'زجاج أزرق منفوخ يدوياً، بطوق بلون العسل',
+          price: '120',
+          quantity: '1',
+          location: 'الميدان',
+          family: 'glass-vase',
+          image: vaseSource,
+        }
+      : freshDraft()
+  ));
+  const [intakeOpen, setIntakeOpen] = useState(isNewSceneScenario);
+  const [editOpen, setEditOpen] = useState(isEditSceneScenario);
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [detailImageSelection, setDetailImageSelection] = useState({ productId: 'DA-518', index: 0 });
+  const [proposal, setProposal] = useState(() => (
+    isEditSceneScenario && sceneEditCard
+      ? {
+          name: sceneEditCard.name,
+          details: sceneEditCard.details,
+          price: String(sceneEditCard.price),
+          image: prototypePhoto(sceneEditCard),
+          sceneImage: '',
+          includeMarketingScene: false,
+        }
+      : {}
+  ));
+  const [notice, setNotice] = useState('');
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobile, setMobile] = useState(false);
+  const [published, setPublished] = useState({});
+  const [productPublished, setProductPublished] = useState({});
+  const [storePublished, setStorePublished] = useState({});
+  const [transfers, setTransfers] = useState(initialTransfers);
+  const [transferDraft, setTransferDraft] = useState({ productId: 'DA-518', sender: 'الميدان', receiver: 'باب توما', quantity: '2' });
+  const [transferOpen, setTransferOpen] = useState(false);
+  const [refillDraft, setRefillDraft] = useState({ productId: null, quantity: '2', notice: '' });
+
+  // QR Label Print Queue: map of { [productId]: count }
+  const [labelQueue, setLabelQueue] = useState({ 'DA-518': 2, 'DA-318': 1 });
+  const [labelFormat, setLabelFormat] = useState('a4'); // 'a4' | 'thermal'
+  const [singlePrintProduct, setSinglePrintProduct] = useState(null);
+  const [singlePrintQty, setSinglePrintQty] = useState(2);
+  const [batchReviewOpen, setBatchReviewOpen] = useState(false);
+
+  const isEn = lang === 'en';
+
+  const ownLocation = role === 'online' ? 'الأونلاين' : 'الميدان';
+  const canPublish = role !== 'branch';
+  const currentLocation = canPublish ? locationFilter : ownLocation;
+  const selected = catalogCards.find((card) => card.id === selectedId) || catalogCards[0];
+  const detailImages = selected
+    ? [
+        { label: isEn ? 'Product photo' : 'صورة الصنف', src: prototypePhoto(selected) },
+        ...(selected.marketingScene ? [{ label: isEn ? 'Approved scene' : 'المشهد المعتمد', src: selected.marketingScene }] : []),
+      ]
+    : [];
+  const activeDetailImageIndex = detailImageSelection.productId === selectedId ? detailImageSelection.index : 0;
+  const categoryOf = (card) => (card.family === 'mosaic-box' ? 'خشب مطعّم' : card.family === 'glass-vase' ? 'زجاج منفوخ' : 'نحاسيات');
+  const physical = (card, site = currentLocation) => (
+    site ? card.stockByLocation[site] || 0 : Object.values(card.stockByLocation).reduce((a, b) => a + b, 0)
+  );
+  const reserved = (card, site) => transfers
+    .filter((item) => item.productId === card.id && item.sender === site && ['in_transit', 'shortage'].includes(item.status))
+    .reduce((total, item) => total + item.sentQuantity - item.receivedQuantity, 0);
+  const available = (card, site) => Math.max(0, physical(card, site) - reserved(card, site));
+
+  const filtered = catalogCards.filter((card) => {
+    const stock = physical(card);
+    const member = canPublish
+      ? (!locationFilter || card.locations?.includes(locationFilter) || stock > 0)
+      : card.locations?.includes(ownLocation) || stock > 0;
+    const q = search.trim().toLowerCase();
+    const matchesSearch = !q || `${card.name} ${displayName(card, 'en')} ${card.id} ${qrCodeFor(card.id)} ${card.details}`.toLowerCase().includes(q);
+    return (
+      member
+      && matchesSearch
+      && (!category || categoryOf(card) === category)
+      && (!status || (status === 'active' ? stock > 0 : stock === 0))
+      && (!price || (price === 'low' ? card.price < 200 : card.price >= 200))
+    );
+  });
+
+  // Label Queue helpers
+  const queuedItems = catalogCards
+    .filter((card) => (labelQueue[card.id] || 0) > 0)
+    .map((card) => ({ card, qty: labelQueue[card.id] }));
+  const totalQueuedLabels = queuedItems.reduce((sum, item) => sum + item.qty, 0);
+
+  function setQueuedQty(productId, qty) {
+    const safe = Math.max(0, Math.min(200, Number(qty) || 0));
+    setLabelQueue((current) => {
+      const next = { ...current };
+      if (safe <= 0) delete next[productId];
+      else next[productId] = safe;
+      return next;
+    });
+  }
+
+  function toggleRowSelection(productId) {
+    setLabelQueue((current) => {
+      const next = { ...current };
+      if (next[productId]) delete next[productId];
+      else next[productId] = 2;
+      return next;
+    });
+  }
+
+  function openSingleLabelAction(card) {
+    setSinglePrintProduct(card);
+    setSinglePrintQty(Math.max(1, physical(card) || 2));
+  }
+
+  function handleDownloadPdf(itemsToPrint, format = labelFormat) {
+    const result = downloadLabelsPdf({ items: itemsToPrint, format, lang });
+    if (result.count > 0) {
+      setNotice(
+        isEn
+          ? `Downloaded print-shop PDF (${result.count} QR labels across ${result.pages} page(s), format: ${format.toUpperCase()}).`
+          : `تم تنزيل ملف PDF للمطبعة (${displayCount(result.count, lang)} ملصقاً على ${displayCount(result.pages, lang)} صفحة — ${format === 'thermal' ? 'حراري ٥٠×٣٠ مم' : 'ورقة A4'}).`,
+      );
+    }
+  }
+
+  function openIntake(card, kind = 'existing') {
+    setSelectedId(card?.id || selectedId);
+    setDraft({ ...freshDraft(card?.id), kind });
+    setIntakeOpen(true);
+    setNotice('');
+  }
+  function openEdit(card) {
+    setSelectedId(card.id);
+    setProposal({
+      name: card.name,
+      details: card.details,
+      price: String(card.price),
+      image: card.image || prototypePhoto(card),
+      sceneImage: '',
+      includeMarketingScene: false,
+    });
+    setEditOpen(true);
+  }
+  function openDetails(card) {
+    setSelectedId(card.id);
+    setDetailImageSelection({ productId: card.id, index: 0 });
+    setDetailOpen(true);
+  }
+  function openTransfer(card) {
+    setSelectedId(card.id);
+    setSection('transfers');
+    setTransferDraft((current) => ({ ...current, productId: card.id }));
+    setTransferOpen(true);
+  }
+  function openRefill(card) {
+    setSelectedId(card.id);
+    setRefillDraft({ productId: card.id, quantity: '2', notice: '' });
+    setSection('inventory');
+  }
+
+  function actions(card) {
+    return [
+      { label: isEn ? 'View Product' : 'عرض الصنف', icon: Eye, onClick: () => openDetails(card) },
+      { label: isEn ? 'Print QR Labels' : 'طباعة ملصقات QR', icon: QrCode, onClick: () => openSingleLabelAction(card) },
+      { label: isEn ? 'Add Batch' : 'إضافة دفعة', icon: Plus, onClick: () => openIntake(card) },
+      ...(role === 'branch' ? [{ label: isEn ? 'Refill Request' : 'طلب تعبئة', icon: Package, onClick: () => openRefill(card) }] : []),
+      { label: isEn ? 'Request Edit' : 'طلب تعديل', icon: Pencil, onClick: () => openEdit(card) },
+      { label: isEn ? 'Transfer Stock' : 'نقل بضاعة', icon: Truck, onClick: () => openTransfer(card) },
+    ];
+  }
+
+  function returnToProducts() {
+    setSection('products');
+    setNotice(isEn ? 'Returned to products with your filters preserved.' : 'رجعت لنفس البحث والفلاتر.');
+  }
+
+  function changeRole(value) {
+    setRole(value);
+    setSection('products');
+    setIntakeOpen(false);
+    setEditOpen(false);
+    setDetailOpen(false);
+    setNotice('');
+    setLocationFilter('');
+  }
+
+  function jumpToPos() {
+    if (role !== 'branch') setRole('branch');
+    setSection('pos');
+    setNotice('');
+  }
+
+  function submit(event) {
+    event.preventDefault();
+    const id = submitIntake(draft, role);
+    const qrSuffix = draft.enableQr
+      ? (isEn ? ` Shared QR enabled (${qrCodeFor(draft.productId || 'DA-601')}).` : ` مع تفعيل رمز QR المشترك (${qrCodeFor(draft.productId || 'DA-601')}).`)
+      : (isEn ? ' QR skipped.' : ' بدون رمز QR.');
+    if (draft.enableQr && draft.productId) {
+      setQueuedQty(draft.productId, Number(draft.qrLabelQty || draft.quantity || 1));
+    }
+    setNotice(
+      (role === 'branch'
+        ? (isEn ? `Request ${id} sent for review.` : `انرسل الطلب ${id} للمراجعة، الرصيد ما تغيّر بعد.`)
+        : (isEn ? `Added ${draft.quantity} unit(s) to selected location.` : `انضافت ${quantityLabel(draft.quantity)} للموقع المحدد.`)) + qrSuffix,
+    );
+    setIntakeOpen(false);
+  }
+
+  function submitEdit(event) {
+    event.preventDefault();
+    const id = submitModification(selected.id, proposal, role);
+    setEditOpen(false);
+    setNotice(
+      isEn
+        ? `Edit request ${id} submitted. Price and photos update after approval.`
+        : `انرسل طلب التعديل ${id}. السعر والصور المشتركة بيتغيّروا بعد الاعتماد.`,
+    );
+  }
+
+  function publicationControls(card) {
+    return (
+      <div className={styles.visibilityList}>
+        {sites.map((site) => {
+          const storeVisible = storePublished[site] !== false;
+          const key = `${card.id}:${site}`;
+          const productVisible = productPublished[card.id] !== false;
+          return (
+            <VisibilitySwitch
+              key={site}
+              label={displaySite(site, lang)}
+              name={`ظهور ${card.name} من ${site} أونلاين`}
+              checked={productVisible && storeVisible && published[key] !== false}
+              disabled={!productVisible || !storeVisible}
+              disabledText={!productVisible ? 'الصنف مخفي بالكامل' : 'المتجر مخفي بالكامل'}
+              onChange={() => setPublished((current) => ({ ...current, [key]: current[key] === false }))}
+            />
+          );
+        })}
+      </div>
+    );
+  }
+
+  function productVisibilityControl(card, iconOnly = false) {
+    const visible = productPublished[card.id] !== false;
+    return (
+      <VisibilitySwitch
+        iconOnly={iconOnly}
+        label={visible ? (isEn ? 'Hide Product' : 'إخفاء المنتج') : (isEn ? 'Show Product' : 'إظهار المنتج')}
+        name={`ظهور ${card.name} أونلاين`}
+        checked={visible}
+        onChange={() => setProductPublished((current) => ({ ...current, [card.id]: current[card.id] === false }))}
+      />
+    );
+  }
+
+  const navEnLabels = {
+    dashboard: 'Dashboard',
+    products: 'Products',
+    pos: 'In-Store POS',
+    inventory: 'Inventory',
+    orders: 'Orders',
+    reports: 'Reports',
+    reviews: 'Reviews',
+    'marketing-scene': 'Marketing Scene',
+    notifications: 'Notifications',
+    messages: 'Messages',
+    profile: 'Profile',
+  };
+  const nav = [
+    ...menuItems.slice(0, 2),
+    { id: 'pos', icon: 'orders', label: 'بيع حضوري' },
+    ...menuItems.slice(2),
+  ]
+    .filter((item) => (role !== 'branch' || item.id !== 'inventory') && !(role === 'branch' && item.id === 'marketing-scene'))
+    .map((item) => ({ ...item, label: isEn ? (navEnLabels[item.id] || item.label) : item.label }));
+
+  const sectionLinks = [
+    ['products', isEn ? 'Products' : 'المنتجات'],
+    ['requests', role === 'branch' ? (isEn ? 'My Requests' : 'طلباتي') : (isEn ? 'Review Requests' : 'مراجعة الطلبات')],
+    ['transfers', isEn ? 'Transfers' : 'التحويلات'],
+    ['inventory', isEn ? 'Inventory' : 'إدارة المخزون'],
+    ['day', isEn ? 'Daily Log' : 'حركة اليوم'],
+  ];
+
+  const headers = [
+    { key: 'image', label: isEn ? 'Photo' : 'الصورة', render: (_, card) => <img className={styles.thumb} src={prototypePhoto(card)} alt={displayName(card, lang)} /> },
+    {
+      key: 'name',
+      label: isEn ? 'Product' : 'اسم المنتج',
+      render: (_, card) => (
+        <button className={styles.productName} onClick={() => { setSelectedId(card.id); setDetailOpen(true); }}>
+          <strong>{displayName(card, lang)}</strong>
+          <small dir="ltr">{card.id} · {qrCodeFor(card.id)}</small>
+        </button>
+      ),
+    },
+    ...(canPublish
+      ? [
+          {
+            key: 'store',
+            label: isEn ? 'Store' : 'المتجر',
+            render: (_, card) => currentLocation
+              ? displaySite(currentLocation, lang)
+              : (
+                  <div className={styles.siteList}>
+                    {sites
+                      .filter((site) => card.locations?.includes(site) || card.stockByLocation[site] > 0)
+                      .map((site) => (
+                        <span key={site}>
+                          <span>{displaySite(site, lang)}</span>
+                          <b>{displayCount(card.stockByLocation[site] || 0, lang)}</b>
+                        </span>
+                      ))}
+                  </div>
+                ),
+          },
+        ]
+      : []),
+    { key: 'category', label: isEn ? 'Category' : 'التصنيف', render: (_, card) => <Badge text={displayCategory(card, lang)} variant="gold" /> },
+    { key: 'price', label: isEn ? 'Price' : 'السعر', render: (value) => displayMoney(value, lang) },
+    {
+      key: 'stock',
+      label: isEn ? 'Stock' : 'المخزون',
+      render: (_, card) => (isEn ? `${physical(card)} pcs` : quantityLabel(physical(card))),
+    },
+    {
+      key: 'status',
+      label: isEn ? 'Status' : 'الحالة',
+      render: (_, card) => (
+        <Badge
+          text={physical(card) > 0 ? (isEn ? 'Active' : 'نشط') : (isEn ? 'Out of stock' : 'نفد المخزون')}
+          variant={physical(card) > 0 ? 'success' : 'danger'}
+        />
+      ),
+    },
+    ...(canPublish ? [{ key: 'publication', label: isEn ? 'Online' : 'الظهور أونلاين', render: (_, card) => productVisibilityControl(card, true) }] : []),
+    {
+      key: 'actions',
+      label: isEn ? 'Actions' : 'إجراءات',
+      render: (_, card) => (
+        <div className={qrStyles.rowActionsCluster}>
+          <button
+            type="button"
+            className={`${qrStyles.quickQrIconBtn} ${labelQueue[card.id] ? qrStyles.quickQrIconBtnActive : ''}`}
+            aria-pressed={Boolean(labelQueue[card.id])}
+            title={labelQueue[card.id]
+              ? (isEn ? 'Selected for QR printing (click to remove)' : 'محدّد لطباعة QR (اضغط للإلغاء)')
+              : (isEn ? 'Select for QR label printing' : 'تحديد لطباعة ملصقات QR')}
+            aria-label={(isEn ? 'Toggle QR print selection for ' : 'تحديد طباعة QR لـ ') + displayName(card, lang)}
+            onClick={() => toggleRowSelection(card.id)}
+          >
+            <QrCode size={16} />
+          </button>
+          <ActionMenu actions={actions(card)} />
+        </div>
+      ),
+    },
+  ];
+
+  const resetFilters = () => {
+    setSearch('');
+    setCategory('');
+    setStatus('');
+    setPrice('');
+    setLocationFilter('');
+  };
+
+  // Preview stickers (capped at 18 visual cards in UI; full count exported in PDF)
+  const previewStickers = queuedItems.flatMap((item) => Array.from({ length: item.qty }, (_, idx) => ({ card: item.card, key: `${item.card.id}-${idx}` })));
+
+  return (
+    <div className={`${shell.layout} ${qrStyles.prototypeRoot}`} data-theme={theme} dir={isEn ? 'ltr' : 'rtl'}>
+      <Sidebar
+        activePage={section === 'pos' ? 'pos' : 'products'}
+        prototypeItems={nav}
+        onNavigate={(key) => {
+          setMobile(false);
+          if (key === 'pos') jumpToPos();
+          else if (key === 'products' || key === 'inventory') setSection(key);
+          else setNotice(isEn ? 'This section is outside the QR & POS prototype scope.' : 'هالقسم خارج نطاق نموذج QR والبيع الحضوري.');
+        }}
+        collapsed={collapsed}
+        onToggle={() => setCollapsed(!collapsed)}
+        mobileOpen={mobile}
+        onMobileClose={() => setMobile(false)}
+      />
+
+      <div className={shell.body}>
+        <header className={styles.topbar}>
+          <button className={styles.mobileMenu} aria-label={isEn ? 'Open menu' : 'فتح القائمة'} onClick={() => setMobile(true)}>
+            <Menu size={22} />
+          </button>
+          <strong>{section === 'pos' ? (isEn ? 'In-Store Sale (POS A)' : 'البيع الحضوري A') : (isEn ? 'Products Management A' : 'إدارة المنتجات A')}</strong>
+          <div className={qrStyles.topbarControls}>
+            <button
+              type="button"
+              className={qrStyles.controlPill}
+              onClick={() => setLang((current) => (current === 'ar' ? 'en' : 'ar'))}
+              aria-label={isEn ? 'Switch language to Arabic' : 'التبديل إلى الإنكليزية'}
+            >
+              <Globe size={14} aria-hidden="true" />
+              <span>{isEn ? 'العربية' : 'English'}</span>
+            </button>
+            <button
+              type="button"
+              className={qrStyles.controlPill}
+              onClick={() => setTheme((current) => (current === 'light' ? 'dark' : 'light'))}
+              aria-label={isEn ? 'Toggle light/dark theme' : 'تبديل المظهر الفاتح والداكن'}
+            >
+              {theme === 'dark' ? <Sun size={14} aria-hidden="true" /> : <Moon size={14} aria-hidden="true" />}
+              <span>{theme === 'dark' ? (isEn ? 'Light' : 'فاتح') : (isEn ? 'Dark' : 'داكن')}</span>
+            </button>
+            <span>{isEn ? 'Damascene Art' : 'الفن الدمشقي'}</span>
+          </div>
+        </header>
+
+        <main id="main-content" className={`${shell.content} ${styles.content}`}>
+          <div className={styles.demo}>
+            <span>{isEn ? 'Interactive UI prototype (#85) — in-memory state only' : 'نموذج واجهة تفاعلي (#85) — كل التغييرات بالذاكرة فقط'}</span>
+            <label>
+              {isEn ? 'Role' : 'جرّب بصلاحية'}
+              <select aria-label={isEn ? 'Current role' : 'الدور الحالي'} value={role} onChange={(event) => changeRole(event.target.value)}>
+                {Object.entries(ROLE_LABELS[lang]).map(([key, label]) => (
+                  <option key={key} value={key}>{label}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          {/* Quick jump strip between tested surfaces */}
+          <section className={qrStyles.variantContextStrip} aria-label={isEn ? 'Approved design shortcuts' : 'اختصارات التصميم المعتمد'}>
+            <div className={qrStyles.variantContextText}>
+              <span className={qrStyles.variantBadge}>A</span>
+              <span>{isEn ? 'Approved Variant A — QR, Labels (300-DPI PDF) & POS A' : 'التصميم المعتمد A — QR وملصقات الطباعة (PDF) والبيع الحضوري A'}</span>
+            </div>
+            <div className={qrStyles.quickJumpGroup}>
+              <Button size="sm" variant={section === 'products' ? 'primary' : 'outline'} icon={Package} onClick={() => setSection('products')}>
+                {isEn ? 'Products A' : 'إدارة المنتجات'}
+              </Button>
+              <Button size="sm" variant="outline" icon={Plus} onClick={() => openIntake(null, 'new')}>
+                {isEn ? 'Test Add + QR' : 'تجربة إضافة + QR'}
+              </Button>
+              <Button size="sm" variant={section === 'pos' ? 'primary' : 'outline'} icon={ScanLine} onClick={jumpToPos}>
+                {isEn ? 'Test POS A' : 'تجربة بيع حضوري'}
+              </Button>
+            </div>
+          </section>
+
+          <header className={original.pageHeader}>
+            <div className={original.headerTitleBlock}>
+              <div className={original.headerIcon}>
+                {section === 'pos' ? <ScanLine size={32} /> : <Package size={32} />}
+              </div>
+              <div>
+                <h1 className={original.pageTitle}>
+                  {section === 'pos' ? (isEn ? 'In-Store Sale (POS)' : 'البيع الحضوري') : (isEn ? 'Products Management' : 'إدارة المنتجات')}
+                </h1>
+                <p className={original.pageSubtitle}>
+                  {canPublish
+                    ? (isEn ? 'Manage products, shared QR labels & stock across all stores' : 'عرض وتتبع منتجات كل المتاجر والمستودع وملصقات QR')
+                    : (isEn ? `Manage products & QR labels for ${displaySite(ownLocation, lang)}` : `عرض وتتبع منتجات ${ownLocation} وملصقات QR`)}
+                </p>
+              </div>
+            </div>
+            {section !== 'pos' && (
+              <div className={original.headerActions}>
+                {section === 'products' ? (
+                  <>
+                    <div className={original.viewToggle}>
+                      <Button size="sm" variant={view === 'table' ? 'primary' : 'ghost'} icon={List} aria-label={isEn ? 'Table view' : 'عرض الجدول'} onClick={() => setView('table')} />
+                      <Button size="sm" variant={view === 'grid' ? 'primary' : 'ghost'} icon={Grid2X2} aria-label={isEn ? 'Grid view' : 'عرض الشبكة'} onClick={() => setView('grid')} />
+                    </div>
+                    <Button icon={Plus} onClick={() => openIntake(null, 'new')}>
+                      {isEn ? 'Add Product' : 'إضافة منتج'}
+                    </Button>
+                  </>
+                ) : (
+                  <Button variant="outline" icon={ArrowRight} onClick={returnToProducts}>
+                    {isEn ? 'Back to Products' : 'رجوع للمنتجات'}
+                  </Button>
+                )}
+              </div>
+            )}
+          </header>
+
+          {section !== 'pos' && (
+            <nav className={styles.workbench} aria-label={isEn ? 'Products workspace tabs' : 'أقسام إدارة المنتجات'}>
+              {sectionLinks.map(([key, label]) => {
+                const Icon = ({ products: Package, labels: QrCode, requests: ClipboardList, transfers: Truck, inventory: Package, day: ClipboardList })[key];
+                return (
+                  <button key={key} type="button" aria-current={section === key ? 'page' : undefined} onClick={() => setSection(key)}>
+                    <Icon size={18} aria-hidden="true" />
+                    {label}
+                  </button>
+                );
+              })}
+            </nav>
+          )}
+
+          {notice && <p className={styles.notice} role="status">{notice}</p>}
+
+          {/* Products Section */}
+          <div hidden={section !== 'products'}>
+            <FilterBar
+              resetIcon={RotateCcw}
+              className={`${styles.filters} ${!canPublish ? styles.ownSiteFilters : ''}`}
+              filters={[
+                { type: 'search', label: isEn ? 'Search' : 'البحث', placeholder: isEn ? 'Search name or QR...' : 'بحث عن منتج أو رمز QR...', value: search, onChange: setSearch },
+                ...(canPublish
+                  ? [{ type: 'select', label: isEn ? 'Store' : 'المتجر', value: locationFilter, onChange: setLocationFilter, options: sites.map((name) => ({ value: name, label: displaySite(name, lang) })) }]
+                  : []),
+                {
+                  type: 'select',
+                  label: isEn ? 'Category' : 'التصنيف',
+                  value: category,
+                  onChange: setCategory,
+                  options: [
+                    { value: 'خشب مطعّم', label: isEn ? 'Inlaid Wood' : 'خشب مطعّم' },
+                    { value: 'نحاسيات', label: isEn ? 'Brassware' : 'نحاسيات' },
+                    { value: 'زجاج منفوخ', label: isEn ? 'Blown Glass' : 'زجاج منفوخ' },
+                  ],
+                },
+                {
+                  type: 'select',
+                  label: isEn ? 'Status' : 'الحالة',
+                  value: status,
+                  onChange: setStatus,
+                  options: [
+                    { value: 'active', label: isEn ? 'Active' : 'نشط' },
+                    { value: 'empty', label: isEn ? 'Out of stock' : 'نفد المخزون' },
+                  ],
+                },
+                {
+                  type: 'select',
+                  label: isEn ? 'Price' : 'السعر',
+                  value: price,
+                  onChange: setPrice,
+                  options: [
+                    { value: 'low', label: isEn ? 'Under $200' : 'أقل من ٢٠٠ $' },
+                    { value: 'high', label: isEn ? '$200+' : '٢٠٠ $ وأكثر' },
+                  ],
+                },
+              ]}
+              onReset={resetFilters}
+              activeCount={[search, category, status, price, locationFilter].filter(Boolean).length}
+            />
+
+            {/* Minimal 1-Line Selection Bar — count on start, Review/Print popup button + Clear X on end */}
+            {queuedItems.length > 0 && (
+              <section className={qrStyles.selectionBarSlim} aria-label={isEn ? 'Selected products for QR label printing' : 'الأصناف المحدّدة لطباعة ملصقات QR'}>
+                <div className={qrStyles.selectionBarSummary}>
+                  <QrCode size={18} color="#C8A45A" aria-hidden="true" />
+                  <strong>
+                    {isEn
+                      ? `${queuedItems.length} product(s) selected for QR labels`
+                      : `محدّد ${displayCount(queuedItems.length, lang)} صنف لطباعة ملصقات QR`}
+                  </strong>
+                </div>
+                <div className={qrStyles.selectionBarActions}>
+                  <Button size="sm" icon={Printer} onClick={() => setBatchReviewOpen(true)}>
+                    {isEn ? `Review & Print (${queuedItems.length})` : `مراجعة وطباعة (${displayCount(queuedItems.length, lang)})`}
+                  </Button>
+                  <button
+                    type="button"
+                    className={qrStyles.selectionClearBtn}
+                    title={isEn ? 'Clear all selected products' : 'إلغاء تحديد جميع المنتجات'}
+                    aria-label={isEn ? 'Clear all selected products' : 'إلغاء تحديد جميع المنتجات'}
+                    onClick={() => setLabelQueue({})}
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+              </section>
+            )}
+
+            <div className={`${original.tableCard} ${styles.catalogTable}`}>
+              {view === 'table' ? (
+                <DataTable
+                  headers={headers}
+                  rows={filtered}
+                  pagination={{ page: 1, pageSize: 10, total: filtered.length, onPageChange: () => {}, onPageSizeChange: () => {} }}
+                />
+              ) : (
+                <div className={original.productGrid}>
+                  {filtered.map((card) => (
+                    <article className={`${original.productCard} ${selectedId === card.id ? styles.selectedCard : ''}`} key={card.id}>
+                      <button className={styles.cardPhoto} aria-label={displayName(card, lang)} onClick={() => { setSelectedId(card.id); setDetailOpen(true); }}>
+                        <img src={prototypePhoto(card)} alt={displayName(card, lang)} />
+                        <Badge
+                          text={physical(card) > 0 ? (isEn ? 'Active' : 'نشط') : (isEn ? 'Out of stock' : 'نفد المخزون')}
+                          variant={physical(card) > 0 ? 'success' : 'danger'}
+                        />
+                      </button>
+                      <div className={original.cardContent}>
+                        <h3 className={original.cardName}>{displayName(card, lang)}</h3>
+                        <div className={original.cardMeta}>
+                          <Badge text={displayCategory(card, lang)} variant="gold" />
+                          <strong>{displayMoney(card.price, lang)}</strong>
+                        </div>
+                        <div className={original.cardFooter}>
+                          <span>{isEn ? `Stock: ${physical(card)}` : `المخزون: ${quantityLabel(physical(card))}`}</span>
+                          <div className={qrStyles.rowActionsCluster}>
+                            <button
+                              type="button"
+                              className={`${qrStyles.quickQrIconBtn} ${labelQueue[card.id] ? qrStyles.quickQrIconBtnActive : ''}`}
+                              aria-pressed={Boolean(labelQueue[card.id])}
+                              onClick={() => toggleRowSelection(card.id)}
+                              title={isEn ? 'Toggle QR print selection' : 'تحديد لطباعة QR'}
+                            >
+                              <QrCode size={16} />
+                            </button>
+                            <ActionMenu actions={actions(card)} />
+                          </div>
+                        </div>
+                        {canPublish && (
+                          <section className={styles.cardPublication} aria-label={displayName(card, lang)}>
+                            <h4>{isEn ? 'Online Visibility' : 'الظهور أونلاين'}</h4>
+                            {productVisibilityControl(card)}
+                          </section>
+                        )}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {canPublish && (
+              <section className={styles.publication} aria-label={isEn ? 'Store online visibility' : 'ظهور منتجات المتاجر أونلاين'}>
+                <div className={styles.publicationHeading}>
+                  <div>
+                    <h2>{isEn ? 'Store Online Visibility' : 'ظهور منتجات المتاجر أونلاين'}</h2>
+                    <p>{isEn ? 'Hiding a store hides all its products online while preserving per-item settings.' : 'إخفاء متجر هون بيخفي كل منتجاته أونلاين، وبيحافظ على إعدادات كل صنف.'}</p>
+                  </div>
+                  <Eye size={22} aria-hidden="true" />
+                </div>
+                <div className={styles.storeSwitches}>
+                  {sites.map((site) => (
+                    <VisibilitySwitch
+                      key={site}
+                      label={displaySite(site, lang)}
+                      name={`ظهور كل منتجات ${site} أونلاين`}
+                      checked={storePublished[site] !== false}
+                      onChange={() => setStorePublished((current) => ({ ...current, [site]: current[site] === false }))}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+
+          {/* Other preserved workbench tabs */}
+          <div hidden={section !== 'requests'}>
+            {role === 'branch' ? (
+              <section>
+                <h2>{isEn ? 'My Requests' : 'طلباتي'}</h2>
+                <div className={styles.requests}>
+                  {requests.filter((item) => item.store === 'الميدان').map((item) => (
+                    <article key={item.id}>
+                      <img className={styles.thumb} src={prototypePhoto(item)} alt={item.productName} />
+                      <div>
+                        <strong>{item.productName}</strong>
+                        <p>{item.id} · {item.rejectionReason || item.resolution || 'بانتظار المراجعة'}</p>
+                      </div>
+                      <Badge
+                        text={item.status === 'pending' ? 'بانتظار المراجعة' : item.status === 'rejected' ? 'مرفوض' : 'محسوم'}
+                        variant={item.status === 'pending' ? 'warning' : 'success'}
+                      />
+                    </article>
+                  ))}
+                </div>
+              </section>
+            ) : review}
+          </div>
+
+          <div hidden={section !== 'transfers'}>
+            <StockTransfersPrototype
+              creationDraft={transferDraft}
+              onCreationDraftChange={setTransferDraft}
+              creationOpen={transferOpen}
+              onCreationOpenChange={setTransferOpen}
+              role={role}
+              catalogCards={catalogCards}
+              updateLocationStock={updateLocationStock}
+              sharedTransfers={transfers}
+              onTransfersChange={setTransfers}
+            />
+          </div>
+
+          {section === 'pos' && (
+            <PosPrototypePage
+              lang={lang}
+              products={catalogCards
+                .filter((card) => card.locations?.includes('الميدان') || physical(card, 'الميدان') > 0)
+                .map((card) => ({
+                  ...card,
+                  category: displayCategory(card, lang),
+                  stock: available(card, 'الميدان'),
+                  image: prototypePhoto(card),
+                }))}
+              locationName={isEn ? 'Al-Midan Branch' : 'فرع الميدان'}
+              onSale={(lines) => {
+                for (const line of lines) {
+                  const card = catalogCards.find((c) => c.id === line.productId);
+                  if (card) {
+                    updateLocationStock(card.id, { ...card.stockByLocation, الميدان: card.stockByLocation.الميدان - line.quantity });
+                  }
+                }
+              }}
+            />
+          )}
+
+          <BranchInventoryPrototype
+            active={section === 'inventory'}
+            cards={catalogCards}
+            location={ownLocation}
+            refillDraft={refillDraft}
+            setRefillDraft={setRefillDraft}
+            openProduct={(card) => { setSelectedId(card.id); setDetailOpen(true); }}
+          />
+          <BranchDayPrototype active={section === 'day'} />
+
+          {/* Add Product Dialog with Approved Optional Shared QR */}
+          <ProductIntakeDialogPrototype
+            open={intakeOpen}
+            setOpen={setIntakeOpen}
+            draft={draft}
+            setDraft={setDraft}
+            selected={catalogCards.find((card) => card.id === draft.productId)}
+            role={role}
+            submit={submit}
+            lang={lang}
+          />
+
+          {/* Single-Product Quick Print Modal */}
+          <Modal
+            isOpen={Boolean(singlePrintProduct)}
+            onClose={() => setSinglePrintProduct(null)}
+            title={isEn ? 'Print Single-Product QR Labels' : 'طباعة ملصقات QR لصنف واحد'}
+            size="md"
+            footer={singlePrintProduct && (
+              <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', width: '100%' }}>
+                <Button variant="outline" icon={Printer} onClick={() => printLabelsSheet({ items: [{ card: singlePrintProduct, qty: singlePrintQty }], format: labelFormat, lang })}>{isEn ? 'Print' : 'طباعة'}</Button>
+                <Button icon={Download} onClick={() => { handleDownloadPdf([{ card: singlePrintProduct, qty: singlePrintQty }]); setSinglePrintProduct(null); }}>
+                  {isEn ? 'Download PDF' : 'تنزيل PDF للمطبعة'}
+                </Button>
+              </div>
+            )}
+          >
+            {singlePrintProduct && (
+              <div style={{ display: 'grid', gap: '16px' }}>
+                <div className={qrStyles.qrTabPreviewCard}>
+                  <QrCodeSvg value={qrCodeFor(singlePrintProduct.id)} size={86} />
+                  <div className={qrStyles.inlineQrMeta}>
+                    <div className={qrStyles.inlineQrTitleRow}>
+                      <strong>{displayName(singlePrintProduct, lang)}</strong>
+                      <span className={qrStyles.qrCodeBadge} dir="ltr">{qrCodeFor(singlePrintProduct.id)}</span>
+                    </div>
+                    <strong>{displayMoney(singlePrintProduct.price, lang)}</strong>
+                    <small style={{ color: 'var(--color-text-secondary)' }}>{isEn ? 'Shared QR across all units of this item' : 'رمز QR واحد مشترك لكل وحدات هذا الصنف'}</small>
+                  </div>
+                </div>
+                <div className={qrStyles.sheetToolbar}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: 600 }}>
+                    <span>{isEn ? 'Number of labels:' : 'عدد الملصقات:'}</span>
+                    <div className={qrStyles.miniStepper}>
+                      <button type="button" onClick={() => setSinglePrintQty((q) => Math.max(1, q - 1))}><Minus size={14} /></button>
+                      <span>{displayCount(singlePrintQty, lang)}</span>
+                      <button type="button" onClick={() => setSinglePrintQty((q) => Math.min(200, q + 1))}><Plus size={14} /></button>
+                    </div>
+                  </label>
+                  <div className={qrStyles.formatPills}>
+                    <button type="button" aria-pressed={labelFormat === 'a4'} onClick={() => setLabelFormat('a4')}>A4</button>
+                    <button type="button" aria-pressed={labelFormat === 'thermal'} onClick={() => setLabelFormat('thermal')}>{isEn ? 'Thermal' : 'حراري'}</button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </Modal>
+
+          {/* Batch Multi-Product Review & Print Modal (opened from slim bar in Variant A) */}
+          <Modal
+            isOpen={batchReviewOpen}
+            onClose={() => setBatchReviewOpen(false)}
+            title={isEn ? `Print Batch QR Labels (${totalQueuedLabels})` : `طباعة ملصقات QR لعدة أصناف (${displayCount(totalQueuedLabels, lang)} ملصق)`}
+            size="md"
+            footer={(
+              <div style={{ display: 'flex', gap: '10px', justifyContent: 'space-between', alignItems: 'center', width: '100%', flexWrap: 'wrap' }}>
+                <div className={qrStyles.formatPills}>
+                  <button type="button" aria-pressed={labelFormat === 'a4'} onClick={() => setLabelFormat('a4')}>A4</button>
+                  <button type="button" aria-pressed={labelFormat === 'thermal'} onClick={() => setLabelFormat('thermal')}>{isEn ? 'Thermal 50×30' : 'حراري ٥٠×٣٠'}</button>
+                </div>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <Button variant="outline" icon={Printer} disabled={!queuedItems.length} onClick={() => printLabelsSheet({ items: queuedItems, format: labelFormat, lang })}>
+                    {isEn ? 'Print' : 'طباعة'}
+                  </Button>
+                  <Button icon={Download} disabled={!queuedItems.length} onClick={() => { handleDownloadPdf(queuedItems); setBatchReviewOpen(false); }}>
+                    {isEn ? 'Download Print PDF' : 'تنزيل PDF للمطبعة'}
+                  </Button>
+                </div>
+              </div>
+            )}
+          >
+            <div className={qrStyles.pickerList} style={{ maxHeight: '52vh', overflowY: 'auto' }}>
+              {queuedItems.map(({ card, qty }) => (
+                <div key={card.id} className={qrStyles.pickerRow}>
+                  <div className={qrStyles.pickerRowInfo}>
+                    <QrCodeSvg value={qrCodeFor(card.id)} size={48} />
+                    <div className={qrStyles.inlineQrMeta} style={{ minWidth: 0, gap: '4px' }}>
+                      <div className={qrStyles.inlineQrTitleRow}>
+                        <strong>{displayName(card, lang)}</strong>
+                        <span className={qrStyles.qrCodeBadge} dir="ltr">{qrCodeFor(card.id)}</span>
+                      </div>
+                      <small style={{ color: 'var(--color-text-secondary)' }}>{displayMoney(card.price, lang)}</small>
+                    </div>
+                  </div>
+                  <div className={qrStyles.miniStepper}>
+                    <button type="button" aria-label="decrease" onClick={() => setQueuedQty(card.id, qty - 1)}><Minus size={14} /></button>
+                    <span>{displayCount(qty, lang)}</span>
+                    <button type="button" aria-label="increase" onClick={() => setQueuedQty(card.id, qty + 1)}><Plus size={14} /></button>
+                  </div>
+                </div>
+              ))}
+              {!queuedItems.length && (
+                <p style={{ color: 'var(--color-text-secondary)', textAlign: 'center', padding: '16px' }}>
+                  {isEn ? 'No products selected for label printing.' : 'لا توجد أصناف محدّدة حالياً للطباعة.'}
+                </p>
+              )}
+            </div>
+          </Modal>
+
+          {/* Product Details Modal */}
+          <Modal isOpen={detailOpen} onClose={() => setDetailOpen(false)} title={displayName(selected, lang)} size={canPublish ? 'xl' : 'lg'}>
+            <div className={styles.detail}>
+              <div className={styles.detailPhoto}>
+                <img src={detailImages[activeDetailImageIndex]?.src || prototypePhoto(selected)} alt={displayName(selected, lang)} />
+                {detailImages.length > 1 && (
+                  <div className={styles.detailGallery} aria-label="معرض صور الصنف">
+                    {detailImages.map((image, index) => (
+                      <button key={image.label} type="button" aria-pressed={activeDetailImageIndex === index} onClick={() => setDetailImageSelection({ productId: selected.id, index })}>
+                        {image.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <span dir="ltr">{selected?.id} · {qrCodeFor(selected?.id)}</span>
+              </div>
+              <div className={styles.detailInfo}>
+                <Badge text={displayCategory(selected, lang)} variant="gold" />
+                <p className={styles.detailDescription}>{displayDetails(selected, lang)}</p>
+                <div className={styles.detailPrice}>
+                  <span>{isEn ? 'Base Price' : 'السعر الأساسي'}</span>
+                  <strong>{displayMoney(selected?.price, lang)}</strong>
+                </div>
+                <section className={styles.detailStock}>
+                  <h3>{canPublish ? (isEn ? 'Stock by Store' : 'الأرصدة حسب المتجر') : (isEn ? 'Branch Stock' : 'رصيد الفرع')}</h3>
+                  <dl>
+                    {(canPublish ? sites : [ownLocation]).map((site) => (
+                      <div key={site}>
+                        <dt>{displaySite(site, lang)}</dt>
+                        <dd>{isEn ? `${selected.stockByLocation[site] || 0} pcs` : quantityLabel(selected.stockByLocation[site] || 0)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+                {canPublish && (
+                  <section className={styles.detailPublication}>
+                    <h3>{isEn ? 'Online Visibility by Store' : 'ظهور المنتج أونلاين حسب المتجر'}</h3>
+                    {publicationControls(selected)}
+                  </section>
+                )}
+              </div>
+            </div>
+            <div className={styles.detailActions}>
+              {actions(selected).slice(1).map((action) => (
+                <Button key={action.label} variant="outline" icon={action.icon} onClick={() => { setDetailOpen(false); action.onClick(); }}>
+                  {action.label}
+                </Button>
+              ))}
+              {canPublish && <div className={styles.detailGlobalVisibility}>{productVisibilityControl(selected)}</div>}
+            </div>
+          </Modal>
+
+          {/* Edit Request Modal */}
+          <Modal
+            isOpen={editOpen}
+            onClose={() => setEditOpen(false)}
+            title={`${isEn ? 'Request Edit' : 'طلب تعديل'}: ${displayName(selected, lang)}`}
+            size="lg"
+            footer={(
+              <div className={intakeStyles.formFooter}>
+                <span>{proposal.sceneImage && proposal.includeMarketingScene ? 'سيظهر المشهد في معرض الصنف بعد اعتماد التعديل.' : 'تُراجع التعديلات قبل تحديث الصنف.'}</span>
+                <Button type="submit" form="product-image-edit-form" icon={Send}>{isEn ? 'Submit Edit Request' : 'إرسال طلب التعديل'}</Button>
+              </div>
+            )}
+          >
+            <form id="product-image-edit-form" className={`${styles.editForm} ${intakeStyles.form}`} onSubmit={submitEdit}>
+              <PrototypePhotoUpload
+                image={proposal.image}
+                label="صورة مقترحة"
+                emptyTitle="ارفع صورة جديدة للصنف"
+                onChange={(image) => setProposal((current) => ({ ...current, image, sceneImage: '', includeMarketingScene: false }))}
+              />
+              <MarketingSceneDraftPrototype
+                sourceImage={proposal.image}
+                sceneImage={proposal.sceneImage}
+                sampleScene={selected?.family === 'mosaic-box' ? mosaicScene : vaseScene}
+                includeScene={proposal.includeMarketingScene}
+                onSceneImageChange={(sceneImage) => setProposal((current) => ({ ...current, sceneImage }))}
+                onIncludeSceneChange={(includeMarketingScene) => setProposal((current) => ({ ...current, includeMarketingScene }))}
+              />
+              <label>{isEn ? 'Product Name' : 'اسم الصنف'}<input required value={proposal.name || ''} onChange={(event) => setProposal({ ...proposal, name: event.target.value })} /></label>
+              <label>{isEn ? 'Specifications' : 'المواصفات'}<textarea required value={proposal.details || ''} onChange={(event) => setProposal({ ...proposal, details: event.target.value })} /></label>
+              <label>{isEn ? 'Suggested Price' : 'السعر المقترح'}<input required type="number" min="1" value={proposal.price || ''} onChange={(event) => setProposal({ ...proposal, price: event.target.value })} /></label>
+            </form>
+          </Modal>
+        </main>
+      </div>
+    </div>
+  );
+}

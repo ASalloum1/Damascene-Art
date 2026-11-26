@@ -2,7 +2,7 @@ import styles from './Sidebar.module.css';
 import { Icon } from './SvgIcons';
 import { menuItems } from '../data/menuData';
 
-export function Sidebar({ activePage, onNavigate, collapsed, onToggle, mobileOpen, onMobileClose, badgeCounts = {} }) {
+export function Sidebar({ activePage, onNavigate, collapsed, onToggle, mobileOpen, onMobileClose, badgeCounts = {}, prototypeItems }) {
   return (
     <>
       {/* Mobile backdrop */}
@@ -33,7 +33,7 @@ export function Sidebar({ activePage, onNavigate, collapsed, onToggle, mobileOpe
 
         {/* Navigation */}
         <nav className={styles.nav} aria-label="القائمة الرئيسية">
-          {menuItems.map((item) => {
+          {(prototypeItems || menuItems).map((item) => {
             const isActive = activePage === item.id;
             const rawCount = badgeCounts ? badgeCounts[item.id] : undefined;
             const hasBadge = typeof rawCount === 'number' && rawCount > 0;
