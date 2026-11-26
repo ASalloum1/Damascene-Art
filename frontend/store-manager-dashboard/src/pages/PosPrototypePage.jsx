@@ -2,8 +2,9 @@
 //   - Preserved POS A manual sale + "+" button on invoice line
 //   - Passive background hardware QR scanner (instant add/increment, no Enter press needed)
 //   - Mobile-only continuous camera QR scanner modal (multi-item scan before returning to invoice)
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Camera,
   Check,
   Minus,
   Plus,
@@ -22,8 +23,10 @@ import Button from '../components/ui/Button.jsx';
 import Modal from '../components/ui/Modal.jsx';
 import productContactSheet from '../assets/product-catalog-demo.png';
 import { displayCount, displayMoney, displayName, qrCodeFor } from './qrLabelPrototypeUtils.jsx';
+import { formatConnectedPhonesBadge } from './phonePairingPrototypeState.js';
 import styles from './PosPrototypePage.module.css';
 import qrStyles from './QrPosLabelsPrototype.module.css';
+import pairStyles from './PhonePairingPrototype.module.css';
 
 const DEMO_PRODUCTS = [
   { id: 'DA-518', name: 'صندوق موزاييك يدوي', category: 'خشب مطعّم', price: 240, stock: 5, imageSprite: 'spriteMosaic' },
@@ -386,12 +389,17 @@ export default function PosPrototypePage({
   locationName = 'فرع الميدان',
   variant = 'A',
   lang = 'ar',
+  active = true,
+  phonePairing = null,
 }) {
   const isEn = lang === 'en';
   const [search, setSearch] = useState('');
   const [cart, setCart] = useState([]);
   const [localStock, setStock] = useState(() => Object.fromEntries(products.map((product) => [product.id, product.stock])));
-  const stock = onSale ? Object.fromEntries(products.map((product) => [product.id, product.stock])) : localStock;
+  const stock = useMemo(
+    () => (onSale ? Object.fromEntries(products.map((product) => [product.id, product.stock])) : localStock),
+    [onSale, products, localStock],
+  );
   const [manualTotal, setManualTotal] = useState('');
   const [couponCode, setCouponCode] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState(null);
@@ -403,20 +411,24 @@ export default function PosPrototypePage({
   const [scannerInput, setScannerInput] = useState('');
   const [scanStatus, setScanStatus] = useState('');
   const [lastScannedId, setLastScannedId] = useState(null);
-  const [posMode, setPosMode] = useState('manual'); // Used by Variant B: 'manual' | 'scan'
-  const [scanLog, setScanLog] = useState([]);
   const [mobileCameraOpen, setMobileCameraOpen] = useState(false); // Continuous multi-scan mobile camera overlay
   const [hardwareSimOpen, setHardwareSimOpen] = useState(false);
   const [notice, setNotice] = useState('');
+  const [phoneToast, setPhoneToast] = useState(null);
+  const phoneToastTimerRef = useRef(null);
+  const scanProcessorRef = useRef(null);
+  const hardwareScanRef = useRef(null);
 
   useEffect(() => {
+    if (!active) return undefined;
     document.body.classList.add('pos-prototype-active');
     return () => document.body.classList.remove('pos-prototype-active');
-  }, []);
+  }, [active]);
 
   // Passive background hardware QR scanner listener (USB/Bluetooth keyboard-wedge):
   // Captures rapid scanner bursts when not typing in a field and adds directly to invoice without pressing Enter manually.
   useEffect(() => {
+    if (!active) return undefined;
     let buffer = '';
     let lastTime = 0;
     const onKeyDown = (event) => {
@@ -428,14 +440,14 @@ export default function PosPrototypePage({
       if (event.key === 'Enter' && buffer.length >= 4) {
         const scanned = buffer;
         buffer = '';
-        handleQrScanCode(scanned);
+        hardwareScanRef.current?.(scanned);
       } else if (event.key.length === 1) {
         buffer += event.key;
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  });
+  }, [active]);
 
   const lines = useMemo(() => cart.map((item) => {
     const product = products.find((entry) => entry.id === item.productId);
@@ -524,10 +536,89 @@ export default function PosPrototypePage({
           : `مسح أول (${code}): أُضيف «${displayName(product, lang)}» إلى الفاتورة.`);
       setScanStatus(msg);
       setLastScannedId(productId);
-      setScanLog((prev) => [{ id: Date.now(), code, name: displayName(product, lang), isRepeat, qty: nextQty }, ...prev].slice(0, 4));
       setTimeout(() => setLastScannedId((cur) => (cur === productId ? null : cur)), 1400);
     }
   }
+
+  const posReadiness = reviewOpen
+    ? 'review'
+    : printOpen
+      ? 'receipt'
+      : sale
+        ? 'confirmed'
+        : 'ready';
+
+  const cartQuantities = useMemo(
+    () => Object.fromEntries(cart.map((line) => [line.productId, line.quantity])),
+    [cart],
+  );
+
+  function showLaptopPhoneToast(kind, text) {
+    setPhoneToast({ kind, text });
+    if (phoneToastTimerRef.current) clearTimeout(phoneToastTimerRef.current);
+    phoneToastTimerRef.current = setTimeout(() => setPhoneToast(null), 4200);
+  }
+
+  useEffect(() => () => {
+    if (phoneToastTimerRef.current) clearTimeout(phoneToastTimerRef.current);
+  }, []);
+
+  useEffect(() => {
+    scanProcessorRef.current = (phoneLabel, rawCode) => {
+      if (posReadiness !== 'ready') {
+        return { status: 'not_ready', readiness: posReadiness };
+      }
+      const normalized = String(rawCode || '').trim().toUpperCase().replace(/^QR-/, '');
+      const found = products.find(
+        (p) => p.id.toUpperCase() === normalized || qrCodeFor(p.id).toUpperCase() === `QR-${normalized}`,
+      );
+      if (!found) {
+        showLaptopPhoneToast(
+          'warn',
+          isEn
+            ? `${phoneLabel}: code "${rawCode}" not found in branch catalog.`
+            : `من «${phoneLabel}»: الرمز ${rawCode} غير موجود في كتالوج الفرع.`,
+        );
+        return { status: 'not_found' };
+      }
+      const available = stock[found.id] || 0;
+      const currentQuantity = cartQuantity(found.id);
+      const pName = displayName(found, lang);
+      if (currentQuantity >= available) {
+        showLaptopPhoneToast(
+          'warn',
+          isEn
+            ? `${phoneLabel}: reached stock limit (${available}) for ${pName}.`
+            : `من «${phoneLabel}»: بلغ «${pName}» الحد المتاح بالمخزون (${available}).`,
+        );
+        return { status: 'stock_limit', productName: pName, available, quantity: currentQuantity };
+      }
+      const nextQty = currentQuantity + 1;
+      addProduct(found.id, 'scan');
+      showLaptopPhoneToast(
+        'ok',
+        isEn
+          ? `Scanned by ${phoneLabel}: ${pName} (invoice qty: ${nextQty})`
+          : `مسح من «${phoneLabel}»: ${pName} (الكمية في الفاتورة: ${nextQty})`,
+      );
+      return {
+        status: currentQuantity > 0 ? 'incremented' : 'added',
+        productName: pName,
+        quantity: nextQty,
+        available,
+      };
+    };
+  });
+
+  const onPosBridgeChange = phonePairing?.onPosBridgeChange;
+  useEffect(() => {
+    if (!onPosBridgeChange) return;
+    onPosBridgeChange({
+      posReadiness,
+      cartQuantities,
+      processPhoneScan: (phoneLabel, rawCode) => scanProcessorRef.current?.(phoneLabel, rawCode),
+    });
+  }, [onPosBridgeChange, posReadiness, cartQuantities]);
 
   function handleQrScanCode(rawCode) {
     if (sale) {
@@ -547,6 +638,10 @@ export default function PosPrototypePage({
     setScannerInput('');
     addProduct(found.id, 'scan');
   }
+
+  useEffect(() => {
+    hardwareScanRef.current = handleQrScanCode;
+  });
 
   function changeQuantity(productId, quantity) {
     if (sale) return;
@@ -665,17 +760,61 @@ export default function PosPrototypePage({
     </section>
   );
 
+  const pairedCount = phonePairing?.pairedPhones?.length || 0;
+
   return (
     <div className={styles.prototypePage} dir={isEn ? 'ltr' : 'rtl'}>
       <header className={styles.pageHeading}>
         <div>
           <h2>{isEn ? 'In-Store Sale (POS A)' : 'البيع الحضوري'}</h2>
         </div>
-        <div className={styles.branchContext}>
-          <Store size={17} aria-hidden="true" />
-          <span>{locationName}</span>
+        <div className={pairStyles.headerMetaGroup}>
+          {phonePairing ? (
+            pairedCount > 0 ? (
+              <button
+                type="button"
+                className={pairStyles.connectedBadgeBtn}
+                onClick={phonePairing.onOpenManageModal}
+                aria-label={
+                  isEn
+                    ? `${formatConnectedPhonesBadge(pairedCount, lang)}, open paired phones management`
+                    : `${formatConnectedPhonesBadge(pairedCount, lang)}، فتح إدارة الهواتف المقترنة`
+                }
+              >
+                <span className={pairStyles.connectedPulseDot} aria-hidden="true" />
+                <Smartphone size={15} aria-hidden="true" />
+                <span>{formatConnectedPhonesBadge(pairedCount, lang)}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className={pairStyles.pairTriggerBtn}
+                onClick={phonePairing.onOpenPairModal}
+              >
+                <Smartphone size={15} aria-hidden="true" />
+                <span>{isEn ? 'Pair Phone Scanner' : 'ربط الهاتف كقارئ'}</span>
+              </button>
+            )
+          ) : null}
+
+          <div className={styles.branchContext}>
+            <Store size={17} aria-hidden="true" />
+            <span>{locationName}</span>
+          </div>
         </div>
       </header>
+
+      {phoneToast ? (
+        <div
+          className={`${pairStyles.phoneScanToast} ${phoneToast.kind === 'warn' ? pairStyles.phoneScanToastWarn : ''}`}
+          role="status"
+        >
+          <span className={pairStyles.phoneScanToastMain}>
+            <Smartphone size={16} aria-hidden="true" />
+            <span>{phoneToast.text}</span>
+          </span>
+        </div>
+      ) : null}
 
       {sale ? (
         <div className={styles.completionNotice} role="status">
@@ -690,20 +829,22 @@ export default function PosPrototypePage({
         </div>
       ) : null}
 
-      {/* Approved Variant A: Pure POS A + Passive Hardware Scanner Bar + Mobile Continuous Camera Preview */}
+      {/* Approved Variant A: Pure POS A + Passive Hardware Scanner Bar + Mobile-Only Local Camera */}
       <div className={qrStyles.posHardwareBar}>
         <div className={qrStyles.hardwareStatusGroup}>
           <span className={qrStyles.hardwareReadyDot} aria-hidden="true" />
           <strong>{isEn ? 'Hardware QR Scanner Ready (Background)' : 'قارئ QR جاهز بالخلفية'}</strong>
-          <span>{isEn ? 'Scan any sticker directly — adds instantly without pressing Enter.' : 'يمسح الملصق ويضيفه للفاتورة فوراً دون لمس الشاشة أو ضغط Enter.'}</span>
+          <span>{isEn ? 'Scan any sticker directly, adds instantly without pressing Enter.' : 'يمسح الملصق ويضيفه للفاتورة فوراً دون لمس الشاشة أو ضغط Enter.'}</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           <Button size="sm" variant="outline" icon={ScanLine} onClick={() => setHardwareSimOpen((prev) => !prev)}>
             {isEn ? 'Simulate Hardware Scan' : 'تجربة قارئ QR'}
           </Button>
-          <Button size="sm" icon={Smartphone} onClick={() => setMobileCameraOpen(true)}>
-            {isEn ? 'Preview Mobile Camera' : 'معاينة زر كاميرا الهاتف'}
-          </Button>
+          <span className={pairStyles.mobileOnlyControl}>
+            <Button size="sm" icon={Camera} onClick={() => setMobileCameraOpen(true)}>
+              {isEn ? 'Scan with Camera' : 'مسح بالكاميرا'}
+            </Button>
+          </span>
         </div>
         {hardwareSimOpen && (
           <div style={{ width: '100%', display: 'grid', gap: '8px', paddingBlockStart: '8px', borderBlockStart: '1px solid var(--color-cream-deep)' }}>
@@ -839,7 +980,7 @@ export default function PosPrototypePage({
               <strong>{displayMoney(finalTotal, lang)}</strong>
             </div>
             <Button fullWidth icon={Check} onClick={() => setMobileCameraOpen(false)}>
-              {isEn ? 'Done Scanning — Return to Invoice' : 'إنهاء المسح والعودة للفاتورة'}
+              {isEn ? 'Done Scanning, Return to Invoice' : 'إنهاء المسح والعودة للفاتورة'}
             </Button>
           </div>
         )}

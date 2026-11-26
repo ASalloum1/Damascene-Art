@@ -3,19 +3,23 @@
 //   - Row QR toggle button beside Actions + 1-line selection bar + Batch & Single-Product Print Popups (A4 / Thermal 300-DPI PDF)
 //   - POS A with passive background hardware QR scanner + mobile-only continuous camera scan modal + "+" on invoice line
 //   - Arabic/English & Light/Dark theme support
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   ChevronDown,
   ClipboardList,
+  Columns2,
   Download,
   Eye,
   Globe,
   Grid2X2,
   List,
+  LogIn,
+  LogOut,
   Menu,
   Minus,
+  Monitor,
   Moon,
   Package,
   Pencil,
@@ -26,6 +30,7 @@ import {
   RotateCcw,
   ScanLine,
   Send,
+  Smartphone,
   Sun,
   Truck,
   X,
@@ -46,6 +51,16 @@ import MarketingSceneDraftPrototype from './MarketingSceneDraftPrototype.jsx';
 import StockTransfersPrototype from './StockTransfersPrototype.jsx';
 import PosPrototypePage from './PosPrototypePage.jsx';
 import BranchInventoryPrototype from './BranchInventoryPrototype.jsx';
+import EmployeePhoneScannerPrototype from './EmployeePhoneScannerPrototype.jsx';
+import { PairedPhonesModal, PairingQrModal } from './PhonePairingModals.jsx';
+import {
+  MAX_PAIRED_PHONES,
+  PAIRING_QR_TTL_SECONDS,
+  PAIRING_VALIDITY_DAYS,
+  createSyncBridge,
+  displayPhoneLabel,
+  generatePairingToken,
+} from './phonePairingPrototypeState.js';
 import { prototypePhoto, quantityLabel } from './productRequestPrototypePhotos.js';
 import {
   QrCodeSvg,
@@ -65,6 +80,7 @@ import shell from '../App.module.css';
 import original from './ProductsPage.module.css';
 import styles from './ProductsManagementIntegrationPrototype.module.css';
 import qrStyles from './QrPosLabelsPrototype.module.css';
+import pairStyles from './PhonePairingPrototype.module.css';
 import vaseSource from '../assets/marketing-vase-source-prototype.png';
 import vaseScene from '../assets/marketing-vase-scene-prototype.png';
 import mosaicScene from '../assets/marketing-mosaic-scene-prototype.png';
@@ -131,8 +147,11 @@ function VisibilitySwitch({ label, name, checked, disabled = false, disabledText
 }
 
 export default function ProductsManagementIntegrationPrototype() {
-  const [role, setRole] = useState('stores');
-  const [lang, setLang] = useState('ar');
+  const [role, setRole] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('prototype') === 'qr-phone-pairing' ? 'branch' : 'stores';
+  });
+  const [lang, setLang] = useState(() => (new URLSearchParams(window.location.search).get('lang') === 'en' ? 'en' : 'ar'));
   const [transfers, setTransfers] = useState(initialTransfers);
   const transferSeqRef = useRef(204);
   const openTransfersRef = useRef(null);
@@ -183,19 +202,32 @@ export default function ProductsManagementIntegrationPrototype() {
 }
 
 function Workspace({ model, role, setRole, lang, setLang, transfers, setTransfers, allocateTransferId, openTransfersRef }) {
-  const { catalogCards, requests, review, myRequestsView, submitIntake, submitModification, submitRestock, updateLocationStock, recordTransferReceipt, resetCatalog } = model;
-  const { scenario, initialSection } = useMemo(() => {
+  const { catalogCards, review, myRequestsView, submitIntake, submitModification, submitRestock, updateLocationStock, recordTransferReceipt, resetCatalog } = model;
+  const { scenario, initialSection, initialPreviewMode, initialThemeParam } = useMemo(() => {
     const searchParams = new URLSearchParams(window.location.search);
+    const proto = searchParams.get('prototype');
+    const defaultSection = proto === 'qr-phone-pairing'
+      ? 'pos'
+      : proto === 'restock-review'
+        ? 'requests'
+        : 'products';
+    const modeParam = searchParams.get('mode');
+    const resolvedMode = modeParam === 'split' || modeParam === 'phone' || modeParam === 'laptop'
+      ? modeParam
+      : 'laptop';
+    const themeParam = searchParams.get('theme');
     return {
       scenario: searchParams.get('scenario'),
-      initialSection: searchParams.get('section') || (searchParams.get('prototype') === 'restock-review' ? 'requests' : 'products'),
+      initialSection: searchParams.get('section') || defaultSection,
+      initialPreviewMode: resolvedMode,
+      initialThemeParam: themeParam === 'dark' || themeParam === 'light' ? themeParam : null,
     };
   }, []);
   const isNewSceneScenario = scenario === 'marketing-add';
   const isEditSceneScenario = scenario === 'marketing-edit';
   const sceneEditCard = catalogCards.find((item) => item.id === 'DA-518');
 
-  const [theme, setTheme] = useState(readInitialTheme);
+  const [theme, setTheme] = useState(() => initialThemeParam || readInitialTheme());
   useEffect(() => {
     document.body.dataset.theme = theme;
     return () => { delete document.body.dataset.theme; };
@@ -204,8 +236,8 @@ function Workspace({ model, role, setRole, lang, setLang, transfers, setTransfer
     document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
     document.documentElement.lang = lang;
     document.title = lang === 'en'
-      ? 'Damascene Art — Store Manager Dashboard'
-      : 'الفن الدمشقي — لوحة مدير المتجر';
+      ? 'Damascene Art: Store Manager Dashboard'
+      : 'الفن الدمشقي: لوحة مدير المتجر';
   }, [lang]);
   const [section, setSection] = useState(initialSection);
   useEffect(() => {
@@ -268,6 +300,22 @@ function Workspace({ model, role, setRole, lang, setLang, transfers, setTransfer
   const [singlePrintQty, setSinglePrintQty] = useState(2);
   const [batchReviewOpen, setBatchReviewOpen] = useState(false);
 
+  // Employee Personal Phone QR Scanner Pairing state (Issue #90)
+  const [pairedPhones, setPairedPhones] = useState([]);
+  const [pairingSession, setPairingSession] = useState(null);
+  const [pairModalOpen, setPairModalOpen] = useState(false);
+  const [manageModalOpen, setManageModalOpen] = useState(false);
+  const [activePreviewPhoneId, setActivePreviewPhoneId] = useState(null);
+  const [previewMode, setPreviewMode] = useState(initialPreviewMode); // 'laptop' | 'split' | 'phone'
+  const [laptopLoggedOut, setLaptopLoggedOut] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [posReadiness, setPosReadiness] = useState('ready');
+  const [posCartQuantities, setPosCartQuantities] = useState({});
+  const posScanProcessorRef = useRef(null);
+  const phoneSeqRef = useRef(1);
+  const syncBridgeRef = useRef(null);
+  const phoneScanActionRef = useRef(null);
+
   const isEn = lang === 'en';
 
   const ownLocation = role === 'online' ? 'الأونلاين' : 'الميدان';
@@ -285,10 +333,182 @@ function Workspace({ model, role, setRole, lang, setLang, transfers, setTransfer
   const physical = (card, site = currentLocation) => (
     site ? card.stockByLocation[site] || 0 : Object.values(card.stockByLocation).reduce((a, b) => a + b, 0)
   );
-  const reserved = (card, site) => transfers
-    .filter((item) => item.productId === card.id && item.sender === site && ['in_transit', 'shortage'].includes(item.status))
-    .reduce((total, item) => total + item.sentQuantity - item.receivedQuantity, 0);
-  const available = (card, site) => Math.max(0, physical(card, site) - reserved(card, site));
+
+  const posBranchProducts = useMemo(
+    () => catalogCards
+      .filter((card) => card.locations?.includes('الميدان') || (card.stockByLocation['الميدان'] || 0) > 0)
+      .map((card) => {
+        const phys = card.stockByLocation['الميدان'] || 0;
+        const res = transfers
+          .filter((item) => item.productId === card.id && item.sender === 'الميدان' && ['in_transit', 'shortage'].includes(item.status))
+          .reduce((total, item) => total + item.sentQuantity - item.receivedQuantity, 0);
+        return {
+          ...card,
+          category: displayCategory(card, lang),
+          stock: Math.max(0, phys - res),
+          image: prototypePhoto(card),
+        };
+      }),
+    [catalogCards, transfers, lang],
+  );
+
+  const effectiveLaptopReadiness = laptopLoggedOut
+    ? 'logged_out'
+    : section !== 'pos'
+      ? 'away'
+      : posReadiness;
+
+  const pairingSecondsLeft = pairingSession && pairingSession.status === 'active'
+    ? Math.max(0, Math.ceil((pairingSession.expiresAt - nowMs) / 1000))
+    : 0;
+
+  useEffect(() => {
+    const intervalMs = pairModalOpen ? 500 : 5000;
+    const timer = setInterval(() => setNowMs(Date.now()), intervalMs);
+    return () => clearInterval(timer);
+  }, [pairModalOpen]);
+
+  const handlePosBridgeChange = useCallback(({ posReadiness: nextReadiness, cartQuantities, processPhoneScan }) => {
+    setPosReadiness(nextReadiness);
+    setPosCartQuantities(cartQuantities);
+    posScanProcessorRef.current = processPhoneScan;
+  }, []);
+
+  function startNewPairingSession() {
+    const now = Date.now();
+    setNowMs(now);
+    setPairingSession({
+      token: generatePairingToken(),
+      expiresAt: now + PAIRING_QR_TTL_SECONDS * 1000,
+      status: 'active',
+    });
+  }
+
+  function openPairModal() {
+    if (pairedPhones.length < MAX_PAIRED_PHONES) {
+      startNewPairingSession();
+    }
+    setPairModalOpen(true);
+  }
+
+  function handleSimulatePair({ autoName, nickname }) {
+    if (pairedPhones.length >= MAX_PAIRED_PHONES) return null;
+    const now = Date.now();
+    const id = `phone-${phoneSeqRef.current}`;
+    phoneSeqRef.current += 1;
+    const created = {
+      id,
+      autoName,
+      nickname: nickname || '',
+      pairedAt: now,
+      expiresAt: now + PAIRING_VALIDITY_DAYS * 24 * 60 * 60 * 1000,
+      lastScanAt: null,
+      scanCount: 0,
+      cameraPaused: false,
+      pauseReason: 'manual',
+    };
+    setPairedPhones((prev) => [...prev, created]);
+    setActivePreviewPhoneId(id);
+    setPairingSession((prev) => (prev ? { ...prev, status: 'consumed' } : prev));
+    return created;
+  }
+
+  function handleRenamePhone(phoneId, nickname) {
+    setPairedPhones((prev) => prev.map((phone) => (phone.id === phoneId ? { ...phone, nickname } : phone)));
+  }
+
+  function handleDisconnectPhone(phoneId) {
+    setPairedPhones((prev) => {
+      const next = prev.filter((phone) => phone.id !== phoneId);
+      setActivePreviewPhoneId((cur) => (cur === phoneId ? (next[0]?.id || null) : cur));
+      return next;
+    });
+  }
+
+  function handleDisconnectAllPhones() {
+    setPairedPhones([]);
+    setActivePreviewPhoneId(null);
+  }
+
+  function handleTogglePhoneCameraPause(phoneId, paused, reason = 'manual') {
+    setPairedPhones((prev) => prev.map((phone) => (
+      phone.id === phoneId ? { ...phone, cameraPaused: paused, pauseReason: reason } : phone
+    )));
+  }
+
+  function handleSwitchPreviewMode(nextMode) {
+    setPreviewMode(nextMode);
+    if (nextMode === 'split') {
+      setCollapsed(true);
+    }
+  }
+
+  function handleOpenPhonePreview(phoneId) {
+    if (phoneId) setActivePreviewPhoneId(phoneId);
+    handleSwitchPreviewMode('split');
+  }
+
+  function handleScanFromPhone(phoneId, rawCode) {
+    const phone = pairedPhones.find((p) => p.id === phoneId);
+    if (!phone) return { status: 'not_ready', readiness: 'away' };
+    if (effectiveLaptopReadiness !== 'ready') {
+      return { status: 'not_ready', readiness: effectiveLaptopReadiness };
+    }
+    const result = posScanProcessorRef.current?.(displayPhoneLabel(phone), rawCode);
+    if (!result) return { status: 'not_ready', readiness: effectiveLaptopReadiness };
+    if (result.status === 'added' || result.status === 'incremented') {
+      const now = Date.now();
+      setNowMs(now);
+      setPairedPhones((prev) => prev.map((entry) => (
+        entry.id === phoneId
+          ? { ...entry, lastScanAt: now, scanCount: entry.scanCount + 1 }
+          : entry
+      )));
+    }
+    return result;
+  }
+
+  useEffect(() => {
+    phoneScanActionRef.current = {
+      handleScanFromPhone,
+      handleTogglePhoneCameraPause,
+      handleDisconnectPhone,
+    };
+  });
+
+  useEffect(() => {
+    const bridge = createSyncBridge((msg) => {
+      if (msg?.type === 'phone_scan') {
+        phoneScanActionRef.current?.handleScanFromPhone(msg.phoneId, msg.code);
+      } else if (msg?.type === 'phone_pause') {
+        phoneScanActionRef.current?.handleTogglePhoneCameraPause(msg.phoneId, msg.paused, msg.reason);
+      } else if (msg?.type === 'phone_unpair') {
+        phoneScanActionRef.current?.handleDisconnectPhone(msg.phoneId);
+      }
+    });
+    syncBridgeRef.current = bridge;
+    return () => bridge.close();
+  }, []);
+
+  useEffect(() => {
+    const snapshot = {
+      products: posBranchProducts.map(({ id, name, stock }) => ({ id, name, stock })),
+      pairedPhones,
+      activePreviewPhoneId,
+      laptopReadiness: effectiveLaptopReadiness,
+      cartQuantities: posCartQuantities,
+    };
+    syncBridgeRef.current?.saveSnapshot(snapshot);
+    syncBridgeRef.current?.post({ type: 'snapshot', payload: snapshot });
+  }, [posBranchProducts, pairedPhones, activePreviewPhoneId, effectiveLaptopReadiness, posCartQuantities]);
+
+  const phonePairingProp = useMemo(() => ({
+    pairedPhones,
+    onOpenPairModal: openPairModal,
+    onOpenManageModal: () => setManageModalOpen(true),
+    onPosBridgeChange: handlePosBridgeChange,
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [pairedPhones, handlePosBridgeChange]);
 
   const filtered = catalogCards.filter((card) => {
     const stock = physical(card);
@@ -676,6 +896,109 @@ function Workspace({ model, role, setRole, lang, setLang, transfers, setTransfer
         </header>
 
         <main id="main-content" className={`${shell.content} ${styles.content}`}>
+          {/* Prototype Dual-Experience Switcher Bar (Laptop POS A / Split Live / 390x844 Phone) */}
+          <div className={pairStyles.prototypePreviewBar} role="region" aria-label={isEn ? 'Phone pairing prototype preview controls' : 'أدوات معاينة نموذج ربط هواتف الموظفين'}>
+            <div className={pairStyles.previewModeGroup} role="group" aria-label={isEn ? 'Preview mode' : 'وضع المعاينة'}>
+              <button
+                type="button"
+                className={pairStyles.previewModeBtn}
+                aria-pressed={previewMode === 'laptop'}
+                onClick={() => handleSwitchPreviewMode('laptop')}
+              >
+                <Monitor size={14} aria-hidden="true" />
+                <span>{isEn ? 'Laptop POS A' : 'شاشة اللابتوب'}</span>
+              </button>
+              <button
+                type="button"
+                className={pairStyles.previewModeBtn}
+                aria-pressed={previewMode === 'split'}
+                onClick={() => handleSwitchPreviewMode('split')}
+              >
+                <Columns2 size={14} aria-hidden="true" />
+                <span>{isEn ? 'Live Split: Laptop + Phone' : 'معاينة مشتركة: لابتوب + هاتف'}</span>
+              </button>
+              <button
+                type="button"
+                className={pairStyles.previewModeBtn}
+                aria-pressed={previewMode === 'phone'}
+                onClick={() => handleSwitchPreviewMode('phone')}
+              >
+                <Smartphone size={14} aria-hidden="true" />
+                <span>{isEn ? 'Phone Scanner (390×844)' : 'شاشة الهاتف (390×844)'}</span>
+              </button>
+            </div>
+
+            <div className={pairStyles.previewSimTools}>
+              <button
+                type="button"
+                className={`${pairStyles.simToggleChip} ${laptopLoggedOut ? pairStyles.simToggleChipActive : ''}`}
+                aria-pressed={laptopLoggedOut}
+                onClick={() => setLaptopLoggedOut((prev) => !prev)}
+              >
+                {laptopLoggedOut ? <LogIn size={13} aria-hidden="true" /> : <LogOut size={13} aria-hidden="true" />}
+                <span>
+                  {laptopLoggedOut
+                    ? (isEn ? 'Sign Back In (Laptop)' : 'إعادة تسجيل الدخول')
+                    : (isEn ? 'Simulate Daily Logout' : 'محاكاة تسجيل خروج يومي')}
+                </span>
+              </button>
+              <a
+                href={`/?prototype=qr-phone-scanner&lang=${lang}&theme=${theme}`}
+                target="_blank"
+                rel="noreferrer"
+                className={pairStyles.simToggleChip}
+                style={{ textDecoration: 'none' }}
+              >
+                <Smartphone size={13} aria-hidden="true" />
+                <span>{isEn ? 'Open Phone Tab' : 'فتح الهاتف بتبويب مستقل'}</span>
+              </a>
+            </div>
+          </div>
+
+          {laptopLoggedOut && previewMode !== 'phone' && (
+            <div className={pairStyles.loggedOutBanner} role="status">
+              <div className={pairStyles.loggedOutBannerMain}>
+                <LogOut size={18} aria-hidden="true" />
+                <div>
+                  <strong>{isEn ? 'Laptop daily logout simulated' : 'تمت محاكاة تسجيل الخروج اليومي من اللابتوب'}</strong>
+                  <p>
+                    {isEn
+                      ? `All ${pairedPhones.length} paired phone(s) keep their 7-day pairing saved, while incoming scans are safely rejected until the manager signs back in and opens POS A.`
+                      : `يبقى الربط الأسبوعي (7 أيام) محفوظاً للهواتف المقترنة (${pairedPhones.length})، وتُرفض المسوحات بأمان حتى يعود المدير ويدخل إلى «البيع الحضوري».`}
+                  </p>
+                </div>
+              </div>
+              <Button size="sm" icon={LogIn} onClick={() => setLaptopLoggedOut(false)}>
+                {isEn ? 'Sign Back In' : 'إعادة الدخول للوحة'}
+              </Button>
+            </div>
+          )}
+
+          {previewMode === 'phone' ? (
+            <div className={pairStyles.phoneOnlyStage}>
+              <EmployeePhoneScannerPrototype
+                lang={lang}
+                locationName={displaySite('الميدان', lang)}
+                products={posBranchProducts}
+                pairedPhones={pairedPhones}
+                activePhoneId={activePreviewPhoneId}
+                onSelectPhone={setActivePreviewPhoneId}
+                laptopReadiness={effectiveLaptopReadiness}
+                onScanFromPhone={handleScanFromPhone}
+                onToggleCameraPause={handleTogglePhoneCameraPause}
+                onEndPairing={handleDisconnectPhone}
+                onRequestPairFromLaptop={() => {
+                  handleSwitchPreviewMode('split');
+                  setSection('pos');
+                  openPairModal();
+                }}
+                cartQuantities={posCartQuantities}
+              />
+            </div>
+          ) : null}
+
+          <div className={previewMode === 'split' ? pairStyles.splitWorkbench : undefined} hidden={previewMode === 'phone'}>
+          <div className={previewMode === 'split' ? pairStyles.splitLaptopPane : undefined}>
           <header className={original.pageHeader}>
             <div className={original.headerTitleBlock}>
               <div className={original.headerIcon}>
@@ -910,18 +1233,13 @@ function Workspace({ model, role, setRole, lang, setLang, transfers, setTransfer
             />
           </div>
 
-          {section === 'pos' && (
+          <div hidden={section !== 'pos'}>
             <PosPrototypePage
+              active={section === 'pos'}
               lang={lang}
-              products={catalogCards
-                .filter((card) => card.locations?.includes('الميدان') || physical(card, 'الميدان') > 0)
-                .map((card) => ({
-                  ...card,
-                  category: displayCategory(card, lang),
-                  stock: available(card, 'الميدان'),
-                  image: prototypePhoto(card),
-                }))}
+              products={posBranchProducts}
               locationName={displaySite('الميدان', lang)}
+              phonePairing={phonePairingProp}
               onSale={(lines) => {
                 for (const line of lines) {
                   const card = catalogCards.find((c) => c.id === line.productId);
@@ -931,7 +1249,7 @@ function Workspace({ model, role, setRole, lang, setLang, transfers, setTransfer
                 }
               }}
             />
-          )}
+          </div>
 
           <BranchInventoryPrototype
             active={section === 'inventory'}
@@ -1174,6 +1492,61 @@ function Workspace({ model, role, setRole, lang, setLang, transfers, setTransfer
               <label>{isEn ? 'Proposed Price' : 'السعر المقترح'}<input required type="number" min="1" value={proposal.price || ''} onChange={(event) => setProposal({ ...proposal, price: event.target.value })} /></label>
             </form>
           </Modal>
+          </div>
+
+          {previewMode === 'split' && (
+            <aside className={pairStyles.splitPhonePane} aria-label={isEn ? 'Employee Phone Scanner Simulator' : 'معاينة شاشة المسح على هاتف الموظف'}>
+              <EmployeePhoneScannerPrototype
+                lang={lang}
+                locationName={displaySite('الميدان', lang)}
+                products={posBranchProducts}
+                pairedPhones={pairedPhones}
+                activePhoneId={activePreviewPhoneId}
+                onSelectPhone={setActivePreviewPhoneId}
+                laptopReadiness={effectiveLaptopReadiness}
+                onScanFromPhone={handleScanFromPhone}
+                onToggleCameraPause={handleTogglePhoneCameraPause}
+                onEndPairing={handleDisconnectPhone}
+                onRequestPairFromLaptop={() => {
+                  setSection('pos');
+                  openPairModal();
+                }}
+                cartQuantities={posCartQuantities}
+              />
+            </aside>
+          )}
+          </div>
+
+          {/* Centered Popup Modals for Phone QR Pairing & Device Management (Issue #90) */}
+          <PairingQrModal
+            isOpen={pairModalOpen}
+            onClose={() => setPairModalOpen(false)}
+            lang={lang}
+            locationName={displaySite('الميدان', lang)}
+            pairedPhones={pairedPhones}
+            pairingSession={pairingSession}
+            secondsLeft={pairingSecondsLeft}
+            onRegenerate={startNewPairingSession}
+            onSimulateExpire={() => setPairingSession((prev) => (prev ? { ...prev, status: 'expired', expiresAt: Date.now() - 1000 } : prev))}
+            onSimulatePair={handleSimulatePair}
+            onOpenManage={() => setManageModalOpen(true)}
+            onOpenPhonePreview={handleOpenPhonePreview}
+          />
+
+          <PairedPhonesModal
+            isOpen={manageModalOpen}
+            onClose={() => setManageModalOpen(false)}
+            lang={lang}
+            locationName={displaySite('الميدان', lang)}
+            pairedPhones={pairedPhones}
+            activePreviewPhoneId={activePreviewPhoneId}
+            nowMs={nowMs}
+            onRenamePhone={handleRenamePhone}
+            onDisconnectPhone={handleDisconnectPhone}
+            onDisconnectAll={handleDisconnectAllPhones}
+            onOpenPairNew={openPairModal}
+            onOpenPhonePreview={handleOpenPhonePreview}
+          />
         </main>
       </div>
     </div>
