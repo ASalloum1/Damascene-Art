@@ -109,13 +109,13 @@
 }
 
 /* Fix dark-on-dark surfaces where legacy styles use color: var(--color-white) or var(--color-navy) */
-.prototypeRoot[data-theme="dark"] main > header {
+.prototypeRoot[data-theme="dark"] main header[class*="pageHeader"] {
   background: linear-gradient(135deg, #222B50 0%, #1B2342 100%) !important;
   border: 1px solid rgba(212, 176, 98, 0.30) !important;
   border-block-start: 3px solid var(--color-gold) !important;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.32);
 }
-.prototypeRoot[data-theme="dark"] main > header [class*="headerIcon"] {
+.prototypeRoot[data-theme="dark"] main header[class*="pageHeader"] [class*="headerIcon"] {
   background: rgba(212, 176, 98, 0.14) !important;
   border: 1px solid rgba(212, 176, 98, 0.30);
 }

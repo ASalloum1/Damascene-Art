@@ -66,13 +66,13 @@
 .filters.ownSiteFilters { grid-template-columns:minmax(300px,2.4fr) repeat(3,minmax(115px,1fr)) auto; }
 @media(max-width:1200px) { .filters.ownSiteFilters { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media(max-width:600px) { .filters.ownSiteFilters { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-:global(body.product-management-prototype) .content > header { background:var(--color-navy); border-color:var(--color-navy); border-block-start-color:var(--color-gold); }
-:global(body.product-management-prototype) .content > header h1,
-:global(body.product-management-prototype) .content > header p { color:var(--color-white); }
-:global(body.product-management-prototype) .content > header [class*="headerIcon"] { background:var(--color-navy-light); color:var(--color-gold); }
-:global(body.product-management-prototype) .content > header [class*="headerActions"] > [class*="viewToggle"] { background:var(--color-navy-mid); }
-:global(body.product-management-prototype) .content > header [class*="headerActions"] > [class*="viewToggle"] button[class*="variant-ghost"] { color:var(--color-white); }
-:global(body.product-management-prototype) .content > header [class*="headerActions"] > [class*="viewToggle"] button[class*="variant-ghost"]:hover { background:var(--color-navy-light); }
+:global(body.product-management-prototype) .content header[class*="pageHeader"] { background:var(--color-navy); border-color:var(--color-navy); border-block-start-color:var(--color-gold); }
+:global(body.product-management-prototype) .content header[class*="pageHeader"] h1,
+:global(body.product-management-prototype) .content header[class*="pageHeader"] p { color:var(--color-white); }
+:global(body.product-management-prototype) .content header[class*="pageHeader"] [class*="headerIcon"] { background:var(--color-navy-light); color:var(--color-gold); }
+:global(body.product-management-prototype) .content header[class*="pageHeader"] [class*="headerActions"] > [class*="viewToggle"] { background:var(--color-navy-mid); }
+:global(body.product-management-prototype) .content header[class*="pageHeader"] [class*="headerActions"] > [class*="viewToggle"] button[class*="variant-ghost"] { color:var(--color-white); }
+:global(body.product-management-prototype) .content header[class*="pageHeader"] [class*="headerActions"] > [class*="viewToggle"] button[class*="variant-ghost"]:hover { background:var(--color-navy-light); }
 .visibilityList { display:flex; flex-wrap:wrap; gap:8px; min-width:0; }
 .visibilitySwitch { display:inline-flex; align-items:center; justify-content:center; gap:8px; width:auto; height:38px; min-height:38px; padding:7px 12px; border:1px solid var(--color-cream-deep); border-radius:6px; background:var(--color-white); color:var(--color-text-secondary); text-align:center; font:inherit; white-space:nowrap; transition:background-color 150ms,box-shadow 150ms,border-color 150ms; }
 .visibilitySwitch>span { display:grid; gap:4px; }
