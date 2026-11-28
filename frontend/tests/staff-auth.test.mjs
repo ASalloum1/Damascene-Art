@@ -68,3 +68,23 @@ test('a stale session check cannot restore a logged-out identity', async () => {
   await check;
   assert.equal(session.snapshot().user, null);
 });
+
+test('a stale login response cannot overwrite a newer session check', async () => {
+  let cookie = '';
+  let resolveLogin;
+  const session = createStaffSession({
+    origin: 'http://localhost:5173', cookie: () => cookie,
+    fetcher: async (url) => {
+      if (url.endsWith('/csrf-cookie')) { cookie = 'XSRF-STAFF=token'; return new Response(null, { status: 204 }); }
+      if (url.endsWith('/api/staff/login')) return new Promise((resolve) => { resolveLogin = resolve; });
+      if (url.endsWith('/api/staff/me')) return new Response(null, { status: 401 });
+      throw new Error('Unexpected request');
+    },
+  });
+  const login = session.login('staff@example.com', 'password', false);
+  await new Promise((resolve) => setImmediate(resolve));
+  await session.check();
+  resolveLogin(Response.json({ data: { user: { id: 1, type: 'admin' } } }));
+  await login;
+  assert.equal(session.snapshot().user, null);
+});

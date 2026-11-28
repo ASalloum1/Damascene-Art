@@ -45,12 +45,16 @@ export function createStaffSession({ origin, baseUrl = '', cookie, fetcher, noti
   }
 
   async function login(email, password, remember) {
+    const startingGeneration = state.generation;
     const response = await request('/api/staff/login', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password, remember }),
     }, { purpose: 'guest' });
     if (response.ok) {
       const user = (await response.clone().json()).data.user;
+      if (state.generation !== startingGeneration) {
+        return Response.json({ code: 'session_changed' }, { status: 409 });
+      }
       publish(user, 'ready', true);
       notify();
     }
