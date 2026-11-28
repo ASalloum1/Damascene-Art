@@ -403,8 +403,6 @@ export default function PosPrototypePage({
   const [scannerInput, setScannerInput] = useState('');
   const [scanStatus, setScanStatus] = useState('');
   const [lastScannedId, setLastScannedId] = useState(null);
-  const [posMode, setPosMode] = useState('manual'); // Used by Variant B: 'manual' | 'scan'
-  const [scanLog, setScanLog] = useState([]);
   const [mobileCameraOpen, setMobileCameraOpen] = useState(false); // Continuous multi-scan mobile camera overlay
   const [hardwareSimOpen, setHardwareSimOpen] = useState(false);
   const [notice, setNotice] = useState('');
@@ -414,28 +412,6 @@ export default function PosPrototypePage({
     return () => document.body.classList.remove('pos-prototype-active');
   }, []);
 
-  // Passive background hardware QR scanner listener (USB/Bluetooth keyboard-wedge):
-  // Captures rapid scanner bursts when not typing in a field and adds directly to invoice without pressing Enter manually.
-  useEffect(() => {
-    let buffer = '';
-    let lastTime = 0;
-    const onKeyDown = (event) => {
-      const tag = event.target?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || event.target?.isContentEditable) return;
-      const now = Date.now();
-      if (now - lastTime > 120) buffer = '';
-      lastTime = now;
-      if (event.key === 'Enter' && buffer.length >= 4) {
-        const scanned = buffer;
-        buffer = '';
-        handleQrScanCode(scanned);
-      } else if (event.key.length === 1) {
-        buffer += event.key;
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  });
 
   const lines = useMemo(() => cart.map((item) => {
     const product = products.find((entry) => entry.id === item.productId);
@@ -524,7 +500,6 @@ export default function PosPrototypePage({
           : `مسح أول (${code}): أُضيف «${displayName(product, lang)}» إلى الفاتورة.`);
       setScanStatus(msg);
       setLastScannedId(productId);
-      setScanLog((prev) => [{ id: Date.now(), code, name: displayName(product, lang), isRepeat, qty: nextQty }, ...prev].slice(0, 4));
       setTimeout(() => setLastScannedId((cur) => (cur === productId ? null : cur)), 1400);
     }
   }
@@ -547,6 +522,30 @@ export default function PosPrototypePage({
     setScannerInput('');
     addProduct(found.id, 'scan');
   }
+
+  // Passive background hardware QR scanner listener (USB/Bluetooth keyboard-wedge):
+  // Captures rapid scanner bursts when not typing in a field and adds directly to invoice without pressing Enter manually.
+  useEffect(() => {
+    let buffer = '';
+    let lastTime = 0;
+    const onKeyDown = (event) => {
+      const tag = event.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || event.target?.isContentEditable) return;
+      const now = Date.now();
+      if (now - lastTime > 120) buffer = '';
+      lastTime = now;
+      if (event.key === 'Enter' && buffer.length >= 4) {
+        const scanned = buffer;
+        buffer = '';
+        handleQrScanCode(scanned);
+      } else if (event.key.length === 1) {
+        buffer += event.key;
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
 
   function changeQuantity(productId, quantity) {
     if (sale) return;

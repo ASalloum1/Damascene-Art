@@ -1,7 +1,7 @@
 // Approved BranchInventoryPrototype extended for Issue #86:
 // Multi-select products with a single-line selection bar that opens a Modal (popup window) for optional quantities & submission.
 // Full AR/EN + Light/Dark support. Restock request tracking lives exclusively in "طلباتي" / "My Requests".
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Package, AlertTriangle, XCircle, Send, Plus, Check, Trash2, X, ClipboardList, Search } from 'lucide-react';
 import StatCard from '../components/ui/StatCard.jsx';
 import DataTable from '../components/ui/DataTable.jsx';
@@ -34,7 +34,6 @@ export default function BranchInventoryPrototype({
 }) {
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
-  const [modalOpen, setModalOpen] = useState(false);
   const [hasQtyError, setHasQtyError] = useState(false);
   const [invalidIds, setInvalidIds] = useState(() => new Set());
 
@@ -43,14 +42,11 @@ export default function BranchInventoryPrototype({
   const draftItems = refillDraft.items || [];
   const notice = refillDraft.notice || '';
 
-  useEffect(() => {
-    if (refillDraft.openModal && draftItems.length > 0) {
-      setModalOpen(true);
-      setRefillDraft((current) => ({ ...current, openModal: false }));
-    }
-  }, [refillDraft.openModal, draftItems.length, setRefillDraft]);
+  function setModalOpen(openModal) {
+    setRefillDraft((current) => ({ ...current, openModal }));
+  }
 
-  const isRestockModalOpen = modalOpen && draftItems.length > 0;
+  const isRestockModalOpen = Boolean(refillDraft.openModal) && draftItems.length > 0;
   const effectiveHasQtyError = hasQtyError && draftItems.some((item) => invalidIds.has(item.productId));
 
   if (!active) return null;

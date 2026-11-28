@@ -21,11 +21,9 @@
 .cardTrigger { background:transparent; border:0; padding:0; color:inherit; font:inherit; cursor:pointer; }
 .cardTrigger::after { content:''; position:absolute; inset:0; z-index:1; }
 .review { display:flex; flex-direction:column; gap:var(--space-5); color:var(--color-navy); padding-block-end:0; }
-.photoPreview { display:flex; flex-direction:column; align-items:center; background:var(--color-white); color:var(--color-navy); border-radius:var(--radius-sm); }
-.photoPreview>span { display:flex; align-items:center; gap:6px; padding-block:6px; font-size:var(--font-size-xs); }
-.photoPreview:hover { background:var(--color-cream); }
-.summary.summaryExpanded { grid-template-columns:1fr; }
-.summaryExpanded .photoPreview>img { height:300px; }
+.photoPreview { position:relative; display:block; width:132px; height:132px; padding:0; border:1px solid var(--color-cream-deep); border-radius:var(--radius-md); background:var(--color-cream); overflow:hidden; cursor:zoom-in; }
+.photoPreview:hover { border-color:var(--color-gold); }
+.photoZoomChip { position:absolute; inset-block-start:8px; inset-inline-start:8px; display:inline-flex; align-items:center; justify-content:center; inline-size:28px; block-size:28px; border-radius:var(--radius-sm); border:1px solid rgba(255,255,255,0.2); background:rgba(26,31,58,0.8); color:#FFFFFF; }
 .empty { display:flex; flex-direction:column; align-items:center; gap:14px; padding:48px 24px; text-align:center; border:1px solid var(--color-cream-mid); border-radius:var(--radius-lg); background:var(--color-white); color:var(--color-navy); }
 .empty>p { max-width:50ch; color:var(--color-text-secondary); font-size:var(--font-size-sm); line-height:1.8; }
 .footer { width:100%; display:flex; flex-direction:column; gap:14px; color:var(--color-navy); }
@@ -56,8 +54,8 @@
 .linkDecisionButtons>.reject { min-width:132px; }
 .footer button:disabled { opacity:.5; cursor:not-allowed; }
 .footer :focus-visible { outline:2px solid var(--color-focus-ring); outline-offset:3px; }
-.summary { display:grid; grid-template-columns:140px minmax(0,1fr); align-items:center; gap:var(--space-5); padding-block-end:var(--space-4); border-block-end:1px solid var(--color-cream-mid); }
-.summary img { width:100%; height:140px; object-fit:contain; }
+.summary { display:grid; grid-template-columns:132px minmax(0,1fr); align-items:center; gap:var(--space-5); padding-block-end:var(--space-4); border-block-end:1px solid var(--color-cream-mid); }
+.summary img { width:100%; height:100%; object-fit:cover; display:block; }
 .summary h3 { font-size:var(--font-size-lg); line-height:1.7; }
 .summary p { margin-block:6px; font-size:var(--font-size-sm); }
 .summary p:first-child { color:var(--color-text-secondary); }
@@ -99,7 +97,7 @@
   .linkingFooter { flex-direction:column; align-items:stretch; gap:12px; }
   .footerContext { gap:4px; flex-direction:column; align-items:start; }
   .summary { grid-template-columns:100px minmax(0,1fr); gap:14px; }
-  .summary img { height:120px; }
+  .photoPreview { width:100px; height:100px; }
   .summary h3 { font-size:var(--font-size-base); }
   .toolbar { align-items:start; flex-direction:column; }
   .grid { grid-template-columns:1fr; }
@@ -366,3 +364,230 @@ button.restockBtnDanger { color:var(--color-red); }
   color: #F3EDE2;
 }
 
+/* Multi-image review comparison, scene decision options, and link notices (#98) */
+.photoCountBadge {
+  position: absolute;
+  inset-block-end: 10px;
+  inset-inline-end: 10px;
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+  background: rgba(26, 31, 58, 0.86);
+  color: #F3EDE2;
+  font-size: var(--font-size-tiny);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.imageDiffSection {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-cream-deep);
+  background: var(--color-cream);
+}
+
+.imageDiffHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--font-size-xs);
+  color: var(--color-navy);
+}
+
+.imageDiffHead span {
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.imageDiffStrip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.diffThumb {
+  position: relative;
+  margin: 0;
+  width: 68px;
+  height: 68px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-cream-deep);
+  background: var(--color-white);
+  overflow: hidden;
+}
+
+.diffThumbPrimary {
+  border: 2px solid var(--color-gold);
+}
+
+.diffThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.diffPrimaryBadge,
+.diffSceneBadge {
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-end: 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.diffPrimaryBadge {
+  background: var(--color-gold);
+  color: #1A1F3A;
+}
+
+.diffSceneBadge {
+  inset-inline-end: auto;
+  inset-inline-start: 3px;
+  background: rgba(26, 31, 58, 0.85);
+  color: var(--color-gold-light);
+}
+
+.sceneReviewBody {
+  display: grid;
+  gap: 8px;
+}
+
+.sceneDecisionGroup {
+  display: grid;
+  gap: 6px;
+}
+
+.sceneDecisionGroup label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-cream-deep);
+  background: var(--color-white);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-navy);
+  cursor: pointer;
+}
+
+.sceneDecisionGroup label.sceneOptionActive {
+  border-color: var(--color-gold);
+  background: var(--color-gold-bg);
+}
+
+.sceneDecisionGroup input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--color-navy);
+  flex-shrink: 0;
+}
+
+.sceneCapWarning {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--color-red-bg);
+  border: 1px solid var(--color-red);
+  color: var(--color-red) !important;
+  font-size: var(--font-size-xs) !important;
+  font-weight: 600;
+}
+
+.linkPhotosNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--color-gold-bg);
+  border: 1px solid var(--color-gold);
+  color: var(--color-navy);
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
+  margin-block-end: 10px;
+}
+
+.linkPhotosNote svg {
+  color: var(--color-gold-dark);
+  flex-shrink: 0;
+  margin-block-start: 2px;
+}
+
+.linkSceneBox {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-cream-deep);
+  background: var(--color-cream);
+  margin-block: 10px;
+}
+
+.linkSceneCheck {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 8px !important;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-navy);
+  cursor: pointer;
+}
+
+.linkSceneCheck input {
+  width: 16px !important;
+  height: 16px !important;
+  min-height: 16px !important;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--color-navy);
+  flex-shrink: 0;
+}
+
+.linkSceneFull {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+:global(body[data-theme="dark"]) .imageDiffSection,
+:global(body[data-theme="dark"]) .linkSceneBox {
+  background: #181E34;
+  border-color: #30395C;
+}
+
+:global(body[data-theme="dark"]) .imageDiffHead,
+:global(body[data-theme="dark"]) .linkPhotosNote,
+:global(body[data-theme="dark"]) .linkSceneCheck,
+:global(body[data-theme="dark"]) .sceneDecisionGroup label {
+  color: #F3EDE2;
+}
+
+:global(body[data-theme="dark"]) .sceneDecisionGroup label {
+  background: #14192D;
+  border-color: #30395C;
+}
+
+:global(body[data-theme="dark"]) .sceneDecisionGroup label.sceneOptionActive {
+  background: rgba(212, 176, 98, 0.16);
+  border-color: var(--color-gold);
+}
+
+:global(body[data-theme="dark"]) .sceneCapWarning {
+  color: #FF8A7A !important;
+  border-color: #FF8A7A;
+}

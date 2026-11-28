@@ -289,17 +289,18 @@ export default function MarketingScenePage() {
   useEffect(() => {
     const controller = new AbortController();
     loadThemes(controller.signal);
+    const blobUrls = blobUrlsRef.current;
     return () => {
       controller.abort();
       // Revoke any blob URLs we created.
-      for (const url of blobUrlsRef.current) {
+      for (const url of blobUrls) {
         try {
           URL.revokeObjectURL(url);
         } catch {
           /* ignore */
         }
       }
-      blobUrlsRef.current.clear();
+      blobUrls.clear();
       // Cancel in-flight generate/save.
       if (abortControllerRef.current) {
         abortControllerRef.current.abort();

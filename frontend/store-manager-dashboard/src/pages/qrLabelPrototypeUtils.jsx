@@ -1,5 +1,4 @@
 // Approved Variant A prototype utilities for Issue #85 (QR labels, 300-DPI A4 & Thermal PDF, bilingual AR/EN).
-import styles from './QrPosLabelsPrototype.module.css';
 
 export const PRODUCT_EN_NAMES = {
   'DA-331': { name: 'Hammered Copper Tray', category: 'Brassware', details: 'Hand-hammered red copper tray, 28 cm diameter' },
@@ -158,32 +157,6 @@ export function buildQrMatrix(text) {
     }
   }
   return grid;
-}
-
-export function QrCodeSvg({ value, size = 84, label }) {
-  const matrix = buildQrMatrix(value);
-  const dim = matrix.length;
-  const rects = [];
-  for (let r = 0; r < dim; r += 1) {
-    for (let c = 0; c < dim; c += 1) {
-      if (matrix[r][c]) {
-        rects.push(<rect key={`${r}-${c}`} x={c + 1} y={r + 1} width="1" height="1" fill="#1A1F3A" />);
-      }
-    }
-  }
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox={`0 0 ${dim + 2} ${dim + 2}`}
-      role="img"
-      aria-label={label || `QR ${value}`}
-      className={styles.qrSvg}
-    >
-      <rect width={dim + 2} height={dim + 2} fill="#FFFFFF" rx="1.2" />
-      {rects}
-    </svg>
-  );
 }
 
 // Build a valid single-page or multi-page PDF 1.4 binary from JPEG data URLs (renders Arabic cleanly via Canvas)

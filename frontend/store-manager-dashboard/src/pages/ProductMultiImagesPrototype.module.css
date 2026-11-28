@@ -1,0 +1,647 @@
+/* Throwaway prototype styles for Issue #98 (selected A card grid).
+ * Logical CSS properties only; uses tokens.css + explicit dark-theme contrast overrides. */
+
+.managerRoot {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  inline-size: 100%;
+  color: var(--color-navy);
+}
+
+.variantRoot {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.headerStrip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-block-end: 8px;
+  border-block-end: 1px solid var(--color-cream-deep);
+}
+
+.headerTitleGroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.headerTitle {
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-navy);
+}
+
+.countPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: var(--radius-full);
+  background: var(--color-cream-dark);
+  border: 1px solid var(--color-cream-deep);
+  color: var(--color-navy);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.countPillFull {
+  background: var(--color-gold-bg);
+  border-color: var(--color-gold);
+  color: var(--color-gold-dark);
+}
+
+.sandboxTools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sandboxBtn,
+.sandboxBtnMuted {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  font: inherit;
+  font-size: var(--font-size-tiny);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.sandboxBtn {
+  background: var(--color-gold-bg);
+  border: 1px solid var(--color-gold);
+  color: var(--color-navy);
+}
+
+.sandboxBtn:hover {
+  background: var(--color-gold);
+  color: var(--color-text-on-gold);
+}
+
+.sandboxBtnMuted {
+  background: var(--color-cream);
+  border: 1px solid var(--color-cream-deep);
+  color: var(--color-text-secondary);
+}
+
+.sandboxBtnMuted:hover {
+  border-color: var(--color-gold);
+  color: var(--color-navy);
+}
+
+/* Alerts & status */
+.errorAlert,
+.statusNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
+}
+
+.errorAlert {
+  background: var(--color-red-bg);
+  border: 1px solid var(--color-red);
+  color: var(--color-red);
+}
+
+.errorAlert svg {
+  flex-shrink: 0;
+  margin-block-start: 2px;
+}
+
+.alertMessages {
+  flex: 1;
+  min-inline-size: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.alertMessages p {
+  margin: 0;
+  font-weight: var(--font-weight-semibold);
+}
+
+.alertDismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.statusNote {
+  align-items: center;
+  background: var(--color-gold-bg);
+  border: 1px solid var(--color-gold);
+  color: var(--color-navy);
+  font-weight: var(--font-weight-medium);
+}
+
+.statusNote svg {
+  color: var(--color-gold-dark);
+  flex-shrink: 0;
+}
+
+.hiddenInput {
+  display: none !important;
+}
+
+.emptyBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 24px 16px;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--color-cream-deep);
+  background: var(--color-cream);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.emptyBox strong {
+  color: var(--color-navy);
+  font-size: var(--font-size-sm);
+}
+
+.emptyBox span {
+  font-size: var(--font-size-xs);
+}
+
+/* Shared badges & drop states */
+.dropZoneOver {
+  background: var(--color-gold-bg) !important;
+  border-style: solid !important;
+  border-color: var(--color-gold) !important;
+}
+
+.dropZoneDisabled {
+  opacity: 0.65;
+  cursor: not-allowed !important;
+  background: var(--color-cream-dark) !important;
+}
+
+.draggingCard {
+  opacity: 0.68;
+  z-index: 3;
+}
+
+.primaryBadge,
+.addedBadge,
+.removedBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-tiny);
+  font-weight: var(--font-weight-bold);
+}
+
+.primaryBadge {
+  background: var(--color-gold);
+  color: var(--color-text-on-gold);
+}
+
+.addedBadge {
+  background: color-mix(in srgb, var(--color-green) 76%, #0D1120);
+  color: #FFFFFF;
+}
+
+.removedBadge {
+  background: var(--color-red);
+  color: #FFFFFF;
+}
+
+.sceneBadge,
+.sceneBadgeInline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-navy);
+  color: var(--color-gold-light);
+  font-size: var(--font-size-tiny);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* ============================================================
+   VARIANT A — Simplified Card Grid
+   ============================================================ */
+.aDropZone {
+  block-size: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-block-size: 240px;
+  padding: 18px 16px;
+  border-radius: var(--radius-md);
+  border: 2px dashed var(--color-gold);
+  background: var(--color-white);
+  text-align: center;
+  cursor: pointer;
+  transition: background-color var(--transition-base), border-color var(--transition-base);
+}
+
+.aDropZone:hover:not(.dropZoneDisabled) {
+  background: var(--color-cream);
+  border-color: var(--color-gold-dark);
+}
+
+.aDropIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 42px;
+  block-size: 42px;
+  border-radius: var(--radius-full);
+  background: var(--color-gold-bg);
+  color: var(--color-gold-dark);
+}
+
+.aDropTitle {
+  font-size: var(--font-size-sm);
+  color: var(--color-navy);
+}
+
+.aDropMeta {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.aDropCta {
+  margin-block-start: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--color-navy);
+  color: var(--color-white);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+}
+
+.aGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 720px) {
+  .aGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .aGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.aCard {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-cream-deep);
+  background: var(--color-white);
+  overflow: hidden;
+  transition: border-color var(--transition-fast);
+}
+
+.aCard:hover {
+  border-color: var(--color-gold);
+}
+
+.aCardPrimary {
+  border: 2px solid var(--color-gold);
+  box-shadow: var(--glow-gold);
+}
+
+.aCardRemoved {
+  border: 1.5px dashed var(--color-red);
+  background: color-mix(in srgb, var(--color-red-bg) 35%, var(--color-white));
+}
+
+.aCardRemoved .aThumb {
+  opacity: 0.62;
+  filter: grayscale(0.2);
+}
+
+.aThumbWrap {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  background: var(--color-cream);
+  overflow: hidden;
+}
+
+.aThumbTrigger {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.aThumb {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.dragChip,
+.zoomChip {
+  position: absolute;
+  inset-block-start: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(26, 31, 58, 0.8);
+  color: #FFFFFF;
+  z-index: 2;
+}
+
+.dragChip {
+  inset-inline-start: 8px;
+  cursor: grab;
+}
+
+.dragChip:active {
+  cursor: grabbing;
+}
+
+.zoomChip {
+  inset-inline-start: 42px;
+  cursor: zoom-in;
+}
+
+.aBadgeStack {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.aCardBody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+}
+
+.aMetaRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.orderBadge {
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--color-cream-dark);
+  color: var(--color-navy);
+  font-size: var(--font-size-tiny);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.fileName {
+  flex: 1;
+  min-inline-size: 0;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.miniMoveGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.miniIconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-cream-deep);
+  background: var(--color-cream);
+  color: var(--color-navy);
+  cursor: pointer;
+}
+
+.miniIconBtn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.aActionsRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.setPrimaryBtn,
+.restoreBtn,
+.primaryActivePill {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+}
+
+.setPrimaryBtn {
+  background: var(--color-cream);
+  border: 1px solid var(--color-cream-deep);
+  color: var(--color-navy);
+  cursor: pointer;
+}
+
+.setPrimaryBtn:hover {
+  background: var(--color-gold-bg);
+  border-color: var(--color-gold);
+}
+
+.restoreBtn {
+  background: var(--color-white);
+  border: 1px solid var(--color-green);
+  color: color-mix(in srgb, var(--color-green) 72%, #0D1120);
+  cursor: pointer;
+}
+
+.restoreBtn:hover {
+  background: color-mix(in srgb, var(--color-green) 76%, #0D1120);
+  color: #FFFFFF;
+}
+
+.primaryActivePill {
+  background: var(--color-gold-bg);
+  border: 1px solid var(--color-gold);
+  color: var(--color-gold-dark);
+}
+
+.deleteIconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 32px;
+  block-size: 32px;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-cream-deep);
+  background: var(--color-cream);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.deleteIconBtn:hover:not(:disabled) {
+  background: var(--color-red-bg);
+  border-color: var(--color-red);
+  color: var(--color-red);
+}
+
+.deleteIconBtn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+/* Focus rings */
+.managerRoot :focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ============================================================
+   Dark Theme Overrides
+   ============================================================ */
+:global(body[data-theme="dark"]) .managerRoot,
+:global(body[data-theme="dark"]) .headerTitle,
+:global(body[data-theme="dark"]) .aDropTitle,
+:global(body[data-theme="dark"]) .emptyBox strong {
+  color: #F3EDE2;
+}
+
+:global(body[data-theme="dark"]) .countPill,
+:global(body[data-theme="dark"]) .orderBadge{
+  background: #232A46;
+  border-color: #30395C;
+  color: #F3EDE2;
+}
+
+:global(body[data-theme="dark"]) .sandboxBtn,
+:global(body[data-theme="dark"]) .setPrimaryBtn {
+  background: #232A46;
+  border-color: var(--color-gold);
+  color: #F3EDE2;
+}
+
+:global(body[data-theme="dark"]) .sandboxBtn:hover,
+:global(body[data-theme="dark"]) .setPrimaryBtn:hover {
+  background: var(--color-gold);
+  color: #121628;
+}
+
+:global(body[data-theme="dark"]) .restoreBtn{
+  background: #232A46;
+  border-color: var(--color-green);
+  color: #6FE39C;
+}
+
+:global(body[data-theme="dark"]) .restoreBtn:hover{
+  background: color-mix(in srgb, var(--color-green) 76%, #0D1120);
+  color: #FFFFFF;
+}
+
+:global(body[data-theme="dark"]) .aCardRemoved{
+  background: color-mix(in srgb, var(--color-red) 14%, #181E34);
+  border-color: #FF8A7A;
+}
+
+:global(body[data-theme="dark"]) .sandboxBtnMuted,
+:global(body[data-theme="dark"]) .miniIconBtn,
+:global(body[data-theme="dark"]) .deleteIconBtn {
+  background: #14192D;
+  border-color: #30395C;
+  color: #F3EDE2;
+}
+
+:global(body[data-theme="dark"]) .aDropCta{
+  background: var(--color-gold);
+  color: #121628;
+}
+
+:global(body[data-theme="dark"]) .primaryBadge{
+  background: var(--color-gold);
+  color: #121628;
+}
+
+:global(body[data-theme="dark"]) .primaryActivePill {
+  color: #E8D5A3;
+}
+
+:global(body[data-theme="dark"]) .statusNote {
+  color: #F3EDE2;
+}
+
+:global(body[data-theme="dark"]) .errorAlert {
+  color: #FF8A7A;
+  border-color: #FF8A7A;
+}
+:global(body[data-theme="dark"]) .deleteIconBtn:hover:not(:disabled) {
+  color: #FF8A7A;
+  border-color: #FF8A7A;
+}
+
+@media (max-width: 520px) {
+}

@@ -5,15 +5,18 @@
 //   - Arabic/English & Light/Dark theme support
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowRight,
   ChevronDown,
   ClipboardList,
+  Crown,
   Download,
   Eye,
   Globe,
   Grid2X2,
   List,
+  Maximize2,
   Menu,
   Minus,
   Moon,
@@ -26,6 +29,7 @@ import {
   RotateCcw,
   ScanLine,
   Send,
+  Sparkles,
   Sun,
   Truck,
   X,
@@ -35,7 +39,6 @@ import { menuItems } from '../data/menuData.js';
 import Button from '../components/ui/Button.jsx';
 import DataTable from '../components/ui/DataTable.jsx';
 import FilterBar from '../components/ui/FilterBar.jsx';
-import PrototypePhotoUpload from './PrototypePhotoUpload.jsx';
 import intakeStyles from './ProductIntakeCardsPrototype.module.css';
 import Badge from '../components/ui/Badge.jsx';
 import ActionMenu from '../components/ui/ActionMenu.jsx';
@@ -43,12 +46,23 @@ import Modal from '../components/ui/Modal.jsx';
 import ProductRequestReviewPrototype from './ProductRequestReviewPrototype.jsx';
 import ProductIntakeDialogPrototype from './ProductIntakeDialogPrototype.jsx';
 import MarketingSceneDraftPrototype from './MarketingSceneDraftPrototype.jsx';
+import ProductMultiImagesPrototype from './ProductMultiImagesPrototype.jsx';
+import QrCodeSvg from './QrCodeSvg.jsx';
+import PrototypeImageLightbox from './PrototypeImageLightbox.jsx';
 import StockTransfersPrototype from './StockTransfersPrototype.jsx';
 import PosPrototypePage from './PosPrototypePage.jsx';
 import BranchInventoryPrototype from './BranchInventoryPrototype.jsx';
-import { prototypePhoto, quantityLabel } from './productRequestPrototypePhotos.js';
 import {
-  QrCodeSvg,
+  MAX_PRODUCT_IMAGES,
+  imageDisplayLabel,
+  makePrototypeImage,
+  mergeSceneIntoImages,
+  normalizeImages,
+  orderedGalleryForDisplay,
+  primaryImageOf,
+} from './productMultiImagesPrototypeData.js';
+import { quantityLabel } from './productRequestPrototypePhotos.js';
+import {
   ROLE_LABELS,
   displayCategory,
   displayCount,
@@ -65,25 +79,56 @@ import shell from '../App.module.css';
 import original from './ProductsPage.module.css';
 import styles from './ProductsManagementIntegrationPrototype.module.css';
 import qrStyles from './QrPosLabelsPrototype.module.css';
+import mosaicPhoto from '../assets/mosaic-box-prototype.png';
 import vaseSource from '../assets/marketing-vase-source-prototype.png';
 import vaseScene from '../assets/marketing-vase-scene-prototype.png';
 import mosaicScene from '../assets/marketing-mosaic-scene-prototype.png';
 
 const sites = ['الميدان', 'باب توما', 'الأونلاين', 'المستودع'];
-const freshDraft = (productId = 'DA-518') => ({
-  kind: 'existing',
-  productId,
-  quantity: '1',
-  location: 'المستودع',
-  name: '',
-  details: '',
-  price: '',
-  image: '',
-  sceneImage: '',
-  includeMarketingScene: false,
-  enableQr: true,
-  qrLabelQty: '2',
-});
+const createSeededNewImages = () => [
+  makePrototypeImage({
+    id: 'seed-new-1',
+    url: vaseSource,
+    isPrimary: true,
+    sortOrder: 0,
+    source: 'uploaded',
+    name: 'صورة القطعة الأساسية',
+    nameEn: 'Main product view',
+    fileSizeBytes: 1916120,
+  }),
+  makePrototypeImage({
+    id: 'seed-new-2',
+    url: mosaicPhoto,
+    isPrimary: false,
+    sortOrder: 1,
+    source: 'uploaded',
+    name: 'زاوية جانبية للنقش',
+    nameEn: 'Craft detail angle',
+    fileSizeBytes: 676011,
+  }),
+];
+
+const freshDraft = (productId = 'DA-518', kind = 'existing') => {
+  const seeded = kind === 'new' ? createSeededNewImages() : [];
+  return {
+    kind,
+    productId,
+    quantity: '1',
+    location: 'المستودع',
+    name: kind === 'new' ? 'مزهرية زجاج دمشقي مذهّبة' : '',
+    details: kind === 'new' ? 'زجاج أزرق منفوخ يدوياً مع حافة مذهّبة' : '',
+    price: kind === 'new' ? '145' : '',
+    image: seeded[0]?.url || '',
+    images: seeded,
+    sceneSourceId: seeded[0]?.id || null,
+    sceneImage: '',
+    includeMarketingScene: false,
+    promoteSceneAsPrimary: true,
+    enableQr: true,
+    qrLabelQty: '2',
+  };
+};
+
 const initialTransfers = [
   {
     id: 'TR-0204',
@@ -183,12 +228,14 @@ export default function ProductsManagementIntegrationPrototype() {
 }
 
 function Workspace({ model, role, setRole, lang, setLang, transfers, setTransfers, allocateTransferId, openTransfersRef }) {
-  const { catalogCards, requests, review, myRequestsView, submitIntake, submitModification, submitRestock, updateLocationStock, recordTransferReceipt, resetCatalog } = model;
-  const { scenario, initialSection } = useMemo(() => {
+  const { catalogCards, review, myRequestsView, submitIntake, submitModification, updateProductDirect, submitRestock, updateLocationStock, recordTransferReceipt, resetCatalog } = model;
+  const { scenario, initialSection, isMultiImageProto } = useMemo(() => {
     const searchParams = new URLSearchParams(window.location.search);
+    const proto = searchParams.get('prototype');
     return {
       scenario: searchParams.get('scenario'),
-      initialSection: searchParams.get('section') || (searchParams.get('prototype') === 'restock-review' ? 'requests' : 'products'),
+      isMultiImageProto: proto === 'product-multi-images',
+      initialSection: searchParams.get('section') || (proto === 'restock-review' ? 'requests' : 'products'),
     };
   }, []);
   const isNewSceneScenario = scenario === 'marketing-add';
@@ -223,31 +270,37 @@ function Workspace({ model, role, setRole, lang, setLang, transfers, setTransfer
   const [draft, setDraft] = useState(() => (
     isNewSceneScenario
       ? {
-          ...freshDraft(null),
-          kind: 'new',
+          ...freshDraft(null, 'new'),
           name: 'مزهرية زجاج منفوخ',
           details: 'زجاج أزرق منفوخ يدوياً، بطوق بلون العسل',
           price: '120',
           quantity: '1',
           location: 'الميدان',
           family: 'glass-vase',
-          image: vaseSource,
         }
+      : isMultiImageProto
+      ? freshDraft(null, 'new')
       : freshDraft()
   ));
-  const [intakeOpen, setIntakeOpen] = useState(isNewSceneScenario);
+  const [intakeOpen, setIntakeOpen] = useState(isNewSceneScenario || isMultiImageProto);
   const [editOpen, setEditOpen] = useState(isEditSceneScenario);
   const [detailOpen, setDetailOpen] = useState(false);
+  const [detailZoomOpen, setDetailZoomOpen] = useState(false);
   const [detailImageSelection, setDetailImageSelection] = useState({ productId: 'DA-518', index: 0 });
+  const [editImageError, setEditImageError] = useState('');
+  const [editSceneNotice, setEditSceneNotice] = useState('');
   const [proposal, setProposal] = useState(() => (
     isEditSceneScenario && sceneEditCard
       ? {
           name: sceneEditCard.name,
           details: sceneEditCard.details,
           price: String(sceneEditCard.price),
-          image: prototypePhoto(sceneEditCard),
+          image: primaryImageOf(sceneEditCard),
+          images: normalizeImages(sceneEditCard.images || []),
+          sceneSourceId: normalizeImages(sceneEditCard.images || [])[0]?.id || null,
           sceneImage: '',
           includeMarketingScene: false,
+          promoteSceneAsPrimary: true,
         }
       : {}
   ));
@@ -272,18 +325,23 @@ function Workspace({ model, role, setRole, lang, setLang, transfers, setTransfer
 
   const ownLocation = role === 'online' ? 'الأونلاين' : 'الميدان';
   const canPublish = role !== 'branch';
+  const catalogSites = role === 'online' ? sites.filter((site) => site !== 'المستودع') : sites;
   const currentLocation = canPublish ? locationFilter : ownLocation;
   const selected = catalogCards.find((card) => card.id === selectedId) || catalogCards[0];
-  const detailImages = selected
-    ? [
-        { label: isEn ? 'Product photo' : 'صورة الصنف', src: prototypePhoto(selected) },
-        ...(selected.marketingScene ? [{ label: isEn ? 'Approved scene' : 'المشهد المعتمد', src: selected.marketingScene }] : []),
-      ]
-    : [];
-  const activeDetailImageIndex = detailImageSelection.productId === selectedId ? detailImageSelection.index : 0;
+  const detailImages = useMemo(
+    () => orderedGalleryForDisplay(selected).map((img, idx) => ({
+      ...img,
+      label: imageDisplayLabel(img, idx, lang),
+      src: img.url,
+    })),
+    [selected, lang]
+  );
+  const activeDetailImageIndex = detailImageSelection.productId === selectedId
+    ? Math.min(detailImageSelection.index, Math.max(0, detailImages.length - 1))
+    : 0;
   const categoryOf = (card) => (card.family === 'mosaic-box' ? 'خشب مطعّم' : card.family === 'glass-vase' ? 'زجاج منفوخ' : 'نحاسيات');
   const physical = (card, site = currentLocation) => (
-    site ? card.stockByLocation[site] || 0 : Object.values(card.stockByLocation).reduce((a, b) => a + b, 0)
+    site ? card.stockByLocation[site] || 0 : catalogSites.reduce((total, location) => total + (card.stockByLocation[location] || 0), 0)
   );
   const reserved = (card, site) => transfers
     .filter((item) => item.productId === card.id && item.sender === site && ['in_transit', 'shortage'].includes(item.status))
@@ -349,25 +407,37 @@ function Workspace({ model, role, setRole, lang, setLang, transfers, setTransfer
 
   function openIntake(card, kind = 'existing') {
     setSelectedId(card?.id || selectedId);
-    setDraft({ ...freshDraft(card?.id), kind });
+    setDraft(freshDraft(card?.id, kind));
     setIntakeOpen(true);
     setNotice('');
   }
   function openEdit(card) {
     setSelectedId(card.id);
+    setEditImageError('');
+    setEditSceneNotice('');
+    const cardImages = normalizeImages(
+      Array.isArray(card.images) && card.images.length > 0
+        ? card.images
+        : [makePrototypeImage({ id: `${card.id}-1`, url: primaryImageOf(card), isPrimary: true, sortOrder: 0, source: 'uploaded', name: displayName(card, 'ar'), nameEn: displayName(card, 'en') })]
+    );
+    const prim = cardImages.find((img) => img.isPrimary) || cardImages[0] || null;
     setProposal({
       name: displayName(card, lang),
       details: displayDetails(card, lang),
       price: String(card.price),
-      image: card.image || prototypePhoto(card),
+      image: prim?.url || primaryImageOf(card),
+      images: cardImages,
+      sceneSourceId: prim?.id || null,
       sceneImage: '',
       includeMarketingScene: false,
+      promoteSceneAsPrimary: true,
     });
     setEditOpen(true);
   }
   function openDetails(card) {
     setSelectedId(card.id);
     setDetailImageSelection({ productId: card.id, index: 0 });
+    setDetailZoomOpen(false);
     setDetailOpen(true);
   }
   function openTransfer(card) {
@@ -388,7 +458,13 @@ function Workspace({ model, role, setRole, lang, setLang, transfers, setTransfer
       { label: isEn ? 'Print QR Labels' : 'طباعة ملصقات QR', icon: QrCode, onClick: () => openSingleLabelAction(card) },
       { label: isEn ? 'Add Batch' : 'إضافة دفعة', icon: Plus, onClick: () => openIntake(card) },
       ...(role !== 'stores' ? [{ label: isEn ? 'Refill Request' : 'طلب تعبئة', icon: Package, onClick: () => openRefill(card) }] : []),
-      { label: isEn ? 'Request Edit' : 'طلب تعديل', icon: Pencil, onClick: () => openEdit(card) },
+      {
+        label: role === 'branch'
+          ? (isEn ? 'Request Edit' : 'طلب تعديل')
+          : (isEn ? 'Edit Product & Photos' : 'تعديل المنتج وصوره'),
+        icon: Pencil,
+        onClick: () => openEdit(card),
+      },
       { label: isEn ? 'Transfer Stock' : 'نقل بضاعة', icon: Truck, onClick: () => openTransfer(card) },
     ];
   }
@@ -435,8 +511,59 @@ function Workspace({ model, role, setRole, lang, setLang, transfers, setTransfer
     setIntakeOpen(false);
   }
 
+  function handleEditImagesChange(nextImages) {
+    if (nextImages.length > 0 && editImageError) setEditImageError('');
+    setProposal((current) => {
+      const hadScene = Boolean(current.sceneImage);
+      const oldSourceId = current.sceneSourceId;
+      const sourceStillExists = !oldSourceId || nextImages.some((img) => img.id === oldSourceId);
+      const nextPrimary = nextImages.find((img) => img.isPrimary) || nextImages[0] || null;
+      const shouldClearScene = hadScene && oldSourceId && !sourceStillExists;
+      const fullAfterAdd = nextImages.length >= MAX_PRODUCT_IMAGES && current.includeMarketingScene;
+
+      if (shouldClearScene) {
+        setEditSceneNotice(
+          isEn
+            ? 'Marketing scene draft cleared because its source photo was removed.'
+            : 'تم تصفير مسودة المشهد التسويقي لأن صورة المصدر حُذفت.'
+        );
+      }
+
+      return {
+        ...current,
+        images: nextImages,
+        image: nextPrimary?.url || '',
+        sceneSourceId: sourceStillExists ? (oldSourceId || nextPrimary?.id || null) : (nextPrimary?.id || null),
+        ...(shouldClearScene ? { sceneImage: '', includeMarketingScene: false } : {}),
+        ...(fullAfterAdd ? { includeMarketingScene: false } : {}),
+      };
+    });
+  }
+
   function submitEdit(event) {
     event.preventDefault();
+    const imgs = Array.isArray(proposal.images) ? proposal.images : [];
+    if (imgs.length === 0) {
+      setEditImageError(
+        isEn ? 'At least 1 product photo is required.' : 'يجب وجود صورة واحدة على الأقل للمنتج.'
+      );
+      return;
+    }
+    setEditImageError('');
+    if (role !== 'branch') {
+      updateProductDirect(selected.id, proposal, role);
+      const totalSaved = Math.min(
+        MAX_PRODUCT_IMAGES,
+        imgs.length + (proposal.includeMarketingScene && proposal.sceneImage && imgs.length < MAX_PRODUCT_IMAGES ? 1 : 0)
+      );
+      setEditOpen(false);
+      setNotice(
+        isEn
+          ? `Updated ${displayName(selected, lang)} and its ${totalSaved} photos directly.`
+          : `تم تحديث بطاقة «${proposal.name}» وصورها مباشرة (${totalSaved} صور).`,
+      );
+      return;
+    }
     const id = submitModification(selected.id, proposal, role);
     setEditOpen(false);
     setNotice(
@@ -449,7 +576,7 @@ function Workspace({ model, role, setRole, lang, setLang, transfers, setTransfer
   function publicationControls(card) {
     return (
       <div className={styles.visibilityList}>
-        {sites.map((site) => {
+        {catalogSites.map((site) => {
           const storeVisible = storePublished[site] !== false;
           const key = `${card.id}:${site}`;
           const productVisible = productPublished[card.id] !== false;
@@ -533,7 +660,18 @@ function Workspace({ model, role, setRole, lang, setLang, transfers, setTransfer
         ];
 
   const headers = [
-    { key: 'image', label: isEn ? 'Photo' : 'الصورة', render: (_, card) => <img className={styles.thumb} src={prototypePhoto(card)} alt={displayName(card, lang)} /> },
+    {
+      key: 'image',
+      label: isEn ? 'Photo' : 'الصورة',
+      render: (_, card) => (
+        <div className={styles.thumbWrap}>
+          <img className={styles.thumb} src={primaryImageOf(card)} alt={displayName(card, lang)} />
+          {(card.images?.length || 0) > 1 && (
+            <span className={styles.thumbCountBadge}>{card.images.length}</span>
+          )}
+        </div>
+      ),
+    },
     {
       key: 'name',
       label: isEn ? 'Product' : 'اسم المنتج',
@@ -553,7 +691,7 @@ function Workspace({ model, role, setRole, lang, setLang, transfers, setTransfer
               ? displaySite(currentLocation, lang)
               : (
                   <div className={styles.siteList}>
-                    {sites
+                    {catalogSites
                       .filter((site) => card.locations?.includes(site) || card.stockByLocation[site] > 0)
                       .map((site) => (
                         <span key={site}>
@@ -739,7 +877,7 @@ function Workspace({ model, role, setRole, lang, setLang, transfers, setTransfer
               filters={[
                 { type: 'search', label: isEn ? 'Search' : 'البحث', placeholder: isEn ? 'Search name or QR...' : 'بحث عن منتج أو رمز QR...', value: search, onChange: setSearch },
                 ...(canPublish
-                  ? [{ type: 'select', label: isEn ? 'Store' : 'المتجر', value: locationFilter, onChange: setLocationFilter, options: sites.map((name) => ({ value: name, label: displaySite(name, lang) })) }]
+                  ? [{ type: 'select', label: isEn ? 'Store' : 'المتجر', value: locationFilter, onChange: setLocationFilter, options: catalogSites.map((name) => ({ value: name, label: displaySite(name, lang) })) }]
                   : []),
                 {
                   type: 'select',
@@ -817,12 +955,17 @@ function Workspace({ model, role, setRole, lang, setLang, transfers, setTransfer
                 <div className={original.productGrid}>
                   {filtered.map((card) => (
                     <article className={`${original.productCard} ${selectedId === card.id ? styles.selectedCard : ''}`} key={card.id}>
-                      <button className={styles.cardPhoto} aria-label={displayName(card, lang)} onClick={() => { setSelectedId(card.id); setDetailOpen(true); }}>
-                        <img src={prototypePhoto(card)} alt={displayName(card, lang)} />
+                      <button className={styles.cardPhoto} aria-label={displayName(card, lang)} onClick={() => openDetails(card)}>
+                        <img src={primaryImageOf(card)} alt={displayName(card, lang)} />
                         <Badge
                           text={physical(card) > 0 ? (isEn ? 'Active' : 'نشط') : (isEn ? 'Out of stock' : 'نافد المخزون')}
                           variant={physical(card) > 0 ? 'success' : 'danger'}
                         />
+                        {(card.images?.length || 0) > 1 && (
+                          <span className={styles.cardPhotoCount}>
+                            {isEn ? `${card.images.length} photos` : `${card.images.length} صور`}
+                          </span>
+                        )}
                       </button>
                       <div className={original.cardContent}>
                         <h3 className={original.cardName}>{displayName(card, lang)}</h3>
@@ -871,7 +1014,7 @@ function Workspace({ model, role, setRole, lang, setLang, transfers, setTransfer
                   <Eye size={22} aria-hidden="true" />
                 </div>
                 <div className={styles.storeSwitches}>
-                  {sites.map((site) => (
+                  {catalogSites.map((site) => (
                     <VisibilitySwitch
                       key={site}
                       lang={lang}
@@ -919,7 +1062,7 @@ function Workspace({ model, role, setRole, lang, setLang, transfers, setTransfer
                   ...card,
                   category: displayCategory(card, lang),
                   stock: available(card, 'الميدان'),
-                  image: prototypePhoto(card),
+                  image: primaryImageOf(card),
                 }))}
               locationName={displaySite('الميدان', lang)}
               onSale={(lines) => {
@@ -943,7 +1086,7 @@ function Workspace({ model, role, setRole, lang, setLang, transfers, setTransfer
             setRefillDraft={setRefillDraft}
             onSubmitRestock={submitRestock}
             onOpenMyRequests={() => setSection('myRequests')}
-            openProduct={(card) => { setSelectedId(card.id); setDetailOpen(true); }}
+            openProduct={(card) => openDetails(card)}
           />
 
           {/* Add Product Dialog with Approved Optional Shared QR */}
@@ -1084,15 +1227,59 @@ function Workspace({ model, role, setRole, lang, setLang, transfers, setTransfer
           </Modal>
 
           {/* Product Details Modal */}
-          <Modal isOpen={detailOpen} onClose={() => setDetailOpen(false)} title={displayName(selected, lang)} size={canPublish ? 'xl' : 'lg'}>
+          <Modal isOpen={detailOpen} onClose={() => { setDetailZoomOpen(false); setDetailOpen(false); }} title={displayName(selected, lang)} size={canPublish ? 'xl' : 'lg'}>
             <div className={styles.detail}>
               <div className={styles.detailPhoto}>
-                <img src={detailImages[activeDetailImageIndex]?.src || prototypePhoto(selected)} alt={displayName(selected, lang)} />
+                <button
+                  type="button"
+                  className={styles.detailMainBtn}
+                  onClick={() => setDetailZoomOpen(true)}
+                  aria-label={isEn ? 'Zoom product photo' : 'تكبير صورة الصنف'}
+                >
+                  <img
+                    src={detailImages[activeDetailImageIndex]?.src || primaryImageOf(selected)}
+                    alt={detailImages[activeDetailImageIndex]?.label || displayName(selected, lang)}
+                  />
+                  {detailImages[activeDetailImageIndex]?.isPrimary && (
+                    <span className={styles.detailPrimaryChip}>
+                      <Crown size={11} aria-hidden="true" />
+                      {isEn ? 'Primary' : 'الأساسية'}
+                    </span>
+                  )}
+                  {detailImages[activeDetailImageIndex]?.source === 'marketing_scene' && (
+                    <span className={styles.detailSceneChip}>
+                      <Sparkles size={11} aria-hidden="true" />
+                      {isEn ? 'Marketing Scene' : 'مشهد تسويقي'}
+                    </span>
+                  )}
+                  <span className={styles.detailZoomHint}>
+                    <Maximize2 size={12} aria-hidden="true" />
+                    <span>{isEn ? 'Zoom' : 'تكبير'}</span>
+                  </span>
+                </button>
                 {detailImages.length > 1 && (
-                  <div className={styles.detailGallery} aria-label={isEn ? 'Product photo gallery' : 'معرض صور الصنف'}>
+                  <div className={styles.detailThumbStrip} aria-label={isEn ? 'Product photo gallery' : 'معرض صور الصنف'}>
                     {detailImages.map((image, index) => (
-                      <button key={image.label} type="button" aria-pressed={activeDetailImageIndex === index} onClick={() => setDetailImageSelection({ productId: selected.id, index })}>
-                        {image.label}
+                      <button
+                        key={image.id || index}
+                        type="button"
+                        className={styles.detailThumbBtn}
+                        aria-pressed={activeDetailImageIndex === index}
+                        aria-label={image.label}
+                        title={image.label}
+                        onClick={() => setDetailImageSelection({ productId: selected.id, index })}
+                      >
+                        <img src={image.src} alt={image.label} />
+                        {image.isPrimary && (
+                          <span className={styles.detailThumbCrown} aria-hidden="true">
+                            <Crown size={9} />
+                          </span>
+                        )}
+                        {image.source === 'marketing_scene' && (
+                          <span className={styles.detailThumbScene} aria-hidden="true">
+                            <Sparkles size={9} />
+                          </span>
+                        )}
                       </button>
                     ))}
                   </div>
@@ -1109,7 +1296,7 @@ function Workspace({ model, role, setRole, lang, setLang, transfers, setTransfer
                 <section className={styles.detailStock}>
                   <h3>{canPublish ? (isEn ? 'Stock by Store' : 'الأرصدة حسب المتجر') : (isEn ? 'Branch Stock' : 'رصيد الفرع')}</h3>
                   <dl>
-                    {(canPublish ? sites : [ownLocation]).map((site) => (
+                    {(canPublish ? catalogSites : [ownLocation]).map((site) => (
                       <div key={site}>
                         <dt>{displaySite(site, lang)}</dt>
                         <dd>{isEn ? `${selected.stockByLocation[site] || 0} pcs` : quantityLabel(selected.stockByLocation[site] || 0)}</dd>
@@ -1135,45 +1322,106 @@ function Workspace({ model, role, setRole, lang, setLang, transfers, setTransfer
             </div>
           </Modal>
 
-          {/* Edit Request Modal */}
+          {detailZoomOpen && detailImages[activeDetailImageIndex] && (
+            <PrototypeImageLightbox
+              lang={lang}
+              src={detailImages[activeDetailImageIndex].src}
+              alt={detailImages[activeDetailImageIndex].label}
+              title={displayName(selected, lang)}
+              gallery={detailImages}
+              activeIndex={activeDetailImageIndex}
+              onIndexChange={(idx) => setDetailImageSelection({ productId: selected.id, index: idx })}
+              onClose={() => setDetailZoomOpen(false)}
+            />
+          )}
+
+          {/* Edit Product / Edit Request Modal */}
           <Modal
             isOpen={editOpen}
-            onClose={() => setEditOpen(false)}
-            title={`${isEn ? 'Request Edit' : 'طلب تعديل'}: ${displayName(selected, lang)}`}
+            onClose={() => { setEditImageError(''); setEditSceneNotice(''); setEditOpen(false); }}
+            title={`${role === 'branch' ? (isEn ? 'Request Edit' : 'طلب تعديل') : (isEn ? 'Edit Product & Photos' : 'تعديل المنتج وصوره')}: ${displayName(selected, lang)}`}
             size="lg"
             footer={(
               <div className={intakeStyles.formFooter}>
                 <span>
-                  {proposal.sceneImage && proposal.includeMarketingScene
-                    ? (isEn ? 'The scene will appear in the product gallery after approval.' : 'سيظهر المشهد في معرض الصنف بعد اعتماد التعديل.')
-                    : (isEn ? 'Edits are reviewed before updating the shared product card.' : 'تُراجع التعديلات قبل تحديث الصنف.')}
+                  {role === 'branch'
+                    ? (proposal.sceneImage && proposal.includeMarketingScene
+                      ? (isEn ? 'The scene will appear in the product gallery after approval.' : 'سيظهر المشهد في معرض الصنف بعد اعتماد التعديل.')
+                      : (isEn ? 'Edits are reviewed before updating the shared product card.' : 'تُراجع التعديلات قبل تحديث الصنف.'))
+                    : (isEn ? 'Direct edit saves immediately to the shared product card.' : 'التعديل المباشر يحدّث بطاقة الصنف المشتركة وصوره فوراً.')}
                 </span>
-                <Button type="submit" form="product-image-edit-form" icon={Send}>{isEn ? 'Submit Edit Request' : 'إرسال طلب التعديل'}</Button>
+                <Button type="submit" form="product-image-edit-form" icon={Send}>
+                  {role === 'branch' ? (isEn ? 'Submit Edit Request' : 'إرسال طلب التعديل') : (isEn ? 'Save Changes' : 'حفظ التعديلات')}
+                </Button>
               </div>
             )}
           >
             <form id="product-image-edit-form" className={`${styles.editForm} ${intakeStyles.form}`} onSubmit={submitEdit}>
-              <PrototypePhotoUpload
+              <ProductMultiImagesPrototype
                 lang={lang}
-                image={proposal.image}
-                label={isEn ? 'Proposed Photo' : 'صورة مقترحة'}
-                emptyTitle={isEn ? 'Upload a new product photo' : 'ارفع صورة جديدة للصنف'}
-                onChange={(image) => setProposal((current) => ({ ...current, image, sceneImage: '', includeMarketingScene: false }))}
+                images={Array.isArray(proposal.images) ? proposal.images : []}
+                productName={proposal.name || displayName(selected, lang)}
+                title={role === 'branch' ? (isEn ? 'Proposed Product Photos' : 'صور المنتج المقترحة') : (isEn ? 'Manage Product Photos' : 'إدارة صور المنتج')}
+                onChange={handleEditImagesChange}
               />
+              {editImageError && (
+                <p
+                  role="alert"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    margin: 0,
+                    padding: '8px 12px',
+                    borderRadius: 'var(--radius-sm)',
+                    background: 'var(--color-red-bg)',
+                    color: 'var(--color-red)',
+                    fontSize: 'var(--font-size-xs)',
+                    fontWeight: 600,
+                  }}
+                >
+                  <AlertCircle size={15} aria-hidden="true" />
+                  <span>{editImageError}</span>
+                </p>
+              )}
+              {editSceneNotice && (
+                <p
+                  role="status"
+                  style={{
+                    margin: 0,
+                    padding: '8px 12px',
+                    borderRadius: 'var(--radius-sm)',
+                    background: 'var(--color-gold-bg)',
+                    border: '1px solid var(--color-gold)',
+                    fontSize: 'var(--font-size-xs)',
+                  }}
+                >
+                  {editSceneNotice}
+                </p>
+              )}
               <MarketingSceneDraftPrototype
                 lang={lang}
+                images={Array.isArray(proposal.images) ? proposal.images : []}
+                sourceImageId={proposal.sceneSourceId}
+                onSourceImageIdChange={(id) => {
+                  setEditSceneNotice('');
+                  setProposal((current) => ({ ...current, sceneSourceId: id }));
+                }}
                 sourceImage={proposal.image}
                 sceneImage={proposal.sceneImage}
                 sampleScene={selected?.family === 'mosaic-box' ? mosaicScene : vaseScene}
-                includeScene={proposal.includeMarketingScene}
-                onSceneImageChange={(sceneImage) => setProposal((current) => ({ ...current, sceneImage }))}
-                onIncludeSceneChange={(includeMarketingScene) => setProposal((current) => ({ ...current, includeMarketingScene }))}
+                onAddSceneToGallery={() => handleEditImagesChange(mergeSceneIntoImages(proposal.images, proposal.sceneImage, { attach: true }))}
+                onSceneImageChange={(sceneImage) => {
+                  setEditSceneNotice('');
+                  setProposal((current) => ({ ...current, sceneImage, includeMarketingScene: false }));
+                }}
               />
               <label>{isEn ? 'Product Name' : 'اسم الصنف'}<input required value={proposal.name || ''} onChange={(event) => setProposal({ ...proposal, name: event.target.value })} /></label>
               <label>{isEn ? 'Specifications' : 'المواصفات'}<textarea required value={proposal.details || ''} onChange={(event) => setProposal({ ...proposal, details: event.target.value })} /></label>
               <label>{isEn ? 'Proposed Price' : 'السعر المقترح'}<input required type="number" min="1" value={proposal.price || ''} onChange={(event) => setProposal({ ...proposal, price: event.target.value })} /></label>
             </form>
           </Modal>
+
         </main>
       </div>
     </div>

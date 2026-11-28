@@ -1,10 +1,16 @@
-// Approved Variant A intake creation dialog with optional shared QR preview.
-import { ArrowLeft, ArrowRight, QrCode } from 'lucide-react';
+// Approved Variant A intake creation dialog with multi-image manager (#98) + Marketing Scene + optional shared QR preview.
+import { useState } from 'react';
+import { AlertCircle, ArrowLeft, ArrowRight, QrCode } from 'lucide-react';
 import Modal from '../components/ui/Modal.jsx';
-import PrototypePhotoUpload from './PrototypePhotoUpload.jsx';
+import ProductMultiImagesPrototype from './ProductMultiImagesPrototype.jsx';
+import QrCodeSvg from './QrCodeSvg.jsx';
 import MarketingSceneDraftPrototype from './MarketingSceneDraftPrototype.jsx';
-import { prototypePhoto } from './productRequestPrototypePhotos.js';
-import { QrCodeSvg, displayDetails, displayMoney, displayName, displaySite, qrCodeFor } from './qrLabelPrototypeUtils.jsx';
+import {
+  MAX_PRODUCT_IMAGES,
+  mergeSceneIntoImages,
+  primaryImageOf,
+} from './productMultiImagesPrototypeData.js';
+import { displayDetails, displayMoney, displayName, displaySite, qrCodeFor } from './qrLabelPrototypeUtils.jsx';
 import styles from './ProductIntakeCardsPrototype.module.css';
 import qrStyles from './QrPosLabelsPrototype.module.css';
 import vaseScene from '../assets/marketing-vase-scene-prototype.png';
@@ -20,10 +26,18 @@ export default function ProductIntakeDialogPrototype({
   lang = 'ar',
 }) {
   const isEn = lang === 'en';
+  const [imageError, setImageError] = useState('');
+  const [sceneNotice, setSceneNotice] = useState('');
+
   const location = role === 'branch' ? displaySite('الميدان', lang) : role === 'online' ? displaySite('الأونلاين', lang) : displaySite(draft.location, lang);
   const change = (field, value) => setDraft((current) => ({ ...current, [field]: value }));
   const qrEnabled = Boolean(draft.enableQr);
   const previewCode = qrCodeFor(draft.kind === 'existing' && selected ? selected.id : 'DA-601');
+  const draftImages = Array.isArray(draft.images) ? draft.images : [];
+  const primaryDraftImg = draftImages.find((img) => img.isPrimary) || draftImages[0] || null;
+  const resolvedSourceId = draftImages.some((img) => img.id === draft.sceneSourceId)
+    ? draft.sceneSourceId
+    : (primaryDraftImg?.id || null);
 
   const submitLabel = role === 'branch'
     ? (isEn ? 'Submit Add Request' : 'إرسال طلب الإضافة')
@@ -33,10 +47,53 @@ export default function ProductIntakeDialogPrototype({
     ? (isEn ? 'Pending review; stock updates after approval' : 'طلب للمراجعة، الرصيد يتغيّر بعد الاعتماد')
     : (isEn ? 'Direct addition to selected location' : 'إضافة مباشرة إلى الموقع المحدّد');
 
+  function handleImagesChange(nextImages) {
+    if (nextImages.length > 0 && imageError) setImageError('');
+    setDraft((current) => {
+      const hadScene = Boolean(current.sceneImage);
+      const oldSourceId = current.sceneSourceId;
+      const sourceStillExists = !oldSourceId || nextImages.some((img) => img.id === oldSourceId);
+      const nextPrimary = nextImages.find((img) => img.isPrimary) || nextImages[0] || null;
+      const shouldClearScene = hadScene && oldSourceId && !sourceStillExists;
+      const fullAfterAdd = nextImages.length >= MAX_PRODUCT_IMAGES && current.includeMarketingScene;
+
+      if (shouldClearScene) {
+        setSceneNotice(
+          isEn
+            ? 'Marketing scene draft cleared because its source photo was removed.'
+            : 'تم تصفير مسودة المشهد التسويقي لأن صورة المصدر حُذفت.'
+        );
+      }
+
+      return {
+        ...current,
+        images: nextImages,
+        image: nextPrimary?.url || '',
+        sceneSourceId: sourceStillExists ? (oldSourceId || nextPrimary?.id || null) : (nextPrimary?.id || null),
+        ...(shouldClearScene ? { sceneImage: '', includeMarketingScene: false } : {}),
+        ...(fullAfterAdd ? { includeMarketingScene: false } : {}),
+      };
+    });
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    if (draft.kind === 'new' && draftImages.length === 0) {
+      setImageError(
+        isEn
+          ? 'Please upload at least 1 product photo before submitting.'
+          : 'يرجى رفع صورة واحدة على الأقل للمنتج قبل الحفظ.'
+      );
+      return;
+    }
+    setImageError('');
+    submit(event);
+  }
+
   return (
     <Modal
       isOpen={open}
-      onClose={() => setOpen(false)}
+      onClose={() => { setImageError(''); setSceneNotice(''); setOpen(false); }}
       title={draft.kind === 'new' ? (isEn ? 'Add New Product' : 'إضافة صنف جديد') : (isEn ? 'Add Batch to Existing Product' : 'إضافة دفعة لصنف موجود')}
       size="lg"
       footer={(
@@ -49,10 +106,10 @@ export default function ProductIntakeDialogPrototype({
         </div>
       )}
     >
-      <form id="intake-card-form" className={styles.form} onSubmit={submit}>
+      <form id="intake-card-form" className={styles.form} onSubmit={handleSubmit}>
         {draft.kind === 'existing' && selected && (
           <div className={styles.summary}>
-            <img src={prototypePhoto(selected)} alt={displayName(selected, lang)} />
+            <img src={primaryImageOf(selected)} alt={displayName(selected, lang)} />
             <div>
               <h3>{displayName(selected, lang)}</h3>
               <p>{selected.id} · {displayMoney(selected.price, lang)}</p>
@@ -63,20 +120,69 @@ export default function ProductIntakeDialogPrototype({
 
         {draft.kind === 'new' && (
           <>
-            <PrototypePhotoUpload
+            <ProductMultiImagesPrototype
               lang={lang}
-              image={draft.image}
-              required
-              onChange={(image) => setDraft((current) => ({ ...current, image, sceneImage: '', includeMarketingScene: false }))}
+              images={draftImages}
+              productName={draft.name}
+              onChange={handleImagesChange}
+              onResetEmpty={draft.kind === 'new' ? () => handleImagesChange([]) : null}
             />
+            {imageError && (
+              <p
+                role="alert"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  margin: 0,
+                  padding: '8px 12px',
+                  borderRadius: 'var(--radius-sm)',
+                  background: 'var(--color-red-bg)',
+                  color: 'var(--color-red)',
+                  fontSize: 'var(--font-size-xs)',
+                  fontWeight: 600,
+                }}
+              >
+                <AlertCircle size={15} aria-hidden="true" />
+                <span>{imageError}</span>
+              </p>
+            )}
+            {sceneNotice && (
+              <p
+                role="status"
+                style={{
+                  margin: 0,
+                  padding: '8px 12px',
+                  borderRadius: 'var(--radius-sm)',
+                  background: 'var(--color-gold-bg)',
+                  border: '1px solid var(--color-gold)',
+                  fontSize: 'var(--font-size-xs)',
+                }}
+              >
+                {sceneNotice}
+              </p>
+            )}
             <MarketingSceneDraftPrototype
               lang={lang}
+              images={draftImages}
+              sourceImageId={resolvedSourceId}
+              onSourceImageIdChange={(id) => {
+                setSceneNotice('');
+                setDraft((current) => ({ ...current, sceneSourceId: id }));
+              }}
               sourceImage={draft.image}
               sceneImage={draft.sceneImage}
               sampleScene={vaseScene}
-              includeScene={draft.includeMarketingScene}
-              onSceneImageChange={(sceneImage) => change('sceneImage', sceneImage)}
-              onIncludeSceneChange={(includeMarketingScene) => change('includeMarketingScene', includeMarketingScene)}
+              onAddSceneToGallery={() => handleImagesChange(mergeSceneIntoImages(draftImages, draft.sceneImage, { attach: true }))}
+              onSceneImageChange={(sceneImage) => {
+                setSceneNotice('');
+                setDraft((current) => ({
+                  ...current,
+                  sceneImage,
+                  includeMarketingScene: false,
+                  sceneSourceId: resolvedSourceId,
+                }));
+              }}
             />
             <label>
               {isEn ? 'Product Name' : 'اسم الصنف'}

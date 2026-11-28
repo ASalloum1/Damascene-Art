@@ -2,10 +2,23 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BadgeCheck, CircleAlert, Info, RotateCcw } from 'lucide-react';
 import styles from './ProductRequestReviewPrototype.module.css';
-import ProductRequestCardsPrototype, { isRequestOpen } from './ProductRequestCardsPrototype.jsx';
+import ProductRequestCardsPrototype from './ProductRequestCardsPrototype.jsx';
+import { isRequestOpen } from './productRequestPrototypeState.js';
 import { displayDetails, displayName, displaySite } from './qrLabelPrototypeUtils.jsx';
+import {
+  MAX_PRODUCT_IMAGES,
+  diffProposalImagesAgainstCard,
+  finalizeReviewedImages,
+  makePrototypeImage,
+  mergeSceneIntoImages,
+  normalizeImages,
+  primaryImageOf,
+} from './productMultiImagesPrototypeData.js';
 import vaseSource from '../assets/marketing-vase-source-prototype.png';
 import platePhoto from '../assets/product-catalog-demo.png';
+import mosaicPhoto from '../assets/mosaic-box-prototype.png';
+import vaseScene from '../assets/marketing-vase-scene-prototype.png';
+import mosaicScene from '../assets/marketing-mosaic-scene-prototype.png';
 
 const REVIEWERS = ['مدير المتاجر', 'مدير الأونلاين'];
 const LOCATIONS = ['الميدان', 'باب توما', 'الأونلاين', 'المستودع'];
@@ -19,6 +32,11 @@ function initialCatalog() {
       name: 'صينية نحاس مطروقة',
       price: 180,
       details: 'نحاس أحمر، قطر 28 سم',
+      image: platePhoto,
+      images: [
+        makePrototypeImage({ id: 'da331-1', url: platePhoto, isPrimary: true, sortOrder: 0, source: 'uploaded', name: 'الوجه الأمامي للصينية', nameEn: 'Tray front view', fileSizeBytes: 2723515 }),
+        makePrototypeImage({ id: 'da331-2', url: mosaicPhoto, isPrimary: false, sortOrder: 1, source: 'uploaded', name: 'تفصيل الحفر اليدوي', nameEn: 'Hand engraving detail', fileSizeBytes: 676011 }),
+      ],
       stockByLocation: { الميدان: 1, 'باب توما': 7, الأونلاين: 1, المستودع: 2 },
       salesByPeriod: {
         '7d': { الميدان: 3, 'باب توما': 1, الأونلاين: 2, المستودع: 0 },
@@ -34,6 +52,9 @@ function initialCatalog() {
       price: 65,
       details: 'نقش هندسي دمشقي، قطر 22 سم',
       image: platePhoto,
+      images: [
+        makePrototypeImage({ id: 'da412-1', url: platePhoto, isPrimary: true, sortOrder: 0, source: 'uploaded', name: 'صحن نحاس مزخرف', nameEn: 'Engraved copper plate', fileSizeBytes: 2723515 }),
+      ],
       stockByLocation: { الميدان: 0, 'باب توما': 1, الأونلاين: 0, المستودع: 0 },
       salesByPeriod: {
         '7d': { الميدان: 4, 'باب توما': 2, الأونلاين: 2, المستودع: 0 },
@@ -48,6 +69,11 @@ function initialCatalog() {
       name: 'مبخرة نحاس مزخرفة',
       price: 230,
       details: 'نحاس أصفر، ارتفاع 18 سم، زخرفة يدوية',
+      image: platePhoto,
+      images: [
+        makePrototypeImage({ id: 'da318-1', url: platePhoto, isPrimary: true, sortOrder: 0, source: 'uploaded', name: 'مبخرة نحاس مزخرفة', nameEn: 'Ornate copper burner', fileSizeBytes: 1850000 }),
+        makePrototypeImage({ id: 'da318-2', url: vaseSource, isPrimary: false, sortOrder: 1, source: 'uploaded', name: 'زاوية جانبية', nameEn: 'Side angle', fileSizeBytes: 1916120 }),
+      ],
       stockByLocation: { الميدان: 2, 'باب توما': 3, الأونلاين: 0, المستودع: 5 },
       salesByPeriod: {
         '7d': { الميدان: 1, 'باب توما': 1, الأونلاين: 1, المستودع: 0 },
@@ -62,6 +88,11 @@ function initialCatalog() {
       name: 'صندوق موزاييك يدوي',
       price: 95,
       details: 'خشب زيتون، تطعيم فسيفساء يدوية',
+      image: mosaicPhoto,
+      images: [
+        makePrototypeImage({ id: 'da518-1', url: mosaicPhoto, isPrimary: true, sortOrder: 0, source: 'uploaded', name: 'صندوق موزاييك يدوي', nameEn: 'Handcrafted mosaic box', fileSizeBytes: 676011 }),
+        makePrototypeImage({ id: 'da518-2', url: mosaicScene, isPrimary: false, sortOrder: 1, source: 'marketing_scene', name: 'مشهد تسويقي معتمد', nameEn: 'Approved marketing scene', fileSizeBytes: 2760951 }),
+      ],
       stockByLocation: { الميدان: 5, 'باب توما': 1, الأونلاين: 0, المستودع: 4 },
       salesByPeriod: {
         '7d': { الميدان: 2, 'باب توما': 1, الأونلاين: 1, المستودع: 0 },
@@ -77,6 +108,11 @@ function initialCatalog() {
       price: 120,
       details: 'زجاج أزرق منفوخ يدوياً، بطوق بلون العسل',
       image: vaseSource,
+      images: [
+        makePrototypeImage({ id: 'da604-1', url: vaseSource, isPrimary: true, sortOrder: 0, source: 'uploaded', name: 'لقطة الاستوديو للمزهرية', nameEn: 'Vase studio shot', fileSizeBytes: 1916120 }),
+        makePrototypeImage({ id: 'da604-2', url: vaseScene, isPrimary: false, sortOrder: 1, source: 'marketing_scene', name: 'مشهد تسويقي معتمد', nameEn: 'Approved marketing scene', fileSizeBytes: 2433172 }),
+        makePrototypeImage({ id: 'da604-3', url: platePhoto, isPrimary: false, sortOrder: 2, source: 'uploaded', name: 'تفصيل الزجاج والطوق', nameEn: 'Glass rim detail', fileSizeBytes: 2723515 }),
+      ],
       stockByLocation: { الميدان: 1, 'باب توما': 4, الأونلاين: 2, المستودع: 0 },
       salesByPeriod: {
         '7d': { الميدان: 2, 'باب توما': 0, الأونلاين: 1, المستودع: 0 },
@@ -90,6 +126,19 @@ function initialCatalog() {
 function emptyStock() {
   return Object.fromEntries(LOCATIONS.map((location) => [location, 0]));
 }
+
+const ADD_203_IMAGES = [
+  makePrototypeImage({ id: 'add203-scene', url: vaseScene, isPrimary: true, sortOrder: 0, source: 'marketing_scene', name: 'مشهد تسويقي مرفق', nameEn: 'Attached marketing scene', fileSizeBytes: 1842310 }),
+  makePrototypeImage({ id: 'add203-1', url: platePhoto, isPrimary: false, sortOrder: 1, source: 'uploaded', name: 'لقطة أمامية للمبخرة', nameEn: 'Front view', fileSizeBytes: 2723515 }),
+  makePrototypeImage({ id: 'add203-2', url: mosaicPhoto, isPrimary: false, sortOrder: 2, source: 'uploaded', name: 'تفصيل النقش اليدوي', nameEn: 'Hand engraving detail', fileSizeBytes: 676011 }),
+  makePrototypeImage({ id: 'add203-3', url: vaseSource, isPrimary: false, sortOrder: 3, source: 'uploaded', name: 'زاوية جانبية في الإضاءة', nameEn: 'Side lighting angle', fileSizeBytes: 1916120 }),
+];
+
+const EDIT_037_IMAGES = [
+  makePrototypeImage({ id: 'edit037-1', url: vaseSource, isPrimary: true, sortOrder: 0, source: 'uploaded', name: 'لقطة جديدة مقترحة', nameEn: 'New proposed angle', fileSizeBytes: 1916120, reviewChange: 'added' }),
+  makePrototypeImage({ id: 'edit037-2', url: platePhoto, isPrimary: false, sortOrder: 1, source: 'uploaded', name: 'الوجه الأمامي للصينية', nameEn: 'Tray front view', fileSizeBytes: 2723515 }),
+  makePrototypeImage({ id: 'edit037-3', url: mosaicPhoto, isPrimary: false, sortOrder: 2, source: 'uploaded', name: 'تفصيل الحفر اليدوي', nameEn: 'Hand engraving detail', fileSizeBytes: 676011, reviewChange: 'removed' }),
+];
 
 function createInitialRequests() {
   return [
@@ -161,6 +210,9 @@ function createInitialRequests() {
       price: 240,
       details: 'نحاس أصفر، ارتفاع 18 سم، زخرفة ياسمين',
       detailsEn: 'Yellow copper, 18 cm height, jasmine engraving',
+      image: vaseScene,
+      images: ADD_203_IMAGES,
+      sceneImage: vaseScene,
       submittedAt: 'اليوم، 09:24',
       submittedAtEn: 'Today, 09:24',
       createdOrder: 80,
@@ -173,12 +225,15 @@ function createInitialRequests() {
       productId: 'DA-331',
       productName: 'صينية نحاس مطروقة',
       productNameEn: 'Hammered Copper Tray',
+      image: vaseSource,
+      images: EDIT_037_IMAGES,
       proposal: {
         name: 'صينية نحاسية مطروقة',
         nameEn: 'Hammered Copper Tray',
         price: 195,
         details: 'نحاس أصفر مطروق، قطر 28 سم',
         detailsEn: 'Hand-hammered copper, 28 cm diameter',
+        images: EDIT_037_IMAGES,
       },
       submittedAt: 'اليوم، 10:46',
       submittedAtEn: 'Today, 10:46',
@@ -252,6 +307,7 @@ function createInitialDrafts() {
       price: '240',
       details: 'نحاس أصفر، ارتفاع 18 سم، زخرفة ياسمين',
       detailsEn: 'Yellow copper, 18 cm height, jasmine engraving',
+      images: normalizeImages(ADD_203_IMAGES),
     },
     'EDIT-037': {
       name: 'صينية نحاسية مطروقة',
@@ -259,6 +315,7 @@ function createInitialDrafts() {
       price: '195',
       details: 'نحاس أصفر مطروق، قطر 28 سم',
       detailsEn: 'Hand-hammered copper, 28 cm diameter',
+      images: normalizeImages(EDIT_037_IMAGES),
     },
   };
 }
@@ -649,23 +706,27 @@ export default function ProductRequestReviewPrototype({ renderWorkspace, reviewe
     setRejectionNote('');
   }
 
-  function approveAddition(edited) {
+  function approveAddition(edited, reviewOptions = {}) {
     if (selectedRequest.status !== 'pending') return;
     if (selectedRequest.existingProductId && candidate) {
-      linkDuplicate();
+      linkDuplicate(reviewOptions);
       return;
     }
-    const draft = drafts[selectedRequest.id];
+    const draft = drafts[selectedRequest.id] || {};
     const number = 504 + catalogCards.filter((card) => card.kind === 'reviewed').length;
     const productId = 'DA-' + number;
     const before = emptyStock();
     const after = { ...before, [selectedRequest.store]: selectedRequest.quantity };
+    const finalImages = finalizeReviewedImages(draft.images || selectedRequest.images || []);
+    const approvedSceneUrl = finalImages.find((img) => img.source === 'marketing_scene')?.url || '';
+    const primaryUrl = primaryImageOf({ images: finalImages, image: selectedRequest.image });
     const newCard = {
       id: productId,
       kind: 'reviewed',
       family: selectedRequest.family,
-      image: selectedRequest.image,
-      marketingScene: selectedRequest.sceneImage || '',
+      image: primaryUrl,
+      images: finalImages,
+      marketingScene: approvedSceneUrl,
       name: edited ? draft.name : selectedRequest.productName,
       nameEn: edited ? (draft.nameEn || draft.name) : (selectedRequest.productNameEn || selectedRequest.productName),
       price: edited ? Number(draft.price) : selectedRequest.price,
@@ -681,18 +742,43 @@ export default function ProductRequestReviewPrototype({ renderWorkspace, reviewe
       resolution: edited ? 'تعديل واعتماد' : 'اعتماد كما ورد',
       productName: newCard.name,
       productNameEn: newCard.nameEn,
+      image: primaryUrl,
+      images: finalImages,
       resolvedProductId: productId,
       impactSnapshot: { before, after: { ...after } },
     });
   }
 
-  function linkDuplicate() {
+  function linkDuplicate(reviewOptions = {}) {
     if (selectedRequest.status !== 'pending' || !candidate) return;
     const before = { ...candidate.stockByLocation };
     const after = { ...before, [selectedRequest.store]: (before[selectedRequest.store] || 0) + selectedRequest.quantity };
+    const canAttachScene =
+      Boolean(selectedRequest.sceneImage) &&
+      Boolean(reviewOptions.linkAttachScene) &&
+      (candidate.images?.length || 1) < MAX_PRODUCT_IMAGES;
+    const updatedImages = canAttachScene
+      ? mergeSceneIntoImages(candidate.images || [], selectedRequest.sceneImage, {
+          attach: true,
+          promotePrimary: Boolean(reviewOptions.linkPromoteScene),
+        })
+      : candidate.images;
     setCatalogCards((current) =>
       current.map((card) =>
-        card.id === candidate.id ? { ...card, stockByLocation: after, locations: [...new Set([...(card.locations || []), selectedRequest.store])] } : card
+        card.id === candidate.id
+          ? {
+              ...card,
+              stockByLocation: after,
+              locations: [...new Set([...(card.locations || []), selectedRequest.store])],
+              ...(canAttachScene
+                ? {
+                    images: updatedImages,
+                    image: primaryImageOf({ images: updatedImages, image: card.image }),
+                    marketingScene: selectedRequest.sceneImage,
+                  }
+                : {}),
+            }
+          : card
       )
     );
     updateRequest(selectedRequest.id, {
@@ -706,9 +792,13 @@ export default function ProductRequestReviewPrototype({ renderWorkspace, reviewe
 
   function approveModification(edited) {
     if (selectedRequest.status !== 'pending' || !selectedCard) return;
-    const values = edited ? drafts[selectedRequest.id] : selectedRequest.proposal;
+    const draft = drafts[selectedRequest.id] || {};
+    const values = edited ? draft : (selectedRequest.proposal || {});
     const nextNameEn = values.nameEn !== undefined ? values.nameEn : (selectedRequest.proposal?.nameEn ?? selectedCard.nameEn);
     const nextDetailsEn = values.detailsEn !== undefined ? values.detailsEn : (selectedRequest.proposal?.detailsEn ?? selectedCard.detailsEn);
+    const finalImages = finalizeReviewedImages(draft.images || selectedRequest.proposal?.images || selectedCard.images || []);
+    const approvedSceneUrl = finalImages.find((img) => img.source === 'marketing_scene')?.url || '';
+    const primaryUrl = primaryImageOf({ images: finalImages, image: values.image || selectedRequest.image || selectedCard.image });
     const before = { ...selectedCard.stockByLocation };
     setCatalogCards((current) =>
       current.map((card) =>
@@ -720,8 +810,9 @@ export default function ProductRequestReviewPrototype({ renderWorkspace, reviewe
               price: Number(values.price),
               details: values.details,
               ...(nextDetailsEn !== undefined ? { detailsEn: nextDetailsEn } : {}),
-              image: values.image || selectedRequest.image || card.image,
-              marketingScene: selectedRequest.sceneImage || card.marketingScene || '',
+              image: primaryUrl,
+              images: finalImages,
+              marketingScene: approvedSceneUrl,
             }
           : card
       )
@@ -733,6 +824,8 @@ export default function ProductRequestReviewPrototype({ renderWorkspace, reviewe
       productName: values.name,
       ...(nextNameEn !== undefined ? { productNameEn: nextNameEn } : {}),
       ...(nextDetailsEn !== undefined ? { detailsEn: nextDetailsEn } : {}),
+      image: primaryUrl,
+      images: finalImages,
       resolvedProductId: selectedCard.id,
       impactSnapshot: { before, after: { ...before } },
     });
@@ -1041,6 +1134,11 @@ export default function ProductRequestReviewPrototype({ renderWorkspace, reviewe
     const existing = catalogCards.find((card) => card.id === draft.productId);
     const id = 'ADD-' + (205 + requests.length);
     const direct = actorRole !== 'branch';
+    const rawImages = normalizeImages(draft.images || []);
+    const finalNewImages = mergeSceneIntoImages(rawImages, draft.sceneImage, {
+      attach: Boolean(draft.includeMarketingScene),
+      promotePrimary: draft.promoteSceneAsPrimary !== false,
+    });
     const values =
       draft.kind === 'existing'
         ? existing
@@ -1049,8 +1147,9 @@ export default function ProductRequestReviewPrototype({ renderWorkspace, reviewe
             family: draft.family || 'glass-vase',
             price: Number(draft.price),
             details: draft.details,
-            image: draft.image,
-            marketingScene: draft.includeMarketingScene ? draft.sceneImage : '',
+            images: finalNewImages,
+            image: primaryImageOf({ images: finalNewImages, image: draft.image }),
+            marketingScene: finalNewImages.find((image) => image.source === 'marketing_scene')?.url || '',
           };
     const before = existing && draft.kind === 'existing' ? { ...existing.stockByLocation } : emptyStock();
     const after = { ...before, [target]: (before[target] || 0) + Number(draft.quantity) };
@@ -1073,7 +1172,8 @@ export default function ProductRequestReviewPrototype({ renderWorkspace, reviewe
       price: values.price,
       details: values.details,
       image: values.image,
-      sceneImage: draft.includeMarketingScene ? draft.sceneImage : '',
+      images: finalNewImages,
+      sceneImage: finalNewImages.find((image) => image.source === 'marketing_scene')?.url || '',
       submittedAt: 'الآن',
       submittedAtEn: 'Just now',
       createdOrder: Math.max(...requests.map((r) => r.createdOrder || 0), 100) + 10,
@@ -1081,7 +1181,10 @@ export default function ProductRequestReviewPrototype({ renderWorkspace, reviewe
       ...(direct ? { resolvedBy: actorRole === 'online' ? REVIEWERS[1] : REVIEWERS[0], resolution: 'إضافة مباشرة', resolvedProductId: productId, impactSnapshot: { before, after } } : {}),
     };
     setRequests((current) => [request, ...current]);
-    setDrafts((current) => ({ ...current, [id]: { name: values.name, price: String(values.price), details: values.details } }));
+    setDrafts((current) => ({
+      ...current,
+      [id]: { name: values.name, price: String(values.price), details: values.details, images: finalNewImages },
+    }));
     return id;
   }
 
@@ -1095,9 +1198,47 @@ export default function ProductRequestReviewPrototype({ renderWorkspace, reviewe
     );
   }
 
+  function updateProductDirect(productId, proposal) {
+    const baseImages = normalizeImages(proposal.images || []);
+    const finalImages = mergeSceneIntoImages(baseImages, proposal.sceneImage, {
+      attach: Boolean(proposal.includeMarketingScene),
+      promotePrimary: proposal.promoteSceneAsPrimary !== false,
+    });
+    const primaryUrl = primaryImageOf({ images: finalImages, image: proposal.image });
+    setCatalogCards((current) =>
+      current.map((card) =>
+        card.id === productId
+          ? {
+              ...card,
+              name: proposal.name,
+              price: Number(proposal.price),
+              details: proposal.details,
+              images: finalImages,
+              image: primaryUrl,
+              marketingScene: finalImages.find((image) => image.source === 'marketing_scene')?.url || '',
+            }
+          : card
+      )
+    );
+    return productId;
+  }
+
   function submitModification(productId, proposal, actorRole) {
     const card = catalogCards.find((item) => item.id === productId);
     const id = 'EDIT-' + (38 + requests.length);
+    const baseProposed = normalizeImages(proposal.images || card?.images || []);
+    const proposedWithScene = proposal.includeMarketingScene && proposal.sceneImage
+      ? mergeSceneIntoImages(baseProposed, proposal.sceneImage, {
+          attach: true,
+          promotePrimary: proposal.promoteSceneAsPrimary !== false,
+        })
+      : baseProposed;
+    const diffImages = diffProposalImagesAgainstCard(proposedWithScene, card?.images || []);
+    const nextProposal = {
+      ...proposal,
+      images: diffImages,
+      image: primaryImageOf({ images: diffImages, image: proposal.image || card?.image }),
+    };
     setRequests((current) => [
       {
         id,
@@ -1107,20 +1248,21 @@ export default function ProductRequestReviewPrototype({ renderWorkspace, reviewe
         productId,
         productName: card.name,
         family: card.family,
-        image: proposal.image || card.image,
+        image: nextProposal.image,
+        images: diffImages,
         sceneImage: proposal.includeMarketingScene ? proposal.sceneImage : '',
-        proposal,
+        proposal: nextProposal,
         submittedAt: 'الآن',
         submittedAtEn: 'Just now',
         createdOrder: Math.max(...current.map((r) => r.createdOrder || 0), 100) + 10,
       },
       ...current,
     ]);
-    setDrafts((current) => ({ ...current, [id]: proposal }));
+    setDrafts((current) => ({ ...current, [id]: nextProposal }));
     return id;
   }
 
   return renderWorkspace
-    ? renderWorkspace({ review, myRequestsView, catalogCards, requests, submitIntake, submitModification, submitRestock, updateLocationStock, recordTransferReceipt, resetCatalog })
+    ? renderWorkspace({ review, myRequestsView, catalogCards, requests, submitIntake, submitModification, updateProductDirect, submitRestock, updateLocationStock, recordTransferReceipt, resetCatalog })
     : review;
 }

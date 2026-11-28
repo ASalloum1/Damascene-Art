@@ -22,7 +22,17 @@ import {
   XCircle,
 } from 'lucide-react';
 import Modal from '../components/ui/Modal.jsx';
+import PrototypeImageLightbox from './PrototypeImageLightbox.jsx';
+import ProductMultiImagesPrototype from './ProductMultiImagesPrototype.jsx';
+import {
+  MAX_PRODUCT_IMAGES,
+  areImageListsEqual,
+  imageDisplayLabel,
+  normalizeImages,
+  primaryImageOf,
+} from './productMultiImagesPrototypeData.js';
 import { quantityLabel, prototypePhoto } from './productRequestPrototypePhotos.js';
+import { isLineOpen, isRequestOpen } from './productRequestPrototypeState.js';
 import {
   PRODUCT_EN_NAMES,
   displayCount,
@@ -62,15 +72,6 @@ const LINE_STATUS_LABEL = {
 
 function qtyText(n, isEn) {
   return isEn ? `${n} pcs` : quantityLabel(n);
-}
-
-function isLineOpen(line) {
-  return ['open', 'partial', 'awaiting_purchase'].includes(line.status);
-}
-
-export function isRequestOpen(item) {
-  if (item.type === 'restock') return item.lines.some(isLineOpen);
-  return item.status === 'pending';
 }
 
 function lineRemaining(line) {
@@ -127,6 +128,7 @@ function isDraftEdited(request, draft) {
     if ((draft.details ?? '') !== (request.details ?? '')) return true;
     if (draft.nameEn !== undefined && draft.nameEn !== (request.productNameEn ?? '')) return true;
     if (draft.detailsEn !== undefined && draft.detailsEn !== (request.detailsEn ?? '')) return true;
+    if (Array.isArray(draft.images) && !areImageListsEqual(draft.images, request.images || [])) return true;
     return false;
   }
   if (request.type === 'modification') {
@@ -136,6 +138,7 @@ function isDraftEdited(request, draft) {
     if ((draft.details ?? '') !== (orig.details ?? '')) return true;
     if (draft.nameEn !== undefined && draft.nameEn !== (orig.nameEn ?? '')) return true;
     if (draft.detailsEn !== undefined && draft.detailsEn !== (orig.detailsEn ?? '')) return true;
+    if (Array.isArray(draft.images) && !areImageListsEqual(draft.images, orig.images || request.images || [])) return true;
     return false;
   }
   return false;
@@ -151,11 +154,12 @@ function cardPhoto(item, catalogCards) {
   if (item.type === 'restock') {
     const first = item.lines?.[0];
     const card = catalogCards.find((c) => c.id === first?.productId);
-    return card ? prototypePhoto(card) : prototypePhoto(item);
+    return primaryImageOf(card || item);
   }
+  if (Array.isArray(item.images) && item.images.length > 0) return primaryImageOf(item);
   if (item.image) return item.image;
   const card = catalogCards.find((c) => c.id === item.productId);
-  return card ? prototypePhoto(card) : prototypePhoto(item);
+  return primaryImageOf(card || item);
 }
 
 function RestockLineRow({
@@ -575,8 +579,11 @@ export default function ProductRequestCardsPrototype({
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState('new');
   const [query, setQuery] = useState('');
-  const [photoExpanded, setPhotoExpanded] = useState(false);
+  const [summaryLightboxOpen, setSummaryLightboxOpen] = useState(false);
+  const [summaryLightboxIndex, setSummaryLightboxIndex] = useState(0);
   const [actionFeedback, setActionFeedback] = useState(null);
+  const [linkAttachScene, setLinkAttachScene] = useState(false);
+  const [linkPromoteScene, setLinkPromoteScene] = useState(false);
   const feedbackRef = useRef(null);
 
   useEffect(() => {
@@ -637,19 +644,40 @@ export default function ProductRequestCardsPrototype({
 
   function closeModal() {
     setOpen(false);
+    setSummaryLightboxOpen(false);
+    setSummaryLightboxIndex(0);
     setActionFeedback(null);
     model.setRejecting(false);
   }
 
   function show(item) {
-    setPhotoExpanded(false);
+    setSummaryLightboxOpen(false);
+    setSummaryLightboxIndex(0);
     setActionFeedback(null);
+    setLinkAttachScene(false);
+    setLinkPromoteScene(false);
     model.selectRequest(item.id);
     setMode(item.existingProductId ? 'link' : 'new');
     model.setLinkTargetId(item.existingProductId || '');
     setQuery('');
     setOpen(true);
   }
+
+  const activeDraftImages = normalizeImages(
+    request?.status === 'approved'
+      ? request.images || []
+      : model.selectedDraft?.images ||
+      request?.proposal?.images ||
+      request?.images ||
+      model.selectedCard?.images ||
+      []
+  );
+  const summaryGallery = activeDraftImages
+    .filter((img) => img.reviewChange !== 'removed')
+    .map((img, idx) => ({
+      ...img,
+      alt: imageDisplayLabel(img, idx, lang),
+    }));
 
   const statusText = (item) => {
     if (item.type === 'restock') return isRequestOpen(item) ? (isEn ? 'Open' : 'مفتوح') : (isEn ? 'Closed' : 'مغلق');
@@ -712,7 +740,15 @@ export default function ProductRequestCardsPrototype({
         <div className={styles.linkActions}>
           <div className={styles.linkDecisionButtons}>
             <button className={styles.reject} type="button" onClick={() => model.setRejecting(true)}>{isEn ? 'Reject with Reason' : 'رفض مع السبب'}</button>
-            <button className={styles.primary} type="button" disabled={!model.candidate} onClick={model.linkDuplicate}>{isEn ? 'Confirm Link & Add Stock' : 'تأكيد الربط وإضافة الكمية'}<GitMerge size={16} aria-hidden="true" /></button>
+            <button
+              className={styles.primary}
+              type="button"
+              disabled={!model.candidate}
+              onClick={() => model.linkDuplicate({ linkAttachScene, linkPromoteScene })}
+            >
+              {isEn ? 'Confirm Link & Add Stock' : 'تأكيد الربط وإضافة الكمية'}
+              <GitMerge size={16} aria-hidden="true" />
+            </button>
           </div>
         </div>
       ) : (
@@ -784,6 +820,11 @@ export default function ProductRequestCardsPrototype({
                   <img src={cardPhoto(item, model.catalogCards)} alt={title} />
                   <span className={styles.badge}>{statusText(item)}</span>
                   <span className={styles.typeBadge}>{typeLabel(item.type, isEn)}</span>
+                  {item.type !== 'restock' && (item.images?.length || 0) > 1 && (
+                    <span className={styles.photoCountBadge}>
+                      {isEn ? `${item.images.length} photos` : `${item.images.length} صور`}
+                    </span>
+                  )}
                   {multi && (
                     <span className={styles.miniThumbs}>
                       {item.lines.slice(0, 3).map((l) => {
@@ -979,18 +1020,21 @@ export default function ProductRequestCardsPrototype({
               </>
             ) : (
               <>
-                <div className={`${styles.summary} ${photoExpanded ? styles.summaryExpanded : ''}`}>
+                <div className={styles.summary}>
                   <button
                     type="button"
                     className={styles.photoPreview}
-                    aria-expanded={photoExpanded}
-                    onClick={() => setPhotoExpanded(!photoExpanded)}
-                    aria-label={photoExpanded ? (isEn ? 'Shrink photo' : 'تصغير صورة المنتج') : (isEn ? 'Expand photo' : 'تكبير صورة المنتج')}
+                    onClick={() => {
+                      const primaryIdx = Math.max(0, summaryGallery.findIndex((img) => img.isPrimary));
+                      setSummaryLightboxIndex(primaryIdx);
+                      setSummaryLightboxOpen(true);
+                    }}
+                    aria-label={isEn ? 'Zoom product photo' : 'تكبير صورة المنتج'}
+                    title={isEn ? 'Full preview' : 'معاينة مكبّرة'}
                   >
                     <img src={cardPhoto(request, model.catalogCards)} alt={displayName(request, lang)} />
-                    <span>
-                      <Maximize2 size={13} aria-hidden="true" />
-                      {photoExpanded ? (isEn ? 'Shrink Photo' : 'تصغير الصورة') : (isEn ? 'Zoom Photo' : 'تكبير الصورة')}
+                    <span className={styles.photoZoomChip} aria-hidden="true">
+                      <Maximize2 size={14} />
                     </span>
                   </button>
                   <div>
@@ -1001,20 +1045,22 @@ export default function ProductRequestCardsPrototype({
                     <p>{(isEn ? (request.detailsEn || request.proposal?.detailsEn) : null) || displayDetails(request, lang) || request.proposal?.details}</p>
                   </div>
                 </div>
-                {request.sceneImage && (
-                  <section className={styles.sceneAttachment} aria-label={isEn ? 'Attached marketing scene' : 'المشهد التسويقي المرفق'}>
-                    <div>
-                      <h3>{isEn ? 'Attached Marketing Scene' : 'المشهد التسويقي المرفق'}</h3>
-                      <p>
-                        {request.status === 'approved'
-                          ? isEn ? 'Approved and added to product gallery.' : 'تم اعتماده وسيظهر في معرض الصنف.'
-                          : request.status === 'rejected'
-                          ? isEn ? 'Request rejected; scene will not be added.' : 'رُفض الطلب، ولن يُضاف المشهد إلى الصنف.'
-                          : isEn ? 'Review alongside product photo before deciding.' : 'راجعه مع صورة القطعة قبل اتخاذ القرار.'}
-                      </p>
-                    </div>
-                    <img src={request.sceneImage} alt={isEn ? 'Marketing scene preview' : 'معاينة المشهد التسويقي'} />
-                  </section>
+                {(mode === 'new' || request.type === 'modification' || readOnly || request.status !== 'pending') && activeDraftImages.length > 0 && (
+                  <ProductMultiImagesPrototype
+                    lang={lang}
+                    images={activeDraftImages}
+                    productName={displayName(request, lang)}
+                    title={
+                      request.type === 'modification'
+                        ? (readOnly || request.status !== 'pending'
+                          ? (isEn ? 'Proposed / Approved Photos' : 'الصور المقترحة / المعتمدة')
+                          : (isEn ? 'Proposed Photos (Editable before Approval)' : 'الصور المقترحة (قابلة للتعديل قبل الاعتماد)'))
+                        : (isEn ? 'Submitted Product Photos' : 'صور الطلب المرفوعة')
+                    }
+                    readOnly={readOnly || request.status !== 'pending'}
+                    showSandboxTools={!readOnly && request.status === 'pending'}
+                    onChange={(nextImgs) => model.updateDraft('images', nextImgs)}
+                  />
                 )}
                 {!readOnly && request.status === 'pending' && request.type === 'addition' && (
                   <>
@@ -1032,6 +1078,14 @@ export default function ProductRequestCardsPrototype({
                     </div>
                     {mode === 'link' && (
                       <section className={styles.linkSection} aria-label={isEn ? 'Select existing product' : 'اختيار المنتج الموجود'}>
+                        <div className={styles.linkPhotosNote} role="note">
+                          <CircleAlert size={15} aria-hidden="true" />
+                          <span>
+                            {isEn
+                              ? 'Per ADR 0008, linking preserves the existing product photos and primary cover unchanged (submitted request photos are ignored).'
+                              : 'وفق قرار الربط (ADR 0008)، تبقى صور البطاقة الموجودة وصورتها الأساسية كما هي تماماً دون تغيير.'}
+                          </span>
+                        </div>
                         <h3>{isEn ? 'Search and select matching product' : 'ابحث واختر المنتج الذي يمثّل نفس الصنف'}</h3>
                         <label>
                           {isEn ? 'Search catalog' : 'البحث في الكتالوج'}
@@ -1040,7 +1094,7 @@ export default function ProductRequestCardsPrototype({
                         <div className={styles.results}>
                           {matches.map((card) => (
                             <button type="button" key={card.id} aria-pressed={model.candidate?.id === card.id} onClick={() => model.setLinkTargetId(card.id)}>
-                              <img src={prototypePhoto(card)} alt={displayName(card, lang)} />
+                              <img src={primaryImageOf(card)} alt={displayName(card, lang)} />
                               <span>
                                 <strong>{displayName(card, lang)}</strong>
                                 <small>{card.id} · {displayMoney(card.price, lang)}</small>
@@ -1050,6 +1104,49 @@ export default function ProductRequestCardsPrototype({
                             </button>
                           ))}
                         </div>
+                        {model.candidate && request.sceneImage && (
+                          <div className={styles.linkSceneBox}>
+                            {(model.candidate.images?.length || 1) < MAX_PRODUCT_IMAGES ? (
+                              <>
+                                <label className={styles.linkSceneCheck}>
+                                  <input
+                                    type="checkbox"
+                                    checked={linkAttachScene}
+                                    onChange={(e) => {
+                                      setLinkAttachScene(e.target.checked);
+                                      if (!e.target.checked) setLinkPromoteScene(false);
+                                    }}
+                                  />
+                                  <span>
+                                    {isEn
+                                      ? `Also append this request's marketing scene to ${model.candidate.id} (${MAX_PRODUCT_IMAGES - (model.candidate.images?.length || 1)} slots available)`
+                                      : `ضمّ المشهد التسويقي المرفق إلى البطاقة ${model.candidate.id} (متاح ${MAX_PRODUCT_IMAGES - (model.candidate.images?.length || 1)} خانات)`}
+                                  </span>
+                                </label>
+                                {linkAttachScene && (
+                                  <label className={styles.linkSceneCheck}>
+                                    <input
+                                      type="checkbox"
+                                      checked={linkPromoteScene}
+                                      onChange={(e) => setLinkPromoteScene(e.target.checked)}
+                                    />
+                                    <span>
+                                      {isEn
+                                        ? 'Also set this scene as Primary photo for the linked product'
+                                        : 'تعيين هذا المشهد كصورة أساسية للبطاقة الموجودة'}
+                                    </span>
+                                  </label>
+                                )}
+                              </>
+                            ) : (
+                              <p className={styles.linkSceneFull}>
+                                {isEn
+                                  ? `Linked product gallery is full (${MAX_PRODUCT_IMAGES}/${MAX_PRODUCT_IMAGES}), so the attached marketing scene cannot be added.`
+                                  : `معرض البطاقة الموجودة مكتمل (${MAX_PRODUCT_IMAGES}/${MAX_PRODUCT_IMAGES})، لذا لا يمكن ضمّ المشهد التسويقي.`}
+                              </p>
+                            )}
+                          </div>
+                        )}
                         {model.candidate && impact}
                       </section>
                     )}
@@ -1064,6 +1161,18 @@ export default function ProductRequestCardsPrototype({
             )}
           </div>
         </Modal>
+      )}
+      {request && summaryLightboxOpen && (
+        <PrototypeImageLightbox
+          lang={lang}
+          src={summaryGallery[summaryLightboxIndex]?.url || cardPhoto(request, model.catalogCards)}
+          alt={summaryGallery[summaryLightboxIndex]?.alt || displayName(request, lang)}
+          title={isEn ? `Photo preview: ${displayName(request, lang)}` : `معاينة صور: ${displayName(request, lang)}`}
+          gallery={summaryGallery.length > 0 ? summaryGallery : null}
+          activeIndex={summaryLightboxIndex}
+          onIndexChange={setSummaryLightboxIndex}
+          onClose={() => setSummaryLightboxOpen(false)}
+        />
       )}
     </div>
   );

@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "prototype:products": "vite --configLoader runner --host 127.0.0.1 --port 18560 --strictPort",
+    "prototype:multi-images": "vite --configLoader runner --host 127.0.0.1 --port 18562 --strictPort",
+    "test:prototype:multi-images": "e2e run --config e2e.multi-images-prototype.config.ts",
     "test:prototype:products": "e2e run --config e2e.product-management-prototype.config.ts",
     "dev": "vite",
     "build": "vite build",

@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { MoreVertical } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import styles from './ActionMenu.module.css';
@@ -22,7 +22,7 @@ export default function ActionMenu({ actions = [], lang }) {
   const resolvedLang = lang || (typeof document !== 'undefined' ? document.documentElement.lang : 'ar');
   const triggerLabel = resolvedLang === 'en' ? 'Actions' : 'خيارات';
 
-  function computePosition(triggerEl, menuEl) {
+  const computePosition = useCallback((triggerEl, menuEl) => {
     if (!triggerEl) return {};
     const rect = triggerEl.getBoundingClientRect();
     const isRtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
@@ -51,7 +51,7 @@ export default function ActionMenu({ actions = [], lang }) {
       left,
       top,
     };
-  }
+  }, [actions.length]);
 
   function getEnabledItems() {
     if (!menuRef.current) return [];
@@ -68,7 +68,7 @@ export default function ActionMenu({ actions = [], lang }) {
   useLayoutEffect(() => {
     if (!isOpen || !triggerRef.current || !menuRef.current) return;
     setPosition(computePosition(triggerRef.current, menuRef.current));
-  }, [isOpen, actions.length, resolvedLang]);
+  }, [isOpen, computePosition, resolvedLang]);
 
   // Focus first (or last on ArrowUp) enabled menuitem on open
   useEffect(() => {
