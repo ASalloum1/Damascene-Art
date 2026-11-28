@@ -20,7 +20,7 @@ class StoreSpecialOrderTest extends TestCase
     {
         [$user, $customer] = $this->createCustomer();
 
-        $this->authenticateWithToken($user);
+        $this->signInPortal($user);
 
         $response = $this->postJson('/api/customers/special-orders', [
             'category' => 'Handmade Decor',
@@ -58,7 +58,7 @@ class StoreSpecialOrderTest extends TestCase
         Storage::fake('public');
         [$user, $customer] = $this->createCustomer();
 
-        $this->authenticateWithToken($user);
+        $this->signInPortal($user);
 
         $response = $this->post('/api/customers/special-orders', [
             'category' => 'Handmade Decor',
@@ -86,7 +86,7 @@ class StoreSpecialOrderTest extends TestCase
         Storage::fake('public');
         [$user] = $this->createCustomer();
 
-        $this->authenticateWithToken($user);
+        $this->signInPortal($user);
 
         $this->post('/api/customers/special-orders', [
             'category' => 'Handmade Decor',
@@ -106,7 +106,7 @@ class StoreSpecialOrderTest extends TestCase
         Storage::fake('public');
         [$user] = $this->createCustomer();
 
-        $this->authenticateWithToken($user);
+        $this->signInPortal($user);
 
         $this->post('/api/customers/special-orders', [
             'category' => 'Handmade Decor',
@@ -124,7 +124,7 @@ class StoreSpecialOrderTest extends TestCase
     {
         [$user, $customer] = $this->createCustomer();
 
-        $this->authenticateWithToken($user);
+        $this->signInPortal($user);
 
         $this->postJson('/api/customers/special-orders', [
             'category' => 'Handmade Decor',
@@ -157,7 +157,7 @@ class StoreSpecialOrderTest extends TestCase
     {
         [$user] = $this->createCustomer();
 
-        $this->authenticateWithToken($user);
+        $this->signInPortal($user);
 
         $response = $this->postJson('/api/customers/special-orders', [
             'category' => '',

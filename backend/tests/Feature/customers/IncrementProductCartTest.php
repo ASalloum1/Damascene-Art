@@ -36,7 +36,7 @@ class IncrementProductCartTest extends TestCase
             'product_id' => $product->id,
         ]);
 
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/product-carts/plus-one', [
             'id' => $productCart->id,
@@ -88,7 +88,7 @@ class IncrementProductCartTest extends TestCase
             'product_id' => $product->id,
         ]);
 
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/product-carts/plus-one', [
             'id' => $productCart->id,
