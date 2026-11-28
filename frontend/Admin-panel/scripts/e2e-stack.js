@@ -81,8 +81,8 @@ console.log(`[e2e-stack] backend ready at ${backendUrl}`);
 // Vite runs in this process, so ending this process always ends Vite.
 // VITE_API_BASE_URL in the environment wins over this app's .env files.
 process.env.BACKEND_ORIGIN = backendUrl;
-process.env.VITE_STAFF_SESSION_PREVIEW = String(process.env.E2E_STAFF_SESSION_PREVIEW === 'true');
-process.env.VITE_API_BASE_URL = process.env.E2E_STAFF_SESSION_PREVIEW === 'true' ? '' : backendUrl;
+process.env.VITE_STAFF_SESSION_PREVIEW = 'true';
+process.env.VITE_API_BASE_URL = '';
 const { createServer } = await import('vite');
 vite = await createServer({
   root: appDir,

@@ -12,7 +12,7 @@ const SEED = {
 test('a logged-out visitor only sees the login screen', async ({ app, screen }) => {
   await app.open('/');
 
-  await expect(screen.getByRole('heading', 'تسجيل الدخول')).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
   await expect(screen.getByRole('navigation')).toHaveCount(0);
 });
 
@@ -22,9 +22,9 @@ test('a customer account cannot open the panel', async ({ app, screen }) => {
   await app.open('/');
   await screen.getByLabel('البريد الإلكتروني').fill(customer.username);
   await screen.getByLabel('كلمة المرور').fill(customer.password);
-  await screen.getByRole('button', 'دخول').tap();
+  await screen.getByRole('button', 'تسجيل الدخول').tap();
 
-  await expect(screen.getByRole('alert')).toContainText('هذا الحساب ليس حساب مشرف', { timeout: 10_000 });
+  await expect(screen.getByRole('alert')).toContainText('هذا الحساب مخصّص للزبائن.', { timeout: 10_000 });
   await expect(screen.getByRole('navigation')).toHaveCount(0);
 });
 
@@ -39,7 +39,7 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
   await app.open('/');
   await screen.getByLabel('البريد الإلكتروني').fill(admin.username);
   await screen.getByLabel('كلمة المرور').fill(admin.password);
-  await screen.getByRole('button', 'دخول').tap();
+  await screen.getByRole('button', 'تسجيل الدخول').tap();
 
   // Dashboard: the role-scoped metric comes from GET /api/admin/dashboard.
   await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 10_000 });
@@ -82,5 +82,5 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
 
   // Log out.
   await screen.getByRole('button', 'تسجيل الخروج').tap();
-  await expect(screen.getByRole('heading', 'تسجيل الدخول')).toBeVisible();
+  await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible();
 });

@@ -28,6 +28,12 @@ test('a staff member without admin access keeps their session on 403', async ({ 
   expect((await browser.cookies()).some((cookie) => cookie.name === 'damascene_staff_session' && cookie.httpOnly)).toBe(true);
   await browser.reload();
   await expect(screen.getByRole('heading', 'لا تملك صلاحية الوصول لهذه الصفحة')).toBeVisible({ timeout: 10_000 });
+  await browser.evaluate(async () => {
+    const xsrf = document.cookie.split('; ').find((item) => item.startsWith('XSRF-STAFF='))?.slice('XSRF-STAFF='.length);
+    if (!xsrf) throw new Error('Staff CSRF cookie is unavailable.');
+    const response = await fetch('/api/staff/logout', { method: 'POST', credentials: 'include', headers: { 'X-XSRF-TOKEN': decodeURIComponent(xsrf) } });
+    if (!response.ok) throw new Error(`Staff fixture logout failed (${response.status}).`);
+  });
 });
 
 test('an admin replies to a review using the staff session', async ({ app, browser, screen }) => {
