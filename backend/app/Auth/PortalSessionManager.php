@@ -11,6 +11,11 @@ class PortalSessionManager
     /** @var array<string, Store> */
     private array $stores = [];
 
+    public function reset(string $scope): void
+    {
+        unset($this->stores[$scope]);
+    }
+
     public function store(string $scope): Store
     {
         if (! in_array($scope, ['customer', 'staff'], true)) {

@@ -44,6 +44,7 @@ return [
         ],
         'customer' => ['driver' => 'portal_session', 'provider' => 'users'],
         'staff' => ['driver' => 'portal_session', 'provider' => 'users'],
+        'portal-browser' => ['driver' => 'portal-browser', 'provider' => 'users'],
     ],
 
     /*

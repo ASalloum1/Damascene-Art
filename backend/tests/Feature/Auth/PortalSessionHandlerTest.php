@@ -6,6 +6,7 @@ use App\Auth\PortalDatabaseSessionHandler;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 class PortalSessionHandlerTest extends TestCase
@@ -93,5 +94,21 @@ class PortalSessionHandlerTest extends TestCase
         $handler = new PortalDatabaseSessionHandler(DB::connection(), 'sessions', 'customer');
         $this->assertSame('before', $handler->read('owned'));
         $this->assertTrue($handler->write('owned', 'after'));
+    }
+
+    public function test_only_one_login_can_consume_the_same_guest_session(): void
+    {
+        DB::table('sessions')->insert([
+            'id' => 'guest', 'scope' => 'customer', 'payload' => base64_encode('guest payload'), 'last_activity' => time(),
+        ]);
+        $first = new PortalDatabaseSessionHandler(DB::connection(), 'sessions', 'customer');
+        $second = new PortalDatabaseSessionHandler(DB::connection(), 'sessions', 'customer');
+        $first->read('guest');
+        $second->read('guest');
+        $first->expectGuestConsumption();
+        $second->expectGuestConsumption();
+        $this->assertTrue($first->destroy('guest'));
+        $this->expectException(HttpException::class);
+        $second->destroy('guest');
     }
 }

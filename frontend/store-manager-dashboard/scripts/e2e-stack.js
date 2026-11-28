@@ -27,7 +27,7 @@ import { fileURLToPath } from 'node:url';
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const customerDir = path.resolve(appDir, '../customer-guest');
 const backendDir = path.resolve(appDir, '../../backend');
-const databasePath = path.join(backendDir, 'database', 'e2e-store.sqlite');
+const databasePath = process.env.E2E_DATABASE_PATH || path.join(backendDir, 'database', 'e2e-store.sqlite');
 const BACKEND_READY_TIMEOUT_MS = 60_000;
 const APP_BASE = '/store/';
 
@@ -92,6 +92,8 @@ const backendEnv = {
   APP_DEBUG: 'true',
   APP_KEY: `base64:${randomBytes(32).toString('base64')}`,
   APP_URL: backendUrl,
+  CORS_ALLOWED_ORIGINS: `http://127.0.0.1:${appPort},${customerUrl}`,
+  SANCTUM_STATEFUL_DOMAINS: `127.0.0.1:${appPort},127.0.0.1:${customerPort}`,
   DB_CONNECTION: 'sqlite',
   DB_DATABASE: databasePath,
   LOG_CHANNEL: 'stderr',

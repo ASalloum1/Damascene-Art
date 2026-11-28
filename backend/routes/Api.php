@@ -2,12 +2,25 @@
 
 use App\Http\Controllers\Auth\CustomerRegisterController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PortalSessionController;
 use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\SceneController;
+use App\Http\Middleware\BootstrapPortalSession;
+use App\Http\Middleware\PortalCsrf;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Support\Facades\Route;
 
 Route::post('login', [LoginController::class, 'store']);
 Route::post('customers/register', [CustomerRegisterController::class, 'store']);
+
+foreach (['customers' => 'customer', 'staff' => 'staff'] as $path => $scope) {
+    Route::prefix($path)->middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, BootstrapPortalSession::class.':'.$scope])->group(function () use ($scope): void {
+        Route::post('login', [PortalSessionController::class, 'login'])->middleware([PortalCsrf::class.':'.$scope, 'throttle:portal-login']);
+        Route::get('me', [PortalSessionController::class, 'me']);
+        Route::post('logout', [PortalSessionController::class, 'logout'])->middleware(PortalCsrf::class.':'.$scope);
+    });
+}
 
 // Shared API routes go here.
 

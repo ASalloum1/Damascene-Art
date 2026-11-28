@@ -1,12 +1,19 @@
 <?php
 
 use App\Http\Middleware\EnsureUserHasActor;
+use App\Http\Middleware\PortalCsrf;
+use App\Http\Middleware\PortalProtectedRequests;
 use App\Http\Middleware\RejectScanToken;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Support\Facades\Route;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -14,9 +21,15 @@ return Application::configure(basePath: dirname(__DIR__))
         api: __DIR__.'/../routes/Api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        then: fn () => Route::prefix('sanctum')->group(base_path('routes/PortalCsrf.php')),
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->statefulApi();
+        $middleware->prependToPriorityList([
+            AuthenticatesRequests::class,
+            ThrottleRequests::class,
+        ], PortalProtectedRequests::class);
+        $middleware->prependToPriorityList(PortalProtectedRequests::class, AddQueuedCookiesToResponse::class);
+        $middleware->prependToPriorityList(AddQueuedCookiesToResponse::class, EncryptCookies::class);
         $middleware->redirectGuestsTo(function (Request $request): ?string {
             if ($request->is('api/*') || $request->expectsJson()) {
                 return null;
@@ -27,6 +40,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'actor' => EnsureUserHasActor::class,
             'reject-scan-token' => RejectScanToken::class,
+            'portal-protected' => PortalProtectedRequests::class,
+            'portal-csrf' => PortalCsrf::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

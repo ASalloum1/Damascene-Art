@@ -5,7 +5,6 @@ namespace Tests\Feature\customers;
 use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class StoreAddressTest extends TestCase
@@ -18,7 +17,7 @@ class StoreAddressTest extends TestCase
         [$otherCustomerUser, $otherCustomer] = $this->createCustomer('other@example.com');
         unset($otherCustomerUser);
 
-        Sanctum::actingAs($customerUser);
+        $this->authenticateWithToken($customerUser);
 
         $response = $this->postJson('/api/customers/addresses', [
             'customer_id' => $otherCustomer->id,
@@ -59,7 +58,7 @@ class StoreAddressTest extends TestCase
     {
         [$customerUser, $customer] = $this->createCustomer('customer@example.com');
 
-        Sanctum::actingAs($customerUser);
+        $this->authenticateWithToken($customerUser);
 
         $response = $this->postJson('/api/customers/addresses', [
             'country' => 'Syria',
@@ -92,7 +91,7 @@ class StoreAddressTest extends TestCase
     {
         [$customerUser] = $this->createCustomer('customer@example.com');
 
-        Sanctum::actingAs($customerUser);
+        $this->authenticateWithToken($customerUser);
 
         $response = $this->postJson('/api/customers/addresses', [
             'country' => '',

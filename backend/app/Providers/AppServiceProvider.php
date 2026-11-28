@@ -25,6 +25,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        RateLimiter::for('portal-login', fn (Request $request): Limit => Limit::perMinute(10)
+            ->by($request->ip().'|'.$request->path()));
         Auth::extend('portal_session', function ($app, string $name, array $config): SessionGuard {
             $guard = new SessionGuard(
                 $name,
@@ -39,6 +41,11 @@ class AppServiceProvider extends ServiceProvider
             $guard->setRequest($app->refresh('request', $guard, 'setRequest'));
 
             return $guard;
+        });
+        Auth::viaRequest('portal-browser', function (Request $request) {
+            $scope = $request->attributes->get('portal.scope');
+
+            return $scope && $request->hasSession() ? Auth::guard($scope)->user() : null;
         });
         // POST /api/scene/customer-edit: every call is a billed image
         // generation. The answer carries the error_code the scene editor

@@ -40,12 +40,12 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         $this->assertStringNotContainsString('Rama', $notification->description);
         $this->assertStringNotContainsString('300.00', $notification->description);
         foreach (['shipped', 'cancelled', 'completed', 'returned'] as $status) {
-            $this->actingAs($admin)->postJson('/api/admin/orders/'.$order->id.'/status', ['status' => $status])->assertStatus(409);
+            $this->authenticateWithToken($admin)->postJson('/api/admin/orders/'.$order->id.'/status', ['status' => $status])->assertStatus(409);
         }
         $this->assertSame('new', $order->fresh()->status);
         $this->assertSame(0, (int) $product->fresh()->amount);
         $order->update(['status' => 'shipped', 'shipped_at' => now()]);
-        $this->actingAs($admin)->postJson('/api/admin/orders/'.$order->id.'/status', ['status' => 'completed'])
+        $this->authenticateWithToken($admin)->postJson('/api/admin/orders/'.$order->id.'/status', ['status' => 'completed'])
             ->assertOk()->assertJsonPath('data.order.status', 'completed');
     }
 
@@ -86,7 +86,7 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
             [$onlineProduct, $onlineStore, 1, 'location', 'received'],
         ]);
 
-        $branchTasks = $this->actingAs($branchManager)->getJson('/api/store-manager/order-fulfillment-tasks')
+        $branchTasks = $this->authenticateWithToken($branchManager)->getJson('/api/store-manager/order-fulfillment-tasks')
             ->assertOk()
             ->assertJsonCount(1, 'data.tasks')
             ->assertJsonPath('data.tasks.0.order_number', $order->order_number)
@@ -96,35 +96,35 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         $branchTasks->assertJsonMissing(['email' => 'fulfillment-customer@example.com']);
         $branchTasks->assertJsonMissing(['name' => $warehouse->name]);
 
-        $this->actingAs($admin)->getJson('/api/admin/order-fulfillment-tasks')
+        $this->authenticateWithToken($admin)->getJson('/api/admin/order-fulfillment-tasks')
             ->assertOk()
             ->assertJsonCount(1, 'data.tasks')
             ->assertJsonPath('data.tasks.0.product_name', 'Warehouse sourced bowl')
             ->assertJsonMissing(['email' => 'fulfillment-customer@example.com']);
 
-        $this->actingAs($branchManager)->getJson('/api/store-manager/orders')
+        $this->authenticateWithToken($branchManager)->getJson('/api/store-manager/orders')
             ->assertOk()
             ->assertJsonMissing(['order_number' => $order->order_number]);
 
         $branchAllocation = $allocations[0];
         $warehouseAllocation = $allocations[1];
 
-        $this->actingAs($branchManager)
+        $this->authenticateWithToken($branchManager)
             ->postJson('/api/store-manager/order-fulfillment-tasks/'.$branchAllocation->id.'/handoff')
             ->assertOk()
             ->assertJsonPath('data.task.status', 'in_transit');
 
-        $this->actingAs($admin)
+        $this->authenticateWithToken($admin)
             ->postJson('/api/admin/order-fulfillment-tasks/'.$warehouseAllocation->id.'/handoff')
             ->assertOk()
             ->assertJsonPath('data.task.status', 'in_transit');
 
         $orderPath = '/api/online-manager/orders/'.$order->id;
-        $this->actingAs($onlineManager)
+        $this->authenticateWithToken($onlineManager)
             ->postJson($orderPath.'/ship')
             ->assertStatus(409);
 
-        $this->actingAs($onlineManager)
+        $this->authenticateWithToken($onlineManager)
             ->getJson($orderPath)
             ->assertOk()
             ->assertJsonPath('data.order.customer.email', 'fulfillment-customer@example.com')
@@ -132,20 +132,20 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
             ->assertJsonPath('data.order.shipping_fee', 38.5);
 
         foreach ([$branchAllocation, $warehouseAllocation] as $allocation) {
-            $this->actingAs($onlineManager)
+            $this->authenticateWithToken($onlineManager)
                 ->postJson($orderPath.'/allocations/'.$allocation->id.'/receive')
                 ->assertOk()
                 ->assertJsonPath('data.allocation.status', 'received');
         }
 
-        $this->actingAs($onlineManager)
+        $this->authenticateWithToken($onlineManager)
             ->postJson($orderPath.'/ship')
             ->assertOk()
             ->assertJsonPath('data.order.status', 'shipped')
             ->assertJsonPath('data.parcel_count', 1)
             ->assertJsonPath('data.order.shipping_fee', 38.5);
 
-        $this->actingAs($onlineManager)
+        $this->authenticateWithToken($onlineManager)
             ->postJson($orderPath.'/ship')
             ->assertOk()
             ->assertJsonPath('data.parcel_count', 1);
@@ -183,7 +183,7 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         $onlineProduct->update(['amount' => 2]);
         $orderPath = '/api/online-manager/orders/'.$order->id;
 
-        $this->actingAs($onlineManager)->postJson($orderPath.'/cancel')
+        $this->authenticateWithToken($onlineManager)->postJson($orderPath.'/cancel')
             ->assertOk()
             ->assertJsonPath('data.order.status', 'cancelled');
         $this->assertSame(1, (int) StoreStockBalance::query()->where('product_id', $reservedProduct->id)->where('store_id', $branch->id)->value('quantity'));
@@ -193,11 +193,11 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         $this->assertSame(3, (int) $onlineProduct->fresh()->amount);
         $this->assertSame(0, (int) StoreStockBalance::query()->where('product_id', $transitProduct->id)->where('store_id', $branch->id)->value('quantity'));
 
-        $this->actingAs($onlineManager)->postJson($orderPath.'/allocations/'.$allocations[3]->id.'/receive')
+        $this->authenticateWithToken($onlineManager)->postJson($orderPath.'/allocations/'.$allocations[3]->id.'/receive')
             ->assertOk()
             ->assertJsonPath('data.allocation.status', 'cancelled_received');
-        $this->actingAs($onlineManager)->postJson($orderPath.'/allocations/'.$allocations[3]->id.'/receive')->assertOk();
-        $this->actingAs($onlineManager)->postJson($orderPath.'/cancel')->assertOk();
+        $this->authenticateWithToken($onlineManager)->postJson($orderPath.'/allocations/'.$allocations[3]->id.'/receive')->assertOk();
+        $this->authenticateWithToken($onlineManager)->postJson($orderPath.'/cancel')->assertOk();
 
         $this->assertSame(1, (int) StoreStockBalance::query()->where('product_id', $transitProduct->id)->where('store_id', $onlineStore->id)->value('quantity'));
         $this->assertSame(3, (int) $onlineProduct->fresh()->amount);
@@ -223,20 +223,20 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         [$order, $allocations] = $this->createOrder($customer->id, [[$product, $source, 2, 'location', 'reserved']]);
         $allocation = $allocations[0];
 
-        $this->actingAs($sourceManager)->postJson('/api/store-manager/order-fulfillment-tasks/'.$allocation->id.'/shortage', ['note' => 'Only one unit is physically available.'])
+        $this->authenticateWithToken($sourceManager)->postJson('/api/store-manager/order-fulfillment-tasks/'.$allocation->id.'/shortage', ['note' => 'Only one unit is physically available.'])
             ->assertOk()
             ->assertJsonPath('data.task.status', 'shortage');
-        $this->actingAs($alternativeManager)->getJson('/api/store-manager/order-fulfillment-tasks')
+        $this->authenticateWithToken($alternativeManager)->getJson('/api/store-manager/order-fulfillment-tasks')
             ->assertOk()
             ->assertJsonCount(0, 'data.tasks');
-        $this->actingAs($alternativeManager)->postJson('/api/store-manager/order-fulfillment-tasks/'.$allocation->id.'/handoff')
+        $this->authenticateWithToken($alternativeManager)->postJson('/api/store-manager/order-fulfillment-tasks/'.$allocation->id.'/handoff')
             ->assertNotFound();
 
         $orderPath = '/api/online-manager/orders/'.$order->id;
-        $this->actingAs($onlineManager)->getJson($orderPath)
+        $this->authenticateWithToken($onlineManager)->getJson($orderPath)
             ->assertOk()
             ->assertJsonPath('data.order.items.0.allocations.0.alternatives.0.store_id', $alternative->id);
-        $this->actingAs($onlineManager)->postJson($orderPath.'/allocations/'.$allocation->id.'/replace', ['source_store_id' => $alternative->id])
+        $this->authenticateWithToken($onlineManager)->postJson($orderPath.'/allocations/'.$allocation->id.'/replace', ['source_store_id' => $alternative->id])
             ->assertOk()
             ->assertJsonPath('data.allocation.status', 'reserved')
             ->assertJsonPath('data.allocation.source.id', $alternative->id);
@@ -268,7 +268,7 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         ]);
         $allocation = $allocations[0];
 
-        $transferId = $this->actingAs($alternativeManager)
+        $transferId = $this->authenticateWithToken($alternativeManager)
             ->postJson('/api/store-manager/transfers', [
                 'to_store_id' => $source->id,
                 'product_id' => $product->id,
@@ -277,7 +277,7 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
             ->assertCreated()
             ->json('data.transfer.id');
 
-        $this->actingAs($alternativeManager)
+        $this->authenticateWithToken($alternativeManager)
             ->postJson('/api/store-manager/transfers/'.$transferId.'/ship', [
                 'idempotency_key' => 'custody-reservation-conflict',
             ])
@@ -301,7 +301,7 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         };
         $this->instance(OrderStockAllocator::class, $staleAllocator);
 
-        $this->actingAs($onlineManager)
+        $this->authenticateWithToken($onlineManager)
             ->postJson('/api/online-manager/orders/'.$order->id.'/allocations/'.$allocation->id.'/replace', [
                 'source_store_id' => $alternative->id,
             ])
@@ -337,17 +337,17 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         [$order, $allocations] = $this->createOrder($customer->id, [[$product, $warehouse, 1, 'location', 'reserved']]);
         $allocation = $allocations[0];
 
-        $this->actingAs($admin)->postJson('/api/admin/order-fulfillment-tasks/'.$allocation->id.'/shortage', ['note' => 'The reserved unit is not on the shelf.'])
+        $this->authenticateWithToken($admin)->postJson('/api/admin/order-fulfillment-tasks/'.$allocation->id.'/shortage', ['note' => 'The reserved unit is not on the shelf.'])
             ->assertOk()
             ->assertJsonPath('data.task.status', 'shortage');
         $this->assertSame(0, (int) OnlineWarehouseAllowance::query()->where('product_id', $product->id)->value('consumed_quantity'));
 
         $orderPath = '/api/online-manager/orders/'.$order->id;
-        $this->actingAs($onlineManager)->getJson($orderPath)
+        $this->authenticateWithToken($onlineManager)->getJson($orderPath)
             ->assertOk()
             ->assertJsonPath('data.order.items.0.allocations.0.alternatives.0.store_id', $branch->id)
             ->assertJsonPath('data.order.items.0.allocations.0.alternatives.0.available_quantity', 2);
-        $this->actingAs($onlineManager)->postJson($orderPath.'/allocations/'.$allocation->id.'/replace', ['source_store_id' => $branch->id])
+        $this->authenticateWithToken($onlineManager)->postJson($orderPath.'/allocations/'.$allocation->id.'/replace', ['source_store_id' => $branch->id])
             ->assertOk()
             ->assertJsonPath('data.allocation.source.id', $branch->id);
     }

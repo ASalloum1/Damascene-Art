@@ -9,6 +9,8 @@ use App\Http\Controllers\customers\ProductCartController;
 use App\Http\Controllers\customers\ProductController;
 use App\Http\Controllers\customers\SpecialOrderController;
 use App\Http\Controllers\customers\WishListController;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Support\Facades\Route;
 
 Route::get('categories', [CategoryController::class, 'index']);
@@ -18,7 +20,7 @@ Route::post('products/by-category', [ProductController::class, 'indexByCategory'
 Route::get('search', [PortalController::class, 'search']);
 Route::get('categories/{category}/products', [PortalController::class, 'categoryProducts']);
 
-Route::middleware(['auth:sanctum', 'reject-scan-token', 'actor:customers'])->group(function (): void {
+Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'portal-protected:customer', 'auth:sanctum', 'reject-scan-token', 'portal-csrf:customer', 'actor:customers'])->group(function (): void {
     Route::get('account', [PortalController::class, 'account']);
     Route::get('profile', [PortalController::class, 'showProfile']);
     Route::put('profile', [PortalController::class, 'updateProfile']);

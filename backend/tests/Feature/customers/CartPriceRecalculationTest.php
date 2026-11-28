@@ -11,7 +11,6 @@ use App\Models\StoreManager;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class CartPriceRecalculationTest extends TestCase
@@ -23,7 +22,7 @@ class CartPriceRecalculationTest extends TestCase
         [$customerUser] = $this->createCustomer();
         $product = $this->createProduct();
 
-        Sanctum::actingAs($customerUser);
+        $this->authenticateWithToken($customerUser);
 
         $added = $this->postJson('/api/customers/product-carts', [
             'product_id' => $product->id,
@@ -57,7 +56,7 @@ class CartPriceRecalculationTest extends TestCase
         [$customerUser] = $this->createCustomer();
         $product = $this->createProduct();
 
-        Sanctum::actingAs($customerUser);
+        $this->authenticateWithToken($customerUser);
 
         $added = $this->postJson('/api/customers/product-carts', [
             'product_id' => $product->id,
@@ -119,7 +118,7 @@ class CartPriceRecalculationTest extends TestCase
         [$customerUser] = $this->createCustomer();
         $product = $this->createProduct();
 
-        Sanctum::actingAs($customerUser);
+        $this->authenticateWithToken($customerUser);
 
         $added = $this->postJson('/api/customers/product-carts', [
             'product_id' => $product->id,
@@ -157,7 +156,7 @@ class CartPriceRecalculationTest extends TestCase
         try {
             [$customerUser] = $this->createCustomer();
             $product = $this->createProduct();
-            Sanctum::actingAs($customerUser);
+            $this->authenticateWithToken($customerUser);
 
             $added = $this->postJson('/api/customers/product-carts', [
                 'product_id' => $product->id,
@@ -199,7 +198,7 @@ class CartPriceRecalculationTest extends TestCase
         try {
             [$customerUser] = $this->createCustomer();
             $product = $this->createProduct();
-            Sanctum::actingAs($customerUser);
+            $this->authenticateWithToken($customerUser);
 
             $added = $this->postJson('/api/customers/product-carts', [
                 'product_id' => $product->id,
@@ -232,7 +231,7 @@ class CartPriceRecalculationTest extends TestCase
         [$customerUser] = $this->createCustomer();
         $product = $this->createProduct();
 
-        Sanctum::actingAs($customerUser);
+        $this->authenticateWithToken($customerUser);
 
         $added = $this->postJson('/api/customers/product-carts', [
             'product_id' => $product->id,
