@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureUserHasActor;
+use App\Http\Middleware\RejectScanToken;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -25,6 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
         });
         $middleware->alias([
             'actor' => EnsureUserHasActor::class,
+            'reject-scan-token' => RejectScanToken::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -50,8 +50,6 @@ class ActorLoginService
             'last_active_at' => now(),
         ])->save();
 
-        $user->tokens()->delete();
-
         return [
             'token' => $user->createToken($user->type.'-api-token', [$user->type])->plainTextToken,
             'user' => $user,

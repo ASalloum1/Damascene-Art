@@ -8,7 +8,7 @@ use App\Http\Controllers\FinancialReportsController;
 use App\Http\Controllers\StockTransfers\StockTransferController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth:sanctum', 'actor:admin'])->group(function (): void {
+Route::middleware(['auth:sanctum', 'reject-scan-token', 'actor:admin'])->group(function (): void {
     Route::get('expenses-vendors', [ExpensesVendorsController::class, 'index']);
     Route::patch('expenses-vendors/expenses/{expense}/correction', [ExpensesVendorsController::class, 'correctExpense']);
     Route::patch('expenses-vendors/vendor-payments/{payment}/correction', [ExpensesVendorsController::class, 'correctVendorPayment']);

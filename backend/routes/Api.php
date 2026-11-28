@@ -21,7 +21,7 @@ Route::get('chat/health', [ChatbotController::class, 'health'])->middleware('thr
 // read it. The customer editor is behind login in the storefront
 // (AUTH_REQUIRED_PAGES), so its routes are for customers only.
 // The store-manager and admin marketing routes are not built yet.
-Route::prefix('scene')->middleware('auth:sanctum')->group(function (): void {
+Route::prefix('scene')->middleware(['auth:sanctum', 'reject-scan-token'])->group(function (): void {
     Route::get('themes', [SceneController::class, 'themes'])->middleware('throttle:30,1');
 
     Route::middleware('actor:customers')->group(function (): void {

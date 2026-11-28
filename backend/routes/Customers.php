@@ -18,7 +18,7 @@ Route::post('products/by-category', [ProductController::class, 'indexByCategory'
 Route::get('search', [PortalController::class, 'search']);
 Route::get('categories/{category}/products', [PortalController::class, 'categoryProducts']);
 
-Route::middleware(['auth:sanctum', 'actor:customers'])->group(function (): void {
+Route::middleware(['auth:sanctum', 'reject-scan-token', 'actor:customers'])->group(function (): void {
     Route::get('account', [PortalController::class, 'account']);
     Route::get('profile', [PortalController::class, 'showProfile']);
     Route::put('profile', [PortalController::class, 'updateProfile']);
