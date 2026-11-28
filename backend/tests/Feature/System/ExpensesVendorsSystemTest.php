@@ -15,7 +15,7 @@ class ExpensesVendorsSystemTest extends TestCase
     public function test_branch_manager_can_record_an_invoice_payment_once_in_the_store_treasury(): void
     {
         [$manager, , $store] = $this->createStoreManagerWithStore();
-        $this->authenticateWithToken($manager);
+        $this->signInPortal($manager);
 
         $invoice = $this->postJson('/api/store-manager/vendor-invoices', [
             'request_key' => (string) Str::uuid(),
@@ -68,7 +68,7 @@ class ExpensesVendorsSystemTest extends TestCase
     public function test_branch_manager_can_record_an_expense_as_one_negative_treasury_movement(): void
     {
         [$manager, , $store] = $this->createStoreManagerWithStore();
-        $this->authenticateWithToken($manager);
+        $this->signInPortal($manager);
 
         $payload = [
             'request_key' => (string) Str::uuid(),
@@ -102,7 +102,7 @@ class ExpensesVendorsSystemTest extends TestCase
     public function test_invoice_balance_status_and_later_payment_remain_separate_from_manual_close(): void
     {
         [$manager] = $this->createStoreManagerWithStore();
-        $this->authenticateWithToken($manager);
+        $this->signInPortal($manager);
 
         $invoice = $this->postJson('/api/store-manager/vendor-invoices', [
             'request_key' => (string) Str::uuid(),
@@ -202,7 +202,7 @@ class ExpensesVendorsSystemTest extends TestCase
         $admin = $this->createAdmin();
         $this->travelTo(now()->setDate(2026, 11, 12)->setTime(9, 30));
 
-        $this->authenticateWithToken($firstManager);
+        $this->signInPortal($firstManager);
         $invoice = $this->postJson('/api/store-manager/vendor-invoices', [
             'request_key' => (string) Str::uuid(),
             'vendor_name' => 'Oak Timber',
@@ -232,7 +232,7 @@ class ExpensesVendorsSystemTest extends TestCase
         $this->getJson('/api/admin/expenses-vendors')->assertForbidden();
         $firstStoreData = $this->getJson('/api/store-manager/expenses-vendors')->assertOk();
 
-        $this->authenticateWithToken($secondManager);
+        $this->signInPortal($secondManager);
         $otherInvoice = $this->postJson('/api/store-manager/vendor-invoices', [
             'request_key' => (string) Str::uuid(),
             'vendor_name' => '  OAK   TIMBER  ',
@@ -249,7 +249,7 @@ class ExpensesVendorsSystemTest extends TestCase
             ->assertJsonCount(1, 'data.invoices')
             ->assertJsonPath('data.invoices.0.store.id', $secondStore->id);
 
-        $this->authenticateWithToken($firstManager);
+        $this->signInPortal($firstManager);
         $this->getJson('/api/store-manager/expenses-vendors')
             ->assertOk()
             ->assertJsonCount(1, 'data.invoices')
@@ -270,7 +270,7 @@ class ExpensesVendorsSystemTest extends TestCase
             ->firstWhere('id', $noteId)['created_at'];
 
         $this->travelTo(now()->addDays(2));
-        $this->authenticateWithToken($admin);
+        $this->signInPortal($admin);
 
         $this->getJson('/api/store-manager/expenses-vendors')->assertForbidden();
 
