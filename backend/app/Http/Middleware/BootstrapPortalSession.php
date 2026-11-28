@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -45,11 +46,16 @@ class BootstrapPortalSession
         $store = $manager->store($scope);
         $bootstrap = $request->routeIs('customers.csrf-cookie', 'staff.csrf-cookie');
         $login = $request->isMethod('POST') && $request->is('api/customers/login', 'api/staff/login');
+        $domainCommitsBeforePublication = $request->isMethod('POST') && $request->is(
+            'api/staff/scene/marketing/*/save',
+            'api/admin/product-requests/*/review',
+            'api/online-manager/product-requests/*/review',
+        );
         $startingLevel = $connection->transactionLevel();
         $attempt = 0;
         while (true) {
             try {
-                [$response, $issueCookies, $ended, $minutes] = $connection->transaction(function () use ($request, $next, $scope, $store, $bootstrap, $login, $connection): array {
+                $execute = function () use ($request, $next, $scope, $store, $bootstrap, $login, $connection, $domainCommitsBeforePublication): array {
                     if ($login && $connection->getDriverName() === 'sqlite') {
                         try {
                             $connection->table(config('session.table'))->where('id', $request->cookies->get($store->getName()))
@@ -71,7 +77,7 @@ class BootstrapPortalSession
                     $request->setLaravelSession($store);
                     $request->attributes->set('portal.scope', $scope);
                     $response = $next($request);
-                    if ($response->getStatusCode() >= 500) {
+                    if ($response->getStatusCode() >= 500 && ! $domainCommitsBeforePublication) {
                         throw new PortalResponseRollback($response);
                     }
                     $ended = $request->attributes->get('portal.ended', false);
@@ -85,9 +91,22 @@ class BootstrapPortalSession
                     }
                     $issueCookies = ! $ended && ($bootstrap || $issued || ($activity && $handler->renewsCookie()));
                     if ($bootstrap || $issued || $activity) {
-                        $store->save();
-                        if (! $handler->saved()) {
+                        try {
+                            $store->save();
+                        } catch (\Throwable $exception) {
+                            if (! $domainCommitsBeforePublication) {
+                                throw $exception;
+                            }
+                            Log::warning('BootstrapPortalSession.handle: session renewal failed after domain action.', [
+                                'scope' => $scope, 'user_id' => $request->user()?->id, 'exception' => $exception::class,
+                            ]);
+                            $issueCookies = false;
+                        }
+                        if (! $handler->saved() && ! $domainCommitsBeforePublication) {
                             throw new \RuntimeException('Portal session could not be persisted.');
+                        }
+                        if (! $handler->saved()) {
+                            $issueCookies = false;
                         }
                     }
                     $minutes = $request->attributes->get('portal.cookie_minutes', 0);
@@ -99,7 +118,8 @@ class BootstrapPortalSession
                     }
 
                     return [$response, $issueCookies, $ended, $minutes];
-                });
+                };
+                [$response, $issueCookies, $ended, $minutes] = $domainCommitsBeforePublication ? $execute() : $connection->transaction($execute);
                 break;
             } catch (PortalAdmissionBusy $exception) {
                 if ($connection->transactionLevel() !== $startingLevel || ++$attempt >= 3) {

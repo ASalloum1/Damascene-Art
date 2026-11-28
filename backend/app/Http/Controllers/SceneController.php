@@ -7,6 +7,7 @@ use App\Models\CustomerSceneEdit;
 use App\Models\MarketingSceneDraft;
 use App\Models\ProductImage;
 use App\Models\ProductRequest;
+use App\Services\Auth\EnsurePortalGrant;
 use App\Services\shared\SceneGenerationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -121,7 +122,8 @@ class SceneController extends Controller
         $scene = MarketingSceneDraft::query()->findOrFail($draft);
         abort_unless((int) $scene->user_id === (int) $request->user()->id, 403, 'Only the scene creator can approve this preview.');
 
-        $scene = DB::transaction(function () use ($draft): MarketingSceneDraft {
+        $scene = DB::transaction(function () use ($draft, $request): MarketingSceneDraft {
+            app(EnsurePortalGrant::class)->insideTransaction($request);
             $scene = MarketingSceneDraft::query()->whereKey($draft)->lockForUpdate()->firstOrFail();
             if ($scene->status === 'pending') {
                 $scene->forceFill([

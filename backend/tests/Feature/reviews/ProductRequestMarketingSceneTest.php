@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\shared\SceneGenerationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\CreatesPortalFixtures;
@@ -41,7 +42,7 @@ class ProductRequestMarketingSceneTest extends TestCase
         [$branchManager, , $branch] = $this->createStoreManagerWithStore();
         $onlineManager = $this->createOnlineManager();
 
-        $this->authenticateWithToken($branchManager);
+        $this->signInPortal($branchManager);
         $request = $this->submitNewProductRequest();
 
         $sceneResponse = $this->postJson('/api/store-manager/product-requests/'.$request->id.'/scene', [
@@ -55,7 +56,7 @@ class ProductRequestMarketingSceneTest extends TestCase
         $this->assertCount(1, Storage::disk('local')->allFiles('scenes/marketing-drafts'));
         $this->get($sceneUrl)->assertOk()->assertHeader('content-type', 'image/png');
 
-        $this->authenticateWithToken($onlineManager);
+        $this->signInPortal($onlineManager);
         $this->postJson('/api/online-manager/product-requests/'.$request->id.'/review', [
             'decision' => 'approve',
         ])->assertOk()->assertJsonPath('data.request.status', 'approved');
@@ -73,13 +74,13 @@ class ProductRequestMarketingSceneTest extends TestCase
         [$branchManager] = $this->createStoreManagerWithStore();
         $admin = $this->createAdmin();
 
-        $this->authenticateWithToken($branchManager);
+        $this->signInPortal($branchManager);
         $request = $this->submitNewProductRequest();
         $this->postJson('/api/store-manager/product-requests/'.$request->id.'/scene', [
             'theme_id' => 'damascus',
         ])->assertOk();
 
-        $this->authenticateWithToken($admin);
+        $this->signInPortal($admin);
         $this->postJson('/api/admin/product-requests/'.$request->id.'/review', [
             'decision' => 'approve',
             'approve_scene' => true,
@@ -103,7 +104,7 @@ class ProductRequestMarketingSceneTest extends TestCase
         [$branchManager] = $this->createStoreManagerWithStore();
         $onlineManager = $this->createOnlineManager();
 
-        $this->authenticateWithToken($branchManager);
+        $this->signInPortal($branchManager);
         $request = $this->submitNewProductRequest();
         $this->postJson('/api/store-manager/product-requests/'.$request->id.'/scene', ['theme_id' => 'damascus'])
             ->assertOk();
@@ -112,13 +113,15 @@ class ProductRequestMarketingSceneTest extends TestCase
         $sceneService = app(SceneGenerationService::class);
         $failedPublisher = \Mockery::mock(SceneGenerationService::class)->makePartial();
         $publishAttempts = 0;
+        $testTransactionLevel = DB::transactionLevel();
         $failedPublisher->shouldReceive('publishMarketingDraftImage')->twice()->andReturnUsing(function (
             string $path,
             int $productId,
             User $actor,
             ?int $productRequestId = null,
             ?string $marketingDraftId = null,
-        ) use ($request, $sceneService, &$publishAttempts) {
+        ) use ($request, $sceneService, &$publishAttempts, $testTransactionLevel) {
+            $this->assertSame($testTransactionLevel, DB::transactionLevel());
             if ($publishAttempts++ === 0) {
                 $this->assertSame('approved', $request->fresh()->status, 'The approval must commit before public publication starts.');
                 throw new \RuntimeException('Simulated public storage failure.');
@@ -134,7 +137,7 @@ class ProductRequestMarketingSceneTest extends TestCase
         });
         $this->app->instance(SceneGenerationService::class, $failedPublisher);
 
-        $this->authenticateWithToken($onlineManager);
+        $this->signInPortal($onlineManager);
         $this->postJson('/api/online-manager/product-requests/'.$request->id.'/review', [
             'decision' => 'approve',
             'approve_scene' => true,
@@ -164,16 +167,16 @@ class ProductRequestMarketingSceneTest extends TestCase
         [$branchManager, , $branch] = $this->createStoreManagerWithStore();
         $product = $this->createProduct($branch, 'Mosaic lamp');
 
-        $this->authenticateWithToken($branchManager);
-        $this->post('/api/scene/marketing', [
+        $this->signInPortal($branchManager);
+        $this->post('/api/staff/scene/marketing', [
             'product_id' => $product->id,
             'theme_id' => 'damascus',
             'image' => UploadedFile::fake()->createWithContent('source.png', base64_decode(self::PNG_BASE64)),
         ], ['Accept' => 'application/json'])->assertForbidden();
 
         foreach ([$this->createOnlineManager(), $this->createAdmin('admin-reviewer@example.com')] as $actor) {
-            $this->authenticateWithToken($actor);
-            $draft = $this->post('/api/scene/marketing', [
+            $this->signInPortal($actor);
+            $draft = $this->post('/api/staff/scene/marketing', [
                 'product_id' => $product->id,
                 'theme_id' => 'damascus',
                 'image' => UploadedFile::fake()->createWithContent('source.png', base64_decode(self::PNG_BASE64)),
@@ -181,8 +184,8 @@ class ProductRequestMarketingSceneTest extends TestCase
 
             $sceneId = $draft->json('id');
             $this->get($draft->json('image_url'))->assertOk()->assertHeader('content-type', 'image/png');
-            $this->postJson('/api/scene/marketing/'.$sceneId.'/save')->assertOk()->assertJsonPath('ok', true);
-            $this->postJson('/api/scene/marketing/'.$sceneId.'/save')->assertOk()->assertJsonPath('ok', true);
+            $this->postJson('/api/staff/scene/marketing/'.$sceneId.'/save')->assertOk()->assertJsonPath('ok', true);
+            $this->postJson('/api/staff/scene/marketing/'.$sceneId.'/save')->assertOk()->assertJsonPath('ok', true);
         }
 
         $this->assertDatabaseCount('product_images', 2);
@@ -198,8 +201,8 @@ class ProductRequestMarketingSceneTest extends TestCase
         $product = $this->createProduct($store, 'Damascus lamp');
         $onlineManager = $this->createOnlineManager();
 
-        $this->authenticateWithToken($onlineManager);
-        $draft = $this->post('/api/scene/marketing', [
+        $this->signInPortal($onlineManager);
+        $draft = $this->post('/api/staff/scene/marketing', [
             'product_id' => $product->id,
             'theme_id' => 'damascus',
             'image' => UploadedFile::fake()->createWithContent('source.png', base64_decode(self::PNG_BASE64)),
@@ -209,13 +212,15 @@ class ProductRequestMarketingSceneTest extends TestCase
         $sceneService = app(SceneGenerationService::class);
         $failedPublisher = \Mockery::mock(SceneGenerationService::class)->makePartial();
         $publishAttempts = 0;
+        $testTransactionLevel = DB::transactionLevel();
         $failedPublisher->shouldReceive('publishMarketingDraftImage')->twice()->andReturnUsing(function (
             string $path,
             int $productId,
             User $actor,
             ?int $productRequestId = null,
             ?string $marketingDraftId = null,
-        ) use ($sceneId, $sceneService, &$publishAttempts) {
+        ) use ($sceneId, $sceneService, &$publishAttempts, $testTransactionLevel) {
+            $this->assertSame($testTransactionLevel, DB::transactionLevel());
             if ($publishAttempts++ === 0) {
                 $this->assertSame('approved', MarketingSceneDraft::query()->findOrFail($sceneId)->status);
                 throw new \RuntimeException('Simulated public storage failure.');
@@ -231,7 +236,7 @@ class ProductRequestMarketingSceneTest extends TestCase
         });
         $this->app->instance(SceneGenerationService::class, $failedPublisher);
 
-        $this->postJson('/api/scene/marketing/'.$sceneId.'/save')
+        $this->postJson('/api/staff/scene/marketing/'.$sceneId.'/save')
             ->assertStatus(503)
             ->assertJsonPath('publication_pending', true);
         $this->assertDatabaseCount('product_images', 0);
@@ -242,7 +247,7 @@ class ProductRequestMarketingSceneTest extends TestCase
         ]);
         $this->assertCount(1, Storage::disk('local')->allFiles('scenes/marketing-drafts'));
 
-        $this->postJson('/api/scene/marketing/'.$sceneId.'/save')->assertOk()->assertJsonPath('ok', true);
+        $this->postJson('/api/staff/scene/marketing/'.$sceneId.'/save')->assertOk()->assertJsonPath('ok', true);
         $this->assertDatabaseCount('product_images', 1);
         $this->assertNotNull(MarketingSceneDraft::query()->findOrFail($sceneId)->published_at);
         $this->assertCount(0, Storage::disk('local')->allFiles('scenes/marketing-drafts'));
