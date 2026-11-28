@@ -29,3 +29,22 @@ test('a staff member without admin access keeps their session on 403', async ({ 
   await browser.reload();
   await expect(screen.getByRole('heading', 'لا تملك صلاحية الوصول لهذه الصفحة')).toBeVisible({ timeout: 10_000 });
 });
+
+test('an admin replies to a review using the staff session', async ({ app, browser, screen }) => {
+  const admin = credentials.user('admin');
+  await app.open('/');
+  await screen.getByLabel('البريد الإلكتروني').fill(admin.username);
+  await screen.getByLabel('كلمة المرور').fill(admin.password);
+  await screen.getByRole('button', 'تسجيل الدخول').tap();
+  await screen.getByRole('navigation').getByRole('button').filter({ hasText: 'إدارة التقييمات' }).tap();
+  const review = screen.getByRole('article').filter({ hasText: 'Very nice customer support.' });
+  await review.getByRole('button', 'رد بالبريد').tap();
+  const dialog = screen.getByRole('dialog');
+  await dialog.getByLabel('نص الرد').fill('شكراً جزيلاً على تقييمك الكريم');
+  const [response] = await Promise.all([
+    browser.waitForResponse('**/api/admin/reviews/*/*/reply'),
+    dialog.getByRole('button', 'إرسال الرد').tap(),
+  ]);
+  expect(response.status).toBe(200);
+  await expect(screen.getByText('تم إرسال الرد إلى العميل')).toBeVisible();
+});

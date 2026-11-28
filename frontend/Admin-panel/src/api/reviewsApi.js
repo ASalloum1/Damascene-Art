@@ -5,7 +5,8 @@
 // Currently exposes a single endpoint — `replyToReview` — used by the
 // Reply-by-Email modal in ReviewsManagement.jsx.
 
-import { apiBaseUrl } from '../config/index.js';
+import { apiBaseUrl, staffSessionPreview } from '../config/index.js';
+import { staffSession } from '../../../shared/browserStaffSession.mjs';
 
 export class ApiError extends Error {
   constructor(message, status, body) {
@@ -57,15 +58,13 @@ async function request(path, opts = {}) {
     'Content-Type': 'application/json',
     ...(opts.headers || {}),
   };
-  const token = getStoredToken();
+  const token = staffSessionPreview ? null : getStoredToken();
   if (token && !headers.Authorization) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const response = await fetch(buildUrl(path), {
-    ...opts,
-    headers,
-  });
+  const init = { ...opts, headers };
+  const response = staffSessionPreview ? await staffSession.request(path, init) : await fetch(buildUrl(path), init);
 
   const body = await parseBody(response);
 
