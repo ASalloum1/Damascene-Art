@@ -85,6 +85,8 @@ class CustomerValidationErrorsTest extends TestCase
     {
         $this->createCustomer('taken@example.com');
 
+        $this->bootstrapCustomerCsrf();
+
         $this->postJson('/api/customers/register', [
             'first_name' => 'Rama',
             'last_name' => 'Ali',

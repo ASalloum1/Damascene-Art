@@ -4,12 +4,12 @@
  * Change BASE_URL here to update it everywhere in the app
  */
 
-const customerSessionPreview = import.meta.env.VITE_CUSTOMER_SESSION_PREVIEW === 'true';
+const customerSessionPreview = import.meta.env.VITE_CUSTOMER_SESSION_PREVIEW !== 'false';
 
 export const API_CONFIG = {
   CUSTOMER_SESSION_PREVIEW: customerSessionPreview,
   // Base URL for all API requests
-  BASE_URL: import.meta.env.VITE_API_BASE_URL ?? (customerSessionPreview ? '' : 'http://127.0.0.1:8000'),
+  BASE_URL: customerSessionPreview ? '' : (import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000'),
 
   // Endpoints
   ENDPOINTS: {

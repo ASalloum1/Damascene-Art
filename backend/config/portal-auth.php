@@ -1,5 +1,5 @@
 <?php
 
 return [
-    'customer_enabled' => env('CUSTOMER_SESSION_ENABLED', false),
+    'customer_enabled' => env('CUSTOMER_SESSION_ENABLED', true),
 ];

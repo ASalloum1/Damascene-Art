@@ -18,6 +18,7 @@ class WholeSystemFlowTest extends TestCase
         [$storeManagerUser, , $store] = $this->createStoreManagerWithStore();
         $product = $this->createProduct($store, amount: 6);
 
+        $this->bootstrapCustomerCsrf();
         $this->postJson('/api/customers/register', [
             'first_name' => 'Rama',
             'last_name' => 'Ali',
@@ -27,6 +28,7 @@ class WholeSystemFlowTest extends TestCase
             'password_confirmation' => 'password123',
             'address' => 'Bab Touma, Damascus',
         ])->assertCreated();
+        unset($this->unencryptedCookies['damascene_customer_session']);
 
         $this->getJson('/api/customers/categories')
             ->assertOk()
