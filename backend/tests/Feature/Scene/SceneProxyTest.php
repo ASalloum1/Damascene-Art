@@ -81,6 +81,30 @@ class SceneProxyTest extends TestCase
         $this->getJson('/api/customers/scene/themes')->assertOk()->assertExactJson(['themes' => []]);
     }
 
+    public function test_staff_session_accesses_scoped_scene_themes_without_customer_access(): void
+    {
+        $user = $this->createAdmin();
+        $this->withHeader('Origin', 'http://localhost')->withCredentials();
+        $bootstrap = $this->get('/sanctum/staff/csrf-cookie')->assertNoContent();
+        $this->withUnencryptedCookie('damascene_staff_session', $bootstrap->getCookie('damascene_staff_session', false)->getValue());
+        $this->withHeader('X-XSRF-TOKEN', $bootstrap->getCookie('XSRF-STAFF', false)->getValue());
+        $login = $this->postJson('/api/staff/login', ['email' => $user->email, 'password' => 'password123'])->assertOk();
+        $this->withUnencryptedCookie('damascene_staff_session', $login->getCookie('damascene_staff_session', false)->getValue());
+        Http::fake([self::SERVICE_URL.'/themes' => Http::response(['themes' => []])]);
+        $this->getJson('/api/staff/scene/themes')->assertOk()->assertExactJson(['themes' => []]);
+    }
+
+    public function test_staff_scene_rejects_customer_and_scan_credentials(): void
+    {
+        [$customer] = $this->createCustomer();
+        $this->authenticateWithToken($customer)->getJson('/api/staff/scene/themes')->assertForbidden();
+        [$manager] = $this->createStoreManagerWithStore();
+        auth()->forgetGuards();
+        $this->withToken($manager->createToken('scanner', ['pos:scan'])->plainTextToken)
+            ->getJson('/api/staff/scene/themes')->assertForbidden();
+        $this->authenticateWithToken($manager)->postJson('/api/staff/scene/marketing', [])->assertForbidden();
+    }
+
     public function test_customer_session_can_submit_a_scoped_scene_edit(): void
     {
         [$user, $customer] = $this->createCustomer();
