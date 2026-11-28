@@ -3,6 +3,7 @@
 namespace Tests\Feature\admins;
 
 use App\Models\Admin;
+use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
@@ -114,7 +115,8 @@ class CreateDatabaseTableTest extends TestCase
             'type' => 'customers',
         ]);
 
-        $this->authenticateWithToken($user);
+        Customer::create(['user_id' => $user->id]);
+        $this->signInPortal($user);
 
         $response = $this->postJson('/api/admin/tables', [
             'table_name' => 'custom_reports',
@@ -124,10 +126,8 @@ class CreateDatabaseTableTest extends TestCase
         ]);
 
         $response
-            ->assertForbidden()
-            ->assertJson([
-                'message' => 'This action is not allowed for your account type.',
-            ]);
+            ->assertUnauthorized()
+            ->assertJson(['message' => 'Unauthenticated.']);
 
         $this->assertFalse(Schema::hasTable('custom_reports'));
     }

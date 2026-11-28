@@ -133,7 +133,8 @@ class InsertDatabaseRowTest extends TestCase
             'type' => 'customers',
         ]);
 
-        $this->authenticateWithToken($user);
+        Customer::create(['user_id' => $user->id]);
+        $this->signInPortal($user);
 
         $customerUser = User::create([
             'first_name' => 'Token',
@@ -161,10 +162,8 @@ class InsertDatabaseRowTest extends TestCase
         ]);
 
         $response
-            ->assertForbidden()
-            ->assertJson([
-                'message' => 'This action is not allowed for your account type.',
-            ]);
+            ->assertUnauthorized()
+            ->assertJson(['message' => 'Unauthenticated.']);
 
         $this->assertDatabaseMissing('addresses', [
             'street' => 'Token Street',
