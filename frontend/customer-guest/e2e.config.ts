@@ -3,7 +3,9 @@ import { chatgpt } from 'e2e/oauth/chatgpt';
 import { web } from '@e2e-dev/web';
 
 export default {
-  tests: 'tests/**/*.e2e.ts',
+  tests: process.env.E2E_CUSTOMER_SESSION_PREVIEW === 'true'
+    ? 'tests/**/*.e2e.ts'
+    : ['tests/**/*.e2e.ts', '!tests/customer-session.e2e.ts'],
   // Tests sign in with fixed fixture accounts, so keep them sequential to
   // avoid changing shared database state at the same time.
   workers: 1,
