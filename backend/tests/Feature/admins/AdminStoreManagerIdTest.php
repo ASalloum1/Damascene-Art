@@ -46,7 +46,7 @@ class AdminStoreManagerIdTest extends TestCase
         [$secondUser, $secondManager] = $managers[1];
         $this->assertNotSame($secondUser->id, $secondManager->id);
 
-        $this->authenticateWithToken($adminUser);
+        $this->signInPortal($adminUser);
 
         $this->getJson('/api/admin/users?role=store-manager')
             ->assertOk()

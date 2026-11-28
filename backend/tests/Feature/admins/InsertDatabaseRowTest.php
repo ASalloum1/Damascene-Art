@@ -49,7 +49,7 @@ class InsertDatabaseRowTest extends TestCase
             'user_id' => $customerUser->id,
         ]);
 
-        $this->authenticateWithToken($adminUser);
+        $this->signInPortal($adminUser);
 
         $response = $this->postJson('/api/admin/insert', [
             'table_name' => 'addresses',
@@ -187,7 +187,7 @@ class InsertDatabaseRowTest extends TestCase
             'user_id' => $adminUser->id,
         ]);
 
-        $this->authenticateWithToken($adminUser);
+        $this->signInPortal($adminUser);
 
         $response = $this->postJson('/api/admin/insert', [
             'table_name' => 'migrations',
@@ -220,7 +220,7 @@ class InsertDatabaseRowTest extends TestCase
             'user_id' => $adminUser->id,
         ]);
 
-        $this->authenticateWithToken($adminUser);
+        $this->signInPortal($adminUser);
 
         $response = $this->postJson('/api/admin/insert', [
             'table_name' => 'addresses',
@@ -254,7 +254,7 @@ class InsertDatabaseRowTest extends TestCase
             'user_id' => $adminUser->id,
         ]);
 
-        $this->authenticateWithToken($adminUser);
+        $this->signInPortal($adminUser);
 
         $response = $this->postJson('/api/admin/insert', [
             'table_name' => 'users',
@@ -309,7 +309,7 @@ class InsertDatabaseRowTest extends TestCase
             'type' => 'customers',
         ]);
 
-        $this->authenticateWithToken($adminUser);
+        $this->signInPortal($adminUser);
 
         $response = $this->postJson('/api/admin/insert', [
             'table_name' => 'admins',

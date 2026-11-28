@@ -35,7 +35,7 @@ class CreateDatabaseTableTest extends TestCase
             'user_id' => $adminUser->id,
         ]);
 
-        $this->authenticateWithToken($adminUser);
+        $this->signInPortal($adminUser);
 
         $response = $this->postJson('/api/admin/tables', [
             'table_name' => 'custom_reports',
@@ -148,7 +148,7 @@ class CreateDatabaseTableTest extends TestCase
             'user_id' => $adminUser->id,
         ]);
 
-        $this->authenticateWithToken($adminUser);
+        $this->signInPortal($adminUser);
 
         $response = $this->postJson('/api/admin/tables', [
             'table_name' => 'users',

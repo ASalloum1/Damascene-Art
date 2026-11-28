@@ -27,7 +27,7 @@ class CreateStoreManagerTest extends TestCase
             'user_id' => $adminUser->id,
         ]);
 
-        $this->authenticateWithToken($adminUser);
+        $this->signInPortal($adminUser);
 
         $response = $this->postJson('/api/admin/store-managers', [
             'name' => 'Store Boss',
@@ -121,7 +121,7 @@ class CreateStoreManagerTest extends TestCase
             'user_id' => $adminUser->id,
         ]);
 
-        $this->authenticateWithToken($adminUser);
+        $this->signInPortal($adminUser);
 
         $response = $this->postJson('/api/admin/store-managers', [
             'name' => '',

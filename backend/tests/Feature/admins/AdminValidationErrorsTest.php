@@ -19,7 +19,7 @@ class AdminValidationErrorsTest extends TestCase
     {
         $adminUser = $this->createAdmin();
 
-        $this->authenticateWithToken($adminUser);
+        $this->signInPortal($adminUser);
 
         $this->postJson('/api/admin/users', [
             'first_name' => 'Rama',
@@ -39,7 +39,7 @@ class AdminValidationErrorsTest extends TestCase
     {
         $adminUser = $this->createAdmin();
 
-        $this->authenticateWithToken($adminUser);
+        $this->signInPortal($adminUser);
 
         $this->postJson('/api/admin/stores', [
             'name' => 'Damascus Crafts',

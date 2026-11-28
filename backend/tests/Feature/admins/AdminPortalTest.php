@@ -56,7 +56,7 @@ class AdminPortalTest extends TestCase
             'product_id' => $product->id,
         ]);
 
-        $this->authenticateWithToken($adminUser);
+        $this->signInPortal($adminUser);
 
         $dashboardResponse = $this->getJson('/api/admin/dashboard');
 
