@@ -17,4 +17,5 @@ export const staffSession = createStaffSession({
 channel?.addEventListener('message', () => staffSession.check());
 window.addEventListener('storage', (event) => { if (event.key === eventKey) staffSession.check(); });
 window.addEventListener('pageshow', (event) => { if (event.persisted) staffSession.check(); });
+window.addEventListener('focus', () => staffSession.check());
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') staffSession.check(); });
