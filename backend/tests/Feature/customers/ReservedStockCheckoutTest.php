@@ -32,7 +32,7 @@ class ReservedStockCheckoutTest extends TestCase
             'visible' => true,
         ]);
 
-        $this->authenticateWithToken($customer);
+        $this->signInPortal($customer);
         $this->postJson('/api/customers/product-carts', [
             'product_id' => $product->id,
             'count' => 3,
@@ -69,7 +69,7 @@ class ReservedStockCheckoutTest extends TestCase
             'visible' => true,
         ]);
 
-        $this->authenticateWithToken($customer);
+        $this->signInPortal($customer);
         $this->postJson('/api/customers/product-carts', [
             'product_id' => $product->id,
             'count' => 4,

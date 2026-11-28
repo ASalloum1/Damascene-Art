@@ -55,7 +55,7 @@ class OnlineStoreSourceTest extends TestCase
             'consumed_quantity' => 0,
         ]);
 
-        $this->authenticateWithToken($onlineManager);
+        $this->signInPortal($onlineManager);
 
         $initialCatalog = $this->getJson('/api/online-manager/products')
             ->assertOk()
@@ -107,7 +107,7 @@ class OnlineStoreSourceTest extends TestCase
         $onlineManager = $this->createOnlineManager();
         [, , $branchA] = $this->createStoreManagerWithStore('branch-order-a@example.com', 'Branch A');
         [, , $branchB] = $this->createStoreManagerWithStore('branch-order-b@example.com', 'Branch B');
-        $this->authenticateWithToken($onlineManager);
+        $this->signInPortal($onlineManager);
 
         $current = $this->getJson('/api/online-manager/products')->assertOk();
         $currentIds = collect($current->json('data.sources'))->pluck('store_id')->all();
@@ -147,7 +147,7 @@ class OnlineStoreSourceTest extends TestCase
             'quantity' => 7,
         ]);
 
-        $this->authenticateWithToken($admin);
+        $this->signInPortal($admin);
 
         $this->putJson('/api/admin/warehouse-allowances/'.$product->id, [
             'quantity' => 8,
@@ -169,7 +169,7 @@ class OnlineStoreSourceTest extends TestCase
             ->assertJsonPath('data.products.0.id', $product->id)
             ->assertJsonPath('data.products.0.granted_quantity', 2);
 
-        $this->authenticateWithToken($this->createOnlineManager());
+        $this->signInPortal($this->createOnlineManager());
 
         $this->putJson('/api/admin/warehouse-allowances/'.$product->id, [
             'quantity' => 1,
@@ -198,7 +198,7 @@ class OnlineStoreSourceTest extends TestCase
             'quantity' => 3,
         ]);
 
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $this->postJson('/api/customers/product-carts', [
             'product_id' => $product->id,
@@ -220,7 +220,7 @@ class OnlineStoreSourceTest extends TestCase
             'quantity' => 4,
         ]);
 
-        $this->authenticateWithToken($onlineManager);
+        $this->signInPortal($onlineManager);
 
         $managerProducts = $this->getJson('/api/online-manager/products')
             ->assertOk()
@@ -255,7 +255,7 @@ class OnlineStoreSourceTest extends TestCase
             'visible' => true,
         ]);
 
-        $this->authenticateWithToken($onlineManager);
+        $this->signInPortal($onlineManager);
 
         $managerProducts = $this->getJson('/api/online-manager/products')
             ->assertOk()

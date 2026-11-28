@@ -29,7 +29,7 @@ class ReviewRoleAccessTest extends TestCase
             'status' => 'pending',
         ]);
 
-        $this->authenticateWithToken($manager);
+        $this->signInPortal($manager);
 
         $this->getJson('/api/store-manager/reviews')->assertNotFound();
         $this->postJson('/api/store-manager/reviews/customer/'.$review->id.'/status', [
@@ -60,7 +60,7 @@ class ReviewRoleAccessTest extends TestCase
         $onlineManager = $this->createOnlineManager();
         $admin = $this->createAdmin('central@example.com');
 
-        $this->authenticateWithToken($onlineManager);
+        $this->signInPortal($onlineManager);
 
         $this->getJson('/api/online-manager/reviews')
             ->assertOk()
@@ -102,7 +102,7 @@ class ReviewRoleAccessTest extends TestCase
         ])->assertNotFound();
         $this->assertSame('published', $productReview->fresh()->status);
 
-        $this->authenticateWithToken($admin);
+        $this->signInPortal($admin);
         $this->postJson('/api/admin/reviews/customer/'.$review->id.'/status', [
             'status' => 'published',
         ])->assertOk()->assertJsonPath('data.review.status', 'published');
