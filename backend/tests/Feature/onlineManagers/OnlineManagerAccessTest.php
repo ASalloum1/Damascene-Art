@@ -98,7 +98,7 @@ class OnlineManagerAccessTest extends TestCase
     {
         [$manager] = $this->createStoreManagerWithStore();
 
-        $this->authenticateWithToken($manager)
+        $this->signInPortal($manager)
             ->getJson('/api/online-manager/profile')
             ->assertForbidden()
             ->assertJsonPath('message', 'This action is not allowed for your account type.');
