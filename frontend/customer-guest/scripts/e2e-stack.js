@@ -30,7 +30,7 @@ if (!existsSync(path.join(backendDir, 'vendor', 'autoload.php'))) {
 
 const backendPort = await freePort();
 const backendUrl = `http://127.0.0.1:${backendPort}`;
-const sessionPreview = process.env.E2E_CUSTOMER_SESSION_PREVIEW === 'true';
+const sessionPreview = true;
 // Environment variables win over backend/.env (Laravel never overwrites
 // them), so a developer's own .env keeps working and is never edited.
 const backendEnv = {
