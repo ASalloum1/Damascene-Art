@@ -4,6 +4,22 @@ import { once } from 'node:events';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
+import { backendProxy } from '../../vite-backend-proxy.mjs';
+
+test('existing backend URL configuration remains usable for the proxy', () => {
+  const previousBackend = process.env.BACKEND_ORIGIN;
+  const previousApi = process.env.VITE_API_BASE_URL;
+  delete process.env.BACKEND_ORIGIN;
+  process.env.VITE_API_BASE_URL = 'http://127.0.0.1:19876';
+  try {
+    assert.equal(backendProxy()['^/storage(?:/|$)'].target, 'http://127.0.0.1:19876');
+  } finally {
+    if (previousBackend === undefined) delete process.env.BACKEND_ORIGIN;
+    else process.env.BACKEND_ORIGIN = previousBackend;
+    if (previousApi === undefined) delete process.env.VITE_API_BASE_URL;
+    else process.env.VITE_API_BASE_URL = previousApi;
+  }
+});
 
 test('each standalone frontend proxies the scoped backend endpoints', async (t) => {
   const upstream = http.createServer((req, res) => {
