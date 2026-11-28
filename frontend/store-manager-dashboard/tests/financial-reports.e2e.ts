@@ -2,8 +2,7 @@ import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 
 async function signIn(app, screen, account) {
-  await app.open('/');
-  await screen.getByRole('banner').getByRole('button', 'الدخول').tap();
+  await app.open('/staff/login');
   const main = screen.getByRole('main');
   await main.getByLabel('البريد الإلكتروني').fill(account.username);
   await main.getByLabel('كلمة المرور').fill(account.password);

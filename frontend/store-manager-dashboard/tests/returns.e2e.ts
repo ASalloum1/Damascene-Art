@@ -7,8 +7,10 @@ const ORDER_NUMBER = /ORD-\d{8}-0001/;
 const DELIVERED = 'تم التسليم';
 
 async function signIn(app, screen, account, navigationLabel = 'القائمة الرئيسية') {
-  await app.open('/');
-  await screen.getByRole('banner').getByRole('button', 'الدخول').tap();
+  if (navigationLabel === 'التنقل الرئيسي') {
+    await app.open('/');
+    await screen.getByRole('banner').getByRole('button', 'الدخول').tap();
+  } else await app.open('/staff/login');
   const main = screen.getByRole('main');
   await main.getByLabel('البريد الإلكتروني').fill(account.username);
   await main.getByLabel('كلمة المرور').fill(account.password);
@@ -16,10 +18,15 @@ async function signIn(app, screen, account, navigationLabel = 'القائمة ا
   await expect(screen.getByRole('navigation', navigationLabel)).toBeVisible({ timeout: 15_000 });
 }
 
-async function signOut(app, screen, main) {
-  await app.open('/');
-  await screen.getByRole('banner').getByRole('button', 'حسابي').tap();
-  await main.getByRole('button', 'تسجيل الخروج').tap();
+async function signOut(app, screen, main, customer = false) {
+  if (customer) {
+    await app.open('/');
+    await screen.getByRole('banner').getByRole('button', 'حسابي').tap();
+    await main.getByRole('button', 'تسجيل الخروج').tap();
+  } else {
+    await screen.getByRole('button', 'تسجيل الخروج').tap();
+    await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
+  }
 }
 
 async function expectRtlViewport(browser, width) {
@@ -58,7 +65,7 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await expect(main.getByText(/^المرجع: RET-/)).toBeVisible();
   await expectRtlViewport(browser, 1440);
 
-  await signOut(app, screen, main);
+  await signOut(app, screen, main, true);
   await signIn(app, screen, branchManager);
   const branchNavigation = screen.getByRole('navigation', 'القائمة الرئيسية');
   await branchNavigation.getByRole('button', 'الإرجاعات والتالف').tap();

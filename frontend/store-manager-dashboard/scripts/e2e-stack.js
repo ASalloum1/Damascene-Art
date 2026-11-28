@@ -98,7 +98,7 @@ const backendEnv = {
   DB_DATABASE: databasePath,
   LOG_CHANNEL: 'stderr',
   MAIL_MAILER: 'log',
-  CUSTOMER_SESSION_ENABLED: String(process.env.E2E_STAFF_SESSION_PREVIEW === 'true'),
+  CUSTOMER_SESSION_ENABLED: 'true',
   SCENE_SERVICE_URL: sceneServiceUrl,
   SCENE_SERVICE_API_KEY: 'e2e-scene-key',
 };
@@ -145,9 +145,9 @@ console.log(`[e2e-stack] backend ready at ${backendUrl}`);
 // HMR is off: the browser reaches the customer site through a proxy, and
 // tests never edit source files.
 process.env.BACKEND_ORIGIN = backendUrl;
-process.env.VITE_STAFF_SESSION_PREVIEW = String(process.env.E2E_STAFF_SESSION_PREVIEW === 'true');
-process.env.VITE_CUSTOMER_SESSION_PREVIEW = process.env.VITE_STAFF_SESSION_PREVIEW;
-process.env.VITE_API_BASE_URL = process.env.E2E_STAFF_SESSION_PREVIEW === 'true' ? '' : backendUrl;
+process.env.VITE_STAFF_SESSION_PREVIEW = 'true';
+process.env.VITE_CUSTOMER_SESSION_PREVIEW = 'true';
+process.env.VITE_API_BASE_URL = '';
 const { createServer } = await import('vite');
 
 // The customer site, with its own vite.config.js and node_modules.
