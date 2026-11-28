@@ -3,9 +3,11 @@
 use App\Http\Controllers\FinancialReportsController;
 use App\Http\Controllers\OnlineManagers\PortalController;
 use App\Http\Controllers\StockTransfers\StockTransferController;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth:sanctum', 'reject-scan-token', 'actor:online-manager'])->group(function (): void {
+Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'portal-protected:staff', 'auth:sanctum', 'reject-scan-token', 'portal-csrf:staff', 'actor:online-manager'])->group(function (): void {
     Route::get('dashboard', [PortalController::class, 'dashboard']);
     Route::get('settlements', [PortalController::class, 'settlements']);
     Route::get('reports/financial', [FinancialReportsController::class, 'report']);

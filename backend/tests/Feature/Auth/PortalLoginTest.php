@@ -89,6 +89,43 @@ class PortalLoginTest extends TestCase
         $this->getJson('/api/staff/me')->assertOk()->assertJsonPath('data.user.id', $admin->id);
     }
 
+    public function test_staff_cookie_authenticates_dashboard_and_preserves_role_denial(): void
+    {
+        $admin = User::factory()->create(['type' => 'admin', 'password' => 'password123']);
+        Admin::create(['user_id' => $admin->id]);
+        $this->withHeader('Origin', 'http://localhost')->withCredentials();
+        $bootstrap = $this->get('/sanctum/staff/csrf-cookie')->assertNoContent();
+        $this->withUnencryptedCookie('damascene_staff_session', $bootstrap->getCookie('damascene_staff_session', false)->getValue());
+        $this->withHeader('X-XSRF-TOKEN', $bootstrap->getCookie('XSRF-STAFF', false)->getValue());
+        $login = $this->postJson('/api/staff/login', ['email' => $admin->email, 'password' => 'password123'])->assertOk();
+        $this->withUnencryptedCookie('damascene_staff_session', $login->getCookie('damascene_staff_session', false)->getValue());
+        $this->getJson('/api/admin/dashboard')->assertOk();
+        $this->getJson('/api/store-manager/dashboard')->assertForbidden();
+        $this->getJson('/api/staff/me')->assertOk()->assertJsonPath('data.user.id', $admin->id);
+        $this->withHeader('X-XSRF-TOKEN', 'invalid')->putJson('/api/admin/profile', [])->assertStatus(419);
+        $this->withHeader('X-XSRF-TOKEN', $login->getCookie('XSRF-STAFF', false)->getValue());
+        $this->postJson('/api/staff/logout')->assertNoContent();
+        $this->getJson('/api/admin/dashboard')->assertUnauthorized();
+    }
+
+    public function test_staff_idle_deadlines_follow_remember_setting(): void
+    {
+        $this->travelTo(now()->startOfSecond());
+        $this->withHeader('Origin', 'http://localhost')->withCredentials();
+        foreach ([false => 8, true => 168] as $remember => $hours) {
+            $admin = User::factory()->create(['type' => 'admin', 'password' => 'password123']);
+            Admin::create(['user_id' => $admin->id]);
+            $bootstrap = $this->get('/sanctum/staff/csrf-cookie')->assertNoContent();
+            $this->withUnencryptedCookie('damascene_staff_session', $bootstrap->getCookie('damascene_staff_session', false)->getValue());
+            $this->withHeader('X-XSRF-TOKEN', $bootstrap->getCookie('XSRF-STAFF', false)->getValue());
+            $login = $this->postJson('/api/staff/login', ['email' => $admin->email, 'password' => 'password123', 'remember' => (bool) $remember])->assertOk();
+            $this->assertSame(now()->addHours($hours)->toDateTimeString(), DB::table('sessions')->where('user_id', $admin->id)->value('expires_at'));
+            $this->withUnencryptedCookie('damascene_staff_session', $login->getCookie('damascene_staff_session', false)->getValue());
+            $this->travel($hours)->hours();
+            $this->getJson('/api/staff/me')->assertUnauthorized();
+        }
+    }
+
     public function test_customer_remember_setting_controls_idle_deadline_and_cookie_persistence(): void
     {
         $this->travelTo(now()->startOfSecond());
