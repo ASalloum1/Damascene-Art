@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createStaffSession } from '../shared/staffAuth.mjs';
+
+test('staff session checks the server and clears only on 401', async () => {
+  let status = 200;
+  const session = createStaffSession({
+    origin: 'http://localhost:5173', cookie: () => '', notify: () => {},
+    fetcher: async () => status === 200
+      ? Response.json({ data: { user: { id: 1, type: 'admin' } } })
+      : Response.json({}, { status }),
+  });
+  await session.check();
+  assert.equal(session.snapshot().user.id, 1);
+  status = 403;
+  await session.request('/api/admin/dashboard');
+  assert.equal(session.snapshot().user.id, 1);
+  status = 401;
+  await session.request('/api/admin/dashboard');
+  assert.equal(session.snapshot().user, null);
+});
+
+test('staff logout ends only the staff session and signals other tabs', async () => {
+  let cookie = '';
+  let notices = 0;
+  const requests = [];
+  const session = createStaffSession({
+    origin: 'http://localhost:5173', cookie: () => cookie, notify: () => { notices += 1; },
+    fetcher: async (url, init = {}) => {
+      requests.push(url);
+      if (url.endsWith('/csrf-cookie')) {
+        cookie = 'XSRF-STAFF=token';
+        return new Response(null, { status: 204 });
+      }
+      if (url.endsWith('/api/staff/login')) return Response.json({ data: { user: { id: 1, type: 'admin' } } });
+      if (url.endsWith('/api/staff/logout')) {
+        assert.equal(init.headers.get('X-XSRF-TOKEN'), 'token');
+        return new Response(null, { status: 204 });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    },
+  });
+  await session.login('staff@example.com', 'password', false);
+  assert.equal(session.snapshot().user.id, 1);
+  await session.logout();
+  assert.equal(session.snapshot().user, null);
+  assert.equal(notices, 2);
+  assert.equal(requests.some((url) => url.includes('/customers/')), false);
+});
+
+test('a stale session check cannot restore a logged-out identity', async () => {
+  let resolveCheck;
+  let cookie = '';
+  const session = createStaffSession({
+    origin: 'http://localhost:5173', cookie: () => cookie,
+    fetcher: async (url) => {
+      if (url.endsWith('/csrf-cookie')) { cookie = 'XSRF-STAFF=token'; return new Response(null, { status: 204 }); }
+      if (url.endsWith('/api/staff/me')) return new Promise((resolve) => { resolveCheck = resolve; });
+      if (url.endsWith('/api/staff/login')) return Response.json({ data: { user: { id: 1, type: 'admin' } } });
+      if (url.endsWith('/api/staff/logout')) return new Response(null, { status: 204 });
+      throw new Error('Unexpected request');
+    },
+  });
+  await session.login('staff@example.com', 'password', false);
+  const check = session.check();
+  await session.logout();
+  resolveCheck(Response.json({ data: { user: { id: 1, type: 'admin' } } }));
+  await check;
+  assert.equal(session.snapshot().user, null);
+});
