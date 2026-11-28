@@ -1,14 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { staffSession } from './browserStaffSession.mjs';
+import { staffHome } from './staffNavigation.mjs';
 import './staffLogin.css';
 
-function destination(user) {
-  const home = user?.type === 'admin' ? '/admin/' : '/store/';
-  const next = new URLSearchParams(window.location.search).get('next');
-  return next && next.startsWith(home) && !next.includes('\\') ? next : home;
-}
-
-export default function StaffLoginForm() {
+export default function StaffLoginForm({ standaloneRole }) {
   const [english, setEnglish] = useState(false);
   const [checking, setChecking] = useState(true);
   const [unavailable, setUnavailable] = useState(false);
@@ -18,18 +13,38 @@ export default function StaffLoginForm() {
   const [error, setError] = useState('');
   const [wrongPortal, setWrongPortal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [destinationUnavailable, setDestinationUnavailable] = useState('');
+  const [signedInUser, setSignedInUser] = useState(null);
+
+  const goHome = useCallback(async (user) => {
+    setSignedInUser(user);
+    const role = user.type === 'admin' ? 'admin' : 'store';
+    const ports = { admin: import.meta.env.VITE_STANDALONE_ADMIN_PORT, store: import.meta.env.VITE_STANDALONE_STORE_PORT };
+    if (standaloneRole && !ports[role]) {
+      if (role === standaloneRole) window.location.replace('/');
+      else setDestinationUnavailable('unconfigured');
+      return;
+    }
+    const target = staffHome(user.type, window.location, ports);
+    const url = new URL(target, window.location.origin);
+    if (url.origin !== window.location.origin) {
+      try { await fetch(url.origin, { mode: 'no-cors', signal: AbortSignal.timeout(3000) }); }
+      catch { setDestinationUnavailable(url.toString()); return; }
+    }
+    window.location.replace(url.toString());
+  }, [standaloneRole]);
 
   useEffect(() => {
     const controller = new AbortController();
     staffSession.request('/api/staff/me', { signal: controller.signal }, { purpose: 'session' })
       .then(async (response) => {
-        if (response.ok) window.location.replace(destination((await response.json()).data.user));
+        if (response.ok) { await goHome((await response.json()).data.user); setChecking(false); }
         else if (response.status === 401) setChecking(false);
         else { setUnavailable(true); setChecking(false); }
       })
       .catch(() => { if (!controller.signal.aborted) { setUnavailable(true); setChecking(false); } });
     return () => controller.abort();
-  }, []);
+  }, [goHome]);
 
   async function submit(event) {
     event.preventDefault();
@@ -40,7 +55,7 @@ export default function StaffLoginForm() {
       const response = await staffSession.login(email, password, remember);
       const body = await response.json().catch(() => ({}));
       if (response.ok && body.data?.user) {
-        window.location.replace(destination(body.data.user));
+        await goHome(body.data.user);
         return;
       }
       setWrongPortal(body.code === 'wrong_portal');
@@ -57,6 +72,7 @@ export default function StaffLoginForm() {
     : { wrongPortal: 'هذا الحساب مخصّص للزبائن.', disabled: 'هذا الحساب معطّل.', credentials: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.', unavailable: 'تعذّر تسجيل الدخول، حاول مرة أخرى.' };
   if (checking) return <p role="status">جارٍ التحقق من الجلسة...</p>;
   if (unavailable) return <p role="alert">تعذّر التحقق من الجلسة، حاول تحديث الصفحة.</p>;
+  if (destinationUnavailable) return <div lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}><p>{english ? 'Signed in as' : 'تم تسجيل الدخول باسم'} {`${signedInUser?.first_name || ''} ${signedInUser?.last_name || ''}`.trim() || signedInUser?.email}</p><p role="alert">{english ? 'Your dashboard is unavailable.' : 'لوحة دورك غير متاحة حالياً.'} {destinationUnavailable !== 'unconfigured' ? <a href={destinationUnavailable}>{english ? 'Try again' : 'حاول مجدداً'}</a> : null}</p></div>;
   return (
     <div className="staff-login" lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
       <form className="staff-login__card" onSubmit={submit}>

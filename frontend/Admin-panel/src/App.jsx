@@ -26,6 +26,7 @@ import { AdminProvider } from './context/AdminContext.jsx';
 import { useAdmin } from './context/adminContext.js';
 import { staffSessionPreview } from './config/index.js';
 import StaffLoginForm from '../../shared/StaffLoginForm.jsx';
+import { staffHome } from '../../shared/staffNavigation.mjs';
 
 const PAGES = {
   dashboard: DashboardPage,
@@ -82,8 +83,8 @@ function AdminGate() {
   if (status === 'checking' || status === 'unreachable') {
     return <SessionScreen state={status} onRetry={retry} />;
   }
-  if (staffSessionPreview && status === 'forbidden') return <main><h1>لا تملك صلاحية الوصول لهذه الصفحة</h1><a href="/store/">العودة إلى الرئيسية</a></main>;
-  if (staffSessionPreview) return import.meta.env.BASE_URL === '/' ? <main><StaffLoginForm /></main> : <StaffLoginRedirect />;
+  if (staffSessionPreview && status === 'forbidden') return <main><h1>لا تملك صلاحية الوصول لهذه الصفحة</h1>{import.meta.env.BASE_URL === '/' && !import.meta.env.VITE_STANDALONE_STORE_PORT ? <p>لوحة دورك غير متاحة حالياً.</p> : <a href={staffHome('store-manager', window.location, { store: import.meta.env.VITE_STANDALONE_STORE_PORT })}>العودة إلى الرئيسية</a>}</main>;
+  if (staffSessionPreview) return import.meta.env.BASE_URL === '/' ? <main><StaffLoginForm standaloneRole="admin" /></main> : <StaffLoginRedirect />;
   return <LoginPage />;
 }
 
