@@ -4,7 +4,7 @@ import Button from '../components/ui/Button';
 import InputField from '../components/ui/InputField';
 import { useToast } from '../components/ui/toastContext.js';
 import { useAuth } from '../context/AuthContext.jsx';
-import { apiBaseUrl } from '../config/index.js';
+import { apiFetch } from '../api/_client.js';
 import styles from './ProfilePage.module.css';
 
 function PasswordStrengthBar({ password }) {
@@ -103,15 +103,7 @@ export default function ProfilePage() {
     try {
       const fd = new FormData();
       fd.append('avatar', file);
-      const res = await fetch(`${apiBaseUrl}/api/store-manager/profile/avatar`, {
-        method: 'POST',
-        headers: {
-          Accept: 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: fd,
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      await apiFetch('/api/store-manager/profile/avatar', { method: 'POST', token, body: fd });
       showToast({ message: 'تم تحديث الصورة الشخصية', type: 'success' });
     } catch {
       showToast({ message: 'فشل رفع الصورة، يرجى المحاولة لاحقاً', type: 'error' });
