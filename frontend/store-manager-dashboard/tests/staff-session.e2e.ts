@@ -9,6 +9,11 @@ test('store manager session survives reload and ends on logout', async ({ app, b
   await screen.getByLabel('كلمة المرور').fill(manager.password);
   await screen.getByRole('button', 'تسجيل الدخول').tap();
   await expect(screen.getByRole('button', 'تسجيل الخروج')).toBeVisible({ timeout: 10_000 });
+  const [themes] = await Promise.all([
+    browser.waitForResponse('**/api/staff/scene/themes'),
+    screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'مشهد تسويقي').tap(),
+  ]);
+  expect(themes.status).toBe(200);
   expect((await browser.cookies()).some((cookie) => cookie.name === 'damascene_staff_session' && cookie.httpOnly)).toBe(true);
   await browser.reload();
   await expect(screen.getByRole('button', 'تسجيل الخروج')).toBeVisible({ timeout: 10_000 });

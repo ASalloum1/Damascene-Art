@@ -24,7 +24,8 @@
 //   - `errors` (Laravel 422 field map, when present)
 //   - `body` (raw parsed body, for debugging only — NEVER render directly)
 
-import { apiBaseUrl } from '../config/index.js';
+import { apiBaseUrl, staffSessionPreview } from '../config/index.js';
+import { staffSession } from '../../../shared/browserStaffSession.mjs';
 
 // ── Allowlists (integration §4) ───────────────────────────────────────
 // Anything outside these lists is dropped before we hand data to React.
@@ -90,9 +91,14 @@ function defaultHeaders() {
     Accept: 'application/json',
     'ngrok-skip-browser-warning': 'true',
   };
-  const token = getStoredToken();
+  const token = staffSessionPreview ? null : getStoredToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   return headers;
+}
+
+function sceneRequest(path, init) {
+  if (staffSessionPreview) return staffSession.request(path.replace('/api/scene/', '/api/staff/scene/'), init);
+  return fetch(buildUrl(path), init);
 }
 
 async function throwForResponse(response) {
@@ -118,7 +124,7 @@ async function throwForResponse(response) {
  * Returns: { themes: [{ id, name_en, name_ar }, ...] }
  */
 export async function fetchSceneThemes({ signal } = {}) {
-  const response = await fetch(buildUrl('/api/scene/themes'), {
+  const response = await sceneRequest('/api/scene/themes', {
     method: 'GET',
     headers: defaultHeaders(),
     signal,
@@ -153,7 +159,7 @@ export async function generateMarketingScene(
   form.append('product_id', String(productId));
 
   // Note: no Content-Type — the browser sets the multipart boundary.
-  const response = await fetch(buildUrl('/api/scene/marketing'), {
+  const response = await sceneRequest('/api/scene/marketing', {
     method: 'POST',
     headers: defaultHeaders(),
     body: form,
@@ -172,8 +178,8 @@ export async function generateMarketingScene(
  * Returns: { ok: true } scrubbed against SAVE_ALLOW.
  */
 export async function saveMarketingScene(id, { signal } = {}) {
-  const response = await fetch(
-    buildUrl(`/api/scene/marketing/${id}/save`),
+  const response = await sceneRequest(
+    `/api/scene/marketing/${id}/save`,
     {
       method: 'POST',
       headers: defaultHeaders(),
