@@ -11,13 +11,13 @@ class StoreAddressTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_customer_can_create_new_address_from_bearer_token(): void
+    public function test_customer_can_create_new_address_from_a_session(): void
     {
         [$customerUser, $customer] = $this->createCustomer('customer@example.com');
         [$otherCustomerUser, $otherCustomer] = $this->createCustomer('other@example.com');
         unset($otherCustomerUser);
 
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/addresses', [
             'customer_id' => $otherCustomer->id,
@@ -58,7 +58,7 @@ class StoreAddressTest extends TestCase
     {
         [$customerUser, $customer] = $this->createCustomer('customer@example.com');
 
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/addresses', [
             'country' => 'Syria',
@@ -91,7 +91,7 @@ class StoreAddressTest extends TestCase
     {
         [$customerUser] = $this->createCustomer('customer@example.com');
 
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/addresses', [
             'country' => '',
