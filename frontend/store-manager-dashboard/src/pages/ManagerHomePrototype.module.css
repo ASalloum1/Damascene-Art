@@ -2042,109 +2042,8 @@
 }
 
 /* Variant B: Split Console */
-.siteTilesGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.siteTile {
-  background: var(--home-surface);
-  border: 1px solid var(--home-border);
-  border-radius: 14px;
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.siteTileTop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.siteTileBalance {
-  font-size: 22px;
-  font-weight: 800;
-  color: var(--home-ink);
-  font-variant-numeric: tabular-nums;
-  direction: ltr;
-  unicode-bidi: isolate;
-  align-self: flex-start;
-}
-
-.siteTileActions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-block-start: 6px;
-  border-block-start: 1px solid var(--home-border);
-}
 
 /* Variant C: Compact Executive Ledger */
-.slimBalanceBar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  padding: 14px 18px;
-  border-radius: 14px;
-  background: var(--home-surface);
-  border: 1px solid var(--home-border);
-}
-
-.slimBalancesGroup {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  flex-wrap: wrap;
-}
-
-.slimBalanceItem {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  font-size: 13px;
-}
-
-.slimBalanceItem strong {
-  font-size: 20px;
-  font-weight: 800;
-  color: var(--home-ink);
-  font-variant-numeric: tabular-nums;
-  direction: ltr;
-  unicode-bidi: isolate;
-}
-
-.inlineChipStrip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 10px 16px;
-  border-radius: 12px;
-  background: var(--home-surface-subtle);
-  border: 1px solid var(--home-border);
-  font-size: 12px;
-}
-
-.inlineCatItem {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--home-ink-muted);
-}
-
-.inlineCatItem strong {
-  color: var(--home-ink);
-  font-variant-numeric: tabular-nums;
-  direction: ltr;
-  unicode-bidi: isolate;
-}
 
 /* Simplified Withdrawal Modal Controls */
 .balanceStrip {
@@ -2286,60 +2185,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.twoColSummary {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.summaryMiniTile {
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--home-border);
-  background: var(--home-surface-subtle);
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  font-size: 12px;
-}
-
-.summaryMiniTile span {
-  color: var(--home-ink-muted);
-}
-
-.summaryMiniTile strong {
-  color: var(--home-ink);
-  font-variant-numeric: tabular-nums;
-  direction: ltr;
-  unicode-bidi: isolate;
-  align-self: flex-start;
-}
-
 /* Floating Variant Switcher Additions */
-.switcherNavBtn {
-  width: 28px;
-  height: 28px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.10);
-  color: #F3EDE2;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.switcherNavBtn:hover {
-  background: #D4B062;
-  color: #121628;
-}
-
-.switcherLabel {
-  font-size: 12px;
-  font-weight: 700;
-  color: #F3EDE2;
-  padding-inline: 6px;
-  white-space: nowrap;
-}
 
 .switcherDivider {
   width: 1px;
@@ -2349,10 +2195,7 @@
 }
 
 @media (max-width: 680px) {
-  .calmHeroPair,
-  .siteTilesGrid,
-  .presetModeGrid,
-  .twoColSummary {
+  .calmHeroPair, .presetModeGrid {
     grid-template-columns: 1fr;
   }
 
