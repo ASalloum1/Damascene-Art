@@ -18,6 +18,8 @@ Route::middleware(['auth:sanctum', 'reject-scan-token', 'actor:online-manager'])
     Route::get('return-requests', [PortalController::class, 'returnRequests']);
     Route::post('return-followups/{visitItem}/close', [PortalController::class, 'closeReturnFollowup']);
     Route::get('profile', [PortalController::class, 'profile']);
+    Route::put('profile', [PortalController::class, 'updateProfile']);
+    Route::put('profile/password', [PortalController::class, 'updatePassword']);
     Route::get('orders', [PortalController::class, 'orders']);
     Route::get('orders/{order}', [PortalController::class, 'showOrder']);
     Route::post('orders/{order}/allocations/{allocation}/receive', [PortalController::class, 'receiveOrderAllocation']);

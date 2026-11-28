@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api;
 
 use App\Models\Address;
+use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
 use App\Services\customers\ProductCartService;
@@ -114,6 +115,11 @@ class RequestFailureCompatibilityTest extends TestCase
 
         if (str_contains($site['uri'], 'api/admin/')) {
             Sanctum::actingAs($admin);
+        } elseif (str_contains($site['uri'], 'api/online-manager/')) {
+            $managerUser->update(['type' => 'online-manager']);
+            Store::query()->where('system_key', 'online-store')
+                ->update(['store_manager_id' => $managerUser->storeManager->id]);
+            Sanctum::actingAs($managerUser);
         } elseif (str_contains($site['uri'], 'api/store-manager/')) {
             Sanctum::actingAs($managerUser);
         } elseif (! in_array($site['uri'], ['api/login', 'api/customers/register'], true)) {
