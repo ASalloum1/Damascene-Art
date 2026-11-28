@@ -23,7 +23,7 @@ class PointOfSaleTest extends TestCase
             'quantity' => 1,
         ]);
 
-        $this->authenticateWithToken($manager);
+        $this->signInPortal($manager);
 
         $this->postJson('/api/store-manager/pos/sales', [
             'confirmation_key' => (string) Str::uuid(),
@@ -56,7 +56,7 @@ class PointOfSaleTest extends TestCase
             'reserved_quantity' => 2,
         ]);
 
-        $this->authenticateWithToken($manager);
+        $this->signInPortal($manager);
 
         $this->getJson('/api/store-manager/pos/products?search=Reserved')
             ->assertOk()
@@ -94,7 +94,7 @@ class PointOfSaleTest extends TestCase
         ]);
         $confirmationKey = (string) Str::uuid();
 
-        $this->authenticateWithToken($manager);
+        $this->signInPortal($manager);
 
         $this->getJson('/api/store-manager/pos/products?search=Mosaic')
             ->assertOk()
@@ -181,7 +181,7 @@ class PointOfSaleTest extends TestCase
             'quantity' => 1,
         ]);
 
-        $this->authenticateWithToken($manager);
+        $this->signInPortal($manager);
 
         $this->postJson('/api/store-manager/pos/sales', [
             'confirmation_key' => (string) Str::uuid(),
@@ -216,7 +216,7 @@ class PointOfSaleTest extends TestCase
             'quantity' => 2,
         ]);
 
-        $this->authenticateWithToken($manager);
+        $this->signInPortal($manager);
 
         $this->getJson('/api/store-manager/pos/products?search=Mosaic')
             ->assertOk()
@@ -245,7 +245,7 @@ class PointOfSaleTest extends TestCase
         ]);
         $confirmationKey = (string) Str::uuid();
 
-        $this->authenticateWithToken($manager);
+        $this->signInPortal($manager);
 
         $payload = [
             'confirmation_key' => $confirmationKey,
@@ -280,7 +280,7 @@ class PointOfSaleTest extends TestCase
             StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $store->id, 'quantity' => 3, 'reserved_quantity' => 1]);
         }
 
-        $this->authenticateWithToken($manager);
+        $this->signInPortal($manager);
         $this->getJson('/api/store-manager/pos/products')
             ->assertOk()
             ->assertJsonCount(50, 'data.products')
@@ -294,7 +294,7 @@ class PointOfSaleTest extends TestCase
     {
         [$manager, , $store] = $this->createStoreManagerWithStore();
         $this->createProduct($store, 'Mosaic Mirror');
-        $this->authenticateWithToken($manager);
+        $this->signInPortal($manager);
 
         $this->getJson('/api/store-manager/pos/products?search=%20%20')
             ->assertUnprocessable()

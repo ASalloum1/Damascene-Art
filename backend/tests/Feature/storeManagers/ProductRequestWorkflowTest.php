@@ -25,7 +25,7 @@ class ProductRequestWorkflowTest extends TestCase
         Storage::fake('public');
         [$manager] = $this->createStoreManagerWithStore();
 
-        $this->authenticateWithToken($manager);
+        $this->signInPortal($manager);
 
         $response = $this->post('/api/store-manager/product-requests', [
             'type' => 'addition',
@@ -68,7 +68,7 @@ class ProductRequestWorkflowTest extends TestCase
         $admin = $this->createAdmin('stores@example.com');
         $onlineManager = $this->createOnlineManager();
 
-        $this->authenticateWithToken($branchManager);
+        $this->signInPortal($branchManager);
         $request = $this->post('/api/store-manager/product-requests', [
             'type' => 'addition',
             'name' => 'Jasmine incense holder duplicate',
@@ -80,16 +80,16 @@ class ProductRequestWorkflowTest extends TestCase
             ->assertCreated()
             ->json('data.request');
 
-        $this->authenticateWithToken($branchManager);
+        $this->signInPortal($branchManager);
         $this->getJson('/api/admin/product-requests/'.$request['id'].'/link-preview/'.$product->id)->assertForbidden();
         $this->getJson('/api/online-manager/product-requests/'.$request['id'].'/link-preview/'.$product->id)->assertForbidden();
 
-        $this->authenticateWithToken($onlineManager);
+        $this->signInPortal($onlineManager);
         $this->getJson('/api/online-manager/product-requests')->assertOk()->assertJsonPath('data.requests.0.preview_quantity', 0);
         $this->getJson('/api/online-manager/product-requests/'.$request['id'].'/link-preview/'.$product->id)
             ->assertOk()->assertJsonPath('data.preview.before', 2)->assertJsonPath('data.preview.after', 5);
 
-        $this->authenticateWithToken($admin);
+        $this->signInPortal($admin);
         $this->getJson('/api/admin/product-requests')
             ->assertOk()
             ->assertJsonPath('data.requests.0.id', $request['id'])
@@ -108,7 +108,7 @@ class ProductRequestWorkflowTest extends TestCase
             ->assertJsonPath('data.request.reviewer.id', $admin->id)
             ->assertJsonPath('data.request.resolved_product.id', $product->id);
 
-        $this->authenticateWithToken($onlineManager);
+        $this->signInPortal($onlineManager);
         $this->getJson('/api/online-manager/product-requests/'.$request['id'].'/link-preview/'.$product->id)->assertStatus(409);
         $this->getJson('/api/online-manager/product-requests')
             ->assertOk()
@@ -136,7 +136,7 @@ class ProductRequestWorkflowTest extends TestCase
         [$branchManager, , $branch] = $this->createStoreManagerWithStore();
         $admin = $this->createAdmin();
 
-        $this->authenticateWithToken($branchManager);
+        $this->signInPortal($branchManager);
         $request = $this->post('/api/store-manager/product-requests', [
             'type' => 'addition',
             'name' => 'Brass lantern',
@@ -146,7 +146,7 @@ class ProductRequestWorkflowTest extends TestCase
             'image' => UploadedFile::fake()->createWithContent('lantern.png', base64_decode(self::PNG_BASE64)),
         ], ['Accept' => 'application/json'])->assertCreated()->json('data.request');
 
-        $this->authenticateWithToken($admin);
+        $this->signInPortal($admin);
         $this->postJson('/api/admin/product-requests/'.$request['id'].'/review', [
             'decision' => 'approve',
             'price' => 235,
@@ -179,7 +179,7 @@ class ProductRequestWorkflowTest extends TestCase
         ]);
         $admin = $this->createAdmin();
 
-        $this->authenticateWithToken($branchManager);
+        $this->signInPortal($branchManager);
         $request = $this->postJson('/api/store-manager/product-requests', [
             'type' => 'modification',
             'product_id' => $product->id,
@@ -191,7 +191,7 @@ class ProductRequestWorkflowTest extends TestCase
         $this->assertSame('Mosaic mirror', $product->fresh()->name);
         $this->assertSame(120.0, (float) $product->fresh()->new_price);
 
-        $this->authenticateWithToken($admin);
+        $this->signInPortal($admin);
         $this->postJson('/api/admin/product-requests/'.$request['id'].'/review', ['decision' => 'approve'])
             ->assertOk()
             ->assertJsonPath('data.request.status', 'approved');
@@ -209,7 +209,7 @@ class ProductRequestWorkflowTest extends TestCase
         [$branchManager] = $this->createStoreManagerWithStore();
         $admin = $this->createAdmin();
 
-        $this->authenticateWithToken($branchManager);
+        $this->signInPortal($branchManager);
         $request = $this->post('/api/store-manager/product-requests', [
             'type' => 'addition',
             'name' => 'Unverified brass tray',
@@ -219,7 +219,7 @@ class ProductRequestWorkflowTest extends TestCase
             'image' => UploadedFile::fake()->createWithContent('tray.png', base64_decode(self::PNG_BASE64)),
         ], ['Accept' => 'application/json'])->assertCreated()->json('data.request');
 
-        $this->authenticateWithToken($admin);
+        $this->signInPortal($admin);
         $this->postJson('/api/admin/product-requests/'.$request['id'].'/review', [
             'decision' => 'reject',
             'rejection_reason' => 'The material and supplier are not verified.',
@@ -239,7 +239,7 @@ class ProductRequestWorkflowTest extends TestCase
         $admin = $this->createAdmin();
         $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
 
-        $this->authenticateWithToken($admin);
+        $this->signInPortal($admin);
         $this->getJson('/api/admin/product-requests/locations')
             ->assertOk()
             ->assertJsonFragment(['id' => $warehouse->id, 'name' => $warehouse->name, 'kind' => 'warehouse'])
@@ -256,7 +256,7 @@ class ProductRequestWorkflowTest extends TestCase
 
         $onlineManager = $this->createOnlineManager();
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
-        $this->authenticateWithToken($onlineManager);
+        $this->signInPortal($onlineManager);
         $this->postJson('/api/online-manager/product-requests/direct-add', [
             'product_id' => $product->id,
             'quantity' => 2,
@@ -287,7 +287,7 @@ class ProductRequestWorkflowTest extends TestCase
             'quantity' => 8,
         ]);
 
-        $this->authenticateWithToken($branchManager);
+        $this->signInPortal($branchManager);
         $response = $this->getJson('/api/store-manager/products')->assertOk();
         $products = collect($response->json('data.products'))->keyBy('id');
 

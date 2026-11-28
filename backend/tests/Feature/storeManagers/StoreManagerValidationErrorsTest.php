@@ -21,7 +21,7 @@ class StoreManagerValidationErrorsTest extends TestCase
     {
         [$managerUser] = $this->createStoreManagerWithStore();
 
-        $this->authenticateWithToken($managerUser);
+        $this->signInPortal($managerUser);
 
         $this->postJson('/api/store-manager/products', [
             'name' => '',
@@ -34,7 +34,7 @@ class StoreManagerValidationErrorsTest extends TestCase
     {
         [$managerUser] = $this->createStoreManagerWithStore();
 
-        $this->authenticateWithToken($managerUser);
+        $this->signInPortal($managerUser);
 
         $cart = Cart::query()->create([
             'customer_id' => $this->createCustomer()->id,

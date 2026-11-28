@@ -23,7 +23,7 @@ class ProductRequestIntakeTest extends TestCase
             'quantity' => 4,
         ]);
 
-        $this->authenticateWithToken($manager);
+        $this->signInPortal($manager);
 
         $this->postJson('/api/store-manager/product-requests', [
             'type' => 'addition',
@@ -37,7 +37,7 @@ class ProductRequestIntakeTest extends TestCase
             ->assertJsonPath('data.request.preview_quantity', 4)
             ->assertJsonPath('data.request.store.id', $requesterStore->id);
 
-        $this->authenticateWithToken($this->createAdmin());
+        $this->signInPortal($this->createAdmin());
         $this->getJson('/api/admin/product-requests')->assertOk()->assertJsonPath('data.requests.0.preview_quantity', 4);
 
         $this->assertSame(4, (int) $balance->fresh()->quantity);
@@ -50,7 +50,7 @@ class ProductRequestIntakeTest extends TestCase
         [$manager, , $store] = $this->createStoreManagerWithStore();
         $product = $this->createProduct($store, 'Copper Tray', amount: 20);
 
-        $this->authenticateWithToken($manager);
+        $this->signInPortal($manager);
 
         $this->postJson('/api/store-manager/products', [
             'name' => 'Unreviewed product',
@@ -78,7 +78,7 @@ class ProductRequestIntakeTest extends TestCase
     public function test_branch_manager_cannot_open_either_central_review_queue_or_decide_a_request(): void
     {
         [$manager] = $this->createStoreManagerWithStore();
-        $this->authenticateWithToken($manager);
+        $this->signInPortal($manager);
 
         $this->getJson('/api/admin/product-requests')->assertForbidden();
         $this->getJson('/api/online-manager/product-requests')->assertForbidden();

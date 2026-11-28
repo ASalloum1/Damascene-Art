@@ -31,7 +31,7 @@ class StockTransferLifecycleTest extends TestCase
             'quantity' => 1,
         ]);
 
-        $this->authenticateWithToken($sender);
+        $this->signInPortal($sender);
 
         $transferId = $this->postJson('/api/store-manager/transfers', [
             'to_store_id' => $destination->id,
@@ -63,7 +63,7 @@ class StockTransferLifecycleTest extends TestCase
             'idempotency_key' => 'first-count',
         ];
 
-        $this->authenticateWithToken($receiver);
+        $this->signInPortal($receiver);
 
         $this->postJson('/api/store-manager/transfers/'.$transferId.'/receipt', $receipt)
             ->assertOk()
@@ -93,7 +93,7 @@ class StockTransferLifecycleTest extends TestCase
             ->assertJsonPath('data.transfer.received_quantity', 2)
             ->assertJsonPath('data.transfer.outstanding_quantity', 0);
 
-        $this->authenticateWithToken($sender);
+        $this->signInPortal($sender);
 
         $this->getJson('/api/store-manager/transfers')
             ->assertOk()
@@ -116,7 +116,7 @@ class StockTransferLifecycleTest extends TestCase
             'quantity' => 3,
         ]);
 
-        $this->authenticateWithToken($sender);
+        $this->signInPortal($sender);
         $transferId = $this->postJson('/api/store-manager/transfers', [
             'to_store_id' => $destination->id,
             'product_id' => $product->id,
@@ -126,7 +126,7 @@ class StockTransferLifecycleTest extends TestCase
             'idempotency_key' => 'delete-guard-shipped',
         ])->assertOk();
 
-        $this->authenticateWithToken($admin);
+        $this->signInPortal($admin);
         $this->deleteJson('/api/admin/products/'.$product->id)
             ->assertUnprocessable();
 

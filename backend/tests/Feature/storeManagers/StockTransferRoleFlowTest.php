@@ -26,7 +26,7 @@ class StockTransferRoleFlowTest extends TestCase
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $source->id, 'quantity' => 5]);
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $destination->id, 'quantity' => 1]);
 
-        $this->authenticateWithToken($admin);
+        $this->signInPortal($admin);
         $transferId = $this->postJson('/api/admin/transfers', [
             'from_store_id' => $source->id,
             'to_store_id' => $destination->id,
@@ -38,23 +38,23 @@ class StockTransferRoleFlowTest extends TestCase
             'idempotency_key' => 'admin-cannot-send-branch',
         ])->assertForbidden();
 
-        $this->authenticateWithToken($sender);
+        $this->signInPortal($sender);
         $this->postJson('/api/store-manager/transfers/'.$transferId.'/ship', [
             'idempotency_key' => 'branch-sent-directed-transfer',
         ])->assertOk()->assertJsonPath('data.transfer.status', 'in_transit');
 
-        $this->authenticateWithToken($receiver);
+        $this->signInPortal($receiver);
         $this->postJson('/api/store-manager/transfers/'.$transferId.'/receipt', [
             'quantity' => 2,
             'idempotency_key' => 'receiver-counted-directed-transfer',
         ])->assertOk()->assertJsonPath('data.transfer.status', 'received');
 
-        $this->authenticateWithToken($sender);
+        $this->signInPortal($sender);
         $senderData = $this->getJson('/api/store-manager/transfers')->assertOk()->json('data');
         $this->assertCount(1, $senderData['transfers']);
         $this->assertSame(3, $senderData['balances'][0]['quantity']);
 
-        $this->authenticateWithToken($this->createStoreManagerWithStore('outsider@example.com', 'Other Branch')[0]);
+        $this->signInPortal($this->createStoreManagerWithStore('outsider@example.com', 'Other Branch')[0]);
         $outsiderData = $this->getJson('/api/store-manager/transfers')->assertOk()->json('data');
         $this->assertSame([], $outsiderData['transfers']);
         $this->assertSame([], $outsiderData['balances']);
@@ -70,7 +70,7 @@ class StockTransferRoleFlowTest extends TestCase
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $onlineStore->id, 'quantity' => 3]);
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $branch->id, 'quantity' => 0]);
 
-        $this->authenticateWithToken($onlineManager);
+        $this->signInPortal($onlineManager);
         $transferId = $this->postJson('/api/online-manager/transfers', [
             'to_store_id' => $branch->id,
             'product_id' => $product->id,
@@ -80,7 +80,7 @@ class StockTransferRoleFlowTest extends TestCase
             'idempotency_key' => 'online-sent-to-branch',
         ])->assertOk();
 
-        $this->authenticateWithToken($branchManager);
+        $this->signInPortal($branchManager);
         $branchInbox = $this->getJson('/api/store-manager/transfers')->assertOk()->json('data.notifications');
         $this->assertStringStartsWith('تحويل وارد ', $branchInbox[0]['title']);
         $this->postJson('/api/store-manager/transfers/'.$transferId.'/receipt', [
@@ -88,12 +88,12 @@ class StockTransferRoleFlowTest extends TestCase
             'idempotency_key' => 'branch-received-from-online',
         ])->assertOk()->assertJsonPath('data.transfer.status', 'received');
 
-        $this->authenticateWithToken($onlineManager);
+        $this->signInPortal($onlineManager);
         $onlineData = $this->getJson('/api/online-manager/transfers')->assertOk()->json('data');
         $this->assertSame(1, $onlineData['balances'][0]['quantity']);
         $this->assertSame(1, $onlineData['balances'][0]['available_quantity']);
 
-        $this->authenticateWithToken($branchManager);
+        $this->signInPortal($branchManager);
         $inboundToOnline = $this->postJson('/api/store-manager/transfers', [
             'to_store_id' => $onlineStore->id,
             'product_id' => $product->id,
@@ -103,7 +103,7 @@ class StockTransferRoleFlowTest extends TestCase
             'idempotency_key' => 'branch-sent-to-online',
         ])->assertOk();
 
-        $this->authenticateWithToken($onlineManager);
+        $this->signInPortal($onlineManager);
         $onlineInbox = $this->getJson('/api/online-manager/transfers')->assertOk()->json('data');
         $this->assertStringStartsWith('تحويل وارد ', $onlineInbox['notifications'][0]['title']);
         $this->assertSame($inboundToOnline, $onlineInbox['transfers'][0]['id']);
@@ -119,7 +119,7 @@ class StockTransferRoleFlowTest extends TestCase
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $warehouse->id, 'quantity' => 4]);
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $branch->id, 'quantity' => 2]);
 
-        $this->authenticateWithToken($admin);
+        $this->signInPortal($admin);
         $outboundId = $this->postJson('/api/admin/transfers', [
             'from_store_id' => $warehouse->id,
             'to_store_id' => $branch->id,
@@ -130,13 +130,13 @@ class StockTransferRoleFlowTest extends TestCase
             'idempotency_key' => 'warehouse-sent',
         ])->assertOk()->assertJsonPath('data.transfer.status', 'in_transit');
 
-        $this->authenticateWithToken($branchManager);
+        $this->signInPortal($branchManager);
         $this->postJson('/api/store-manager/transfers/'.$outboundId.'/receipt', [
             'quantity' => 2,
             'idempotency_key' => 'branch-received-warehouse',
         ])->assertOk();
 
-        $this->authenticateWithToken($admin);
+        $this->signInPortal($admin);
         $inboundId = $this->postJson('/api/admin/transfers', [
             'from_store_id' => $branch->id,
             'to_store_id' => $warehouse->id,
@@ -144,12 +144,12 @@ class StockTransferRoleFlowTest extends TestCase
             'quantity' => 1,
         ])->assertCreated()->json('data.transfer.id');
 
-        $this->authenticateWithToken($branchManager);
+        $this->signInPortal($branchManager);
         $this->postJson('/api/store-manager/transfers/'.$inboundId.'/ship', [
             'idempotency_key' => 'branch-sent-to-warehouse',
         ])->assertOk();
 
-        $this->authenticateWithToken($admin);
+        $this->signInPortal($admin);
         $this->postJson('/api/admin/transfers/'.$inboundId.'/receipt', [
             'quantity' => 1,
             'idempotency_key' => 'admin-received-warehouse',

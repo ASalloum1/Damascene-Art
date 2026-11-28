@@ -7,6 +7,8 @@ use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
 {
+    private int $portalDevice = 0;
+
     protected function authenticateWithToken(User $user): static
     {
         auth()->forgetGuards();
@@ -23,11 +25,12 @@ abstract class TestCase extends BaseTestCase
         $this->withHeader('X-XSRF-TOKEN', $response->getCookie('XSRF-CUSTOMER', false)->getValue());
     }
 
-    protected function signInPortal(User $user, string $password = 'password123'): void
+    protected function signInPortal(User $user, string $password = 'password123'): static
     {
         $this->defaultCookies = [];
         $this->unencryptedCookies = [];
         $this->withoutHeader('Authorization')->withoutHeader('X-XSRF-TOKEN');
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.'.(++$this->portalDevice)]);
         auth()->forgetGuards();
         $scope = $user->type === 'customers' ? 'customers' : 'staff';
         $cookie = $scope === 'customers' ? 'damascene_customer_session' : 'damascene_staff_session';
@@ -39,5 +42,7 @@ abstract class TestCase extends BaseTestCase
         $login = $this->postJson('/api/'.$scope.'/login', ['email' => $user->email, 'password' => $password])->assertOk();
         $this->withUnencryptedCookie($cookie, $login->getCookie($cookie, false)->getValue());
         $this->withHeader('X-XSRF-TOKEN', $login->getCookie($csrf, false)->getValue());
+
+        return $this;
     }
 }

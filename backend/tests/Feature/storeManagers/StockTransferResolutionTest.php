@@ -31,7 +31,7 @@ class StockTransferResolutionTest extends TestCase
             'quantity' => 1,
         ]);
 
-        $this->authenticateWithToken($sender);
+        $this->signInPortal($sender);
         $foundTransferId = $this->postJson('/api/store-manager/transfers', [
             'to_store_id' => $destination->id,
             'product_id' => $product->id,
@@ -41,13 +41,13 @@ class StockTransferResolutionTest extends TestCase
             'idempotency_key' => 'found-shipment',
         ])->assertOk();
 
-        $this->authenticateWithToken($receiver);
+        $this->signInPortal($receiver);
         $this->postJson('/api/store-manager/transfers/'.$foundTransferId.'/receipt', [
             'quantity' => 1,
             'idempotency_key' => 'found-first-receipt',
         ])->assertOk()->assertJsonPath('data.transfer.status', 'shortage');
 
-        $this->authenticateWithToken($sender);
+        $this->signInPortal($sender);
         $this->postJson('/api/store-manager/transfers/'.$foundTransferId.'/report-found', [
             'quantity' => 1,
             'idempotency_key' => 'sender-found-one',
@@ -61,7 +61,7 @@ class StockTransferResolutionTest extends TestCase
             'idempotency_key' => 'admin-release-one',
         ])->assertForbidden();
 
-        $this->authenticateWithToken($admin);
+        $this->signInPortal($admin);
         $this->postJson('/api/admin/transfers/'.$foundTransferId.'/resolve-found', [
             'quantity' => 1,
             'idempotency_key' => 'admin-release-one',
@@ -72,19 +72,19 @@ class StockTransferResolutionTest extends TestCase
             'quantity' => 1,
             'idempotency_key' => 'admin-release-one',
         ])->assertOk();
-        $this->authenticateWithToken($sender);
+        $this->signInPortal($sender);
         $senderBalances = $this->getJson('/api/store-manager/transfers')->assertOk()->json('data.balances.0');
         $this->assertSame(4, $senderBalances['quantity']);
         $this->assertSame(0, $senderBalances['reserved_quantity']);
 
-        $this->authenticateWithToken($admin);
+        $this->signInPortal($admin);
         $adminNotifications = collect($this->getJson('/api/admin/notifications')->assertOk()->json('data.notifications'));
         $transferReference = 'TR-'.str_pad((string) $foundTransferId, 4, '0', STR_PAD_LEFT);
         $adminFollowUp = $adminNotifications->first(fn (array $notification): bool => str_contains($notification['title'], $transferReference));
         $this->assertNotNull($adminFollowUp);
         $this->assertStringContainsString('أُغلقت متابعة التحويل', $adminFollowUp['description']);
 
-        $this->authenticateWithToken($sender);
+        $this->signInPortal($sender);
         $senderNotifications = collect($this->getJson('/api/store-manager/notifications')->assertOk()->json('data.notifications'));
         $senderFollowUp = $senderNotifications->first(fn (array $notification): bool => str_contains($notification['title'], $transferReference));
         $this->assertNotNull($senderFollowUp);
@@ -99,13 +99,13 @@ class StockTransferResolutionTest extends TestCase
             'idempotency_key' => 'lost-shipment',
         ])->assertOk();
 
-        $this->authenticateWithToken($receiver);
+        $this->signInPortal($receiver);
         $this->postJson('/api/store-manager/transfers/'.$lostTransferId.'/receipt', [
             'quantity' => 1,
             'idempotency_key' => 'lost-first-receipt',
         ])->assertOk()->assertJsonPath('data.transfer.status', 'shortage');
 
-        $this->authenticateWithToken($admin);
+        $this->signInPortal($admin);
         $lostRequest = [
             'quantity' => 1,
             'reason' => 'Confirmed missing after the branch count.',
@@ -118,12 +118,12 @@ class StockTransferResolutionTest extends TestCase
         $this->postJson('/api/admin/transfers/'.$lostTransferId.'/resolve-lost', $lostRequest)
             ->assertOk();
 
-        $this->authenticateWithToken($sender);
+        $this->signInPortal($sender);
         $senderBalances = $this->getJson('/api/store-manager/transfers')->assertOk()->json('data.balances.0');
         $this->assertSame(2, $senderBalances['quantity']);
         $this->assertSame(0, $senderBalances['reserved_quantity']);
 
-        $this->authenticateWithToken($admin);
+        $this->signInPortal($admin);
         $lostTransfer = $this->getJson('/api/admin/transfers')->assertOk()
             ->json('data.transfers.0');
         $loss = collect($lostTransfer['events'])->firstWhere('type', 'lost');
