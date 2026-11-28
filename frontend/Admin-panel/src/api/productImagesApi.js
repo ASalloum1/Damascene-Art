@@ -9,7 +9,9 @@
 // implementation switches to XMLHttpRequest so per-byte upload progress is
 // available; otherwise it uses the plain `fetch` path.
 
-import { apiBaseUrl } from '../config/index.js';
+import { apiBaseUrl, staffSessionPreview } from '../config/index.js';
+import { staffSession } from '../../../shared/browserStaffSession.mjs';
+import { createStaffUpload } from '../../../shared/staffUpload.mjs';
 
 class ApiError extends Error {
   constructor(message, status, body) {
@@ -70,7 +72,7 @@ async function request(path, opts = {}) {
     Accept: 'application/json',
     ...(opts.headers || {}),
   };
-  const token = getStoredToken();
+  const token = staffSessionPreview ? null : getStoredToken();
   if (token && !headers.Authorization) {
     headers.Authorization = `Bearer ${token}`;
   }
@@ -81,10 +83,8 @@ async function request(path, opts = {}) {
     headers['Content-Type'] = 'application/json';
   }
 
-  const response = await fetch(buildUrl(path), {
-    ...opts,
-    headers,
-  });
+  const init = { ...opts, headers };
+  const response = staffSessionPreview ? await staffSession.request(path, init) : await fetch(buildUrl(path), init);
 
   const body = await parseBody(response);
 
@@ -124,6 +124,25 @@ export async function upload(productId, files, options = {}) {
       body: formData,
       signal,
     });
+  }
+
+  if (staffSessionPreview) {
+    const upload = createStaffUpload({
+      origin: window.location.origin,
+      cookie: () => document.cookie,
+      fetcher: (...args) => fetch(...args),
+      xhr: () => new XMLHttpRequest(),
+      identity: () => {
+        const state = staffSession.snapshot();
+        return state.user ? { id: state.user.id, generation: state.generation } : null;
+      },
+    });
+    const response = await upload(`/api/admin/products/${productId}/images`, formData, onProgress, signal);
+    if (response.status === 401) await staffSession.check();
+    const parsed = await parseBody(response);
+    if (!response.ok) throw new ApiError(parsed?.message || `Request failed with status ${response.status}`, response.status, parsed);
+    try { onProgress({ loaded: 1, total: 1, percent: 100 }); } catch { /* Consumer callback errors do not change upload results. */ }
+    return unwrap(parsed);
   }
 
   // XHR path — XMLHttpRequest exposes upload.onprogress, fetch does not.
