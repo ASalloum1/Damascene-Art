@@ -66,7 +66,7 @@ class DamagedInventorySystemTest extends TestCase
             'posted_at' => now(),
         ]);
 
-        $draft = $this->actingAs($classifyingManager)->postJson('/api/store-manager/return-visits', [
+        $draft = $this->authenticateWithToken($classifyingManager)->postJson('/api/store-manager/return-visits', [
             'order_number' => $order->order_number,
             'items' => [[
                 'product_cart_id' => $line->id,
@@ -89,7 +89,7 @@ class DamagedInventorySystemTest extends TestCase
             'status' => 'damaged',
         ]);
 
-        $this->actingAs($receivingManager)->getJson('/api/store-manager/damaged-inventory')
+        $this->authenticateWithToken($receivingManager)->getJson('/api/store-manager/damaged-inventory')
             ->assertOk()
             ->assertJsonCount(1, 'data.items')
             ->assertJsonPath('data.items.0.classified_by.id', $classifyingManager->id)
@@ -117,7 +117,7 @@ class DamagedInventorySystemTest extends TestCase
             ['product_id' => $product->id, 'store_id' => $receivingBranch->id],
             ['visible' => false],
         );
-        $this->actingAs($onlineManager)->getJson('/api/online-manager/products')
+        $this->authenticateWithToken($onlineManager)->getJson('/api/online-manager/products')
             ->assertOk()
             ->assertJsonPath('data.products.0.available_quantity', 0);
         OnlineProductSourcePreference::query()->where('product_id', $product->id)->where('store_id', $receivingBranch->id)->update(['visible' => true]);
@@ -137,7 +137,7 @@ class DamagedInventorySystemTest extends TestCase
             'reserved_quantity' => 3,
         ]);
 
-        $this->actingAs($manager)->postJson('/api/store-manager/damaged-inventory', [
+        $this->authenticateWithToken($manager)->postJson('/api/store-manager/damaged-inventory', [
             'product_id' => $product->id,
             'quantity' => 2,
             'reason' => 'in_store_damage',

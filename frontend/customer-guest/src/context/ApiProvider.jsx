@@ -1,20 +1,34 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { API_CONFIG } from '../config/api.config.js';
 import { ApiContext } from './apiContext.js';
+import { checkCustomerSession, customerFetch, customerSessionSnapshot, subscribeCustomerSession } from '../api/customerAuth.js';
 
 export function ApiProvider({ children }) {
   const [selectedProductId, setSelectedProductId] = useState(null);
 
-  // Prefer the login token when present, but also support the configured
-  // fallback token. For local cross-origin dev we default to bearer-token
-  // auth so CORS does not require credentialed-cookie support.
-  const storedToken = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-  const bearerToken = storedToken || API_CONFIG.BEARER_TOKEN;
+  const session = useSyncExternalStore(subscribeCustomerSession, customerSessionSnapshot, customerSessionSnapshot);
+
+  useEffect(() => {
+    checkCustomerSession();
+    const recheck = () => { if (document.visibilityState === 'visible') checkCustomerSession(); };
+    const onStorage = (event) => { if (event.key === 'damascene-customer-session-event') recheck(); };
+    const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('damascene-customer-session') : null;
+    if (channel) channel.onmessage = recheck;
+    window.addEventListener('focus', recheck);
+    window.addEventListener('pageshow', recheck);
+    window.addEventListener('storage', onStorage);
+    document.addEventListener('visibilitychange', recheck);
+    return () => {
+      channel?.close();
+      window.removeEventListener('focus', recheck);
+      window.removeEventListener('pageshow', recheck);
+      window.removeEventListener('storage', onStorage);
+      document.removeEventListener('visibilitychange', recheck);
+    };
+  }, []);
 
   const buildRequestInit = useCallback(
     ({
-      includeAuth = false,
-      includeCredentials = false,
       headers = {},
       contentType = 'application/json',
       ...init
@@ -29,34 +43,25 @@ export function ApiProvider({ children }) {
         nextHeaders['Content-Type'] = contentType;
       }
 
-      if (includeAuth && bearerToken && !headerNames.includes('authorization')) {
-        nextHeaders.Authorization = `Bearer ${bearerToken}`;
-      }
-
-      const requestInit = {
+      return {
         ...init,
         headers: nextHeaders,
       };
-
-      if (includeCredentials) {
-        requestInit.credentials = 'include';
-      }
-
-      return requestInit;
     },
-    [bearerToken],
+    [],
   );
 
   const apiConfig = useMemo(
     () => ({
       baseUrl: API_CONFIG.BASE_URL,
-      bearerToken,
+      customerFetch,
+      session,
       endpoints: API_CONFIG.ENDPOINTS,
       selectedProductId,
       setSelectedProductId,
       buildRequestInit,
     }),
-    [bearerToken, buildRequestInit, selectedProductId],
+    [buildRequestInit, selectedProductId, session],
   );
 
   return <ApiContext.Provider value={apiConfig}>{children}</ApiContext.Provider>;

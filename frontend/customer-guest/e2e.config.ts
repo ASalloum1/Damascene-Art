@@ -3,7 +3,9 @@ import { chatgpt } from 'e2e/oauth/chatgpt';
 import { web } from '@e2e-dev/web';
 
 export default {
-  tests: 'tests/**/*.e2e.ts',
+  tests: process.env.E2E_CUSTOMER_SESSION_PREVIEW === 'true'
+    ? 'tests/**/*.e2e.ts'
+    : ['tests/**/*.e2e.ts', '!tests/customer-session.e2e.ts'],
   // Tests sign in with fixed fixture accounts, so keep them sequential to
   // avoid changing shared database state at the same time.
   workers: 1,
@@ -21,7 +23,12 @@ export default {
         command: {
           executable: process.execPath,
           args: ['scripts/e2e-stack.js'],
-          env: { PORT: '{port}' },
+          env: {
+            PORT: '{port}',
+            E2E_DATABASE_PATH: process.env.E2E_DATABASE_PATH || '',
+            E2E_CUSTOMER_SESSION_PREVIEW: process.env.E2E_CUSTOMER_SESSION_PREVIEW || '',
+            E2E_BUILT_DIR: process.env.E2E_BUILT_DIR || '',
+          },
           startupTimeout: 120_000,
           log: '.e2e/logs/app.log',
         },

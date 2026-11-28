@@ -1,3 +1,4 @@
+import { customerFetch } from '../api/customerAuth.js';
 import { useState } from 'react';
 import { Mail, Phone, Smartphone, MapPin, Clock, Map } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
@@ -7,7 +8,7 @@ import { Button } from '../components/Button.jsx';
 import styles from './ContactPage.module.css';
 
 export function ContactPage() {
-  const { baseUrl, bearerToken } = useApi();
+  const { baseUrl } = useApi();
   const [description, setDescription] = useState('');
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
@@ -39,11 +40,10 @@ export function ContactPage() {
     setIsLoading(true);
 
     try {
-      const response = await fetch(`${baseUrl}/api/customers/contact-us`, {
+      const response = await customerFetch(`${baseUrl}/api/customers/contact-us`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${bearerToken}`,
           'ngrok-skip-browser-warning': 'true',
         },
         body: JSON.stringify({

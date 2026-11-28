@@ -3,12 +3,12 @@
 namespace Tests\Feature\Api;
 
 use App\Models\Address;
+use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
 use App\Services\customers\ProductCartService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
-use Laravel\Sanctum\Sanctum;
 use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
@@ -36,7 +36,7 @@ class RequestFailureCompatibilityTest extends TestCase
             'type' => 'store-manager', 'status' => 'active',
         ]);
         StoreManager::query()->create(['user_id' => $user->id, 'status' => 'active']);
-        Sanctum::actingAs($user);
+        $this->authenticateWithToken($user);
         Log::spy();
 
         $this->getJson('/api/store-manager/dashboard')->assertForbidden()->assertExactJson([
@@ -57,20 +57,20 @@ class RequestFailureCompatibilityTest extends TestCase
         $admin = $this->createAdmin();
         Log::spy();
 
-        Sanctum::actingAs($customer);
+        $this->authenticateWithToken($customer);
         $this->getJson('/api/customers/orders/999999')->assertNotFound()->assertExactJson([
             'message' => 'Order not found for your account.',
         ]);
-        Sanctum::actingAs($admin);
+        $this->authenticateWithToken($admin);
         $this->getJson('/api/admin/users/999999')->assertNotFound()->assertExactJson([
             'message' => 'User not found.',
         ]);
-        Sanctum::actingAs($otherManager);
+        $this->authenticateWithToken($otherManager);
         $this->getJson('/api/store-manager/products/'.$product->id)
             ->assertOk()
             ->assertJsonPath('data.product.id', $product->id)
             ->assertJsonPath('data.product.stock', 0);
-        Sanctum::actingAs($manager);
+        $this->authenticateWithToken($manager);
         $this->getJson('/api/store-manager/products/'.$product->id)->assertOk();
         Log::shouldNotHaveReceived('error');
     }
@@ -113,11 +113,18 @@ class RequestFailureCompatibilityTest extends TestCase
         }
 
         if (str_contains($site['uri'], 'api/admin/')) {
-            Sanctum::actingAs($admin);
+            $this->authenticateWithToken($admin);
+        } elseif (str_contains($site['uri'], 'api/online-manager/')) {
+            $managerUser->update(['type' => 'online-manager']);
+            Store::query()->where('system_key', 'online-store')
+                ->update(['store_manager_id' => $managerUser->storeManager->id]);
+            $this->authenticateWithToken($managerUser);
         } elseif (str_contains($site['uri'], 'api/store-manager/')) {
-            Sanctum::actingAs($managerUser);
+            $this->authenticateWithToken($managerUser);
+        } elseif ($site['uri'] === 'api/customers/register') {
+            $this->bootstrapCustomerCsrf();
         } elseif (! in_array($site['uri'], ['api/login', 'api/customers/register'], true)) {
-            Sanctum::actingAs($customerUser);
+            $this->authenticateWithToken($customerUser);
         }
 
         // Inject at the agreed service seam, after real routing, auth, binding and validation.

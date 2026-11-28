@@ -1,3 +1,4 @@
+import { customerFetch } from '../api/customerAuth.js';
 import { useState, useEffect } from 'react';
 import { Trash2, ImageIcon, ShoppingCart, AlertCircle, ArrowRight } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
@@ -11,7 +12,7 @@ import ConfirmModal from '../components/ConfirmModal.jsx';
 import styles from './CartPage.module.css';
 
 export function CartPage({ onNavigate, onCartChange }) {
-  const { baseUrl, bearerToken } = useApi();
+  const { baseUrl } = useApi();
   const [cartData, setCartData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
@@ -35,12 +36,11 @@ export function CartPage({ onNavigate, onCartChange }) {
     setError('');
 
     try {
-      const response = await fetch(`${baseUrl}/api/customers/cart-summary`, {
+      const response = await customerFetch(`${baseUrl}/api/customers/cart-summary`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
           'ngrok-skip-browser-warning': 'true',
-          'Authorization': `Bearer ${bearerToken}`,
         },
       });
 
@@ -86,12 +86,11 @@ export function CartPage({ onNavigate, onCartChange }) {
     if (newQty > currentQty) {
       try {
         setQuantityError('');
-        const response = await fetch(`${baseUrl}/api/customers/product-carts/plus-one`, {
+        const response = await customerFetch(`${baseUrl}/api/customers/product-carts/plus-one`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'ngrok-skip-browser-warning': 'true',
-            'Authorization': `Bearer ${bearerToken}`,
           },
           body: JSON.stringify({
             product_cart_id: cartItemId,
@@ -129,12 +128,11 @@ export function CartPage({ onNavigate, onCartChange }) {
       // Handle - button (decrement)
       try {
         setQuantityError('');
-        const response = await fetch(`${baseUrl}/api/customers/product-carts/minus-one`, {
+        const response = await customerFetch(`${baseUrl}/api/customers/product-carts/minus-one`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'ngrok-skip-browser-warning': 'true',
-            'Authorization': `Bearer ${bearerToken}`,
           },
           body: JSON.stringify({
             product_cart_id: cartItemId,
@@ -181,12 +179,11 @@ export function CartPage({ onNavigate, onCartChange }) {
     setCouponMessage('');
 
     try {
-      const response = await fetch(`${baseUrl}/api/customers/carts/apply-coupon`, {
+      const response = await customerFetch(`${baseUrl}/api/customers/carts/apply-coupon`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'ngrok-skip-browser-warning': 'true',
-          'Authorization': `Bearer ${bearerToken}`,
         },
         body: JSON.stringify({
           code: couponCode,
@@ -229,12 +226,11 @@ export function CartPage({ onNavigate, onCartChange }) {
     try {
       setQuantityError('');
 
-      const response = await fetch(`${baseUrl}/api/customers/product-carts/delete`, {
+      const response = await customerFetch(`${baseUrl}/api/customers/product-carts/delete`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'ngrok-skip-browser-warning': 'true',
-          'Authorization': `Bearer ${bearerToken}`,
         },
         body: JSON.stringify({
           id: cartItemId,

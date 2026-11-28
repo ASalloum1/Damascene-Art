@@ -10,7 +10,6 @@ use App\Models\Store;
 use App\Models\StoreStockBalance;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
-use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -31,14 +30,14 @@ class PosCheckoutStockCompetitionTest extends TestCase
         ]);
         $this->enableOnlineSource($branch, $product);
 
-        Sanctum::actingAs($manager);
+        $this->authenticateWithToken($manager);
         $this->postJson('/api/store-manager/pos/sales', [
             'confirmation_key' => (string) Str::uuid(),
             'items' => [['product_id' => $product->id, 'quantity' => 1]],
             'final_total' => 120,
         ])->assertCreated();
 
-        Sanctum::actingAs($customer);
+        $this->authenticateWithToken($customer);
         $this->addProductToCustomerCart($product->id);
         $summary = $this->getJson('/api/customers/cart-summary')->assertOk();
         $this->postJson('/api/customers/checkout', $this->checkoutPayload($summary->json('data.price_review_token')))
@@ -65,14 +64,14 @@ class PosCheckoutStockCompetitionTest extends TestCase
         ]);
         $this->enableOnlineSource($branch, $product);
 
-        Sanctum::actingAs($customer);
+        $this->authenticateWithToken($customer);
         $this->addProductToCustomerCart($product->id);
         $summary = $this->getJson('/api/customers/cart-summary')->assertOk();
         $checkout = $this->postJson('/api/customers/checkout', $this->checkoutPayload($summary->json('data.price_review_token')))
             ->assertCreated();
         $cartId = $checkout->json('data.order.id');
 
-        Sanctum::actingAs($manager);
+        $this->authenticateWithToken($manager);
         $this->postJson('/api/store-manager/pos/sales', [
             'confirmation_key' => (string) Str::uuid(),
             'items' => [['product_id' => $product->id, 'quantity' => 1]],

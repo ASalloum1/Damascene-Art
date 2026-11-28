@@ -11,7 +11,6 @@ use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class IncrementProductCartTest extends TestCase
@@ -37,7 +36,7 @@ class IncrementProductCartTest extends TestCase
             'product_id' => $product->id,
         ]);
 
-        Sanctum::actingAs($customerUser);
+        $this->authenticateWithToken($customerUser);
 
         $response = $this->postJson('/api/customers/product-carts/plus-one', [
             'id' => $productCart->id,
@@ -89,7 +88,7 @@ class IncrementProductCartTest extends TestCase
             'product_id' => $product->id,
         ]);
 
-        Sanctum::actingAs($customerUser);
+        $this->authenticateWithToken($customerUser);
 
         $response = $this->postJson('/api/customers/product-carts/plus-one', [
             'id' => $productCart->id,

@@ -5,7 +5,6 @@ namespace Tests\Feature\customers;
 use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /**
@@ -21,7 +20,7 @@ class CustomerValidationErrorsTest extends TestCase
         $this->createCustomer('other@example.com');
         [$user] = $this->createCustomer('customer@example.com');
 
-        Sanctum::actingAs($user);
+        $this->authenticateWithToken($user);
 
         $this->putJson('/api/customers/profile', [
             'first_name' => 'Rama',
@@ -37,7 +36,7 @@ class CustomerValidationErrorsTest extends TestCase
     {
         [$user] = $this->createCustomer('customer@example.com');
 
-        Sanctum::actingAs($user);
+        $this->authenticateWithToken($user);
 
         $this->putJson('/api/customers/profile/password', [
             'current_password' => 'password123',
@@ -53,7 +52,7 @@ class CustomerValidationErrorsTest extends TestCase
     {
         [$user] = $this->createCustomer('customer@example.com');
 
-        Sanctum::actingAs($user);
+        $this->authenticateWithToken($user);
 
         $this->postJson('/api/customers/checkout', [
             'last_name' => 'Ali',
@@ -70,7 +69,7 @@ class CustomerValidationErrorsTest extends TestCase
     {
         [$user] = $this->createCustomer('customer@example.com');
 
-        Sanctum::actingAs($user);
+        $this->authenticateWithToken($user);
 
         $this->postJson('/api/customers/special-orders', [
             'category' => 'Wood inlay',

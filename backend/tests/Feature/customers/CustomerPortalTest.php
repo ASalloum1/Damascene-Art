@@ -14,7 +14,6 @@ use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class CustomerPortalTest extends TestCase
@@ -72,7 +71,7 @@ class CustomerPortalTest extends TestCase
             'product_id' => $product->id,
         ]);
 
-        Sanctum::actingAs($customerUser);
+        $this->authenticateWithToken($customerUser);
 
         $accountResponse = $this->getJson('/api/customers/account');
 

@@ -1,3 +1,4 @@
+import { customerFetch } from '../api/customerAuth.js';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { ImageIcon, Heart, ShoppingCart, Check, Star, AlertCircle } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
@@ -36,7 +37,7 @@ const reviews = [
 ];
 
 export function ProductPage({ onNavigate, onCartChange }) {
-  const { baseUrl, buildRequestInit, endpoints, selectedProductId } = useApi();
+  const { baseUrl, buildRequestInit, endpoints, selectedProductId, session } = useApi();
   const [quantity, setQuantity] = useState(1);
   const [productData, setProductData] = useState(null);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
@@ -54,7 +55,7 @@ export function ProductPage({ onNavigate, onCartChange }) {
   const [reviewSubmitStatus, setReviewSubmitStatus] = useState('idle'); // 'idle' | 'success' | 'error'
   const thumbnailsRef = useRef(null);
 
-  const isLoggedIn = Boolean(localStorage.getItem('token') || localStorage.getItem('user'));
+  const isLoggedIn = Boolean(session.user);
 
   const fetchProductDetails = useCallback(async () => {
     if (!selectedProductId) {
@@ -125,11 +126,11 @@ export function ProductPage({ onNavigate, onCartChange }) {
 
     try {
       const cartUrl = `${baseUrl}/api/customers/product-carts`;
-      const response = await fetch(
+      const response = await customerFetch(
         cartUrl,
         buildRequestInit({
           method: 'POST',
-          includeAuth: true,
+
           body: JSON.stringify({
             product_id: selectedProductId,
             count: quantity,
@@ -169,11 +170,11 @@ export function ProductPage({ onNavigate, onCartChange }) {
 
     try {
       const wishlistUrl = `${baseUrl}/api/customers/wish-lists`;
-      const response = await fetch(
+      const response = await customerFetch(
         wishlistUrl,
         buildRequestInit({
           method: 'POST',
-          includeAuth: true,
+
           body: JSON.stringify({
             product_id: selectedProductId,
           }),
@@ -212,11 +213,11 @@ export function ProductPage({ onNavigate, onCartChange }) {
 
     try {
       const url = `${baseUrl}/api/customers/products/${selectedProductId}/reviews`;
-      const response = await fetch(
+      const response = await customerFetch(
         url,
         buildRequestInit({
           method: 'POST',
-          includeAuth: true,
+
           body: JSON.stringify({ rate: reviewRating, feedback: reviewText.trim() }),
         }),
       );

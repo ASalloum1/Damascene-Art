@@ -90,6 +90,37 @@ class PortalController extends Controller
         ], 'Profile retrieved successfully.', 'Unable to retrieve profile right now.');
     }
 
+    public function updateProfile(Request $request): JsonResponse
+    {
+        return $this->respond(function () use ($request): array {
+            $data = $this->validateApiRequest($request, [
+                'first_name' => ['sometimes', 'string', 'max:255'],
+                'last_name' => ['sometimes', 'string', 'max:255'],
+                'email' => ['sometimes', 'email', 'max:255', 'unique:users,email,'.$request->user()->id],
+                'phone' => ['sometimes', 'nullable', 'string', 'max:255'],
+                'address' => ['sometimes', 'nullable', 'string'],
+            ]);
+
+            return ['profile' => $this->backofficeService->updateProfile($request->user(), $data)];
+        }, 'Profile updated successfully.', 'Unable to update profile right now.');
+    }
+
+    public function updatePassword(Request $request): JsonResponse
+    {
+        return $this->respond(function () use ($request): array {
+            $data = $this->validateApiRequest($request, [
+                'current_password' => ['required', 'string'],
+                'password' => ['required', 'string', 'min:8', 'confirmed'],
+            ]);
+            $this->backofficeService->updatePassword($request->user(), $data['current_password'], $data['password']);
+            if ($request->attributes->has('portal.scope')) {
+                $request->attributes->set('portal.ended', true);
+            }
+
+            return [];
+        }, 'Password updated successfully.', 'Unable to update password right now.');
+    }
+
     public function returnRequests(Request $request): JsonResponse
     {
         return $this->respond(fn (): array => $this->returnRequestService->managerIndex($request->query('q')), 'Return follow-ups retrieved successfully.', 'Unable to retrieve return follow-ups right now.');

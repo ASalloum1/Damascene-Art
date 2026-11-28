@@ -3,7 +3,6 @@
 namespace App\Services\Auth;
 
 use App\Models\User;
-use App\Support\ApiPresenter;
 use Illuminate\Support\Facades\Hash;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -22,7 +21,7 @@ class ActorLoginService
             throw new HttpException(401, 'Invalid credentials.');
         }
 
-        if (ApiPresenter::normalizeUserStatus($user->status) === 'disabled') {
+        if (! PortalActorAccess::isActive($user)) {
             throw new HttpException(403, 'This account has been disabled.');
         }
 
@@ -49,8 +48,6 @@ class ActorLoginService
         $user->forceFill([
             'last_active_at' => now(),
         ])->save();
-
-        $user->tokens()->delete();
 
         return [
             'token' => $user->createToken($user->type.'-api-token', [$user->type])->plainTextToken,

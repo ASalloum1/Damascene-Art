@@ -12,7 +12,6 @@ use App\Models\StoreManager;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
-use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -56,7 +55,7 @@ class CheckoutQuoteAndSnapshotTest extends TestCase
                 'express' => 22.0,
             ],
         ]]);
-        Sanctum::actingAs($customerUser);
+        $this->authenticateWithToken($customerUser);
 
         $summary = $this->getJson('/api/customers/cart-summary')->assertOk();
         $this->postJson('/api/customers/checkout/quote', [
@@ -114,7 +113,7 @@ class CheckoutQuoteAndSnapshotTest extends TestCase
             ->assertJsonPath('data.order.shipping_cost', 12.5)
             ->assertJsonPath('data.order.total_price', 252.5);
 
-        Sanctum::actingAs($storeManagerUser);
+        $this->authenticateWithToken($storeManagerUser);
         $this->getJson('/api/store-manager/orders')
             ->assertOk()
             ->assertJsonCount(0, 'data.orders');
@@ -125,7 +124,7 @@ class CheckoutQuoteAndSnapshotTest extends TestCase
             ->assertJsonPath('data.tasks.0.product_name', 'Damascus Mosaic Bowl')
             ->assertJsonPath('data.tasks.0.quantity', 2);
 
-        Sanctum::actingAs($this->createOnlineManager());
+        $this->authenticateWithToken($this->createOnlineManager());
         $this->getJson('/api/online-manager/orders')
             ->assertOk()
             ->assertJsonPath('data.orders.0.item_total', 240)
@@ -146,7 +145,7 @@ class CheckoutQuoteAndSnapshotTest extends TestCase
         ]);
 
         config(['shipping.destination_rates' => []]);
-        Sanctum::actingAs($customerUser);
+        $this->authenticateWithToken($customerUser);
 
         $this->postJson('/api/customers/checkout/quote', [
             'address_id' => $address->id,
@@ -194,7 +193,7 @@ class CheckoutQuoteAndSnapshotTest extends TestCase
         ]);
 
         config(['shipping.destination_rates' => ['syria|damascus' => ['standard' => 0]]]);
-        Sanctum::actingAs($customerUser);
+        $this->authenticateWithToken($customerUser);
         $summary = $this->getJson('/api/customers/cart-summary')->assertOk();
 
         $this->postJson('/api/customers/checkout', [

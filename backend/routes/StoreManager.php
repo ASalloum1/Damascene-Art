@@ -6,7 +6,7 @@ use App\Http\Controllers\StoreManagers\ExpensesVendorsController;
 use App\Http\Controllers\StoreManagers\PortalController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth:sanctum', 'actor:store-manager'])->group(function (): void {
+Route::middleware(['auth:sanctum', 'reject-scan-token', 'actor:store-manager'])->group(function (): void {
     Route::get('expenses-vendors', [ExpensesVendorsController::class, 'index']);
     Route::post('expenses', [ExpensesVendorsController::class, 'storeExpense']);
     Route::post('vendor-invoices', [ExpensesVendorsController::class, 'storeInvoice']);

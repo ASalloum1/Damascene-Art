@@ -4,29 +4,22 @@ import { test } from '@e2e-dev/web';
 export const priceChangeTest = test.extend<{
   changeProductPrice: (name: string, newPrice: number) => Promise<void>;
 }>({
-  changeProductPrice: async ({ app, browser, screen }, use) => {
+  changeProductPrice: async ({ app }, use) => {
     if (!app.baseUrl) throw new Error('Customer app base URL is unavailable.');
 
     const admin = credentials.user('admin');
-    let apiBaseUrl: string | null = null;
-    await browser.route('**/api/login', async (route) => {
-      apiBaseUrl = new URL(route.request.url).origin;
-      await route.fallback();
+    // The fixture runs outside the customer browser. #102 will replace this
+    // legacy test-only admin authentication with the staff session contract.
+    const login = await fetch(new URL('/api/login', app.baseUrl), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ email: admin.username, password: process.env.E2E_USER_ADMIN_PASSWORD ?? 'password123' }),
     });
+    if (!login.ok) throw new Error(`Admin fixture login failed (${login.status}).`);
+    const { data: { token } = {} } = await login.json();
+    if (typeof token !== 'string' || token.length === 0) throw new Error('Admin fixture login returned no API token.');
 
-    await app.open('/');
-    await screen.getByRole('banner').getByRole('button', 'الدخول').tap();
-    await screen.getByLabel('البريد الإلكتروني').fill(admin.username);
-    await screen.getByLabel('كلمة المرور').fill(admin.password);
-    await screen.getByRole('button', 'تسجيل الدخول').tap();
-    await browser.waitForURL(/\/admin\//, { timeout: 10_000 });
-    const token = await browser.evaluate(() => window.localStorage.getItem('token'));
-    if (typeof token !== 'string') throw new Error('Admin login did not save its API token.');
-    await browser.unroute('**/api/login');
-    await app.clearState();
-    if (!apiBaseUrl) throw new Error('Admin login did not reveal the API base URL.');
-
-    const api = (path: string, init: RequestInit = {}) => fetch(new URL(path, apiBaseUrl!), {
+    const api = (path: string, init: RequestInit = {}) => fetch(new URL(path, app.baseUrl!), {
       ...init,
       headers: {
         'Content-Type': 'application/json',

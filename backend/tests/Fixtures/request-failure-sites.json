@@ -360,6 +360,26 @@
     "translate": false
   },
   {
+    "action": "App\\Http\\Controllers\\OnlineManagers\\PortalController@updateProfile",
+    "service": "App\\Services\\backoffice\\BackofficeService",
+    "method": "updateProfile",
+    "verb": "PUT",
+    "uri": "api/online-manager/profile",
+    "fallback": "Unable to update profile right now.",
+    "label": "Unable to update profile right now.",
+    "translate": true
+  },
+  {
+    "action": "App\\Http\\Controllers\\OnlineManagers\\PortalController@updatePassword",
+    "service": "App\\Services\\backoffice\\BackofficeService",
+    "method": "updatePassword",
+    "verb": "PUT",
+    "uri": "api/online-manager/profile/password",
+    "fallback": "Unable to update password right now.",
+    "label": "Unable to update password right now.",
+    "translate": true
+  },
+  {
     "action": "App\\Http\\Controllers\\Auth\\CustomerRegisterController@store",
     "service": "App\\Services\\Auth\\CustomerRegisterService",
     "method": "register",

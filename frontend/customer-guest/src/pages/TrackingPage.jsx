@@ -1,3 +1,4 @@
+import { customerFetch } from '../api/customerAuth.js';
 import { useEffect, useState } from 'react';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { TrackingStep } from '../components/TrackingStep.jsx';
@@ -18,7 +19,7 @@ function formatDate(iso) {
 }
 
 async function getJson(url, init) {
-  const res = await fetch(url, init);
+  const res = await customerFetch(url, init);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data?.message || `HTTP ${res.status}`);
   return data;
@@ -35,7 +36,7 @@ export function TrackingPage({ params }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    const init = buildRequestInit({ method: 'GET', includeAuth: true, signal: controller.signal });
+    const init = buildRequestInit({ method: 'GET', signal: controller.signal });
     (async () => {
       try {
         let id = orderId;

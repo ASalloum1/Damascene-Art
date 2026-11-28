@@ -5,7 +5,7 @@ use App\Http\Controllers\OnlineManagers\PortalController;
 use App\Http\Controllers\StockTransfers\StockTransferController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth:sanctum', 'actor:online-manager'])->group(function (): void {
+Route::middleware(['auth:sanctum', 'reject-scan-token', 'actor:online-manager'])->group(function (): void {
     Route::get('dashboard', [PortalController::class, 'dashboard']);
     Route::get('settlements', [PortalController::class, 'settlements']);
     Route::get('reports/financial', [FinancialReportsController::class, 'report']);
@@ -18,6 +18,8 @@ Route::middleware(['auth:sanctum', 'actor:online-manager'])->group(function (): 
     Route::get('return-requests', [PortalController::class, 'returnRequests']);
     Route::post('return-followups/{visitItem}/close', [PortalController::class, 'closeReturnFollowup']);
     Route::get('profile', [PortalController::class, 'profile']);
+    Route::put('profile', [PortalController::class, 'updateProfile']);
+    Route::put('profile/password', [PortalController::class, 'updatePassword']);
     Route::get('orders', [PortalController::class, 'orders']);
     Route::get('orders/{order}', [PortalController::class, 'showOrder']);
     Route::post('orders/{order}/allocations/{allocation}/receive', [PortalController::class, 'receiveOrderAllocation']);

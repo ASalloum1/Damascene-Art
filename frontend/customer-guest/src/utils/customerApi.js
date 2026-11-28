@@ -1,3 +1,4 @@
+import { customerFetch } from '../api/customerAuth.js';
 // Small helpers for the customer API (backend/routes/Customers.php).
 
 /** Parses a JSON body, or returns {} when the body is empty or not JSON. */
@@ -59,10 +60,10 @@ export function pickMyReviews(carts, myOrders) {
  * Throws when either request fails.
  */
 export async function fetchMyReviews(baseUrl, buildRequestInit, signal) {
-  const init = buildRequestInit({ method: 'GET', includeAuth: true, signal });
+  const init = buildRequestInit({ method: 'GET', signal });
   const [feedbackResponse, ordersResponse] = await Promise.all([
-    fetch(`${baseUrl}/api/customers/carts/rate-feedbacks`, init),
-    fetch(`${baseUrl}/api/customers/orders`, init),
+    customerFetch(`${baseUrl}/api/customers/carts/rate-feedbacks`, init),
+    customerFetch(`${baseUrl}/api/customers/orders`, init),
   ]);
   if (!feedbackResponse.ok) throw new Error(`rate-feedbacks: HTTP ${feedbackResponse.status}`);
   if (!ordersResponse.ok) throw new Error(`orders: HTTP ${ordersResponse.status}`);

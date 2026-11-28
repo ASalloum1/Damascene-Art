@@ -1,7 +1,9 @@
 import http from 'node:http';
+import https from 'node:https';
 import net from 'node:net';
 
 const publicPort = Number(process.env.PUBLIC_PORT || 5173);
+const backendOrigin = new URL(process.env.BACKEND_ORIGIN || 'http://127.0.0.1:8000');
 
 const routes = [
   {
@@ -24,6 +26,13 @@ const routes = [
   },
 ];
 
+const backend = {
+  name: 'backend',
+  targetHost: backendOrigin.hostname,
+  targetPort: Number(backendOrigin.port || (backendOrigin.protocol === 'https:' ? 443 : 80)),
+  protocol: backendOrigin.protocol,
+};
+
 function splitUrl(rawUrl = '/') {
   const qIndex = rawUrl.indexOf('?');
   if (qIndex === -1) {
@@ -43,6 +52,10 @@ function ensureTrailingSlashRedirect(pathname) {
 
 function resolveRoute(rawUrl = '/') {
   const { pathname, search } = splitUrl(rawUrl);
+
+  if (['/api', '/sanctum', '/storage'].some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
+    return { route: backend, upstreamPath: `${pathname}${search}` };
+  }
 
   if (pathname === '/admin' || pathname.startsWith('/admin/')) {
     return {
@@ -90,8 +103,23 @@ function proxyHttp(req, res) {
 
   const { route, upstreamPath } = resolveRoute(req.url);
   const headers = { ...req.headers, host: `${route.targetHost}:${route.targetPort}` };
+  if (route.name === 'backend') {
+    const host = req.headers.host || '';
+    if (!new RegExp(`^(localhost|127\\.0\\.0\\.1):${publicPort}$`, 'i').test(host)) {
+      res.writeHead(400).end('Invalid host');
+      return;
+    }
+    for (const name of Object.keys(headers)) {
+      if (name.startsWith('x-forwarded-') || name === 'forwarded') delete headers[name];
+    }
+    headers.host = host;
+    headers['x-forwarded-host'] = host;
+    headers['x-forwarded-proto'] = 'http';
+    headers['x-forwarded-port'] = String(publicPort);
+    headers['x-forwarded-for'] = req.socket.remoteAddress;
+  }
 
-  const upstreamReq = http.request(
+  const upstreamReq = (route.protocol === 'https:' ? https : http).request(
     {
       hostname: route.targetHost,
       port: route.targetPort,

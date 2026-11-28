@@ -59,6 +59,16 @@ class OnlineManagerAccessTest extends TestCase
         $this->withToken($token)
             ->getJson('/api/store-manager/profile')
             ->assertForbidden();
+
+        $this->withToken($token)->putJson('/api/online-manager/profile', ['first_name' => 'Updated'])
+            ->assertOk()->assertJsonPath('data.profile.first_name', 'Updated');
+        $this->withToken($token)->putJson('/api/online-manager/profile/password', [
+            'current_password' => 'wrong', 'password' => 'newpassword123', 'password_confirmation' => 'newpassword123',
+        ])->assertUnprocessable();
+        $this->withToken($token)->putJson('/api/online-manager/profile/password', [
+            'current_password' => 'password123', 'password' => 'newpassword123', 'password_confirmation' => 'newpassword123',
+        ])->assertOk();
+        $this->assertDatabaseMissing('personal_access_tokens', ['tokenable_id' => $onlineManager->id]);
     }
 
     public function test_online_manager_role_without_an_online_store_assignment_cannot_sign_in(): void
@@ -88,7 +98,7 @@ class OnlineManagerAccessTest extends TestCase
     {
         [$manager] = $this->createStoreManagerWithStore();
 
-        $this->actingAs($manager)
+        $this->authenticateWithToken($manager)
             ->getJson('/api/online-manager/profile')
             ->assertForbidden()
             ->assertJsonPath('message', 'This action is not allowed for your account type.');

@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const backendDir = path.resolve(appDir, '../../backend');
-const databasePath = path.join(backendDir, 'database', 'e2e-admin.sqlite');
+const databasePath = process.env.E2E_DATABASE_PATH || path.join(backendDir, 'database', 'e2e-admin.sqlite');
 const BACKEND_READY_TIMEOUT_MS = 60_000;
 
 const appPort = Number(process.env.PORT);
@@ -40,6 +40,8 @@ const backendEnv = {
   APP_DEBUG: 'true',
   APP_KEY: `base64:${randomBytes(32).toString('base64')}`,
   APP_URL: backendUrl,
+  CORS_ALLOWED_ORIGINS: `http://127.0.0.1:${appPort}`,
+  SANCTUM_STATEFUL_DOMAINS: `127.0.0.1:${appPort}`,
   DB_CONNECTION: 'sqlite',
   DB_DATABASE: databasePath,
   LOG_CHANNEL: 'stderr',
@@ -91,6 +93,7 @@ vite.printUrls();
 // so every run starts from the same data (admin@example.com, the catalog and
 // isolated location-stock fixtures).
 function resetDatabase(env) {
+  if (process.env.E2E_DATABASE_PATH && existsSync(databasePath)) fail('resetDatabase', `refusing to replace existing test database ${databasePath}`);
   rmSync(databasePath, { force: true });
   writeFileSync(databasePath, '');
   const result = spawnSync('php', ['artisan', 'migrate:fresh', '--seed', '--force', '--no-interaction'], {

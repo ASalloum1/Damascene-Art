@@ -440,6 +440,9 @@ class PortalController extends Controller
             ]);
 
             $this->backofficeService->updatePassword($request->user(), $data['current_password'], $data['password']);
+            if ($request->attributes->has('portal.scope')) {
+                $request->attributes->set('portal.ended', true);
+            }
 
             return [];
         }, 'Password updated successfully.', 'Unable to update password right now.', 200, false);
