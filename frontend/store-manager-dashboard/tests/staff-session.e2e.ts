@@ -20,3 +20,14 @@ test('store manager session survives reload and ends on logout', async ({ app, b
   await screen.getByRole('button', 'تسجيل الخروج').tap();
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
 });
+
+test('online manager opens the online dashboard with a staff session', async ({ app, screen }) => {
+  const online = credentials.user('online');
+  await app.open('/staff/login');
+  await screen.getByLabel('البريد الإلكتروني').fill(online.username);
+  await screen.getByLabel('كلمة المرور').fill(online.password);
+  await screen.getByRole('button', 'تسجيل الدخول').tap();
+  await expect(screen.getByRole('heading', 'لوحة الأونلاين')).toBeVisible({ timeout: 10_000 });
+  await screen.getByRole('button', 'تسجيل الخروج').tap();
+  await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
+});
