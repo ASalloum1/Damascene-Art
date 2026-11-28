@@ -8,7 +8,6 @@ use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /**
@@ -22,7 +21,7 @@ class StoreManagerValidationErrorsTest extends TestCase
     {
         [$managerUser] = $this->createStoreManagerWithStore();
 
-        Sanctum::actingAs($managerUser);
+        $this->authenticateWithToken($managerUser);
 
         $this->postJson('/api/store-manager/products', [
             'name' => '',
@@ -35,7 +34,7 @@ class StoreManagerValidationErrorsTest extends TestCase
     {
         [$managerUser] = $this->createStoreManagerWithStore();
 
-        Sanctum::actingAs($managerUser);
+        $this->authenticateWithToken($managerUser);
 
         $cart = Cart::query()->create([
             'customer_id' => $this->createCustomer()->id,

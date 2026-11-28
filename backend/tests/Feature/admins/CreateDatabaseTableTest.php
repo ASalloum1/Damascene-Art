@@ -6,7 +6,6 @@ use App\Models\Admin;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
-use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\BootsApplicationInEnvironment;
 use Tests\TestCase;
 
@@ -36,7 +35,7 @@ class CreateDatabaseTableTest extends TestCase
             'user_id' => $adminUser->id,
         ]);
 
-        Sanctum::actingAs($adminUser);
+        $this->authenticateWithToken($adminUser);
 
         $response = $this->postJson('/api/admin/tables', [
             'table_name' => 'custom_reports',
@@ -115,7 +114,7 @@ class CreateDatabaseTableTest extends TestCase
             'type' => 'customers',
         ]);
 
-        Sanctum::actingAs($user);
+        $this->authenticateWithToken($user);
 
         $response = $this->postJson('/api/admin/tables', [
             'table_name' => 'custom_reports',
@@ -149,7 +148,7 @@ class CreateDatabaseTableTest extends TestCase
             'user_id' => $adminUser->id,
         ]);
 
-        Sanctum::actingAs($adminUser);
+        $this->authenticateWithToken($adminUser);
 
         $response = $this->postJson('/api/admin/tables', [
             'table_name' => 'users',

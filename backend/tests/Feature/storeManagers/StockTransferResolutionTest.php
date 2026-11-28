@@ -4,7 +4,6 @@ namespace Tests\Feature\storeManagers;
 
 use App\Models\StoreStockBalance;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -32,7 +31,7 @@ class StockTransferResolutionTest extends TestCase
             'quantity' => 1,
         ]);
 
-        Sanctum::actingAs($sender);
+        $this->authenticateWithToken($sender);
         $foundTransferId = $this->postJson('/api/store-manager/transfers', [
             'to_store_id' => $destination->id,
             'product_id' => $product->id,
@@ -42,13 +41,13 @@ class StockTransferResolutionTest extends TestCase
             'idempotency_key' => 'found-shipment',
         ])->assertOk();
 
-        Sanctum::actingAs($receiver);
+        $this->authenticateWithToken($receiver);
         $this->postJson('/api/store-manager/transfers/'.$foundTransferId.'/receipt', [
             'quantity' => 1,
             'idempotency_key' => 'found-first-receipt',
         ])->assertOk()->assertJsonPath('data.transfer.status', 'shortage');
 
-        Sanctum::actingAs($sender);
+        $this->authenticateWithToken($sender);
         $this->postJson('/api/store-manager/transfers/'.$foundTransferId.'/report-found', [
             'quantity' => 1,
             'idempotency_key' => 'sender-found-one',
@@ -62,7 +61,7 @@ class StockTransferResolutionTest extends TestCase
             'idempotency_key' => 'admin-release-one',
         ])->assertForbidden();
 
-        Sanctum::actingAs($admin);
+        $this->authenticateWithToken($admin);
         $this->postJson('/api/admin/transfers/'.$foundTransferId.'/resolve-found', [
             'quantity' => 1,
             'idempotency_key' => 'admin-release-one',
@@ -73,19 +72,19 @@ class StockTransferResolutionTest extends TestCase
             'quantity' => 1,
             'idempotency_key' => 'admin-release-one',
         ])->assertOk();
-        Sanctum::actingAs($sender);
+        $this->authenticateWithToken($sender);
         $senderBalances = $this->getJson('/api/store-manager/transfers')->assertOk()->json('data.balances.0');
         $this->assertSame(4, $senderBalances['quantity']);
         $this->assertSame(0, $senderBalances['reserved_quantity']);
 
-        Sanctum::actingAs($admin);
+        $this->authenticateWithToken($admin);
         $adminNotifications = collect($this->getJson('/api/admin/notifications')->assertOk()->json('data.notifications'));
         $transferReference = 'TR-'.str_pad((string) $foundTransferId, 4, '0', STR_PAD_LEFT);
         $adminFollowUp = $adminNotifications->first(fn (array $notification): bool => str_contains($notification['title'], $transferReference));
         $this->assertNotNull($adminFollowUp);
         $this->assertStringContainsString('أُغلقت متابعة التحويل', $adminFollowUp['description']);
 
-        Sanctum::actingAs($sender);
+        $this->authenticateWithToken($sender);
         $senderNotifications = collect($this->getJson('/api/store-manager/notifications')->assertOk()->json('data.notifications'));
         $senderFollowUp = $senderNotifications->first(fn (array $notification): bool => str_contains($notification['title'], $transferReference));
         $this->assertNotNull($senderFollowUp);
@@ -100,13 +99,13 @@ class StockTransferResolutionTest extends TestCase
             'idempotency_key' => 'lost-shipment',
         ])->assertOk();
 
-        Sanctum::actingAs($receiver);
+        $this->authenticateWithToken($receiver);
         $this->postJson('/api/store-manager/transfers/'.$lostTransferId.'/receipt', [
             'quantity' => 1,
             'idempotency_key' => 'lost-first-receipt',
         ])->assertOk()->assertJsonPath('data.transfer.status', 'shortage');
 
-        Sanctum::actingAs($admin);
+        $this->authenticateWithToken($admin);
         $lostRequest = [
             'quantity' => 1,
             'reason' => 'Confirmed missing after the branch count.',
@@ -119,12 +118,12 @@ class StockTransferResolutionTest extends TestCase
         $this->postJson('/api/admin/transfers/'.$lostTransferId.'/resolve-lost', $lostRequest)
             ->assertOk();
 
-        Sanctum::actingAs($sender);
+        $this->authenticateWithToken($sender);
         $senderBalances = $this->getJson('/api/store-manager/transfers')->assertOk()->json('data.balances.0');
         $this->assertSame(2, $senderBalances['quantity']);
         $this->assertSame(0, $senderBalances['reserved_quantity']);
 
-        Sanctum::actingAs($admin);
+        $this->authenticateWithToken($admin);
         $lostTransfer = $this->getJson('/api/admin/transfers')->assertOk()
             ->json('data.transfers.0');
         $loss = collect($lostTransfer['events'])->firstWhere('type', 'lost');

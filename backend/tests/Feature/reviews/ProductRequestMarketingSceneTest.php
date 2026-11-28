@@ -13,7 +13,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
-use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -42,7 +41,7 @@ class ProductRequestMarketingSceneTest extends TestCase
         [$branchManager, , $branch] = $this->createStoreManagerWithStore();
         $onlineManager = $this->createOnlineManager();
 
-        Sanctum::actingAs($branchManager);
+        $this->authenticateWithToken($branchManager);
         $request = $this->submitNewProductRequest();
 
         $sceneResponse = $this->postJson('/api/store-manager/product-requests/'.$request->id.'/scene', [
@@ -56,7 +55,7 @@ class ProductRequestMarketingSceneTest extends TestCase
         $this->assertCount(1, Storage::disk('local')->allFiles('scenes/marketing-drafts'));
         $this->get($sceneUrl)->assertOk()->assertHeader('content-type', 'image/png');
 
-        Sanctum::actingAs($onlineManager);
+        $this->authenticateWithToken($onlineManager);
         $this->postJson('/api/online-manager/product-requests/'.$request->id.'/review', [
             'decision' => 'approve',
         ])->assertOk()->assertJsonPath('data.request.status', 'approved');
@@ -74,13 +73,13 @@ class ProductRequestMarketingSceneTest extends TestCase
         [$branchManager] = $this->createStoreManagerWithStore();
         $admin = $this->createAdmin();
 
-        Sanctum::actingAs($branchManager);
+        $this->authenticateWithToken($branchManager);
         $request = $this->submitNewProductRequest();
         $this->postJson('/api/store-manager/product-requests/'.$request->id.'/scene', [
             'theme_id' => 'damascus',
         ])->assertOk();
 
-        Sanctum::actingAs($admin);
+        $this->authenticateWithToken($admin);
         $this->postJson('/api/admin/product-requests/'.$request->id.'/review', [
             'decision' => 'approve',
             'approve_scene' => true,
@@ -104,7 +103,7 @@ class ProductRequestMarketingSceneTest extends TestCase
         [$branchManager] = $this->createStoreManagerWithStore();
         $onlineManager = $this->createOnlineManager();
 
-        Sanctum::actingAs($branchManager);
+        $this->authenticateWithToken($branchManager);
         $request = $this->submitNewProductRequest();
         $this->postJson('/api/store-manager/product-requests/'.$request->id.'/scene', ['theme_id' => 'damascus'])
             ->assertOk();
@@ -135,7 +134,7 @@ class ProductRequestMarketingSceneTest extends TestCase
         });
         $this->app->instance(SceneGenerationService::class, $failedPublisher);
 
-        Sanctum::actingAs($onlineManager);
+        $this->authenticateWithToken($onlineManager);
         $this->postJson('/api/online-manager/product-requests/'.$request->id.'/review', [
             'decision' => 'approve',
             'approve_scene' => true,
@@ -165,7 +164,7 @@ class ProductRequestMarketingSceneTest extends TestCase
         [$branchManager, , $branch] = $this->createStoreManagerWithStore();
         $product = $this->createProduct($branch, 'Mosaic lamp');
 
-        Sanctum::actingAs($branchManager);
+        $this->authenticateWithToken($branchManager);
         $this->post('/api/scene/marketing', [
             'product_id' => $product->id,
             'theme_id' => 'damascus',
@@ -173,7 +172,7 @@ class ProductRequestMarketingSceneTest extends TestCase
         ], ['Accept' => 'application/json'])->assertForbidden();
 
         foreach ([$this->createOnlineManager(), $this->createAdmin('admin-reviewer@example.com')] as $actor) {
-            Sanctum::actingAs($actor);
+            $this->authenticateWithToken($actor);
             $draft = $this->post('/api/scene/marketing', [
                 'product_id' => $product->id,
                 'theme_id' => 'damascus',
@@ -199,7 +198,7 @@ class ProductRequestMarketingSceneTest extends TestCase
         $product = $this->createProduct($store, 'Damascus lamp');
         $onlineManager = $this->createOnlineManager();
 
-        Sanctum::actingAs($onlineManager);
+        $this->authenticateWithToken($onlineManager);
         $draft = $this->post('/api/scene/marketing', [
             'product_id' => $product->id,
             'theme_id' => 'damascus',

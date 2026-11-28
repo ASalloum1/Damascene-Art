@@ -7,7 +7,6 @@ use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /**
@@ -47,7 +46,7 @@ class AdminStoreManagerIdTest extends TestCase
         [$secondUser, $secondManager] = $managers[1];
         $this->assertNotSame($secondUser->id, $secondManager->id);
 
-        Sanctum::actingAs($adminUser);
+        $this->authenticateWithToken($adminUser);
 
         $this->getJson('/api/admin/users?role=store-manager')
             ->assertOk()

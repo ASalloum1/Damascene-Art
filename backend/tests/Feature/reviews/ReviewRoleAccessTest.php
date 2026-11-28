@@ -10,7 +10,6 @@ use App\Models\StoreManager;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
-use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -30,7 +29,7 @@ class ReviewRoleAccessTest extends TestCase
             'status' => 'pending',
         ]);
 
-        Sanctum::actingAs($manager);
+        $this->authenticateWithToken($manager);
 
         $this->getJson('/api/store-manager/reviews')->assertNotFound();
         $this->postJson('/api/store-manager/reviews/customer/'.$review->id.'/status', [
@@ -61,7 +60,7 @@ class ReviewRoleAccessTest extends TestCase
         $onlineManager = $this->createOnlineManager();
         $admin = $this->createAdmin('central@example.com');
 
-        Sanctum::actingAs($onlineManager);
+        $this->authenticateWithToken($onlineManager);
 
         $this->getJson('/api/online-manager/reviews')
             ->assertOk()
@@ -103,7 +102,7 @@ class ReviewRoleAccessTest extends TestCase
         ])->assertNotFound();
         $this->assertSame('published', $productReview->fresh()->status);
 
-        Sanctum::actingAs($admin);
+        $this->authenticateWithToken($admin);
         $this->postJson('/api/admin/reviews/customer/'.$review->id.'/status', [
             'status' => 'published',
         ])->assertOk()->assertJsonPath('data.review.status', 'published');

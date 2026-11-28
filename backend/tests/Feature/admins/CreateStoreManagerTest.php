@@ -5,7 +5,6 @@ namespace Tests\Feature\admins;
 use App\Models\Admin;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class CreateStoreManagerTest extends TestCase
@@ -28,7 +27,7 @@ class CreateStoreManagerTest extends TestCase
             'user_id' => $adminUser->id,
         ]);
 
-        Sanctum::actingAs($adminUser);
+        $this->authenticateWithToken($adminUser);
 
         $response = $this->postJson('/api/admin/store-managers', [
             'name' => 'Store Boss',
@@ -87,7 +86,7 @@ class CreateStoreManagerTest extends TestCase
             'type' => 'customers',
         ]);
 
-        Sanctum::actingAs($user);
+        $this->authenticateWithToken($user);
 
         $response = $this->postJson('/api/admin/store-managers', [
             'name' => 'Store Boss',
@@ -122,7 +121,7 @@ class CreateStoreManagerTest extends TestCase
             'user_id' => $adminUser->id,
         ]);
 
-        Sanctum::actingAs($adminUser);
+        $this->authenticateWithToken($adminUser);
 
         $response = $this->postJson('/api/admin/store-managers', [
             'name' => '',
