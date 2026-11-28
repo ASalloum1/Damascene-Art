@@ -13,7 +13,8 @@
 // a non-admin account. Both raise SESSION_EXPIRED_EVENT so AdminProvider
 // sends the user back to the login screen.
 
-import { apiBaseUrl } from '../config/index.js';
+import { apiBaseUrl, staffSessionPreview } from '../config/index.js';
+import { staffSession } from '../../../shared/browserStaffSession.mjs';
 import {
   SESSION_EXPIRED_EVENT,
   clearStoredSession,
@@ -105,19 +106,23 @@ async function request(path, { method = 'GET', body, signal, auth = true, query 
   if (body !== undefined) {
     if (!(body instanceof FormData)) headers['Content-Type'] = 'application/json';
   }
-  const token = auth ? readStoredToken() : '';
+  const token = auth && !staffSessionPreview ? readStoredToken() : '';
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
 
   let response;
   try {
-    response = await fetch(buildUrl(path, query), {
+    const url = buildUrl(path, query);
+    const init = {
       method,
       headers,
       body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
       signal,
-    });
+    };
+    response = staffSessionPreview && auth
+      ? await staffSession.request(`${new URL(url).pathname}${new URL(url).search}`, init)
+      : await fetch(url, init);
   } catch (error) {
     if (error?.name === 'AbortError') throw error;
     throw new ApiError('Network request failed', 0, null);
@@ -126,7 +131,7 @@ async function request(path, { method = 'GET', body, signal, auth = true, query 
   const payload = await parseBody(response);
 
   if (!response.ok) {
-    if (auth && (response.status === 401 || response.status === 403)) {
+    if (auth && !staffSessionPreview && (response.status === 401 || response.status === 403)) {
       if (response.status === 401) clearStoredSession();
       window.dispatchEvent(
         new CustomEvent(SESSION_EXPIRED_EVENT, {

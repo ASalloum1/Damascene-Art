@@ -3,7 +3,9 @@ import { chatgpt } from 'e2e/oauth/chatgpt';
 import { web } from '@e2e-dev/web';
 
 export default {
-  tests: 'tests/**/*.e2e.ts',
+  tests: process.env.E2E_STAFF_SESSION_PREVIEW === 'true'
+    ? 'tests/**/*.e2e.ts'
+    : ['tests/**/*.e2e.ts', '!tests/staff-session.e2e.ts'],
   // Every test signs in as the seeded admin, and each login revokes that
   // user's earlier tokens, so parallel tests would sign each other out.
   workers: 1,
@@ -21,7 +23,7 @@ export default {
         command: {
           executable: process.execPath,
           args: ['scripts/e2e-stack.js'],
-          env: { PORT: '{port}', E2E_DATABASE_PATH: process.env.E2E_DATABASE_PATH || '' },
+          env: { PORT: '{port}', E2E_DATABASE_PATH: process.env.E2E_DATABASE_PATH || '', E2E_STAFF_SESSION_PREVIEW: process.env.E2E_STAFF_SESSION_PREVIEW || '' },
           startupTimeout: 120_000,
           log: '.e2e/logs/app.log',
         },
@@ -33,6 +35,7 @@ export default {
     // password is public seed data; E2E_USER_ADMIN_PASSWORD and
     // E2E_USER_CUSTOMER_PASSWORD override it.
     admin: { username: 'admin@example.com', password: 'password123' },
+    manager: { username: 'manager1@example.com', password: 'password123' },
     customer: { username: 'customer1@example.com', password: 'password123' },
   },
 } satisfies E2EConfig;

@@ -7,6 +7,7 @@
 
 export const DEFAULT_API_BASE_URL = 'http://127.0.0.1:8000';
 
-const raw = import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL;
+export const staffSessionPreview = import.meta.env.VITE_STAFF_SESSION_PREVIEW === 'true';
+const raw = staffSessionPreview ? '' : (import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL);
 
 export const apiBaseUrl = String(raw).replace(/\/+$/, '');

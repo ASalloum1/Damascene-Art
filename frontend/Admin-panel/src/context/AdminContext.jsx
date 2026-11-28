@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { staffSession } from '../../../shared/browserStaffSession.mjs';
+import { staffSessionPreview } from '../config/index.js';
 import { ApiError, fetchProfile, login as apiLogin } from '../api/adminApi.js';
 import {
   NotAdminError,
@@ -27,7 +29,7 @@ function sessionFromStorage() {
  * GET /api/admin/profile succeeds with the stored token; the backend's
  * `actor:admin` middleware rejects any other account with 403.
  */
-export function AdminProvider({ children }) {
+function LegacyAdminProvider({ children }) {
   const [session, setSession] = useState(sessionFromStorage);
 
   // Confirm the stored session with the server.
@@ -106,4 +108,36 @@ export function AdminProvider({ children }) {
   );
 
   return <AdminContext.Provider value={value}>{children}</AdminContext.Provider>;
+}
+
+function CookieAdminProvider({ children }) {
+  const identity = useSyncExternalStore(staffSession.subscribe, staffSession.snapshot);
+  const [profileState, setProfileState] = useState({ userId: null, profile: null, status: 'checking' });
+  useEffect(() => { staffSession.check(); }, []);
+  useEffect(() => {
+    if (identity.status !== 'ready' || !identity.user || !isAdminUser(identity.user)) return undefined;
+    const controller = new AbortController();
+    fetchProfile({ signal: controller.signal })
+      .then((data) => setProfileState({ userId: identity.user.id, profile: data?.profile ?? null, status: 'ready' }))
+      .catch((error) => {
+        if (!controller.signal.aborted) setProfileState({ userId: identity.user.id, profile: null, status: error?.status === 403 ? 'forbidden' : 'unreachable' });
+      });
+    return () => controller.abort();
+  }, [identity.user, identity.status]);
+  const status = identity.status === 'checking' ? 'checking'
+    : identity.status === 'unavailable' ? 'unreachable'
+      : !identity.user ? 'signed-out'
+        : !isAdminUser(identity.user) ? 'forbidden'
+          : profileState.userId !== identity.user.id ? 'checking' : profileState.status;
+  const logout = useCallback(async () => {
+    const response = await staffSession.logout();
+    if (response.ok || response.status === 401) window.location.replace(import.meta.env.BASE_URL === '/' ? '/' : '/staff/login');
+  }, []);
+  const retry = useCallback(() => staffSession.check(), []);
+  const value = useMemo(() => ({ status, profile: profileState.profile, logout, retry }), [status, profileState.profile, logout, retry]);
+  return <AdminContext.Provider value={value}>{children}</AdminContext.Provider>;
+}
+
+export function AdminProvider({ children }) {
+  return staffSessionPreview ? <CookieAdminProvider>{children}</CookieAdminProvider> : <LegacyAdminProvider>{children}</LegacyAdminProvider>;
 }

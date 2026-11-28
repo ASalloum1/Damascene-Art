@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import AdminLayout from './components/layout/AdminLayout.jsx';
 import DashboardPage from './pages/admin/Dashboard.jsx';
 import UserManagementPage from './pages/admin/UserManagement.jsx';
@@ -24,6 +24,8 @@ import LoginPage from './pages/LoginPage.jsx';
 import SessionScreen from './pages/SessionScreen.jsx';
 import { AdminProvider } from './context/AdminContext.jsx';
 import { useAdmin } from './context/adminContext.js';
+import { staffSessionPreview } from './config/index.js';
+import StaffLoginForm from '../../shared/StaffLoginForm.jsx';
 
 const PAGES = {
   dashboard: DashboardPage,
@@ -80,7 +82,17 @@ function AdminGate() {
   if (status === 'checking' || status === 'unreachable') {
     return <SessionScreen state={status} onRetry={retry} />;
   }
+  if (staffSessionPreview && status === 'forbidden') return <main><h1>لا تملك صلاحية الوصول لهذه الصفحة</h1><a href="/store/">العودة إلى الرئيسية</a></main>;
+  if (staffSessionPreview) return import.meta.env.BASE_URL === '/' ? <main><StaffLoginForm /></main> : <StaffLoginRedirect />;
   return <LoginPage />;
+}
+
+function StaffLoginRedirect() {
+  useEffect(() => {
+    const next = `${window.location.pathname}${window.location.search}`;
+    window.location.replace(`/staff/login?${new URLSearchParams({ next })}`);
+  }, []);
+  return <SessionScreen state="checking" />;
 }
 
 export default function App() {

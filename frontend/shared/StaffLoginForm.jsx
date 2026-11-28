@@ -1,12 +1,6 @@
 import { useEffect, useState } from 'react';
-import { createStaffClient } from './staffSession.mjs';
+import { staffSession } from './browserStaffSession.mjs';
 import './staffLogin.css';
-
-const client = createStaffClient({
-  origin: window.location.origin,
-  cookie: () => document.cookie,
-  fetcher: (...args) => fetch(...args),
-});
 
 function destination(user) {
   const home = user?.type === 'admin' ? '/admin/' : '/store/';
@@ -27,7 +21,7 @@ export default function StaffLoginForm() {
 
   useEffect(() => {
     const controller = new AbortController();
-    client.request('/api/staff/me', { signal: controller.signal })
+    staffSession.request('/api/staff/me', { signal: controller.signal }, { purpose: 'session' })
       .then(async (response) => {
         if (response.ok) window.location.replace(destination((await response.json()).data.user));
         else if (response.status === 401) setChecking(false);
@@ -43,10 +37,7 @@ export default function StaffLoginForm() {
     setWrongPortal(false);
     setSubmitting(true);
     try {
-      const response = await client.request('/api/staff/login', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password, remember }),
-      }, { purpose: 'guest' });
+      const response = await staffSession.login(email, password, remember);
       const body = await response.json().catch(() => ({}));
       if (response.ok && body.data?.user) {
         window.location.replace(destination(body.data.user));
