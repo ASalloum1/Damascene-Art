@@ -6,7 +6,6 @@ use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -32,17 +31,14 @@ class ApiAccessMatrixTest extends TestCase
         $this->getJson('/api/store-manager/dashboard')->assertStatus(401);
         $this->getJson('/api/online-manager/dashboard')->assertStatus(401);
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
 
         $this->getJson('/api/customers/profile')->assertOk();
         $this->getJson('/api/admin/dashboard')
-            ->assertStatus(403)
-            ->assertJson([
-                'message' => 'This action is not allowed for your account type.',
-            ]);
-        $this->getJson('/api/online-manager/dashboard')->assertStatus(403);
+            ->assertStatus(401);
+        $this->getJson('/api/online-manager/dashboard')->assertStatus(401);
 
-        Sanctum::actingAs($adminUser);
+        $this->signInPortal($adminUser);
 
         $this->getJson('/api/admin/dashboard')->assertOk();
         $this->getJson('/api/store-manager/dashboard')
@@ -52,17 +48,14 @@ class ApiAccessMatrixTest extends TestCase
             ]);
         $this->getJson('/api/online-manager/dashboard')->assertStatus(403);
 
-        Sanctum::actingAs($storeManagerUser);
+        $this->signInPortal($storeManagerUser);
 
         $this->getJson('/api/store-manager/dashboard')->assertOk();
         $this->getJson('/api/online-manager/dashboard')->assertStatus(403);
         $this->getJson('/api/customers/account')
-            ->assertStatus(403)
-            ->assertJson([
-                'message' => 'This action is not allowed for your account type.',
-            ]);
+            ->assertStatus(401);
 
-        Sanctum::actingAs($onlineManagerUser);
+        $this->signInPortal($onlineManagerUser);
         $this->getJson('/api/online-manager/dashboard')->assertOk();
         $this->getJson('/api/store-manager/dashboard')->assertStatus(403);
     }
