@@ -1,3 +1,4 @@
+import { customerFetch } from '../api/customerAuth.js';
 import { useState, useEffect, useMemo } from 'react';
 import { MapPin, Truck, CreditCard, Plus, Check, ShoppingBag } from 'lucide-react';
 import { loadStripe } from '@stripe/stripe-js';
@@ -177,9 +178,9 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
     const controller = new AbortController();
     (async () => {
       try {
-        const res = await fetch(
+        const res = await customerFetch(
           `${baseUrl}/api/customers/cart-summary`,
-          buildRequestInit({ method: 'GET', includeAuth: true, signal: controller.signal }),
+          buildRequestInit({ method: 'GET', signal: controller.signal }),
         );
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
@@ -206,11 +207,11 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
     setCheckoutQuote(null);
     (async () => {
       try {
-        const response = await fetch(
+        const response = await customerFetch(
           `${baseUrl}/api/customers/checkout/quote`,
           buildRequestInit({
             method: 'POST',
-            includeAuth: true,
+
             signal: controller.signal,
             body: JSON.stringify({
               address_id: selectedAddress.id,
@@ -247,9 +248,9 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
     const controller = new AbortController();
     (async () => {
       try {
-        const res = await fetch(
+        const res = await customerFetch(
           `${baseUrl}/api/customers/profile`,
-          buildRequestInit({ method: 'GET', includeAuth: true, signal: controller.signal }),
+          buildRequestInit({ method: 'GET', signal: controller.signal }),
         );
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
@@ -271,11 +272,11 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
     setIsLoadingAddresses(true);
     setLoadError('');
     try {
-      const response = await fetch(
+      const response = await customerFetch(
         `${baseUrl}/api/customers/addresses`,
         buildRequestInit({
           method: 'GET',
-          includeAuth: true,
+
           signal,
         }),
       );
@@ -356,11 +357,11 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
     setFieldErrors({});
     setIsSubmittingAddress(true);
     try {
-      const res = await fetch(
+      const res = await customerFetch(
         `${baseUrl}/api/customers/addresses`,
         buildRequestInit({
           method: 'POST',
-          includeAuth: true,
+
           body: JSON.stringify({ street, city, zip_code, country }),
         }),
       );
@@ -372,11 +373,11 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
         setSelectedValue(formatAddressLabel(created));
       } else {
         // Fallback: re-fetch and select last entry
-        const r = await fetch(
+        const r = await customerFetch(
           `${baseUrl}/api/customers/addresses`,
           buildRequestInit({
             method: 'GET',
-            includeAuth: true,
+
           }),
         );
         const d = await r.json().catch(() => ({}));
@@ -427,11 +428,11 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
     setCheckoutErrors({});
     setIsPlacingOrder(true);
     try {
-      const res = await fetch(
+      const res = await customerFetch(
         `${baseUrl}/api/customers/checkout`,
         buildRequestInit({
           method: 'POST',
-          includeAuth: true,
+
           headers: { Accept: 'application/json' },
           body: JSON.stringify({
             first_name: recipient.first_name.trim(),
@@ -457,9 +458,9 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
         setReviewAfterConflict(true);
         setCheckoutErrors({ general: PRICE_REVIEW_ERROR_MESSAGE });
         try {
-          const summaryResponse = await fetch(
+          const summaryResponse = await customerFetch(
             `${baseUrl}/api/customers/cart-summary`,
-            buildRequestInit({ method: 'GET', includeAuth: true }),
+            buildRequestInit({ method: 'GET' }),
           );
           const summaryData = await summaryResponse.json().catch(() => ({}));
           if (summaryResponse.ok) {
@@ -475,9 +476,9 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
         setStockUnavailableItems(data.data.unavailable_items);
         setCheckoutErrors({ general: 'تعذّر تأكيد الطلب لأن بعض الكميات لم تعد متاحة. راجع المتاح واختر الكمية بنفسك.' });
         try {
-          const summaryResponse = await fetch(
+          const summaryResponse = await customerFetch(
             `${baseUrl}/api/customers/cart-summary`,
-            buildRequestInit({ method: 'GET', includeAuth: true }),
+            buildRequestInit({ method: 'GET' }),
           );
           const summaryData = await summaryResponse.json().catch(() => ({}));
           if (summaryResponse.ok) {

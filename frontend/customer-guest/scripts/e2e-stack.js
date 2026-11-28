@@ -30,6 +30,7 @@ if (!existsSync(path.join(backendDir, 'vendor', 'autoload.php'))) {
 
 const backendPort = await freePort();
 const backendUrl = `http://127.0.0.1:${backendPort}`;
+const sessionPreview = process.env.E2E_CUSTOMER_SESSION_PREVIEW === 'true';
 // Environment variables win over backend/.env (Laravel never overwrites
 // them), so a developer's own .env keeps working and is never edited.
 const backendEnv = {
@@ -38,6 +39,7 @@ const backendEnv = {
   APP_DEBUG: 'true',
   APP_KEY: `base64:${randomBytes(32).toString('base64')}`,
   APP_URL: backendUrl,
+  CUSTOMER_SESSION_ENABLED: String(sessionPreview),
   CORS_ALLOWED_ORIGINS: `http://127.0.0.1:${appPort}`,
   SANCTUM_STATEFUL_DOMAINS: `127.0.0.1:${appPort}`,
   DB_CONNECTION: 'sqlite',
@@ -58,11 +60,13 @@ const backend = spawn(
 backend.on('error', (error) => fail('main', `could not start "php artisan serve": ${error.message}`));
 
 let vite;
+let gateway;
 let stopping = false;
 async function stop(code) {
   if (stopping) return;
   stopping = true;
   await vite?.close().catch(() => {});
+  if (gateway && gateway.exitCode === null && gateway.signalCode === null) gateway.kill('SIGTERM');
   if (backend.exitCode === null && backend.signalCode === null) backend.kill('SIGTERM');
   process.exit(code);
 }
@@ -78,18 +82,38 @@ console.log(`[e2e-stack] backend ready at ${backendUrl}`);
 
 // Vite runs in this process, so ending this process always ends Vite.
 // VITE_API_BASE_URL in the environment wins over this app's .env files.
-process.env.VITE_API_BASE_URL = backendUrl;
-const { createServer } = await import('vite');
-vite = await createServer({
-  root: appDir,
-  server: { host: '127.0.0.1', port: appPort, strictPort: true },
-});
-await vite.listen();
-vite.printUrls();
+process.env.VITE_CUSTOMER_SESSION_PREVIEW = String(sessionPreview);
+process.env.VITE_API_BASE_URL = sessionPreview ? '' : backendUrl;
+process.env.BACKEND_ORIGIN = backendUrl;
+if (process.env.E2E_BUILT_DIR) {
+  const customerPort = await freePort();
+  const { preview } = await import('vite');
+  vite = await preview({
+    root: appDir,
+    build: { outDir: process.env.E2E_BUILT_DIR },
+    preview: { host: '127.0.0.1', port: customerPort, strictPort: true },
+  });
+  gateway = spawn(process.execPath, [path.join(appDir, '../dev-gateway.mjs')], {
+    cwd: path.join(appDir, '..'),
+    env: { ...process.env, PUBLIC_PORT: String(appPort), CUSTOMER_PORT: String(customerPort), BACKEND_ORIGIN: backendUrl },
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  gateway.on('error', (error) => fail('main', `could not start gateway: ${error.message}`));
+  await waitForBackend(`http://127.0.0.1:${appPort}/`);
+} else {
+  const { createServer } = await import('vite');
+  vite = await createServer({
+    root: appDir,
+    server: { host: '127.0.0.1', port: appPort, strictPort: true },
+  });
+  await vite.listen();
+  vite.printUrls();
+}
 
 // Deletes the e2e database and rebuilds it from the migrations and seeders,
 // so every run starts from the same data (customer1@example.com and the catalog).
 function resetDatabase(env) {
+  if (process.env.E2E_DATABASE_PATH && existsSync(databasePath)) fail('resetDatabase', `refusing to replace existing test database ${databasePath}`);
   rmSync(databasePath, { force: true });
   writeFileSync(databasePath, '');
   const result = spawnSync('php', ['artisan', 'migrate:fresh', '--seed', '--force', '--no-interaction'], {

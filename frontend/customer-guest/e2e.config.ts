@@ -21,7 +21,12 @@ export default {
         command: {
           executable: process.execPath,
           args: ['scripts/e2e-stack.js'],
-          env: { PORT: '{port}' },
+          env: {
+            PORT: '{port}',
+            E2E_DATABASE_PATH: process.env.E2E_DATABASE_PATH || '',
+            E2E_CUSTOMER_SESSION_PREVIEW: process.env.E2E_CUSTOMER_SESSION_PREVIEW || '',
+            E2E_BUILT_DIR: process.env.E2E_BUILT_DIR || '',
+          },
           startupTimeout: 120_000,
           log: '.e2e/logs/app.log',
         },

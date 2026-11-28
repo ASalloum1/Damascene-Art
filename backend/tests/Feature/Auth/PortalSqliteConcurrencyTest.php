@@ -1,0 +1,179 @@
+<?php
+
+namespace Tests\Feature\Auth;
+
+use App\Models\Customer;
+use App\Models\User;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+class PortalSqliteConcurrencyTest extends TestCase
+{
+    private string $database;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->database = tempnam(sys_get_temp_dir(), 'portal-sqlite-');
+        config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => $this->database,
+            'session.connection' => null, 'portal-auth.customer_enabled' => true]);
+        DB::purge('sqlite');
+        Artisan::call('migrate', ['--force' => true]);
+        DB::statement('PRAGMA busy_timeout = 50');
+    }
+
+    public function test_waiting_login_retries_only_writer_admission(): void
+    {
+        $user = User::factory()->create(['type' => 'customers', 'password' => 'password123']);
+        Customer::create(['user_id' => $user->id]);
+        $this->bootstrapCustomerCsrf();
+        $events = 0;
+        Event::listen(Login::class, function () use (&$events): void {
+            $events++;
+        });
+        [$process, $pipes] = $this->holdWriter(180000);
+        try {
+            $response = $this->postJson('/api/customers/login', ['email' => $user->email, 'password' => 'password123']);
+        } finally {
+            $this->finishWriter($process, $pipes);
+        }
+        $response->assertOk()->assertHeader('X-RateLimit-Remaining', '9')
+            ->assertCookie('damascene_customer_session')->assertCookie('XSRF-CUSTOMER');
+        $this->assertCount(2, $response->headers->getCookies());
+        $this->assertSame(1, $events);
+        $this->assertDatabaseCount('sessions', 1);
+        $this->assertDatabaseHas('sessions', ['user_id' => $user->id, 'scope' => 'customer']);
+    }
+
+    public function test_login_fails_closed_after_writer_admission_exhaustion(): void
+    {
+        $user = User::factory()->create(['type' => 'customers', 'password' => 'password123']);
+        Customer::create(['user_id' => $user->id]);
+        $this->bootstrapCustomerCsrf();
+        $events = 0;
+        Event::listen(Login::class, function () use (&$events): void {
+            $events++;
+        });
+        [$process, $pipes] = $this->holdWriter(900000);
+        try {
+            $response = $this->postJson('/api/customers/login', ['email' => $user->email, 'password' => 'password123']);
+        } finally {
+            $this->finishWriter($process, $pipes);
+        }
+        $response->assertStatus(503)->assertHeader('Retry-After')->assertCookieMissing('damascene_customer_session')->assertCookieMissing('XSRF-CUSTOMER');
+        $this->assertSame(0, $events);
+        $this->assertDatabaseMissing('sessions', ['user_id' => $user->id]);
+    }
+
+    public function test_login_rechecks_password_after_a_waiting_reset(): void
+    {
+        $user = User::factory()->create(['type' => 'customers', 'password' => 'password123']);
+        Customer::create(['user_id' => $user->id]);
+        $this->bootstrapCustomerCsrf();
+        [$process, $pipes] = $this->holdWriter(180000, $user->id, Hash::make('newpassword123'));
+        try {
+            $response = $this->postJson('/api/customers/login', ['email' => $user->email, 'password' => 'password123']);
+        } finally {
+            $this->finishWriter($process, $pipes);
+        }
+        $response->assertUnauthorized()->assertCookieMissing('damascene_customer_session');
+        $this->assertDatabaseMissing('sessions', ['user_id' => $user->id]);
+    }
+
+    public function test_concurrent_logins_cannot_both_consume_one_guest_cookie(): void
+    {
+        $first = User::factory()->create(['type' => 'customers', 'password' => 'password123']);
+        $second = User::factory()->create(['type' => 'customers', 'password' => 'password123']);
+        Customer::create(['user_id' => $first->id]);
+        Customer::create(['user_id' => $second->id]);
+        $this->withHeader('Origin', 'http://localhost')->withCredentials();
+        $bootstrap = $this->get('/sanctum/customers/csrf-cookie')->assertNoContent();
+        $session = $bootstrap->getCookie('damascene_customer_session', false)->getValue();
+        $xsrf = $bootstrap->getCookie('XSRF-CUSTOMER', false)->getValue();
+        $children = [];
+        foreach ([$first, $second] as $user) {
+            $script = <<<'PHP'
+require 'vendor/autoload.php';
+putenv('APP_ENV=testing');
+putenv('DB_CONNECTION=sqlite');
+putenv('DB_DATABASE='.$argv[1]);
+$_ENV['DB_DATABASE'] = $_SERVER['DB_DATABASE'] = $argv[1];
+$_ENV['DB_URL'] = $_SERVER['DB_URL'] = '';
+putenv('DB_BUSY_TIMEOUT=50');
+putenv('CUSTOMER_SESSION_ENABLED=true');
+$_ENV['CUSTOMER_SESSION_ENABLED'] = $_SERVER['CUSTOMER_SESSION_ENABLED'] = 'true';
+$app = require 'bootstrap/app.php';
+$kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
+$kernel->bootstrap();
+fwrite(STDOUT, "ready\n");
+fgets(STDIN);
+$request = Illuminate\Http\Request::create('/api/customers/login', 'POST', [], ['damascene_customer_session' => $argv[2]], [], [
+    'HTTP_ORIGIN' => 'http://localhost', 'HTTP_ACCEPT' => 'application/json',
+    'HTTP_X_XSRF_TOKEN' => $argv[3], 'CONTENT_TYPE' => 'application/json',
+], json_encode(['email' => $argv[4], 'password' => 'password123']));
+$response = $kernel->handle($request);
+fwrite(STDOUT, json_encode(['status' => $response->getStatusCode(), 'cookies' => count($response->headers->getCookies())])."\n");
+$kernel->terminate($request, $response);
+PHP;
+            $process = proc_open([PHP_BINARY, '-r', $script, $this->database, $session, $xsrf, $user->email], [
+                0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w'],
+            ], $pipes, base_path());
+            $this->assertIsResource($process);
+            $this->assertSame("ready\n", fgets($pipes[1]));
+            $children[] = [$process, $pipes];
+        }
+        foreach ($children as [, $pipes]) {
+            fwrite($pipes[0], "go\n");
+            fflush($pipes[0]);
+        }
+        $results = [];
+        foreach ($children as [$process, $pipes]) {
+            $results[] = json_decode(fgets($pipes[1]), true, flags: JSON_THROW_ON_ERROR);
+            foreach ($pipes as $pipe) {
+                fclose($pipe);
+            }
+            $this->assertSame(0, proc_close($process));
+        }
+        usort($results, fn ($a, $b) => $a['status'] <=> $b['status']);
+        $this->assertSame(200, $results[0]['status'], json_encode($results));
+        $this->assertContains($results[1]['status'], [409, 419]);
+        $this->assertSame(2, $results[0]['cookies']);
+        $this->assertSame(0, $results[1]['cookies']);
+        $this->assertSame(1, DB::table('sessions')->whereNotNull('user_id')->count());
+    }
+
+    private function holdWriter(int $delay, ?int $userId = null, ?string $passwordHash = null): array
+    {
+        $script = <<<'PHP'
+$db = new PDO('sqlite:'.$argv[1]);
+$db->exec('PRAGMA busy_timeout = 50');
+$db->exec('BEGIN IMMEDIATE');
+if ($argv[3] !== '') {
+    $stmt = $db->prepare('UPDATE users SET password = ?, session_version = session_version + 1 WHERE id = ?');
+    $stmt->execute([$argv[4], $argv[3]]);
+}
+fwrite(STDOUT, "locked\n");
+usleep((int) $argv[2]);
+$db->exec('COMMIT');
+PHP;
+        $process = proc_open([PHP_BINARY, '-r', $script, $this->database, (string) $delay, (string) ($userId ?? ''), $passwordHash ?? ''], [
+            0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w'],
+        ], $pipes);
+        $this->assertIsResource($process);
+        $this->assertSame("locked\n", fgets($pipes[1]));
+
+        return [$process, $pipes];
+    }
+
+    private function finishWriter($process, array $pipes): void
+    {
+        foreach ($pipes as $pipe) {
+            fclose($pipe);
+        }
+        $this->assertSame(0, proc_close($process));
+    }
+}

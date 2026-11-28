@@ -20,8 +20,9 @@ this app against it, runs the tests in Chromium, and stops everything again.
 ### What a run does
 
 1. The runner starts `scripts/e2e-stack.js` and gives it a free port for the app.
-2. The script deletes `backend/database/e2e.sqlite`, then runs
-   `php artisan migrate:fresh --seed` on it. Your own
+2. By default the script recreates `backend/database/e2e.sqlite`, then runs
+   `php artisan migrate:fresh --seed` on it. Set `E2E_DATABASE_PATH` to a
+   fresh, nonexistent path to isolate a run; an existing explicit path is refused. Your own
    `backend/database/database.sqlite` and `backend/.env` are never changed:
    the script passes its database and settings as environment variables,
    which win over `backend/.env`.
@@ -32,6 +33,16 @@ this app against it, runs the tests in Chromium, and stops everything again.
 
 Both ports are picked fresh on every run, so your own dev servers on 5173 and
 8000 (or the AI gateway on 8000) can keep running.
+
+The customer-cookie transition is an opt-in preview: set
+`E2E_CUSTOMER_SESSION_PREVIEW=true` for its isolated E2E stack. To test a built
+preview through the shared gateway, build with `VITE_CUSTOMER_SESSION_PREVIEW=true`
+and `VITE_API_BASE_URL=''`, then set `E2E_BUILT_DIR` to that build directory.
+Outside tests, enable `CUSTOMER_SESSION_ENABLED=true` on the backend and the
+matching Vite build flag only on an isolated preview origin. The default remains
+the legacy flow until the staff cutover and shared release validation in #102.
+The preview's staff sign-in link targets `/staff/login`, which #102 must supply;
+it is not yet a usable destination in this staged build.
 
 ### Run it on your laptop
 

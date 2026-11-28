@@ -93,6 +93,7 @@ vite.printUrls();
 // so every run starts from the same data (admin@example.com, the catalog and
 // isolated location-stock fixtures).
 function resetDatabase(env) {
+  if (process.env.E2E_DATABASE_PATH && existsSync(databasePath)) fail('resetDatabase', `refusing to replace existing test database ${databasePath}`);
   rmSync(databasePath, { force: true });
   writeFileSync(databasePath, '');
   const result = spawnSync('php', ['artisan', 'migrate:fresh', '--seed', '--force', '--no-interaction'], {

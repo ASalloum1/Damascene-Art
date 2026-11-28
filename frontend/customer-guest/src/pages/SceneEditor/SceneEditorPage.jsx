@@ -22,6 +22,7 @@ import { useCallback, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { SectionHeader } from '../../components/SectionHeader.jsx';
 import { generateCustomerEdit, validateImage } from '../../api/sceneEditor.js';
+import { customerFetch } from '../../api/customerAuth.js';
 import { useGenerateThrottle } from '../../utils/throttle.js';
 import { API_CONFIG } from '../../config/api.config.js';
 import { SourceImagePicker } from './components/SourceImagePicker.jsx';
@@ -238,17 +239,13 @@ export default function SceneEditorPage({ onNavigate }) {
     // 2. Fire-and-forget mark-used-in-order. We use raw `fetch` (not the
     //    helper from sceneEditor.js) so we can pass `keepalive: true` —
     //    and we MUST NOT await this call.
-    const token =
-      (typeof window !== 'undefined' && localStorage.getItem('token')) ||
-      API_CONFIG.BEARER_TOKEN;
     const headers = {
       Accept: 'application/json',
       'ngrok-skip-browser-warning': 'true',
     };
-    if (token) headers.Authorization = `Bearer ${token}`;
 
     const url = `${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.sceneCustomerEditUsedInOrder(currentResult.id)}`;
-    fetch(url, {
+    customerFetch(url, {
       method: 'POST',
       headers,
       keepalive: true,

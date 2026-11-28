@@ -1,3 +1,4 @@
+import { customerFetch } from '../api/customerAuth.js';
 import { useState, useEffect } from 'react';
 import { MapPin, Trash2, Plus } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
@@ -31,11 +32,11 @@ export function AddressesPage() {
     setIsLoading(true);
     setError('');
     try {
-      const response = await fetch(
+      const response = await customerFetch(
         `${baseUrl}/api/customers/addresses`,
         buildRequestInit({
           method: 'GET',
-          includeAuth: true,
+
         }),
       );
       const data = await response.json().catch(() => ({}));
@@ -79,11 +80,11 @@ export function AddressesPage() {
 
     setIsSubmitting(true);
     try {
-      const response = await fetch(
+      const response = await customerFetch(
         `${baseUrl}/api/customers/addresses`,
         buildRequestInit({
           method: 'POST',
-          includeAuth: true,
+
           body: JSON.stringify(form),
         }),
       );
@@ -119,11 +120,11 @@ export function AddressesPage() {
     const addressId = pendingDeleteId;
     setDeletingId(addressId);
     try {
-      const response = await fetch(
+      const response = await customerFetch(
         `${baseUrl}/api/customers/addresses/delete`,
         buildRequestInit({
           method: 'POST',
-          includeAuth: true,
+
           body: JSON.stringify({ address_id: addressId }),
         }),
       );

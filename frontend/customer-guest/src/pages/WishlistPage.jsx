@@ -1,3 +1,4 @@
+import { customerFetch } from '../api/customerAuth.js';
 import { useState, useEffect } from 'react';
 import { Heart } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
@@ -10,7 +11,7 @@ import { resolveImageUrl } from '../utils/imageUrl.js';
 import styles from './WishlistPage.module.css';
 
 export function WishlistPage({ onNavigate }) {
-  const { baseUrl, bearerToken } = useApi();
+  const { baseUrl } = useApi();
   const [wishlistItems, setWishlistItems] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
@@ -26,12 +27,11 @@ export function WishlistPage({ onNavigate }) {
     setError('');
 
     try {
-      const response = await fetch(`${baseUrl}/api/customers/wish-lists`, {
+      const response = await customerFetch(`${baseUrl}/api/customers/wish-lists`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
           'ngrok-skip-browser-warning': 'true',
-          'Authorization': `Bearer ${bearerToken}`,
         },
       });
 

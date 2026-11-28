@@ -121,6 +121,8 @@ class RequestFailureCompatibilityTest extends TestCase
             $this->authenticateWithToken($managerUser);
         } elseif (str_contains($site['uri'], 'api/store-manager/')) {
             $this->authenticateWithToken($managerUser);
+        } elseif ($site['uri'] === 'api/customers/register') {
+            $this->bootstrapCustomerCsrf();
         } elseif (! in_array($site['uri'], ['api/login', 'api/customers/register'], true)) {
             $this->authenticateWithToken($customerUser);
         }

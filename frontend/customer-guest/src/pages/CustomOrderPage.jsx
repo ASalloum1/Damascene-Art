@@ -1,3 +1,4 @@
+import { customerFetch } from '../api/customerAuth.js';
 import { useState, useRef, useEffect } from 'react';
 import { Paperclip, AlertCircle, CheckCircle, Sparkles } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
@@ -35,7 +36,7 @@ const deriveSceneFilename = (url) => {
 };
 
 export function CustomOrderPage() {
-  const { baseUrl, bearerToken, endpoints } = useApi();
+  const { baseUrl, endpoints } = useApi();
   const fileInputRef = useRef(null);
   
   // Form state
@@ -182,11 +183,10 @@ export function CustomOrderPage() {
       body.append('description', formData.description);
       if (photoFile) body.append('photo', photoFile, photoFile.name);
 
-      const response = await fetch(`${baseUrl}${endpoints.specialOrders}`, {
+      const response = await customerFetch(`${baseUrl}${endpoints.specialOrders}`, {
         method: 'POST',
         headers: {
           Accept: 'application/json',
-          'Authorization': `Bearer ${bearerToken}`,
           'ngrok-skip-browser-warning': 'true',
         },
         body,

@@ -69,6 +69,36 @@ class SceneProxyTest extends TestCase
             && $request->hasHeader('X-API-Key', self::API_KEY));
     }
 
+    public function test_customer_session_accesses_the_scoped_scene_themes_route(): void
+    {
+        [$user] = $this->createCustomer();
+        $this->bootstrapCustomerCsrf();
+        $login = $this->postJson('/api/customers/login', [
+            'email' => $user->email, 'password' => 'password123',
+        ])->assertOk();
+        $this->withUnencryptedCookie('damascene_customer_session', $login->getCookie('damascene_customer_session', false)->getValue());
+        Http::fake([self::SERVICE_URL.'/themes' => Http::response(['themes' => []])]);
+        $this->getJson('/api/customers/scene/themes')->assertOk()->assertExactJson(['themes' => []]);
+    }
+
+    public function test_customer_session_can_submit_a_scoped_scene_edit(): void
+    {
+        [$user, $customer] = $this->createCustomer();
+        $this->bootstrapCustomerCsrf();
+        $login = $this->postJson('/api/customers/login', [
+            'email' => $user->email, 'password' => 'password123',
+        ])->assertOk();
+        $this->withUnencryptedCookie('damascene_customer_session', $login->getCookie('damascene_customer_session', false)->getValue());
+        $this->withHeader('X-XSRF-TOKEN', $login->getCookie('XSRF-CUSTOMER', false)->getValue());
+        Http::fake([self::SERVICE_URL.'/customer-edit' => Http::response([
+            'image_base64' => self::JPEG_BASE64, 'image_mime' => 'image/png',
+            'input_tokens' => 1, 'output_tokens' => 1, 'model' => 'test-model',
+        ])]);
+
+        $response = $this->post('/api/customers/scene/customer-edit', $this->validPayload(), ['Accept' => 'application/json'])->assertOk();
+        $this->assertSame($customer->id, CustomerSceneEdit::query()->findOrFail($response->json('id'))->customer_id);
+    }
+
     public function test_themes_are_open_to_store_managers_for_the_marketing_pages(): void
     {
         [$user] = $this->createStoreManagerWithStore();

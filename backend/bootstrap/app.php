@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\BootstrapPortalSession;
 use App\Http\Middleware\EnsureUserHasActor;
 use App\Http\Middleware\PortalCsrf;
 use App\Http\Middleware\PortalProtectedRequests;
@@ -28,6 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
             AuthenticatesRequests::class,
             ThrottleRequests::class,
         ], PortalProtectedRequests::class);
+        $middleware->prependToPriorityList(ThrottleRequests::class, BootstrapPortalSession::class);
         $middleware->prependToPriorityList(PortalProtectedRequests::class, AddQueuedCookiesToResponse::class);
         $middleware->prependToPriorityList(AddQueuedCookiesToResponse::class, EncryptCookies::class);
         $middleware->redirectGuestsTo(function (Request $request): ?string {

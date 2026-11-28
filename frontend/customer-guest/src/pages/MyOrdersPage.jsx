@@ -1,3 +1,4 @@
+import { customerFetch } from '../api/customerAuth.js';
 import { useState, useEffect } from 'react';
 import { Package, RotateCcw } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
@@ -68,9 +69,9 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
     const controller = new AbortController();
     (async () => {
       try {
-        const res = await fetch(
+        const res = await customerFetch(
           `${baseUrl}/api/customers/orders/${orderId}`,
-          buildRequestInit({ method: 'GET', includeAuth: true, signal: controller.signal }),
+          buildRequestInit({ method: 'GET', signal: controller.signal }),
         );
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -137,11 +138,11 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
     setReturnError('');
     setReturnMessage('');
     try {
-      const response = await fetch(
+      const response = await customerFetch(
         `${baseUrl}/api/customers/orders/${orderId}/return-requests`,
         buildRequestInit({
           method: 'POST',
-          includeAuth: true,
+
           body: JSON.stringify({ items }),
         }),
       );
@@ -344,11 +345,11 @@ export function MyOrdersPage({ onNavigate }) {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch(
+        const res = await customerFetch(
           `${baseUrl}/api/customers/orders`,
           buildRequestInit({
             method: 'GET',
-            includeAuth: true,
+
             signal: controller.signal,
           }),
         );

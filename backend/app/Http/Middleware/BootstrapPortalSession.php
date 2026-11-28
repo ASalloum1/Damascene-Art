@@ -2,9 +2,12 @@
 
 namespace App\Http\Middleware;
 
+use App\Auth\PortalAdmissionBusy;
 use App\Auth\PortalResponseRollback;
 use App\Auth\PortalSessionManager;
 use Closure;
+use Illuminate\Database\ConcurrencyErrorDetector;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
@@ -31,54 +34,89 @@ class BootstrapPortalSession
                 $request->cookies->remove($name);
             }
         }
+        $connection = DB::connection();
+        $sessionConnection = config('session.connection') ?: $connection->getName();
+        if ($sessionConnection !== $connection->getName()) {
+            return response()->json(['message' => 'Session storage is unavailable.'], 503)->header('Retry-After', '1');
+        }
         $manager = app(PortalSessionManager::class);
         $manager->reset($scope);
         Auth::forgetGuards();
         $store = $manager->store($scope);
         $bootstrap = $request->routeIs('customers.csrf-cookie', 'staff.csrf-cookie');
-        try {
-            [$response, $issueCookies, $ended, $minutes] = DB::transaction(function () use ($request, $next, $scope, $store, $bootstrap): array {
-                $store->setId($request->cookies->get($store->getName()));
-                $store->start();
-                $handler = $store->getHandler();
-                if ($bootstrap && ! $handler->hasLoadedSession()) {
-                    $store->setId(null);
-                    $handler->allowNewGuest($store->getId());
-                }
-                $request->setLaravelSession($store);
-                $request->attributes->set('portal.scope', $scope);
-                $response = $next($request);
-                if ($response->getStatusCode() >= 500) {
-                    throw new PortalResponseRollback($response);
-                }
-                $ended = $request->attributes->get('portal.ended', false);
-                $issued = $request->attributes->get('portal.issued', false);
-                $activity = ! $ended && ! $issued && $request->attributes->get('portal.protected', false)
-                    && $response->getStatusCode() < 400 && $request->user()
-                    && $request->header('X-Portal-Activity') !== 'passive'
-                    && ! $request->is('api/customers/cart-summary');
-                if ($activity) {
-                    $handler->prepareRenewal();
-                }
-                $issueCookies = ! $ended && ($bootstrap || $issued || ($activity && $handler->renewsCookie()));
-                if ($bootstrap || $issued || $activity) {
-                    $store->save();
-                    if (! $handler->saved()) {
-                        throw new \RuntimeException('Portal session could not be persisted.');
+        $login = $request->isMethod('POST') && $request->is('api/customers/login', 'api/staff/login');
+        $startingLevel = $connection->transactionLevel();
+        $attempt = 0;
+        while (true) {
+            try {
+                [$response, $issueCookies, $ended, $minutes] = $connection->transaction(function () use ($request, $next, $scope, $store, $bootstrap, $login, $connection): array {
+                    if ($login && $connection->getDriverName() === 'sqlite') {
+                        try {
+                            $connection->table(config('session.table'))->where('id', $request->cookies->get($store->getName()))
+                                ->where('scope', $scope)->whereNull('user_id')->update(['last_activity' => DB::raw('last_activity')]);
+                        } catch (QueryException $exception) {
+                            if ((new ConcurrencyErrorDetector)->causedByConcurrencyError($exception)) {
+                                throw new PortalAdmissionBusy('Session storage is busy.', previous: $exception);
+                            }
+                            throw $exception;
+                        }
                     }
-                }
-                $minutes = $request->attributes->get('portal.cookie_minutes', 0);
-                if ($activity && $handler->renewsCookie()) {
-                    $minutes = $handler->renewalMinutes();
-                }
-                if ($bootstrap && $handler->cookieExpiry()) {
-                    $minutes = max(1, (int) ceil(now()->diffInSeconds($handler->cookieExpiry(), false) / 60));
-                }
+                    $store->setId($request->cookies->get($store->getName()));
+                    $store->start();
+                    $handler = $store->getHandler();
+                    if ($bootstrap && ! $handler->hasLoadedSession()) {
+                        $store->setId(null);
+                        $handler->allowNewGuest($store->getId());
+                    }
+                    $request->setLaravelSession($store);
+                    $request->attributes->set('portal.scope', $scope);
+                    $response = $next($request);
+                    if ($response->getStatusCode() >= 500) {
+                        throw new PortalResponseRollback($response);
+                    }
+                    $ended = $request->attributes->get('portal.ended', false);
+                    $issued = $request->attributes->get('portal.issued', false);
+                    $activity = ! $ended && ! $issued && $request->attributes->get('portal.protected', false)
+                        && $response->getStatusCode() < 400 && $request->user()
+                        && $request->header('X-Portal-Activity') !== 'passive'
+                        && ! $request->is('api/customers/cart-summary');
+                    if ($activity) {
+                        $handler->prepareRenewal();
+                    }
+                    $issueCookies = ! $ended && ($bootstrap || $issued || ($activity && $handler->renewsCookie()));
+                    if ($bootstrap || $issued || $activity) {
+                        $store->save();
+                        if (! $handler->saved()) {
+                            throw new \RuntimeException('Portal session could not be persisted.');
+                        }
+                    }
+                    $minutes = $request->attributes->get('portal.cookie_minutes', 0);
+                    if ($activity && $handler->renewsCookie()) {
+                        $minutes = $handler->renewalMinutes();
+                    }
+                    if ($bootstrap && $handler->cookieExpiry()) {
+                        $minutes = max(1, (int) ceil(now()->diffInSeconds($handler->cookieExpiry(), false) / 60));
+                    }
 
-                return [$response, $issueCookies, $ended, $minutes];
-            });
-        } catch (PortalResponseRollback $exception) {
-            return $exception->response;
+                    return [$response, $issueCookies, $ended, $minutes];
+                });
+                break;
+            } catch (PortalAdmissionBusy $exception) {
+                if ($connection->transactionLevel() !== $startingLevel || ++$attempt >= 3) {
+                    return response()->json(['message' => 'Session storage is busy.'], 503)->header('Retry-After', '1');
+                }
+                usleep(50000 * $attempt);
+            } catch (PortalResponseRollback $exception) {
+                return $exception->response;
+            } catch (\Throwable $exception) {
+                if ($startingLevel === 0 && $connection->transactionLevel() === 0 && $connection->getPdo()->inTransaction()) {
+                    $connection->getPdo()->rollBack();
+                }
+                if ((new ConcurrencyErrorDetector)->causedByConcurrencyError($exception)) {
+                    return response()->json(['message' => 'Session storage is busy.'], 503)->header('Retry-After', '1');
+                }
+                throw $exception;
+            }
         }
         if ($issueCookies || $ended) {
             $secure = config('session.secure') ?? $request->isSecure();

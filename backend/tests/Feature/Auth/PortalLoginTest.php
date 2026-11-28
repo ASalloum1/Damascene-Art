@@ -14,6 +14,12 @@ class PortalLoginTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['portal-auth.customer_enabled' => true]);
+    }
+
     public function test_customer_login_me_and_logout_use_scoped_cookies(): void
     {
         $user = User::factory()->create(['type' => 'customers', 'password' => 'password123']);
@@ -103,6 +109,22 @@ class PortalLoginTest extends TestCase
         $this->withHeader('X-XSRF-TOKEN', 'invalid')->putJson('/api/customers/profile', ['first_name' => 'Blocked'])->assertUnauthorized();
     }
 
+    public function test_standard_customer_session_expires_at_24_hours(): void
+    {
+        $this->travelTo(now()->startOfSecond());
+        $user = User::factory()->create(['type' => 'customers', 'password' => 'password123']);
+        Customer::create(['user_id' => $user->id]);
+        $this->bootstrapCustomerCsrf();
+        $login = $this->postJson('/api/customers/login', ['email' => $user->email, 'password' => 'password123'])->assertOk();
+        $this->assertSame(0, $login->getCookie('damascene_customer_session', false)->getExpiresTime());
+        $this->assertSame(now()->addDay()->toDateTimeString(), DB::table('sessions')->where('user_id', $user->id)->value('expires_at'));
+        $this->withUnencryptedCookie('damascene_customer_session', $login->getCookie('damascene_customer_session', false)->getValue());
+        $this->travel(23)->hours();
+        $this->getJson('/api/customers/me')->assertOk();
+        $this->travel(1)->hour();
+        $this->getJson('/api/customers/me')->assertUnauthorized();
+    }
+
     public function test_customer_activity_renews_remembered_deadline_but_me_does_not(): void
     {
         $this->travelTo(now()->startOfSecond());
@@ -182,6 +204,21 @@ class PortalLoginTest extends TestCase
         $this->assertDatabaseMissing('personal_access_tokens', ['id' => $token->accessToken->id]);
         $this->assertDatabaseMissing('sessions', ['user_id' => $user->id]);
         $this->assertLessThan(now()->timestamp, $response->getCookie('damascene_customer_session', false)->getExpiresTime());
+        $this->getJson('/api/customers/me')->assertUnauthorized();
+    }
+
+    public function test_registration_requires_customer_csrf_without_signing_in(): void
+    {
+        $this->withHeader('Origin', 'http://localhost')->withCredentials();
+        $bootstrap = $this->get('/sanctum/customers/csrf-cookie');
+        $this->withUnencryptedCookie('damascene_customer_session', $bootstrap->getCookie('damascene_customer_session', false)->getValue());
+        $data = [
+            'name' => 'New Customer', 'phone' => '0999999999', 'email' => 'new@example.com',
+            'password' => 'password123', 'password_confirmation' => 'password123', 'address' => 'Damascus',
+        ];
+        $this->postJson('/api/customers/register', $data)->assertStatus(419);
+        $this->withHeader('X-XSRF-TOKEN', $bootstrap->getCookie('XSRF-CUSTOMER', false)->getValue());
+        $this->postJson('/api/customers/register', $data)->assertCreated();
         $this->getJson('/api/customers/me')->assertUnauthorized();
     }
 }
