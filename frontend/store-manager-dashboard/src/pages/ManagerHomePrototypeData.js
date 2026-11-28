@@ -75,21 +75,21 @@ export const ROLE_META = {
       label: 'مدير المتاجر',
       panelSub: 'لوحة مدير المتاجر',
       userName: 'أحمد سلّوم',
-      siteName: 'جميع مواقع البيع (4)',
-      scopeNote: 'حالات التدخل المفتوحة ومؤشرات القنوات وتدقيق كل موقع بيع',
+      siteName: 'جميع المتاجر (4)',
+      scopeNote: 'حالات التدخل المفتوحة ومؤشرات القنوات وتدقيق كل متجر',
       tasksTitle: 'بحاجة لمتابعتك',
       tasksHint: 'الفروقات وحالات التدخل المفتوحة أولاً، تليها مهام الإدارة الجارية.',
-      summaryTitle: 'ملخّص اليوم حسب القناة والمواقع',
+      summaryTitle: 'ملخّص اليوم حسب القناة والمتاجر',
     },
     en: {
       label: 'Stores Manager',
       panelSub: 'Stores Manager Panel',
       userName: 'Ahmed Salloum',
-      siteName: 'All Sales Locations (4)',
-      scopeNote: 'Open interventions, channel KPIs, and single-site auditing',
+      siteName: 'All Stores (4)',
+      scopeNote: 'Open interventions, channel KPIs, and individual store auditing',
       tasksTitle: 'Needs Your Attention',
       tasksHint: 'Open discrepancies and interventions first, followed by active admin tasks.',
-      summaryTitle: 'Today by Channel & Locations',
+      summaryTitle: 'Today by Channel & Stores',
     },
   },
 };
@@ -102,7 +102,7 @@ export const SIDEBAR_MENUS = {
     { id: 'pos', icon: 'orders', ar: 'بيع حضوري', en: 'In-Store POS' },
     { id: 'daily-log', icon: 'fileText', ar: 'السجل اليومي', en: 'Daily Log' },
     { id: 'expenses', icon: 'receipt', ar: 'المصاريف والدفعات', en: 'Expenses & Payments' },
-    { id: 'reports', icon: 'reports', ar: 'التقارير والإحصائيات', en: 'Reports & Analytics' },
+    { id: 'reports', icon: 'dollar', ar: 'إدارة الخزائن', en: 'Treasury Management' },
     { id: 'marketing-scene', icon: 'sparkles', ar: 'توليد المشهد التسويقي', en: 'Marketing Scene' },
     { id: 'messages', icon: 'messages', ar: 'الرسائل', en: 'Messages' },
   ],
@@ -112,7 +112,7 @@ export const SIDEBAR_MENUS = {
     { id: 'customer-orders', icon: 'orders', ar: 'طلبات الزبائن', en: 'Customer Orders' },
     { id: 'daily-log', icon: 'fileText', ar: 'السجل اليومي', en: 'Daily Log' },
     { id: 'expenses', icon: 'receipt', ar: 'المصاريف والدفعات', en: 'Expenses & Payments' },
-    { id: 'reports', icon: 'reports', ar: 'التقارير والإحصائيات', en: 'Reports & Analytics' },
+    { id: 'reports', icon: 'dollar', ar: 'إدارة الخزائن', en: 'Treasury Management' },
     { id: 'marketing-scene', icon: 'sparkles', ar: 'توليد المشهد التسويقي', en: 'Marketing Scene' },
     { id: 'reviews', icon: 'reviews', ar: 'التقييمات والمراجعات', en: 'Reviews & Ratings' },
     { id: 'coupons', icon: 'dollar', ar: 'الكوبونات', en: 'Coupons' },
@@ -126,13 +126,125 @@ export const SIDEBAR_MENUS = {
     { id: 'customer-orders', icon: 'orders', ar: 'طلبات الزبائن', en: 'Customer Orders' },
     { id: 'daily-log', icon: 'fileText', ar: 'السجل اليومي', en: 'Daily Log' },
     { id: 'expenses', icon: 'receipt', ar: 'المصاريف والدفعات', en: 'Expenses & Payments' },
-    { id: 'reports', icon: 'reports', ar: 'التقارير والإحصائيات', en: 'Reports & Analytics' },
+    { id: 'reports', icon: 'dollar', ar: 'إدارة الخزائن', en: 'Treasury Management' },
     { id: 'marketing-scene', icon: 'sparkles', ar: 'توليد المشهد التسويقي', en: 'Marketing Scene' },
     { id: 'reviews', icon: 'reviews', ar: 'التقييمات والمراجعات', en: 'Reviews & Ratings' },
     { id: 'coupons', icon: 'dollar', ar: 'الكوبونات', en: 'Coupons' },
     { id: 'messages', icon: 'messages', ar: 'الرسائل', en: 'Messages' },
   ],
 };
+
+/**
+ * Management Treasury (5th treasury, exclusive to Stores Manager) disbursement categories (#95).
+ * Note field is always available; mandatory when category === 'other'.
+ */
+export const MANAGEMENT_DISBURSEMENT_CATEGORIES = [
+  {
+    id: 'salaries',
+    ar: 'رواتب ومستحقات الموظفين',
+    en: 'Staff Salaries & Dues',
+    noteRequired: false,
+  },
+  {
+    id: 'owner_draw',
+    ar: 'مسحوبات شخصية / للمالك',
+    en: 'Owner / Personal Drawings',
+    noteRequired: false,
+  },
+  {
+    id: 'general_admin',
+    ar: 'مصاريف إدارة عامة',
+    en: 'General Admin Expenses',
+    noteRequired: false,
+  },
+  {
+    id: 'other',
+    ar: 'أخرى',
+    en: 'Other',
+    noteRequired: true,
+  },
+];
+
+export const ADMIN_MOVEMENT_META = {
+  treasury_withdrawal: {
+    ar: 'سحب إلى خزينة الإدارة',
+    en: 'Withdrawal to Management Treasury',
+    tone: 'gold',
+  },
+  site_cash_funding: {
+    ar: 'تحويل عهدة من خزينة الإدارة',
+    en: 'Float Transfer from Management Treasury',
+    tone: 'info',
+  },
+  treasury_variance_adjustment: {
+    ar: 'تسوية فرق جرد',
+    en: 'Treasury Variance Adjustment',
+    tone: 'warning',
+  },
+  movement_reversal: {
+    ar: 'عكس حركة',
+    en: 'Movement Reversal',
+    tone: 'danger',
+  },
+  disbursement: {
+    ar: 'صرف من خزينة الإدارة',
+    en: 'Management Disbursement',
+    tone: 'warning',
+  },
+  direct_deposit: {
+    ar: 'إيداع نقدي مباشر',
+    en: 'Direct Cash Deposit',
+    tone: 'success',
+  },
+};
+
+export function createInitialManagementTreasury() {
+  return {
+    openingBalance: 1850,
+    movements: [
+      {
+        id: 'MT-0001',
+        ref: 'MT-0001',
+        time: '10:20',
+        seq: 1,
+        type: 'disbursement',
+        category: 'salaries',
+        kind: 'out',
+        amount: 450,
+        signedAmount: -450,
+        siteId: null,
+        siteAr: null,
+        siteEn: null,
+        actorAr: 'أحمد سلّوم',
+        actorEn: 'Ahmed Salloum',
+        noteAr: 'دفعة رواتب ومستحقات فريق المبيعات',
+        noteEn: 'Sales team salaries and dues disbursement',
+        reversedByRef: null,
+        reversesRef: null,
+      },
+      {
+        id: 'MT-0002',
+        ref: 'MT-0002',
+        time: '11:40',
+        seq: 2,
+        type: 'disbursement',
+        category: 'general_admin',
+        kind: 'out',
+        amount: 120,
+        signedAmount: -120,
+        siteId: null,
+        siteAr: null,
+        siteEn: null,
+        actorAr: 'أحمد سلّوم',
+        actorEn: 'Ahmed Salloum',
+        noteAr: 'مستلزمات مكتبية واشتراك إنترنت الإدارة',
+        noteEn: 'Office supplies and management internet subscription',
+        reversedByRef: null,
+        reversesRef: null,
+      },
+    ],
+  };
+}
 
 /**
  * Only the 4 selling / treasury locations: Online Store + 3 Physical Branches.
@@ -177,6 +289,7 @@ export function createInitialSites() {
       receivableAvailable: 0,
       receivableInTransit: 0,
       receivableVerifying: 0,
+      adminMovements: [],
       movements: [
         { id: 'MV-904', time: '10:30', kind: 'out', category: 'expense', amount: 200, ref: 'EXP-118', ar: 'مصاريف الأونلاين اليوم (شركة الشحن والتغليف)', en: 'Online daily expenses (courier and packaging)' },
         { id: 'MV-903', time: '11:15', kind: 'in', category: 'sales', amount: 2110, ref: 'ORD-2026-399..411', ar: 'تحصيل 13 طلب أونلاين (بعد الكوبونات)', en: '13 confirmed online orders (after coupons)' },
@@ -215,6 +328,7 @@ export function createInitialSites() {
       receivableAvailable: 120,
       receivableInTransit: 200,
       receivableVerifying: 0,
+      adminMovements: [],
       movements: [
         { id: 'MV-505', time: '10:15', kind: 'in', category: 'sales', amount: 920, ref: 'POS-876..883', ar: '8 فواتير بيع حضوري صباحية', en: '8 morning in-store POS invoices' },
         { id: 'MV-506', time: '10:40', kind: 'in', category: 'settlement', amount: 100, ref: 'ST-0038', ar: 'استلام دفعة تسديد من المتجر الإلكتروني (تُضاف لداخل الخزينة)', en: 'Settlement payment received from Online Store (added to inflows)' },
@@ -252,6 +366,7 @@ export function createInitialSites() {
       receivableAvailable: 240,
       receivableInTransit: 0,
       receivableVerifying: 20,
+      adminMovements: [],
       movements: [
         { id: 'MV-604', time: '09:50', kind: 'out', category: 'expense', amount: 90, ref: 'EXP-091', ar: 'مصاريف تغليف ومستلزمات عرض', en: 'Packaging and display supplies' },
         { id: 'MV-603', time: '11:00', kind: 'in', category: 'sales', amount: 890, ref: 'POS-511..517', ar: '7 فواتير بيع حضوري (بعد المفاصلة)', en: '7 in-store POS invoices (after bargaining)' },
@@ -287,6 +402,7 @@ export function createInitialSites() {
       receivableAvailable: 60,
       receivableInTransit: 0,
       receivableVerifying: 0,
+      adminMovements: [],
       movements: [
         { id: 'MV-702', time: '10:10', kind: 'out', category: 'expense', amount: 80, ref: 'EXP-077', ar: 'صيانة إضاءة واجهة الفرع', en: 'Storefront lighting maintenance' },
         { id: 'MV-701', time: '12:40', kind: 'in', category: 'sales', amount: 640, ref: 'POS-204..208', ar: '5 فواتير بيع حضوري', en: '5 in-store POS invoices' },
@@ -625,7 +741,7 @@ export function createInitialTasks() {
         subtitle: 'الرصيد المحسوب 1,420 $ · المعدود فعلياً 1,410 $ · سجّله كريم الحلبي الساعة 13:45',
         counterparty: 'فرع الميدان',
         cta: 'تدقيق كشف الخزينة',
-        destination: 'التقارير والإحصائيات · الخزينة',
+        destination: 'إدارة الخزائن · الخزينة',
       },
       en: {
         typeLabel: 'Cash Count Discrepancy',
@@ -633,7 +749,7 @@ export function createInitialTasks() {
         subtitle: 'Calculated $1,420 · Counted $1,410 · Recorded by Kareem Al-Halabi at 13:45',
         counterparty: 'Al-Midan Branch',
         cta: 'Audit Treasury Ledger',
-        destination: 'Reports & Analytics · Treasury',
+        destination: 'Treasury Management · Treasury',
       },
     },
     {
@@ -785,6 +901,14 @@ export const ROLE_NOTIFICATIONS = {
   ],
 };
 
+export function createInitialNotifications() {
+  return {
+    branch: ROLE_NOTIFICATIONS.branch.map((n) => ({ ...n })),
+    online: ROLE_NOTIFICATIONS.online.map((n) => ({ ...n })),
+    admin: ROLE_NOTIFICATIONS.admin.map((n) => ({ ...n })),
+  };
+}
+
 /**
  * Format currency using unified Western numerals 0-9 only (Issue #57 #7189786741).
  */
@@ -806,11 +930,81 @@ export function fmtNum(value) {
 }
 
 /**
- * Clean 3-section Branch accounting model (Owner Review #19 — zero repeated numbers):
+ * Compute Management Treasury (5th treasury, exclusive to Stores Manager) totals and category summary.
+ */
+export function calcManagementTreasury(mgmt) {
+  const opening = mgmt?.openingBalance || 0;
+  const movements = mgmt?.movements || [];
+  const orderedMovements = [...movements].sort(
+    (a, b) => String(a.time || '').localeCompare(String(b.time || '')) || ((a.seq || 0) - (b.seq || 0)),
+  );
+
+  const byCategory = Object.fromEntries(
+    MANAGEMENT_DISBURSEMENT_CATEGORIES.map((c) => [c.id, 0]),
+  );
+
+  let totalIn = 0;
+  let totalOut = 0;
+  let withdrawalsIn = 0;
+  let directDepositsIn = 0;
+  let fundingsOut = 0;
+  let disbursementsOut = 0;
+
+  for (const mv of movements) {
+    const signed = Number(mv.signedAmount) || 0;
+    if (signed >= 0) totalIn += signed;
+    else totalOut += Math.abs(signed);
+
+    if (mv.type === 'treasury_withdrawal') {
+      withdrawalsIn += mv.amount || 0;
+    } else if (mv.type === 'direct_deposit') {
+      directDepositsIn += mv.amount || 0;
+    } else if (mv.type === 'site_cash_funding') {
+      fundingsOut += mv.amount || 0;
+    } else if (mv.type === 'disbursement') {
+      disbursementsOut += mv.amount || 0;
+      if (mv.category && Object.prototype.hasOwnProperty.call(byCategory, mv.category)) {
+        byCategory[mv.category] += mv.amount || 0;
+      }
+    } else if (mv.type === 'movement_reversal') {
+      if (mv.targetType === 'treasury_withdrawal') {
+        withdrawalsIn += signed;
+      } else if (mv.targetType === 'direct_deposit') {
+        directDepositsIn += signed;
+      } else if (mv.targetType === 'site_cash_funding') {
+        fundingsOut -= signed;
+      } else if (mv.targetType === 'disbursement') {
+        disbursementsOut -= signed;
+        if (mv.category && Object.prototype.hasOwnProperty.call(byCategory, mv.category)) {
+          byCategory[mv.category] -= signed;
+        }
+      }
+    }
+  }
+
+  const balance = opening + movements.reduce((sum, mv) => sum + (Number(mv.signedAmount) || 0), 0);
+
+  return {
+    opening,
+    balance,
+    totalIn,
+    totalOut,
+    withdrawalsIn,
+    directDepositsIn,
+    fundingsOut,
+    disbursementsOut,
+    byCategory,
+    orderedMovements,
+  };
+}
+
+/**
+ * Clean 3-section Branch accounting model (Owner Review #19 — zero repeated numbers)
+ * plus conditional Management Treasury movements section (#95):
  * - Section 1: Branch daily accounts = Opening + POS Sales - In-Store Returns - Expenses = branchSubtotalBeforeOnline
  * - Section 2: Online movements with branch today = Received from Online - Online Returns Paid by Branch = netOnlineImpact
- * - Section 3: Final Calculated Branch Treasury = branchSubtotalBeforeOnline + netOnlineImpact
- *   (Also exposes totalInflows = POS + Received from Online, totalOutflows = Branch Returns + Online Returns + Expenses)
+ * - Conditional Section (only when adminMovements.length > 0): Management Treasury movements today = netAdminImpact
+ * - Section 3: Final Calculated Branch Treasury = branchSubtotalBeforeOnline + netOnlineImpact + netAdminImpact
  */
 export function calcBranchAccounting(site) {
   const opening = site.treasuryOpening || 0;
@@ -824,9 +1018,21 @@ export function calcBranchAccounting(site) {
   const onlineReturnsPaid = site.onlineRefundsPaidAtSite || 0;
   const netOnlineImpact = onlineSettlementsReceived - onlineReturnsPaid;
 
-  const totalInflows = posSales + onlineSettlementsReceived;
-  const totalOutflows = posReturns + onlineReturnsPaid + expenses;
-  const calculatedTreasury = branchSubtotalBeforeOnline + netOnlineImpact;
+  const adminMovements = site.adminMovements || [];
+  const hasAdminMovements = adminMovements.length > 0;
+  const netAdminImpact = adminMovements.reduce((sum, mv) => sum + (Number(mv.signedAmount) || 0), 0);
+  const adminInflows = adminMovements.reduce(
+    (sum, mv) => sum + ((Number(mv.signedAmount) || 0) > 0 ? Number(mv.signedAmount) : 0),
+    0,
+  );
+  const adminOutflows = adminMovements.reduce(
+    (sum, mv) => sum + ((Number(mv.signedAmount) || 0) < 0 ? Math.abs(Number(mv.signedAmount)) : 0),
+    0,
+  );
+
+  const totalInflows = posSales + onlineSettlementsReceived + adminInflows;
+  const totalOutflows = posReturns + onlineReturnsPaid + expenses + adminOutflows;
+  const calculatedTreasury = branchSubtotalBeforeOnline + netOnlineImpact + netAdminImpact;
 
   return {
     opening,
@@ -838,6 +1044,11 @@ export function calcBranchAccounting(site) {
     onlineSettlementsReceived,
     onlineReturnsPaid,
     netOnlineImpact,
+    adminMovements,
+    hasAdminMovements,
+    netAdminImpact,
+    adminInflows,
+    adminOutflows,
     totalInflows,
     totalOutflows,
     calculatedTreasury,
@@ -845,7 +1056,8 @@ export function calcBranchAccounting(site) {
 }
 
 /**
- * Locked Online Store 3-section accounting model (Approved in Owner Review #17/#19).
+ * Locked Online Store 3-section accounting model (Approved in Owner Review #17/#19)
+ * plus conditional Management Treasury movements section (#95).
  */
 export function calcOnlineAccounting(onlineSite, physicalBranches = []) {
   const opening = onlineSite.treasuryOpening || 0;
@@ -858,13 +1070,17 @@ export function calcOnlineAccounting(onlineSite, physicalBranches = []) {
   const settlementPaymentsToday = onlineSite.settlementPaymentsToday || [];
   const paidToBranchesToday = settlementPaymentsToday.reduce((sum, p) => sum + (p.amount || 0), 0);
 
+  const adminMovements = onlineSite.adminMovements || [];
+  const hasAdminMovements = adminMovements.length > 0;
+  const netAdminImpact = adminMovements.reduce((sum, mv) => sum + (Number(mv.signedAmount) || 0), 0);
+
   const branchRefundsToday = onlineSite.branchOnlineRefundsToday || 0;
   const recAvailable = physicalBranches.reduce((sum, b) => sum + (b.receivableAvailable || 0), 0);
   const recInTransit = physicalBranches.reduce((sum, b) => sum + (b.receivableInTransit || 0), 0);
   const recVerifying = physicalBranches.reduce((sum, b) => sum + (b.receivableVerifying || 0), 0);
   const recTotal = recAvailable + recInTransit + recVerifying;
 
-  const finalCalculatedTreasury = dailySubtotalBeforeBranches - paidToBranchesToday;
+  const finalCalculatedTreasury = dailySubtotalBeforeBranches - paidToBranchesToday + netAdminImpact;
 
   return {
     opening,
@@ -875,6 +1091,9 @@ export function calcOnlineAccounting(onlineSite, physicalBranches = []) {
     dailySubtotalBeforeBranches,
     settlementPaymentsToday,
     paidToBranchesToday,
+    adminMovements,
+    hasAdminMovements,
+    netAdminImpact,
     branchRefundsToday,
     recAvailable,
     recInTransit,
@@ -887,11 +1106,13 @@ export function calcOnlineAccounting(onlineSite, physicalBranches = []) {
 export function calcTreasury(site) {
   if (site.kind === 'online') {
     const paid = (site.settlementPaymentsToday || []).reduce((sum, p) => sum + (p.amount || 0), 0);
+    const adminNet = (site.adminMovements || []).reduce((sum, mv) => sum + (Number(mv.signedAmount) || 0), 0);
     return (site.treasuryOpening || 0)
       + (site.grossSales || 0)
       - (site.directShippingRefunds || 0)
       - (site.operatingExpenses || 0)
-      - paid;
+      - paid
+      + adminNet;
   }
   if (site.kind === 'branch') {
     return calcBranchAccounting(site).calculatedTreasury;

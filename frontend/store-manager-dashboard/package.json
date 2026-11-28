@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "prototype:home": "vite --host 127.0.0.1 --port 5187 --open /?prototype=manager-home",
+    "prototype:treasury": "vite --host 127.0.0.1 --port 5188 --open /?prototype=treasury-withdrawal&role=admin",
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
