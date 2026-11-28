@@ -1,4 +1,7 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { staffSession } from '../../../shared/browserStaffSession.mjs';
+import StaffLoginForm from '../../../shared/StaffLoginForm.jsx';
+import { staffSessionPreview } from '../config/index.js';
 import {
   clearStoredSession,
   isOnlineManager,
@@ -44,7 +47,7 @@ function toUser(profile) {
 }
 
 // ── Provider ─────────────────────────────────────────────────────────
-export function AuthProvider({ children }) {
+function LegacyAuthProvider({ children }) {
   // Read once: the token is written by the customer-site login.
   const [token] = useState(() => readStoredToken());
   const [user, setUser] = useState(null);
@@ -105,6 +108,45 @@ export function AuthProvider({ children }) {
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+function CookieAuthProvider({ children }) {
+  const identity = useSyncExternalStore(staffSession.subscribe, staffSession.snapshot);
+  const [profileState, setProfileState] = useState({ userId: null, user: null, error: null });
+  useEffect(() => { staffSession.check(); }, []);
+  useEffect(() => {
+    if (identity.status !== 'ready' || !isStoreManager(identity.user)) return undefined;
+    const controller = new AbortController();
+    const profileRequest = isOnlineManager(identity.user) ? onlineManagerApi.profile : storeApi.profile;
+    profileRequest(null, controller.signal)
+      .then((data) => setProfileState({ userId: identity.user.id, user: toUser(data.profile), error: null }))
+      .catch((error) => { if (!controller.signal.aborted) setProfileState({ userId: identity.user.id, user: null, error }); });
+    return () => controller.abort();
+  }, [identity.user, identity.status]);
+  const logout = useCallback(async () => {
+    const response = await staffSession.logout();
+    if (response.ok || response.status === 401) window.location.replace(import.meta.env.BASE_URL === '/' ? '/' : '/staff/login');
+  }, []);
+  const user = profileState.userId === identity.user?.id ? profileState.user : null;
+  const value = useMemo(() => ({ user, token: '', isLoading: !user, error: profileState.error, storeId: user?.storeId ?? null, storeName: user?.storeName ?? '', logout }), [user, profileState.error, logout]);
+  if (identity.status === 'checking') return <div role="status">جارٍ التحقق من الجلسة...</div>;
+  if (identity.status === 'unavailable') return <div role="alert">تعذّر التحقق من الجلسة، حاول تحديث الصفحة.</div>;
+  if (!identity.user) return import.meta.env.BASE_URL === '/' ? <main><StaffLoginForm /></main> : <StaffLoginRedirect />;
+  if (!isStoreManager(identity.user)) return <main><h1>لا تملك صلاحية الوصول لهذه الصفحة</h1><a href="/admin/">العودة إلى الرئيسية</a></main>;
+  if (!user) return <div role={profileState.error ? 'alert' : 'status'}>{profileState.error ? 'تعذّر تحميل بيانات مدير المتجر، حاول تحديث الصفحة' : 'جاري تحميل لوحة مدير المتجر...'}</div>;
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+function StaffLoginRedirect() {
+  useEffect(() => {
+    const next = `${window.location.pathname}${window.location.search}`;
+    window.location.replace(`/staff/login?${new URLSearchParams({ next })}`);
+  }, []);
+  return <div role="status">جارٍ التحويل إلى تسجيل الدخول...</div>;
+}
+
+export function AuthProvider({ children }) {
+  return staffSessionPreview ? <CookieAuthProvider>{children}</CookieAuthProvider> : <LegacyAuthProvider>{children}</LegacyAuthProvider>;
 }
 
 export default AuthProvider;

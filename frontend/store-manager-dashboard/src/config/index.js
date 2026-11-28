@@ -5,6 +5,7 @@
 // paths that begin with "/". When unset, falls back to an empty string,
 // which makes API requests resolve relative to the current page origin.
 
-const raw = import.meta.env.VITE_API_BASE_URL ?? '';
+export const staffSessionPreview = import.meta.env.VITE_STAFF_SESSION_PREVIEW === 'true';
+const raw = staffSessionPreview ? '' : (import.meta.env.VITE_API_BASE_URL ?? '');
 
 export const apiBaseUrl = String(raw).replace(/\/+$/, '');

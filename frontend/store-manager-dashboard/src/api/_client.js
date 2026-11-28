@@ -10,7 +10,8 @@
 //     signal,
 //   });
 
-import { apiBaseUrl } from '../config/index.js';
+import { apiBaseUrl, staffSessionPreview } from '../config/index.js';
+import { staffSession } from '../../../shared/browserStaffSession.mjs';
 
 export class ApiError extends Error {
   constructor(message, status, body) {
@@ -78,7 +79,7 @@ export async function apiFetch(path, opts = {}) {
     Accept: 'application/json',
     ...headers,
   };
-  if (token) {
+  if (token && !staffSessionPreview) {
     finalHeaders.Authorization = `Bearer ${token}`;
   }
 
@@ -97,7 +98,8 @@ export async function apiFetch(path, opts = {}) {
     }
   }
 
-  const response = await fetch(buildUrl(path, query), init);
+  const url = buildUrl(path, query);
+  const response = staffSessionPreview ? await staffSession.request(url, init) : await fetch(url, init);
   const parsed = await parseBody(response);
 
   if (!response.ok) {
