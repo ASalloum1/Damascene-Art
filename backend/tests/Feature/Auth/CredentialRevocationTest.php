@@ -87,4 +87,11 @@ class CredentialRevocationTest extends TestCase
 
         $this->withToken($token)->getJson('/api/customers/account')->assertUnauthorized();
     }
+
+    public function test_unrecognized_account_status_is_not_treated_as_active(): void
+    {
+        $user = User::factory()->create(['type' => 'customers', 'status' => 'unrecognized']);
+        $this->withToken($user->createToken('old')->plainTextToken)
+            ->getJson('/api/customers/account')->assertUnauthorized();
+    }
 }
