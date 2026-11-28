@@ -55,7 +55,7 @@ class CheckoutQuoteAndSnapshotTest extends TestCase
                 'express' => 22.0,
             ],
         ]]);
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $summary = $this->getJson('/api/customers/cart-summary')->assertOk();
         $this->postJson('/api/customers/checkout/quote', [
@@ -113,7 +113,7 @@ class CheckoutQuoteAndSnapshotTest extends TestCase
             ->assertJsonPath('data.order.shipping_cost', 12.5)
             ->assertJsonPath('data.order.total_price', 252.5);
 
-        $this->authenticateWithToken($storeManagerUser);
+        $this->signInPortal($storeManagerUser);
         $this->getJson('/api/store-manager/orders')
             ->assertOk()
             ->assertJsonCount(0, 'data.orders');
@@ -124,7 +124,7 @@ class CheckoutQuoteAndSnapshotTest extends TestCase
             ->assertJsonPath('data.tasks.0.product_name', 'Damascus Mosaic Bowl')
             ->assertJsonPath('data.tasks.0.quantity', 2);
 
-        $this->authenticateWithToken($this->createOnlineManager());
+        $this->signInPortal($this->createOnlineManager());
         $this->getJson('/api/online-manager/orders')
             ->assertOk()
             ->assertJsonPath('data.orders.0.item_total', 240)
@@ -145,7 +145,7 @@ class CheckoutQuoteAndSnapshotTest extends TestCase
         ]);
 
         config(['shipping.destination_rates' => []]);
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $this->postJson('/api/customers/checkout/quote', [
             'address_id' => $address->id,
@@ -193,7 +193,7 @@ class CheckoutQuoteAndSnapshotTest extends TestCase
         ]);
 
         config(['shipping.destination_rates' => ['syria|damascus' => ['standard' => 0]]]);
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
         $summary = $this->getJson('/api/customers/cart-summary')->assertOk();
 
         $this->postJson('/api/customers/checkout', [

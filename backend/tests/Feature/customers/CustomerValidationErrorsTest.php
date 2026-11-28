@@ -20,7 +20,7 @@ class CustomerValidationErrorsTest extends TestCase
         $this->createCustomer('other@example.com');
         [$user] = $this->createCustomer('customer@example.com');
 
-        $this->authenticateWithToken($user);
+        $this->signInPortal($user);
 
         $this->putJson('/api/customers/profile', [
             'first_name' => 'Rama',
@@ -36,7 +36,7 @@ class CustomerValidationErrorsTest extends TestCase
     {
         [$user] = $this->createCustomer('customer@example.com');
 
-        $this->authenticateWithToken($user);
+        $this->signInPortal($user);
 
         $this->putJson('/api/customers/profile/password', [
             'current_password' => 'password123',
@@ -52,7 +52,7 @@ class CustomerValidationErrorsTest extends TestCase
     {
         [$user] = $this->createCustomer('customer@example.com');
 
-        $this->authenticateWithToken($user);
+        $this->signInPortal($user);
 
         $this->postJson('/api/customers/checkout', [
             'last_name' => 'Ali',
@@ -69,7 +69,7 @@ class CustomerValidationErrorsTest extends TestCase
     {
         [$user] = $this->createCustomer('customer@example.com');
 
-        $this->authenticateWithToken($user);
+        $this->signInPortal($user);
 
         $this->postJson('/api/customers/special-orders', [
             'category' => 'Wood inlay',

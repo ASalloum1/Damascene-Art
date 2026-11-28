@@ -34,7 +34,7 @@ class LocationManagedCheckoutTest extends TestCase
             'visible' => true,
         ]);
 
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $added = $this->postJson('/api/customers/product-carts', [
             'product_id' => $product->id,
