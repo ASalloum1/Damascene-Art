@@ -97,12 +97,12 @@ class SceneProxyTest extends TestCase
     public function test_staff_scene_rejects_customer_and_scan_credentials(): void
     {
         [$customer] = $this->createCustomer();
-        $this->authenticateWithToken($customer)->getJson('/api/staff/scene/themes')->assertForbidden();
+        $this->signInPortal($customer)->getJson('/api/staff/scene/themes')->assertUnauthorized();
         [$manager] = $this->createStoreManagerWithStore();
         auth()->forgetGuards();
         $this->withToken($manager->createToken('scanner', ['pos:scan'])->plainTextToken)
             ->getJson('/api/staff/scene/themes')->assertForbidden();
-        $this->authenticateWithToken($manager)->postJson('/api/staff/scene/marketing', [])->assertForbidden();
+        $this->signInPortal($manager)->postJson('/api/staff/scene/marketing', [])->assertForbidden();
     }
 
     public function test_customer_session_can_submit_a_scoped_scene_edit(): void
