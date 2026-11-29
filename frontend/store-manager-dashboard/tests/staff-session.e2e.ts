@@ -30,26 +30,9 @@ test('same staff identity stays mounted but hidden until a bfcache session check
   await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'الملف الشخصي').tap();
   await expect(screen.getByRole('button', 'تغيير الصورة')).toBeVisible();
   const draftName = screen.getByLabel('الاسم الأول');
+  const draftEmail = screen.getByLabel('البريد الإلكتروني');
   await draftName.fill('مسودة غير محفوظة');
-  let releaseAvatarUpload = () => {};
-  let avatarUploadIntercepted = () => {};
-  const avatarUploadStarted = new Promise<void>((resolve) => { avatarUploadIntercepted = resolve; });
-  const heldAvatarUpload = new Promise<void>((resolve) => { releaseAvatarUpload = resolve; });
-  await browser.route('**/api/store-manager/profile/avatar', async (route) => {
-    avatarUploadIntercepted();
-    await heldAvatarUpload;
-    await route.fulfill({ status: 200, json: { data: {} } });
-  });
-  await browser.evaluate(() => {
-    const input = document.querySelector<HTMLInputElement>('input[type=file]')!;
-    const transfer = new DataTransfer();
-    transfer.items.add(new File(['draft'], 'draft.png', { type: 'image/png' }));
-    input.files = transfer.files;
-    input.dispatchEvent(new Event('change', { bubbles: true }));
-  });
-  await avatarUploadStarted;
-  expect(await browser.evaluate(() => document.querySelector<HTMLInputElement>('input[type=file]')?.files?.length)).toBe(0);
-  expect(await browser.evaluate(() => document.querySelector<HTMLImageElement>('img[alt="الصورة الشخصية"]')?.src.startsWith('blob:') ?? false)).toBe(true);
+  await draftEmail.fill('draft@example.com');
 
   let releaseSessionCheck = () => {};
   let releaseResponse!: () => void;
@@ -73,7 +56,13 @@ test('same staff identity stays mounted but hidden until a bfcache session check
       const label = Array.from(document.querySelectorAll('label')).find((item) => item.textContent?.trim() === 'الاسم الأول');
       return label ? (document.getElementById(label.htmlFor) as HTMLInputElement | null)?.value : undefined;
     })).toBe('مسودة غير محفوظة');
-    expect(await browser.evaluate(() => document.querySelector<HTMLImageElement>('img[alt="الصورة الشخصية"]')?.src.startsWith('blob:') ?? false)).toBe(true);
+    expect(await browser.evaluate(() => {
+      const valueFor = (labelText: string) => {
+        const label = Array.from(document.querySelectorAll('label')).find((item) => item.textContent?.trim() === labelText);
+        return label ? (document.getElementById(label.htmlFor) as HTMLInputElement | null)?.value : undefined;
+      };
+      return { firstName: valueFor('الاسم الأول'), email: valueFor('البريد الإلكتروني') };
+    })).toEqual({ firstName: 'مسودة غير محفوظة', email: 'draft@example.com' });
     const responsePromise = browser.waitForResponse('**/api/staff/me');
     releaseResponse();
     const response = await responsePromise;
@@ -81,12 +70,9 @@ test('same staff identity stays mounted but hidden until a bfcache session check
     await expect(screen.getByRole('button', 'تغيير الصورة')).toBeVisible();
     expect(await browser.evaluate(() => document.getElementById('root')?.hidden)).toBe(false);
     await expect(draftName).toHaveValue('مسودة غير محفوظة');
-    expect(await browser.evaluate(() => document.querySelector<HTMLImageElement>('img[alt="الصورة الشخصية"]')?.src.startsWith('blob:') ?? false)).toBe(true);
+    await expect(draftEmail).toHaveValue('draft@example.com');
   } finally {
     releaseSessionCheck();
-    const avatarResponsePromise = browser.waitForResponse('**/api/store-manager/profile/avatar');
-    releaseAvatarUpload();
-    await avatarResponsePromise;
   }
 });
 
@@ -101,29 +87,101 @@ test('online manager opens the online dashboard with a staff session', async ({ 
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
 });
 
-test('avatar upload uses a staff cookie without a bearer token', async ({ app, browser, screen }) => {
+test('unsupported avatar upload stays disabled and sends no request', async ({ app, browser, screen }) => {
   const manager = credentials.user('manager');
   await app.open('/staff/login');
-  await screen.getByLabel('البريد الإلكتروني').fill(manager.username);
-  await screen.getByLabel('كلمة المرور').fill(manager.password);
-  await screen.getByRole('button', 'تسجيل الدخول').tap();
+  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
+  await screen.getByLabel('Email address').fill(manager.username);
+  await screen.getByLabel('Password').fill(manager.password);
+  await screen.getByRole('button', 'Sign in').tap();
   await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'الملف الشخصي').tap();
-  await expect(screen.getByRole('button', 'تغيير الصورة')).toBeVisible();
-  let authorization: string | undefined;
-  let csrf: string | undefined;
-  await browser.route('**/api/store-manager/profile/avatar', async (route) => {
-    authorization = route.request.headers.authorization;
-    csrf = route.request.headers['x-xsrf-token'];
-    await route.fulfill({ status: 200, json: { data: {} } });
+  await expect(screen.getByRole('button', 'Change photo')).toBeVisible();
+  await expect(screen.getByText('Profile photo uploads are not available yet.')).toBeVisible();
+  const result = await browser.evaluate(() => {
+    const button = Array.from(document.querySelectorAll('button')).find((item) => item.textContent?.trim() === 'Change photo');
+    if (!button) throw new Error('Avatar button is missing.');
+    const originalFetch = window.fetch;
+    let avatarRequests = 0;
+    window.fetch = (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof Request ? input.url : String(input);
+      if (new URL(url, window.location.href).pathname === '/api/store-manager/profile/avatar') avatarRequests += 1;
+      return originalFetch(input, init);
+    };
+    button.click();
+    window.fetch = originalFetch;
+    return { disabled: button.disabled, fileInputs: document.querySelectorAll('input[type="file"]').length, avatarRequests };
   });
-  await browser.evaluate(() => {
-    const input = document.querySelector<HTMLInputElement>('input[type=file]')!;
-    const transfer = new DataTransfer();
-    transfer.items.add(new File(['image'], 'avatar.png', { type: 'image/png' }));
-    input.files = transfer.files;
-    input.dispatchEvent(new Event('change', { bubbles: true }));
+  expect(result).toEqual({ disabled: true, fileInputs: 0, avatarRequests: 0 });
+});
+
+test('store dashboard checking state keeps auth preferences available and retries', async ({ app, browser, screen }) => {
+  await browser.emulateMedia({ colorScheme: 'dark' });
+  let releaseCheck = () => {};
+  let releaseRetry = () => {};
+  let markCheckSeen = () => {};
+  let markRetrySeen = () => {};
+  const checkSeen = new Promise<void>((resolve) => { markCheckSeen = resolve; });
+  const heldCheck = new Promise<void>((resolve) => { releaseCheck = resolve; });
+  const retrySeen = new Promise<void>((resolve) => { markRetrySeen = resolve; });
+  const heldRetry = new Promise<void>((resolve) => { releaseRetry = resolve; });
+  let checkCount = 0;
+  await browser.route('**/api/staff/me', async (route) => {
+    checkCount += 1;
+    if (checkCount === 1) {
+      markCheckSeen();
+      await heldCheck;
+      await route.abort();
+    } else if (checkCount === 2) {
+      markRetrySeen();
+      await heldRetry;
+      await route.continue();
+    } else await route.continue();
   });
-  await expect(screen.getByText('تم تحديث الصورة الشخصية')).toBeVisible();
-  expect(authorization).toBeUndefined();
-  expect(Boolean(csrf)).toBe(true);
+
+  await app.open('/store/');
+  await checkSeen;
+  try {
+    await expect(screen.getByRole('status')).toContainText('جارٍ التحقق من الجلسة...');
+    await screen.getByLabel('اللغة').selectOption({ value: 'en' });
+    await screen.getByLabel('Appearance').selectOption({ value: 'light' });
+    await expect(screen.getByRole('status')).toContainText('Checking your session...');
+  } finally {
+    releaseCheck();
+  }
+
+  await expect(screen.getByRole('alert')).toContainText('Could not verify your session.');
+  await screen.getByRole('button', 'Try again').tap();
+  await retrySeen;
+  try {
+    await expect(screen.getByRole('status')).toContainText('Checking your session...');
+  } finally {
+    releaseRetry();
+  }
+  await expect(screen.getByRole('heading', 'Staff sign in')).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByLabel('Language')).toHaveValue('en');
+  expect(await browser.evaluate(() => localStorage.getItem('damascene.auth.staff.language.v1'))).toBe('en');
+});
+
+test('store dashboard explains an admin role denial in the saved staff language', async ({ app, browser, screen }) => {
+  const admin = credentials.user('admin');
+  await browser.emulateMedia({ colorScheme: 'dark' });
+  await app.open('/staff/login');
+  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
+  await screen.getByLabel('Appearance').selectOption({ value: 'light' });
+  await screen.getByLabel('Email address').fill(admin.username);
+  await screen.getByLabel('Password').fill(admin.password);
+  const loginResponse = browser.waitForResponse('**/api/staff/login');
+  await screen.getByRole('button', 'Sign in').tap();
+  expect((await loginResponse).status).toBe(200);
+
+  await app.open('/store/');
+  await expect(screen.getByRole('heading', 'You do not have permission to view this page')).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('link', 'Return to your dashboard')).toBeVisible();
+  await expect(screen.getByLabel('Language')).toHaveValue('en');
+  await expect(screen.getByLabel('Appearance')).toHaveValue('light');
+  expect(await browser.evaluate(() => ({
+    language: localStorage.getItem('damascene.auth.staff.language.v1'),
+    theme: localStorage.getItem('damascene.auth.staff.theme.v1'),
+    scheme: getComputedStyle(document.querySelector('.auth-theme-surface')!).colorScheme,
+  }))).toEqual({ language: 'en', theme: 'light', scheme: 'light' });
 });

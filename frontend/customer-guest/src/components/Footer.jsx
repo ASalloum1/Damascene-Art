@@ -3,6 +3,7 @@ import { Ornament } from './Ornament.jsx';
 import styles from './Footer.module.css';
 
 export function Footer({ onNavigate }) {
+  const year = new Intl.NumberFormat('en-US', { useGrouping: false }).format(new Date().getFullYear());
   const quickLinks = [
     { label: 'المتجر', pageId: 'shop' },
     { label: 'من نحن', pageId: 'about' },
@@ -83,7 +84,7 @@ export function Footer({ onNavigate }) {
 
       {/* Bottom bar */}
       <div className={styles.bottom}>
-        <p>© ٢٠٢٦ الفن الدمشقي — جميع الحقوق محفوظة</p>
+        <p>© {year} الفن الدمشقي — جميع الحقوق محفوظة</p>
       </div>
     </footer>
   );

@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, u
 import { staffSession } from '../../../shared/browserStaffSession.mjs';
 import { staffIdentityKey } from '../../../shared/staffAuth.mjs';
 import { staffHome } from '../../../shared/staffNavigation.mjs';
+import { AuthPreferenceControls } from '../../../shared/AuthPreferences.jsx';
+import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import {
   isOnlineManager,
   isStoreManager,
@@ -43,6 +45,8 @@ function toUser(profile) {
 // ── Cookie session provider ──────────────────────────────────────────
 function CookieAuthProvider({ children }) {
   const identity = useSyncExternalStore(staffSession.subscribe, staffSession.snapshot);
+  const { preferences } = useAuthPreferences();
+  const english = preferences.language === 'en';
   const [profileState, setProfileState] = useState({ identityKey: null, user: null, error: null });
   const identityKey = staffIdentityKey(identity.user);
   const hasCurrentProfile = profileState.identityKey === identityKey && Boolean(profileState.user) && !profileState.error;
@@ -69,18 +73,69 @@ function CookieAuthProvider({ children }) {
   }, []);
   const user = profileState.identityKey === identityKey ? profileState.user : null;
   const value = useMemo(() => ({ user, token: '', isLoading: !user, error: profileState.error, storeId: user?.storeId ?? null, storeName: user?.storeName ?? '', logout }), [user, profileState.error, logout]);
-  if (identity.status === 'checking') return <div role="status">جارٍ التحقق من الجلسة...</div>;
-  if (identity.status === 'unavailable') return <div role="alert">تعذّر التحقق من الجلسة، حاول تحديث الصفحة.</div>;
+  if (identity.status === 'checking') {
+    return (
+      <div className="auth-state auth-theme-surface" lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
+        <div className="auth-state__card auth-theme-card" role="status">
+          <AuthPreferenceControls />
+          <p>{english ? 'Checking your session...' : 'جارٍ التحقق من الجلسة...'}</p>
+        </div>
+      </div>
+    );
+  }
+  if (identity.status === 'unavailable') {
+    return (
+      <div className="auth-state auth-theme-surface" lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
+        <div className="auth-state__card auth-theme-card" role="alert">
+          <AuthPreferenceControls />
+          <p>{english ? 'Could not verify your session. Try again.' : 'تعذّر التحقق من الجلسة، حاول تحديث الصفحة.'}</p>
+          <button type="button" onClick={() => staffSession.check()}>{english ? 'Try again' : 'إعادة المحاولة'}</button>
+        </div>
+      </div>
+    );
+  }
   if (!identity.user) return <StaffLoginRedirect />;
-  if (!isStoreManager(identity.user)) return <main><h1>لا تملك صلاحية الوصول لهذه الصفحة</h1>{import.meta.env.BASE_URL === '/' && !import.meta.env.VITE_STANDALONE_ADMIN_PORT ? <p>لوحة دورك غير متاحة حالياً.</p> : <a href={staffHome('admin', window.location, { admin: import.meta.env.VITE_STANDALONE_ADMIN_PORT })}>العودة إلى الرئيسية</a>}</main>;
-  if (!user) return <div role={profileState.error ? 'alert' : 'status'}>{profileState.error ? 'تعذّر تحميل بيانات مدير المتجر، حاول تحديث الصفحة' : 'جاري تحميل لوحة مدير المتجر...'}</div>;
+  if (!isStoreManager(identity.user)) {
+    return (
+      <main className="auth-state auth-theme-surface" lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
+        <div className="auth-state__card auth-theme-card">
+          <AuthPreferenceControls />
+          <h1 className="auth-theme-title">{english ? 'You do not have permission to view this page' : 'لا تملك صلاحية الوصول لهذه الصفحة'}</h1>
+          {import.meta.env.BASE_URL === '/' && !import.meta.env.VITE_STANDALONE_ADMIN_PORT
+            ? <p>{english ? 'Your dashboard is not available here.' : 'لوحة دورك غير متاحة حالياً.'}</p>
+            : <a href={staffHome('admin', window.location, { admin: import.meta.env.VITE_STANDALONE_ADMIN_PORT })}>{english ? 'Return to your dashboard' : 'العودة إلى الرئيسية'}</a>}
+        </div>
+      </main>
+    );
+  }
+  if (!user) {
+    const profileError = Boolean(profileState.error);
+    return (
+      <div className="auth-state auth-theme-surface" lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
+        <div className="auth-state__card auth-theme-card" role={profileError ? 'alert' : 'status'}>
+          <AuthPreferenceControls />
+          <p>{profileError
+            ? (english ? 'Could not load your store manager profile.' : 'تعذّر تحميل بيانات مدير المتجر.')
+            : (english ? 'Loading your dashboard...' : 'جاري تحميل لوحة مدير المتجر...')}</p>
+          {profileError ? <button type="button" onClick={() => staffSession.check()}>{english ? 'Try again' : 'إعادة المحاولة'}</button> : null}
+        </div>
+      </div>
+    );
+  }
   const visible = identity.status === 'ready';
   return (
     <AuthContext.Provider value={value}>
       <div hidden={!visible} inert={!visible} aria-hidden={!visible}>
         {children}
       </div>
-      {!visible ? <div role="status">جارٍ التحقق من الجلسة...</div> : null}
+      {!visible ? (
+        <div className="auth-state auth-theme-surface" lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
+          <div className="auth-state__card auth-theme-card" role="status">
+            <AuthPreferenceControls />
+            <p>{english ? 'Checking your session...' : 'جارٍ التحقق من الجلسة...'}</p>
+          </div>
+        </div>
+      ) : null}
     </AuthContext.Provider>
   );
 }

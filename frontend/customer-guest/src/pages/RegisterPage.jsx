@@ -4,10 +4,13 @@ import { API_CONFIG } from '../config/api.config.js';
 import { InputField } from '../components/InputField.jsx';
 import { Button } from '../components/Button.jsx';
 import { customerFetch } from '../api/customerAuth.js';
+import { AuthPreferenceControls } from '../../../shared/AuthPreferences.jsx';
+import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import styles from './RegisterPage.module.css';
 import authStyles from './LoginPage.module.css';
 
-export function RegisterPage({ onNavigate, authLanguage = 'ar', onAuthLanguageChange }) {
+export function RegisterPage({ onNavigate }) {
+  const { preferences } = useAuthPreferences();
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
@@ -17,7 +20,7 @@ export function RegisterPage({ onNavigate, authLanguage = 'ar', onAuthLanguageCh
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
-  const english = authLanguage === 'en';
+  const english = preferences.language === 'en';
 
   const handleRegister = async () => {
     // Reset error state
@@ -74,9 +77,9 @@ export function RegisterPage({ onNavigate, authLanguage = 'ar', onAuthLanguageCh
   };
 
   return (
-    <div className={[styles.page, authStyles.preview].join(' ')} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
-      <div className={styles.card}>
-        <button type="button" className={authStyles.language} onClick={() => onAuthLanguageChange?.(english ? 'ar' : 'en')}>{english ? 'العربية' : 'English'}</button>
+    <div className={`${styles.page} ${authStyles.preview} auth-theme-surface`} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
+      <div className={`${styles.card} auth-theme-card`}>
+        <AuthPreferenceControls />
         <Gem size={48} className={styles.gemIcon} />
         <h2 className={styles.heading}>{english ? 'Create an account' : 'إنشاء حساب جديد'}</h2>
 

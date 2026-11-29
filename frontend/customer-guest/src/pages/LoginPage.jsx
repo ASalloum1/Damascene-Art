@@ -5,6 +5,8 @@ import { InputField } from '../components/InputField.jsx';
 import { Button } from '../components/Button.jsx';
 import { checkCustomerSession, customerFetch } from '../api/customerAuth.js';
 import { API_CONFIG } from '../config/api.config.js';
+import { AuthPreferenceControls } from '../../../shared/AuthPreferences.jsx';
+import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import styles from './LoginPage.module.css';
 
 const PAGE_LABEL = {
@@ -18,15 +20,16 @@ const PAGE_LABEL = {
   custom: 'لطلب قطعة مخصّصة',
 };
 
-export function LoginPage({ onNavigate, onLoginSuccess, requiredFor, authLanguage = 'ar', onAuthLanguageChange }) {
+export function LoginPage({ onNavigate, onLoginSuccess, requiredFor }) {
   const { baseUrl, buildRequestInit } = useApi();
+  const { preferences } = useAuthPreferences();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(false);
   const [wrongPortal, setWrongPortal] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
-  const english = authLanguage === 'en';
+  const english = preferences.language === 'en';
 
   const authHint = requiredFor
     ? english ? 'Sign in to continue.' : `يُرجى تسجيل الدخول ${PAGE_LABEL[requiredFor] ?? 'للمتابعة'}`
@@ -79,9 +82,9 @@ export function LoginPage({ onNavigate, onLoginSuccess, requiredFor, authLanguag
   };
 
   return (
-    <div className={[styles.page, styles.preview].join(' ')} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
-      <div className={styles.card}>
-        <button type="button" className={styles.language} onClick={() => onAuthLanguageChange?.(english ? 'ar' : 'en')}>{english ? 'العربية' : 'English'}</button>
+    <div className={`${styles.page} ${styles.preview} auth-theme-surface`} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
+      <div className={`${styles.card} auth-theme-card`}>
+        <AuthPreferenceControls />
         <Gem size={48} className={styles.gemIcon} />
         <h2 className={styles.heading}>{english ? 'Sign in' : 'تسجيل الدخول'}</h2>
 

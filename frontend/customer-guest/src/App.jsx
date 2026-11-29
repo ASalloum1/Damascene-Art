@@ -1,8 +1,10 @@
-import { useState, useEffect, useTransition, useCallback } from 'react';
+import { useState, useEffect, useTransition, useCallback, useRef } from 'react';
 import { ApiProvider } from './context/ApiProvider.jsx';
 import { API_CONFIG } from './config/api.config.js';
 import { useApi } from './context/apiContext.js';
 import { checkCustomerSession, clearCustomer, confirmCustomer, customerFetch, notifyCustomerChange } from './api/customerAuth.js';
+import { AuthPreferenceControls, AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
+import { useAuthPreferences } from '../../shared/authPreferencesContext.js';
 import { Navbar } from './components/Navbar.jsx';
 import { Footer } from './components/Footer.jsx';
 import HomePage from './pages/HomePage.jsx';
@@ -45,7 +47,7 @@ const pages = {
   checkout: CheckoutPage,
   confirmation: ConfirmationPage,
   login: LoginPage,
-  'staff-login': StaffLoginForm,
+  'staff-login': StaffLoginPage,
   register: RegisterPage,
   account: AccountPage,
   addresses: AddressesPage,
@@ -77,11 +79,21 @@ const AUTH_REQUIRED_PAGES = new Set([
 ]);
 
 export default function App() {
-  return <ApiProvider><AppContent /></ApiProvider>;
+  return (
+    <AuthPreferencesProvider scope="customer">
+      <ApiProvider><AppContent /></ApiProvider>
+    </AuthPreferencesProvider>
+  );
+}
+
+function StaffLoginPage(props) {
+  return <AuthPreferencesProvider scope="staff"><StaffLoginForm {...props} /></AuthPreferencesProvider>;
 }
 
 function AppContent() {
   const { session } = useApi();
+  const { preferences } = useAuthPreferences();
+  const english = preferences.language === 'en';
   const [activePage, setActivePage] = useState(() => ({ '/login': 'login', '/register': 'register', '/staff/login': 'staff-login' })[window.location.pathname] || 'home');
   // Optional data for the active page, e.g. { orderId } for order tracking.
   const [pageParams, setPageParams] = useState(null);
@@ -93,7 +105,8 @@ function AppContent() {
   const handleCloseChatbot = useCallback(() => setChatbotOpen(false), []);
   const isLoggedIn = Boolean(session.user);
   const [logoutError, setLogoutError] = useState('');
-  const [authLanguage, setAuthLanguage] = useState('ar');
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const logoutInFlight = useRef(false);
   const [loginRedirectInfo, setLoginRedirectInfo] = useState(null);
 
   // Number of items in the customer's in-progress cart, for the navbar badge.
@@ -171,6 +184,9 @@ function AppContent() {
   };
 
   const handleLogout = async () => {
+    if (logoutInFlight.current) return;
+    logoutInFlight.current = true;
+    setIsLoggingOut(true);
     setLogoutError('');
     try {
       const response = await customerFetch('/api/customers/logout', { method: 'POST' });
@@ -180,7 +196,10 @@ function AppContent() {
       setActivePage('home');
       window.history.replaceState(null, '', '/');
     } catch {
-      setLogoutError('تعذّر تسجيل الخروج، حاول مرة أخرى.');
+      setLogoutError('failed');
+    } finally {
+      logoutInFlight.current = false;
+      setIsLoggingOut(false);
     }
   };
 
@@ -201,6 +220,9 @@ function AppContent() {
           onNavigate={handleNavigate}
           cartCount={isLoggedIn ? cartCount : 0}
           isLoggedIn={isLoggedIn}
+          authLanguage={preferences.language}
+          onLogout={handleLogout}
+          isLoggingOut={isLoggingOut}
           mobileMenuOpen={mobileNavOpen}
           onMobileMenuOpen={() => setMobileNavOpen(true)}
           onMobileMenuClose={() => setMobileNavOpen(false)}
@@ -211,16 +233,35 @@ function AppContent() {
           tabIndex={-1}
           aria-label="محتوى الصفحة"
         >
-          {logoutError ? <p role="alert">{logoutError}</p> : null}
-          {waiting ? <p role="status">جارٍ التحقق من الجلسة...</p> : guarded && session.status === 'unavailable' ? (
-            <div role="alert"><p>تعذّر التحقق من الجلسة، حاول مرة أخرى.</p><button type="button" onClick={checkCustomerSession}>إعادة المحاولة</button></div>
+          {logoutError ? <p role="alert">{english ? 'Could not sign out. Please try again.' : 'تعذّر تسجيل الخروج، حاول مرة أخرى.'}</p> : null}
+          {waiting ? (
+            <section
+              className={`${styles.authState} auth-theme-surface auth-theme-card`}
+              lang={english ? 'en' : 'ar'}
+              dir={english ? 'ltr' : 'rtl'}
+              data-auth-theme={preferences.theme}
+              role="status"
+            >
+              <AuthPreferenceControls />
+              <p>{english ? 'Checking your session...' : 'جارٍ التحقق من الجلسة...'}</p>
+            </section>
+          ) : guarded && session.status === 'unavailable' ? (
+            <section
+              className={`${styles.authState} auth-theme-surface auth-theme-card`}
+              lang={english ? 'en' : 'ar'}
+              dir={english ? 'ltr' : 'rtl'}
+              data-auth-theme={preferences.theme}
+              role="alert"
+            >
+              <AuthPreferenceControls />
+              <p>{english ? 'Could not verify your session. Please try again.' : 'تعذّر التحقق من الجلسة، حاول مرة أخرى.'}</p>
+              <button type="button" onClick={checkCustomerSession}>{english ? 'Try again' : 'إعادة المحاولة'}</button>
+            </section>
           ) : shownPage === 'login' ? (
             <LoginPage
               onNavigate={handleNavigate}
               onLoginSuccess={handleLoginSuccess}
               requiredFor={loginRedirectInfo?.intendedPage ?? (AUTH_REQUIRED_PAGES.has(activePage) ? activePage : null)}
-              authLanguage={authLanguage}
-              onAuthLanguageChange={setAuthLanguage}
             />
           ) : (
             <ActivePage
@@ -228,8 +269,6 @@ function AppContent() {
               onLogout={handleLogout}
               onCartChange={refreshCartCount}
               params={pageParams}
-              authLanguage={authLanguage}
-              onAuthLanguageChange={setAuthLanguage}
             />
           )}
         </main>
