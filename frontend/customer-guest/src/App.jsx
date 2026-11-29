@@ -1,5 +1,6 @@
 import { useState, useEffect, useTransition, useCallback, useRef } from 'react';
 import { ApiProvider } from './context/ApiProvider.jsx';
+import { CustomerPrivateVisibilityContext } from './context/customerPrivateVisibilityContext.js';
 import { API_CONFIG } from './config/api.config.js';
 import { useApi } from './context/apiContext.js';
 import { checkCustomerSession, clearCustomer, confirmCustomer, customerFetch, notifyCustomerChange } from './api/customerAuth.js';
@@ -205,9 +206,13 @@ function AppContent() {
 
   const guarded = AUTH_REQUIRED_PAGES.has(activePage) || ['login', 'register'].includes(activePage);
   const waiting = guarded && session.status === 'checking';
+  const unavailable = guarded && session.status === 'unavailable';
   const shownPage = isLoggedIn && ['login', 'register'].includes(activePage) ? 'account'
     : !isLoggedIn && AUTH_REQUIRED_PAGES.has(activePage) ? 'login' : activePage;
   const ActivePage = pages[shownPage] ?? NotFoundPage;
+  const privatePage = isLoggedIn && AUTH_REQUIRED_PAGES.has(shownPage);
+  const privateContentHidden = privatePage && session.status !== 'ready';
+  const customerIdentity = session.user?.id == null ? 'verified-customer' : String(session.user.id);
 
   return (
     <>
@@ -233,31 +238,24 @@ function AppContent() {
           tabIndex={-1}
           aria-label="محتوى الصفحة"
         >
-          {logoutError ? <p role="alert">{english ? 'Could not sign out. Please try again.' : 'تعذّر تسجيل الخروج، حاول مرة أخرى.'}</p> : null}
-          {waiting ? (
-            <section
-              className={`${styles.authState} auth-theme-surface auth-theme-card`}
-              lang={english ? 'en' : 'ar'}
-              dir={english ? 'ltr' : 'rtl'}
-              data-auth-theme={preferences.theme}
-              role="status"
-            >
-              <AuthPreferenceControls />
-              <p>{english ? 'Checking your session...' : 'جارٍ التحقق من الجلسة...'}</p>
-            </section>
-          ) : guarded && session.status === 'unavailable' ? (
-            <section
-              className={`${styles.authState} auth-theme-surface auth-theme-card`}
-              lang={english ? 'en' : 'ar'}
-              dir={english ? 'ltr' : 'rtl'}
-              data-auth-theme={preferences.theme}
-              role="alert"
-            >
-              <AuthPreferenceControls />
-              <p>{english ? 'Could not verify your session. Please try again.' : 'تعذّر التحقق من الجلسة، حاول مرة أخرى.'}</p>
-              <button type="button" onClick={checkCustomerSession}>{english ? 'Try again' : 'إعادة المحاولة'}</button>
-            </section>
-          ) : shownPage === 'login' ? (
+          {privatePage ? (
+            <CustomerPrivateVisibilityContext.Provider value={privateContentHidden}>
+              <div
+                key={customerIdentity}
+                data-customer-private-content
+                hidden={privateContentHidden}
+                inert={privateContentHidden}
+                aria-hidden={privateContentHidden ? 'true' : undefined}
+              >
+                <ActivePage
+                  onNavigate={handleNavigate}
+                  onLogout={handleLogout}
+                  onCartChange={refreshCartCount}
+                  params={pageParams}
+                />
+              </div>
+            </CustomerPrivateVisibilityContext.Provider>
+          ) : !waiting && !unavailable ? shownPage === 'login' ? (
             <LoginPage
               onNavigate={handleNavigate}
               onLoginSuccess={handleLoginSuccess}
@@ -270,7 +268,32 @@ function AppContent() {
               onCartChange={refreshCartCount}
               params={pageParams}
             />
-          )}
+          ) : null}
+          {waiting ? (
+            <section
+              className={`${styles.authState} auth-theme-surface auth-theme-card`}
+              lang={english ? 'en' : 'ar'}
+              dir={english ? 'ltr' : 'rtl'}
+              data-auth-theme={preferences.theme}
+              role="status"
+            >
+              <AuthPreferenceControls />
+              <p>{english ? 'Checking your session...' : 'جارٍ التحقق من الجلسة...'}</p>
+            </section>
+          ) : unavailable ? (
+            <section
+              className={`${styles.authState} auth-theme-surface auth-theme-card`}
+              lang={english ? 'en' : 'ar'}
+              dir={english ? 'ltr' : 'rtl'}
+              data-auth-theme={preferences.theme}
+              role="alert"
+            >
+              <AuthPreferenceControls />
+              <p>{english ? 'Could not verify your session. Please try again.' : 'تعذّر التحقق من الجلسة، حاول مرة أخرى.'}</p>
+              <button type="button" onClick={checkCustomerSession}>{english ? 'Try again' : 'إعادة المحاولة'}</button>
+            </section>
+          ) : null}
+          {logoutError ? <p role="alert">{english ? 'Could not sign out. Please try again.' : 'تعذّر تسجيل الخروج، حاول مرة أخرى.'}</p> : null}
         </main>
         <Footer onNavigate={handleNavigate} />
       </div>
