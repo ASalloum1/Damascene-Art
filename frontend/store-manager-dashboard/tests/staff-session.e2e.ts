@@ -21,12 +21,8 @@ test('store manager session survives reload and ends on logout', async ({ app, b
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
 });
 
-test('same staff identity stays mounted but hidden until a bfcache session check succeeds', async ({ app, browser, screen }) => {
-  const manager = credentials.user('manager');
-  await app.open('/staff/login');
-  await screen.getByLabel('البريد الإلكتروني').fill(manager.username);
-  await screen.getByLabel('كلمة المرور').fill(manager.password);
-  await screen.getByRole('button', 'تسجيل الدخول').tap();
+test('same staff identity stays mounted but hidden until a bfcache session check succeeds', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  await app.open('/store/');
   await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'الملف الشخصي').tap();
   await expect(screen.getByRole('button', 'تغيير الصورة')).toBeVisible();
   const draftName = screen.getByLabel('الاسم الأول');
@@ -173,6 +169,7 @@ test('store dashboard explains an admin role denial in the saved staff language'
   const loginResponse = browser.waitForResponse('**/api/staff/login');
   await screen.getByRole('button', 'Sign in').tap();
   expect((await loginResponse).status).toBe(200);
+  await expect(browser).toHaveURL('/admin/');
 
   await app.open('/store/');
   await expect(screen.getByRole('heading', 'You do not have permission to view this page')).toBeVisible({ timeout: 10_000 });

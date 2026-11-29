@@ -1,14 +1,5 @@
 import { test } from '@e2e-dev/web';
-import { credentials, expect } from 'e2e';
-
-async function signIn(app, screen, account, expectedTitle) {
-  await app.open('/staff/login');
-  const main = screen.getByRole('main');
-  await main.getByLabel('البريد الإلكتروني').fill(account.username);
-  await main.getByLabel('كلمة المرور').fill(account.password);
-  await main.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(main.getByRole('heading', expectedTitle, { level: 1 })).toBeVisible({ timeout: 15_000 });
-}
+import { expect } from 'e2e';
 
 async function waitForMobileSidebarToClose(browser) {
   await expect.poll(() => browser.evaluate(() => window.innerWidth)).toBe(390);
@@ -28,9 +19,10 @@ async function captureMobileDashboard(app, browser, screen, screenshotName) {
   await browser.setViewport({ width: 1280, height: 720 });
 }
 
-test('branch dashboard keeps branch tasks scoped and opens the selected allocation detail', async ({ app, browser, screen }) => {
+test('branch dashboard keeps branch tasks scoped and opens the selected allocation detail', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
-  await signIn(app, screen, credentials.user('manager'), 'لوحة الفرع');
+  await app.open('/store/');
+  await expect(main.getByRole('heading', 'لوحة الفرع', { level: 1 })).toBeVisible({ timeout: 15_000 });
   await app.screenshot('branch-dashboard-desktop');
   await captureMobileDashboard(app, browser, screen, 'branch-dashboard-mobile');
 
@@ -55,9 +47,10 @@ test('branch dashboard keeps branch tasks scoped and opens the selected allocati
   await expect(main.getByLabel('إلى تاريخ')).toHaveValue(businessDate);
 });
 
-test('online dashboard opens its incoming allocation and omits branch-only dispatch tasks', async ({ app, browser, screen }) => {
+test('online dashboard opens its incoming allocation and omits branch-only dispatch tasks', { session: 'online-manager' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
-  await signIn(app, screen, credentials.user('online'), 'لوحة الأونلاين');
+  await app.open('/store/');
+  await expect(main.getByRole('heading', 'لوحة الأونلاين', { level: 1 })).toBeVisible({ timeout: 15_000 });
   await app.screenshot('online-dashboard-desktop');
   await captureMobileDashboard(app, browser, screen, 'online-dashboard-mobile');
 

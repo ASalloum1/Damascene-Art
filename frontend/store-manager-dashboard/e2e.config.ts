@@ -4,8 +4,8 @@ import { web } from '@e2e-dev/web';
 
 export default {
   tests: 'tests/**/*.e2e.ts',
-  // Each backend login revokes the account's earlier tokens, so tests that
-  // sign in as the same manager must not run in parallel.
+  // These workflows share one seeded database and mutate common fixtures.
+  // Keep them serial so inventory, orders, and reports stay deterministic.
   workers: 1,
   agents: {
     default: { model: chatgpt('gpt-6-luna') },
