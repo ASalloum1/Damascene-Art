@@ -18,11 +18,11 @@
 // misconfigured backend is silently discarded; in dev we surface a
 // console.warn so the issue is visible without breaking the UX.
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { SectionHeader } from '../../components/SectionHeader.jsx';
 import { generateCustomerEdit, validateImage } from '../../api/sceneEditor.js';
-import { customerFetch } from '../../api/customerAuth.js';
+import { customerKeepalive, primeCustomerCsrf } from '../../api/customerAuth.js';
 import { useGenerateThrottle } from '../../utils/throttle.js';
 import { API_CONFIG } from '../../config/api.config.js';
 import { SourceImagePicker } from './components/SourceImagePicker.jsx';
@@ -98,6 +98,10 @@ export default function SceneEditorPage({ onNavigate }) {
   const [error, setError] = useState(null);
 
   const throttle = useGenerateThrottle(5);
+
+  useEffect(() => {
+    primeCustomerCsrf().catch(() => {});
+  }, []);
 
   // Switching tabs also clears the other side's selection so source state
   // is never ambiguous when handleGenerate runs.
@@ -209,10 +213,8 @@ export default function SceneEditorPage({ onNavigate }) {
   // Per integration §5, the order matters:
   //   1. Write all 3 sessionStorage keys synchronously (so CustomOrderPage
   //      sees them on its first mount).
-  //   2. Fire-and-forget the used-in-order POST with `keepalive: true`
-  //      and a swallowed `.catch(() => {})` — the navigation must NEVER
-  //      block on this call. `keepalive: true` lets the request survive
-  //      the document tear-down that immediately follows.
+  //   2. Dispatch a keepalive used-in-order POST with the already-primed
+  //      customer CSRF cookie. It must not bootstrap or retry during unload.
   //   3. Navigate to `custom`.
   const handleUseForCustomOrder = useCallback(() => {
     if (!currentResult?.image_url || currentResult?.id == null) return;
@@ -236,20 +238,9 @@ export default function SceneEditorPage({ onNavigate }) {
       // order page handles missing keys as "no handoff in progress".
     }
 
-    // 2. Fire-and-forget mark-used-in-order. We use raw `fetch` (not the
-    //    helper from sceneEditor.js) so we can pass `keepalive: true` —
-    //    and we MUST NOT await this call.
-    const headers = {
-      Accept: 'application/json',
-      'ngrok-skip-browser-warning': 'true',
-    };
-
-    const url = `${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.sceneCustomerEditUsedInOrder(currentResult.id)}`;
-    customerFetch(url, {
-      method: 'POST',
-      headers,
-      keepalive: true,
-    }).catch(() => {});
+    // 2. Dispatch synchronously before navigation; this path skips the
+    //    bootstrap and 419-retry behavior used by ordinary customer requests.
+    customerKeepalive(API_CONFIG.ENDPOINTS.sceneCustomerEditUsedInOrder(currentResult.id))?.catch(() => {});
 
     // 3. Navigate.
     onNavigate?.('custom');

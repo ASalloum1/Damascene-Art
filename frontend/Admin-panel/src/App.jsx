@@ -24,7 +24,9 @@ import SessionScreen from './pages/SessionScreen.jsx';
 import { AdminProvider } from './context/AdminContext.jsx';
 import { useAdmin } from './context/adminContext.js';
 import StaffLoginForm from '../../shared/StaffLoginForm.jsx';
-import { staffHome } from '../../shared/staffNavigation.mjs';
+import { AuthPreferenceControls, AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
+import { useAuthPreferences } from '../../shared/authPreferencesContext.js';
+import { adminStoreHome } from './utils/session.js';
 
 const PAGES = {
   dashboard: DashboardPage,
@@ -76,6 +78,8 @@ function AdminShell() {
 // Role guard: the panel mounts only after the server confirms an admin session.
 function AdminGate() {
   const { status, retry } = useAdmin();
+  const { preferences } = useAuthPreferences();
+  const english = preferences.language === 'en';
 
   if (status === 'ready' || status === 'refreshing') {
     const visible = status === 'ready';
@@ -91,7 +95,20 @@ function AdminGate() {
   if (status === 'checking' || status === 'unreachable') {
     return <SessionScreen state={status} onRetry={retry} />;
   }
-  if (status === 'forbidden') return <main><h1>لا تملك صلاحية الوصول لهذه الصفحة</h1>{!import.meta.env.VITE_STANDALONE_STORE_PORT ? <p>لوحة دورك غير متاحة حالياً.</p> : <a href={staffHome('store-manager', window.location, { store: import.meta.env.VITE_STANDALONE_STORE_PORT })}>العودة إلى الرئيسية</a>}</main>;
+  if (status === 'forbidden') {
+    const storeHome = adminStoreHome(window.location, import.meta.env.BASE_URL, import.meta.env.VITE_STANDALONE_STORE_PORT);
+    return (
+      <main className="auth-state auth-theme-surface" lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
+        <div className="auth-state__card auth-theme-card">
+          <AuthPreferenceControls />
+          <h1 className="auth-theme-title">{english ? 'You do not have permission to view this page' : 'لا تملك صلاحية الوصول لهذه الصفحة'}</h1>
+          {storeHome
+            ? <a href={storeHome}>{english ? 'Return to your dashboard' : 'العودة إلى الرئيسية'}</a>
+            : <p>{english ? 'Your dashboard is not available here.' : 'لوحة دورك غير متاحة حالياً.'}</p>}
+        </div>
+      </main>
+    );
+  }
   return <StaffLoginRedirect />;
 }
 
@@ -103,7 +120,7 @@ function StaffLoginRedirect() {
   return <SessionScreen state="checking" />;
 }
 
-export default function App() {
+function AppContent() {
   if (import.meta.env.BASE_URL === '/' && window.location.pathname === '/staff/login') {
     return <main><StaffLoginForm standaloneRole="admin" /></main>;
   }
@@ -113,4 +130,8 @@ export default function App() {
       <AdminGate />
     </AdminProvider>
   );
+}
+
+export default function App() {
+  return <AuthPreferencesProvider scope="staff"><AppContent /></AuthPreferencesProvider>;
 }
