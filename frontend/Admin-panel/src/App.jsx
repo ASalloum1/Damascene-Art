@@ -84,7 +84,7 @@ function AdminGate() {
     return <SessionScreen state={status} onRetry={retry} />;
   }
   if (staffSessionPreview && status === 'forbidden') return <main><h1>لا تملك صلاحية الوصول لهذه الصفحة</h1>{import.meta.env.BASE_URL === '/' && !import.meta.env.VITE_STANDALONE_STORE_PORT ? <p>لوحة دورك غير متاحة حالياً.</p> : <a href={staffHome('store-manager', window.location, { store: import.meta.env.VITE_STANDALONE_STORE_PORT })}>العودة إلى الرئيسية</a>}</main>;
-  if (staffSessionPreview) return import.meta.env.BASE_URL === '/' ? <main><StaffLoginForm standaloneRole="admin" /></main> : <StaffLoginRedirect />;
+  if (staffSessionPreview) return <StaffLoginRedirect />;
   return <LoginPage />;
 }
 
@@ -97,6 +97,10 @@ function StaffLoginRedirect() {
 }
 
 export default function App() {
+  if (staffSessionPreview && import.meta.env.BASE_URL === '/' && window.location.pathname === '/staff/login') {
+    return <main><StaffLoginForm standaloneRole="admin" /></main>;
+  }
+
   return (
     <AdminProvider>
       <AdminGate />

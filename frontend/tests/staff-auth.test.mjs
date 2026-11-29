@@ -48,6 +48,21 @@ test('staff logout ends only the staff session and signals other tabs', async ()
   assert.equal(requests.some((url) => url.includes('/customers/')), false);
 });
 
+test('successful staff login publishes the authenticated identity to the session', async () => {
+  let cookie = '';
+  let notifications = 0;
+  const session = createStaffSession({
+    origin: 'http://localhost:5173', cookie: () => cookie, notify: () => { notifications += 1; },
+    fetcher: async (url) => {
+      if (url.endsWith('/csrf-cookie')) { cookie = 'XSRF-STAFF=token'; return new Response(null, { status: 204 }); }
+      return Response.json({ data: { user: { id: 1, type: 'admin' } } });
+    },
+  });
+  await session.login('admin@example.com', 'password', false);
+  assert.deepEqual(session.snapshot().user, { id: 1, type: 'admin' });
+  assert.equal(notifications, 1);
+});
+
 test('a stale session check cannot restore a logged-out identity', async () => {
   let resolveCheck;
   let cookie = '';

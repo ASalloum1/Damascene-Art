@@ -132,7 +132,7 @@ function CookieAuthProvider({ children }) {
   const value = useMemo(() => ({ user, token: '', isLoading: !user, error: profileState.error, storeId: user?.storeId ?? null, storeName: user?.storeName ?? '', logout }), [user, profileState.error, logout]);
   if (identity.status === 'checking') return <div role="status">جارٍ التحقق من الجلسة...</div>;
   if (identity.status === 'unavailable') return <div role="alert">تعذّر التحقق من الجلسة، حاول تحديث الصفحة.</div>;
-  if (!identity.user) return import.meta.env.BASE_URL === '/' ? <main><StaffLoginForm standaloneRole="store" /></main> : <StaffLoginRedirect />;
+  if (!identity.user) return <StaffLoginRedirect />;
   if (!isStoreManager(identity.user)) return <main><h1>لا تملك صلاحية الوصول لهذه الصفحة</h1>{import.meta.env.BASE_URL === '/' && !import.meta.env.VITE_STANDALONE_ADMIN_PORT ? <p>لوحة دورك غير متاحة حالياً.</p> : <a href={staffHome('admin', window.location, { admin: import.meta.env.VITE_STANDALONE_ADMIN_PORT })}>العودة إلى الرئيسية</a>}</main>;
   if (!user) return <div role={profileState.error ? 'alert' : 'status'}>{profileState.error ? 'تعذّر تحميل بيانات مدير المتجر، حاول تحديث الصفحة' : 'جاري تحميل لوحة مدير المتجر...'}</div>;
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
