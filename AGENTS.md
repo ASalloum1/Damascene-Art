@@ -82,6 +82,8 @@ Applies only to customer-facing UI, marketing, and emails:
 
 ## Agent skills
 
+- For React-related implementation, changes, refactors, debugging, or reviews, read and apply `vercel-react-best-practices` before starting. It complements the recorded Impeccable design workflow.
+
 ### Graphify lifecycle
 
 Before feature work, worktree setup, graph-backed exploration, or post-merge
