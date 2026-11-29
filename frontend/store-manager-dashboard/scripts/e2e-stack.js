@@ -12,7 +12,8 @@
 //
 // On PORT, this app's Vite server answers /store/ and proxies every other path
 // to the customer site's Vite server on a free port of its own. Both share the
-// origin, so the token the login page saves in localStorage reaches this app.
+// origin, so the separate customer and staff cookie sessions work through the
+// same browser origin.
 //
 // The database is backend/database/e2e-store.sqlite, recreated on every
 // start; your own backend/database/database.sqlite is never touched.
@@ -29,7 +30,8 @@ const customerDir = path.resolve(appDir, '../customer-guest');
 const backendDir = path.resolve(appDir, '../../backend');
 const databasePath = process.env.E2E_DATABASE_PATH || path.join(backendDir, 'database', 'e2e-store.sqlite');
 const BACKEND_READY_TIMEOUT_MS = 60_000;
-const APP_BASE = '/store/';
+const standalone = process.env.E2E_STANDALONE === 'true';
+const APP_BASE = standalone ? '/' : '/store/';
 
 const appPort = Number(process.env.PORT);
 if (!Number.isInteger(appPort) || appPort <= 0) {
@@ -140,10 +142,13 @@ await waitForBackend(`${backendUrl}/up`);
 console.log(`[e2e-stack] backend ready at ${backendUrl}`);
 
 // Both Vite servers run in this process, so ending this process ends them.
-// VITE_API_BASE_URL in the environment wins over each app's .env files.
-// HMR is off: the browser reaches the customer site through a proxy, and
-// tests never edit source files.
-process.env.VITE_API_BASE_URL = backendUrl;
+// Browser API paths are relative; BACKEND_ORIGIN selects the server-side Vite
+// proxy target. HMR is off and tests never edit source files.
+process.env.BACKEND_ORIGIN = backendUrl;
+process.env.VITE_API_BASE_URL = '';
+if (standalone) {
+  process.env.VITE_STANDALONE_STORE_PORT = String(appPort);
+}
 const { createServer } = await import('vite');
 
 // The customer site, with its own vite.config.js and node_modules.
@@ -155,8 +160,15 @@ viteServers.push(customer);
 await customer.listen();
 console.log(`[e2e-stack] customer site ready at ${customerUrl}`);
 
-// This app under /store/. Vite runs the proxy before its base check, so every
-// path outside /store/ (the login page, its assets) goes to the customer site.
+if (standalone) {
+  let offlineAdminPort;
+  do { offlineAdminPort = await freePort(); } while (offlineAdminPort === appPort);
+  process.env.VITE_STANDALONE_ADMIN_PORT = String(offlineAdminPort);
+}
+
+// The usual stack serves this app under /store/ and proxies other paths to the
+// customer site. The standalone stack serves it at / so its local staff login
+// can be exercised with the sibling dashboard unavailable.
 const store = await createServer({
   root: appDir,
   base: APP_BASE,
@@ -165,9 +177,7 @@ const store = await createServer({
     port: appPort,
     strictPort: true,
     hmr: false,
-    proxy: {
-      '^/(?!store(/|$))': { target: customerUrl },
-    },
+    proxy: standalone ? {} : { '^/(?!store(/|$))': { target: customerUrl } },
   },
 });
 viteServers.push(store);

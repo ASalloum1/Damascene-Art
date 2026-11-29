@@ -30,7 +30,6 @@ if (!existsSync(path.join(backendDir, 'vendor', 'autoload.php'))) {
 
 const backendPort = await freePort();
 const backendUrl = `http://127.0.0.1:${backendPort}`;
-const sessionPreview = process.env.E2E_CUSTOMER_SESSION_PREVIEW === 'true';
 // Environment variables win over backend/.env (Laravel never overwrites
 // them), so a developer's own .env keeps working and is never edited.
 const backendEnv = {
@@ -39,7 +38,6 @@ const backendEnv = {
   APP_DEBUG: 'true',
   APP_KEY: `base64:${randomBytes(32).toString('base64')}`,
   APP_URL: backendUrl,
-  CUSTOMER_SESSION_ENABLED: String(sessionPreview),
   CORS_ALLOWED_ORIGINS: `http://127.0.0.1:${appPort}`,
   SANCTUM_STATEFUL_DOMAINS: `127.0.0.1:${appPort}`,
   DB_CONNECTION: 'sqlite',
@@ -81,9 +79,9 @@ await waitForBackend(`${backendUrl}/up`);
 console.log(`[e2e-stack] backend ready at ${backendUrl}`);
 
 // Vite runs in this process, so ending this process always ends Vite.
-// VITE_API_BASE_URL in the environment wins over this app's .env files.
-process.env.VITE_CUSTOMER_SESSION_PREVIEW = String(sessionPreview);
-process.env.VITE_API_BASE_URL = sessionPreview ? '' : backendUrl;
+// Browser API paths are relative; BACKEND_ORIGIN selects the server-side Vite
+// proxy target.
+process.env.VITE_API_BASE_URL = '';
 process.env.BACKEND_ORIGIN = backendUrl;
 if (process.env.E2E_BUILT_DIR) {
   const customerPort = await freePort();

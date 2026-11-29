@@ -15,7 +15,7 @@ class StoreContactUsTest extends TestCase
     {
         [$user, $customer] = $this->createCustomer();
 
-        $this->authenticateWithToken($user);
+        $this->signInPortal($user);
 
         $response = $this->postJson('/api/customers/contact-us', [
             'subject' => 'Delivery Question',
@@ -57,7 +57,7 @@ class StoreContactUsTest extends TestCase
     {
         [$user] = $this->createCustomer();
 
-        $this->authenticateWithToken($user);
+        $this->signInPortal($user);
 
         $response = $this->postJson('/api/customers/contact-us', [
             'subject' => '',

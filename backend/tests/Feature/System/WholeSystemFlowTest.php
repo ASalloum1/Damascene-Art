@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\System;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -18,6 +18,7 @@ class WholeSystemFlowTest extends TestCase
         [$storeManagerUser, , $store] = $this->createStoreManagerWithStore();
         $product = $this->createProduct($store, amount: 6);
 
+        $this->bootstrapCustomerCsrf();
         $this->postJson('/api/customers/register', [
             'first_name' => 'Rama',
             'last_name' => 'Ali',
@@ -27,6 +28,7 @@ class WholeSystemFlowTest extends TestCase
             'password_confirmation' => 'password123',
             'address' => 'Bab Touma, Damascus',
         ])->assertCreated();
+        unset($this->unencryptedCookies['damascene_customer_session']);
 
         $this->getJson('/api/customers/categories')
             ->assertOk()
@@ -45,9 +47,10 @@ class WholeSystemFlowTest extends TestCase
         ])->assertOk()
             ->assertJsonPath('data.product.name', 'Mosaic Mirror');
 
-        $customerToken = $this->loginToken('customer@example.com');
+        $customer = User::query()->where('email', 'customer@example.com')->firstOrFail();
+        $this->signInPortal($customer);
 
-        $this->withToken($customerToken)->postJson('/api/customers/product-carts', [
+        $this->postJson('/api/customers/product-carts', [
             'product_id' => $product->id,
             'count' => 2,
         ])->assertCreated()
@@ -55,12 +58,12 @@ class WholeSystemFlowTest extends TestCase
                 'message' => 'Product added to cart successfully.',
             ]);
 
-        $this->withToken($customerToken)->getJson('/api/customers/cart-summary')
+        $this->getJson('/api/customers/cart-summary')
             ->assertOk()
             ->assertJsonPath('data.items_count', 2)
             ->assertJsonPath('data.products_count', 1);
 
-        $checkoutResponse = $this->withToken($customerToken)->postJson('/api/customers/checkout', [
+        $checkoutResponse = $this->postJson('/api/customers/checkout', [
             'first_name' => 'Rama',
             'last_name' => 'Ali',
             'country' => 'Syria',
@@ -89,11 +92,11 @@ class WholeSystemFlowTest extends TestCase
         $orderNumber = (string) $checkoutResponse->json('data.order.order_number');
         $latestOrdersNumber = '#'.$orderId;
 
-        $this->withToken($customerToken)->getJson('/api/customers/orders/latest?limit=1')
+        $this->getJson('/api/customers/orders/latest?limit=1')
             ->assertOk()
             ->assertJsonPath('data.orders.0.order_number', $latestOrdersNumber);
 
-        $this->withToken($customerToken)->postJson('/api/customers/contact-us', [
+        $this->postJson('/api/customers/contact-us', [
             'subject' => 'Question about my order',
             'message' => 'Please confirm the delivery date.',
             'description' => 'Order needs fast delivery.',
@@ -105,7 +108,7 @@ class WholeSystemFlowTest extends TestCase
                 'type' => 'inquiry',
             ]);
 
-        $this->withToken($customerToken)->postJson('/api/customers/special-orders', [
+        $this->postJson('/api/customers/special-orders', [
             'category' => 'Furniture',
             'variants' => 'Walnut, dark finish',
             'budget' => 500,
@@ -117,10 +120,7 @@ class WholeSystemFlowTest extends TestCase
                 'pudget' => 500,
             ]);
 
-        $adminToken = $this->loginToken($admin->email);
-        $this->assertNotSame('', $adminToken);
-
-        Sanctum::actingAs($admin);
+        $this->signInPortal($admin);
 
         $this->getJson('/api/admin/orders')
             ->assertOk()
@@ -149,10 +149,7 @@ class WholeSystemFlowTest extends TestCase
                 'type' => 'alert',
             ]);
 
-        $storeManagerToken = $this->loginToken($storeManagerUser->email);
-        $this->assertNotSame('', $storeManagerToken);
-
-        Sanctum::actingAs($storeManagerUser);
+        $this->signInPortal($storeManagerUser);
 
         $this->getJson('/api/store-manager/orders')
             ->assertOk()
@@ -211,17 +208,5 @@ class WholeSystemFlowTest extends TestCase
             'type' => 'message',
             'link' => '/store/messages',
         ]);
-    }
-
-    private function loginToken(string $email): string
-    {
-        $response = $this->postJson('/api/login', [
-            'email' => $email,
-            'password' => 'password123',
-        ]);
-
-        $response->assertOk();
-
-        return (string) $response->json('data.token');
     }
 }

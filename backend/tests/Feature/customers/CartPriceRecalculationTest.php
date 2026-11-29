@@ -22,7 +22,7 @@ class CartPriceRecalculationTest extends TestCase
         [$customerUser] = $this->createCustomer();
         $product = $this->createProduct();
 
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $added = $this->postJson('/api/customers/product-carts', [
             'product_id' => $product->id,
@@ -56,7 +56,7 @@ class CartPriceRecalculationTest extends TestCase
         [$customerUser] = $this->createCustomer();
         $product = $this->createProduct();
 
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $added = $this->postJson('/api/customers/product-carts', [
             'product_id' => $product->id,
@@ -118,7 +118,7 @@ class CartPriceRecalculationTest extends TestCase
         [$customerUser] = $this->createCustomer();
         $product = $this->createProduct();
 
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $added = $this->postJson('/api/customers/product-carts', [
             'product_id' => $product->id,
@@ -156,7 +156,7 @@ class CartPriceRecalculationTest extends TestCase
         try {
             [$customerUser] = $this->createCustomer();
             $product = $this->createProduct();
-            $this->authenticateWithToken($customerUser);
+            $this->signInPortal($customerUser);
 
             $added = $this->postJson('/api/customers/product-carts', [
                 'product_id' => $product->id,
@@ -167,6 +167,7 @@ class CartPriceRecalculationTest extends TestCase
             $lastItemsChangedAt = $added->json('data.cart.last_items_changed_at');
 
             Carbon::setTestNow($startedAt->copy()->addDays(7)->subSecond());
+            $this->signInPortal($customerUser);
             $beforeBoundary = $this->getJson('/api/customers/carts/in-progres')->assertOk();
             $this->assertSame($cartId, $beforeBoundary->json('data.cart.id'));
             $this->getJson('/api/customers/cart-summary')->assertOk()->assertJsonPath('data.count', 1);
@@ -198,7 +199,7 @@ class CartPriceRecalculationTest extends TestCase
         try {
             [$customerUser] = $this->createCustomer();
             $product = $this->createProduct();
-            $this->authenticateWithToken($customerUser);
+            $this->signInPortal($customerUser);
 
             $added = $this->postJson('/api/customers/product-carts', [
                 'product_id' => $product->id,
@@ -209,11 +210,13 @@ class CartPriceRecalculationTest extends TestCase
             $productCartId = $added->json('data.product_cart.id');
 
             Carbon::setTestNow($startedAt->copy()->addDays(6));
+            $this->signInPortal($customerUser);
             $this->postJson('/api/customers/product-carts/plus-one', [
                 'product_cart_id' => $productCartId,
             ])->assertOk();
 
             Carbon::setTestNow($startedAt->copy()->addDays(13)->subSecond());
+            $this->signInPortal($customerUser);
             $beforeNewBoundary = $this->getJson('/api/customers/carts/in-progres')->assertOk();
             $this->assertSame($cartId, $beforeNewBoundary->json('data.cart.id'));
 
@@ -231,7 +234,7 @@ class CartPriceRecalculationTest extends TestCase
         [$customerUser] = $this->createCustomer();
         $product = $this->createProduct();
 
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $added = $this->postJson('/api/customers/product-carts', [
             'product_id' => $product->id,

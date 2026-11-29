@@ -2,7 +2,7 @@
 
 Postman-friendly reference for the current Laravel API in `backend/`.
 
-This file reflects the API routes and validation rules currently implemented in code on 2026-11-18. It also includes a frontend integration comment for every endpoint so the customer site, admin panel, physical store-manager dashboard, and online-manager dashboard can wire against the same source of truth.
+This file reflects the API routes and validation rules currently implemented in code on 2026-11-29. It also includes a frontend integration comment for every endpoint so the customer site, admin panel, physical store-manager dashboard, and online-manager dashboard can wire against the same source of truth.
 
 ## Base URL
 
@@ -16,7 +16,6 @@ Recommended Postman environment variables:
 | Variable | Example value |
 | --- | --- |
 | `base_url` | `http://127.0.0.1:8000/api` |
-| `token` | `your-sanctum-token` |
 | `customer_email` | `customer@example.com` |
 | `customer_password` | `password123` |
 | `admin_email` | `admin@example.com` |
@@ -31,11 +30,20 @@ Accept: application/json
 Content-Type: application/json
 ```
 
-For protected endpoints:
+For browser protected endpoints, use the matching portal cookie session. Do not send an `Authorization` header. Mutations also require the matching CSRF header:
 
 ```http
-Authorization: Bearer {{token}}
+Cookie: <customer or staff session cookie>
+X-XSRF-TOKEN: <URL-decoded matching XSRF cookie>
 ```
+
+Customer and staff browsers use separate session and CSRF cookies. First call
+`GET /sanctum/customers/csrf-cookie` or `GET /sanctum/staff/csrf-cookie`, then
+log in through the matching portal route. Keep the cookie jar enabled. Browser
+API requests use relative paths through the same-origin gateway or Vite proxy;
+direct cross-origin browser API access is unsupported. Scan personal-access
+tokens remain a separate credential for endpoints whose contract explicitly
+accepts them.
 
 ## Common Response Shapes
 
@@ -71,19 +79,18 @@ Unexpected server errors usually use HTTP `500`:
 
 ## Auth Notes
 
-- Customer-only endpoints require a token from a user with `type = customers`.
-- Admin-only endpoints require a token from a user with `type = admin`.
-- Physical store-manager endpoints require `type = store-manager` and an assigned physical store.
-- Online-manager endpoints require `type = online-manager` and assignment to the unique Online store.
-- The returned token from `/login` should be copied into Postman as `{{token}}`.
+- Customer-only endpoints require the customer session from `/customers/login` and a user with `type = customers`.
+- Admin, physical store-manager, and online-manager endpoints require the staff session from `/staff/login` and the matching actor type.
+- Physical store-manager sessions require an assigned physical store; online-manager sessions require assignment to the unique Online store.
+- Login sets scoped cookies and returns the signed-in user; it does not return a browser Bearer token.
 - The `password` field is hidden on the `user` model in API responses.
 
 ## Quick Postman Flow
 
 1. Register a customer with `POST {{base_url}}/customers/register`.
-2. Log in with `POST {{base_url}}/login`.
-3. Save `data.token` into the Postman environment variable `token`.
-4. Call protected customer endpoints with `Authorization: Bearer {{token}}`. For staff endpoints, create the appropriate account as an admin first; the online-manager role is assigned automatically to the Online store.
+2. Call `GET /sanctum/customers/csrf-cookie`, then `POST {{base_url}}/customers/login`; keep the returned cookies in Postman's cookie jar.
+3. For a protected mutation, URL-decode the matching `XSRF-CUSTOMER` or `XSRF-STAFF` cookie into `X-XSRF-TOKEN`.
+4. For staff tests, create the account as an admin, bootstrap `/sanctum/staff/csrf-cookie`, and log in through `/staff/login`. Do not reuse customer cookies for staff routes.
 
 ## Frontend Integration Map
 
@@ -93,13 +100,19 @@ Each endpoint below includes the intended integration comment for the website or
 
 | Method | Path | Integration note |
 | --- | --- | --- |
-| `POST` | `/login` | Main login page for the unified website entry point. Used for customer login and role-based redirect into `/admin/` or `/store/`. |
-| `POST` | `/customers/register` | Customer register page. The frontend currently calls `/login` immediately after this when no token is returned. |
+| `POST` | `/customers/login` | Customer portal sign-in; establishes the customer cookie session. |
+| `POST` | `/staff/login` | Shared staff sign-in; establishes the separate staff cookie session. |
+| `GET` | `/customers/me` | Customer session bootstrap and identity check. |
+| `GET` | `/staff/me` | Staff session bootstrap and identity check. |
+| `POST` | `/customers/register` | Customer registration page. Sign in through `/customers/login` after registration. |
 | `POST` | `/chat` | Customer site chatbot drawer (`src/api/chatbotApi.js`, `sendMessage`). Open to guests, rate-limited. |
 | `GET` | `/chat/health` | Customer site chatbot drawer (`checkHealth`), called after three failed messages to decide whether to show the "service down" state. |
-| `GET` | `/scene/themes` | Marketing scene pages in both panels (`ThemeStrip`). Any signed-in user. |
-| `POST` | `/scene/customer-edit` | Customer site scene editor (`src/api/sceneEditor.js`, `generateCustomerEdit`). Customers only, rate-limited. |
-| `POST` | `/scene/customer-edit/{id}/used-in-order` | Customer site scene editor, "use for custom order" hand-off (fire-and-forget). Customers only. |
+| `GET` | `/customers/scene/themes` | Customer scene editor; requires a customer session. |
+| `GET` | `/staff/scene/themes` | Marketing scene pages; requires a staff session. |
+| `POST` | `/staff/scene/marketing` | Admin or online-manager marketing editor; requires the staff session and an allowed actor type. |
+| `POST` | `/staff/scene/marketing/{draft}/save` | Approve and publish a marketing draft created by the same admin or online manager. |
+| `POST` | `/customers/scene/customer-edit` | Customer site scene editor (`src/api/sceneEditor.js`, `generateCustomerEdit`). Customer session, rate-limited. |
+| `POST` | `/customers/scene/customer-edit/{id}/used-in-order` | Customer scene editor hand-off. Customer session and scene ownership required. |
 
 ### Admin
 
@@ -324,18 +337,21 @@ Online managers can search `/online-manager/return-requests?q=...` by request re
 
 ## Auth
 
-### POST `/login`
+### POST `/customers/login` and POST `/staff/login`
 
-Log in as `admin`, `customers`, `store-manager`, or `online-manager`.
-
-Auth: none
+Use `/customers/login` for customer accounts and `/staff/login` for admins,
+physical store managers, and online managers. Bootstrap the corresponding
+CSRF cookie first with `GET /sanctum/customers/csrf-cookie` or
+`GET /sanctum/staff/csrf-cookie`. Keep the cookie jar enabled. Login creates a
+scoped HttpOnly session cookie and returns the identity, not a Bearer token.
 
 Body:
 
 ```json
 {
   "email": "customer@example.com",
-  "password": "password123"
+  "password": "password123",
+  "remember": false
 }
 ```
 
@@ -343,31 +359,27 @@ Success `200`:
 
 ```json
 {
-  "message": "Logged in successfully.",
   "data": {
-    "token": "1|long-sanctum-token",
-    "token_type": "Bearer",
     "user": {
       "id": 1,
       "first_name": "Ahmad",
       "last_name": "Ali",
-      "phone": "0999999999",
       "email": "customer@example.com",
-      "address": "Damascus",
-      "type": "customers",
-      "customer": {
-        "id": 1,
-        "user_id": 1
-      }
+      "type": "customers"
     }
   }
 }
 ```
 
-Possible errors:
+Staff identity responses also include server-derived `actor_profile_id` and
+`store_id` fields. The session cookie is scoped to the requested portal;
+customer and staff cookies cannot be substituted for one another. Send the
+URL-decoded matching `XSRF-CUSTOMER` or `XSRF-STAFF` cookie in
+`X-XSRF-TOKEN` on mutations.
 
-- `401` invalid credentials
-- `403` actor account is not configured correctly
+Possible errors: `401` invalid credentials; `403` wrong portal, disabled
+account, or invalid actor configuration; `409` a different account is already
+signed in to that portal.
 - `422` validation failed
 
 ### POST `/customers/register`
@@ -435,7 +447,7 @@ These two routes do not use the usual `{message, data}` envelope: the success bo
 
 Send one customer message with the recent conversation and get the assistant's answer.
 
-Auth: none (guests and logged-in customers alike; the widget sends no token)
+Auth: none (guests and logged-in customers alike)
 
 Rate limit: 10 requests per minute per IP (`429` after that).
 
@@ -518,7 +530,7 @@ Service unavailable `503`: same body as `POST /chat`.
 
 Proxy to the scene-generation service (`ai-services/scene-generation`, see its `README.md`). Laravel calls `SCENE_SERVICE_URL` with the `X-API-Key` header, stores generated images on the `public` disk under `scenes/customer-edits/`, and returns only their URL. The service URL, the key, the model name and token counts never reach the browser (the model and token counts are kept in `customer_scene_edits` for cost tracking).
 
-The store-manager and admin marketing routes (`/scene/marketing*`) are not built yet.
+Admin and online-manager marketing drafts use `/staff/scene/marketing` and `/staff/scene/marketing/{draft}/save` under the staff session.
 
 Configuration in `backend/.env`:
 
@@ -539,7 +551,7 @@ These routes do not use the usual `{message, data}` envelope: they return the sh
 
 | Status | `error_code` | When |
 | --- | --- | --- |
-| `401` | none (common shape) | No or invalid token |
+| `401` | none (common shape) | No or invalid portal session |
 | `403` | none (common shape) | Signed in, but not a customer (customer-edit routes) |
 | `404` | `not_found` | used-in-order: the scene does not exist or belongs to another customer |
 | `422` | `validation` | Invalid upload or fields; `message` is the first Arabic error, `errors` lists them all |
@@ -555,11 +567,11 @@ These routes do not use the usual `{message, data}` envelope: they return the sh
 }
 ```
 
-### GET `/scene/themes`
+### GET `/customers/scene/themes` and GET `/staff/scene/themes`
 
 The curated marketing themes, passed through from the service.
 
-Auth: `Bearer` token, any actor (the store-manager and admin marketing pages read it; the customer editor does not)
+Auth: customer cookie session for `/customers/scene/themes`; staff cookie session for `/staff/scene/themes`.
 
 Rate limit: 30 requests per minute.
 
@@ -576,11 +588,11 @@ Success `200`:
 
 Possible errors: `401`, `429`, `503`.
 
-### POST `/scene/customer-edit`
+### POST `/customers/scene/customer-edit`
 
 Edit a product photo from a free-text prompt (Gemini image model behind the service). The scene editor is a login-only page in the storefront, so this route is for signed-in customers.
 
-Auth: `Bearer` token, actor `customers`
+Auth: customer cookie session
 
 Rate limit: `SCENE_CUSTOMER_EDIT_PER_MINUTE` (default 5) and `SCENE_CUSTOMER_EDIT_PER_DAY` (default 30) per customer. Failed validations count too.
 
@@ -608,11 +620,11 @@ The stored file keeps the real image type of the returned bytes (the lite model 
 
 Possible errors: `401`, `403`, `422`, `429`, `503`.
 
-### POST `/scene/customer-edit/{id}/used-in-order`
+### POST `/customers/scene/customer-edit/{id}/used-in-order`
 
 Mark a generated scene as used for a custom order. The editor calls it fire-and-forget when the customer picks "use for custom order". Idempotent: calling it again still answers `{ "ok": true }` and keeps the first `used_in_order_at`.
 
-Auth: `Bearer` token, actor `customers` (only the scene's owner)
+Auth: customer cookie session (only the scene's owner)
 
 Rate limit: 30 requests per minute.
 
@@ -626,19 +638,55 @@ Success `200`:
 
 Possible errors: `401`, `403`, `404` (`not_found`), `429`.
 
+### POST `/staff/scene/marketing`
+
+Generate a marketing scene draft. Admin and online-manager users can create a draft; only its creator can save it.
+
+Auth: staff cookie session for an admin or online manager.
+
+Rate limit: scene-generation request limit.
+
+Body: `multipart/form-data`
+
+| Field | Rules |
+| --- | --- |
+| `product_id` | required existing product id |
+| `theme_id` | required string, max 100 characters |
+| `image` | required JPEG, PNG or WebP image, max 10 MB |
+
+Success `200` returns the draft id and a signed preview URL that expires after 30 minutes.
+
+Possible errors: `401`, `403`, `422`, `429`, `503`.
+
+### POST `/staff/scene/marketing/{draft}/save`
+
+Approve and publish a pending marketing draft created by the signed-in admin or online manager. Repeating a successful save is idempotent.
+
+Auth: staff cookie session for the draft's creator (admin or online manager).
+
+Body: none
+
+Success `200`:
+
+```json
+{ "ok": true }
+```
+
+If the draft is approved but image publication is temporarily unavailable, the route returns `503` with `publication_pending: true`; it can be retried. Possible errors: `401`, `403`, `404`, `409`, `503`.
+
 ## Admin
 
 Important:
 
-- Every admin route, including `GET /admin/tables`, `POST /admin/tables`, and `POST /admin/insert`, is protected by `auth:sanctum` and `actor:admin`.
-- Without a token these routes return `401` (`Unauthenticated.`); with a token from a non-admin account they return `403` (`This action is not allowed for your account type.`).
+- Every admin route, including `GET /admin/tables`, `POST /admin/tables`, and `POST /admin/insert`, requires the staff cookie session and `actor:admin`.
+- Without a valid staff session these routes return `401` (`Unauthenticated.`); a valid staff session for a different actor type returns `403` (`This action is not allowed for your account type.`).
 - `GET /admin/tables`, `POST /admin/tables`, and `POST /admin/insert` (the database inspector) exist only when `APP_ENV=local`. In every other environment they are not registered, so any request to them returns `404` (`The route api/admin/tables could not be found.`), the same as an unknown path.
 
 ### GET `/admin/tables`
 
 Return all database tables and all rows from each table.
 
-Auth: `Bearer {{token}}` from an admin login. Local environment only (`404` elsewhere).
+Auth: staff cookie session for an admin. Local environment only (`404` elsewhere).
 
 Notes:
 
@@ -670,7 +718,7 @@ Success `200`:
 
 Create a new database table dynamically.
 
-Auth: `Bearer {{token}}` from an admin login. Local environment only (`404` elsewhere).
+Auth: staff cookie session for an admin. Local environment only (`404` elsewhere).
 
 Body:
 
@@ -743,7 +791,7 @@ Success `201`:
 
 Insert one row into an allowed database table.
 
-Auth: `Bearer {{token}}` from an admin login. Local environment only (`404` elsewhere).
+Auth: staff cookie session for an admin. Local environment only (`404` elsewhere).
 
 Body:
 
@@ -785,7 +833,7 @@ Success `201`:
 
 Create a store manager account.
 
-Auth: `Bearer {{token}}` from an admin login
+Auth: staff cookie session for an admin
 
 Body:
 
@@ -974,13 +1022,13 @@ Success `200`:
 
 ## Customer Protected
 
-All endpoints in this section require:
+All endpoints in this section require the customer cookie session:
 
 ```http
-Authorization: Bearer {{token}}
+Cookie: customer session cookie
 ```
 
-The token must belong to a user with actor type `customers`.
+The session must belong to a user with actor type `customers`. Mutations also require the URL-decoded `XSRF-CUSTOMER` cookie in `X-XSRF-TOKEN`.
 
 ### GET `/customers/carts/in-progres`
 
@@ -992,7 +1040,7 @@ line retains `sum_price` as its recorded line amount;
 catalog price and whether it differs from that recorded amount. The cart also
 includes `price_review_required` and the current `price_review_token`.
 
-Auth: customer token
+Auth: customer cookie session
 
 Body: none
 
@@ -1055,7 +1103,7 @@ Note:
 
 Get the latest customer orders. This endpoint treats orders as carts whose status is not `in-progres`.
 
-Auth: customer token
+Auth: customer cookie session
 
 Query params:
 
@@ -1153,7 +1201,7 @@ Notes:
 
 List cart rate and feedback history.
 
-Auth: customer token
+Auth: customer cookie session
 
 Body: none
 
@@ -1182,7 +1230,7 @@ Success `200`:
 
 Apply a coupon to the current in-progress cart.
 
-Auth: customer token
+Auth: customer cookie session
 
 Body:
 
@@ -1231,7 +1279,7 @@ Success `200`:
 
 List addresses owned by the logged-in customer.
 
-Auth: customer token
+Auth: customer cookie session
 
 Body: none
 
@@ -1259,7 +1307,7 @@ Success `200`:
 
 Create a new address for the logged-in customer.
 
-Auth: customer token
+Auth: customer cookie session
 
 Body:
 
@@ -1298,7 +1346,7 @@ Success `201`:
 
 Delete one address owned by the logged-in customer.
 
-Auth: customer token
+Auth: customer cookie session
 
 Body:
 
@@ -1338,7 +1386,7 @@ Possible errors:
 
 List wishlist rows for the logged-in customer.
 
-Auth: customer token
+Auth: customer cookie session
 
 Body: none
 
@@ -1367,7 +1415,7 @@ Success `200`:
 
 Add a product to wishlist.
 
-Auth: customer token
+Auth: customer cookie session
 
 Body:
 
@@ -1419,7 +1467,7 @@ Success `200` when already exists:
 
 Add one product to the current cart. If no in-progress cart exists, the service creates one.
 
-Auth: customer token
+Auth: customer cookie session
 
 Body:
 
@@ -1466,7 +1514,7 @@ Success `201`:
 
 Increase a product cart row quantity by 1.
 
-Auth: customer token
+Auth: customer cookie session
 
 Body:
 
@@ -1509,7 +1557,7 @@ Possible errors:
 
 Decrease a product cart row quantity by 1. If quantity reaches zero, the row is deleted.
 
-Auth: customer token
+Auth: customer cookie session
 
 Body:
 
@@ -1564,7 +1612,7 @@ Success `200` when row is removed:
 
 Remove one product cart row completely.
 
-Auth: customer token
+Auth: customer cookie session
 
 Body:
 
@@ -1602,7 +1650,7 @@ Possible errors:
 
 Create a contact-us message for the logged-in customer.
 
-Auth: customer token
+Auth: customer cookie session
 
 Body:
 
@@ -1647,7 +1695,7 @@ Success `201`:
 
 Create a custom special order.
 
-Auth: customer token
+Auth: customer cookie session
 
 Body:
 
@@ -1802,7 +1850,7 @@ Return the customer account dashboard summary.
 
 Integration note: use on the account landing page that shows profile info, counts, and recent orders.
 
-Auth: customer token
+Auth: customer cookie session
 
 Body: none
 
@@ -1841,7 +1889,7 @@ Load the editable profile for the logged-in customer.
 
 Integration note: use on the account profile/settings page before opening the edit form.
 
-Auth: customer token
+Auth: customer cookie session
 
 Body: none
 
@@ -1873,7 +1921,7 @@ Update the logged-in customer profile.
 
 Integration note: use on the account profile edit form submit.
 
-Auth: customer token
+Auth: customer cookie session
 
 Body:
 
@@ -1910,7 +1958,7 @@ Change the logged-in customer password.
 
 Integration note: use on the account password-change form.
 
-Auth: customer token
+Auth: customer cookie session
 
 Body:
 
@@ -1941,7 +1989,7 @@ wrapping cost, and a signed token for the exact quote.
 
 Integration note: use on the navbar cart badge, mini cart, checkout summary sidebar, and confirmation preview.
 
-Auth: customer token
+Auth: customer cookie session
 
 Body: none
 
@@ -1993,7 +2041,7 @@ List all orders for the logged-in customer.
 
 Integration note: use on the full order-history page.
 
-Auth: customer token
+Auth: customer cookie session
 
 Body: none
 
@@ -2028,7 +2076,7 @@ Return one order for the logged-in customer.
 
 Integration note: use on the order details page or order confirmation page.
 
-Auth: customer token
+Auth: customer cookie session
 
 Path params:
 
@@ -2065,7 +2113,7 @@ Return one order plus `tracking_steps`.
 
 Integration note: use on the dedicated tracking page and recent-order “track order” button.
 
-Auth: customer token
+Auth: customer cookie session
 
 Path params:
 
@@ -2108,7 +2156,7 @@ Convert the latest `in-progres` cart into an order and create/update shipping de
 
 Integration note: use on the checkout page submit button and final confirmation flow.
 
-Auth: customer token
+Auth: customer cookie session
 
 Body:
 
@@ -2187,13 +2235,13 @@ Possible errors:
 
 ## Admin Portal APIs
 
-All endpoints in this section require:
+All endpoints in this section require the staff cookie session for an admin:
 
 ```http
-Authorization: Bearer {{token}}
+Cookie: staff session cookie
 ```
 
-The token must belong to a user with actor type `admin`.
+The session must belong to a user with actor type `admin`. Mutations also require the URL-decoded `XSRF-STAFF` cookie in `X-XSRF-TOKEN`.
 
 ### GET `/admin/dashboard`
 
@@ -2847,13 +2895,13 @@ Success shape:
 
 ## Store Manager Portal APIs
 
-All endpoints in this section require:
+All endpoints in this section require the staff cookie session for a physical store manager:
 
 ```http
-Authorization: Bearer {{token}}
+Cookie: staff session cookie
 ```
 
-The token must belong to a user with actor type `store-manager` assigned to a physical store.
+The session must belong to a user with actor type `store-manager` assigned to a physical store. Mutations also require the URL-decoded `XSRF-STAFF` cookie in `X-XSRF-TOKEN`.
 
 Important:
 
@@ -3329,7 +3377,7 @@ Success shape:
 
 ## Online Manager Portal APIs
 
-All endpoints in this section require a bearer token from a user with actor type `online-manager`. That account must be assigned to the unique Online store. Physical store-manager tokens cannot use these routes.
+All endpoints in this section require the staff cookie session for a user with actor type `online-manager`, assigned to the unique Online store. Physical store-manager sessions cannot use these routes.
 
 The online manager can configure physical branches and warehouse as sales sources. Its product response lists branch location quantity and the warehouse grant, but omits the raw physical warehouse quantity. Customer availability is the online store's own stock plus enabled sources selected for that product; a warehouse source contributes no more than the allowance remaining after consumption. Disabling a source globally does not change the product-specific `visible` setting.
 
@@ -3477,7 +3525,7 @@ Both update routes return the saved `source` inside the standard `{message, data
 
 ## Store Expenses and Vendor Invoices
 
-Physical store-manager endpoints require a bearer token from a `store-manager` assigned to a physical store. Ledger reads and writes are scoped to that assigned store. Invalid or foreign-store record ids return `404`. Admin review and corrections require a bearer token from an `admin`; the admin ledger may be filtered with `GET /admin/expenses-vendors?store_id={store}`.
+Physical store-manager endpoints require the staff cookie session for a `store-manager` assigned to a physical store. Ledger reads and writes are scoped to that assigned store. Invalid or foreign-store record ids return `404`. Admin review and corrections require the staff cookie session for an `admin`; the admin ledger may be filtered with `GET /admin/expenses-vendors?store_id={store}`.
 
 Amounts must be positive numbers with at most two decimal places. Expense categories are `supplies`, `staff`, `transport`, and `misc`. Creation endpoints accept a UUID `request_key`; repeating a key with the same data returns the original record without creating another entry, while reusing it with different data returns `409`.
 
@@ -3552,7 +3600,7 @@ Body:
 
 ## Branch Return Settlements
 
-Settlement endpoints require a bearer token from the stated actor. They are separate from sales and return confirmation. The branch receivable is derived from confirmed `CustomerReturnVisit.actual_paid` values; a send reserves an amount in transit, and only a counted receipt credits branch treasury and reduces the receivable.
+Settlement endpoints require the staff cookie session for the stated actor. They are separate from sales and return confirmation. The branch receivable is derived from confirmed `CustomerReturnVisit.actual_paid` values; a send reserves an amount in transit, and only a counted receipt credits branch treasury and reduces the receivable.
 
 ### GET `/online-manager/settlements`
 
@@ -3652,7 +3700,7 @@ The API locks the site, recalculates its current balance, and rejects a stale `e
 
 ## Admin Warehouse Allowance APIs
 
-These endpoints require a bearer token from a user with actor type `admin`.
+These endpoints require the staff cookie session for a user with actor type `admin`.
 
 ### GET `/admin/warehouse-allowances`
 

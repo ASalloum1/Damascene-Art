@@ -14,6 +14,7 @@ import CartPage from './pages/CartPage.jsx';
 import CheckoutPage from './pages/CheckoutPage.jsx';
 import ConfirmationPage from './pages/ConfirmationPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
+import StaffLoginForm from '../../shared/StaffLoginForm.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
 import AccountPage from './pages/AccountPage.jsx';
 import AddressesPage from './pages/AddressesPage.jsx';
@@ -44,6 +45,7 @@ const pages = {
   checkout: CheckoutPage,
   confirmation: ConfirmationPage,
   login: LoginPage,
+  'staff-login': StaffLoginForm,
   register: RegisterPage,
   account: AccountPage,
   addresses: AddressesPage,
@@ -80,7 +82,7 @@ export default function App() {
 
 function AppContent() {
   const { session } = useApi();
-  const [activePage, setActivePage] = useState(() => ({ '/login': 'login', '/register': 'register' })[window.location.pathname] || 'home');
+  const [activePage, setActivePage] = useState(() => ({ '/login': 'login', '/register': 'register', '/staff/login': 'staff-login' })[window.location.pathname] || 'home');
   // Optional data for the active page, e.g. { orderId } for order tracking.
   const [pageParams, setPageParams] = useState(null);
   const [isPending, startTransition] = useTransition();
@@ -124,7 +126,7 @@ function AppContent() {
   }, [activePage]);
 
   useEffect(() => {
-    const onPopState = () => setActivePage(({ '/login': 'login', '/register': 'register' })[window.location.pathname] || 'home');
+    const onPopState = () => setActivePage(({ '/login': 'login', '/register': 'register', '/staff/login': 'staff-login' })[window.location.pathname] || 'home');
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
@@ -171,13 +173,6 @@ function AppContent() {
   const handleLogout = async () => {
     setLogoutError('');
     try {
-      if (!API_CONFIG.CUSTOMER_SESSION_PREVIEW) {
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-        clearCustomer();
-        setActivePage('home');
-        return;
-      }
       const response = await customerFetch('/api/customers/logout', { method: 'POST' });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       clearCustomer();

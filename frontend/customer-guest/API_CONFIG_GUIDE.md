@@ -1,107 +1,28 @@
-# API Configuration Guide
+# Customer API configuration
 
-## Overview
+The storefront keeps endpoint paths in
+[`src/config/api.config.js`](src/config/api.config.js). Browser API requests
+use relative `/api`, `/sanctum`, and `/storage` paths on the app's own origin.
+Do not set `VITE_API_BASE_URL` or point a browser at a separate API host.
 
-The API base URL and all endpoints are now managed in a single centralized location. This makes it easy to switch between different API servers or environments.
+In local development, Vite proxies those paths to Laravel. Its server-side
+`BACKEND_ORIGIN` setting selects Laravel, and defaults to
+`http://127.0.0.1:8000`. Deployed environments must provide a same-origin
+gateway that forwards those paths to Laravel. A separate API hostname needs a
+reviewed cookie and CSRF design before it can be used.
 
-## Where to Change the URL
+The customer browser signs in through `/api/customers/login` and uses the
+customer-scoped HttpOnly session cookie. The shared request client sends
+credentials and bootstraps CSRF for mutations. Do not configure or store a
+Bearer token in Vite environment variables or browser storage. Device scan
+credentials are separate and must only be used by explicitly authorized scan
+clients.
 
-### Option 1: Environment Variable (Recommended)
-Edit the `.env` file in the `frontend/customer-guest/` directory:
+Use `customerFetch` from `src/api/customerAuth.js` for authenticated customer
+requests. It includes cookies and handles the customer CSRF cookie. Public
+catalog requests may use the public API client.
 
-```bash
-# .env
-VITE_API_BASE_URL=https://your-new-url.com
-VITE_SPECIAL_ORDERS_BEARER_TOKEN=your-token-here
-```
-
-This is the **recommended approach** because:
-- It works across all files automatically
-- It's different for development and production
-- It's secure (tokens not exposed in code)
-
-### Option 2: Configuration File
-If you need to hardcode changes for testing:
-
-Edit `src/config/api.config.js`:
-
-```javascript
-export const API_CONFIG = {
-  BASE_URL: 'https://your-new-url.com',
-  // ... rest of config
-};
-```
-
-## How It Works
-
-### Files Using Global Configuration
-
-1. **src/context/ApiProvider.jsx** - Main API context provider (`useApi()` lives in `src/context/apiContext.js`)
-2. **src/pages/RegisterPage.jsx** - User registration
-3. **src/pages/ShopPage.jsx** - Product listing
-4. **src/pages/ProductPage.jsx** - Product details
-5. **vite.config.js** - Development server proxy
-
-### When You Change the URL
-
-Simply update the `.env` file, and all these files will automatically use the new URL:
-
-```env
-# Before
-VITE_API_BASE_URL=https://undecided-vastly-replica.ngrok-free.dev
-
-# After (when your ngrok URL changes)
-VITE_API_BASE_URL=https://abc123-1.2.3.4.ngrok-free.app
-```
-
-## Accessing the Configuration
-
-### In Components
-```javascript
-import { useApi } from '../context/apiContext.js';
-
-export function MyComponent() {
-  const { baseUrl, endpoints } = useApi();
-  
-  // Now you can use baseUrl and endpoints throughout your component
-  const response = await fetch(`${baseUrl}${endpoints.products}`);
-}
-```
-
-### In Non-React Files
-```javascript
-import { API_CONFIG } from '../config/api.config.js';
-
-// Access base URL
-const url = `${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.products}`;
-
-// Access headers
-const headers = API_CONFIG.DEFAULT_HEADERS;
-```
-
-## Available Endpoints
-
-All endpoints are defined in `API_CONFIG.ENDPOINTS`:
-
-- `specialOrders` - `/api/customers/special-orders`
-- `contactUs` - `/api/contact`
-- `products` - `/api/customers/products`
-- `productDetails` - `/api/customers/products/details`
-- `login` - `/api/login`
-- `register` - `/api/customers/register`
-
-## Example: Adding a New Endpoint
-
-1. Add it to `src/config/api.config.js`:
-```javascript
-ENDPOINTS: {
-  // ... existing endpoints
-  newFeature: '/api/new-feature',
-}
-```
-
-2. Use it in your component:
-```javascript
-const { baseUrl, endpoints } = useApi();
-fetch(`${baseUrl}${endpoints.newFeature}`);
-```
+The endpoint paths are defined in `API_CONFIG.ENDPOINTS`; update that object
+when adding a customer endpoint. See [`../BACKEND_INTEGRATION.md`](../BACKEND_INTEGRATION.md)
+and [`../../docs/api.md`](../../docs/api.md) for the current route and request
+contracts.

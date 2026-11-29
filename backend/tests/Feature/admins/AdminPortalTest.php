@@ -12,7 +12,6 @@ use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class AdminPortalTest extends TestCase
@@ -57,7 +56,7 @@ class AdminPortalTest extends TestCase
             'product_id' => $product->id,
         ]);
 
-        Sanctum::actingAs($adminUser);
+        $this->signInPortal($adminUser);
 
         $dashboardResponse = $this->getJson('/api/admin/dashboard');
 

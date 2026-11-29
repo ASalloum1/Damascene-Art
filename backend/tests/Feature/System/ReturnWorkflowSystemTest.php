@@ -64,13 +64,13 @@ class ReturnWorkflowSystemTest extends TestCase
         ]);
 
         $order->update(['status' => 'shipped']);
-        $this->authenticateWithToken($branchManager)->getJson('/api/store-manager/return-orders?order_number='.$order->order_number)->assertStatus(422);
-        $this->authenticateWithToken($branchManager)->postJson('/api/store-manager/return-visits', [
+        $this->signInPortal($branchManager)->getJson('/api/store-manager/return-orders?order_number='.$order->order_number)->assertStatus(422);
+        $this->signInPortal($branchManager)->postJson('/api/store-manager/return-visits', [
             'order_number' => $order->order_number,
             'items' => [['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'accepted_sellable', 'reason' => 'customer_preference']],
         ])->assertStatus(422);
         $order->update(['status' => 'completed']);
-        $response = $this->authenticateWithToken($branchManager)->postJson('/api/store-manager/return-visits', [
+        $response = $this->signInPortal($branchManager)->postJson('/api/store-manager/return-visits', [
             'order_number' => $order->order_number,
             'items' => [[
                 'product_cart_id' => $line->id,
@@ -89,7 +89,7 @@ class ReturnWorkflowSystemTest extends TestCase
             ->assertJsonPath('data.visit.items.0.refundable_amount', 100)
             ->assertJsonPath('data.visit.due_amount', 100);
 
-        $this->authenticateWithToken($branchManager)->getJson('/api/store-manager/return-visits')->assertOk()
+        $this->signInPortal($branchManager)->getJson('/api/store-manager/return-visits')->assertOk()
             ->assertJsonPath('data.drafts.0.due_amount', 100)
             ->assertJsonPath('data.drafts.0.items.0.reason', 'customer_preference')
             ->assertJsonPath('data.drafts.0.items.0.note', 'Customer changed their mind.');
@@ -102,34 +102,34 @@ class ReturnWorkflowSystemTest extends TestCase
 
         $visitId = $response->json('data.visit.id');
         $reviewedFingerprint = $response->json('data.visit.preview_fingerprint');
-        $updated = $this->authenticateWithToken($branchManager)->patchJson('/api/store-manager/return-visits/'.$visitId, [
+        $updated = $this->signInPortal($branchManager)->patchJson('/api/store-manager/return-visits/'.$visitId, [
             'preview_fingerprint' => $reviewedFingerprint,
             'items' => [['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'rejected', 'reason' => 'other', 'note' => 'Revised inspection']],
         ])->assertOk()->assertJsonPath('data.visit.due_amount', 0)->assertJsonPath('data.visit.items.0.note', 'Revised inspection');
-        $this->authenticateWithToken($branchManager)->postJson('/api/store-manager/return-visits/'.$visitId.'/confirm', [
+        $this->signInPortal($branchManager)->postJson('/api/store-manager/return-visits/'.$visitId.'/confirm', [
             'preview_fingerprint' => $reviewedFingerprint,
         ])->assertStatus(409);
-        $updated = $this->authenticateWithToken($branchManager)->patchJson('/api/store-manager/return-visits/'.$visitId, [
+        $updated = $this->signInPortal($branchManager)->patchJson('/api/store-manager/return-visits/'.$visitId, [
             'preview_fingerprint' => $updated->json('data.visit.preview_fingerprint'),
             'items' => [['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'accepted_sellable', 'reason' => 'customer_preference']],
         ])->assertOk()->assertJsonPath('data.visit.due_amount', 100);
-        $this->authenticateWithToken($branchManager)->postJson('/api/store-manager/return-visits/'.$visitId.'/confirm', [
+        $this->signInPortal($branchManager)->postJson('/api/store-manager/return-visits/'.$visitId.'/confirm', [
             'actual_paid' => 500,
         ])->assertStatus(422);
-        $this->authenticateWithToken($branchManager)->getJson('/api/store-manager/return-visits')->assertOk()
+        $this->signInPortal($branchManager)->getJson('/api/store-manager/return-visits')->assertOk()
             ->assertJsonPath('data.drafts.0.items.0.unit_ordinal', 1)
             ->assertJsonPath('data.drafts.0.items.0.decision', 'accepted_sellable');
         $this->assertSame(5, (int) $balance->fresh()->quantity);
         $this->assertSame(0, DB::table('treasury_movements')->count());
 
-        $this->authenticateWithToken($branchManager)->postJson('/api/store-manager/return-visits/'.$visitId.'/confirm', [
+        $this->signInPortal($branchManager)->postJson('/api/store-manager/return-visits/'.$visitId.'/confirm', [
             'items' => [['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'rejected', 'reason' => 'other']],
         ])->assertStatus(422);
-        $this->authenticateWithToken($branchManager)->patchJson('/api/store-manager/return-visits/'.$visitId, [
+        $this->signInPortal($branchManager)->patchJson('/api/store-manager/return-visits/'.$visitId, [
             'preview_fingerprint' => $updated->json('data.visit.preview_fingerprint'),
             'items' => [['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'rejected', 'reason' => 'other', 'note' => 'Inspection rejected']],
         ])->assertOk();
-        $this->authenticateWithToken($branchManager)->postJson('/api/store-manager/return-visits/'.$visitId.'/confirm', [])
+        $this->signInPortal($branchManager)->postJson('/api/store-manager/return-visits/'.$visitId.'/confirm', [])
             ->assertOk()->assertJsonPath('data.visit.items.0.decision', 'rejected')->assertJsonPath('data.visit.actual_paid', 0);
         $this->assertSame(5, (int) $balance->fresh()->quantity);
         $this->assertSame(0, DB::table('treasury_movements')->count());
@@ -174,7 +174,7 @@ class ReturnWorkflowSystemTest extends TestCase
             'shipping_fee' => 25,
         ]);
 
-        $response = $this->authenticateWithToken($branchManager)->getJson('/api/store-manager/return-orders?order_number='.$order->order_number);
+        $response = $this->signInPortal($branchManager)->getJson('/api/store-manager/return-orders?order_number='.$order->order_number);
 
         $response->assertOk()
             ->assertJsonPath('data.order.order_number', $order->order_number)
@@ -213,7 +213,7 @@ class ReturnWorkflowSystemTest extends TestCase
         ]);
 
         $orderNumber = ApiPresenter::orderNumber($order);
-        $this->authenticateWithToken($branchManager)->getJson('/api/store-manager/return-orders?order_number='.$orderNumber)
+        $this->signInPortal($branchManager)->getJson('/api/store-manager/return-orders?order_number='.$orderNumber)
             ->assertOk()
             ->assertJsonPath('data.order.order_number', $orderNumber);
 
@@ -274,7 +274,7 @@ class ReturnWorkflowSystemTest extends TestCase
             'posted_at' => now(),
         ]);
 
-        $draft = $this->authenticateWithToken($branchManager)->postJson('/api/store-manager/return-visits', [
+        $draft = $this->signInPortal($branchManager)->postJson('/api/store-manager/return-visits', [
             'order_number' => $order->order_number,
             'items' => [[
                 'product_cart_id' => $line->id,
@@ -358,7 +358,7 @@ class ReturnWorkflowSystemTest extends TestCase
             'posted_at' => now(),
         ]);
 
-        $draft = $this->authenticateWithToken($branchManager)->postJson('/api/store-manager/return-visits', [
+        $draft = $this->signInPortal($branchManager)->postJson('/api/store-manager/return-visits', [
             'order_number' => $order->order_number,
             'items' => [[
                 'product_cart_id' => $line->id,
@@ -449,7 +449,7 @@ class ReturnWorkflowSystemTest extends TestCase
             ]);
         }
 
-        $firstDraft = $this->authenticateWithToken($firstManager)->postJson('/api/store-manager/return-visits', [
+        $firstDraft = $this->signInPortal($firstManager)->postJson('/api/store-manager/return-visits', [
             'order_number' => $order->order_number,
             'items' => [[
                 'product_cart_id' => $line->id,
@@ -465,7 +465,7 @@ class ReturnWorkflowSystemTest extends TestCase
             ->assertJsonPath('data.visit.shipping_due_amount', 0)
             ->assertJsonPath('data.visit.actual_paid', 50);
 
-        $secondDraft = $this->authenticateWithToken($secondManager)->postJson('/api/store-manager/return-visits', [
+        $secondDraft = $this->signInPortal($secondManager)->postJson('/api/store-manager/return-visits', [
             'order_number' => $order->order_number,
             'items' => [[
                 'product_cart_id' => $line->id,
@@ -475,7 +475,7 @@ class ReturnWorkflowSystemTest extends TestCase
             ]],
         ])->assertCreated();
         $secondVisitId = $secondDraft->json('data.visit.id');
-        $this->authenticateWithToken($secondManager)->postJson('/api/store-manager/return-visits/'.$secondVisitId.'/confirm')
+        $this->signInPortal($secondManager)->postJson('/api/store-manager/return-visits/'.$secondVisitId.'/confirm')
             ->assertOk()
             ->assertJsonPath('data.visit.merchandise_due_amount', 100)
             ->assertJsonPath('data.visit.shipping_due_amount', 30)
@@ -488,7 +488,7 @@ class ReturnWorkflowSystemTest extends TestCase
         $this->assertSame(180.0, (float) DB::table('customer_return_visits')->where('cart_id', $order->id)->where('status', 'confirmed')->sum('actual_paid'));
         $this->assertSame(2, DB::table('customer_return_unit_acceptances')->where('product_cart_id', $line->id)->count());
 
-        $this->authenticateWithToken($secondManager)->postJson('/api/store-manager/return-visits/'.$secondVisitId.'/confirm', ['actual_paid' => 0])
+        $this->signInPortal($secondManager)->postJson('/api/store-manager/return-visits/'.$secondVisitId.'/confirm', ['actual_paid' => 0])
             ->assertOk()
             ->assertJsonPath('data.visit.actual_paid', 130);
         $this->assertSame(1, (int) $secondBalance->fresh()->quantity);
@@ -543,7 +543,7 @@ class ReturnWorkflowSystemTest extends TestCase
             ]);
         }
 
-        $firstDraft = $this->authenticateWithToken($firstManager)->postJson('/api/store-manager/return-visits', [
+        $firstDraft = $this->signInPortal($firstManager)->postJson('/api/store-manager/return-visits', [
             'order_number' => $order->order_number,
             'items' => [[
                 'product_cart_id' => $line->id,
@@ -558,7 +558,7 @@ class ReturnWorkflowSystemTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.visit.actual_paid', 0.51);
 
-        $secondDraft = $this->authenticateWithToken($secondManager)->postJson('/api/store-manager/return-visits', [
+        $secondDraft = $this->signInPortal($secondManager)->postJson('/api/store-manager/return-visits', [
             'order_number' => $order->order_number,
             'items' => [[
                 'product_cart_id' => $line->id,
@@ -621,7 +621,7 @@ class ReturnWorkflowSystemTest extends TestCase
             ],
         ]);
 
-        $this->authenticateWithToken($manager)->getJson('/api/store-manager/return-orders?order_number='.$order->order_number)
+        $this->signInPortal($manager)->getJson('/api/store-manager/return-orders?order_number='.$order->order_number)
             ->assertUnprocessable()
             ->assertJsonValidationErrors('order_number');
     }

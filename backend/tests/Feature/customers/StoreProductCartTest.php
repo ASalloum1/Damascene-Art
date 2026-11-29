@@ -22,7 +22,7 @@ class StoreProductCartTest extends TestCase
         [$customerUser, $customer] = $this->createCustomer();
         $product = $this->createProduct();
 
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/product-carts', [
             'product_id' => $product->id,
@@ -77,7 +77,7 @@ class StoreProductCartTest extends TestCase
             'product_id' => $firstProduct->id,
         ]);
 
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/product-carts', [
             'product_id' => $secondProduct->id,
@@ -128,7 +128,7 @@ class StoreProductCartTest extends TestCase
     {
         [$customerUser] = $this->createCustomer();
 
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/product-carts', [
             'product_id' => 99999,
@@ -147,7 +147,7 @@ class StoreProductCartTest extends TestCase
         [$customerUser] = $this->createCustomer();
         $product = $this->createProduct();
 
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/product-carts', [
             'product_id' => $product->id,

@@ -25,6 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
         then: fn () => Route::prefix('sanctum')->group(base_path('routes/PortalCsrf.php')),
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_HOST | Request::HEADER_X_FORWARDED_PORT | Request::HEADER_X_FORWARDED_PROTO);
         $middleware->prependToPriorityList([
             AuthenticatesRequests::class,
             ThrottleRequests::class,
@@ -41,7 +42,7 @@ return Application::configure(basePath: dirname(__DIR__))
         });
         $middleware->alias([
             'actor' => EnsureUserHasActor::class,
-            'reject-scan-token' => RejectScanToken::class,
+            'reject-personal-access-token' => RejectScanToken::class,
             'portal-protected' => PortalProtectedRequests::class,
             'portal-csrf' => PortalCsrf::class,
         ]);

@@ -7,7 +7,7 @@ test('admin dashboard opens the settlement shortfall that needs review', async (
   await app.open('/');
   await main.getByLabel('البريد الإلكتروني').fill(admin.username);
   await main.getByLabel('كلمة المرور').fill(admin.password);
-  await screen.getByRole('button', 'دخول').tap();
+  await screen.getByRole('button', 'تسجيل الدخول').tap();
 
   await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 15_000 });
   await app.screenshot('admin-dashboard-desktop');

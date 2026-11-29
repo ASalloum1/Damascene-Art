@@ -27,22 +27,19 @@ this app against it, runs the tests in Chromium, and stops everything again.
    the script passes its database and settings as environment variables,
    which win over `backend/.env`.
 3. It starts `php artisan serve` on another free port and waits for `/up`.
-4. It starts Vite with `VITE_API_BASE_URL` pointing at that backend.
+4. It starts Vite with `BACKEND_ORIGIN` pointing the server-side proxy at that backend; browser requests stay relative to the app origin.
 5. The runner waits for the app, runs the tests, then stops the script, the
    PHP server and Vite together.
 
 Both ports are picked fresh on every run, so your own dev servers on 5173 and
 8000 (or the AI gateway on 8000) can keep running.
 
-The customer-cookie transition is an opt-in preview: set
-`E2E_CUSTOMER_SESSION_PREVIEW=true` for its isolated E2E stack. To test a built
-preview through the shared gateway, build with `VITE_CUSTOMER_SESSION_PREVIEW=true`
-and `VITE_API_BASE_URL=''`, then set `E2E_BUILT_DIR` to that build directory.
-Outside tests, enable `CUSTOMER_SESSION_ENABLED=true` on the backend and the
-matching Vite build flag only on an isolated preview origin. The default remains
-the legacy flow until the staff cutover and shared release validation in #102.
-The preview's staff sign-in link targets `/staff/login`, which #102 must supply;
-it is not yet a usable destination in this staged build.
+Customer authentication always uses a customer-scoped cookie session. Staff
+sign-in is shared at `/staff/login` and uses a separate staff-scoped cookie.
+There are no session preview flags. Browser requests use relative API paths
+through the same-origin Vite proxy or deployed gateway. `BACKEND_ORIGIN` is a
+server-side Vite proxy setting for local development and E2E only. A separate
+API hostname needs a reviewed cookie and CSRF design.
 
 ### Run it on your laptop
 

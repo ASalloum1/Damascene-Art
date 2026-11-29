@@ -24,7 +24,7 @@ class DeleteAddressTest extends TestCase
             'zip_code' => '12345',
         ]);
 
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/addresses/delete', [
             'address_id' => $address->id,
@@ -58,7 +58,7 @@ class DeleteAddressTest extends TestCase
             'zip_code' => '54321',
         ]);
 
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/addresses/delete', [
             'id' => $address->id,
@@ -85,7 +85,7 @@ class DeleteAddressTest extends TestCase
             'zip_code' => '99999',
         ]);
 
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/addresses/delete', [
             'address_id' => $address->id,
@@ -115,7 +115,7 @@ class DeleteAddressTest extends TestCase
     {
         [$customerUser] = $this->createCustomer('customer@example.com');
 
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/addresses/delete', [
             'address_id' => 999,

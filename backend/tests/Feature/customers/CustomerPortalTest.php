@@ -71,7 +71,7 @@ class CustomerPortalTest extends TestCase
             'product_id' => $product->id,
         ]);
 
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $accountResponse = $this->getJson('/api/customers/account');
 

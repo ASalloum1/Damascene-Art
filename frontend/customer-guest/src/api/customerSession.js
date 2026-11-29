@@ -1,5 +1,7 @@
 export function createCustomerClient({ baseUrl, origin, cookie, fetcher, identity = () => null }) {
-  const trustedBase = new URL(baseUrl || '/', origin);
+  const appOrigin = new URL(origin).origin;
+  const trustedBase = new URL(baseUrl || '/', appOrigin);
+  if (trustedBase.origin !== appOrigin) throw new TypeError('Browser API requests must use the same origin.');
   let bootstrapPending;
 
   function endpoint(path) {

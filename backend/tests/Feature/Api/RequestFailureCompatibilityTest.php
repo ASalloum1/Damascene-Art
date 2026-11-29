@@ -36,7 +36,7 @@ class RequestFailureCompatibilityTest extends TestCase
             'type' => 'store-manager', 'status' => 'active',
         ]);
         StoreManager::query()->create(['user_id' => $user->id, 'status' => 'active']);
-        $this->authenticateWithToken($user);
+        $this->signInPortal($user);
         Log::spy();
 
         $this->getJson('/api/store-manager/dashboard')->assertForbidden()->assertExactJson([
@@ -57,20 +57,20 @@ class RequestFailureCompatibilityTest extends TestCase
         $admin = $this->createAdmin();
         Log::spy();
 
-        $this->authenticateWithToken($customer);
+        $this->signInPortal($customer);
         $this->getJson('/api/customers/orders/999999')->assertNotFound()->assertExactJson([
             'message' => 'Order not found for your account.',
         ]);
-        $this->authenticateWithToken($admin);
+        $this->signInPortal($admin);
         $this->getJson('/api/admin/users/999999')->assertNotFound()->assertExactJson([
             'message' => 'User not found.',
         ]);
-        $this->authenticateWithToken($otherManager);
+        $this->signInPortal($otherManager);
         $this->getJson('/api/store-manager/products/'.$product->id)
             ->assertOk()
             ->assertJsonPath('data.product.id', $product->id)
             ->assertJsonPath('data.product.stock', 0);
-        $this->authenticateWithToken($manager);
+        $this->signInPortal($manager);
         $this->getJson('/api/store-manager/products/'.$product->id)->assertOk();
         Log::shouldNotHaveReceived('error');
     }
@@ -113,18 +113,18 @@ class RequestFailureCompatibilityTest extends TestCase
         }
 
         if (str_contains($site['uri'], 'api/admin/')) {
-            $this->authenticateWithToken($admin);
+            $this->signInPortal($admin);
         } elseif (str_contains($site['uri'], 'api/online-manager/')) {
             $managerUser->update(['type' => 'online-manager']);
             Store::query()->where('system_key', 'online-store')
                 ->update(['store_manager_id' => $managerUser->storeManager->id]);
-            $this->authenticateWithToken($managerUser);
+            $this->signInPortal($managerUser);
         } elseif (str_contains($site['uri'], 'api/store-manager/')) {
-            $this->authenticateWithToken($managerUser);
+            $this->signInPortal($managerUser);
         } elseif ($site['uri'] === 'api/customers/register') {
             $this->bootstrapCustomerCsrf();
-        } elseif (! in_array($site['uri'], ['api/login', 'api/customers/register'], true)) {
-            $this->authenticateWithToken($customerUser);
+        } elseif ($site['uri'] !== 'api/customers/register') {
+            $this->signInPortal($customerUser);
         }
 
         // Inject at the agreed service seam, after real routing, auth, binding and validation.

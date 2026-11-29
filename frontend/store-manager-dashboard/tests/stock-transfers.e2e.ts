@@ -6,8 +6,7 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
   const main = screen.getByRole('main');
 
   await browser.setViewport({ width: 1440, height: 900 });
-  await app.open('/');
-  await screen.getByRole('banner').getByRole('button', 'الدخول').tap();
+  await app.open('/staff/login');
   await main.getByLabel('البريد الإلكتروني').fill(manager.username);
   await main.getByLabel('كلمة المرور').fill(manager.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();

@@ -32,6 +32,22 @@ test('does not send credentials to an untrusted absolute URL', async () => {
   await assert.rejects(() => client.request('https://untrusted.example/api/customers/me'));
 });
 
+test('rejects a cross-origin API base before creating a browser client', () => {
+  assert.throws(() => createCustomerClient({
+    baseUrl: 'https://api.example.test', origin: 'https://app.example.test', cookie: () => '', fetcher: async () => new Response(),
+  }), /same origin/);
+});
+
+test('accepts a same-origin absolute API base', async () => {
+  let requestedUrl;
+  const client = createCustomerClient({
+    baseUrl: 'http://localhost:5173', origin: 'http://localhost:5173', cookie: () => '',
+    fetcher: async (url) => { requestedUrl = url; return Response.json({ ok: true }); },
+  });
+  await client.request('/api/customers/me');
+  assert.equal(requestedUrl, 'http://localhost:5173/api/customers/me');
+});
+
 test('retries a CSRF mismatch once with the refreshed cookie', async () => {
   let cookie = 'XSRF-CUSTOMER=old';
   const sent = [];

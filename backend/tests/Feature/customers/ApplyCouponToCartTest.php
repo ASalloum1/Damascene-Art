@@ -58,7 +58,7 @@ class ApplyCouponToCartTest extends TestCase
             'is_active' => true,
         ]);
 
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/carts/apply-coupon', [
             'code' => 'welcome10',
@@ -112,7 +112,7 @@ class ApplyCouponToCartTest extends TestCase
             'is_active' => true,
         ]);
 
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/carts/apply-coupon', [
             'coupon_code' => 'vip25',
@@ -154,7 +154,7 @@ class ApplyCouponToCartTest extends TestCase
             'is_active' => true,
         ]);
 
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/carts/apply-coupon', [
             'coupon_name' => 'VIP25',
@@ -171,7 +171,7 @@ class ApplyCouponToCartTest extends TestCase
     {
         [$customerUser] = $this->createCustomer('customer@example.com');
 
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/carts/apply-coupon', [
             'code' => 'WELCOME10',
@@ -188,7 +188,7 @@ class ApplyCouponToCartTest extends TestCase
     {
         [$customerUser] = $this->createCustomer('customer@example.com');
 
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/carts/apply-coupon', []);
 
@@ -230,7 +230,7 @@ class ApplyCouponToCartTest extends TestCase
             'is_active' => true,
         ]);
 
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $this->postJson('/api/customers/carts/apply-coupon', [
             'code' => 'SPRING15',

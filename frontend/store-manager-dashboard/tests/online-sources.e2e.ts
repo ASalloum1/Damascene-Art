@@ -18,8 +18,7 @@ test('an online manager controls global and per-product sales sources', async ({
   const main = screen.getByRole('main');
 
   await browser.setViewport({ width: 1440, height: 900 });
-  await app.open('/');
-  await screen.getByRole('banner').getByRole('button', 'الدخول').tap();
+  await app.open('/staff/login');
   await main.getByLabel('البريد الإلكتروني').fill(manager.username);
   await main.getByLabel('كلمة المرور').fill(manager.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();

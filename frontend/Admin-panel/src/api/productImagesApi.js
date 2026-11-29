@@ -10,6 +10,8 @@
 // available; otherwise it uses the plain `fetch` path.
 
 import { apiBaseUrl } from '../config/index.js';
+import { staffSession } from '../../../shared/browserStaffSession.mjs';
+import { createStaffUpload } from '../../../shared/staffUpload.mjs';
 
 class ApiError extends Error {
   constructor(message, status, body) {
@@ -17,19 +19,6 @@ class ApiError extends Error {
     this.name = 'ApiError';
     this.status = status;
     this.body = body;
-  }
-}
-
-function buildUrl(path) {
-  return `${apiBaseUrl}${path.startsWith('/') ? '' : '/'}${path}`;
-}
-
-function getStoredToken() {
-  if (typeof window === 'undefined') return null;
-  try {
-    return window.localStorage.getItem('token');
-  } catch {
-    return null;
   }
 }
 
@@ -58,8 +47,7 @@ async function parseBody(response) {
 }
 
 /**
- * Internal fetch helper. Sends the stored bearer token when available and
- * always asks for JSON.
+ * Internal fetch helper. Uses the staff cookie session and asks for JSON.
  * Throws ApiError on non-2xx.
  *
  * @param {string} path
@@ -70,21 +58,14 @@ async function request(path, opts = {}) {
     Accept: 'application/json',
     ...(opts.headers || {}),
   };
-  const token = getStoredToken();
-  if (token && !headers.Authorization) {
-    headers.Authorization = `Bearer ${token}`;
-  }
-
   // Don't override Content-Type when body is FormData — the browser must set
   // the multipart boundary itself.
   if (opts.body && !(opts.body instanceof FormData) && !headers['Content-Type']) {
     headers['Content-Type'] = 'application/json';
   }
 
-  const response = await fetch(buildUrl(path), {
-    ...opts,
-    headers,
-  });
+  const init = { ...opts, headers };
+  const response = await staffSession.request(path, init);
 
   const body = await parseBody(response);
 
@@ -126,92 +107,23 @@ export async function upload(productId, files, options = {}) {
     });
   }
 
-  // XHR path — XMLHttpRequest exposes upload.onprogress, fetch does not.
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', buildUrl(`/api/admin/products/${productId}/images`));
-    xhr.setRequestHeader('Accept', 'application/json');
-    const token = getStoredToken();
-    if (token) {
-      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
-    }
-
-    let aborted = false;
-    const onAbort = () => {
-      aborted = true;
-      try {
-        xhr.abort();
-      } catch {
-        /* ignore */
-      }
-    };
-
-    if (signal) {
-      if (signal.aborted) {
-        reject(new DOMException('aborted', 'AbortError'));
-        return;
-      }
-      signal.addEventListener('abort', onAbort, { once: true });
-    }
-
-    xhr.upload.onprogress = (event) => {
-      if (!event.lengthComputable) return;
-      const percent = event.total > 0 ? Math.round((event.loaded / event.total) * 100) : 0;
-      try {
-        onProgress({ loaded: event.loaded, total: event.total, percent });
-      } catch {
-        /* swallow consumer errors so they don't break the upload */
-      }
-    };
-
-    xhr.onload = () => {
-      if (signal) signal.removeEventListener('abort', onAbort);
-
-      let parsed = null;
-      const ct = xhr.getResponseHeader('content-type') || '';
-      if (ct.includes('application/json')) {
-        try {
-          parsed = JSON.parse(xhr.responseText);
-        } catch {
-          parsed = null;
-        }
-      } else {
-        parsed = xhr.responseText || null;
-      }
-
-      if (xhr.status >= 200 && xhr.status < 300) {
-        // Notify 100% on success in case the browser didn't fire the final
-        // progress event (some browsers omit it).
-        try {
-          onProgress({ loaded: 1, total: 1, percent: 100 });
-        } catch {
-          /* ignore */
-        }
-        resolve(unwrap(parsed));
-      } else {
-        const message =
-          (parsed && typeof parsed === 'object' && parsed.message) ||
-          `Request failed with status ${xhr.status}`;
-        reject(new ApiError(message, xhr.status, parsed));
-      }
-    };
-
-    xhr.onerror = () => {
-      if (signal) signal.removeEventListener('abort', onAbort);
-      reject(new ApiError('Network error during upload', 0, null));
-    };
-
-    xhr.onabort = () => {
-      if (signal) signal.removeEventListener('abort', onAbort);
-      if (aborted) {
-        reject(new DOMException('aborted', 'AbortError'));
-      } else {
-        reject(new ApiError('Upload aborted', 0, null));
-      }
-    };
-
-    xhr.send(formData);
+  const upload = createStaffUpload({
+    baseUrl: apiBaseUrl,
+    origin: window.location.origin,
+    cookie: () => document.cookie,
+    fetcher: (...args) => fetch(...args),
+    xhr: () => new XMLHttpRequest(),
+    identity: () => {
+      const state = staffSession.snapshot();
+      return state.user ? { id: state.user.id, generation: state.generation } : null;
+    },
   });
+  const response = await upload(`/api/admin/products/${productId}/images`, formData, onProgress, signal);
+  if (response.status === 401) await staffSession.check();
+  const parsed = await parseBody(response);
+  if (!response.ok) throw new ApiError(parsed?.message || `Request failed with status ${response.status}`, response.status, parsed);
+  try { onProgress({ loaded: 1, total: 1, percent: 100 }); } catch { /* Consumer callback errors do not change upload results. */ }
+  return unwrap(parsed);
 }
 
 /**

@@ -8,17 +8,11 @@
 // and throws ApiError (with `status` and the parsed `body`) on non-2xx or
 // when the server cannot be reached (`status` 0).
 //
-// Session handling: a 401 from an admin route means the stored token is no
-// longer valid, so the session is cleared. A 403 means the token belongs to
-// a non-admin account. Both raise SESSION_EXPIRED_EVENT so AdminProvider
-// sends the user back to the login screen.
+// Authenticated requests use the staff cookie session. Public requests such
+// as category lookup bypass the staff session wrapper.
 
 import { apiBaseUrl } from '../config/index.js';
-import {
-  SESSION_EXPIRED_EVENT,
-  clearStoredSession,
-  readStoredToken,
-} from '../utils/session.js';
+import { staffSession } from '../../../shared/browserStaffSession.mjs';
 
 export class ApiError extends Error {
   constructor(message, status, body) {
@@ -30,7 +24,6 @@ export class ApiError extends Error {
 }
 
 export const ENDPOINTS = {
-  login: '/api/login',
   profile: '/api/admin/profile',
   dashboard: '/api/admin/dashboard',
   analytics: '/api/admin/analytics',
@@ -97,27 +90,25 @@ async function parseBody(response) {
 /**
  * @param {string} path
  * @param {{ method?: string, body?: object, signal?: AbortSignal, auth?: boolean }} [options]
- *   `auth: false` skips the bearer token and the session-expiry handling
- *   (used by login).
+ *   `auth: false` skips the staff session wrapper for a public endpoint.
  */
 async function request(path, { method = 'GET', body, signal, auth = true, query } = {}) {
   const headers = { Accept: 'application/json' };
   if (body !== undefined) {
     if (!(body instanceof FormData)) headers['Content-Type'] = 'application/json';
   }
-  const token = auth ? readStoredToken() : '';
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
-
   let response;
   try {
-    response = await fetch(buildUrl(path, query), {
+    const url = buildUrl(path, query);
+    const init = {
       method,
       headers,
       body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
       signal,
-    });
+    };
+    response = auth
+      ? await staffSession.request(`${new URL(url).pathname}${new URL(url).search}`, init)
+      : await fetch(url, init);
   } catch (error) {
     if (error?.name === 'AbortError') throw error;
     throw new ApiError('Network request failed', 0, null);
@@ -126,14 +117,6 @@ async function request(path, { method = 'GET', body, signal, auth = true, query 
   const payload = await parseBody(response);
 
   if (!response.ok) {
-    if (auth && (response.status === 401 || response.status === 403)) {
-      if (response.status === 401) clearStoredSession();
-      window.dispatchEvent(
-        new CustomEvent(SESSION_EXPIRED_EVENT, {
-          detail: { reason: response.status === 401 ? 'expired' : 'forbidden' },
-        }),
-      );
-    }
     throw new ApiError(
       payload?.message || `Request failed with status ${response.status}`,
       response.status,
@@ -162,17 +145,6 @@ export function describeApiError(error, fallback = 'حدث خطأ غير متو�
     return fallback;
   }
   return fallback;
-}
-
-// ── Auth ───────────────────────────────────────────────────────────────
-
-/** POST /api/login → { token, token_type, user } */
-export function login(email, password) {
-  return request(ENDPOINTS.login, {
-    method: 'POST',
-    body: { email, password },
-    auth: false,
-  });
 }
 
 /** GET /api/admin/profile → { profile } */

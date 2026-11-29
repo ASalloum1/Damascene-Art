@@ -5,8 +5,7 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', as
   const manager = credentials.user('manager');
   const main = screen.getByRole('main');
 
-  await app.open('/');
-  await screen.getByRole('banner').getByRole('button', 'الدخول').tap();
+  await app.open('/staff/login');
   await main.getByLabel('البريد الإلكتروني').fill(manager.username);
   await main.getByLabel('كلمة المرور').fill(manager.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();

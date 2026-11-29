@@ -2,8 +2,7 @@ import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 
 async function signIn(app, screen, account) {
-  await app.open('/');
-  await screen.getByRole('banner').getByRole('button', 'الدخول').tap();
+  await app.open('/staff/login');
   const main = screen.getByRole('main');
   await main.getByLabel('البريد الإلكتروني').fill(account.username);
   await main.getByLabel('كلمة المرور').fill(account.password);
@@ -12,9 +11,8 @@ async function signIn(app, screen, account) {
 }
 
 async function signOut(app, screen, main) {
-  await app.open('/');
-  await screen.getByRole('banner').getByRole('button', 'حسابي').tap();
-  await main.getByRole('button', 'تسجيل الخروج').tap();
+  await screen.getByRole('button', 'تسجيل الخروج').tap();
+  await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
 }
 
 test('online manager sends and branch manager confirms actual cash with a later receipt on the same settlement', async ({ app, browser, screen }) => {

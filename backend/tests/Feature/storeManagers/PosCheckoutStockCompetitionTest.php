@@ -30,14 +30,14 @@ class PosCheckoutStockCompetitionTest extends TestCase
         ]);
         $this->enableOnlineSource($branch, $product);
 
-        $this->authenticateWithToken($manager);
+        $this->signInPortal($manager);
         $this->postJson('/api/store-manager/pos/sales', [
             'confirmation_key' => (string) Str::uuid(),
             'items' => [['product_id' => $product->id, 'quantity' => 1]],
             'final_total' => 120,
         ])->assertCreated();
 
-        $this->authenticateWithToken($customer);
+        $this->signInPortal($customer);
         $this->addProductToCustomerCart($product->id);
         $summary = $this->getJson('/api/customers/cart-summary')->assertOk();
         $this->postJson('/api/customers/checkout', $this->checkoutPayload($summary->json('data.price_review_token')))
@@ -64,14 +64,14 @@ class PosCheckoutStockCompetitionTest extends TestCase
         ]);
         $this->enableOnlineSource($branch, $product);
 
-        $this->authenticateWithToken($customer);
+        $this->signInPortal($customer);
         $this->addProductToCustomerCart($product->id);
         $summary = $this->getJson('/api/customers/cart-summary')->assertOk();
         $checkout = $this->postJson('/api/customers/checkout', $this->checkoutPayload($summary->json('data.price_review_token')))
             ->assertCreated();
         $cartId = $checkout->json('data.order.id');
 
-        $this->authenticateWithToken($manager);
+        $this->signInPortal($manager);
         $this->postJson('/api/store-manager/pos/sales', [
             'confirmation_key' => (string) Str::uuid(),
             'items' => [['product_id' => $product->id, 'quantity' => 1]],

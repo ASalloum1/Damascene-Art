@@ -2,16 +2,7 @@ import { API_CONFIG } from '../config/api.config.js';
 import { createCustomerClient } from './customerSession.js';
 
 let generation = 0;
-function readLegacyIdentity() {
-  try {
-    if (!localStorage.getItem('token') && !localStorage.getItem('user')) return null;
-    return JSON.parse(localStorage.getItem('user') || '{}');
-  } catch {
-    return null;
-  }
-}
-
-let snapshot = { user: API_CONFIG.CUSTOMER_SESSION_PREVIEW ? null : readLegacyIdentity(), status: API_CONFIG.CUSTOMER_SESSION_PREVIEW ? 'checking' : 'ready', generation };
+let snapshot = { user: null, status: 'checking', generation };
 const listeners = new Set();
 
 function publish(user, status, advance = false) {
@@ -38,7 +29,6 @@ export function clearCustomer() {
 }
 
 export function notifyCustomerChange() {
-  if (!API_CONFIG.CUSTOMER_SESSION_PREVIEW) return;
   const event = { scope: 'customer', id: globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}` };
   if (typeof BroadcastChannel !== 'undefined') {
     const channel = new BroadcastChannel('damascene-customer-session');
@@ -62,11 +52,6 @@ export async function customerFetch(input, init = {}, options = {}) {
   const target = new URL(input, trusted);
   if (target.origin !== trusted.origin) throw new TypeError('The API origin is not trusted.');
   const headers = new Headers(init.headers);
-  if (!API_CONFIG.CUSTOMER_SESSION_PREVIEW) {
-    const token = options.purpose === 'guest' ? null : (localStorage.getItem('token') || API_CONFIG.BEARER_TOKEN);
-    if (token) headers.set('Authorization', `Bearer ${token}`);
-    return fetch(target, { ...init, headers, credentials: 'omit' });
-  }
   headers.delete('Authorization');
   const startingGeneration = snapshot.generation;
   const response = await client.request(`${target.pathname}${target.search}`, { ...init, headers }, options);
@@ -79,10 +64,6 @@ export async function customerFetch(input, init = {}, options = {}) {
 
 let pendingCheck;
 export function checkCustomerSession() {
-  if (!API_CONFIG.CUSTOMER_SESSION_PREVIEW) {
-    publish(readLegacyIdentity(), 'ready');
-    return Promise.resolve();
-  }
   if (pendingCheck) return pendingCheck;
   const startingGeneration = snapshot.generation;
   if (snapshot.user) publish(snapshot.user, 'checking');

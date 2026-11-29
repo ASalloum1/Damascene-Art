@@ -6,11 +6,11 @@ import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 import { backendProxy } from '../../vite-backend-proxy.mjs';
 
-test('existing backend URL configuration remains usable for the proxy', () => {
+test('the Vite proxy reads its server-only target and ignores browser API configuration', () => {
   const previousBackend = process.env.BACKEND_ORIGIN;
   const previousApi = process.env.VITE_API_BASE_URL;
-  delete process.env.BACKEND_ORIGIN;
-  process.env.VITE_API_BASE_URL = 'http://127.0.0.1:19876';
+  process.env.BACKEND_ORIGIN = 'http://127.0.0.1:19876';
+  process.env.VITE_API_BASE_URL = 'https://api.example.test';
   try {
     assert.equal(backendProxy()['^/storage(?:/|$)'].target, 'http://127.0.0.1:19876');
   } finally {

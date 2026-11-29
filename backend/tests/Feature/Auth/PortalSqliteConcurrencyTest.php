@@ -20,7 +20,7 @@ class PortalSqliteConcurrencyTest extends TestCase
         parent::setUp();
         $this->database = tempnam(sys_get_temp_dir(), 'portal-sqlite-');
         config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => $this->database,
-            'session.connection' => null, 'portal-auth.customer_enabled' => true]);
+            'session.connection' => null]);
         DB::purge('sqlite');
         Artisan::call('migrate', ['--force' => true]);
         DB::statement('PRAGMA busy_timeout = 50');
@@ -104,8 +104,6 @@ putenv('DB_DATABASE='.$argv[1]);
 $_ENV['DB_DATABASE'] = $_SERVER['DB_DATABASE'] = $argv[1];
 $_ENV['DB_URL'] = $_SERVER['DB_URL'] = '';
 putenv('DB_BUSY_TIMEOUT=50');
-putenv('CUSTOMER_SESSION_ENABLED=true');
-$_ENV['CUSTOMER_SESSION_ENABLED'] = $_SERVER['CUSTOMER_SESSION_ENABLED'] = 'true';
 $app = require 'bootstrap/app.php';
 $kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
 $kernel->bootstrap();

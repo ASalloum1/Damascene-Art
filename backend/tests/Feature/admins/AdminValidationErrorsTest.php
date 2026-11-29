@@ -5,7 +5,6 @@ namespace Tests\Feature\admins;
 use App\Models\Admin;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /**
@@ -20,7 +19,7 @@ class AdminValidationErrorsTest extends TestCase
     {
         $adminUser = $this->createAdmin();
 
-        Sanctum::actingAs($adminUser);
+        $this->signInPortal($adminUser);
 
         $this->postJson('/api/admin/users', [
             'first_name' => 'Rama',
@@ -40,7 +39,7 @@ class AdminValidationErrorsTest extends TestCase
     {
         $adminUser = $this->createAdmin();
 
-        Sanctum::actingAs($adminUser);
+        $this->signInPortal($adminUser);
 
         $this->postJson('/api/admin/stores', [
             'name' => 'Damascus Crafts',

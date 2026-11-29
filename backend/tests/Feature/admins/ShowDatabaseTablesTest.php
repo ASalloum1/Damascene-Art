@@ -7,13 +7,14 @@ use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\BootsApplicationInEnvironment;
+use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
 class ShowDatabaseTablesTest extends TestCase
 {
     use BootsApplicationInEnvironment;
+    use CreatesPortalFixtures;
     use RefreshDatabase;
 
     protected function applicationEnvironment(): string
@@ -51,7 +52,7 @@ class ShowDatabaseTablesTest extends TestCase
             'user_id' => $customerUser->id,
         ]);
 
-        Sanctum::actingAs($adminUser);
+        $this->signInPortal($adminUser);
 
         $response = $this->getJson('/api/admin/tables');
 
@@ -97,17 +98,8 @@ class ShowDatabaseTablesTest extends TestCase
 
     public function test_non_admin_user_cannot_retrieve_tables(): void
     {
-        $user = User::create([
-            'first_name' => 'Customer',
-            'last_name' => 'User',
-            'phone' => '0999999999',
-            'email' => 'customer@example.com',
-            'password' => bcrypt('password123'),
-            'address' => 'Damascus',
-            'type' => 'customers',
-        ]);
-
-        Sanctum::actingAs($user);
+        [$user] = $this->createStoreManagerWithStore();
+        $this->signInPortal($user);
 
         $response = $this->getJson('/api/admin/tables');
 
@@ -151,7 +143,7 @@ class ShowDatabaseTablesTest extends TestCase
             'reset-token-secret',
         ];
 
-        Sanctum::actingAs($adminUser);
+        $this->signInPortal($adminUser);
 
         $response = $this->getJson('/api/admin/tables');
 

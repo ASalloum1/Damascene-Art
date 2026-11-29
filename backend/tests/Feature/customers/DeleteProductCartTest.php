@@ -36,7 +36,7 @@ class DeleteProductCartTest extends TestCase
             'product_id' => $product->id,
         ]);
 
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/product-carts/delete', [
             'id' => $productCart->id,
@@ -87,7 +87,7 @@ class DeleteProductCartTest extends TestCase
             'product_id' => $product->id,
         ]);
 
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/product-carts/delete', [
             'id' => $productCart->id,

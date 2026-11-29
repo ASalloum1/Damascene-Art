@@ -3,12 +3,12 @@
 // Implements the three locked endpoints from
 // `docs/scene-generation-integration.md` §2.3 / §2.4 / §2.5:
 //
-//   GET  /api/scene/themes
-//   POST /api/scene/marketing
-//   POST /api/scene/marketing/{id}/save
+//   GET  /api/staff/scene/themes
+//   POST /api/staff/scene/marketing
+//   POST /api/staff/scene/marketing/{id}/save
 //
 // Hard contract:
-//   - Auth via Bearer token from localStorage.getItem('token')
+//   - Auth via the staff cookie session
 //   - Every request carries `Accept: application/json` and
 //     `ngrok-skip-browser-warning: true`
 //   - Multipart requests MUST NOT set Content-Type (the browser sets the
@@ -24,7 +24,7 @@
 //   - `errors` (Laravel 422 field map, when present)
 //   - `body` (raw parsed body, for debugging only — NEVER render directly)
 
-import { apiBaseUrl } from '../config/index.js';
+import { staffSession } from '../../../shared/browserStaffSession.mjs';
 
 // ── Allowlists (integration §4) ───────────────────────────────────────
 // Anything outside these lists is dropped before we hand data to React.
@@ -42,19 +42,6 @@ export class SceneApiError extends Error {
     this.errors = errors || null;
     this.body = body ?? null;
   }
-}
-
-function getStoredToken() {
-  if (typeof window === 'undefined') return null;
-  try {
-    return window.localStorage.getItem('token');
-  } catch {
-    return null;
-  }
-}
-
-function buildUrl(path) {
-  return `${apiBaseUrl}${path.startsWith('/') ? '' : '/'}${path}`;
 }
 
 function pick(obj, allow) {
@@ -86,13 +73,14 @@ async function parseBody(response) {
 }
 
 function defaultHeaders() {
-  const headers = {
+  return {
     Accept: 'application/json',
     'ngrok-skip-browser-warning': 'true',
   };
-  const token = getStoredToken();
-  if (token) headers.Authorization = `Bearer ${token}`;
-  return headers;
+}
+
+function sceneRequest(path, init) {
+  return staffSession.request(path, init);
 }
 
 async function throwForResponse(response) {
@@ -113,12 +101,12 @@ async function throwForResponse(response) {
 }
 
 /**
- * GET /api/scene/themes — bilingual theme list (integration §2.3).
+ * GET /api/staff/scene/themes — bilingual theme list (integration §2.3).
  *
  * Returns: { themes: [{ id, name_en, name_ar }, ...] }
  */
 export async function fetchSceneThemes({ signal } = {}) {
-  const response = await fetch(buildUrl('/api/scene/themes'), {
+  const response = await sceneRequest('/api/staff/scene/themes', {
     method: 'GET',
     headers: defaultHeaders(),
     signal,
@@ -134,7 +122,7 @@ export async function fetchSceneThemes({ signal } = {}) {
 }
 
 /**
- * POST /api/scene/marketing — generate a marketing scene (integration §2.4).
+ * POST /api/staff/scene/marketing — generate a marketing scene (integration §2.4).
  *
  * Body is multipart/form-data with three parts:
  *   - image (File: jpeg/png/webp, ≤10 MB)
@@ -153,7 +141,7 @@ export async function generateMarketingScene(
   form.append('product_id', String(productId));
 
   // Note: no Content-Type — the browser sets the multipart boundary.
-  const response = await fetch(buildUrl('/api/scene/marketing'), {
+  const response = await sceneRequest('/api/staff/scene/marketing', {
     method: 'POST',
     headers: defaultHeaders(),
     body: form,
@@ -166,14 +154,14 @@ export async function generateMarketingScene(
 }
 
 /**
- * POST /api/scene/marketing/{id}/save — promote a scene into the product
+ * POST /api/staff/scene/marketing/{id}/save — promote a scene into the product
  * gallery (integration §2.5). Idempotent. Body is empty.
  *
  * Returns: { ok: true } scrubbed against SAVE_ALLOW.
  */
 export async function saveMarketingScene(id, { signal } = {}) {
-  const response = await fetch(
-    buildUrl(`/api/scene/marketing/${id}/save`),
+  const response = await sceneRequest(
+    `/api/staff/scene/marketing/${id}/save`,
     {
       method: 'POST',
       headers: defaultHeaders(),

@@ -5,7 +5,7 @@ async function signIn(app, screen, main) {
   await app.open('/');
   await screen.getByLabel('البريد الإلكتروني').fill(credentials.user('admin').username);
   await screen.getByLabel('كلمة المرور').fill(credentials.user('admin').password);
-  await screen.getByRole('button', 'دخول').tap();
+  await screen.getByRole('button', 'تسجيل الدخول').tap();
   await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 10_000 });
 }
 

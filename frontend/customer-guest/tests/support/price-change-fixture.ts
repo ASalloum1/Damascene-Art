@@ -1,5 +1,6 @@
 import { credentials } from 'e2e';
 import { test } from '@e2e-dev/web';
+import { createStaffJar } from './staff-jar.mjs';
 
 export const priceChangeTest = test.extend<{
   changeProductPrice: (name: string, newPrice: number) => Promise<void>;
@@ -8,23 +9,14 @@ export const priceChangeTest = test.extend<{
     if (!app.baseUrl) throw new Error('Customer app base URL is unavailable.');
 
     const admin = credentials.user('admin');
-    // The fixture runs outside the customer browser. #102 will replace this
-    // legacy test-only admin authentication with the staff session contract.
-    const login = await fetch(new URL('/api/login', app.baseUrl), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ email: admin.username, password: process.env.E2E_USER_ADMIN_PASSWORD ?? 'password123' }),
-    });
-    if (!login.ok) throw new Error(`Admin fixture login failed (${login.status}).`);
-    const { data: { token } = {} } = await login.json();
-    if (typeof token !== 'string' || token.length === 0) throw new Error('Admin fixture login returned no API token.');
+    const jar = createStaffJar(app.baseUrl);
+    await jar.login(admin.username, process.env.E2E_USER_ADMIN_PASSWORD ?? 'password123');
 
-    const api = (path: string, init: RequestInit = {}) => fetch(new URL(path, app.baseUrl!), {
+    const api = (path: string, init: RequestInit = {}) => jar.request(path, {
       ...init,
       headers: {
         'Content-Type': 'application/json',
         Accept: 'application/json',
-        Authorization: `Bearer ${token}`,
         ...init.headers,
       },
     });

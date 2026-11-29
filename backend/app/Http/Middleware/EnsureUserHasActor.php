@@ -15,6 +15,10 @@ class EnsureUserHasActor
     {
         $user = $request->user();
 
+        if ($actor === 'staff' && in_array($user?->type, ['admin', 'store-manager', 'online-manager'], true)) {
+            $actor = $user->type;
+        }
+
         if (! $user || $user->type !== $actor) {
             return response()->json([
                 'message' => 'This action is not allowed for your account type.',

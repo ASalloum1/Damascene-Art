@@ -36,7 +36,7 @@ class DecrementProductCartTest extends TestCase
             'product_id' => $product->id,
         ]);
 
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/product-carts/minus-one', [
             'id' => $productCart->id,
@@ -85,7 +85,7 @@ class DecrementProductCartTest extends TestCase
             'product_id' => $product->id,
         ]);
 
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/product-carts/minus-one', [
             'id' => $productCart->id,
@@ -132,7 +132,7 @@ class DecrementProductCartTest extends TestCase
             'product_id' => $product->id,
         ]);
 
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/product-carts/minus-one', [
             'id' => $productCart->id,

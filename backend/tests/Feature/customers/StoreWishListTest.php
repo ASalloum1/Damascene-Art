@@ -20,7 +20,7 @@ class StoreWishListTest extends TestCase
         [$customerUser, $customer] = $this->createCustomer();
         $product = $this->createProduct();
 
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/wish-lists', [
             'product_id' => $product->id,
@@ -47,7 +47,7 @@ class StoreWishListTest extends TestCase
         [$customerUser, $customer] = $this->createCustomer();
         $product = $this->createProduct();
 
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $this->postJson('/api/customers/wish-lists', [
             'product_id' => $product->id,
@@ -85,7 +85,7 @@ class StoreWishListTest extends TestCase
     {
         [$customerUser] = $this->createCustomer();
 
-        $this->authenticateWithToken($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/wish-lists', [
             'product_id' => 999,

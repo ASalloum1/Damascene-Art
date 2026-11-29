@@ -3,10 +3,10 @@
 namespace Tests\Feature\admins;
 
 use App\Models\Admin;
+use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
-use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\BootsApplicationInEnvironment;
 use Tests\TestCase;
 
@@ -36,7 +36,7 @@ class CreateDatabaseTableTest extends TestCase
             'user_id' => $adminUser->id,
         ]);
 
-        Sanctum::actingAs($adminUser);
+        $this->signInPortal($adminUser);
 
         $response = $this->postJson('/api/admin/tables', [
             'table_name' => 'custom_reports',
@@ -115,7 +115,8 @@ class CreateDatabaseTableTest extends TestCase
             'type' => 'customers',
         ]);
 
-        Sanctum::actingAs($user);
+        Customer::create(['user_id' => $user->id]);
+        $this->signInPortal($user);
 
         $response = $this->postJson('/api/admin/tables', [
             'table_name' => 'custom_reports',
@@ -125,10 +126,8 @@ class CreateDatabaseTableTest extends TestCase
         ]);
 
         $response
-            ->assertForbidden()
-            ->assertJson([
-                'message' => 'This action is not allowed for your account type.',
-            ]);
+            ->assertUnauthorized()
+            ->assertJson(['message' => 'Unauthenticated.']);
 
         $this->assertFalse(Schema::hasTable('custom_reports'));
     }
@@ -149,7 +148,7 @@ class CreateDatabaseTableTest extends TestCase
             'user_id' => $adminUser->id,
         ]);
 
-        Sanctum::actingAs($adminUser);
+        $this->signInPortal($adminUser);
 
         $response = $this->postJson('/api/admin/tables', [
             'table_name' => 'users',
