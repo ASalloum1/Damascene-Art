@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef } from 'react';
+import { useContext, useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { CustomerPrivateVisibilityContext } from '../context/customerPrivateVisibilityContext.js';
 import styles from './Modal.module.css';
 
 const SIZE_MAP = {
@@ -33,6 +34,8 @@ export default function Modal({
   const titleId = useId();
   const dialogRef = useRef(null);
   const previousFocusRef = useRef(null);
+  const privateContentHidden = useContext(CustomerPrivateVisibilityContext);
+  const modalActive = isOpen && !privateContentHidden;
 
   function trapFocus(e) {
     if (!dialogRef.current) return;
@@ -56,7 +59,7 @@ export default function Modal({
 
   // Focus trap and scroll lock
   useEffect(() => {
-    if (isOpen) {
+    if (modalActive) {
       previousFocusRef.current = document.activeElement;
       document.body.style.overflow = 'hidden';
       // Focus the dialog after render
@@ -66,20 +69,20 @@ export default function Modal({
       return () => clearTimeout(timer);
     } else {
       document.body.style.overflow = '';
-      previousFocusRef.current?.focus();
+      if (!privateContentHidden) previousFocusRef.current?.focus();
     }
-  }, [isOpen]);
+  }, [modalActive, privateContentHidden]);
 
   // Escape key
   useEffect(() => {
-    if (!isOpen) return;
+    if (!modalActive) return;
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') onClose?.();
       if (e.key === 'Tab') trapFocus(e);
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [modalActive, onClose]);
 
   // Cleanup overflow on unmount
   useEffect(() => {
@@ -93,7 +96,11 @@ export default function Modal({
   const content = (
     <div
       className={styles.backdrop}
-      onClick={closeOnBackdrop ? () => onClose?.() : undefined}
+      data-customer-private-modal
+      hidden={privateContentHidden}
+      inert={privateContentHidden}
+      aria-hidden={privateContentHidden ? 'true' : undefined}
+      onClick={closeOnBackdrop && !privateContentHidden ? () => onClose?.() : undefined}
     >
       <div
         ref={dialogRef}
