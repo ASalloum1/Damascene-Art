@@ -62,6 +62,14 @@ export async function customerFetch(input, init = {}, options = {}) {
   return response;
 }
 
+export function primeCustomerCsrf() {
+  return client.bootstrap();
+}
+
+export function customerKeepalive(path) {
+  return client.keepalive(path);
+}
+
 let pendingCheck;
 export function checkCustomerSession() {
   if (pendingCheck) return pendingCheck;

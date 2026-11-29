@@ -27,6 +27,69 @@ test('coalesces CSRF bootstrap and sends credentials on protected mutations', as
   }
 });
 
+test('dispatches a keepalive mutation synchronously with the decoded customer CSRF token', async () => {
+  const calls = [];
+  const client = createCustomerClient({
+    baseUrl: '', origin: 'http://localhost:5173', cookie: () => 'XSRF-CUSTOMER=token%3Dvalue',
+    fetcher: (url, init) => {
+      calls.push({ url, init });
+      return Promise.resolve(Response.json({ ok: true }));
+    },
+  });
+
+  const response = client.keepalive('/api/customers/scenes/scene-1/used-in-order');
+
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].init.method, 'POST');
+  assert.equal(calls[0].init.credentials, 'include');
+  assert.equal(calls[0].init.keepalive, true);
+  assert.equal(calls[0].init.headers.get('X-XSRF-TOKEN'), 'token=value');
+  assert.equal(calls[0].init.headers.get('ngrok-skip-browser-warning'), 'true');
+  assert.equal(calls[0].init.body, undefined);
+  assert.equal(calls.some(({ url }) => url.endsWith('/csrf-cookie')), false);
+  assert.equal((await response).status, 200);
+});
+
+test('does not bootstrap or retry a keepalive mutation after a 419 response', async () => {
+  const calls = [];
+  const client = createCustomerClient({
+    baseUrl: '', origin: 'http://localhost:5173', cookie: () => 'XSRF-CUSTOMER=token',
+    fetcher: (url, init) => {
+      calls.push({ url, init });
+      return Promise.resolve(Response.json({ code: 'csrf_mismatch' }, { status: 419 }));
+    },
+  });
+
+  const response = client.keepalive('/api/customers/scenes/scene-1/used-in-order');
+  assert.equal((await response).status, 419);
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].url, /\/used-in-order$/);
+  assert.equal(calls.some(({ url }) => url.endsWith('/csrf-cookie')), false);
+  assert.equal(calls.some(({ url }) => url.endsWith('/api/customers/me')), false);
+});
+
+test('skips keepalive dispatch when the customer CSRF cookie is missing or invalid', () => {
+  let calls = 0;
+  const client = createCustomerClient({
+    baseUrl: '', origin: 'http://localhost:5173', cookie: () => '',
+    fetcher: () => { calls += 1; return Promise.resolve(new Response()); },
+  });
+
+  assert.equal(client.keepalive('/api/customers/scenes/scene-1/used-in-order'), null);
+  assert.equal(calls, 0);
+});
+
+test('does not bootstrap or dispatch a keepalive mutation when the CSRF cookie cannot be decoded', () => {
+  let calls = 0;
+  const client = createCustomerClient({
+    baseUrl: '', origin: 'http://localhost:5173', cookie: () => 'XSRF-CUSTOMER=%ZZ',
+    fetcher: () => { calls += 1; return Promise.resolve(new Response()); },
+  });
+
+  assert.equal(client.keepalive('/api/customers/scenes/scene-1/used-in-order'), null);
+  assert.equal(calls, 0);
+});
+
 test('does not send credentials to an untrusted absolute URL', async () => {
   const client = createCustomerClient({ baseUrl: '', origin: 'http://localhost:5173', cookie: () => '', fetcher: async () => { throw new Error('must not fetch'); } });
   await assert.rejects(() => client.request('https://untrusted.example/api/customers/me'));

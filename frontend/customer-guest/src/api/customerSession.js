@@ -63,5 +63,22 @@ export function createCustomerClient({ baseUrl, origin, cookie, fetcher, identit
     return fetcher(url, { ...init, method, headers, credentials: 'include' });
   }
 
-  return { request, bootstrap };
+  function keepalive(path) {
+    const url = endpoint(path);
+    let token;
+    try {
+      token = csrfToken();
+    } catch {
+      return null;
+    }
+    if (!token) return null;
+    const headers = new Headers({
+      Accept: 'application/json',
+      'ngrok-skip-browser-warning': 'true',
+      'X-XSRF-TOKEN': token,
+    });
+    return fetcher(url, { method: 'POST', credentials: 'include', keepalive: true, headers });
+  }
+
+  return { request, bootstrap, keepalive };
 }
