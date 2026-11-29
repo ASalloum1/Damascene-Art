@@ -141,9 +141,6 @@ jobs:
       - name: Run e2e tests
         run: npm run test:e2e -- --reporter list,junit
 
-      - name: Run standalone staff login e2e
-        run: npm run test:e2e:standalone -- --reporter list,junit
-
       - name: Upload e2e report and traces
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
@@ -268,6 +265,9 @@ jobs:
       # replay from the committed .e2e/cache/ (CI never writes that cache).
       - name: Run e2e tests
         run: npm run test:e2e -- --reporter list,junit
+
+      - name: Run standalone staff login e2e
+        run: npm run test:e2e:standalone -- --reporter list,junit
 
       - name: Upload e2e report and traces
         if: ${{ !cancelled() }}
