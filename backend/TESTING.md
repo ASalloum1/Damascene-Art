@@ -74,4 +74,4 @@ php artisan test
 
 - The test environment uses in-memory SQLite from `phpunit.xml`.
 - `RefreshDatabase` is enabled in the new feature tests, so every test starts from a clean schema.
-- The system test exercises real HTTP API calls, including `/api/login`, instead of bypassing auth.
+- The system test exercises real HTTP API calls, including the scoped `/api/customers/login` and `/api/staff/login` session endpoints, instead of bypassing auth.

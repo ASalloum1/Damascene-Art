@@ -5,31 +5,11 @@
 // routes live in backend/routes/StoreManager.php under /api/store-manager,
 // every response is `{ message, data }`, and apiFetch unwraps `data`.
 //
-// The customer site owns login: it stores `token` and the serialized `user`
-// (whose `type` is the actor, e.g. "store-manager") in localStorage, then
-// sends store managers to /store/.
-
 import { apiFetch } from '../api/_client.js';
 
 const STORE_MANAGER_TYPES = new Set(['store-manager', 'online-manager']);
 const BASE = '/api/store-manager';
 const ONLINE_BASE = '/api/online-manager';
-
-export function readStoredToken() {
-  try {
-    return window.localStorage.getItem('token') || '';
-  } catch {
-    return '';
-  }
-}
-
-export function readStoredUser() {
-  try {
-    return JSON.parse(window.localStorage.getItem('user') || 'null');
-  } catch {
-    return null;
-  }
-}
 
 function normalizeType(user) {
   return String(user?.type || user?.actor_type || '').replace(/_/g, '-');
@@ -41,20 +21,6 @@ export function isStoreManager(user) {
 
 export function isOnlineManager(user) {
   return normalizeType(user) === 'online-manager';
-}
-
-export function clearStoredSession() {
-  try {
-    window.localStorage.removeItem('token');
-    window.localStorage.removeItem('user');
-  } catch {
-    // Storage unavailable: nothing to clear.
-  }
-}
-
-// The customer site at "/" hosts the shared login.
-export function redirectToLogin() {
-  window.location.assign('/');
 }
 
 function transferApi(base) {

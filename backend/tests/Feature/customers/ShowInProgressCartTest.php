@@ -11,7 +11,6 @@ use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class ShowInProgressCartTest extends TestCase
@@ -68,7 +67,7 @@ class ShowInProgressCartTest extends TestCase
             'product_id' => $product->id,
         ]);
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->getJson('/api/customers/carts/in-progres');
 
@@ -148,7 +147,7 @@ class ShowInProgressCartTest extends TestCase
     {
         [$customerUser] = $this->createCustomer('customer@example.com');
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->getJson('/api/customers/carts/in-progres');
 

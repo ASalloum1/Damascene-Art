@@ -6,7 +6,6 @@ use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Auth;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -18,9 +17,7 @@ class OnlineManagerAccessTest extends TestCase
     public function test_admin_can_create_and_sign_in_an_online_manager_for_the_online_store(): void
     {
         $admin = $this->createAdmin();
-        $adminToken = $admin->createToken('admin-api-token')->plainTextToken;
-
-        $this->withToken($adminToken)->postJson('/api/admin/users', [
+        $this->signInPortal($admin)->postJson('/api/admin/users', [
             'first_name' => 'Online',
             'last_name' => 'Manager',
             'email' => 'online@example.com',
@@ -39,33 +36,21 @@ class OnlineManagerAccessTest extends TestCase
 
         $this->assertSame($managerProfile->id, $onlineStore->store_manager_id);
 
-        $login = $this->postJson('/api/login', [
-            'email' => 'online@example.com',
-            'password' => 'password123',
-        ])
-            ->assertOk()
-            ->assertJsonPath('data.user.type', 'online-manager');
-
-        $token = $login->json('data.token');
-
-        Auth::forgetGuards();
-
-        $this->withToken($token)
+        $this->signInPortal($onlineManager)
             ->getJson('/api/online-manager/profile')
             ->assertOk()
             ->assertJsonPath('data.profile.role', 'online-manager')
             ->assertJsonPath('data.profile.store.id', $onlineStore->id);
 
-        $this->withToken($token)
-            ->getJson('/api/store-manager/profile')
+        $this->getJson('/api/store-manager/profile')
             ->assertForbidden();
 
-        $this->withToken($token)->putJson('/api/online-manager/profile', ['first_name' => 'Updated'])
+        $this->putJson('/api/online-manager/profile', ['first_name' => 'Updated'])
             ->assertOk()->assertJsonPath('data.profile.first_name', 'Updated');
-        $this->withToken($token)->putJson('/api/online-manager/profile/password', [
+        $this->putJson('/api/online-manager/profile/password', [
             'current_password' => 'wrong', 'password' => 'newpassword123', 'password_confirmation' => 'newpassword123',
         ])->assertUnprocessable();
-        $this->withToken($token)->putJson('/api/online-manager/profile/password', [
+        $this->putJson('/api/online-manager/profile/password', [
             'current_password' => 'password123', 'password' => 'newpassword123', 'password_confirmation' => 'newpassword123',
         ])->assertOk();
         $this->assertDatabaseMissing('personal_access_tokens', ['tokenable_id' => $onlineManager->id]);
@@ -86,7 +71,12 @@ class OnlineManagerAccessTest extends TestCase
             'status' => 'active',
         ]);
 
-        $this->postJson('/api/login', [
+        $this->withHeader('Origin', 'http://localhost')->withCredentials();
+        $bootstrap = $this->get('/sanctum/staff/csrf-cookie')->assertNoContent();
+        $this->withUnencryptedCookie('damascene_staff_session', $bootstrap->getCookie('damascene_staff_session', false)->getValue());
+        $this->withHeader('X-XSRF-TOKEN', $bootstrap->getCookie('XSRF-STAFF', false)->getValue());
+
+        $this->postJson('/api/staff/login', [
             'email' => 'unassigned-online@example.com',
             'password' => 'password123',
         ])

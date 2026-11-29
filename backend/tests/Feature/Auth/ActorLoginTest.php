@@ -2,11 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
-use App\Models\Customer;
-use App\Models\StoreManager;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Hash;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -15,131 +11,66 @@ class ActorLoginTest extends TestCase
     use CreatesPortalFixtures;
     use RefreshDatabase;
 
-    public function test_logging_in_preserves_existing_device_tokens(): void
+    public function test_customer_session_login_preserves_existing_device_tokens(): void
     {
-        $user = User::factory()->create(['type' => 'customers', 'password' => 'password123']);
-        Customer::create(['user_id' => $user->id]);
+        [$user] = $this->createCustomer();
         $deviceToken = $user->createToken('paired scanner', ['pos:scan']);
 
-        $this->postJson('/api/login', [
-            'email' => $user->email,
-            'password' => 'password123',
-        ])->assertOk();
+        $this->signInPortal($user)
+            ->getJson('/api/customers/me')
+            ->assertOk()
+            ->assertJsonPath('data.user.id', $user->id);
 
         $this->assertDatabaseHas('personal_access_tokens', ['id' => $deviceToken->accessToken->id]);
-        $this->withToken($deviceToken->plainTextToken)
-            ->getJson('/api/customers/account')
-            ->assertForbidden();
-        $this->withToken($deviceToken->plainTextToken)
-            ->getJson('/api/scene/themes')
-            ->assertForbidden();
+        $this->assertDatabaseCount('personal_access_tokens', 1);
+    }
+
+    public function test_store_manager_can_log_in_with_a_staff_cookie_and_access_their_profile(): void
+    {
+        [$user] = $this->createStoreManagerWithStore();
+
+        $this->signInPortal($user)
+            ->getJson('/api/store-manager/profile')
+            ->assertOk()
+            ->assertJsonPath('data.profile.email', $user->email);
+
+        $this->assertDatabaseCount('personal_access_tokens', 0);
     }
 
     public function test_scanner_tokens_cannot_use_role_compatible_staff_routes(): void
     {
         $admin = $this->createAdmin();
-        [$manager] = $this->createStoreManagerWithStore();
         $this->withToken($admin->createToken('scanner', ['pos:scan'])->plainTextToken)
-            ->getJson('/api/admin/dashboard')->assertForbidden();
+            ->getJson('/api/admin/dashboard')
+            ->assertForbidden();
+
         auth()->forgetGuards();
+        [$manager] = $this->createStoreManagerWithStore();
         $this->withToken($manager->createToken('scanner', ['pos:scan'])->plainTextToken)
-            ->getJson('/api/store-manager/dashboard')->assertForbidden();
+            ->getJson('/api/store-manager/dashboard')
+            ->assertForbidden();
     }
 
-    public function test_customer_can_log_in_and_receive_a_token(): void
+    public function test_legacy_actor_login_route_is_not_registered(): void
     {
-        $user = User::create([
-            'first_name' => 'Customer',
-            'last_name' => 'User',
-            'phone' => '0999999999',
-            'email' => 'customer@example.com',
-            'password' => Hash::make('password123'),
-            'address' => 'Damascus',
-            'type' => 'customers',
-        ]);
+        [$user] = $this->createCustomer();
 
-        Customer::create([
-            'user_id' => $user->id,
-        ]);
-
-        $response = $this->postJson('/api/login', [
-            'email' => 'customer@example.com',
+        $this->postJson('/api/login', [
+            'email' => $user->email,
             'password' => 'password123',
-        ]);
+        ])->assertNotFound();
 
-        $response
-            ->assertOk()
-            ->assertJsonFragment([
-                'message' => 'Logged in successfully.',
-                'token_type' => 'Bearer',
-                'type' => 'customers',
-            ])
-            ->assertJsonStructure([
-                'message',
-                'data' => ['token', 'token_type', 'user'],
-            ]);
+        $this->assertDatabaseCount('personal_access_tokens', 0);
     }
 
-    public function test_store_manager_can_log_in_and_receive_a_token(): void
+    public function test_invalid_customer_credentials_are_rejected_by_the_cookie_login(): void
     {
-        $user = User::create([
-            'first_name' => 'Store',
-            'last_name' => 'Manager',
-            'phone' => '0999999999',
-            'email' => 'manager@example.com',
-            'password' => Hash::make('password123'),
-            'address' => 'Damascus',
-            'type' => 'store-manager',
-        ]);
+        [$user] = $this->createCustomer();
+        $this->bootstrapCustomerCsrf();
 
-        StoreManager::create([
-            'user_id' => $user->id,
-            'status' => 'active',
-        ]);
-
-        $response = $this->postJson('/api/login', [
-            'email' => 'manager@example.com',
-            'password' => 'password123',
-        ]);
-
-        $response
-            ->assertOk()
-            ->assertJsonFragment([
-                'message' => 'Logged in successfully.',
-                'token_type' => 'Bearer',
-                'type' => 'store-manager',
-            ])
-            ->assertJsonStructure([
-                'message',
-                'data' => ['token', 'token_type', 'user'],
-            ]);
-    }
-
-    public function test_invalid_credentials_are_rejected(): void
-    {
-        $user = User::create([
-            'first_name' => 'Customer',
-            'last_name' => 'User',
-            'phone' => '0999999999',
-            'email' => 'customer@example.com',
-            'password' => Hash::make('password123'),
-            'address' => 'Damascus',
-            'type' => 'customers',
-        ]);
-
-        Customer::create([
-            'user_id' => $user->id,
-        ]);
-
-        $response = $this->postJson('/api/login', [
-            'email' => 'customer@example.com',
+        $this->postJson('/api/customers/login', [
+            'email' => $user->email,
             'password' => 'wrong-password',
-        ]);
-
-        $response
-            ->assertStatus(401)
-            ->assertJson([
-                'message' => 'Invalid credentials.',
-            ]);
+        ])->assertUnauthorized();
     }
 }

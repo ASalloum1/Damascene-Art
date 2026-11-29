@@ -72,6 +72,22 @@ test('staff client refuses an untrusted API path', async () => {
   await assert.rejects(() => client.request('https://untrusted.example/api/staff/me'));
 });
 
+test('staff client rejects a cross-origin API base before making requests', () => {
+  assert.throws(() => createStaffClient({
+    baseUrl: 'https://api.example.test', origin: 'https://app.example.test', cookie: () => '', fetcher: async () => new Response(),
+  }), /same origin/);
+});
+
+test('staff client accepts a same-origin absolute API base', async () => {
+  let requestedUrl;
+  const client = createStaffClient({
+    baseUrl: 'http://localhost:5173', origin: 'http://localhost:5173', cookie: () => '',
+    fetcher: async (url) => { requestedUrl = url; return Response.json({ ok: true }); },
+  });
+  await client.request('/api/staff/me');
+  assert.equal(requestedUrl, 'http://localhost:5173/api/staff/me');
+});
+
 test('staff requests do not forward bearer credentials', async () => {
   const client = createStaffClient({
     origin: 'http://localhost:5173', cookie: () => '',

@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { staffSession } from './browserStaffSession.mjs';
+import { staffIdentityKey } from './staffAuth.mjs';
 import { staffHome } from './staffNavigation.mjs';
 import './staffLogin.css';
 
@@ -15,8 +16,11 @@ export default function StaffLoginForm({ standaloneRole }) {
   const [submitting, setSubmitting] = useState(false);
   const [destinationUnavailable, setDestinationUnavailable] = useState('');
   const [signedInUser, setSignedInUser] = useState(null);
+  const initialCheckDone = useRef(false);
+  const identity = useSyncExternalStore(staffSession.subscribe, staffSession.snapshot);
+  const identityKey = staffIdentityKey(identity.user);
 
-  const goHome = useCallback(async (user) => {
+  const goHome = useCallback(async (user, generation, signal) => {
     setSignedInUser(user);
     const role = user.type === 'admin' ? 'admin' : 'store';
     const ports = { admin: import.meta.env.VITE_STANDALONE_ADMIN_PORT, store: import.meta.env.VITE_STANDALONE_STORE_PORT };
@@ -28,23 +32,41 @@ export default function StaffLoginForm({ standaloneRole }) {
     const target = staffHome(user.type, window.location, ports);
     const url = new URL(target, window.location.origin);
     if (url.origin !== window.location.origin) {
-      try { await fetch(url.origin, { mode: 'no-cors', signal: AbortSignal.timeout(3000) }); }
-      catch { setDestinationUnavailable(url.toString()); return; }
+      try { await fetch(url.origin, { mode: 'no-cors', signal: AbortSignal.any([signal, AbortSignal.timeout(3000)]) }); }
+      catch {
+        if (!signal.aborted && staffSession.snapshot().generation === generation) setDestinationUnavailable(url.toString());
+        return;
+      }
     }
+    const current = staffSession.snapshot();
+    if (signal.aborted || current.status !== 'ready' || current.generation !== generation || staffIdentityKey(current.user) !== staffIdentityKey(user)) return;
     window.location.replace(url.toString());
   }, [standaloneRole]);
 
   useEffect(() => {
+    staffSession.check();
+  }, []);
+
+  useEffect(() => {
+    if (identity.status === 'checking' || identity.status === 'refreshing') {
+      if (identity.status === 'refreshing' || !initialCheckDone.current) setChecking(true);
+      return undefined;
+    }
+    initialCheckDone.current = true;
+    setChecking(false);
+    setUnavailable(identity.status === 'unavailable');
+    if (!identity.user || identity.status !== 'ready') {
+      setSignedInUser(null);
+      setDestinationUnavailable('');
+      return undefined;
+    }
+
+    setDestinationUnavailable('');
+    setSignedInUser(identity.user);
     const controller = new AbortController();
-    staffSession.request('/api/staff/me', { signal: controller.signal }, { purpose: 'session' })
-      .then(async (response) => {
-        if (response.ok) { await goHome((await response.json()).data.user); setChecking(false); }
-        else if (response.status === 401) setChecking(false);
-        else { setUnavailable(true); setChecking(false); }
-      })
-      .catch(() => { if (!controller.signal.aborted) { setUnavailable(true); setChecking(false); } });
+    goHome(identity.user, identity.generation, controller.signal);
     return () => controller.abort();
-  }, [goHome]);
+  }, [identity.status, identity.generation, identityKey, goHome]);
 
   async function submit(event) {
     event.preventDefault();
@@ -55,7 +77,6 @@ export default function StaffLoginForm({ standaloneRole }) {
       const response = await staffSession.login(email, password, remember);
       const body = await response.json().catch(() => ({}));
       if (response.ok && body.data?.user) {
-        await goHome(body.data.user);
         return;
       }
       setWrongPortal(body.code === 'wrong_portal');

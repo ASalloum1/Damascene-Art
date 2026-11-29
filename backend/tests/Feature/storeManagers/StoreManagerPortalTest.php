@@ -13,7 +13,6 @@ use App\Models\StoreManager;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class StoreManagerPortalTest extends TestCase
@@ -64,7 +63,7 @@ class StoreManagerPortalTest extends TestCase
             'product_id' => $otherProduct->id,
         ]);
 
-        Sanctum::actingAs($managerUser);
+        $this->signInPortal($managerUser);
 
         $ordersResponse = $this->getJson('/api/store-manager/orders');
 
@@ -104,7 +103,7 @@ class StoreManagerPortalTest extends TestCase
             'confirmed_at' => now(),
         ]);
 
-        Sanctum::actingAs($managerUser);
+        $this->signInPortal($managerUser);
 
         $dashboard = $this->getJson('/api/store-manager/dashboard')
             ->assertOk()
@@ -120,7 +119,7 @@ class StoreManagerPortalTest extends TestCase
         $this->seed();
 
         $managerUser = User::query()->where('email', 'manager1@example.com')->firstOrFail();
-        Sanctum::actingAs($managerUser);
+        $this->signInPortal($managerUser);
 
         $data = $this->getJson('/api/store-manager/dashboard')
             ->assertOk()

@@ -7,7 +7,7 @@ use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'portal-protected:staff', 'auth:sanctum', 'reject-scan-token', 'portal-csrf:staff', 'actor:online-manager'])->group(function (): void {
+Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'portal-protected:staff', 'auth:sanctum', 'reject-personal-access-token', 'portal-csrf:staff', 'actor:online-manager'])->group(function (): void {
     Route::get('dashboard', [PortalController::class, 'dashboard']);
     Route::get('settlements', [PortalController::class, 'settlements']);
     Route::get('reports/financial', [FinancialReportsController::class, 'report']);

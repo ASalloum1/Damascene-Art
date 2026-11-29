@@ -5,7 +5,6 @@
 // Currently exposes a single endpoint — `replyToReview` — used by the
 // Reply-by-Email modal in ReviewsManagement.jsx.
 
-import { apiBaseUrl, staffSessionPreview } from '../config/index.js';
 import { staffSession } from '../../../shared/browserStaffSession.mjs';
 
 export class ApiError extends Error {
@@ -14,19 +13,6 @@ export class ApiError extends Error {
     this.name = 'ApiError';
     this.status = status;
     this.body = body;
-  }
-}
-
-function buildUrl(path) {
-  return `${apiBaseUrl}${path.startsWith('/') ? '' : '/'}${path}`;
-}
-
-function getStoredToken() {
-  if (typeof window === 'undefined') return null;
-  try {
-    return window.localStorage.getItem('token');
-  } catch {
-    return null;
   }
 }
 
@@ -48,8 +34,7 @@ async function parseBody(response) {
 }
 
 /**
- * Internal fetch helper. Sends the stored bearer token when available and
- * always asks for JSON.
+ * Internal fetch helper. Uses the staff cookie session and asks for JSON.
  * Throws ApiError on non-2xx.
  */
 async function request(path, opts = {}) {
@@ -58,13 +43,8 @@ async function request(path, opts = {}) {
     'Content-Type': 'application/json',
     ...(opts.headers || {}),
   };
-  const token = staffSessionPreview ? null : getStoredToken();
-  if (token && !headers.Authorization) {
-    headers.Authorization = `Bearer ${token}`;
-  }
-
   const init = { ...opts, headers };
-  const response = staffSessionPreview ? await staffSession.request(path, init) : await fetch(buildUrl(path), init);
+  const response = await staffSession.request(path, init);
 
   const body = await parseBody(response);
 

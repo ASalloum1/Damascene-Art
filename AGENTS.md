@@ -51,6 +51,7 @@ Each app's e2e config starts the whole stack itself, including a seeded SQLite d
 
 - Inspect relevant code and conventions before editing.
 - Follow the specified or established stack; require approval before framework or styling-stack migrations. Prefer Tailwind CSS when no styling stack is specified or established.
+- Browser API code uses relative paths through the same-origin gateway or Vite proxy; follow [ADR 0014](decisions/0014-scoped-browser-sessions.md) for separate customer/staff cookie and CSRF sessions. Keep session credentials out of `localStorage` and `sessionStorage`; nonsecret preferences and broadcast keys may use browser storage. Device-scanner personal access tokens remain separate credentials.
 - Use theme tokens instead of hardcoded hex values in Tailwind classes. Honor an explicit user-selected theme; otherwise follow `prefers-color-scheme`. Use inline styles only for dynamic values.
 - Reuse the project's icon library or an established library instead of hand-written SVG icons.
 - In Arabic-first apps, use logical properties (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`).

@@ -17,7 +17,6 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
-use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -118,7 +117,7 @@ class RoleDashboardSystemTest extends TestCase
             'sent_at' => now(),
         ]);
 
-        Sanctum::actingAs($manager);
+        $this->signInPortal($manager);
 
         $this->getJson('/api/store-manager/dashboard')
             ->assertOk()
@@ -244,7 +243,7 @@ class RoleDashboardSystemTest extends TestCase
             'posted_at' => now(),
         ]);
 
-        Sanctum::actingAs($onlineManager);
+        $this->signInPortal($onlineManager);
 
         $this->getJson('/api/online-manager/dashboard')
             ->assertOk()
@@ -369,7 +368,7 @@ class RoleDashboardSystemTest extends TestCase
             'posted_at' => now(),
         ]);
 
-        Sanctum::actingAs($admin);
+        $this->signInPortal($admin);
 
         $this->getJson('/api/admin/dashboard')
             ->assertOk()

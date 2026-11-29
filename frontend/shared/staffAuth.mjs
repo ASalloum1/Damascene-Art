@@ -1,7 +1,18 @@
 import { createStaffClient } from './staffSession.mjs';
 
+export function staffIdentityKey(user) {
+  if (!user) return null;
+  return JSON.stringify([
+    user.id ?? null,
+    user.type ?? user.actor_type ?? null,
+    user.actor_profile_id ?? null,
+    user.store_id ?? user.store?.id ?? null,
+  ]);
+}
+
 export function createStaffSession({ origin, baseUrl = '', cookie, fetcher, notify = () => {} }) {
   let generation = 0;
+  let revision = 0;
   let state = { user: null, status: 'checking', generation };
   let pendingCheck;
   const listeners = new Set();
@@ -20,6 +31,7 @@ export function createStaffSession({ origin, baseUrl = '', cookie, fetcher, noti
     const startingGeneration = state.generation;
     const response = await client.request(path, init, options);
     if (response.status === 401 && options.purpose !== 'guest' && options.purpose !== 'session' && state.generation === startingGeneration) {
+      revision += 1;
       publish(null, 'ready', true);
       notify();
     }
@@ -28,23 +40,30 @@ export function createStaffSession({ origin, baseUrl = '', cookie, fetcher, noti
 
   function check() {
     if (pendingCheck) return pendingCheck;
+    const startingRevision = ++revision;
     const startingGeneration = state.generation;
-    publish(state.user, 'checking');
+    const previousUser = state.status === 'ready' ? state.user : null;
+    publish(previousUser, previousUser ? 'refreshing' : 'checking');
     pendingCheck = request('/api/staff/me', {}, { purpose: 'session' })
       .then(async (response) => {
-        if (state.generation !== startingGeneration) return;
-        if (response.status === 401) publish(null, 'ready', true);
+        if (state.generation !== startingGeneration || revision !== startingRevision) return;
+        if (response.status === 401) publish(null, 'ready', Boolean(previousUser));
         else if (response.ok) {
           const user = (await response.json()).data.user;
-          if (state.generation === startingGeneration) publish(user, 'ready', true);
-        } else publish(state.user, 'unavailable');
+          if (state.generation === startingGeneration && revision === startingRevision) {
+            const sameIdentity = staffIdentityKey(previousUser) === staffIdentityKey(user);
+            publish(user, 'ready', !sameIdentity);
+            if (!sameIdentity) notify();
+          }
+        } else publish(null, 'unavailable', Boolean(previousUser));
       })
-      .catch(() => { if (state.generation === startingGeneration) publish(state.user, 'unavailable'); })
+      .catch(() => { if (state.generation === startingGeneration && revision === startingRevision) publish(null, 'unavailable', Boolean(previousUser)); })
       .finally(() => { pendingCheck = null; });
     return pendingCheck;
   }
 
   async function login(email, password, remember) {
+    const startingRevision = ++revision;
     const startingGeneration = state.generation;
     const response = await request('/api/staff/login', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -52,7 +71,7 @@ export function createStaffSession({ origin, baseUrl = '', cookie, fetcher, noti
     }, { purpose: 'guest' });
     if (response.ok) {
       const user = (await response.clone().json()).data.user;
-      if (state.generation !== startingGeneration) {
+      if (state.generation !== startingGeneration || revision !== startingRevision) {
         return Response.json({ code: 'session_changed' }, { status: 409 });
       }
       publish(user, 'ready', true);
@@ -62,9 +81,10 @@ export function createStaffSession({ origin, baseUrl = '', cookie, fetcher, noti
   }
 
   async function logout() {
+    const startingRevision = ++revision;
     const startingGeneration = state.generation;
     const response = await request('/api/staff/logout', { method: 'POST' }, { purpose: 'session' });
-    if ((response.ok || response.status === 401) && state.generation === startingGeneration) {
+    if ((response.ok || response.status === 401) && state.generation === startingGeneration && revision === startingRevision) {
       publish(null, 'ready', true);
       notify();
     }

@@ -388,15 +388,5 @@
     "fallback": "Unable to register customer right now.",
     "label": "Customer registration failed.",
     "translate": false
-  },
-  {
-    "action": "App\\Http\\Controllers\\Auth\\LoginController@store",
-    "service": "App\\Services\\Auth\\ActorLoginService",
-    "method": "login",
-    "verb": "POST",
-    "uri": "api/login",
-    "fallback": "Unable to log in right now.",
-    "label": "Login failed.",
-    "translate": true
   }
 ]

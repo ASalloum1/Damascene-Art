@@ -17,7 +17,7 @@ export function RegisterPage({ onNavigate, authLanguage = 'ar', onAuthLanguageCh
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
-  const english = API_CONFIG.CUSTOMER_SESSION_PREVIEW && authLanguage === 'en';
+  const english = authLanguage === 'en';
 
   const handleRegister = async () => {
     // Reset error state
@@ -74,9 +74,9 @@ export function RegisterPage({ onNavigate, authLanguage = 'ar', onAuthLanguageCh
   };
 
   return (
-    <div className={[styles.page, API_CONFIG.CUSTOMER_SESSION_PREVIEW ? authStyles.preview : ''].filter(Boolean).join(' ')} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
+    <div className={[styles.page, authStyles.preview].join(' ')} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
       <div className={styles.card}>
-        {API_CONFIG.CUSTOMER_SESSION_PREVIEW ? <button type="button" className={authStyles.language} onClick={() => onAuthLanguageChange?.(english ? 'ar' : 'en')}>{english ? 'العربية' : 'English'}</button> : null}
+        <button type="button" className={authStyles.language} onClick={() => onAuthLanguageChange?.(english ? 'ar' : 'en')}>{english ? 'العربية' : 'English'}</button>
         <Gem size={48} className={styles.gemIcon} />
         <h2 className={styles.heading}>{english ? 'Create an account' : 'إنشاء حساب جديد'}</h2>
 

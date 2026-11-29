@@ -32,6 +32,15 @@ test('customer remembers a session across reload and signs out', async ({ app, b
   await browser.evaluate(() => {
     localStorage.setItem('token', 'staff-token-sentinel');
     localStorage.setItem('user', '{"type":"store-manager"}');
+    localStorage.setItem('damascene-staff-session-event', 'preserved-event');
+    localStorage.setItem('sidebarCollapsed', 'true');
+  });
+  await browser.reload();
+  expect(await browser.evaluate(() => localStorage.getItem('token'))).toBe(null);
+  expect(await browser.evaluate(() => localStorage.getItem('user'))).toBe(null);
+  expect(await browser.evaluate(() => localStorage.getItem('damascene-staff-session-event'))).toBe('preserved-event');
+  expect(await browser.evaluate(() => localStorage.getItem('sidebarCollapsed'))).toBe('true');
+  await browser.evaluate(() => {
     const original = window.fetch;
     const audit = window as typeof window & { customerAuthHeaders: string[] };
     audit.customerAuthHeaders = [];
@@ -50,8 +59,8 @@ test('customer remembers a session across reload and signs out', async ({ app, b
   await expect(main.getByRole('heading', 'حسابي')).toBeVisible({ timeout: 10_000 });
   const cookies = await browser.cookies();
   expect(cookies.some((cookie) => cookie.name === 'damascene_customer_session' && cookie.httpOnly)).toBe(true);
-  expect(await browser.evaluate(() => localStorage.getItem('token'))).toBe('staff-token-sentinel');
-  expect(await browser.evaluate(() => localStorage.getItem('user'))).toBe('{"type":"store-manager"}');
+  expect(await browser.evaluate(() => localStorage.getItem('token'))).toBe(null);
+  expect(await browser.evaluate(() => localStorage.getItem('user'))).toBe(null);
   const firstName = main.getByLabel('الاسم الأول');
   await expect(firstName).toHaveValue('Rama', { timeout: 10_000 });
   await firstName.fill('Layla');
@@ -66,7 +75,7 @@ test('customer remembers a session across reload and signs out', async ({ app, b
   await header.getByRole('button', 'حسابي').tap();
   await main.getByRole('button', 'تسجيل الخروج').tap();
   await expect(header.getByRole('button', 'الدخول')).toBeVisible({ timeout: 10_000 });
-  expect(await browser.evaluate(() => localStorage.getItem('token'))).toBe('staff-token-sentinel');
+  expect(await browser.evaluate(() => localStorage.getItem('token'))).toBe(null);
   await browser.reload();
   await expect(header.getByRole('button', 'الدخول')).toBeVisible({ timeout: 10_000 });
 });

@@ -12,7 +12,8 @@
 //
 // On PORT, this app's Vite server answers /store/ and proxies every other path
 // to the customer site's Vite server on a free port of its own. Both share the
-// origin, so the token the login page saves in localStorage reaches this app.
+// origin, so the separate customer and staff cookie sessions work through the
+// same browser origin.
 //
 // The database is backend/database/e2e-store.sqlite, recreated on every
 // start; your own backend/database/database.sqlite is never touched.
@@ -99,7 +100,6 @@ const backendEnv = {
   DB_DATABASE: databasePath,
   LOG_CHANNEL: 'stderr',
   MAIL_MAILER: 'log',
-  CUSTOMER_SESSION_ENABLED: 'true',
   SCENE_SERVICE_URL: sceneServiceUrl,
   SCENE_SERVICE_API_KEY: 'e2e-scene-key',
 };
@@ -142,12 +142,9 @@ await waitForBackend(`${backendUrl}/up`);
 console.log(`[e2e-stack] backend ready at ${backendUrl}`);
 
 // Both Vite servers run in this process, so ending this process ends them.
-// VITE_API_BASE_URL in the environment wins over each app's .env files.
-// HMR is off: the browser reaches the customer site through a proxy, and
-// tests never edit source files.
+// Browser API paths are relative; BACKEND_ORIGIN selects the server-side Vite
+// proxy target. HMR is off and tests never edit source files.
 process.env.BACKEND_ORIGIN = backendUrl;
-process.env.VITE_STAFF_SESSION_PREVIEW = 'true';
-process.env.VITE_CUSTOMER_SESSION_PREVIEW = 'true';
 process.env.VITE_API_BASE_URL = '';
 if (standalone) {
   process.env.VITE_STANDALONE_STORE_PORT = String(appPort);

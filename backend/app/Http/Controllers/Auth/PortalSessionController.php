@@ -21,7 +21,7 @@ class PortalSessionController extends Controller
             $guard = Auth::guard($scope);
             if ($current = $guard->user()) {
                 if (is_string($request->input('email')) && mb_strtolower(trim($request->input('email'))) === mb_strtolower($current->email)) {
-                    return $this->identity($current);
+                    return $this->identity($current, $scope);
                 }
 
                 return response()->json(['message' => 'A different account is already signed in.', 'code' => 'already_authenticated'], 409);
@@ -62,16 +62,17 @@ class PortalSessionController extends Controller
             $request->attributes->set('portal.cookie_minutes', $remember ? ($scope === 'customer' ? 43200 : 10080) : 0);
             $user->forceFill(['last_active_at' => now()])->save();
 
-            return $this->identity($user);
+            return $this->identity($user, $scope);
         }, 'Unable to log in right now.', 'PortalSessionController.login', translateHttpExceptions: true);
     }
 
     public function me(Request $request): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request): JsonResponse {
-            $user = Auth::guard($request->attributes->get('portal.scope'))->user();
+            $scope = $request->attributes->get('portal.scope');
+            $user = Auth::guard($scope)->user();
 
-            return $user ? $this->identity($user) : response()->json(['message' => 'Unauthenticated.'], 401);
+            return $user ? $this->identity($user, $scope) : response()->json(['message' => 'Unauthenticated.'], 401);
         }, 'Unable to retrieve session right now.', 'PortalSessionController.me', translateHttpExceptions: true);
     }
 
@@ -86,8 +87,21 @@ class PortalSessionController extends Controller
         }, 'Unable to log out right now.', 'PortalSessionController.logout', translateHttpExceptions: true);
     }
 
-    private function identity(User $user): JsonResponse
+    private function identity(User $user, string $scope): JsonResponse
     {
-        return response()->json(['data' => ['user' => $user->only(['id', 'type', 'first_name', 'last_name', 'email', 'phone', 'address'])]]);
+        $identity = $user->only(['id', 'type', 'first_name', 'last_name', 'email', 'phone', 'address']);
+        if ($scope === 'staff') {
+            $manager = in_array($user->type, ['store-manager', 'online-manager'], true)
+                ? $user->storeManager()->with('store')->first()
+                : null;
+            $identity['actor_profile_id'] = match ($user->type) {
+                'admin' => $user->admin()->value('id'),
+                'store-manager', 'online-manager' => $manager?->id,
+                default => null,
+            };
+            $identity['store_id'] = $manager?->store?->id;
+        }
+
+        return response()->json(['data' => ['user' => $identity]]);
     }
 }

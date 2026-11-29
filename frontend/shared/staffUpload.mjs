@@ -1,8 +1,8 @@
 import { createStaffClient } from './staffSession.mjs';
 
-export function createStaffUpload({ origin, cookie, fetcher, xhr, identity }) {
+export function createStaffUpload({ origin, baseUrl = '', cookie, fetcher, xhr, identity }) {
   return async (path, body, onProgress, signal) => {
-    const client = createStaffClient({ origin, cookie, identity, fetcher: (url, init) => {
+    const client = createStaffClient({ origin, baseUrl, cookie, identity, fetcher: (url, init) => {
     if (init.method !== 'POST') return fetcher(url, init);
     return new Promise((resolve, reject) => {
       const request = xhr();

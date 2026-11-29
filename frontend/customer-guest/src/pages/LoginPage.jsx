@@ -26,7 +26,7 @@ export function LoginPage({ onNavigate, onLoginSuccess, requiredFor, authLanguag
   const [wrongPortal, setWrongPortal] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
-  const english = API_CONFIG.CUSTOMER_SESSION_PREVIEW && authLanguage === 'en';
+  const english = authLanguage === 'en';
 
   const authHint = requiredFor
     ? english ? 'Sign in to continue.' : `يُرجى تسجيل الدخول ${PAGE_LABEL[requiredFor] ?? 'للمتابعة'}`
@@ -70,20 +70,6 @@ export function LoginPage({ onNavigate, onLoginSuccess, requiredFor, authLanguag
         return;
       }
       if (!data?.data?.user) throw new Error('Missing customer identity.');
-      if (!API_CONFIG.CUSTOMER_SESSION_PREVIEW) {
-        const { token, user } = data.data;
-        if (!token) throw new Error('Missing legacy credential.');
-        localStorage.setItem('token', token);
-        localStorage.setItem('user', JSON.stringify(user));
-        if (user.type === 'admin') {
-          window.location.assign('/admin/');
-          return;
-        }
-        if (['store-manager', 'online-manager'].includes(user.type)) {
-          window.location.assign('/store/');
-          return;
-        }
-      }
       onLoginSuccess?.(data.data.user);
     } catch {
       setError(english ? 'Unable to connect. Please try again.' : 'حدث خطأ في الاتصال بالخادم');
@@ -93,9 +79,9 @@ export function LoginPage({ onNavigate, onLoginSuccess, requiredFor, authLanguag
   };
 
   return (
-    <div className={[styles.page, API_CONFIG.CUSTOMER_SESSION_PREVIEW ? styles.preview : ''].filter(Boolean).join(' ')} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
+    <div className={[styles.page, styles.preview].join(' ')} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
       <div className={styles.card}>
-        {API_CONFIG.CUSTOMER_SESSION_PREVIEW ? <button type="button" className={styles.language} onClick={() => onAuthLanguageChange?.(english ? 'ar' : 'en')}>{english ? 'العربية' : 'English'}</button> : null}
+        <button type="button" className={styles.language} onClick={() => onAuthLanguageChange?.(english ? 'ar' : 'en')}>{english ? 'العربية' : 'English'}</button>
         <Gem size={48} className={styles.gemIcon} />
         <h2 className={styles.heading}>{english ? 'Sign in' : 'تسجيل الدخول'}</h2>
 
@@ -166,7 +152,7 @@ export function LoginPage({ onNavigate, onLoginSuccess, requiredFor, authLanguag
             {english ? 'Register' : 'سجّل الآن'}
           </button>
         </p>
-        {API_CONFIG.CUSTOMER_SESSION_PREVIEW ? <p className={styles.registerLink}><a href="/staff/login">{english ? 'Staff sign in' : 'دخول المدراء'}</a></p> : null}
+        <p className={styles.registerLink}><a href="/staff/login">{english ? 'Staff sign in' : 'دخول المدراء'}</a></p>
       </div>
     </div>
   );

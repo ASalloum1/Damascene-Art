@@ -103,3 +103,66 @@ test('a stale login response cannot overwrite a newer session check', async () =
   await login;
   assert.equal(session.snapshot().user, null);
 });
+
+test('same-identity refresh hides the session without advancing its generation', async () => {
+  let checking = false;
+  let resolveCheck;
+  const user = { id: 1, type: 'store-manager', actor_profile_id: 9, store_id: 12 };
+  const session = createStaffSession({
+    origin: 'http://localhost:5173', cookie: () => '',
+    fetcher: async (url) => {
+      if (url.endsWith('/api/staff/me') && checking) {
+        return new Promise((resolve) => { resolveCheck = resolve; });
+      }
+      return Response.json({ data: { user } });
+    },
+  });
+  await session.check();
+  const generation = session.snapshot().generation;
+  checking = true;
+  const refresh = session.check();
+  assert.equal(session.snapshot().status, 'refreshing');
+  assert.deepEqual(session.snapshot().user, user);
+  assert.equal(session.snapshot().generation, generation);
+  resolveCheck(Response.json({ data: { user: { ...user } } }));
+  await refresh;
+  assert.equal(session.snapshot().status, 'ready');
+  assert.equal(session.snapshot().generation, generation);
+});
+
+test('a changed staff role association advances identity and invalidates old state', async () => {
+  let user = { id: 1, type: 'store-manager', actor_profile_id: 9, store_id: 12 };
+  const session = createStaffSession({
+    origin: 'http://localhost:5173', cookie: () => '',
+    fetcher: async () => Response.json({ data: { user } }),
+  });
+  await session.check();
+  const generation = session.snapshot().generation;
+  user = { ...user, store_id: 13 };
+  await session.check();
+  assert.equal(session.snapshot().user.store_id, 13);
+  assert.ok(session.snapshot().generation > generation);
+});
+
+test('an unavailable refresh clears cached identity before retry', async () => {
+  let status = 200;
+  const session = createStaffSession({
+    origin: 'http://localhost:5173', cookie: () => '',
+    fetcher: async () => {
+      if (status === 0) throw new Error('network unavailable');
+      return Response.json({ data: { user: { id: 1, type: 'admin' } } });
+    },
+  });
+  await session.check();
+  status = 0;
+  await session.check();
+  assert.equal(session.snapshot().status, 'unavailable');
+  assert.equal(session.snapshot().user, null);
+  status = 200;
+  const retry = session.check();
+  assert.equal(session.snapshot().status, 'checking');
+  assert.equal(session.snapshot().user, null);
+  await retry;
+  assert.equal(session.snapshot().status, 'ready');
+  assert.equal(session.snapshot().user.type, 'admin');
+});

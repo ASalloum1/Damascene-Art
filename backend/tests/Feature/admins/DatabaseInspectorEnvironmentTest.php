@@ -4,7 +4,6 @@ namespace Tests\Feature\admins;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
-use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\BootsApplicationInEnvironment;
 use Tests\Concerns\CreatesPortalFixtures;
@@ -43,7 +42,7 @@ class DatabaseInspectorEnvironmentTest extends TestCase
         $this->assertTrue($this->app->environment($environment));
 
         $admin = $this->createAdmin();
-        Sanctum::actingAs($admin);
+        $this->signInPortal($admin);
 
         $this->assertRouteDoesNotExist('GET', 'api/admin/tables');
         $this->assertRouteDoesNotExist('POST', 'api/admin/tables', [

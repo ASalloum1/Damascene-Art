@@ -13,10 +13,6 @@ class CustomerRegistrationGate
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (! config('portal-auth.customer_enabled')) {
-            return $next($request);
-        }
-
         return app(Pipeline::class)->send($request)->through([
             EncryptCookies::class,
             AddQueuedCookiesToResponse::class,

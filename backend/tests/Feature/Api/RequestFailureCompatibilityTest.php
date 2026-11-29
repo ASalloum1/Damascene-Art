@@ -123,7 +123,7 @@ class RequestFailureCompatibilityTest extends TestCase
             $this->signInPortal($managerUser);
         } elseif ($site['uri'] === 'api/customers/register') {
             $this->bootstrapCustomerCsrf();
-        } elseif (! in_array($site['uri'], ['api/login', 'api/customers/register'], true)) {
+        } elseif ($site['uri'] !== 'api/customers/register') {
             $this->signInPortal($customerUser);
         }
 

@@ -66,13 +66,15 @@ class CustomerRegisterTest extends TestCase
             ]);
     }
 
-    public function test_legacy_registration_remains_available_when_preview_is_disabled(): void
+    public function test_customer_registration_still_requires_csrf_when_legacy_bypass_is_disabled(): void
     {
         config(['portal-auth.customer_enabled' => false]);
-        $this->flushHeaders();
+        $this->withoutHeader('X-XSRF-TOKEN');
         $this->postJson('/api/customers/register', [
             'name' => 'Legacy Customer', 'phone' => '0999999999', 'email' => 'legacy@example.com',
             'password' => 'password123', 'password_confirmation' => 'password123', 'address' => 'Damascus',
-        ])->assertCreated();
+        ])->assertStatus(419);
+
+        $this->assertDatabaseMissing('users', ['email' => 'legacy@example.com']);
     }
 }

@@ -8,10 +8,9 @@ If you're triaging by priority, jump to the **[P1] Required for production** sec
 
 ## 0. Conventions
 
-- **Base URLs**
-  - Store-manager: `${apiBaseUrl}` (env-configured)
-  - Customer-guest: `${API_CONFIG.BASE_URL}` (`customer-guest/src/config/api.config.js`)
-- **Auth header (when required):** `Authorization: Bearer <token>` (token from `localStorage.getItem('token')` after login)
+- **Browser API transport:** relative `/api`, `/sanctum`, and `/storage` paths on the frontend origin. Local Vite proxies use the server-side `BACKEND_ORIGIN`; deployment gateways forward the same paths to Laravel. Direct cross-origin browser API requests are unsupported until a cookie/CSRF design is reviewed.
+- **Browser authentication:** customer endpoints use the customer-scoped HttpOnly session cookie; admin and staff dashboards use the separate staff-scoped cookie. The shared clients include credentials, bootstrap the matching CSRF cookie, and send `X-XSRF-TOKEN` for mutations. Browser code must not issue or store Bearer credentials.
+- **Device credentials:** scan personal-access tokens remain separate and are accepted only by explicitly authorized scan endpoints.
 - **All responses** should be JSON. On error, return `{ message: '<arabic-friendly>', errors?: { [field]: [<msgs>] } }` with the appropriate 4xx/5xx status.
 - **Arabic text:** the frontend already converts numerics to Arabic numerals at the display layer (`utils/formatters.js::toArabicNum`); send Latin numerics in JSON.
 - **RTL:** the frontend handles direction. Backend strings should be plain UTF-8.
@@ -22,9 +21,9 @@ If you're triaging by priority, jump to the **[P1] Required for production** sec
 
 ### 1.1 Authentication & store context
 
-The frontend already reads `useAuth()` and uses the bearer token. The remaining gap:
+The frontend reads `useAuth()`; authenticated requests use the staff cookie session. The remaining gap:
 
-- **Store context** is hardcoded as `'المتجر الرئيسي'` at `pages/ProductsPage.jsx:43-47`. Backend should derive the store from the bearer token (already documented at `ReportsPage.jsx` top comment) and the frontend wiring should read it via `useAuth().user.store_name`.
+- **Store context** is hardcoded as `'المتجر الرئيسي'` at `pages/ProductsPage.jsx:43-47`. Backend derives the assigned store from the authenticated staff session; the frontend wiring should read it via `useAuth().user.storeName`.
 
 No new endpoint; just contract clarification.
 
@@ -253,7 +252,7 @@ The Reports page now renders trend deltas on the Revenue tile (Part B from this 
 - Required: `{ revenue, revenuePrev, ordersCount, ordersCountPrev, avgOrderValue, avgOrderValuePrev, avgRating, avgRatingPrev, salesTrend: [...] }`
 - Consumed at: `pages/ReportsPage.jsx` KPI band.
 
-**Contract drift to fix:** `pages/ReportsPage.jsx:282` passes `storeId` and `token` to `getReports`, but the file's top comment says the backend "derives the store id from the bearer token." Either the prop is dead (drop from frontend) or the backend isn't honoring the contract (fix backend). Pick one.
+The reports request remains scoped to the authenticated manager's assigned store. Its legacy `token` argument is ignored by the API client; it is not an authorization input. Store identity is derived by the backend from the session.
 
 ---
 
@@ -261,7 +260,7 @@ The Reports page now renders trend deltas on the Revenue tile (Part B from this 
 
 ### 2.1 Authentication
 
-`POST /api/login`, `POST /api/register` (and the customer endpoints) already work. No change.
+Customer registration uses `POST /api/customers/register`; customer login uses `POST /api/customers/login`. Authenticated customer endpoints use the customer session cookie. Staff sign-in uses `POST /api/staff/login` and the staff session cookie.
 
 ### 2.2 Cart **[P1]**
 

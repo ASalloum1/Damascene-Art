@@ -75,7 +75,7 @@ npm run dev
 
 `npm run dev` serves all three apps behind one gateway at `http://127.0.0.1:5173`: the customer site at `/`, the admin panel at `/admin/`, and the store-manager dashboard at `/store/`. Use `npm run dev:ports` to run each app on its own port instead, or `npm run dev:customer`, `npm run dev:admin`, `npm run dev:store` for a single app.
 
-The apps read the backend URL from `VITE_API_BASE_URL` (default `http://127.0.0.1:8000`).
+Browser apps use relative API paths through the same-origin gateway or Vite proxy. The Vite server's `BACKEND_ORIGIN` selects Laravel and defaults to `http://127.0.0.1:8000`.
 
 The admin panel opens only for an admin account: it shows its own login screen, and also accepts an admin session started from the customer site's login on the same origin. With the seeded database, log in as `admin@example.com` / `password123`.
 
@@ -97,7 +97,7 @@ py -3.12 ai-services/serve_all.py
 
 The gateway listens on port 8000 and routes `/chatbot/`, `/visual-search/`, and `/scene/` to the services on ports 18001, 18002, and 18003. `serve_all.py` and `start-ai-services.bat` currently expect Windows-style virtual environments (`.venv/Scripts/python.exe`).
 
-> **Port clash:** the AI gateway and `php artisan serve` both default to port 8000, so they cannot run side by side as-is. Move one of them, for example `php artisan serve --port=8001` (then point `VITE_API_BASE_URL` at it) or start the gateway with `PUBLIC_PORT=8100`.
+> **Port clash:** the AI gateway and `php artisan serve` both default to port 8000, so they cannot run side by side as-is. Move one of them, for example `php artisan serve --port=8001` and set the Vite server's `BACKEND_ORIGIN=http://127.0.0.1:8001`, or start the gateway with `PUBLIC_PORT=8100`.
 
 ## Branching and contributing
 

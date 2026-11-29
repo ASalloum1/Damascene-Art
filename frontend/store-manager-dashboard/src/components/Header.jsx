@@ -3,7 +3,6 @@ import { Icon } from './SvgIcons';
 import { menuItems as defaultMenuItems } from '../data/menuData';
 import { useAuth } from '../context/AuthContext.jsx';
 import { toArabicNum } from '../utils/formatters.js';
-import { staffSessionPreview } from '../config/index.js';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
 
 export function Header({ activePage, onNavigate, onMobileMenuOpen, notificationCount = 0, items = defaultMenuItems, showNotifications = true }) {
@@ -37,7 +36,7 @@ export function Header({ activePage, onNavigate, onMobileMenuOpen, notificationC
 
       {/* Actions */}
       <div className={styles.actions}>
-        {staffSessionPreview ? <button className={styles.logout} onClick={logout}>تسجيل الخروج</button> : null}
+        <button className={styles.logout} onClick={logout}>تسجيل الخروج</button>
         {/* Notifications bell */}
         {showNotifications ? <button
           className={styles.iconBtn}

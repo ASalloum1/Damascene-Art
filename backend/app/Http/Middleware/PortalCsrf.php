@@ -12,8 +12,7 @@ class PortalCsrf
 {
     public function handle(Request $request, Closure $next, string $scope): Response
     {
-        if (in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true)
-            || ($request->bearerToken() && ! $request->attributes->has('portal.scope'))) {
+        if (in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true)) {
             return $next($request);
         }
 

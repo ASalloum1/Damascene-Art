@@ -9,16 +9,8 @@ abstract class TestCase extends BaseTestCase
 {
     private int $portalDevice = 0;
 
-    protected function authenticateWithToken(User $user): static
-    {
-        auth()->forgetGuards();
-
-        return $this->withToken($user->createToken('feature-test')->plainTextToken);
-    }
-
     protected function bootstrapCustomerCsrf(): void
     {
-        config(['portal-auth.customer_enabled' => true]);
         $this->withHeader('Origin', 'http://localhost')->withCredentials();
         $response = $this->get('/sanctum/customers/csrf-cookie')->assertNoContent();
         $this->withUnencryptedCookie('damascene_customer_session', $response->getCookie('damascene_customer_session', false)->getValue());

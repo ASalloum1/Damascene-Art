@@ -1,5 +1,5 @@
 export function backendProxy() {
-  const target = process.env.BACKEND_ORIGIN || process.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
+  const target = process.env.BACKEND_ORIGIN || 'http://127.0.0.1:8000';
   const options = () => ({
     target,
     changeOrigin: false,

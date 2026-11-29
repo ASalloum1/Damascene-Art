@@ -11,7 +11,6 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
-use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -48,7 +47,7 @@ class SceneProxyTest extends TestCase
     public function test_themes_are_passed_through_with_the_api_key(): void
     {
         [$user] = $this->createCustomer();
-        Sanctum::actingAs($user);
+        $this->signInPortal($user);
 
         Http::fake([
             self::SERVICE_URL.'/themes' => Http::response(['themes' => [
@@ -57,7 +56,7 @@ class SceneProxyTest extends TestCase
             ]]),
         ]);
 
-        $this->getJson('/api/scene/themes')
+        $this->getJson('/api/customers/scene/themes')
             ->assertOk()
             ->assertExactJson(['themes' => [
                 ['id' => 'old_damascus_wall', 'name_en' => 'Old Damascus Wall', 'name_ar' => 'جدار دمشقي عتيق'],
@@ -126,32 +125,32 @@ class SceneProxyTest extends TestCase
     public function test_themes_are_open_to_store_managers_for_the_marketing_pages(): void
     {
         [$user] = $this->createStoreManagerWithStore();
-        Sanctum::actingAs($user);
+        $this->signInPortal($user);
 
         Http::fake([self::SERVICE_URL.'/themes' => Http::response(['themes' => []])]);
 
-        $this->getJson('/api/scene/themes')->assertOk()->assertExactJson(['themes' => []]);
+        $this->getJson('/api/staff/scene/themes')->assertOk()->assertExactJson(['themes' => []]);
     }
 
     public function test_scene_routes_require_login(): void
     {
         Http::fake();
 
-        $this->getJson('/api/scene/themes')->assertUnauthorized();
-        $this->post('/api/scene/customer-edit', [], ['Accept' => 'application/json'])->assertUnauthorized();
-        $this->postJson('/api/scene/customer-edit/1/used-in-order')->assertUnauthorized();
+        $this->getJson('/api/customers/scene/themes')->assertUnauthorized();
+        $this->post('/api/customers/scene/customer-edit', [], ['Accept' => 'application/json'])->assertUnauthorized();
+        $this->postJson('/api/customers/scene/customer-edit/1/used-in-order')->assertUnauthorized();
 
         Http::assertNothingSent();
     }
 
-    public function test_customer_edit_is_for_customers_only(): void
+    public function test_staff_cookie_does_not_authenticate_customer_scene_routes(): void
     {
         [$user] = $this->createStoreManagerWithStore();
-        Sanctum::actingAs($user);
+        $this->signInPortal($user);
         Http::fake();
 
-        $this->post('/api/scene/customer-edit', $this->validPayload(), ['Accept' => 'application/json'])
-            ->assertForbidden();
+        $this->post('/api/customers/scene/customer-edit', $this->validPayload(), ['Accept' => 'application/json'])
+            ->assertUnauthorized();
 
         Http::assertNothingSent();
     }
@@ -159,7 +158,7 @@ class SceneProxyTest extends TestCase
     public function test_customer_edit_is_stored_and_returns_only_id_and_url(): void
     {
         [$user, $customer] = $this->createCustomer();
-        Sanctum::actingAs($user);
+        $this->signInPortal($user);
 
         Http::fake([
             self::SERVICE_URL.'/customer-edit' => Http::response([
@@ -171,7 +170,7 @@ class SceneProxyTest extends TestCase
             ]),
         ]);
 
-        $response = $this->post('/api/scene/customer-edit', $this->validPayload(), ['Accept' => 'application/json'])
+        $response = $this->post('/api/customers/scene/customer-edit', $this->validPayload(), ['Accept' => 'application/json'])
             ->assertOk();
 
         $this->assertSame(['id', 'image_url'], array_keys($response->json()));
@@ -212,13 +211,13 @@ class SceneProxyTest extends TestCase
         [$user] = $this->createCustomer();
         [, , $store] = $this->createStoreManagerWithStore();
         $product = $this->createProduct($store);
-        Sanctum::actingAs($user);
+        $this->signInPortal($user);
 
         Http::fake([
             self::SERVICE_URL.'/customer-edit' => Http::response(['image_base64' => self::PNG_BASE64, 'model' => 'm']),
         ]);
 
-        $this->post('/api/scene/customer-edit', $this->validPayload([
+        $this->post('/api/customers/scene/customer-edit', $this->validPayload([
             'source_type' => 'catalog',
             'source_product_id' => (string) $product->id,
         ]), ['Accept' => 'application/json'])->assertOk();
@@ -231,12 +230,12 @@ class SceneProxyTest extends TestCase
     public function test_service_down_returns_arabic_503_without_leaking_details(): void
     {
         [$user] = $this->createCustomer();
-        Sanctum::actingAs($user);
+        $this->signInPortal($user);
 
         Http::fake(fn () => throw new ConnectionException('cURL error 7: Failed to connect to scene.internal port 18003'));
 
-        $edit = $this->post('/api/scene/customer-edit', $this->validPayload(), ['Accept' => 'application/json']);
-        $themes = $this->getJson('/api/scene/themes');
+        $edit = $this->post('/api/customers/scene/customer-edit', $this->validPayload(), ['Accept' => 'application/json']);
+        $themes = $this->getJson('/api/customers/scene/themes');
 
         foreach ([$edit, $themes] as $response) {
             $response->assertStatus(503)->assertExactJson([
@@ -254,13 +253,13 @@ class SceneProxyTest extends TestCase
     public function test_upstream_model_error_returns_503(): void
     {
         [$user] = $this->createCustomer();
-        Sanctum::actingAs($user);
+        $this->signInPortal($user);
 
         Http::fake([
             self::SERVICE_URL.'/customer-edit' => Http::response(['detail' => 'upstream model error: 429 RESOURCE_EXHAUSTED'], 502),
         ]);
 
-        $response = $this->post('/api/scene/customer-edit', $this->validPayload(), ['Accept' => 'application/json'])
+        $response = $this->post('/api/customers/scene/customer-edit', $this->validPayload(), ['Accept' => 'application/json'])
             ->assertStatus(503)
             ->assertJsonPath('error_code', 'scene.unavailable');
 
@@ -271,13 +270,13 @@ class SceneProxyTest extends TestCase
     public function test_response_without_a_valid_image_returns_503(): void
     {
         [$user] = $this->createCustomer();
-        Sanctum::actingAs($user);
+        $this->signInPortal($user);
 
         Http::fake([
             self::SERVICE_URL.'/customer-edit' => Http::response(['image_base64' => base64_encode('not an image')]),
         ]);
 
-        $this->post('/api/scene/customer-edit', $this->validPayload(), ['Accept' => 'application/json'])
+        $this->post('/api/customers/scene/customer-edit', $this->validPayload(), ['Accept' => 'application/json'])
             ->assertStatus(503);
 
         $this->assertSame(0, CustomerSceneEdit::query()->count());
@@ -287,10 +286,10 @@ class SceneProxyTest extends TestCase
     {
         config(['services.scene.url' => '']);
         [$user] = $this->createCustomer();
-        Sanctum::actingAs($user);
+        $this->signInPortal($user);
         Http::fake();
 
-        $this->post('/api/scene/customer-edit', $this->validPayload(), ['Accept' => 'application/json'])
+        $this->post('/api/customers/scene/customer-edit', $this->validPayload(), ['Accept' => 'application/json'])
             ->assertStatus(503);
 
         Http::assertNothingSent();
@@ -301,7 +300,7 @@ class SceneProxyTest extends TestCase
         // Failed validations count toward the throttle too; lift it for the loop.
         config(['services.scene.customer_edit_per_minute' => 100]);
         [$user] = $this->createCustomer();
-        Sanctum::actingAs($user);
+        $this->signInPortal($user);
         Http::fake();
 
         $cases = [
@@ -318,7 +317,7 @@ class SceneProxyTest extends TestCase
         foreach ($cases as $name => [$overrides, $field]) {
             $payload = array_filter($this->validPayload($overrides), fn ($value) => $value !== null);
 
-            $response = $this->post('/api/scene/customer-edit', $payload, ['Accept' => 'application/json']);
+            $response = $this->post('/api/customers/scene/customer-edit', $payload, ['Accept' => 'application/json']);
 
             $response->assertStatus(422)
                 ->assertJsonPath('error_code', 'validation')
@@ -333,16 +332,16 @@ class SceneProxyTest extends TestCase
     {
         config(['services.scene.customer_edit_per_minute' => 2]);
         [$user] = $this->createCustomer();
-        Sanctum::actingAs($user);
+        $this->signInPortal($user);
 
         Http::fake([
             self::SERVICE_URL.'/customer-edit' => Http::response(['image_base64' => self::PNG_BASE64, 'model' => 'm']),
         ]);
 
-        $this->post('/api/scene/customer-edit', $this->validPayload(), ['Accept' => 'application/json'])->assertOk();
-        $this->post('/api/scene/customer-edit', $this->validPayload(), ['Accept' => 'application/json'])->assertOk();
+        $this->post('/api/customers/scene/customer-edit', $this->validPayload(), ['Accept' => 'application/json'])->assertOk();
+        $this->post('/api/customers/scene/customer-edit', $this->validPayload(), ['Accept' => 'application/json'])->assertOk();
 
-        $this->post('/api/scene/customer-edit', $this->validPayload(), ['Accept' => 'application/json'])
+        $this->post('/api/customers/scene/customer-edit', $this->validPayload(), ['Accept' => 'application/json'])
             ->assertStatus(429)
             ->assertJsonPath('error_code', 'rate_limited')
             ->assertHeader('Retry-After');
@@ -353,10 +352,10 @@ class SceneProxyTest extends TestCase
     public function test_used_in_order_marks_the_scene_and_is_idempotent(): void
     {
         [$user, $customer] = $this->createCustomer();
-        Sanctum::actingAs($user);
+        $this->signInPortal($user);
         $scene = $this->createScene($customer->id);
 
-        $this->postJson("/api/scene/customer-edit/{$scene->id}/used-in-order")
+        $this->postJson("/api/customers/scene/customer-edit/{$scene->id}/used-in-order")
             ->assertOk()
             ->assertExactJson(['ok' => true]);
 
@@ -367,7 +366,7 @@ class SceneProxyTest extends TestCase
 
         $this->travel(5)->minutes();
 
-        $this->postJson("/api/scene/customer-edit/{$scene->id}/used-in-order")
+        $this->postJson("/api/customers/scene/customer-edit/{$scene->id}/used-in-order")
             ->assertOk()
             ->assertExactJson(['ok' => true]);
 
@@ -379,14 +378,14 @@ class SceneProxyTest extends TestCase
         [, $owner] = $this->createCustomer('owner@example.com');
         [$other] = $this->createCustomer('other@example.com');
         $scene = $this->createScene($owner->id);
-        Sanctum::actingAs($other);
+        $this->signInPortal($other);
 
-        $this->postJson("/api/scene/customer-edit/{$scene->id}/used-in-order")
+        $this->postJson("/api/customers/scene/customer-edit/{$scene->id}/used-in-order")
             ->assertNotFound()
             ->assertJsonPath('error_code', 'not_found');
 
         $this->assertFalse($scene->refresh()->used_in_order);
-        $this->postJson('/api/scene/customer-edit/abc/used-in-order')->assertNotFound();
+        $this->postJson('/api/customers/scene/customer-edit/abc/used-in-order')->assertNotFound();
     }
 
     /**

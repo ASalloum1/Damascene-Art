@@ -24,6 +24,20 @@ test('a staff member without admin access keeps their session on 403', async ({ 
   await screen.getByLabel('البريد الإلكتروني').fill(manager.username);
   await screen.getByLabel('كلمة المرور').fill(manager.password);
   await screen.getByRole('button', 'تسجيل الدخول').tap();
+  await expect(screen.getByRole('alert')).toContainText('لوحة دورك غير متاحة حالياً.', { timeout: 10_000 });
+  await expect(screen.getByText(/تم تسجيل الدخول باسم/)).toBeVisible();
+  expect(new URL(await browser.url()).pathname).toBe('/staff/login');
+
+  const authStatuses = await browser.evaluate(async () => {
+    const [identity, adminProfile] = await Promise.all([
+      fetch('/api/staff/me', { credentials: 'include' }),
+      fetch('/api/admin/profile', { credentials: 'include' }),
+    ]);
+    return { identity: identity.status, adminProfile: adminProfile.status };
+  });
+  expect(authStatuses).toEqual({ identity: 200, adminProfile: 403 });
+
+  await app.open('/');
   await expect(screen.getByRole('heading', 'لا تملك صلاحية الوصول لهذه الصفحة')).toBeVisible({ timeout: 10_000 });
   expect((await browser.cookies()).some((cookie) => cookie.name === 'damascene_staff_session' && cookie.httpOnly)).toBe(true);
   await browser.reload();
