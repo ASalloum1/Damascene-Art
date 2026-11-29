@@ -1,18 +1,9 @@
 import { test } from '@e2e-dev/web';
-import { credentials, expect } from 'e2e';
+import { expect } from 'e2e';
 
-async function signIn(app, screen, account) {
-  await app.open('/staff/login');
+test('store manager previews a cash-count variance and keeps the count in the treasury detail', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
-  await main.getByLabel('البريد الإلكتروني').fill(account.username);
-  await main.getByLabel('كلمة المرور').fill(account.password);
-  await main.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(screen.getByRole('navigation', 'القائمة الرئيسية')).toBeVisible({ timeout: 15_000 });
-}
-
-test('store manager previews a cash-count variance and keeps the count in the treasury detail', async ({ app, browser, screen }) => {
-  const main = screen.getByRole('main');
-  await signIn(app, screen, credentials.user('manager'));
+  await app.open('/store/');
 
   const treasuryFixture = {
     store: { id: 1, name: 'Damascene Art Downtown' },
