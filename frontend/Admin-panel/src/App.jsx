@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import AdminLayout from './components/layout/AdminLayout.jsx';
 import DashboardPage from './pages/admin/Dashboard.jsx';
 import UserManagementPage from './pages/admin/UserManagement.jsx';
@@ -20,10 +20,13 @@ import ExpensesVendorsManagementPage from './pages/admin/ExpensesVendorsManageme
 import BranchSettlementsPage from './pages/admin/BranchSettlements.jsx';
 import FinancialReportsPage from './pages/admin/FinancialReports.jsx';
 import MarketingScenePage from './pages/MarketingScenePage.jsx';
-import LoginPage from './pages/LoginPage.jsx';
 import SessionScreen from './pages/SessionScreen.jsx';
 import { AdminProvider } from './context/AdminContext.jsx';
 import { useAdmin } from './context/adminContext.js';
+import StaffLoginForm from '../../shared/StaffLoginForm.jsx';
+import { AuthPreferenceControls, AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
+import { useAuthPreferences } from '../../shared/authPreferencesContext.js';
+import { adminStoreHome } from './utils/session.js';
 
 const PAGES = {
   dashboard: DashboardPage,
@@ -75,18 +78,60 @@ function AdminShell() {
 // Role guard: the panel mounts only after the server confirms an admin session.
 function AdminGate() {
   const { status, retry } = useAdmin();
+  const { preferences } = useAuthPreferences();
+  const english = preferences.language === 'en';
 
-  if (status === 'ready') return <AdminShell />;
+  if (status === 'ready' || status === 'refreshing') {
+    const visible = status === 'ready';
+    return (
+      <>
+        <div hidden={!visible} inert={!visible} aria-hidden={!visible}>
+          <AdminShell />
+        </div>
+        {!visible ? <SessionScreen state="checking" onRetry={retry} /> : null}
+      </>
+    );
+  }
   if (status === 'checking' || status === 'unreachable') {
     return <SessionScreen state={status} onRetry={retry} />;
   }
-  return <LoginPage />;
+  if (status === 'forbidden') {
+    const storeHome = adminStoreHome(window.location, import.meta.env.BASE_URL, import.meta.env.VITE_STANDALONE_STORE_PORT);
+    return (
+      <main className="auth-state auth-theme-surface" lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
+        <div className="auth-state__card auth-theme-card">
+          <AuthPreferenceControls />
+          <h1 className="auth-theme-title">{english ? 'You do not have permission to view this page' : 'لا تملك صلاحية الوصول لهذه الصفحة'}</h1>
+          {storeHome
+            ? <a href={storeHome}>{english ? 'Return to your dashboard' : 'العودة إلى الرئيسية'}</a>
+            : <p>{english ? 'Your dashboard is not available here.' : 'لوحة دورك غير متاحة حالياً.'}</p>}
+        </div>
+      </main>
+    );
+  }
+  return <StaffLoginRedirect />;
 }
 
-export default function App() {
+function StaffLoginRedirect() {
+  useEffect(() => {
+    const next = `${window.location.pathname}${window.location.search}`;
+    window.location.replace(`/staff/login?${new URLSearchParams({ next })}`);
+  }, []);
+  return <SessionScreen state="checking" />;
+}
+
+function AppContent() {
+  if (import.meta.env.BASE_URL === '/' && window.location.pathname === '/staff/login') {
+    return <main><StaffLoginForm standaloneRole="admin" /></main>;
+  }
+
   return (
     <AdminProvider>
       <AdminGate />
     </AdminProvider>
   );
+}
+
+export default function App() {
+  return <AuthPreferencesProvider scope="staff"><AppContent /></AuthPreferencesProvider>;
 }

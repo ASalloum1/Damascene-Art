@@ -6,7 +6,6 @@ use App\Models\Admin;
 use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\BootsApplicationInEnvironment;
 use Tests\TestCase;
 
@@ -50,7 +49,7 @@ class InsertDatabaseRowTest extends TestCase
             'user_id' => $customerUser->id,
         ]);
 
-        Sanctum::actingAs($adminUser);
+        $this->signInPortal($adminUser);
 
         $response = $this->postJson('/api/admin/insert', [
             'table_name' => 'addresses',
@@ -134,7 +133,8 @@ class InsertDatabaseRowTest extends TestCase
             'type' => 'customers',
         ]);
 
-        Sanctum::actingAs($user);
+        Customer::create(['user_id' => $user->id]);
+        $this->signInPortal($user);
 
         $customerUser = User::create([
             'first_name' => 'Token',
@@ -162,10 +162,8 @@ class InsertDatabaseRowTest extends TestCase
         ]);
 
         $response
-            ->assertForbidden()
-            ->assertJson([
-                'message' => 'This action is not allowed for your account type.',
-            ]);
+            ->assertUnauthorized()
+            ->assertJson(['message' => 'Unauthenticated.']);
 
         $this->assertDatabaseMissing('addresses', [
             'street' => 'Token Street',
@@ -188,7 +186,7 @@ class InsertDatabaseRowTest extends TestCase
             'user_id' => $adminUser->id,
         ]);
 
-        Sanctum::actingAs($adminUser);
+        $this->signInPortal($adminUser);
 
         $response = $this->postJson('/api/admin/insert', [
             'table_name' => 'migrations',
@@ -221,7 +219,7 @@ class InsertDatabaseRowTest extends TestCase
             'user_id' => $adminUser->id,
         ]);
 
-        Sanctum::actingAs($adminUser);
+        $this->signInPortal($adminUser);
 
         $response = $this->postJson('/api/admin/insert', [
             'table_name' => 'addresses',
@@ -255,7 +253,7 @@ class InsertDatabaseRowTest extends TestCase
             'user_id' => $adminUser->id,
         ]);
 
-        Sanctum::actingAs($adminUser);
+        $this->signInPortal($adminUser);
 
         $response = $this->postJson('/api/admin/insert', [
             'table_name' => 'users',
@@ -310,7 +308,7 @@ class InsertDatabaseRowTest extends TestCase
             'type' => 'customers',
         ]);
 
-        Sanctum::actingAs($adminUser);
+        $this->signInPortal($adminUser);
 
         $response = $this->postJson('/api/admin/insert', [
             'table_name' => 'admins',

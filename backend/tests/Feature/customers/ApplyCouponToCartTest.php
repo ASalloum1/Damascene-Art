@@ -14,7 +14,6 @@ use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class ApplyCouponToCartTest extends TestCase
@@ -59,7 +58,7 @@ class ApplyCouponToCartTest extends TestCase
             'is_active' => true,
         ]);
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/carts/apply-coupon', [
             'code' => 'welcome10',
@@ -113,7 +112,7 @@ class ApplyCouponToCartTest extends TestCase
             'is_active' => true,
         ]);
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/carts/apply-coupon', [
             'coupon_code' => 'vip25',
@@ -155,7 +154,7 @@ class ApplyCouponToCartTest extends TestCase
             'is_active' => true,
         ]);
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/carts/apply-coupon', [
             'coupon_name' => 'VIP25',
@@ -172,7 +171,7 @@ class ApplyCouponToCartTest extends TestCase
     {
         [$customerUser] = $this->createCustomer('customer@example.com');
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/carts/apply-coupon', [
             'code' => 'WELCOME10',
@@ -189,7 +188,7 @@ class ApplyCouponToCartTest extends TestCase
     {
         [$customerUser] = $this->createCustomer('customer@example.com');
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/carts/apply-coupon', []);
 
@@ -231,7 +230,7 @@ class ApplyCouponToCartTest extends TestCase
             'is_active' => true,
         ]);
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
 
         $this->postJson('/api/customers/carts/apply-coupon', [
             'code' => 'SPRING15',

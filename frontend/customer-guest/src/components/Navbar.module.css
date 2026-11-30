@@ -174,6 +174,11 @@
   box-shadow: var(--glow-gold);
 }
 
+.iconBtn:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
 .cartBadge {
   position: absolute;
   top: -8px;
@@ -263,6 +268,10 @@
 
 @media (max-width: 1023px) {
   .accountBtn {
+    display: none;
+  }
+
+  .desktopLogout {
     display: none;
   }
 }
@@ -378,4 +387,33 @@
 
 .drawerLogin {
   margin-top: var(--space-6);
+  display: grid;
+  gap: var(--space-3);
+}
+
+.drawerLogout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-gold-alpha-35);
+  border-radius: var(--radius-md);
+  color: var(--color-gold-light);
+  font: inherit;
+}
+
+.drawerLogout:hover {
+  background: var(--color-gold-alpha-08);
+}
+
+.drawerLogout:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+.drawerLogout:disabled {
+  cursor: wait;
+  opacity: 0.65;
 }

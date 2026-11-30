@@ -10,7 +10,6 @@ use App\Models\StoreManager;
 use App\Models\User;
 use App\Models\WishList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class ShowWishListTest extends TestCase
@@ -42,7 +41,7 @@ class ShowWishListTest extends TestCase
             'products_id' => $otherProduct->id,
         ]);
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->getJson('/api/customers/wish-lists');
 
@@ -82,7 +81,7 @@ class ShowWishListTest extends TestCase
     {
         [$customerUser] = $this->createCustomer('customer@example.com');
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->getJson('/api/customers/wish-lists');
 

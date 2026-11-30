@@ -7,8 +7,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   const product = `E2E Scene Vase ${Date.now()}`;
   const main = screen.getByRole('main');
 
-  await app.open('/');
-  await screen.getByRole('banner').getByRole('button', 'الدخول').tap();
+  await app.open('/staff/login');
   await main.getByLabel('البريد الإلكتروني').fill(manager.username);
   await main.getByLabel('كلمة المرور').fill(manager.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();
@@ -59,10 +58,8 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await expect.poll(() => imageIsLoaded(previewImageAlt)).toBe(true);
   await expect(main.getByText('المشهد مرفق بالطلب وينتظر قرار المراجع المركزي.')).toBeVisible();
 
-  await app.open('/');
-  await screen.getByRole('banner').getByRole('button', 'حسابي').tap();
-  await main.getByRole('button', 'تسجيل الخروج').tap();
-  await screen.getByRole('banner').getByRole('button', 'الدخول').tap();
+  await screen.getByRole('button', 'تسجيل الخروج').tap();
+  await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
   await main.getByLabel('البريد الإلكتروني').fill(onlineManager.username);
   await main.getByLabel('كلمة المرور').fill(onlineManager.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();

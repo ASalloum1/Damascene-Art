@@ -1,29 +1,24 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useAuth } from './AuthContext.jsx';
 import {
-  clearStoredSession,
   isAuthError,
   onlineManagerApi,
-  redirectToLogin,
   storeApi,
 } from '../utils/storeApi.js';
 
-// Ported from the archived integration attempt and narrowed: AuthContext now
-// owns the session and profile, so this context only binds the store-manager
-// API to the current token and handles an expired session in one place.
+// AuthContext owns the staff cookie session and profile. This context binds
+// the API by role and ends the session after an authentication failure.
 const StoreManagerContext = createContext(null);
 
 export function StoreManagerProvider({ children }) {
-  const { token, user } = useAuth();
+  const { token, user, logout: sessionLogout } = useAuth();
   const role = user?.role;
 
   const logout = useCallback(() => {
-    clearStoredSession();
-    redirectToLogin();
-  }, []);
+    return sessionLogout();
+  }, [sessionLogout]);
 
-  // request('products', signal) or request('updateProduct', id, body):
-  // the token is added in front of the other arguments.
+  // request('products', signal) or request('updateProduct', id, body).
   const request = useCallback(
     async (endpoint, ...args) => {
       try {

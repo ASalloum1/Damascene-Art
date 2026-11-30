@@ -3,6 +3,10 @@ import { Gem } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { InputField } from '../components/InputField.jsx';
 import { Button } from '../components/Button.jsx';
+import { checkCustomerSession, customerFetch } from '../api/customerAuth.js';
+import { API_CONFIG } from '../config/api.config.js';
+import { AuthPreferenceControls } from '../../../shared/AuthPreferences.jsx';
+import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import styles from './LoginPage.module.css';
 
 const PAGE_LABEL = {
@@ -16,105 +20,73 @@ const PAGE_LABEL = {
   custom: 'لطلب قطعة مخصّصة',
 };
 
-function redirectForActor(user, onLoginSuccess) {
-  const type = String(user?.type || '').toLowerCase();
-  const actorType = String(user?.actor_type || '').toLowerCase();
-
-  if (type === 'admin' || actorType === 'admin') {
-    window.location.assign(new URL('/admin/', window.location.origin).toString());
-    return;
-  }
-
-  if (
-    type === 'store_manager' ||
-    type === 'store-manager' ||
-    type === 'online_manager' ||
-    type === 'online-manager' ||
-    actorType === 'store_manager' ||
-    actorType === 'store-manager' ||
-    actorType === 'online_manager' ||
-    actorType === 'online-manager'
-  ) {
-    window.location.assign(new URL('/store/', window.location.origin).toString());
-    return;
-  }
-
-  if (typeof onLoginSuccess === 'function') {
-    onLoginSuccess();
-    return;
-  }
-
-  window.location.assign(new URL('/', window.location.origin).toString());
-}
-
 export function LoginPage({ onNavigate, onLoginSuccess, requiredFor }) {
   const { baseUrl, buildRequestInit } = useApi();
+  const { preferences } = useAuthPreferences();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [remember, setRemember] = useState(false);
+  const [wrongPortal, setWrongPortal] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+  const english = preferences.language === 'en';
 
   const authHint = requiredFor
-    ? `يُرجى تسجيل الدخول ${PAGE_LABEL[requiredFor] ?? 'للمتابعة'}`
+    ? english ? 'Sign in to continue.' : `يُرجى تسجيل الدخول ${PAGE_LABEL[requiredFor] ?? 'للمتابعة'}`
     : null;
 
   const handleLogin = async () => {
     // Reset error state
     setError('');
+    setWrongPortal(false);
 
     // Validate inputs
     if (!email || !password) {
-      setError('يرجى ملء جميع الحقول');
+      setError(english ? 'Enter your email and password.' : 'يرجى ملء جميع الحقول');
       return;
     }
 
     setIsLoading(true);
 
     try {
-      const response = await fetch(
-        `${baseUrl}/api/login`,
+      const response = await customerFetch(
+        `${baseUrl}${API_CONFIG.ENDPOINTS.login}`,
         buildRequestInit({
           method: 'POST',
           body: JSON.stringify({
             email,
             password,
+            remember,
           }),
-        }),
+        }), { purpose: 'guest' },
       );
 
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        setError(data.message || 'فشل تسجيل الدخول');
+        if (data.code === 'already_authenticated') checkCustomerSession();
+        setWrongPortal(data.code === 'wrong_portal');
+        setError(data.code === 'wrong_portal' ? (english ? 'This account belongs to the staff portal.' : 'هذا الحساب مخصّص للمدراء.')
+          : data.code === 'account_disabled' ? (english ? 'This account is disabled.' : 'هذا الحساب معطّل.')
+            : response.status === 401 ? (english ? 'Email or password is incorrect.' : 'البريد الإلكتروني أو كلمة المرور غير صحيحة.')
+              : (english ? 'Unable to sign in. Please try again.' : 'تعذّر تسجيل الدخول، حاول مرة أخرى.'));
         return;
       }
-
-      const token = data?.data?.token;
-      const user = data?.data?.user;
-
-      if (token) {
-        localStorage.setItem('token', token);
-      } else {
-        localStorage.removeItem('token');
-      }
-
-      if (user) {
-        localStorage.setItem('user', JSON.stringify(user));
-      }
-
-      redirectForActor(user, onLoginSuccess);
+      if (!data?.data?.user) throw new Error('Missing customer identity.');
+      onLoginSuccess?.(data.data.user);
     } catch {
-      setError('حدث خطأ في الاتصال بالخادم');
+      setError(english ? 'Unable to connect. Please try again.' : 'حدث خطأ في الاتصال بالخادم');
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className={styles.page}>
-      <div className={styles.card}>
+    <div className={`${styles.page} ${styles.preview} auth-theme-surface`} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
+      <div className={`${styles.card} auth-theme-card`}>
+        <AuthPreferenceControls />
         <Gem size={48} className={styles.gemIcon} />
-        <h2 className={styles.heading}>تسجيل الدخول</h2>
+        <h2 className={styles.heading}>{english ? 'Sign in' : 'تسجيل الدخول'}</h2>
 
         {authHint ? (
           <div className={styles.authHint} role="status" aria-live="polite">
@@ -122,18 +94,18 @@ export function LoginPage({ onNavigate, onLoginSuccess, requiredFor }) {
           </div>
         ) : null}
 
-        {error ? <div className={styles.errorMessage}>{error}</div> : null}
+        {error ? <div className={styles.errorMessage} role="alert">{error} {wrongPortal ? <a href="/staff/login">{english ? 'Staff sign in' : 'دخول المدراء'}</a> : null}</div> : null}
 
         <div className={styles.fieldStack}>
           <InputField
-            label="البريد الإلكتروني"
+            label={english ? 'Email address' : 'البريد الإلكتروني'}
             type="email"
             placeholder="email@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
           <InputField
-            label="كلمة المرور"
+            label={english ? 'Password' : 'كلمة المرور'}
             type="password"
             placeholder="••••••••"
             value={password}
@@ -143,24 +115,25 @@ export function LoginPage({ onNavigate, onLoginSuccess, requiredFor }) {
 
         <div className={styles.rememberRow}>
           <label className={styles.rememberLabel}>
-            <input type="checkbox" />
-            تذكرني
+            <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
+            {english ? 'Remember me' : 'تذكرني'}
           </label>
           <button type="button" className={styles.forgotLink}>
-            نسيت كلمة المرور؟
+            {english ? 'Forgot password?' : 'نسيت كلمة المرور؟'}
           </button>
         </div>
 
         <Button 
           variant="primary" 
+          className={styles.submitButton}
           full 
           onClick={handleLogin}
           disabled={isLoading}
         >
-          {isLoading ? 'جاري تسجيل الدخول...' : 'تسجيل الدخول'}
+          {isLoading ? (english ? 'Signing in...' : 'جاري تسجيل الدخول...') : (english ? 'Sign in' : 'تسجيل الدخول')}
         </Button>
 
-        <p className={styles.divider}>— أو —</p>
+        <p className={styles.divider}>{english ? 'or' : 'أو'}</p>
 
         <div className={styles.socialRow}>
           <button type="button" className={styles.socialBtn} disabled={isLoading}>
@@ -172,16 +145,17 @@ export function LoginPage({ onNavigate, onLoginSuccess, requiredFor }) {
         </div>
 
         <p className={styles.registerLink}>
-          ليس لديك حساب؟{' '}
+          {english ? 'No account?' : 'ليس لديك حساب؟'}{' '}
           <button
             type="button"
             className={styles.registerBtn}
             onClick={() => onNavigate?.('register')}
             disabled={isLoading}
           >
-            سجّل الآن
+            {english ? 'Register' : 'سجّل الآن'}
           </button>
         </p>
+        <p className={styles.registerLink}><a href="/staff/login">{english ? 'Staff sign in' : 'دخول المدراء'}</a></p>
       </div>
     </div>
   );

@@ -8,6 +8,16 @@ const isWindows = process.platform === 'win32';
 const KILL_AFTER_MS = 1500;
 const GIVE_UP_AFTER_MS = 3000;
 const POLL_MS = 100;
+const standalonePorts = {
+  customer: process.env.CUSTOMER_PORT || '5173',
+  admin: process.env.ADMIN_PORT || '5174',
+  store: process.env.STORE_PORT || '5175',
+};
+const standaloneEnv = {
+  VITE_STANDALONE_CUSTOMER_PORT: standalonePorts.customer,
+  VITE_STANDALONE_ADMIN_PORT: standalonePorts.admin,
+  VITE_STANDALONE_STORE_PORT: standalonePorts.store,
+};
 
 const jobsByMode = {
   unified: [
@@ -46,21 +56,21 @@ const jobsByMode = {
       color: '\x1b[34m',
       cmd: 'npm',
       args: ['run', 'dev', '--prefix', 'customer-guest'],
-      env: {},
+      env: { ...standaloneEnv, PORT: standalonePorts.customer },
     },
     {
       name: 'admin',
       color: '\x1b[32m',
       cmd: 'npm',
       args: ['run', 'dev', '--prefix', 'Admin-panel'],
-      env: {},
+      env: { ...standaloneEnv, PORT: standalonePorts.admin },
     },
     {
       name: 'store',
       color: '\x1b[35m',
       cmd: 'npm',
       args: ['run', 'dev', '--prefix', 'store-manager-dashboard'],
-      env: {},
+      env: { ...standaloneEnv, PORT: standalonePorts.store },
     },
   ],
 };

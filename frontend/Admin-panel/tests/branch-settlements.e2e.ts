@@ -1,19 +1,11 @@
 import { test } from '@e2e-dev/web';
-import { credentials, expect } from 'e2e';
+import { expect } from 'e2e';
 
-async function signIn(app, screen, main, account) {
-  await app.open('/');
-  await screen.getByLabel('البريد الإلكتروني').fill(account.username);
-  await screen.getByLabel('كلمة المرور').fill(account.password);
-  await screen.getByRole('button', 'دخول').tap();
-  await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 10_000 });
-}
-
-test('admin documents a missing settlement amount and sees the branch available balance update', async ({ app, browser, screen }) => {
-  const admin = credentials.user('admin');
+test('admin documents a missing settlement amount and sees the branch available balance update', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await browser.setViewport({ width: 1440, height: 900 });
-  await signIn(app, screen, main, admin);
+  await app.open('/');
+  await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 10_000 });
 
   const apiRoute = /\/api\//;
   const failures = { settlementLoad: true, release: true, notifications: true };

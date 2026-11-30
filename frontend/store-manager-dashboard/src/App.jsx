@@ -18,6 +18,8 @@ import MarketingScenePage from './pages/MarketingScenePage';
 import { mockOrders } from './data/mockData.js';
 import { menuItems, onlineManagerMenuItems } from './data/menuData.js';
 import { useAuth } from './context/AuthContext.jsx';
+import StaffLoginForm from '../../shared/StaffLoginForm.jsx';
+import { AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
 import OnlineSalesSourcesPage from './pages/OnlineSalesSourcesPage.jsx';
 import OnlineManagerProfilePage from './pages/OnlineManagerProfilePage.jsx';
 import StockTransfersPage from './pages/StockTransfersPage.jsx';
@@ -154,12 +156,18 @@ function Dashboard() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <StoreManagerProvider>
-        <ToastProvider>
-          <Dashboard />
-        </ToastProvider>
-      </StoreManagerProvider>
-    </AuthProvider>
+    <AuthPreferencesProvider scope="staff">
+      {import.meta.env.BASE_URL === '/' && window.location.pathname === '/staff/login' ? (
+        <StaffLoginForm standaloneRole="store" />
+      ) : (
+        <AuthProvider>
+          <StoreManagerProvider>
+            <ToastProvider>
+              <Dashboard />
+            </ToastProvider>
+          </StoreManagerProvider>
+        </AuthProvider>
+      )}
+    </AuthPreferencesProvider>
   );
 }

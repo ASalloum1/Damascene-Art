@@ -31,7 +31,7 @@ Backend PHP formatting follows Pint's default Laravel preset; see [backend check
 
 Use the matching jobs in [the CI workflow](.github/workflows/ci.yml) for check commands and dependencies. After edits, run the tests covering every affected flow, including dependent apps, even when a job is optional for merging. Keep each app's `.e2e/cache/` between runs. For a new or updated agent recording, rerun the test with `--strict-cache` and verify a replay hit with zero model calls in the report. Use the [project e2e skill](.agents/skills/e2e/SKILL.md) for the pinned CLI. The store-manager suite also needs the customer storefront dependencies because it signs in through the storefront.
 
-Each app's e2e config starts the whole stack itself (`scripts/e2e-stack.js` in the app: a fresh seeded SQLite database, `backend/database/e2e.sqlite` for the customer site, `e2e-admin.sqlite` for the admin panel and `e2e-store.sqlite` for the store-manager dashboard, then `php artisan serve` and Vite on free ports), so start nothing by hand; see `frontend/customer-guest/README.md`. In cloud sessions the proxy blocks `cdn.playwright.dev`, so the engine cannot download its pinned Chromium; point `PLAYWRIGHT_BROWSERS_PATH` at a scratch folder whose `chromium-<rev>` and `chromium_headless_shell-<rev>` entries (the revision in `node_modules/playwright-core/browsers.json`) link to the preinstalled builds in `/opt/pw-browsers`. CI downloads the exact build.
+Each app's e2e config starts the whole stack itself, including a seeded SQLite database, PHP and Vite on free ports; start nothing by hand. Set `E2E_DATABASE_PATH` to a fresh, nonexistent file for isolated or concurrent runs; the stack refuses to replace that explicit path. Without it, the app-specific default fixture is recreated. The customer preview and built-gateway options are documented in `frontend/customer-guest/README.md`. In cloud sessions the proxy blocks `cdn.playwright.dev`, so the engine cannot download its pinned Chromium; point `PLAYWRIGHT_BROWSERS_PATH` at a scratch folder whose `chromium-<rev>` and `chromium_headless_shell-<rev>` entries (the revision in `node_modules/playwright-core/browsers.json`) link to the preinstalled builds in `/opt/pw-browsers`. CI downloads the exact build.
 
 ## Git
 
@@ -51,6 +51,7 @@ Each app's e2e config starts the whole stack itself (`scripts/e2e-stack.js` in t
 
 - Inspect relevant code and conventions before editing.
 - Follow the specified or established stack; require approval before framework or styling-stack migrations. Prefer Tailwind CSS when no styling stack is specified or established.
+- Browser API code uses relative paths through the same-origin gateway or Vite proxy; follow [ADR 0014](decisions/0014-scoped-browser-sessions.md) for separate customer/staff cookie and CSRF sessions. Keep session credentials out of `localStorage` and `sessionStorage`; nonsecret preferences and broadcast keys may use browser storage. Device-scanner personal access tokens remain separate credentials.
 - Use theme tokens instead of hardcoded hex values in Tailwind classes. Honor an explicit user-selected theme; otherwise follow `prefers-color-scheme`. Use inline styles only for dynamic values.
 - Reuse the project's icon library or an established library instead of hand-written SVG icons.
 - In Arabic-first apps, use logical properties (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`).
@@ -80,6 +81,8 @@ Applies only to customer-facing UI, marketing, and emails:
 - Record consequential architecture, data ownership, or service decisions with rationale and alternatives in `decisions/`, numbered in order (`0001-...md`); skip routine choices.
 
 ## Agent skills
+
+- For React-related implementation, changes, refactors, debugging, or reviews, read and apply `vercel-react-best-practices` before starting. It complements the recorded Impeccable design workflow.
 
 ### Graphify lifecycle
 

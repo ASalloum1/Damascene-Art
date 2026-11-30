@@ -142,6 +142,18 @@
 }
 
 /* ─── User Chip ──────────────────────────────────────────────── */
+.logout {
+  min-height: 44px;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-gold);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.logout:focus-visible { outline: 2px solid var(--color-gold-dark); outline-offset: 2px; }
+
 .userChip {
   display: flex;
   align-items: center;

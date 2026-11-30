@@ -10,8 +10,7 @@ test('a branch submits new stock and the Online Manager approves it once', async
   const product = `E2E Brass Tray ${Date.now()}`;
   const main = screen.getByRole('main');
 
-  await app.open('/');
-  await screen.getByRole('banner').getByRole('button', 'الدخول').tap();
+  await app.open('/staff/login');
   await main.getByLabel('البريد الإلكتروني').fill(manager.username);
   await main.getByLabel('كلمة المرور').fill(manager.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();
@@ -35,16 +34,14 @@ test('a branch submits new stock and the Online Manager approves it once', async
   await intake.getByLabel('صورة الصنف').setInputFiles('tests/fixtures/product-request.png');
   await intake.getByRole('button', 'إرسال للمراجعة').tap();
 
-  const branchRequest = () => main.getByRole('article').filter({ hasText: product });
+  const branchRequest = () => main.getByRole('article').filter({ has: screen.getByRole('heading', product, { exact: true }) });
   await expect(branchRequest().getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
   await expect(branchRequest()).toContainText('كمية واردة: ٤');
 
   // The account page owns logout; signing in as the next role replaces the
   // current browser session without resetting the shared E2E database.
-  await app.open('/');
-  await screen.getByRole('banner').getByRole('button', 'حسابي').tap();
-  await main.getByRole('button', 'تسجيل الخروج').tap();
-  await screen.getByRole('banner').getByRole('button', 'الدخول').tap();
+  await screen.getByRole('button', 'تسجيل الخروج').tap();
+  await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
   await main.getByLabel('البريد الإلكتروني').fill(onlineManager.username);
   await main.getByLabel('كلمة المرور').fill(onlineManager.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();
@@ -53,7 +50,7 @@ test('a branch submits new stock and the Online Manager approves it once', async
   await expect(onlineNavigation.getByRole('button', 'مراجعة طلبات المنتجات')).toBeVisible({ timeout: 15_000 });
   await onlineNavigation.getByRole('button', 'مراجعة طلبات المنتجات').tap();
   await expect(main.getByRole('heading', 'مراجعة طلبات المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
-  const reviewCard = () => main.getByRole('article').filter({ hasText: product });
+  const reviewCard = () => main.getByRole('article').filter({ has: screen.getByRole('heading', product, { exact: true }) });
   await expect(reviewCard().getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
   await expect(reviewCard()).toContainText('أثر القرار على رصيد الموقع');
   const previewCells = reviewCard().getByRole('table').getByRole('cell');
@@ -87,8 +84,7 @@ test('a branch chooses an existing photo card and requests a stock addition', as
   const manager = credentials.user('manager');
   const main = screen.getByRole('main');
   await browser.setViewport({ width: 1440, height: 900 });
-  await app.open('/');
-  await screen.getByRole('banner').getByRole('button', 'الدخول').tap();
+  await app.open('/staff/login');
   await main.getByLabel('البريد الإلكتروني').fill(manager.username);
   await main.getByLabel('كلمة المرور').fill(manager.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();

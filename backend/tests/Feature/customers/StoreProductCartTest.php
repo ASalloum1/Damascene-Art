@@ -11,7 +11,6 @@ use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class StoreProductCartTest extends TestCase
@@ -23,7 +22,7 @@ class StoreProductCartTest extends TestCase
         [$customerUser, $customer] = $this->createCustomer();
         $product = $this->createProduct();
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/product-carts', [
             'product_id' => $product->id,
@@ -78,7 +77,7 @@ class StoreProductCartTest extends TestCase
             'product_id' => $firstProduct->id,
         ]);
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/product-carts', [
             'product_id' => $secondProduct->id,
@@ -129,7 +128,7 @@ class StoreProductCartTest extends TestCase
     {
         [$customerUser] = $this->createCustomer();
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/product-carts', [
             'product_id' => 99999,
@@ -148,7 +147,7 @@ class StoreProductCartTest extends TestCase
         [$customerUser] = $this->createCustomer();
         $product = $this->createProduct();
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/product-carts', [
             'product_id' => $product->id,

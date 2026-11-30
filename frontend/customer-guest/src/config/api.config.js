@@ -6,7 +6,7 @@
 
 export const API_CONFIG = {
   // Base URL for all API requests
-  BASE_URL: import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000',
+  BASE_URL: '',
 
   // Endpoints
   ENDPOINTS: {
@@ -14,7 +14,7 @@ export const API_CONFIG = {
     contactUs: '/api/contact',
     products: '/api/customers/products',
     productDetails: '/api/customers/products/details',
-    login: '/api/login',
+    login: '/api/customers/login',
     register: '/api/customers/register',
     visualSearch: '/api/visual-search',
     visualSearchClick: '/api/visual-search/click',
@@ -23,12 +23,9 @@ export const API_CONFIG = {
     // Scene generation — customer flow (§2.1, §2.2 of
     // docs/scene-generation-integration.md). Strings are verbatim; do not
     // edit without coordinated changes to the integration doc.
-    sceneCustomerEdit: '/api/scene/customer-edit',
-    sceneCustomerEditUsedInOrder: (id) => `/api/scene/customer-edit/${id}/used-in-order`,
+    sceneCustomerEdit: '/api/customers/scene/customer-edit',
+    sceneCustomerEditUsedInOrder: (id) => `/api/customers/scene/customer-edit/${id}/used-in-order`,
   },
-
-  // Bearer token for authenticated requests
-  BEARER_TOKEN: import.meta.env.VITE_SPECIAL_ORDERS_BEARER_TOKEN,
 
   // Request headers
   DEFAULT_HEADERS: {

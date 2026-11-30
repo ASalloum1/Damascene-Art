@@ -12,7 +12,6 @@ use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class LatestOrdersTest extends TestCase
@@ -140,7 +139,7 @@ class LatestOrdersTest extends TestCase
             'product_id' => $firstProduct->id,
         ]);
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->getJson('/api/customers/orders/latest?limit=2');
 
@@ -238,7 +237,7 @@ class LatestOrdersTest extends TestCase
             'product_id' => $product->id,
         ]);
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->getJson('/api/customers/orders/latest');
 
@@ -263,7 +262,7 @@ class LatestOrdersTest extends TestCase
     {
         [$customerUser] = $this->createCustomer('customer@example.com');
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->getJson('/api/customers/orders/latest?limit=0');
 

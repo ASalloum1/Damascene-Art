@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Gem, Search, Heart, ShoppingCart, Menu, X, User } from 'lucide-react';
+import { Gem, Search, Heart, ShoppingCart, Menu, X, User, LogOut } from 'lucide-react';
 import { Button } from './Button.jsx';
 import { VisualSearchButton } from './VisualSearchButton.jsx';
 import { navLinks } from '../data/index.js';
@@ -28,6 +28,9 @@ export function Navbar({
   onNavigate,
   cartCount = 0,
   isLoggedIn = false,
+  authLanguage = 'ar',
+  onLogout,
+  isLoggingOut = false,
   mobileMenuOpen = false,
   onMobileMenuOpen,
   onMobileMenuClose,
@@ -212,14 +215,25 @@ export function Navbar({
             </button>
 
             {isLoggedIn ? (
-              <button
-                type="button"
-                className={styles.accountBtn}
-                onClick={() => onNavigate?.('account')}
-                aria-label="حسابي"
-              >
-                <User size={18} />
-              </button>
+              <>
+                <button
+                  type="button"
+                  className={styles.accountBtn}
+                  onClick={() => onNavigate?.('account')}
+                  aria-label="حسابي"
+                >
+                  <User size={18} />
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.iconBtn} ${styles.desktopLogout}`}
+                  onClick={onLogout}
+                  disabled={isLoggingOut}
+                  aria-label={isLoggingOut ? (authLanguage === 'en' ? 'Signing out' : 'جارٍ تسجيل الخروج') : (authLanguage === 'en' ? 'Sign out' : 'تسجيل الخروج')}
+                >
+                  <LogOut size={18} />
+                </button>
+              </>
             ) : (
               <div className={styles.loginBtn}>
                 <Button
@@ -302,6 +316,22 @@ export function Navbar({
           >
             {isLoggedIn ? 'حسابي' : 'الدخول'}
           </Button>
+          {isLoggedIn ? (
+            <button
+              type="button"
+              className={styles.drawerLogout}
+              onClick={() => {
+                onLogout?.();
+                onMobileMenuClose?.();
+              }}
+              disabled={isLoggingOut}
+            >
+              <LogOut size={16} aria-hidden="true" />
+              {isLoggingOut
+                ? (authLanguage === 'en' ? 'Signing out...' : 'جارٍ تسجيل الخروج...')
+                : (authLanguage === 'en' ? 'Sign out' : 'تسجيل الخروج')}
+            </button>
+          ) : null}
         </div>
       </div>
     </>

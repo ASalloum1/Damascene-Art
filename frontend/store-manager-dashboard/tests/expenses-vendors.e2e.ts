@@ -1,5 +1,5 @@
 import { test } from '@e2e-dev/web';
-import { credentials, expect } from 'e2e';
+import { expect } from 'e2e';
 
 async function expectRtlViewport(browser, width: number) {
   const viewport = await browser.evaluate(() => ({
@@ -13,17 +13,12 @@ async function expectRtlViewport(browser, width: number) {
     .toBeLessThanOrEqual(width);
 }
 
-test('a branch records expenses and vendor invoices in its treasury', async ({ app, browser, screen }) => {
-  const manager = credentials.user('manager');
+test('a branch records expenses and vendor invoices in its treasury', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   const supplier = `E2E مورد ${Date.now()}`;
   const main = screen.getByRole('main');
 
   await browser.setViewport({ width: 1440, height: 900 });
-  await app.open('/');
-  await screen.getByRole('banner').getByRole('button', 'الدخول').tap();
-  await main.getByLabel('البريد الإلكتروني').fill(manager.username);
-  await main.getByLabel('كلمة المرور').fill(manager.password);
-  await main.getByRole('button', 'تسجيل الدخول').tap();
+  await app.open('/store/');
 
   const navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
   await expect(navigation.getByRole('button', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });

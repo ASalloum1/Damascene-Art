@@ -5,7 +5,6 @@ namespace Tests\Feature\customers;
 use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class StoreContactUsTest extends TestCase
@@ -16,7 +15,7 @@ class StoreContactUsTest extends TestCase
     {
         [$user, $customer] = $this->createCustomer();
 
-        Sanctum::actingAs($user);
+        $this->signInPortal($user);
 
         $response = $this->postJson('/api/customers/contact-us', [
             'subject' => 'Delivery Question',
@@ -58,7 +57,7 @@ class StoreContactUsTest extends TestCase
     {
         [$user] = $this->createCustomer();
 
-        Sanctum::actingAs($user);
+        $this->signInPortal($user);
 
         $response = $this->postJson('/api/customers/contact-us', [
             'subject' => '',

@@ -4,8 +4,8 @@ import { web } from '@e2e-dev/web';
 
 export default {
   tests: 'tests/**/*.e2e.ts',
-  // Every test signs in as the seeded admin, and each login revokes that
-  // user's earlier tokens, so parallel tests would sign each other out.
+  // Tests share seeded fixture data and mutate common orders, inventory, and
+  // stores, so keep them serial for deterministic business assertions.
   workers: 1,
   agents: {
     default: { model: chatgpt('gpt-6-luna') },
@@ -21,7 +21,7 @@ export default {
         command: {
           executable: process.execPath,
           args: ['scripts/e2e-stack.js'],
-          env: { PORT: '{port}' },
+          env: { PORT: '{port}', E2E_DATABASE_PATH: process.env.E2E_DATABASE_PATH || '' },
           startupTimeout: 120_000,
           log: '.e2e/logs/app.log',
         },
@@ -33,6 +33,7 @@ export default {
     // password is public seed data; E2E_USER_ADMIN_PASSWORD and
     // E2E_USER_CUSTOMER_PASSWORD override it.
     admin: { username: 'admin@example.com', password: 'password123' },
+    manager: { username: 'manager1@example.com', password: 'password123' },
     customer: { username: 'customer1@example.com', password: 'password123' },
   },
 } satisfies E2EConfig;

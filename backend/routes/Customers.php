@@ -9,6 +9,9 @@ use App\Http\Controllers\customers\ProductCartController;
 use App\Http\Controllers\customers\ProductController;
 use App\Http\Controllers\customers\SpecialOrderController;
 use App\Http\Controllers\customers\WishListController;
+use App\Http\Controllers\SceneController;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Support\Facades\Route;
 
 Route::get('categories', [CategoryController::class, 'index']);
@@ -18,7 +21,10 @@ Route::post('products/by-category', [ProductController::class, 'indexByCategory'
 Route::get('search', [PortalController::class, 'search']);
 Route::get('categories/{category}/products', [PortalController::class, 'categoryProducts']);
 
-Route::middleware(['auth:sanctum', 'actor:customers'])->group(function (): void {
+Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'portal-protected:customer', 'auth:sanctum', 'reject-personal-access-token', 'portal-csrf:customer', 'actor:customers'])->group(function (): void {
+    Route::get('scene/themes', [SceneController::class, 'themes'])->middleware('throttle:30,1')->name('customers.scene.themes');
+    Route::post('scene/customer-edit', [SceneController::class, 'storeCustomerEdit'])->middleware('throttle:scene-customer-edit')->name('customers.scene.customer-edit.store');
+    Route::post('scene/customer-edit/{sceneEdit}/used-in-order', [SceneController::class, 'markUsedInOrder'])->whereNumber('sceneEdit')->middleware('throttle:30,1')->name('customers.scene.customer-edit.used-in-order');
     Route::get('account', [PortalController::class, 'account']);
     Route::get('profile', [PortalController::class, 'showProfile']);
     Route::put('profile', [PortalController::class, 'updateProfile']);

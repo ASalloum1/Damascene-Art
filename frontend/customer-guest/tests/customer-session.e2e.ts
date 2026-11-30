@@ -1,0 +1,320 @@
+import { test } from '@e2e-dev/web';
+import { credentials, expect } from 'e2e';
+
+test('staff login reports invalid credentials without starting a session', async ({ app, screen }) => {
+  await app.open('/staff/login');
+  const main = screen.getByRole('main');
+  await expect(main.getByRole('heading', 'دخول المدراء')).toBeVisible();
+  await main.getByLabel('البريد الإلكتروني').fill('admin@example.com');
+  await main.getByLabel('كلمة المرور').fill('incorrect-password');
+  await main.getByRole('button', 'تسجيل الدخول').tap();
+  await expect(main.getByRole('alert')).toContainText('البريد الإلكتروني أو كلمة المرور غير صحيحة');
+});
+
+test('staff login supports English and digits on a narrow dark screen', async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 390, height: 844 });
+  await browser.emulateMedia({ colorScheme: 'dark' });
+  await app.open('/staff/login');
+  const main = screen.getByRole('main');
+  await main.getByLabel('اللغة').selectOption({ value: 'en' });
+  await main.getByLabel('Appearance').selectOption({ value: 'dark' });
+  await expect(main.getByRole('heading', 'Staff sign in')).toBeVisible();
+  await main.getByLabel('Email address').fill('staff0123456789@example.com');
+  await expect(main.getByLabel('Email address')).toHaveValue('staff0123456789@example.com');
+  expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await app.screenshot('staff-login-en-dark-mobile');
+});
+
+test.setup('customer remembers a session across reload', { sessions: ['customer'] }, async ({ app, browser, screen, session }) => {
+  const customer = credentials.user('customer');
+  const header = screen.getByRole('banner');
+  const main = screen.getByRole('main');
+  await app.open('/');
+  await browser.evaluate(() => {
+    localStorage.setItem('token', 'staff-token-sentinel');
+    localStorage.setItem('user', '{"type":"store-manager"}');
+    localStorage.setItem('damascene-staff-session-event', 'preserved-event');
+    localStorage.setItem('sidebarCollapsed', 'true');
+  });
+  await browser.reload();
+  expect(await browser.evaluate(() => localStorage.getItem('token'))).toBe(null);
+  expect(await browser.evaluate(() => localStorage.getItem('user'))).toBe(null);
+  expect(await browser.evaluate(() => localStorage.getItem('damascene-staff-session-event'))).toBe('preserved-event');
+  expect(await browser.evaluate(() => localStorage.getItem('sidebarCollapsed'))).toBe('true');
+  await browser.evaluate(() => {
+    const original = window.fetch;
+    const audit = window as typeof window & { customerAuthHeaders: string[] };
+    audit.customerAuthHeaders = [];
+    window.fetch = (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url.includes('/api/customers/')) audit.customerAuthHeaders.push(new Headers(init?.headers).get('Authorization') || '');
+      return original(input, init);
+    };
+  });
+  await header.getByRole('button', 'الدخول').tap();
+  await app.screenshot('customer-login-ar-light');
+  await main.getByLabel('البريد الإلكتروني').fill(customer.username);
+  await main.getByLabel('كلمة المرور').fill(customer.password);
+  await main.getByLabel('تذكرني').check();
+  await main.getByRole('button', 'تسجيل الدخول').tap();
+  await expect(main.getByRole('heading', 'حسابي')).toBeVisible({ timeout: 10_000 });
+  const cookies = await browser.cookies();
+  expect(cookies.some((cookie) => cookie.name === 'damascene_customer_session' && cookie.httpOnly)).toBe(true);
+  expect(cookies.some((cookie) => cookie.name === 'XSRF-CUSTOMER' && !cookie.httpOnly)).toBe(true);
+  expect(await browser.evaluate(() => localStorage.getItem('token'))).toBe(null);
+  expect(await browser.evaluate(() => localStorage.getItem('user'))).toBe(null);
+  const firstName = main.getByLabel('الاسم الأول');
+  await expect(firstName).toHaveValue('Rama', { timeout: 10_000 });
+  await firstName.fill('Layla');
+  await main.getByRole('button', 'حفظ التغييرات').tap();
+  await expect(main.getByText('تم حفظ معلوماتك الشخصية')).toBeVisible();
+  await firstName.fill('Rama');
+  await main.getByRole('button', 'حفظ التغييرات').tap();
+  await expect(firstName).toHaveValue('Rama');
+  expect(await browser.evaluate(() => (window as typeof window & { customerAuthHeaders: string[] }).customerAuthHeaders.every((value) => value === ''))).toBe(true);
+  await browser.reload();
+  await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
+  await header.getByRole('button', 'حسابي').tap();
+  await expect(firstName).toHaveValue('Rama', { timeout: 10_000 });
+  await browser.evaluate(() => {
+    localStorage.removeItem('damascene-staff-session-event');
+    localStorage.removeItem('sidebarCollapsed');
+  });
+  await session.save('customer');
+});
+
+test('customer login supports English on a narrow dark screen', async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 390, height: 844 });
+  await browser.emulateMedia({ colorScheme: 'dark' });
+  await app.open('/login');
+  const main = screen.getByRole('main');
+  await main.getByLabel('اللغة').selectOption({ value: 'en' });
+  await main.getByLabel('Appearance').selectOption({ value: 'dark' });
+  await expect(main.getByRole('heading', 'Sign in')).toBeVisible();
+  await expect(screen.getByRole('contentinfo')).toContainText(/©\s+\d{4}/);
+  await main.getByLabel('Email address').fill('customer0123456789@example.com');
+  await expect(main.getByLabel('Email address')).toHaveValue('customer0123456789@example.com');
+  await main.getByLabel('Password').fill('wrong0123456789');
+  await main.getByRole('button', 'Sign in').tap();
+  await expect(main.getByRole('alert')).toContainText('Email or password is incorrect.');
+  expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await app.screenshot('customer-login-en-dark-mobile');
+});
+
+test('staff credentials explain the correct portal and leave customer login usable', async ({ app, screen }) => {
+  const staff = credentials.user('admin');
+  const customer = credentials.user('customer');
+  await app.open('/login');
+  const main = screen.getByRole('main');
+  await main.getByLabel('البريد الإلكتروني').fill(staff.username);
+  await main.getByLabel('كلمة المرور').fill(staff.password);
+  await main.getByRole('button', 'تسجيل الدخول').tap();
+  await expect(main.getByRole('alert')).toContainText('هذا الحساب مخصّص للمدراء.');
+  await expect(main.getByRole('alert').getByRole('link', 'دخول المدراء')).toHaveAttribute('href', '/staff/login');
+  await main.getByLabel('البريد الإلكتروني').fill(customer.username);
+  await main.getByLabel('كلمة المرور').fill(customer.password);
+  await main.getByRole('button', 'تسجيل الدخول').tap();
+  await expect(main.getByRole('heading', 'حسابي')).toBeVisible({ timeout: 10_000 });
+});
+
+test('customer session preferences persist through an outage and stay separate from staff preferences', async ({ app, browser, screen }) => {
+  await browser.emulateMedia({ colorScheme: 'dark' });
+  await browser.addInitScript("localStorage.setItem('damascene.auth.staff.language.v1', 'ar');");
+  let releaseFirstCheck = () => {};
+  let markFirstCheckSeen = () => {};
+  const firstCheckSeen = new Promise<void>((resolve) => { markFirstCheckSeen = resolve; });
+  const heldFirstCheck = new Promise<void>((resolve) => { releaseFirstCheck = resolve; });
+  let checkCount = 0;
+  await browser.route('**/api/customers/me', async (route) => {
+    checkCount += 1;
+    if (checkCount === 1) {
+      markFirstCheckSeen();
+      await heldFirstCheck;
+      await route.abort();
+    } else {
+      await route.continue();
+    }
+  });
+
+  await app.open('/login');
+  await firstCheckSeen;
+  const main = screen.getByRole('main');
+  try {
+    await expect(main.getByRole('status')).toContainText('جارٍ التحقق من الجلسة');
+    await main.getByLabel('اللغة').selectOption({ value: 'en' });
+    await main.getByLabel('Appearance').selectOption({ value: 'light' });
+    await expect(main.getByRole('status')).toContainText('Checking your session...');
+  } finally {
+    releaseFirstCheck();
+  }
+
+  await expect(main.getByRole('alert')).toContainText('Could not verify your session.');
+  expect(await browser.evaluate(() => getComputedStyle(document.querySelector('.auth-theme-surface')!).colorScheme)).toBe('light');
+  await main.getByRole('button', 'Try again').tap();
+  await expect(main.getByRole('heading', 'Sign in')).toBeVisible();
+  await expect(main.getByLabel('Language')).toHaveValue('en');
+  await expect(main.getByLabel('Appearance')).toHaveValue('light');
+  expect(await browser.evaluate(() => ({
+    customerLanguage: localStorage.getItem('damascene.auth.customer.language.v1'),
+    customerTheme: localStorage.getItem('damascene.auth.customer.theme.v1'),
+    staffLanguage: localStorage.getItem('damascene.auth.staff.language.v1'),
+  }))).toEqual({ customerLanguage: 'en', customerTheme: 'light', staffLanguage: 'ar' });
+});
+
+test('staff session preferences survive an outage and do not change customer language', async ({ app, browser, screen }) => {
+  await browser.emulateMedia({ colorScheme: 'dark' });
+  let releaseFirstCheck = () => {};
+  let releaseRetryCheck = () => {};
+  let markFirstCheckSeen = () => {};
+  let markRetryCheckSeen = () => {};
+  const firstCheckSeen = new Promise<void>((resolve) => { markFirstCheckSeen = resolve; });
+  const heldFirstCheck = new Promise<void>((resolve) => { releaseFirstCheck = resolve; });
+  const retryCheckSeen = new Promise<void>((resolve) => { markRetryCheckSeen = resolve; });
+  const heldRetryCheck = new Promise<void>((resolve) => { releaseRetryCheck = resolve; });
+  let checkCount = 0;
+  await browser.route('**/api/staff/me', async (route) => {
+    checkCount += 1;
+    if (checkCount === 1) {
+      markFirstCheckSeen();
+      await heldFirstCheck;
+      await route.abort();
+    } else if (checkCount === 2) {
+      markRetryCheckSeen();
+      await heldRetryCheck;
+      await route.continue();
+    } else {
+      await route.continue();
+    }
+  });
+
+  await app.open('/staff/login');
+  await firstCheckSeen;
+  let main = screen.getByRole('main');
+  try {
+    await expect(main.getByRole('status')).toContainText('جارٍ التحقق من الجلسة');
+    await main.getByLabel('اللغة').selectOption({ value: 'en' });
+    await main.getByLabel('Appearance').selectOption({ value: 'light' });
+  } finally {
+    releaseFirstCheck();
+  }
+
+  await expect(main.getByRole('alert')).toContainText('Could not verify your session.');
+  expect(await browser.evaluate(() => getComputedStyle(document.querySelector('.auth-theme-surface')!).colorScheme)).toBe('light');
+  await main.getByRole('button', 'Try again').tap();
+  await retryCheckSeen;
+  try {
+    await expect(main.getByRole('status')).toContainText('Checking your session...');
+  } finally {
+    releaseRetryCheck();
+  }
+  await expect(main.getByRole('heading', 'Staff sign in')).toBeVisible();
+  await expect(main.getByLabel('Language')).toHaveValue('en');
+  await expect(main.getByLabel('Appearance')).toHaveValue('light');
+  expect(await browser.evaluate(() => localStorage.getItem('damascene.auth.staff.language.v1'))).toBe('en');
+
+  await app.open('/login');
+  main = screen.getByRole('main');
+  await expect(main.getByRole('heading', 'تسجيل الدخول')).toBeVisible();
+  await expect(main.getByLabel('اللغة')).toHaveValue('ar');
+  expect(await browser.evaluate(() => localStorage.getItem('damascene.auth.customer.language.v1'))).toBe(null);
+});
+
+test('customer can sign out from desktop and mobile navigation', async ({ app, browser, screen }) => {
+  const customer = credentials.user('customer');
+  const staff = credentials.user('admin');
+  const header = screen.getByRole('banner');
+  const main = screen.getByRole('main');
+  await app.open('/staff/login');
+  await screen.getByLabel('البريد الإلكتروني').fill(staff.username);
+  await screen.getByLabel('كلمة المرور').fill(staff.password);
+  const staffLoginResponse = browser.waitForResponse('**/api/staff/login');
+  await screen.getByRole('button', 'تسجيل الدخول').tap();
+  expect((await staffLoginResponse).status).toBe(200);
+  await app.open('/');
+  expect(await browser.evaluate(async () => (await fetch('/api/staff/me', { credentials: 'include' })).status)).toBe(200);
+
+  await browser.evaluate(() => {
+    const originalFetch = window.fetch.bind(window);
+    const audit = window as typeof window & { customerLogoutCalls: number };
+    audit.customerLogoutCalls = 0;
+    window.fetch = (input, init) => {
+      const rawUrl = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (new URL(rawUrl, window.location.href).pathname === '/api/customers/logout') audit.customerLogoutCalls += 1;
+      return originalFetch(input, init);
+    };
+  });
+
+  let releaseDesktopLogout = () => {};
+  let markDesktopLogoutSeen = () => {};
+  const heldDesktopLogout = new Promise<void>((resolve) => { releaseDesktopLogout = resolve; });
+  const desktopLogoutSeen = new Promise<void>((resolve) => { markDesktopLogoutSeen = resolve; });
+  let logoutRequests = 0;
+  await browser.route('**/api/customers/logout', async (route) => {
+    logoutRequests += 1;
+    if (logoutRequests === 1) {
+      markDesktopLogoutSeen();
+      await heldDesktopLogout;
+    }
+    await route.continue();
+  });
+
+  async function signIn() {
+    await header.getByRole('button', 'الدخول').tap();
+    await main.getByLabel('البريد الإلكتروني').fill(customer.username);
+    await main.getByLabel('كلمة المرور').fill(customer.password);
+    await main.getByRole('button', 'تسجيل الدخول').tap();
+    await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
+  }
+
+  await signIn();
+  const desktopLogoutResponse = browser.waitForResponse('**/api/customers/logout');
+  await browser.evaluate(() => {
+    const button = document.querySelector<HTMLButtonElement>('header [aria-label="تسجيل الخروج"]');
+    if (!button || button.disabled) throw new Error('Desktop sign-out button is unavailable.');
+    button.click();
+    button.click();
+  });
+  try {
+    await desktopLogoutSeen;
+    expect(logoutRequests).toBe(1);
+    expect(await browser.evaluate(() => (window as typeof window & { customerLogoutCalls: number }).customerLogoutCalls)).toBe(1);
+  } finally {
+    releaseDesktopLogout();
+  }
+  expect((await desktopLogoutResponse).status).toBe(204);
+  await expect(header.getByRole('button', 'الدخول')).toBeVisible({ timeout: 10_000 });
+  expect(await browser.evaluate(() => localStorage.getItem('token'))).toBe(null);
+  expect(await browser.evaluate(() => localStorage.getItem('user'))).toBe(null);
+  expect(await browser.evaluate(async () => {
+    const [customerIdentity, staffIdentity] = await Promise.all([
+      fetch('/api/customers/me', { credentials: 'include' }),
+      fetch('/api/staff/me', { credentials: 'include' }),
+    ]);
+    return { customer: customerIdentity.status, staff: staffIdentity.status };
+  })).toEqual({ customer: 401, staff: 200 });
+
+  await signIn();
+  await browser.setViewport({ width: 390, height: 844 });
+  await header.getByRole('button', 'فتح القائمة').tap();
+  const drawer = screen.getByRole('dialog', 'قائمة التنقل');
+  const mobileLogoutResponse = browser.waitForResponse('**/api/customers/logout');
+  await drawer.getByRole('button', 'تسجيل الخروج').tap();
+  expect((await mobileLogoutResponse).status).toBe(204);
+  await header.getByRole('button', 'فتح القائمة').tap();
+  const signedOutDrawer = screen.getByRole('dialog', 'قائمة التنقل');
+  await expect(signedOutDrawer.getByRole('button', 'الدخول')).toBeVisible({ timeout: 10_000 });
+  expect(logoutRequests).toBe(2);
+  expect(await browser.evaluate(() => (window as typeof window & { customerLogoutCalls: number }).customerLogoutCalls)).toBe(2);
+  expect(await browser.evaluate(() => localStorage.getItem('token'))).toBe(null);
+  expect(await browser.evaluate(() => localStorage.getItem('user'))).toBe(null);
+  expect(await browser.evaluate(async () => {
+    const [customerIdentity, staffIdentity] = await Promise.all([
+      fetch('/api/customers/me', { credentials: 'include' }),
+      fetch('/api/staff/me', { credentials: 'include' }),
+    ]);
+    return { customer: customerIdentity.status, staff: staffIdentity.status };
+  })).toEqual({ customer: 401, staff: 200 });
+  await browser.reload();
+  await header.getByRole('button', 'فتح القائمة').tap();
+  await expect(screen.getByRole('dialog', 'قائمة التنقل').getByRole('button', 'الدخول')).toBeVisible({ timeout: 10_000 });
+});

@@ -6,7 +6,6 @@ use App\Models\OnlineProductSourcePreference;
 use App\Models\OnlineSourcePreference;
 use App\Models\StoreStockBalance;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -33,7 +32,7 @@ class ReservedStockCheckoutTest extends TestCase
             'visible' => true,
         ]);
 
-        Sanctum::actingAs($customer);
+        $this->signInPortal($customer);
         $this->postJson('/api/customers/product-carts', [
             'product_id' => $product->id,
             'count' => 3,
@@ -70,7 +69,7 @@ class ReservedStockCheckoutTest extends TestCase
             'visible' => true,
         ]);
 
-        Sanctum::actingAs($customer);
+        $this->signInPortal($customer);
         $this->postJson('/api/customers/product-carts', [
             'product_id' => $product->id,
             'count' => 4,

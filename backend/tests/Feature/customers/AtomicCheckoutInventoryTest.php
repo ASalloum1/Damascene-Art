@@ -7,7 +7,6 @@ use App\Models\OnlineSourcePreference;
 use App\Models\Store;
 use App\Models\StoreStockBalance;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -44,7 +43,7 @@ class AtomicCheckoutInventoryTest extends TestCase
             'visible' => true,
         ]);
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
 
         $this->postJson('/api/customers/product-carts', [
             'product_id' => $readyProduct->id,
@@ -148,7 +147,7 @@ class AtomicCheckoutInventoryTest extends TestCase
             $preference->forceFill(['enabled' => true, 'sort_order' => $rank])->save();
         }
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
         foreach ([[$productA, 2], [$productB, 1], [$productC, 1]] as [$product, $quantity]) {
             $this->postJson('/api/customers/product-carts', [
                 'product_id' => $product->id,
@@ -210,7 +209,7 @@ class AtomicCheckoutInventoryTest extends TestCase
             ]);
         }
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
         $this->postJson('/api/customers/product-carts', [
             'product_id' => $product->id,
             'count' => 1,

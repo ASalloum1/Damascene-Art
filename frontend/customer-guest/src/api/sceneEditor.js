@@ -18,6 +18,7 @@
 // §4 of the integration doc.
 
 import { API_CONFIG } from '../config/api.config.js';
+import { customerFetch } from './customerAuth.js';
 
 // ─── Headers ────────────────────────────────────────────────────────────
 //
@@ -26,15 +27,10 @@ import { API_CONFIG } from '../config/api.config.js';
 // boundary itself, and any explicit value (even `multipart/form-data`)
 // breaks the upload.
 function buildAuthHeaders() {
-  const token =
-    (typeof window !== 'undefined' && localStorage.getItem('token')) ||
-    API_CONFIG.BEARER_TOKEN;
-  const headers = {
+  return {
     Accept: 'application/json',
     'ngrok-skip-browser-warning': 'true',
   };
-  if (token) headers.Authorization = `Bearer ${token}`;
-  return headers;
 }
 
 // ─── Image validation (client-side, defensive) ──────────────────────────
@@ -116,7 +112,7 @@ export async function generateCustomerEdit({
   }
 
   const url = `${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.sceneCustomerEdit}`;
-  const res = await fetch(url, {
+  const res = await customerFetch(url, {
     method: 'POST',
     headers: buildAuthHeaders(), // NOTE: NO Content-Type — browser sets boundary
     body: form,
@@ -156,7 +152,7 @@ export async function generateCustomerEdit({
 export async function markCustomerEditUsedInOrder(id) {
   if (id == null) throw new Error('id is required');
   const url = `${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.sceneCustomerEditUsedInOrder(id)}`;
-  const res = await fetch(url, {
+  const res = await customerFetch(url, {
     method: 'POST',
     headers: buildAuthHeaders(),
     // empty body — endpoint takes only the path id

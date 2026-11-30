@@ -31,15 +31,15 @@ class BranchSettlementSystemTest extends TestCase
         $this->recordTreasuryMovement($onlineStore, $online, 'opening_cash', 'zero-opening', '1000.00');
         $id = $this->sendSettlement($online, $branch, '200.00', 'zero-send');
         $receipt = ['amount' => '0', 'idempotency_key' => 'zero-receipt'];
-        $this->actingAs($manager)->postJson('/api/store-manager/settlements/'.$id.'/receipts', $receipt)
+        $this->signInPortal($manager)->postJson('/api/store-manager/settlements/'.$id.'/receipts', $receipt)
             ->assertCreated()->assertJsonPath('data.settlement.status', 'shortage');
-        $this->actingAs($manager)->postJson('/api/store-manager/settlements/'.$id.'/receipts', $receipt)
+        $this->signInPortal($manager)->postJson('/api/store-manager/settlements/'.$id.'/receipts', $receipt)
             ->assertOk()->assertJsonPath('data.replayed', true);
         $this->assertSame(0, DB::table('treasury_movements')->where('store_id', $branch->id)->where('movement_type', 'branch_settlement_receipt')->count());
-        $this->actingAs($manager)->getJson('/api/store-manager/settlements')->assertOk()
+        $this->signInPortal($manager)->getJson('/api/store-manager/settlements')->assertOk()
             ->assertJsonPath('data.summary.shortage_amount', 200)
             ->assertJsonPath('data.summary.in_transit_amount', 0);
-        $this->actingAs($admin)->postJson('/api/admin/branch-settlements/'.$id.'/shortfall-release', [
+        $this->signInPortal($admin)->postJson('/api/admin/branch-settlements/'.$id.'/shortfall-release', [
             'amount' => '200', 'reason' => 'Cash confirmed lost', 'idempotency_key' => 'zero-release',
         ])->assertCreated()->assertJsonPath('data.settlement.status', 'resolved');
         $this->sendSettlement($online, $branch, '200.00', 'zero-resend');
@@ -54,7 +54,7 @@ class BranchSettlementSystemTest extends TestCase
         Store::query()->whereKey($branch->id)->update(['status' => 'open']);
         $this->recordTreasuryMovement($onlineStore, $onlineManager, 'opening_cash', 'online-opening', '1000.00');
 
-        $this->actingAs($onlineManager)->getJson('/api/online-manager/settlements')
+        $this->signInPortal($onlineManager)->getJson('/api/online-manager/settlements')
             ->assertOk();
 
         $send = [
@@ -62,11 +62,11 @@ class BranchSettlementSystemTest extends TestCase
             'amount' => '200.00',
             'idempotency_key' => 'send-settlement-001',
         ];
-        $created = $this->actingAs($onlineManager)->postJson('/api/online-manager/settlements', $send)
+        $created = $this->signInPortal($onlineManager)->postJson('/api/online-manager/settlements', $send)
             ->assertCreated();
         $settlementId = (int) $created->json('data.settlement.id');
 
-        $this->actingAs($onlineManager)->postJson('/api/online-manager/settlements', $send)
+        $this->signInPortal($onlineManager)->postJson('/api/online-manager/settlements', $send)
             ->assertOk()
             ->assertJsonPath('data.settlement.id', $settlementId)
             ->assertJsonPath('data.replayed', true);
@@ -81,20 +81,20 @@ class BranchSettlementSystemTest extends TestCase
         ]);
         $this->assertSame(800.0, (float) DB::table('treasury_movements')->where('store_id', $onlineStore->id)->sum('signed_amount'));
 
-        $this->actingAs($onlineManager)->getJson('/api/online-manager/settlements')
+        $this->signInPortal($onlineManager)->getJson('/api/online-manager/settlements')
             ->assertOk()
             ->assertJsonPath('data.branches.0.accrued_amount', 300)
             ->assertJsonPath('data.branches.0.receivable_amount', 300)
             ->assertJsonPath('data.branches.0.in_transit_amount', 200)
             ->assertJsonPath('data.branches.0.available_amount', 100);
 
-        $this->actingAs($onlineManager)->postJson('/api/online-manager/settlements', [
+        $this->signInPortal($onlineManager)->postJson('/api/online-manager/settlements', [
             ...$send,
             'amount' => '101.00',
             'idempotency_key' => 'send-settlement-too-much',
         ])->assertStatus(422);
 
-        $this->actingAs($onlineManager)->postJson('/api/online-manager/settlements', [
+        $this->signInPortal($onlineManager)->postJson('/api/online-manager/settlements', [
             ...$send,
             'amount' => '150.00',
         ])->assertStatus(409);
@@ -111,11 +111,11 @@ class BranchSettlementSystemTest extends TestCase
         $this->recordTreasuryMovement($onlineStore, $onlineManager, 'opening_cash', 'online-opening-2', '1000.00');
         $settlementId = $this->sendSettlement($onlineManager, $branch, '200.00', 'send-settlement-002');
 
-        $branchIndex = $this->actingAs($branchManager)->getJson('/api/store-manager/settlements')->assertOk();
+        $branchIndex = $this->signInPortal($branchManager)->getJson('/api/store-manager/settlements')->assertOk();
         $this->assertSame(300.0, (float) $branchIndex->json('data.summary.receivable_amount'));
 
         $receiptPayload = ['amount' => '180.00', 'idempotency_key' => 'receipt-settlement-002'];
-        $partial = $this->actingAs($branchManager)->postJson('/api/store-manager/settlements/'.$settlementId.'/receipts', $receiptPayload)
+        $partial = $this->signInPortal($branchManager)->postJson('/api/store-manager/settlements/'.$settlementId.'/receipts', $receiptPayload)
             ->assertCreated()
             ->assertJsonPath('data.settlement.status', 'shortage')
             ->assertJsonPath('data.replayed', false);
@@ -123,33 +123,33 @@ class BranchSettlementSystemTest extends TestCase
         $this->assertSame(180.0, (float) $partial->json('data.receipt.amount'));
         $this->assertSame(20.0, (float) $partial->json('data.settlement.outstanding_amount'));
 
-        $this->actingAs($branchManager)->postJson('/api/store-manager/settlements/'.$settlementId.'/receipts', $receiptPayload)
+        $this->signInPortal($branchManager)->postJson('/api/store-manager/settlements/'.$settlementId.'/receipts', $receiptPayload)
             ->assertOk()
             ->assertJsonPath('data.replayed', true);
 
-        $summaryAfterPartial = $this->actingAs($branchManager)->getJson('/api/store-manager/settlements')->assertOk();
+        $summaryAfterPartial = $this->signInPortal($branchManager)->getJson('/api/store-manager/settlements')->assertOk();
         $this->assertSame(120.0, (float) $summaryAfterPartial->json('data.summary.receivable_amount'));
         $this->assertSame(20.0, (float) $summaryAfterPartial->json('data.summary.shortage_amount'));
         $this->assertSame(100.0, (float) $summaryAfterPartial->json('data.summary.available_amount'));
 
-        $this->actingAs($onlineManager)->postJson('/api/online-manager/settlements', [
+        $this->signInPortal($onlineManager)->postJson('/api/online-manager/settlements', [
             'branch_store_id' => $branch->id,
             'amount' => '101.00',
             'idempotency_key' => 'send-settlement-002-too-much',
         ])->assertStatus(422);
 
         $latePayload = ['amount' => '20.00', 'idempotency_key' => 'receipt-settlement-002-late'];
-        $lateReceipt = $this->actingAs($branchManager)->postJson('/api/store-manager/settlements/'.$settlementId.'/receipts', $latePayload)
+        $lateReceipt = $this->signInPortal($branchManager)->postJson('/api/store-manager/settlements/'.$settlementId.'/receipts', $latePayload)
             ->assertCreated()
             ->assertJsonPath('data.settlement.status', 'received');
         $lateEventId = (int) $lateReceipt->json('data.receipt.id');
 
-        $this->actingAs($branchManager)->postJson('/api/store-manager/settlements/'.$settlementId.'/receipts', $latePayload)
+        $this->signInPortal($branchManager)->postJson('/api/store-manager/settlements/'.$settlementId.'/receipts', $latePayload)
             ->assertOk()
             ->assertJsonPath('data.receipt.id', $lateEventId)
             ->assertJsonPath('data.replayed', true);
 
-        $this->assertSame(100.0, (float) $this->actingAs($onlineManager)->getJson('/api/online-manager/settlements')->json('data.branches.0.available_amount'));
+        $this->assertSame(100.0, (float) $this->signInPortal($onlineManager)->getJson('/api/online-manager/settlements')->json('data.branches.0.available_amount'));
         $this->assertSame(800.0, (float) DB::table('treasury_movements')->where('store_id', $onlineStore->id)->sum('signed_amount'));
         $this->assertSame(400.0, (float) DB::table('treasury_movements')->where('store_id', $branch->id)->sum('signed_amount'));
         $this->assertSame(1, DB::table('treasury_movements')->where('store_id', $onlineStore->id)->where('movement_type', 'branch_settlement_sent')->count());
@@ -162,11 +162,11 @@ class BranchSettlementSystemTest extends TestCase
         $this->assertStringContainsString('Store Manager', (string) SystemNotification::query()->where('audience', 'online-manager')->where('type', 'financial')->first()->description);
         $this->assertStringContainsString('20.00', (string) SystemNotification::query()->where('audience', 'admin')->where('type', 'financial')->first()->description);
 
-        $onlineNotifications = $this->actingAs($onlineManager)->getJson('/api/online-manager/notifications')
+        $onlineNotifications = $this->signInPortal($onlineManager)->getJson('/api/online-manager/notifications')
             ->assertOk();
         $this->assertCount(2, $onlineNotifications->json('data.notifications'));
         $notificationId = (int) $onlineNotifications->json('data.notifications.0.id');
-        $this->actingAs($onlineManager)->postJson('/api/online-manager/notifications/'.$notificationId.'/read')
+        $this->signInPortal($onlineManager)->postJson('/api/online-manager/notifications/'.$notificationId.'/read')
             ->assertOk()
             ->assertJsonPath('data.notification.read', true);
         $this->assertDatabaseHas('system_notifications', ['id' => $notificationId, 'audience' => 'online-manager', 'is_read' => true]);
@@ -181,7 +181,7 @@ class BranchSettlementSystemTest extends TestCase
         $this->createReturnAccrual($branchManager, $branch, '300.00', 'ORD-SETTLEMENT-003');
         $this->recordTreasuryMovement($onlineStore, $onlineManager, 'opening_cash', 'online-opening-3', '1000.00');
         $settlementId = $this->sendSettlement($onlineManager, $branch, '200.00', 'send-settlement-003');
-        $this->actingAs($branchManager)->postJson('/api/store-manager/settlements/'.$settlementId.'/receipts', [
+        $this->signInPortal($branchManager)->postJson('/api/store-manager/settlements/'.$settlementId.'/receipts', [
             'amount' => '180.00',
             'idempotency_key' => 'receipt-settlement-003',
         ])->assertCreated();
@@ -191,24 +191,24 @@ class BranchSettlementSystemTest extends TestCase
             'reason' => 'The cash count was audited and the missing amount was confirmed lost.',
             'idempotency_key' => 'release-settlement-003',
         ];
-        $released = $this->actingAs($admin)->postJson('/api/admin/branch-settlements/'.$settlementId.'/shortfall-release', $release)
+        $released = $this->signInPortal($admin)->postJson('/api/admin/branch-settlements/'.$settlementId.'/shortfall-release', $release)
             ->assertCreated()
             ->assertJsonPath('data.settlement.status', 'resolved')
             ->assertJsonPath('data.resolution.reason', $release['reason']);
         $resolutionId = (int) $released->json('data.resolution.id');
 
-        $this->actingAs($admin)->postJson('/api/admin/branch-settlements/'.$settlementId.'/shortfall-release', $release)
+        $this->signInPortal($admin)->postJson('/api/admin/branch-settlements/'.$settlementId.'/shortfall-release', $release)
             ->assertOk()
             ->assertJsonPath('data.resolution.id', $resolutionId)
             ->assertJsonPath('data.replayed', true);
-        $this->actingAs($branchManager)->postJson('/api/admin/branch-settlements/'.$settlementId.'/shortfall-release', $release)
+        $this->signInPortal($branchManager)->postJson('/api/admin/branch-settlements/'.$settlementId.'/shortfall-release', $release)
             ->assertForbidden();
 
-        $this->actingAs($onlineManager)->getJson('/api/online-manager/settlements')
+        $this->signInPortal($onlineManager)->getJson('/api/online-manager/settlements')
             ->assertOk()
             ->assertJsonPath('data.branches.0.available_amount', 120);
         $this->sendSettlement($onlineManager, $branch, '20.00', 'send-settlement-004');
-        $this->actingAs($branchManager)->postJson('/api/store-manager/settlements/'.$settlementId.'/receipts', [
+        $this->signInPortal($branchManager)->postJson('/api/store-manager/settlements/'.$settlementId.'/receipts', [
             'amount' => '20.00',
             'idempotency_key' => 'receipt-settlement-003-late',
         ])->assertStatus(409);
@@ -231,33 +231,33 @@ class BranchSettlementSystemTest extends TestCase
         $this->recordTreasuryMovement($onlineStore, $onlineManager, 'opening_cash', 'online-opening-4', '1000.00');
         $settlementId = $this->sendSettlement($onlineManager, $branch, '200.00', 'send-settlement-005');
 
-        $this->actingAs($otherManager)->getJson('/api/store-manager/settlements')
+        $this->signInPortal($otherManager)->getJson('/api/store-manager/settlements')
             ->assertOk()
             ->assertJsonPath('data.settlements', []);
-        $this->actingAs($otherManager)->postJson('/api/store-manager/settlements/'.$settlementId.'/receipts', [
+        $this->signInPortal($otherManager)->postJson('/api/store-manager/settlements/'.$settlementId.'/receipts', [
             'amount' => '200.00',
             'idempotency_key' => 'unauthorized-settlement-receipt',
         ])->assertForbidden();
 
-        $this->actingAs($admin)->getJson('/api/admin/branch-settlements')
+        $this->signInPortal($admin)->getJson('/api/admin/branch-settlements')
             ->assertOk()
             ->assertJsonPath('data.settlements.0.branch.name', $branch->name);
         $receipt = [
             'amount' => '200.00',
             'idempotency_key' => 'admin-receipt-settlement-005',
         ];
-        $received = $this->actingAs($admin)->postJson('/api/admin/branch-settlements/'.$settlementId.'/receipts', $receipt)
+        $received = $this->signInPortal($admin)->postJson('/api/admin/branch-settlements/'.$settlementId.'/receipts', $receipt)
             ->assertCreated()
             ->assertJsonPath('data.settlement.status', 'received')
             ->assertJsonPath('data.receipt.actual_recipient', 'Admin User')
             ->assertJsonPath('data.receipt.received_at_store.name', $branch->name);
         $eventId = (int) $received->json('data.receipt.id');
 
-        $this->actingAs($admin)->postJson('/api/admin/branch-settlements/'.$settlementId.'/receipts', $receipt)
+        $this->signInPortal($admin)->postJson('/api/admin/branch-settlements/'.$settlementId.'/receipts', $receipt)
             ->assertOk()
             ->assertJsonPath('data.receipt.id', $eventId)
             ->assertJsonPath('data.replayed', true);
-        $this->actingAs($admin)->postJson('/api/admin/branch-settlements/'.$settlementId.'/receipts', [
+        $this->signInPortal($admin)->postJson('/api/admin/branch-settlements/'.$settlementId.'/receipts', [
             ...$receipt,
             'amount' => '199.00',
         ])->assertStatus(409);
@@ -274,7 +274,7 @@ class BranchSettlementSystemTest extends TestCase
 
     private function sendSettlement(User $onlineManager, Store $branch, string $amount, string $key): int
     {
-        $response = $this->actingAs($onlineManager)->postJson('/api/online-manager/settlements', [
+        $response = $this->signInPortal($onlineManager)->postJson('/api/online-manager/settlements', [
             'branch_store_id' => $branch->id,
             'amount' => $amount,
             'idempotency_key' => $key,
@@ -337,7 +337,7 @@ class BranchSettlementSystemTest extends TestCase
         ]);
         $this->recordTreasuryMovement($branch, $branchManager, 'in_store_sale', 'branch-opening-'.$orderNumber, '500.00');
 
-        $draft = $this->actingAs($branchManager)->postJson('/api/store-manager/return-visits', [
+        $draft = $this->signInPortal($branchManager)->postJson('/api/store-manager/return-visits', [
             'order_number' => $order->order_number,
             'items' => [[
                 'product_cart_id' => $line->id,
@@ -348,7 +348,7 @@ class BranchSettlementSystemTest extends TestCase
         ])->assertCreated();
         $visitId = (int) $draft->json('data.visit.id');
 
-        $confirmed = $this->actingAs($branchManager)->postJson('/api/store-manager/return-visits/'.$visitId.'/confirm', [
+        $confirmed = $this->signInPortal($branchManager)->postJson('/api/store-manager/return-visits/'.$visitId.'/confirm', [
             'actual_paid' => $amount,
         ])->assertOk();
         $this->assertSame($amountValue, (float) $confirmed->json('data.visit.actual_paid'));

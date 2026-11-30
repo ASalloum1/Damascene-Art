@@ -11,7 +11,6 @@ use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class DecrementProductCartTest extends TestCase
@@ -37,7 +36,7 @@ class DecrementProductCartTest extends TestCase
             'product_id' => $product->id,
         ]);
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/product-carts/minus-one', [
             'id' => $productCart->id,
@@ -86,7 +85,7 @@ class DecrementProductCartTest extends TestCase
             'product_id' => $product->id,
         ]);
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/product-carts/minus-one', [
             'id' => $productCart->id,
@@ -133,7 +132,7 @@ class DecrementProductCartTest extends TestCase
             'product_id' => $product->id,
         ]);
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/product-carts/minus-one', [
             'id' => $productCart->id,

@@ -1,0 +1,131 @@
+import { test } from '@e2e-dev/web';
+import { credentials, expect } from 'e2e';
+
+test('admin session screen keeps auth preferences available through an outage and retry', async ({ app, browser, screen }) => {
+  await browser.emulateMedia({ colorScheme: 'dark' });
+  let releaseCheck = () => {};
+  let releaseRetry = () => {};
+  let markCheckSeen = () => {};
+  let markRetrySeen = () => {};
+  const checkSeen = new Promise<void>((resolve) => { markCheckSeen = resolve; });
+  const heldCheck = new Promise<void>((resolve) => { releaseCheck = resolve; });
+  const retrySeen = new Promise<void>((resolve) => { markRetrySeen = resolve; });
+  const heldRetry = new Promise<void>((resolve) => { releaseRetry = resolve; });
+  let checkCount = 0;
+  await browser.route('**/api/staff/me', async (route) => {
+    checkCount += 1;
+    if (checkCount === 1) {
+      markCheckSeen();
+      await heldCheck;
+      await route.abort();
+    } else if (checkCount === 2) {
+      markRetrySeen();
+      await heldRetry;
+      await route.continue();
+    } else await route.continue();
+  });
+
+  await app.open('/');
+  await checkSeen;
+  try {
+    await expect(screen.getByRole('status')).toContainText('جارٍ التحقق من الجلسة');
+    await screen.getByLabel('اللغة').selectOption({ value: 'en' });
+    await screen.getByLabel('Appearance').selectOption({ value: 'light' });
+    await expect(screen.getByRole('status')).toContainText('Checking your session');
+  } finally {
+    releaseCheck();
+  }
+
+  await expect(screen.getByRole('alert')).toContainText('Could not connect to the server');
+  await screen.getByRole('button', 'Try again').tap();
+  await retrySeen;
+  try {
+    await expect(screen.getByRole('status')).toContainText('Checking your session');
+  } finally {
+    releaseRetry();
+  }
+  await expect(screen.getByRole('heading', 'Staff sign in')).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByLabel('Language')).toHaveValue('en');
+  expect(await browser.evaluate(() => ({
+    language: localStorage.getItem('damascene.auth.staff.language.v1'),
+    theme: localStorage.getItem('damascene.auth.staff.theme.v1'),
+  }))).toEqual({ language: 'en', theme: 'light' });
+});
+
+test('admin standalone staff session survives reload and ends on logout', async ({ app, browser, screen }) => {
+  const admin = credentials.user('admin');
+  await app.open('/');
+  await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible();
+  await screen.getByLabel('البريد الإلكتروني').fill(admin.username);
+  await screen.getByLabel('كلمة المرور').fill(admin.password);
+  await screen.getByRole('button', 'تسجيل الدخول').tap();
+  await expect(screen.getByRole('heading', 'لوحة الإدارة')).toBeVisible({ timeout: 10_000 });
+  expect((await browser.cookies()).some((cookie) => cookie.name === 'damascene_staff_session' && cookie.httpOnly)).toBe(true);
+  await browser.reload();
+  await expect(screen.getByRole('heading', 'لوحة الإدارة')).toBeVisible({ timeout: 10_000 });
+  await screen.getByRole('button', 'تسجيل الخروج').tap();
+  await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
+  await browser.reload();
+  await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
+});
+
+test('a staff member without admin access keeps their session on 403', async ({ app, browser, screen }) => {
+  const manager = credentials.user('manager');
+  await browser.emulateMedia({ colorScheme: 'dark' });
+  await app.open('/');
+  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
+  await screen.getByLabel('Appearance').selectOption({ value: 'light' });
+  expect(await browser.evaluate(() => getComputedStyle(document.querySelector('.staff-login__card')!).colorScheme)).toBe('light');
+  await screen.getByLabel('Email address').fill(manager.username);
+  await screen.getByLabel('Password').fill(manager.password);
+  await screen.getByRole('button', 'Sign in').tap();
+  await expect(screen.getByRole('alert')).toContainText('Your dashboard is unavailable.', { timeout: 10_000 });
+  await expect(screen.getByText(/Signed in as/)).toBeVisible();
+  expect(new URL(await browser.url()).pathname).toBe('/staff/login');
+
+  const authStatuses = await browser.evaluate(async () => {
+    const [identity, adminProfile] = await Promise.all([
+      fetch('/api/staff/me', { credentials: 'include' }),
+      fetch('/api/admin/profile', { credentials: 'include' }),
+    ]);
+    return { identity: identity.status, adminProfile: adminProfile.status };
+  });
+  expect(authStatuses).toEqual({ identity: 200, adminProfile: 403 });
+
+  await app.open('/');
+  await expect(screen.getByRole('heading', 'You do not have permission to view this page')).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByText('Your dashboard is not available here.')).toBeVisible();
+  await expect(screen.getByRole('link', 'Return to your dashboard')).toHaveCount(0);
+  await expect(screen.getByLabel('Language')).toHaveValue('en');
+  await expect(screen.getByLabel('Appearance')).toHaveValue('light');
+  expect(await browser.evaluate(() => ({
+    language: localStorage.getItem('damascene.auth.staff.language.v1'),
+    theme: localStorage.getItem('damascene.auth.staff.theme.v1'),
+    scheme: getComputedStyle(document.querySelector('.auth-theme-surface')!).colorScheme,
+  }))).toEqual({ language: 'en', theme: 'light', scheme: 'light' });
+  expect((await browser.cookies()).some((cookie) => cookie.name === 'damascene_staff_session' && cookie.httpOnly)).toBe(true);
+  await browser.reload();
+  await expect(screen.getByRole('heading', 'You do not have permission to view this page')).toBeVisible({ timeout: 10_000 });
+  await browser.evaluate(async () => {
+    const xsrf = document.cookie.split('; ').find((item) => item.startsWith('XSRF-STAFF='))?.slice('XSRF-STAFF='.length);
+    if (!xsrf) throw new Error('Staff CSRF cookie is unavailable.');
+    const response = await fetch('/api/staff/logout', { method: 'POST', credentials: 'include', headers: { 'X-XSRF-TOKEN': decodeURIComponent(xsrf) } });
+    if (!response.ok) throw new Error(`Staff fixture logout failed (${response.status}).`);
+  });
+});
+
+test('an admin replies to a review using the staff session', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await app.open('/');
+  await expect(screen.getByRole('navigation')).toBeVisible();
+  await screen.getByRole('navigation').getByRole('button').filter({ hasText: 'إدارة التقييمات' }).tap();
+  const review = screen.getByRole('article').filter({ hasText: 'Very nice customer support.' });
+  await review.getByRole('button', 'رد بالبريد').tap();
+  const dialog = screen.getByRole('dialog');
+  await dialog.getByLabel('نص الرد').fill('شكراً جزيلاً على تقييمك الكريم');
+  const [response] = await Promise.all([
+    browser.waitForResponse('**/api/admin/reviews/*/*/reply'),
+    dialog.getByRole('button', 'إرسال الرد').tap(),
+  ]);
+  expect(response.status).toBe(200);
+  await expect(screen.getByText('تم إرسال الرد إلى العميل')).toBeVisible();
+});

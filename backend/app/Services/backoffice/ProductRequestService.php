@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\ProductRequest;
 use App\Models\Store;
 use App\Models\User;
+use App\Services\Auth\EnsurePortalGrant;
 use App\Services\shared\SceneGenerationService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -158,6 +159,7 @@ class ProductRequestService
         $decision = (string) $data['decision'];
 
         $result = DB::transaction(function () use ($reviewer, $requestId, $data, $image, $decision): array {
+            app(EnsurePortalGrant::class)->insideTransaction(request());
             $claimed = ProductRequest::query()
                 ->whereKey($requestId)
                 ->where('status', 'pending')

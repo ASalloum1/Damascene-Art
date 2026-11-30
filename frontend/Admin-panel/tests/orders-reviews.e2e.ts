@@ -1,5 +1,5 @@
 import { test } from '@e2e-dev/web';
-import { credentials, expect } from 'e2e';
+import { expect } from 'e2e';
 
 // Seeded by backend/database/seeders: Omar Khaled's order starts "pending"
 // (shown as جديد) and holds two Damascus Lanterns; every review starts
@@ -10,18 +10,11 @@ const SEED = {
   orderProduct: 'Damascus Lantern',
 };
 
-// Logs in as the admin, like the other admin tests: the suite runs with one
-// worker, because each login revokes the account's earlier tokens.
-test('an admin changes an order status and publishes then hides a review', async ({ app, screen }) => {
-  const admin = credentials.user('admin');
+test('an admin changes an order status and publishes then hides a review', { session: 'admin' }, async ({ app, screen }) => {
   const main = screen.getByRole('main');
   const nav = screen.getByRole('navigation');
 
-  // Sign in.
   await app.open('/');
-  await screen.getByLabel('البريد الإلكتروني').fill(admin.username);
-  await screen.getByLabel('كلمة المرور').fill(admin.password);
-  await screen.getByRole('button', 'دخول').tap();
   await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 10_000 });
 
   // Orders list: GET /api/admin/orders.

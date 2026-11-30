@@ -20,18 +20,26 @@ this app against it, runs the tests in Chromium, and stops everything again.
 ### What a run does
 
 1. The runner starts `scripts/e2e-stack.js` and gives it a free port for the app.
-2. The script deletes `backend/database/e2e.sqlite`, then runs
-   `php artisan migrate:fresh --seed` on it. Your own
+2. By default the script recreates `backend/database/e2e.sqlite`, then runs
+   `php artisan migrate:fresh --seed` on it. Set `E2E_DATABASE_PATH` to a
+   fresh, nonexistent path to isolate a run; an existing explicit path is refused. Your own
    `backend/database/database.sqlite` and `backend/.env` are never changed:
    the script passes its database and settings as environment variables,
    which win over `backend/.env`.
 3. It starts `php artisan serve` on another free port and waits for `/up`.
-4. It starts Vite with `VITE_API_BASE_URL` pointing at that backend.
+4. It starts Vite with `BACKEND_ORIGIN` pointing the server-side proxy at that backend; browser requests stay relative to the app origin.
 5. The runner waits for the app, runs the tests, then stops the script, the
    PHP server and Vite together.
 
 Both ports are picked fresh on every run, so your own dev servers on 5173 and
 8000 (or the AI gateway on 8000) can keep running.
+
+Customer authentication always uses a customer-scoped cookie session. Staff
+sign-in is shared at `/staff/login` and uses a separate staff-scoped cookie.
+There are no session preview flags. Browser requests use relative API paths
+through the same-origin Vite proxy or deployed gateway. `BACKEND_ORIGIN` is a
+server-side Vite proxy setting for local development and E2E only. A separate
+API hostname needs a reviewed cookie and CSRF design.
 
 ### Run it on your laptop
 

@@ -6,7 +6,6 @@ use App\Models\Cart;
 use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class CartRateFeedbackIndexTest extends TestCase
@@ -29,7 +28,7 @@ class CartRateFeedbackIndexTest extends TestCase
             'user_id' => $customerUser->id,
         ]);
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
 
         Cart::create([
             'customer_id' => $customer->id,

@@ -5,20 +5,19 @@ namespace Tests\Feature\customers;
 use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class StoreAddressTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_customer_can_create_new_address_from_bearer_token(): void
+    public function test_customer_can_create_new_address_from_a_session(): void
     {
         [$customerUser, $customer] = $this->createCustomer('customer@example.com');
         [$otherCustomerUser, $otherCustomer] = $this->createCustomer('other@example.com');
         unset($otherCustomerUser);
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/addresses', [
             'customer_id' => $otherCustomer->id,
@@ -59,7 +58,7 @@ class StoreAddressTest extends TestCase
     {
         [$customerUser, $customer] = $this->createCustomer('customer@example.com');
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/addresses', [
             'country' => 'Syria',
@@ -92,7 +91,7 @@ class StoreAddressTest extends TestCase
     {
         [$customerUser] = $this->createCustomer('customer@example.com');
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/addresses', [
             'country' => '',

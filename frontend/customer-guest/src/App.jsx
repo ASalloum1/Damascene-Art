@@ -1,6 +1,11 @@
-import { useState, useEffect, useTransition, useCallback } from 'react';
-import { API_CONFIG } from './config/api.config.js';
+import { useState, useEffect, useTransition, useCallback, useRef } from 'react';
 import { ApiProvider } from './context/ApiProvider.jsx';
+import { CustomerPrivateVisibilityContext } from './context/customerPrivateVisibilityContext.js';
+import { API_CONFIG } from './config/api.config.js';
+import { useApi } from './context/apiContext.js';
+import { checkCustomerSession, clearCustomer, confirmCustomer, customerFetch, notifyCustomerChange } from './api/customerAuth.js';
+import { AuthPreferenceControls, AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
+import { useAuthPreferences } from '../../shared/authPreferencesContext.js';
 import { Navbar } from './components/Navbar.jsx';
 import { Footer } from './components/Footer.jsx';
 import HomePage from './pages/HomePage.jsx';
@@ -12,6 +17,7 @@ import CartPage from './pages/CartPage.jsx';
 import CheckoutPage from './pages/CheckoutPage.jsx';
 import ConfirmationPage from './pages/ConfirmationPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
+import StaffLoginForm from '../../shared/StaffLoginForm.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
 import AccountPage from './pages/AccountPage.jsx';
 import AddressesPage from './pages/AddressesPage.jsx';
@@ -42,6 +48,7 @@ const pages = {
   checkout: CheckoutPage,
   confirmation: ConfirmationPage,
   login: LoginPage,
+  'staff-login': StaffLoginPage,
   register: RegisterPage,
   account: AccountPage,
   addresses: AddressesPage,
@@ -72,13 +79,23 @@ const AUTH_REQUIRED_PAGES = new Set([
   'scene-editor',
 ]);
 
-const hasStoredAuth = () => {
-  if (typeof window === 'undefined') return false;
-  return Boolean(localStorage.getItem('token') || localStorage.getItem('user'));
-};
-
 export default function App() {
-  const [activePage, setActivePage] = useState('home');
+  return (
+    <AuthPreferencesProvider scope="customer">
+      <ApiProvider><AppContent /></ApiProvider>
+    </AuthPreferencesProvider>
+  );
+}
+
+function StaffLoginPage(props) {
+  return <AuthPreferencesProvider scope="staff"><StaffLoginForm {...props} /></AuthPreferencesProvider>;
+}
+
+function AppContent() {
+  const { session } = useApi();
+  const { preferences } = useAuthPreferences();
+  const english = preferences.language === 'en';
+  const [activePage, setActivePage] = useState(() => ({ '/login': 'login', '/register': 'register', '/staff/login': 'staff-login' })[window.location.pathname] || 'home');
   // Optional data for the active page, e.g. { orderId } for order tracking.
   const [pageParams, setPageParams] = useState(null);
   const [isPending, startTransition] = useTransition();
@@ -87,24 +104,20 @@ export default function App() {
   const [chatbotOpen, setChatbotOpen] = useState(false);
   const handleToggleChatbot = useCallback(() => setChatbotOpen((v) => !v), []);
   const handleCloseChatbot = useCallback(() => setChatbotOpen(false), []);
-  const [isLoggedIn, setIsLoggedIn] = useState(() => hasStoredAuth());
+  const isLoggedIn = Boolean(session.user);
+  const [logoutError, setLogoutError] = useState('');
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const logoutInFlight = useRef(false);
   const [loginRedirectInfo, setLoginRedirectInfo] = useState(null);
 
   // Number of items in the customer's in-progress cart, for the navbar badge.
   const refreshCartCount = useCallback(async () => {
-    const token = localStorage.getItem('token');
-    if (!token) {
+    if (!isLoggedIn || session.status !== 'ready') {
       setCartCount(0);
       return;
     }
     try {
-      const response = await fetch(`${API_CONFIG.BASE_URL}/api/customers/cart-summary`, {
-        headers: {
-          Accept: 'application/json',
-          'ngrok-skip-browser-warning': 'true',
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const response = await customerFetch('/api/customers/cart-summary', { headers: { 'X-Portal-Activity': 'passive' } });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
       setCartCount(Number(data?.data?.items_count) || 0);
@@ -112,7 +125,7 @@ export default function App() {
       console.error('refreshCartCount: cart summary request failed', err);
       setCartCount(0);
     }
-  }, []);
+  }, [isLoggedIn, session.status]);
 
   useEffect(() => {
     if (isLoggedIn) refreshCartCount();
@@ -126,13 +139,34 @@ export default function App() {
     }
   }, [activePage]);
 
+  useEffect(() => {
+    const onPopState = () => setActivePage(({ '/login': 'login', '/register': 'register', '/staff/login': 'staff-login' })[window.location.pathname] || 'home');
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  useEffect(() => {
+    if (session.status === 'ready' && session.user && ['login', 'register'].includes(activePage)) {
+      window.history.replaceState(null, '', '/');
+    } else if (session.status === 'ready' && !session.user && AUTH_REQUIRED_PAGES.has(activePage)) {
+      window.history.replaceState(null, '', '/login');
+    }
+  }, [activePage, session.status, session.user]);
+
   const handleNavigate = (pageId, params = null) => {
     setPageParams(params);
-    if (AUTH_REQUIRED_PAGES.has(pageId) && !hasStoredAuth()) {
+    if (AUTH_REQUIRED_PAGES.has(pageId) && session.status === 'ready' && !isLoggedIn) {
       setLoginRedirectInfo({ intendedPage: pageId });
+      window.history.pushState(null, '', '/login');
       startTransition(() => setActivePage('login'));
       setMobileNavOpen(false);
       return;
+    }
+    if (pageId === 'login' || pageId === 'register') {
+      if (isLoggedIn) pageId = 'account';
+      else window.history.pushState(null, '', pageId === 'login' ? '/login' : '/register');
+    } else if (window.location.pathname === '/login' || window.location.pathname === '/register') {
+      window.history.pushState(null, '', '/');
     }
     if (pageId !== 'login' && loginRedirectInfo) {
       setLoginRedirectInfo(null);
@@ -141,24 +175,47 @@ export default function App() {
     setMobileNavOpen(false);
   };
 
-  const handleLoginSuccess = () => {
-    setIsLoggedIn(true);
-    const dest = loginRedirectInfo?.intendedPage ?? 'account';
+  const handleLoginSuccess = (user) => {
+    confirmCustomer(user);
+    notifyCustomerChange();
+    const dest = loginRedirectInfo?.intendedPage ?? (AUTH_REQUIRED_PAGES.has(activePage) ? activePage : 'account');
     setLoginRedirectInfo(null);
+    window.history.replaceState(null, '', '/');
     startTransition(() => setActivePage(dest));
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    setIsLoggedIn(false);
-    handleNavigate('home');
+  const handleLogout = async () => {
+    if (logoutInFlight.current) return;
+    logoutInFlight.current = true;
+    setIsLoggingOut(true);
+    setLogoutError('');
+    try {
+      const response = await customerFetch('/api/customers/logout', { method: 'POST' });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      clearCustomer();
+      notifyCustomerChange();
+      setActivePage('home');
+      window.history.replaceState(null, '', '/');
+    } catch {
+      setLogoutError('failed');
+    } finally {
+      logoutInFlight.current = false;
+      setIsLoggingOut(false);
+    }
   };
 
-  const ActivePage = pages[activePage] ?? NotFoundPage;
+  const guarded = AUTH_REQUIRED_PAGES.has(activePage) || ['login', 'register'].includes(activePage);
+  const waiting = guarded && session.status === 'checking';
+  const unavailable = guarded && session.status === 'unavailable';
+  const shownPage = isLoggedIn && ['login', 'register'].includes(activePage) ? 'account'
+    : !isLoggedIn && AUTH_REQUIRED_PAGES.has(activePage) ? 'login' : activePage;
+  const ActivePage = pages[shownPage] ?? NotFoundPage;
+  const privatePage = isLoggedIn && AUTH_REQUIRED_PAGES.has(shownPage);
+  const privateContentHidden = privatePage && session.status !== 'ready';
+  const customerIdentity = session.user?.id == null ? 'verified-customer' : String(session.user.id);
 
   return (
-    <ApiProvider>
+    <>
       <div className={styles.layout}>
         {isPending ? (
           <div className="top-progress" aria-hidden="true" />
@@ -168,6 +225,9 @@ export default function App() {
           onNavigate={handleNavigate}
           cartCount={isLoggedIn ? cartCount : 0}
           isLoggedIn={isLoggedIn}
+          authLanguage={preferences.language}
+          onLogout={handleLogout}
+          isLoggingOut={isLoggingOut}
           mobileMenuOpen={mobileNavOpen}
           onMobileMenuOpen={() => setMobileNavOpen(true)}
           onMobileMenuClose={() => setMobileNavOpen(false)}
@@ -178,11 +238,28 @@ export default function App() {
           tabIndex={-1}
           aria-label="محتوى الصفحة"
         >
-          {activePage === 'login' ? (
+          {privatePage ? (
+            <CustomerPrivateVisibilityContext.Provider value={privateContentHidden}>
+              <div
+                key={customerIdentity}
+                data-customer-private-content
+                hidden={privateContentHidden}
+                inert={privateContentHidden}
+                aria-hidden={privateContentHidden ? 'true' : undefined}
+              >
+                <ActivePage
+                  onNavigate={handleNavigate}
+                  onLogout={handleLogout}
+                  onCartChange={refreshCartCount}
+                  params={pageParams}
+                />
+              </div>
+            </CustomerPrivateVisibilityContext.Provider>
+          ) : !waiting && !unavailable ? shownPage === 'login' ? (
             <LoginPage
               onNavigate={handleNavigate}
               onLoginSuccess={handleLoginSuccess}
-              requiredFor={loginRedirectInfo?.intendedPage ?? null}
+              requiredFor={loginRedirectInfo?.intendedPage ?? (AUTH_REQUIRED_PAGES.has(activePage) ? activePage : null)}
             />
           ) : (
             <ActivePage
@@ -191,7 +268,32 @@ export default function App() {
               onCartChange={refreshCartCount}
               params={pageParams}
             />
-          )}
+          ) : null}
+          {waiting ? (
+            <section
+              className={`${styles.authState} auth-theme-surface auth-theme-card`}
+              lang={english ? 'en' : 'ar'}
+              dir={english ? 'ltr' : 'rtl'}
+              data-auth-theme={preferences.theme}
+              role="status"
+            >
+              <AuthPreferenceControls />
+              <p>{english ? 'Checking your session...' : 'جارٍ التحقق من الجلسة...'}</p>
+            </section>
+          ) : unavailable ? (
+            <section
+              className={`${styles.authState} auth-theme-surface auth-theme-card`}
+              lang={english ? 'en' : 'ar'}
+              dir={english ? 'ltr' : 'rtl'}
+              data-auth-theme={preferences.theme}
+              role="alert"
+            >
+              <AuthPreferenceControls />
+              <p>{english ? 'Could not verify your session. Please try again.' : 'تعذّر التحقق من الجلسة، حاول مرة أخرى.'}</p>
+              <button type="button" onClick={checkCustomerSession}>{english ? 'Try again' : 'إعادة المحاولة'}</button>
+            </section>
+          ) : null}
+          {logoutError ? <p role="alert">{english ? 'Could not sign out. Please try again.' : 'تعذّر تسجيل الخروج، حاول مرة أخرى.'}</p> : null}
         </main>
         <Footer onNavigate={handleNavigate} />
       </div>
@@ -209,6 +311,6 @@ export default function App() {
         onClose={handleCloseChatbot}
         onNavigate={handleNavigate}
       />
-    </ApiProvider>
+    </>
   );
 }

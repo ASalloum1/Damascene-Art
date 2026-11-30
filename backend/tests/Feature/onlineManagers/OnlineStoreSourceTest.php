@@ -10,7 +10,6 @@ use App\Models\StoreManager;
 use App\Models\StoreStockBalance;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -56,7 +55,7 @@ class OnlineStoreSourceTest extends TestCase
             'consumed_quantity' => 0,
         ]);
 
-        Sanctum::actingAs($onlineManager);
+        $this->signInPortal($onlineManager);
 
         $initialCatalog = $this->getJson('/api/online-manager/products')
             ->assertOk()
@@ -108,7 +107,7 @@ class OnlineStoreSourceTest extends TestCase
         $onlineManager = $this->createOnlineManager();
         [, , $branchA] = $this->createStoreManagerWithStore('branch-order-a@example.com', 'Branch A');
         [, , $branchB] = $this->createStoreManagerWithStore('branch-order-b@example.com', 'Branch B');
-        Sanctum::actingAs($onlineManager);
+        $this->signInPortal($onlineManager);
 
         $current = $this->getJson('/api/online-manager/products')->assertOk();
         $currentIds = collect($current->json('data.sources'))->pluck('store_id')->all();
@@ -148,7 +147,7 @@ class OnlineStoreSourceTest extends TestCase
             'quantity' => 7,
         ]);
 
-        Sanctum::actingAs($admin);
+        $this->signInPortal($admin);
 
         $this->putJson('/api/admin/warehouse-allowances/'.$product->id, [
             'quantity' => 8,
@@ -170,7 +169,7 @@ class OnlineStoreSourceTest extends TestCase
             ->assertJsonPath('data.products.0.id', $product->id)
             ->assertJsonPath('data.products.0.granted_quantity', 2);
 
-        Sanctum::actingAs($this->createOnlineManager());
+        $this->signInPortal($this->createOnlineManager());
 
         $this->putJson('/api/admin/warehouse-allowances/'.$product->id, [
             'quantity' => 1,
@@ -199,7 +198,7 @@ class OnlineStoreSourceTest extends TestCase
             'quantity' => 3,
         ]);
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
 
         $this->postJson('/api/customers/product-carts', [
             'product_id' => $product->id,
@@ -221,7 +220,7 @@ class OnlineStoreSourceTest extends TestCase
             'quantity' => 4,
         ]);
 
-        Sanctum::actingAs($onlineManager);
+        $this->signInPortal($onlineManager);
 
         $managerProducts = $this->getJson('/api/online-manager/products')
             ->assertOk()
@@ -256,7 +255,7 @@ class OnlineStoreSourceTest extends TestCase
             'visible' => true,
         ]);
 
-        Sanctum::actingAs($onlineManager);
+        $this->signInPortal($onlineManager);
 
         $managerProducts = $this->getJson('/api/online-manager/products')
             ->assertOk()

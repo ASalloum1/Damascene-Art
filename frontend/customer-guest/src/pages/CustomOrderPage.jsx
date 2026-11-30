@@ -1,3 +1,4 @@
+import { customerFetch } from '../api/customerAuth.js';
 import { useState, useRef, useEffect } from 'react';
 import { Paperclip, AlertCircle, CheckCircle, Sparkles } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
@@ -35,8 +36,9 @@ const deriveSceneFilename = (url) => {
 };
 
 export function CustomOrderPage() {
-  const { baseUrl, bearerToken, endpoints } = useApi();
+  const { baseUrl, endpoints } = useApi();
   const fileInputRef = useRef(null);
+  const sceneHandoffRef = useRef(undefined);
   
   // Form state
   const [formData, setFormData] = useState({
@@ -60,54 +62,48 @@ export function CustomOrderPage() {
     let mounted = true;
     const controller = new AbortController();
 
-    const safeGet = (k) => {
-      try { return sessionStorage.getItem(k); } catch { return null; }
-    };
-    const url = safeGet(SCENE_KEYS[0]);
-    const id = safeGet(SCENE_KEYS[1]);
-    const prompt = safeGet(SCENE_KEYS[2]) ?? '';
-
-    if (!url || !id) {
+    if (sceneHandoffRef.current === undefined) {
+      const safeGet = (k) => {
+        try { return sessionStorage.getItem(k); } catch { return null; }
+      };
+      const url = safeGet(SCENE_KEYS[0]);
+      const id = safeGet(SCENE_KEYS[1]);
+      sceneHandoffRef.current = url && id ? { url, id, prompt: safeGet(SCENE_KEYS[2]) ?? '' } : null;
       clearSceneKeys();
-      return () => {};
     }
+    const handoff = sceneHandoffRef.current;
+
+    if (!handoff) return () => {};
 
     (async () => {
       try {
-        const resolved = resolveImageUrl(url);
+        const resolved = resolveImageUrl(handoff.url);
         const res = await fetch(resolved, {
           signal: controller.signal,
           headers: { 'ngrok-skip-browser-warning': 'true' },
         });
         const ct = res.headers.get('content-type') || '';
-        if (!res.ok || !ct.startsWith('image/')) {
-          clearSceneKeys();
-          return;
-        }
+        if (!res.ok || !ct.startsWith('image/')) return;
         const blob = await res.blob();
         if (!mounted) return;
-        const file = new File([blob], deriveSceneFilename(url), {
+        const file = new File([blob], deriveSceneFilename(handoff.url), {
           type: blob.type || 'image/jpeg',
         });
         setPhotoFile(file);
         setFromSceneEditor(true);
-        if (prompt && prompt.trim()) {
+        if (handoff.prompt && handoff.prompt.trim()) {
           setFormData((prev) =>
             prev.description && prev.description.trim()
               ? prev
-              : { ...prev, description: prompt }
+              : { ...prev, description: handoff.prompt }
           );
         }
-        clearSceneKeys();
-      } catch {
-        clearSceneKeys();
-      }
+      } catch { /* Users can still attach a reference image manually. */ }
     })();
 
     return () => {
       mounted = false;
       controller.abort();
-      clearSceneKeys();
     };
   }, []);
 
@@ -182,11 +178,10 @@ export function CustomOrderPage() {
       body.append('description', formData.description);
       if (photoFile) body.append('photo', photoFile, photoFile.name);
 
-      const response = await fetch(`${baseUrl}${endpoints.specialOrders}`, {
+      const response = await customerFetch(`${baseUrl}${endpoints.specialOrders}`, {
         method: 'POST',
         headers: {
           Accept: 'application/json',
-          'Authorization': `Bearer ${bearerToken}`,
           'ngrok-skip-browser-warning': 'true',
         },
         body,

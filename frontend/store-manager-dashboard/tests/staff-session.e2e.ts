@@ -1,0 +1,184 @@
+import { test } from '@e2e-dev/web';
+import { credentials, expect } from 'e2e';
+
+test('store manager session survives reload and ends on logout', async ({ app, browser, screen }) => {
+  const manager = credentials.user('manager');
+  await app.open('/staff/login');
+  await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible();
+  await screen.getByLabel('البريد الإلكتروني').fill(manager.username);
+  await screen.getByLabel('كلمة المرور').fill(manager.password);
+  await screen.getByRole('button', 'تسجيل الدخول').tap();
+  await expect(screen.getByRole('button', 'تسجيل الخروج')).toBeVisible({ timeout: 10_000 });
+  const [themes] = await Promise.all([
+    browser.waitForResponse('**/api/staff/scene/themes'),
+    screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'مشهد تسويقي').tap(),
+  ]);
+  expect(themes.status).toBe(200);
+  expect((await browser.cookies()).some((cookie) => cookie.name === 'damascene_staff_session' && cookie.httpOnly)).toBe(true);
+  await browser.reload();
+  await expect(screen.getByRole('button', 'تسجيل الخروج')).toBeVisible({ timeout: 10_000 });
+  await screen.getByRole('button', 'تسجيل الخروج').tap();
+  await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
+});
+
+test('same staff identity stays mounted but hidden until a bfcache session check succeeds', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  await app.open('/store/');
+  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'الملف الشخصي').tap();
+  await expect(screen.getByRole('button', 'تغيير الصورة')).toBeVisible();
+  const draftName = screen.getByLabel('الاسم الأول');
+  const draftEmail = screen.getByLabel('البريد الإلكتروني');
+  await draftName.fill('مسودة غير محفوظة');
+  await draftEmail.fill('draft@example.com');
+
+  let releaseSessionCheck = () => {};
+  let releaseResponse!: () => void;
+  let intercepted!: () => void;
+  const interceptedRequest = new Promise<void>((resolve) => { intercepted = resolve; });
+  const heldResponse = new Promise<void>((resolve) => { releaseResponse = resolve; releaseSessionCheck = resolve; });
+  await browser.route('**/api/staff/me', async (route) => {
+    intercepted();
+    await heldResponse;
+    await route.continue();
+  });
+  try {
+    await browser.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+    await interceptedRequest;
+    expect(await browser.evaluate(() => document.getElementById('root')?.hidden)).toBe(true);
+    expect(await browser.evaluate(() => {
+      const wrapper = document.querySelector<HTMLElement>('#root [inert]');
+      return Boolean(wrapper?.hidden && wrapper.getAttribute('aria-hidden') === 'true');
+    })).toBe(true);
+    expect(await browser.evaluate(() => {
+      const label = Array.from(document.querySelectorAll('label')).find((item) => item.textContent?.trim() === 'الاسم الأول');
+      return label ? (document.getElementById(label.htmlFor) as HTMLInputElement | null)?.value : undefined;
+    })).toBe('مسودة غير محفوظة');
+    expect(await browser.evaluate(() => {
+      const valueFor = (labelText: string) => {
+        const label = Array.from(document.querySelectorAll('label')).find((item) => item.textContent?.trim() === labelText);
+        return label ? (document.getElementById(label.htmlFor) as HTMLInputElement | null)?.value : undefined;
+      };
+      return { firstName: valueFor('الاسم الأول'), email: valueFor('البريد الإلكتروني') };
+    })).toEqual({ firstName: 'مسودة غير محفوظة', email: 'draft@example.com' });
+    const responsePromise = browser.waitForResponse('**/api/staff/me');
+    releaseResponse();
+    const response = await responsePromise;
+    expect(response.status).toBe(200);
+    await expect(screen.getByRole('button', 'تغيير الصورة')).toBeVisible();
+    expect(await browser.evaluate(() => document.getElementById('root')?.hidden)).toBe(false);
+    await expect(draftName).toHaveValue('مسودة غير محفوظة');
+    await expect(draftEmail).toHaveValue('draft@example.com');
+  } finally {
+    releaseSessionCheck();
+  }
+});
+
+test('online manager opens the online dashboard with a staff session', async ({ app, screen }) => {
+  const online = credentials.user('online');
+  await app.open('/staff/login');
+  await screen.getByLabel('البريد الإلكتروني').fill(online.username);
+  await screen.getByLabel('كلمة المرور').fill(online.password);
+  await screen.getByRole('button', 'تسجيل الدخول').tap();
+  await expect(screen.getByRole('heading', 'لوحة الأونلاين')).toBeVisible({ timeout: 10_000 });
+  await screen.getByRole('button', 'تسجيل الخروج').tap();
+  await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
+});
+
+test('unsupported avatar upload stays disabled and sends no request', async ({ app, browser, screen }) => {
+  const manager = credentials.user('manager');
+  await app.open('/staff/login');
+  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
+  await screen.getByLabel('Email address').fill(manager.username);
+  await screen.getByLabel('Password').fill(manager.password);
+  await screen.getByRole('button', 'Sign in').tap();
+  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'الملف الشخصي').tap();
+  await expect(screen.getByRole('button', 'Change photo')).toBeVisible();
+  await expect(screen.getByText('Profile photo uploads are not available yet.')).toBeVisible();
+  const result = await browser.evaluate(() => {
+    const button = Array.from(document.querySelectorAll('button')).find((item) => item.textContent?.trim() === 'Change photo');
+    if (!button) throw new Error('Avatar button is missing.');
+    const originalFetch = window.fetch;
+    let avatarRequests = 0;
+    window.fetch = (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof Request ? input.url : String(input);
+      if (new URL(url, window.location.href).pathname === '/api/store-manager/profile/avatar') avatarRequests += 1;
+      return originalFetch(input, init);
+    };
+    button.click();
+    window.fetch = originalFetch;
+    return { disabled: button.disabled, fileInputs: document.querySelectorAll('input[type="file"]').length, avatarRequests };
+  });
+  expect(result).toEqual({ disabled: true, fileInputs: 0, avatarRequests: 0 });
+});
+
+test('store dashboard checking state keeps auth preferences available and retries', async ({ app, browser, screen }) => {
+  await browser.emulateMedia({ colorScheme: 'dark' });
+  let releaseCheck = () => {};
+  let releaseRetry = () => {};
+  let markCheckSeen = () => {};
+  let markRetrySeen = () => {};
+  const checkSeen = new Promise<void>((resolve) => { markCheckSeen = resolve; });
+  const heldCheck = new Promise<void>((resolve) => { releaseCheck = resolve; });
+  const retrySeen = new Promise<void>((resolve) => { markRetrySeen = resolve; });
+  const heldRetry = new Promise<void>((resolve) => { releaseRetry = resolve; });
+  let checkCount = 0;
+  await browser.route('**/api/staff/me', async (route) => {
+    checkCount += 1;
+    if (checkCount === 1) {
+      markCheckSeen();
+      await heldCheck;
+      await route.abort();
+    } else if (checkCount === 2) {
+      markRetrySeen();
+      await heldRetry;
+      await route.continue();
+    } else await route.continue();
+  });
+
+  await app.open('/store/');
+  await checkSeen;
+  try {
+    await expect(screen.getByRole('status')).toContainText('جارٍ التحقق من الجلسة...');
+    await screen.getByLabel('اللغة').selectOption({ value: 'en' });
+    await screen.getByLabel('Appearance').selectOption({ value: 'light' });
+    await expect(screen.getByRole('status')).toContainText('Checking your session...');
+  } finally {
+    releaseCheck();
+  }
+
+  await expect(screen.getByRole('alert')).toContainText('Could not verify your session.');
+  await screen.getByRole('button', 'Try again').tap();
+  await retrySeen;
+  try {
+    await expect(screen.getByRole('status')).toContainText('Checking your session...');
+  } finally {
+    releaseRetry();
+  }
+  await expect(screen.getByRole('heading', 'Staff sign in')).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByLabel('Language')).toHaveValue('en');
+  expect(await browser.evaluate(() => localStorage.getItem('damascene.auth.staff.language.v1'))).toBe('en');
+});
+
+test('store dashboard explains an admin role denial in the saved staff language', async ({ app, browser, screen }) => {
+  const admin = credentials.user('admin');
+  await browser.emulateMedia({ colorScheme: 'dark' });
+  await app.open('/staff/login');
+  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
+  await screen.getByLabel('Appearance').selectOption({ value: 'light' });
+  await screen.getByLabel('Email address').fill(admin.username);
+  await screen.getByLabel('Password').fill(admin.password);
+  const loginResponse = browser.waitForResponse('**/api/staff/login');
+  await screen.getByRole('button', 'Sign in').tap();
+  expect((await loginResponse).status).toBe(200);
+  await expect(browser).toHaveURL('/admin/');
+
+  await app.open('/store/');
+  await expect(screen.getByRole('heading', 'You do not have permission to view this page')).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('link', 'Return to your dashboard')).toBeVisible();
+  await expect(screen.getByLabel('Language')).toHaveValue('en');
+  await expect(screen.getByLabel('Appearance')).toHaveValue('light');
+  expect(await browser.evaluate(() => ({
+    language: localStorage.getItem('damascene.auth.staff.language.v1'),
+    theme: localStorage.getItem('damascene.auth.staff.theme.v1'),
+    scheme: getComputedStyle(document.querySelector('.auth-theme-surface')!).colorScheme,
+  }))).toEqual({ language: 'en', theme: 'light', scheme: 'light' });
+});

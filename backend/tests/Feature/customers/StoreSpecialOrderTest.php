@@ -7,7 +7,6 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class StoreSpecialOrderTest extends TestCase
@@ -21,7 +20,7 @@ class StoreSpecialOrderTest extends TestCase
     {
         [$user, $customer] = $this->createCustomer();
 
-        Sanctum::actingAs($user);
+        $this->signInPortal($user);
 
         $response = $this->postJson('/api/customers/special-orders', [
             'category' => 'Handmade Decor',
@@ -59,7 +58,7 @@ class StoreSpecialOrderTest extends TestCase
         Storage::fake('public');
         [$user, $customer] = $this->createCustomer();
 
-        Sanctum::actingAs($user);
+        $this->signInPortal($user);
 
         $response = $this->post('/api/customers/special-orders', [
             'category' => 'Handmade Decor',
@@ -87,7 +86,7 @@ class StoreSpecialOrderTest extends TestCase
         Storage::fake('public');
         [$user] = $this->createCustomer();
 
-        Sanctum::actingAs($user);
+        $this->signInPortal($user);
 
         $this->post('/api/customers/special-orders', [
             'category' => 'Handmade Decor',
@@ -107,7 +106,7 @@ class StoreSpecialOrderTest extends TestCase
         Storage::fake('public');
         [$user] = $this->createCustomer();
 
-        Sanctum::actingAs($user);
+        $this->signInPortal($user);
 
         $this->post('/api/customers/special-orders', [
             'category' => 'Handmade Decor',
@@ -125,7 +124,7 @@ class StoreSpecialOrderTest extends TestCase
     {
         [$user, $customer] = $this->createCustomer();
 
-        Sanctum::actingAs($user);
+        $this->signInPortal($user);
 
         $this->postJson('/api/customers/special-orders', [
             'category' => 'Handmade Decor',
@@ -158,7 +157,7 @@ class StoreSpecialOrderTest extends TestCase
     {
         [$user] = $this->createCustomer();
 
-        Sanctum::actingAs($user);
+        $this->signInPortal($user);
 
         $response = $this->postJson('/api/customers/special-orders', [
             'category' => '',

@@ -1,15 +1,11 @@
 import { test } from '@e2e-dev/web';
-import { credentials, expect } from 'e2e';
+import { expect } from 'e2e';
 
-test('an admin sends warehouse stock and sees it held outside available stock', async ({ app, browser, screen }) => {
-  const admin = credentials.user('admin');
+test('an admin sends warehouse stock and sees it held outside available stock', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
 
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/');
-  await screen.getByLabel('البريد الإلكتروني').fill(admin.username);
-  await screen.getByLabel('كلمة المرور').fill(admin.password);
-  await screen.getByRole('button', 'دخول').tap();
   await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 15_000 });
 
   const navigation = screen.getByRole('navigation');

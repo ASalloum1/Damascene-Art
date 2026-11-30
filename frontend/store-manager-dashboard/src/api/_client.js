@@ -1,16 +1,15 @@
 // Tiny fetch wrapper for store-manager API routes.
-// All routes are scoped server-side by the bearer token — clients send NO
-// store_id parameter for security reasons (spec §4 backend).
+// All routes are scoped server-side by the staff cookie session — clients
+// send NO store_id parameter for security reasons (spec §4 backend).
 //
 // Usage:
 //   import { apiFetch, ApiError } from './_client.js';
 //   const data = await apiFetch('/api/store-manager/reports/kpis', {
 //     query: { from, to },
-//     token,
 //     signal,
 //   });
 
-import { apiBaseUrl } from '../config/index.js';
+import { staffSession } from '../../../shared/browserStaffSession.mjs';
 
 export class ApiError extends Error {
   constructor(message, status, body) {
@@ -21,17 +20,12 @@ export class ApiError extends Error {
   }
 }
 
-function buildUrl(path, query) {
-  const base = `${apiBaseUrl}${path.startsWith('/') ? '' : '/'}${path}`;
-  if (!query) return base;
-
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(query)) {
-    if (value === undefined || value === null || value === '') continue;
-    params.append(key, String(value));
+function buildPath(path, query) {
+  const url = new URL(path.startsWith('/') ? path : `/${path}`, window.location.origin);
+  for (const [key, value] of Object.entries(query || {})) {
+    if (value !== undefined && value !== null && value !== '') url.searchParams.set(key, String(value));
   }
-  const qs = params.toString();
-  return qs ? `${base}?${qs}` : base;
+  return `${url.pathname}${url.search}`;
 }
 
 function unwrap(payload) {
@@ -66,22 +60,17 @@ async function parseBody(response) {
  *   method?: string,
  *   query?: Record<string, string|number|boolean|null|undefined>,
  *   body?: any,
- *   token?: string|null,
  *   headers?: Record<string, string>,
  *   signal?: AbortSignal,
  * }} [opts]
  */
 export async function apiFetch(path, opts = {}) {
-  const { method = 'GET', query, body, token, headers = {}, signal } = opts;
+  const { method = 'GET', query, body, headers = {}, signal } = opts;
 
   const finalHeaders = {
     Accept: 'application/json',
     ...headers,
   };
-  if (token) {
-    finalHeaders.Authorization = `Bearer ${token}`;
-  }
-
   const init = {
     method,
     headers: finalHeaders,
@@ -97,7 +86,7 @@ export async function apiFetch(path, opts = {}) {
     }
   }
 
-  const response = await fetch(buildUrl(path, query), init);
+  const response = await staffSession.request(buildPath(path, query), init);
   const parsed = await parseBody(response);
 
   if (!response.ok) {

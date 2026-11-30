@@ -115,6 +115,9 @@ class PortalController extends Controller
                 $data['current_password'],
                 $data['password'],
             );
+            if ($request->attributes->has('portal.scope')) {
+                $request->attributes->set('portal.ended', true);
+            }
 
             return response()->json([
                 'message' => 'Password updated successfully.',

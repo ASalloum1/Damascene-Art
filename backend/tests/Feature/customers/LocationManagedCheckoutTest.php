@@ -6,7 +6,6 @@ use App\Models\OnlineProductSourcePreference;
 use App\Models\OnlineSourcePreference;
 use App\Models\StoreStockBalance;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -35,7 +34,7 @@ class LocationManagedCheckoutTest extends TestCase
             'visible' => true,
         ]);
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
 
         $added = $this->postJson('/api/customers/product-carts', [
             'product_id' => $product->id,

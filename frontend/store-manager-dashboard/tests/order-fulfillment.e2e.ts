@@ -12,8 +12,7 @@ async function expectRtlViewport(browser, width) {
 }
 
 async function signIn(app, screen, account) {
-  await app.open('/');
-  await screen.getByRole('banner').getByRole('button', 'الدخول').tap();
+  await app.open('/staff/login');
   const main = screen.getByRole('main');
   await main.getByLabel('البريد الإلكتروني').fill(account.username);
   await main.getByLabel('كلمة المرور').fill(account.password);
@@ -41,10 +40,8 @@ test('branch and online managers move split stock through one customer order', a
   await sourceTask.getByRole('button', 'تسجيل التسليم إلى الأونلاين').tap();
   await expect(sourceTask.getByText('بالطريق إلى الأونلاين')).toBeVisible({ timeout: 10_000 });
 
-  await browser.evaluate(() => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-  });
+  await screen.getByRole('button', 'تسجيل الخروج').tap();
+  await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
   await signIn(app, screen, onlineManager);
   const onlineNavigation = screen.getByRole('navigation', 'القائمة الرئيسية');
   await expect(onlineNavigation.getByRole('button', 'طلبات الأونلاين')).toBeVisible();

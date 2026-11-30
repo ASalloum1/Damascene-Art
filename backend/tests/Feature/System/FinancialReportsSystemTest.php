@@ -68,7 +68,7 @@ class FinancialReportsSystemTest extends TestCase
         ]);
         $this->recordMovement($branch, $branchManager, 'customer_return_refund', 'customer_return', $return->id, '-100.10', '2026-11-18 12:00:00');
 
-        $report = $this->actingAs($admin)->getJson('/api/admin/reports/financial?from=2026-11-18&to=2026-11-18')
+        $report = $this->signInPortal($admin)->getJson('/api/admin/reports/financial?from=2026-11-18&to=2026-11-18')
             ->assertOk();
 
         $this->assertSame('UTC', $report->json('data.period.timezone'));
@@ -82,7 +82,7 @@ class FinancialReportsSystemTest extends TestCase
         $this->assertSame($branch->id, $report->json('data.returns.0.store.id'));
         $this->assertSame('ORD-REPORT-OLD', $report->json('data.returns.0.order_number'));
 
-        $branchReport = $this->actingAs($branchManager)->getJson('/api/store-manager/reports/financial?from=2026-11-18&to=2026-11-18')
+        $branchReport = $this->signInPortal($branchManager)->getJson('/api/store-manager/reports/financial?from=2026-11-18&to=2026-11-18')
             ->assertOk();
         $this->assertSame('85.30', $branchReport->json('data.sales_by_channel.in_store.sales_amount'));
         $this->assertNull($branchReport->json('data.sales_by_channel.online.sales_amount'));
@@ -90,7 +90,7 @@ class FinancialReportsSystemTest extends TestCase
         $this->assertSame(1, count($branchReport->json('data.sales')));
         $this->assertSame(1, count($branchReport->json('data.returns')));
 
-        $onlineReport = $this->actingAs($onlineManager)->getJson('/api/online-manager/reports/financial?from=2026-11-18&to=2026-11-18')
+        $onlineReport = $this->signInPortal($onlineManager)->getJson('/api/online-manager/reports/financial?from=2026-11-18&to=2026-11-18')
             ->assertOk();
         $this->assertSame('500.25', $onlineReport->json('data.sales_by_channel.online.sales_amount'));
         $this->assertSame('100.10', $onlineReport->json('data.sales_by_channel.online.refunds_amount'));
@@ -111,7 +111,7 @@ class FinancialReportsSystemTest extends TestCase
         $this->recordMovement($branch, $manager, 'late_sale', 'fixture', 4, '5.05', '2026-11-18 23:59:59');
         $this->recordMovement($branch, $manager, 'next_day_sale', 'fixture', 5, '99.99', '2026-11-19 00:00:00');
 
-        $today = $this->actingAs($manager)->getJson('/api/store-manager/treasury?date=2026-11-18')->assertOk();
+        $today = $this->signInPortal($manager)->getJson('/api/store-manager/treasury?date=2026-11-18')->assertOk();
         $this->assertSame('1000.01', $today->json('data.opening_balance'));
         $this->assertSame('Asia/Damascus', $today->json('data.timezone'));
         $this->assertSame('2026-11-18T15:00:00+03:00', $today->json('data.as_of'));
@@ -120,7 +120,7 @@ class FinancialReportsSystemTest extends TestCase
         $this->assertSame('1018.01', $today->json('data.calculated_balance'));
         $this->assertCount(3, $today->json('data.movements'));
 
-        $yesterday = $this->actingAs($manager)->getJson('/api/store-manager/treasury?date=2026-11-17')->assertOk();
+        $yesterday = $this->signInPortal($manager)->getJson('/api/store-manager/treasury?date=2026-11-17')->assertOk();
         $this->assertSame('0.00', $yesterday->json('data.opening_balance'));
         $this->assertSame('1000.01', $yesterday->json('data.calculated_balance'));
         $this->assertSame('2026-11-17', $yesterday->json('data.date'));
@@ -133,11 +133,11 @@ class FinancialReportsSystemTest extends TestCase
         $this->recordMovement($branch, $manager, 'cash_sale', 'fixture', 1, '250.35', '2026-11-18 09:00:00');
         $this->recordMovement($branch, $manager, 'expense', 'fixture', 2, '-25.10', '2026-11-18 10:00:00');
 
-        $balance = $this->actingAs($manager)->getJson('/api/store-manager/treasury?date=2026-11-18')->assertOk();
+        $balance = $this->signInPortal($manager)->getJson('/api/store-manager/treasury?date=2026-11-18')->assertOk();
         $this->assertSame('225.25', $balance->json('data.calculated_balance'));
         $movementCount = TreasuryMovement::query()->count();
 
-        $mismatch = $this->actingAs($manager)->postJson('/api/store-manager/treasury/counts', [
+        $mismatch = $this->signInPortal($manager)->postJson('/api/store-manager/treasury/counts', [
             'actual_amount' => '226.25',
             'expected_balance' => '225.25',
         ])->assertCreated();
@@ -148,7 +148,7 @@ class FinancialReportsSystemTest extends TestCase
         $this->assertSame(1, SystemNotification::query()->where('audience', 'admin')->count());
         $this->assertStringContainsString('countId='.$countId, SystemNotification::query()->firstOrFail()->link);
 
-        $matched = $this->actingAs($manager)->postJson('/api/store-manager/treasury/counts', [
+        $matched = $this->signInPortal($manager)->postJson('/api/store-manager/treasury/counts', [
             'actual_amount' => '225.25',
             'expected_balance' => '225.25',
         ])->assertCreated();
@@ -156,17 +156,17 @@ class FinancialReportsSystemTest extends TestCase
         $this->assertFalse($matched->json('data.notification_created'));
         $this->assertSame(1, SystemNotification::query()->where('audience', 'admin')->count());
 
-        $this->actingAs($manager)->postJson('/api/store-manager/treasury/counts', [
+        $this->signInPortal($manager)->postJson('/api/store-manager/treasury/counts', [
             'actual_amount' => '225.25',
             'expected_balance' => '225.24',
         ])->assertStatus(409);
         $this->assertSame(2, TreasuryCashCount::query()->count());
 
         $admin = $this->createAdmin('treasury-count-admin@example.com');
-        $this->actingAs($admin)->getJson('/api/admin/treasury/counts/'.$countId)->assertOk()
+        $this->signInPortal($admin)->getJson('/api/admin/treasury/counts/'.$countId)->assertOk()
             ->assertJsonPath('data.count.store.id', $branch->id)
             ->assertJsonPath('data.count.counted_by', 'Store Manager');
-        $this->actingAs($admin)->getJson('/api/admin/treasury/counts?store_id='.$branch->id)->assertOk()
+        $this->signInPortal($admin)->getJson('/api/admin/treasury/counts?store_id='.$branch->id)->assertOk()
             ->assertJsonCount(2, 'data.counts');
     }
 
@@ -258,7 +258,7 @@ class FinancialReportsSystemTest extends TestCase
             'paid_at' => '2026-11-18 10:30:00',
         ]);
 
-        $report = $this->actingAs($branchManager)->getJson('/api/store-manager/reports/financial?from=2026-11-18&to=2026-11-18')->assertOk();
+        $report = $this->signInPortal($branchManager)->getJson('/api/store-manager/reports/financial?from=2026-11-18&to=2026-11-18')->assertOk();
         $this->assertSame('2026-11-20T12:00:00+00:00', $report->json('data.settlement_balances_as_of'));
         $this->assertSame('110.00', $report->json('data.receivables.0.receivable_amount'));
         $this->assertSame('60.00', $report->json('data.receivables.0.under_review_amount'));

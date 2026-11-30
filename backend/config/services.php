@@ -38,7 +38,7 @@ return [
         'health_timeout' => (int) env('CHATBOT_HEALTH_TIMEOUT', 5),
     ],
 
-    // ai-services/scene-generation, proxied by /api/scene/*. SCENE_SERVICE_API_KEY
+    // ai-services/scene-generation, proxied by the customer and staff scene routes. SCENE_SERVICE_API_KEY
     // must equal the service's own SCENE_SERVICE_API_KEY. Image edits take a
     // few seconds on the lite model and longer on the larger ones.
     'scene' => [
@@ -46,7 +46,7 @@ return [
         'api_key' => env('SCENE_SERVICE_API_KEY', ''),
         'timeout' => (int) env('SCENE_SERVICE_TIMEOUT', 120),
         'themes_timeout' => (int) env('SCENE_SERVICE_THEMES_TIMEOUT', 10),
-        // Per customer, on POST /api/scene/customer-edit (each call is billed).
+        // Per customer, on POST /api/customers/scene/customer-edit (each call is billed).
         'customer_edit_per_minute' => (int) env('SCENE_CUSTOMER_EDIT_PER_MINUTE', 5),
         'customer_edit_per_day' => (int) env('SCENE_CUSTOMER_EDIT_PER_DAY', 30),
     ],

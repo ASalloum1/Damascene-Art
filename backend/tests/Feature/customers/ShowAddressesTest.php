@@ -6,7 +6,6 @@ use App\Models\Address;
 use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class ShowAddressesTest extends TestCase
@@ -42,7 +41,7 @@ class ShowAddressesTest extends TestCase
             'zip_code' => '99999',
         ]);
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->getJson('/api/customers/addresses');
 
@@ -79,7 +78,7 @@ class ShowAddressesTest extends TestCase
     {
         [$customerUser] = $this->createCustomer('customer@example.com');
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->getJson('/api/customers/addresses');
 

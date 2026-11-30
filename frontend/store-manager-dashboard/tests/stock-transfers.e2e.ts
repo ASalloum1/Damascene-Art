@@ -1,16 +1,11 @@
 import { test } from '@e2e-dev/web';
-import { credentials, expect } from 'e2e';
+import { expect } from 'e2e';
 
-test('a branch manager confirms shipment and sees the held quantity leave available stock', async ({ app, browser, screen }) => {
-  const manager = credentials.user('manager');
+test('a branch manager confirms shipment and sees the held quantity leave available stock', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
 
   await browser.setViewport({ width: 1440, height: 900 });
-  await app.open('/');
-  await screen.getByRole('banner').getByRole('button', 'الدخول').tap();
-  await main.getByLabel('البريد الإلكتروني').fill(manager.username);
-  await main.getByLabel('كلمة المرور').fill(manager.password);
-  await main.getByRole('button', 'تسجيل الدخول').tap();
+  await app.open('/store/');
   const navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
   await expect(navigation.getByRole('button', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
 

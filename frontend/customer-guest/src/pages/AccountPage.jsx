@@ -1,3 +1,4 @@
+import { clearCustomer, customerFetch, notifyCustomerChange } from '../api/customerAuth.js';
 import { useState, useEffect } from 'react';
 import { Package, Heart, Star, MapPin, LogOut, UserRound, KeyRound } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
@@ -118,8 +119,7 @@ export function AccountPage({ onNavigate, onLogout }) {
   const { baseUrl, buildRequestInit } = useApi();
   const [counts, setCounts] = useState(EMPTY_COUNTS);
   const [countsSettled, setCountsSettled] = useState(false);
-  // Without a base URL nothing is fetched, so there is nothing to wait for.
-  const loadingCounts = Boolean(baseUrl) && !countsSettled;
+  const loadingCounts = !countsSettled;
 
   const [recentOrders, setRecentOrders] = useState({ state: 'loading', items: [] });
 
@@ -137,13 +137,12 @@ export function AccountPage({ onNavigate, onLogout }) {
 
   // ── Stat counts ──
   useEffect(() => {
-    if (!baseUrl) return undefined;
     const controller = new AbortController();
 
     const fetchCount = async ({ path, pick }) => {
-      const response = await fetch(
+      const response = await customerFetch(
         `${baseUrl}${path}`,
-        buildRequestInit({ method: 'GET', includeAuth: true, signal: controller.signal }),
+        buildRequestInit({ method: 'GET', signal: controller.signal }),
       );
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       return pick(await response.json());
@@ -177,13 +176,12 @@ export function AccountPage({ onNavigate, onLogout }) {
 
   // ── Recent orders and profile ──
   useEffect(() => {
-    if (!baseUrl) return undefined;
     const controller = new AbortController();
-    const init = buildRequestInit({ method: 'GET', includeAuth: true, signal: controller.signal });
+    const init = buildRequestInit({ method: 'GET', signal: controller.signal });
 
     (async () => {
       try {
-        const response = await fetch(`${baseUrl}/api/customers/orders/latest`, init);
+        const response = await customerFetch(`${baseUrl}/api/customers/orders/latest`, init);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await readJson(response);
         const items = Array.isArray(data?.data?.orders) ? data.data.orders : [];
@@ -197,7 +195,7 @@ export function AccountPage({ onNavigate, onLogout }) {
 
     (async () => {
       try {
-        const response = await fetch(`${baseUrl}/api/customers/profile`, init);
+        const response = await customerFetch(`${baseUrl}/api/customers/profile`, init);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await readJson(response);
         const loaded = data?.data?.profile ?? null;
@@ -238,11 +236,11 @@ export function AccountPage({ onNavigate, onLogout }) {
 
     setSavingProfile(true);
     try {
-      const response = await fetch(
+      const response = await customerFetch(
         `${baseUrl}/api/customers/profile`,
         buildRequestInit({
           method: 'PUT',
-          includeAuth: true,
+
           headers: { Accept: 'application/json' },
           body: JSON.stringify({
             first_name: profileForm.first_name.trim(),
@@ -259,12 +257,6 @@ export function AccountPage({ onNavigate, onLogout }) {
         const saved = data?.data?.profile ?? null;
         setProfile(saved);
         setProfileForm(profileToForm(saved));
-        try {
-          const stored = JSON.parse(localStorage.getItem('user') || '{}');
-          localStorage.setItem('user', JSON.stringify({ ...stored, ...saved }));
-        } catch {
-          // A corrupt stored user only affects the cached copy; the profile is saved.
-        }
         setProfileStatus({ type: 'success', text: 'تم حفظ معلوماتك الشخصية' });
       } else if (response.status === 422) {
         setProfileErrors(fieldErrorsFrom(data));
@@ -299,11 +291,11 @@ export function AccountPage({ onNavigate, onLogout }) {
 
     setSavingPassword(true);
     try {
-      const response = await fetch(
+      const response = await customerFetch(
         `${baseUrl}/api/customers/profile/password`,
         buildRequestInit({
           method: 'PUT',
-          includeAuth: true,
+
           headers: { Accept: 'application/json' },
           body: JSON.stringify(passwordForm),
         }),
@@ -314,6 +306,8 @@ export function AccountPage({ onNavigate, onLogout }) {
         setPasswordForm(EMPTY_PASSWORD);
         setPasswordErrors({});
         setPasswordStatus({ type: 'success', text: 'تم تغيير كلمة المرور' });
+        clearCustomer();
+        notifyCustomerChange();
       } else if (response.status === 422) {
         const fieldErrors = fieldErrorsFrom(data);
         // A wrong current password comes back as a 422 with a message only.

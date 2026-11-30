@@ -1,40 +1,12 @@
-# Custom Order Page - API Integration Guide
+# Custom order API integration
 
-## Overview
-The **CustomOrderPage** component has been integrated with the backend Special Orders API. This guide explains the integration details, configuration, and how to set up the authentication.
+The storefront submits custom orders to `POST /api/customers/special-orders`.
+This customer-protected route uses the customer-scoped HttpOnly session cookie
+and CSRF token. Sign in through the customer portal before submitting. The
+browser uses relative API paths through the same-origin gateway or local Vite
+proxy; no Bearer token or browser API hostname is configured.
 
----
-
-## Configuration
-
-### 1. Environment Setup
-
-The API integration uses the following configuration (in `CustomOrderPage.jsx`):
-
-```javascript
-const API_BASE_URL = 'https://undecided-vastly-replica.ngrok-free.dev';
-const API_ENDPOINT = '/api/customers/special-orders';
-const BEARER_TOKEN = 'your_bearer_token_here'; // ⚠️ MUST BE CONFIGURED
-```
-
-### 2. Setting the Bearer Token
-
-**Option A: Environment Variable (Recommended for Production)**
-```javascript
-const BEARER_TOKEN = import.meta.env.VITE_SPECIAL_ORDERS_AUTH_TOKEN || 'your_bearer_token_here';
-```
-
-Create a `.env` file in the `customer-guest` directory:
-```
-VITE_SPECIAL_ORDERS_AUTH_TOKEN=your_actual_bearer_token
-```
-
-**Option B: Direct Configuration (Development Only)**
-Replace `'your_bearer_token_here'` with your actual bearer token in the component.
-
----
-
-## API Integration Details
+## API integration details
 
 ### Request Mapping
 
@@ -65,7 +37,7 @@ The form fields are mapped to the API request body as follows:
 
 ### API Response
 
-**Success Response (200 OK):**
+**Success Response (201 Created):**
 ```json
 {
   "message": "Special order created successfully.",
@@ -114,18 +86,9 @@ The error message from the API is displayed to the user in Arabic.
 
 ## File Upload
 
-Currently, the component **collects the filename but does not upload the binary file**. The API receives only the filename in the `photo` field.
-
-**To implement file upload:**
-1. Change form data submission to use `FormData` instead of JSON:
-```javascript
-const formDataRequest = new FormData();
-formDataRequest.append('category', formData.category);
-formDataRequest.append('photo', photoFile); // Binary file
-// ... other fields
-```
-
-2. Update the fetch request to NOT set `Content-Type: application/json` (FormData handles this)
+The component sends the selected reference image as a multipart `photo` file.
+Accepted types are JPG, JPEG, PNG, and WebP, up to 2 MB. The browser supplies
+the multipart boundary; do not set `Content-Type` manually.
 
 ---
 
@@ -167,7 +130,7 @@ The component uses the following design tokens from `styles/tokens.css`:
 - [ ] Verify success message displays with order ID
 - [ ] Verify form resets after successful submission
 - [ ] Test form validation (try submitting with empty fields)
-- [ ] Test error handling (use invalid API token)
+- [ ] Test error handling while signed out and with invalid form data
 - [ ] Verify disabled state during submission
 - [ ] Test file upload filename display
 
@@ -182,15 +145,15 @@ The component uses the following design tokens from `styles/tokens.css`:
 
 ### Common Issues
 
-**1. "Authorization" Error**
-- Verify the `BEARER_TOKEN` is correct
-- Check token hasn't expired
-- Ensure token includes the "Bearer " prefix in the header
+**1. `401 Unauthorized`**
+- Sign in through the customer portal and retry.
+- Confirm the browser is sending the customer session cookie through the
+  same-origin gateway.
 
-**2. CORS Error**
-- Backend should return proper CORS headers
-- ngrok URLs sometimes have CORS restrictions
-- Consider adding a backend proxy
+**2. Cookie or CSRF error**
+- Keep browser requests on the app origin and route `/api` and `/sanctum`
+  through the same-origin gateway.
+- Cross-origin browser API transport is not supported by this session design.
 
 **3. Network Error / Timeout**
 - Check if the ngrok URL is still active
@@ -206,12 +169,10 @@ The component uses the following design tokens from `styles/tokens.css`:
 
 ## Future Enhancements
 
-1. **Real File Upload**: Implement multipart/form-data for actual image upload
-2. **Image Preview**: Show preview of selected image before submission
-3. **Optimistic UI**: Show loading skeleton or placeholder during API call
-4. **Rate Limiting**: Add client-side rate limiting to prevent duplicate submissions
-5. **Email Notification**: Send confirmation email to customer
-6. **Order Tracking**: Allow customers to track order status
+1. **Image Preview**: Show preview of selected image before submission
+2. **Optimistic UI**: Show loading skeleton or placeholder during API call
+3. **Email Notification**: Send confirmation email to customer
+4. **Order Tracking**: Allow customers to track order status
 
 ---
 

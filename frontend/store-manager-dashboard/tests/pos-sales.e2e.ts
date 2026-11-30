@@ -1,15 +1,10 @@
 import { test } from '@e2e-dev/web';
-import { credentials, expect } from 'e2e';
+import { expect } from 'e2e';
 
-test('a store manager confirms a negotiated POS sale and prints its receipt', async ({ app, screen, browser }) => {
-  const manager = credentials.user('manager');
+test('a store manager confirms a negotiated POS sale and prints its receipt', { session: 'store-manager' }, async ({ app, screen, browser }) => {
   const main = screen.getByRole('main');
 
-  await app.open('/');
-  await screen.getByRole('banner').getByRole('button', 'الدخول').tap();
-  await main.getByLabel('البريد الإلكتروني').fill(manager.username);
-  await main.getByLabel('كلمة المرور').fill(manager.password);
-  await main.getByRole('button', 'تسجيل الدخول').tap();
+  await app.open('/store/');
   await expect(screen.getByRole('navigation', 'القائمة الرئيسية')).toBeVisible({ timeout: 15_000 });
 
   await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'البيع الحضوري').tap();

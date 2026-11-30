@@ -1,37 +1,22 @@
 import { credentials } from 'e2e';
 import { test } from '@e2e-dev/web';
+import { createStaffJar } from './staff-jar.mjs';
 
 export const priceChangeTest = test.extend<{
   changeProductPrice: (name: string, newPrice: number) => Promise<void>;
 }>({
-  changeProductPrice: async ({ app, browser, screen }, use) => {
+  changeProductPrice: async ({ app }, use) => {
     if (!app.baseUrl) throw new Error('Customer app base URL is unavailable.');
 
     const admin = credentials.user('admin');
-    let apiBaseUrl: string | null = null;
-    await browser.route('**/api/login', async (route) => {
-      apiBaseUrl = new URL(route.request.url).origin;
-      await route.fallback();
-    });
+    const jar = createStaffJar(app.baseUrl);
+    await jar.login(admin.username, process.env.E2E_USER_ADMIN_PASSWORD ?? 'password123');
 
-    await app.open('/');
-    await screen.getByRole('banner').getByRole('button', 'الدخول').tap();
-    await screen.getByLabel('البريد الإلكتروني').fill(admin.username);
-    await screen.getByLabel('كلمة المرور').fill(admin.password);
-    await screen.getByRole('button', 'تسجيل الدخول').tap();
-    await browser.waitForURL(/\/admin\//, { timeout: 10_000 });
-    const token = await browser.evaluate(() => window.localStorage.getItem('token'));
-    if (typeof token !== 'string') throw new Error('Admin login did not save its API token.');
-    await browser.unroute('**/api/login');
-    await app.clearState();
-    if (!apiBaseUrl) throw new Error('Admin login did not reveal the API base URL.');
-
-    const api = (path: string, init: RequestInit = {}) => fetch(new URL(path, apiBaseUrl!), {
+    const api = (path: string, init: RequestInit = {}) => jar.request(path, {
       ...init,
       headers: {
         'Content-Type': 'application/json',
         Accept: 'application/json',
-        Authorization: `Bearer ${token}`,
         ...init.headers,
       },
     });

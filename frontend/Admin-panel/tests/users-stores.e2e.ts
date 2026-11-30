@@ -1,5 +1,5 @@
 import { test } from '@e2e-dev/web';
-import { credentials, expect } from 'e2e';
+import { expect } from 'e2e';
 
 // Seeded by backend/database/seeders: customer2 is Omar Khaled, and both
 // seeded stores start active.
@@ -21,21 +21,15 @@ async function expectRtlViewport(browser, width) {
   expect(viewport.documentWidth).toBeLessThanOrEqual(width);
 }
 
-// Logs in as the admin, like admin.e2e.ts: the suite runs with one worker,
-// because each login revokes the account's earlier tokens.
-test('an admin lists and creates users, then changes a store status', async ({ app, browser, screen }) => {
-  const admin = credentials.user('admin');
+test('an admin lists and creates users, then changes a store status', { session: 'admin' }, async ({ app, browser, screen }) => {
   const stamp = Date.now();
   const email = `e2e-user-${stamp}@example.com`;
   const main = screen.getByRole('main');
   const nav = screen.getByRole('navigation');
 
   await browser.setViewport({ width: 1440, height: 900 });
-  // Sign in.
+  // Restore the admin session saved by the test setup.
   await app.open('/');
-  await screen.getByLabel('البريد الإلكتروني').fill(admin.username);
-  await screen.getByLabel('كلمة المرور').fill(admin.password);
-  await screen.getByRole('button', 'دخول').tap();
   await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expectRtlViewport(browser, 1440);
 

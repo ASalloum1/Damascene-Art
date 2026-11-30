@@ -4,8 +4,8 @@ import { web } from '@e2e-dev/web';
 
 export default {
   tests: 'tests/**/*.e2e.ts',
-  // Each backend login revokes the account's earlier tokens, so tests that
-  // sign in as the same manager must not run in parallel.
+  // These workflows share one seeded database and mutate common fixtures.
+  // Keep them serial so inventory, orders, and reports stay deterministic.
   workers: 1,
   agents: {
     default: { model: chatgpt('gpt-6-luna') },
@@ -22,7 +22,7 @@ export default {
         command: {
           executable: process.execPath,
           args: ['scripts/e2e-stack.js'],
-          env: { PORT: '{port}' },
+          env: { PORT: '{port}', E2E_DATABASE_PATH: process.env.E2E_DATABASE_PATH || '' },
           startupTimeout: 120_000,
           log: '.e2e/logs/app.log',
         },
@@ -32,6 +32,7 @@ export default {
   credentials: {
     // The seeded customer owns the delivered multi-unit order used by the return workflow.
     customer: { username: 'customer1@example.com', password: 'password123' },
+    admin: { username: 'admin@example.com', password: 'password123' },
     // The demo store manager from backend/database/seeders/UserRoleSeeder.php,
     // who runs "Damascene Art Downtown". Its password is public seed data;
     // E2E_USER_MANAGER_PASSWORD overrides it.

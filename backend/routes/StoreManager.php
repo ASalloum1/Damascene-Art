@@ -4,9 +4,11 @@ use App\Http\Controllers\FinancialReportsController;
 use App\Http\Controllers\StockTransfers\StockTransferController;
 use App\Http\Controllers\StoreManagers\ExpensesVendorsController;
 use App\Http\Controllers\StoreManagers\PortalController;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth:sanctum', 'actor:store-manager'])->group(function (): void {
+Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'portal-protected:staff', 'auth:sanctum', 'reject-personal-access-token', 'portal-csrf:staff', 'actor:store-manager'])->group(function (): void {
     Route::get('expenses-vendors', [ExpensesVendorsController::class, 'index']);
     Route::post('expenses', [ExpensesVendorsController::class, 'storeExpense']);
     Route::post('vendor-invoices', [ExpensesVendorsController::class, 'storeInvoice']);

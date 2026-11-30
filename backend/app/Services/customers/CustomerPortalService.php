@@ -10,12 +10,12 @@ use App\Models\Product;
 use App\Models\ProductCart;
 use App\Models\Shipping;
 use App\Models\User;
+use App\Services\Auth\RevokeUserCredentials;
 use App\Services\online\OnlineInventoryService;
 use App\Services\shared\NotificationService;
 use App\Services\shared\OrderRefundPriceAllocator;
 use App\Support\ApiPresenter;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -89,13 +89,7 @@ class CustomerPortalService
 
     public function updatePassword(User $user, string $currentPassword, string $newPassword): void
     {
-        if (! Hash::check($currentPassword, $user->password)) {
-            throw new HttpException(422, 'The current password is incorrect.');
-        }
-
-        $user->forceFill([
-            'password' => $newPassword,
-        ])->save();
+        app(RevokeUserCredentials::class)->changePassword($user, $newPassword, $currentPassword);
     }
 
     /**

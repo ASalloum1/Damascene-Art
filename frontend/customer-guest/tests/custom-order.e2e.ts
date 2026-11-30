@@ -1,20 +1,15 @@
 import { test } from '@e2e-dev/web';
-import { credentials, expect } from 'e2e';
+import { expect } from 'e2e';
 
 // An 8x8 PNG kept with the tests; POST /api/customers/special-orders stores it
 // on the public disk. Paths resolve from the project root.
 const REFERENCE_IMAGE = 'tests/fixtures/reference.png';
 
-test('a signed-in customer sends a custom order with a reference image', async ({ app, screen }) => {
-  const customer = credentials.user('customer');
+test('a signed-in customer sends a custom order with a reference image', { session: 'customer' }, async ({ app, screen }) => {
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
 
   await app.open('/');
-  await header.getByRole('button', 'الدخول').tap();
-  await main.getByLabel('البريد الإلكتروني').fill(customer.username);
-  await main.getByLabel('كلمة المرور').fill(customer.password);
-  await main.getByRole('button', 'تسجيل الدخول').tap();
   await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
 
   await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'طلب مخصص').tap();

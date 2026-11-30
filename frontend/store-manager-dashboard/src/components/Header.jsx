@@ -3,10 +3,12 @@ import { Icon } from './SvgIcons';
 import { menuItems as defaultMenuItems } from '../data/menuData';
 import { useAuth } from '../context/AuthContext.jsx';
 import { toArabicNum } from '../utils/formatters.js';
+import { useStoreManager } from '../context/StoreManagerContext.jsx';
 
 export function Header({ activePage, onNavigate, onMobileMenuOpen, notificationCount = 0, items = defaultMenuItems, showNotifications = true }) {
   const currentItem = items.find((m) => m.id === activePage);
   const { user } = useAuth();
+  const { logout } = useStoreManager();
   const displayName = user && user.fullName ? user.fullName : 'مدير المتجر';
   const avatarLetter = displayName ? displayName.trim().charAt(0) : 'م';
   const bellAriaLabel = notificationCount > 0
@@ -34,6 +36,7 @@ export function Header({ activePage, onNavigate, onMobileMenuOpen, notificationC
 
       {/* Actions */}
       <div className={styles.actions}>
+        <button className={styles.logout} onClick={logout}>تسجيل الخروج</button>
         {/* Notifications bell */}
         {showNotifications ? <button
           className={styles.iconBtn}

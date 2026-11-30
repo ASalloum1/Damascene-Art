@@ -19,11 +19,11 @@ use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\SystemNotification;
 use App\Models\User;
+use App\Services\Auth\RevokeUserCredentials;
 use App\Services\shared\NotificationService;
 use App\Support\ApiPresenter;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -193,7 +193,9 @@ class BackofficeService
         }
 
         return DB::transaction(function () use ($user, $data): array {
+            $user = User::query()->with(['admin', 'customer', 'storeManager.store'])->lockForUpdate()->findOrFail($user->id);
             $previousType = $user->type;
+            $previousStatus = ApiPresenter::normalizeUserStatus((string) $user->status);
             $type = $this->normalizeRole((string) ($data['role'] ?? $user->type));
             $status = ApiPresenter::normalizeUserStatus((string) ($data['status'] ?? $user->status));
 
@@ -206,6 +208,10 @@ class BackofficeService
                 'type' => $type,
                 'status' => $status,
             ])->save();
+
+            if ($previousType !== $type || ($previousStatus !== 'disabled' && $status === 'disabled')) {
+                app(RevokeUserCredentials::class)->revoke($user);
+            }
 
             $this->ensureActorRelation($user, $type, $status);
 
@@ -232,25 +238,25 @@ class BackofficeService
      */
     public function updateUserStatus(int $userId, string $status): array
     {
-        $user = User::query()->with('storeManager.store')->find($userId);
+        return DB::transaction(function () use ($userId, $status): array {
+            $user = User::query()->with('storeManager.store')->lockForUpdate()->find($userId);
+            if (! $user) {
+                throw new HttpException(404, 'User not found.');
+            }
+            $previousStatus = ApiPresenter::normalizeUserStatus((string) $user->status);
+            $normalizedStatus = ApiPresenter::normalizeUserStatus($status);
+            $user->forceFill(['status' => $normalizedStatus])->save();
+            if ($previousStatus !== 'disabled' && $normalizedStatus === 'disabled') {
+                app(RevokeUserCredentials::class)->revoke($user);
+            }
+            if ($user->storeManager) {
+                $user->storeManager->forceFill([
+                    'status' => $normalizedStatus,
+                ])->save();
+            }
 
-        if (! $user) {
-            throw new HttpException(404, 'User not found.');
-        }
-
-        $normalizedStatus = ApiPresenter::normalizeUserStatus($status);
-
-        $user->forceFill([
-            'status' => $normalizedStatus,
-        ])->save();
-
-        if ($user->storeManager) {
-            $user->storeManager->forceFill([
-                'status' => $normalizedStatus,
-            ])->save();
-        }
-
-        return $this->mapUser($user->fresh(['admin', 'customer', 'storeManager.store']));
+            return $this->mapUser($user->fresh(['admin', 'customer', 'storeManager.store']));
+        });
     }
 
     public function resetUserPassword(int $userId, string $password): void
@@ -261,9 +267,7 @@ class BackofficeService
             throw new HttpException(404, 'User not found.');
         }
 
-        $user->forceFill([
-            'password' => $password,
-        ])->save();
+        app(RevokeUserCredentials::class)->changePassword($user, $password);
     }
 
     /**
@@ -1012,13 +1016,7 @@ class BackofficeService
 
     public function updatePassword(User $user, string $currentPassword, string $password): void
     {
-        if (! Hash::check($currentPassword, $user->password)) {
-            throw new HttpException(422, 'The current password is incorrect.');
-        }
-
-        $user->forceFill([
-            'password' => $password,
-        ])->save();
+        app(RevokeUserCredentials::class)->changePassword($user, $password, $currentPassword);
     }
 
     private function ensureActorRelation(User $user, string $type, string $status): void

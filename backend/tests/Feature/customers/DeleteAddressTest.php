@@ -6,7 +6,6 @@ use App\Models\Address;
 use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class DeleteAddressTest extends TestCase
@@ -25,7 +24,7 @@ class DeleteAddressTest extends TestCase
             'zip_code' => '12345',
         ]);
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/addresses/delete', [
             'address_id' => $address->id,
@@ -59,7 +58,7 @@ class DeleteAddressTest extends TestCase
             'zip_code' => '54321',
         ]);
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/addresses/delete', [
             'id' => $address->id,
@@ -86,7 +85,7 @@ class DeleteAddressTest extends TestCase
             'zip_code' => '99999',
         ]);
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/addresses/delete', [
             'address_id' => $address->id,
@@ -116,7 +115,7 @@ class DeleteAddressTest extends TestCase
     {
         [$customerUser] = $this->createCustomer('customer@example.com');
 
-        Sanctum::actingAs($customerUser);
+        $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/addresses/delete', [
             'address_id' => 999,
