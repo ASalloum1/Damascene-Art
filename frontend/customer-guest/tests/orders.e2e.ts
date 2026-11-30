@@ -1,5 +1,5 @@
 import { test } from '@e2e-dev/web';
-import { credentials, expect } from 'e2e';
+import { expect } from 'e2e';
 
 // Seeded by backend/database/seeders/CustomerActivitySeeder.php: the demo
 // customer has one completed order (3 × Mosaic Mirror, express shipping).
@@ -9,16 +9,12 @@ import { credentials, expect } from 'e2e';
 const ORDER_NUMBER = /^ORD-\d{8}-\d{4}$/;
 const DELIVERED = 'تم التسليم';
 
-test('a signed-in customer opens an order, its details and its tracking', async ({ app, browser, screen }) => {
-  const customer = credentials.user('customer');
+test('a signed-in customer opens an order, its details and its tracking', { session: 'customer' }, async ({ app, browser, screen }) => {
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
 
   await app.open('/');
-  await header.getByRole('button', 'الدخول').tap();
-  await main.getByLabel('البريد الإلكتروني').fill(customer.username);
-  await main.getByLabel('كلمة المرور').fill(customer.password);
-  await main.getByRole('button', 'تسجيل الدخول').tap();
+  await header.getByRole('button', 'حسابي').tap();
   // The account count includes orders created by earlier tests in this suite.
   // The seeded delivered order below is the stable contract for this journey.
   const ordersStat = main.getByRole('button', /^طلباتي\s*[٠-٩]+$/);

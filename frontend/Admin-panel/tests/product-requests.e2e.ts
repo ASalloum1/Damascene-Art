@@ -1,16 +1,12 @@
 import { test } from '@e2e-dev/web';
-import { credentials, expect } from 'e2e';
+import { expect } from 'e2e';
 
-test('an admin reviews a branch request and directly adds a product into the warehouse', async ({ app, screen, browser }) => {
-  const admin = credentials.user('admin');
+test('an admin reviews a branch request and directly adds a product into the warehouse', { session: 'admin' }, async ({ app, screen, browser }) => {
   const pendingProduct = 'E2E Pending Brass Tray';
   const product = `E2E Warehouse Card ${Date.now()}`;
   const main = screen.getByRole('main');
 
   await app.open('/');
-  await main.getByLabel('البريد الإلكتروني').fill(admin.username);
-  await main.getByLabel('كلمة المرور').fill(admin.password);
-  await main.getByRole('button', 'تسجيل الدخول').tap();
   await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 10_000 });
 
   const navigation = screen.getByRole('navigation');

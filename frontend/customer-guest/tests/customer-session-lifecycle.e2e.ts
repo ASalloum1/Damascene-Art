@@ -188,7 +188,7 @@ test('same-customer focus revalidation keeps the profile draft mounted', async (
   expect(afterLogout).toEqual({ oldFieldConnected: false, privateContentExists: false });
 });
 
-test('private confirmation portals stay hidden and release the focus trap while the session is unverified', async ({ app, browser, screen }) => {
+test('private confirmation portals stay hidden and release the focus trap while the session is unverified', { session: 'customer' }, async ({ app, browser, screen }) => {
   let nextCheck: HeldCheck | null = null;
   await browser.route('**/api/customers/me', async (route) => {
     const heldCheck = nextCheck;
@@ -199,7 +199,10 @@ test('private confirmation portals stay hidden and release the focus trap while 
     }
     await route.continue();
   });
-  const { main } = await signInCustomer(app, screen);
+  await app.open('/');
+  await screen.getByRole('banner').getByRole('button', 'حسابي').tap();
+  const main = screen.getByRole('main');
+  await expect(main.getByRole('heading', 'حسابي')).toBeVisible();
   await main.getByRole('button', /^عناويني\s*١$/).tap();
   await expect(main.getByRole('heading', 'عناويني')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('Bab Touma Street')).toBeVisible({ timeout: 10_000 });

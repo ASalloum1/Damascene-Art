@@ -1,11 +1,10 @@
 import { test } from '@e2e-dev/web';
-import { credentials, expect } from 'e2e';
+import { expect } from 'e2e';
 
 const REFERENCE_IMAGE = 'tests/fixtures/reference.png';
 const PROMPTS = ['مشهد اختبار أول', 'مشهد اختبار ثان'];
 
-test('scene handoff sends keepalive before navigation and survives a missing CSRF cookie', async ({ app, browser, screen }) => {
-  const customer = credentials.user('customer');
+test('scene handoff sends keepalive before navigation and survives a missing CSRF cookie', { session: 'customer' }, async ({ app, browser, screen }) => {
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
   let generatedScenes = 0;
@@ -49,10 +48,6 @@ test('scene handoff sends keepalive before navigation and survives a missing CSR
   });
 
   await app.open('/');
-  await header.getByRole('button', 'الدخول').tap();
-  await main.getByLabel('البريد الإلكتروني').fill(customer.username);
-  await main.getByLabel('كلمة المرور').fill(customer.password);
-  await main.getByRole('button', 'تسجيل الدخول').tap();
   await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
 
   const initialCsrfPrime = browser.waitForResponse(/\/sanctum\/customers\/csrf-cookie/);

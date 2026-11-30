@@ -114,12 +114,9 @@ test('a staff member without admin access keeps their session on 403', async ({ 
   });
 });
 
-test('an admin replies to a review using the staff session', async ({ app, browser, screen }) => {
-  const admin = credentials.user('admin');
+test('an admin replies to a review using the staff session', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/');
-  await screen.getByLabel('البريد الإلكتروني').fill(admin.username);
-  await screen.getByLabel('كلمة المرور').fill(admin.password);
-  await screen.getByRole('button', 'تسجيل الدخول').tap();
+  await expect(screen.getByRole('navigation')).toBeVisible();
   await screen.getByRole('navigation').getByRole('button').filter({ hasText: 'إدارة التقييمات' }).tap();
   const review = screen.getByRole('article').filter({ hasText: 'Very nice customer support.' });
   await review.getByRole('button', 'رد بالبريد').tap();
