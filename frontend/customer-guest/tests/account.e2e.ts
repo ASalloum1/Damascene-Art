@@ -1,5 +1,5 @@
 import { test } from '@e2e-dev/web';
-import { credentials, expect } from 'e2e';
+import { expect } from 'e2e';
 
 // Seeded by backend/database/seeders/UserRoleSeeder.php and
 // CustomerActivitySeeder.php: the demo customer is "Rama Ali", with one
@@ -7,16 +7,12 @@ import { credentials, expect } from 'e2e';
 const SEEDED_FIRST_NAME = 'Rama';
 const NEW_FIRST_NAME = 'Layla';
 
-test('a signed-in customer changes their first name and it survives a reload', async ({ app, browser, screen }) => {
-  const customer = credentials.user('customer');
+test('a signed-in customer changes their first name and it survives a reload', { session: 'customer' }, async ({ app, browser, screen }) => {
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
 
   await app.open('/');
-  await header.getByRole('button', 'الدخول').tap();
-  await main.getByLabel('البريد الإلكتروني').fill(customer.username);
-  await main.getByLabel('كلمة المرور').fill(customer.password);
-  await main.getByRole('button', 'تسجيل الدخول').tap();
+  await header.getByRole('button', 'حسابي').tap();
 
   // Login lands on the account page. The reviews count comes from
   // GET carts/rate-feedbacks, the recent orders from GET orders/latest.
@@ -48,16 +44,12 @@ test('a signed-in customer changes their first name and it survives a reload', a
   await expect(firstName).toHaveValue(SEEDED_FIRST_NAME);
 });
 
-test('a signed-in customer confirms a saved-address deletion', async ({ app, screen }) => {
-  const customer = credentials.user('customer');
+test('a signed-in customer confirms a saved-address deletion', { session: 'customer' }, async ({ app, screen }) => {
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
 
   await app.open('/');
-  await header.getByRole('button', 'الدخول').tap();
-  await main.getByLabel('البريد الإلكتروني').fill(customer.username);
-  await main.getByLabel('كلمة المرور').fill(customer.password);
-  await main.getByRole('button', 'تسجيل الدخول').tap();
+  await header.getByRole('button', 'حسابي').tap();
   await expect(main.getByRole('heading', 'حسابي')).toBeVisible({ timeout: 10_000 });
 
   await main.getByRole('button', /^عناويني\s*١$/).tap();

@@ -10,16 +10,11 @@ const ORDER_NUMBER = /^ORD-\d{8}-\d{4}$/;
 const PRICE_REVIEW_LABEL = 'أوافق على الأسعار المحدثة قبل تأكيد الطلب';
 const PRICE_REVIEW_ERROR = 'تغيّرت أسعار السلة. راجع الأسعار الحالية ووافق عليها قبل إتمام الطلب.';
 
-priceChangeTest('a signed-in customer buys a product and finds the order in My orders', async ({ app, screen, browser, changeProductPrice }) => {
-  const customer = credentials.user('customer');
+priceChangeTest('a signed-in customer buys a product and finds the order in My orders', { session: 'customer' }, async ({ app, screen, browser, changeProductPrice }) => {
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
 
   await app.open('/');
-  await header.getByRole('button', 'الدخول').tap();
-  await main.getByLabel('البريد الإلكتروني').fill(customer.username);
-  await main.getByLabel('كلمة المرور').fill(customer.password);
-  await main.getByRole('button', 'تسجيل الدخول').tap();
   await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
 
   await changeProductPrice(PRODUCT.name, 60);

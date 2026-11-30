@@ -25,7 +25,7 @@ test('staff login supports English and digits on a narrow dark screen', async ({
   await app.screenshot('staff-login-en-dark-mobile');
 });
 
-test('customer remembers a session across reload and signs out', async ({ app, browser, screen }) => {
+test.setup('customer remembers a session across reload', { sessions: ['customer'] }, async ({ app, browser, screen, session }) => {
   const customer = credentials.user('customer');
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
@@ -60,6 +60,7 @@ test('customer remembers a session across reload and signs out', async ({ app, b
   await expect(main.getByRole('heading', 'حسابي')).toBeVisible({ timeout: 10_000 });
   const cookies = await browser.cookies();
   expect(cookies.some((cookie) => cookie.name === 'damascene_customer_session' && cookie.httpOnly)).toBe(true);
+  expect(cookies.some((cookie) => cookie.name === 'XSRF-CUSTOMER' && !cookie.httpOnly)).toBe(true);
   expect(await browser.evaluate(() => localStorage.getItem('token'))).toBe(null);
   expect(await browser.evaluate(() => localStorage.getItem('user'))).toBe(null);
   const firstName = main.getByLabel('الاسم الأول');
@@ -74,11 +75,12 @@ test('customer remembers a session across reload and signs out', async ({ app, b
   await browser.reload();
   await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
   await header.getByRole('button', 'حسابي').tap();
-  await main.getByRole('button', 'تسجيل الخروج').tap();
-  await expect(header.getByRole('button', 'الدخول')).toBeVisible({ timeout: 10_000 });
-  expect(await browser.evaluate(() => localStorage.getItem('token'))).toBe(null);
-  await browser.reload();
-  await expect(header.getByRole('button', 'الدخول')).toBeVisible({ timeout: 10_000 });
+  await expect(firstName).toHaveValue('Rama', { timeout: 10_000 });
+  await browser.evaluate(() => {
+    localStorage.removeItem('damascene-staff-session-event');
+    localStorage.removeItem('sidebarCollapsed');
+  });
+  await session.save('customer');
 });
 
 test('customer login supports English on a narrow dark screen', async ({ app, browser, screen }) => {
@@ -281,6 +283,8 @@ test('customer can sign out from desktop and mobile navigation', async ({ app, b
   }
   expect((await desktopLogoutResponse).status).toBe(204);
   await expect(header.getByRole('button', 'الدخول')).toBeVisible({ timeout: 10_000 });
+  expect(await browser.evaluate(() => localStorage.getItem('token'))).toBe(null);
+  expect(await browser.evaluate(() => localStorage.getItem('user'))).toBe(null);
   expect(await browser.evaluate(async () => {
     const [customerIdentity, staffIdentity] = await Promise.all([
       fetch('/api/customers/me', { credentials: 'include' }),
@@ -301,6 +305,8 @@ test('customer can sign out from desktop and mobile navigation', async ({ app, b
   await expect(signedOutDrawer.getByRole('button', 'الدخول')).toBeVisible({ timeout: 10_000 });
   expect(logoutRequests).toBe(2);
   expect(await browser.evaluate(() => (window as typeof window & { customerLogoutCalls: number }).customerLogoutCalls)).toBe(2);
+  expect(await browser.evaluate(() => localStorage.getItem('token'))).toBe(null);
+  expect(await browser.evaluate(() => localStorage.getItem('user'))).toBe(null);
   expect(await browser.evaluate(async () => {
     const [customerIdentity, staffIdentity] = await Promise.all([
       fetch('/api/customers/me', { credentials: 'include' }),
@@ -308,4 +314,7 @@ test('customer can sign out from desktop and mobile navigation', async ({ app, b
     ]);
     return { customer: customerIdentity.status, staff: staffIdentity.status };
   })).toEqual({ customer: 401, staff: 200 });
+  await browser.reload();
+  await header.getByRole('button', 'فتح القائمة').tap();
+  await expect(screen.getByRole('dialog', 'قائمة التنقل').getByRole('button', 'الدخول')).toBeVisible({ timeout: 10_000 });
 });

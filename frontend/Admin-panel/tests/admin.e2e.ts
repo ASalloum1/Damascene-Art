@@ -28,7 +28,8 @@ test('a customer account cannot open the panel', async ({ app, screen }) => {
   await expect(screen.getByRole('navigation')).toHaveCount(0);
 });
 
-// One test owns the admin login: every login revokes the account's earlier tokens.
+// This independent flow signs out at the end, so it uses its own login rather
+// than consuming the reusable business-session fixture.
 test('an admin sees real dashboard data and manages a product', async ({ app, screen }) => {
   const admin = credentials.user('admin');
   const product = `E2E Brass Lantern ${Date.now()}`;

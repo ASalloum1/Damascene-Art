@@ -1,20 +1,15 @@
-import { credentials, expect } from 'e2e';
+import { expect } from 'e2e';
 import { priceChangeTest } from './support/price-change-fixture.ts';
 
 // Seeded by backend/database/seeders/CatalogSeeder.php. The seeded customer
 // starts with no in-progress cart, so after one add the cart holds one item.
 const PRODUCT = { name: 'Wooden Box' };
 
-priceChangeTest('a signed-in customer adds a product and opens the cart', async ({ app, screen, browser, changeProductPrice }) => {
-  const customer = credentials.user('customer');
+priceChangeTest('a signed-in customer adds a product and opens the cart', { session: 'customer' }, async ({ app, screen, browser, changeProductPrice }) => {
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
 
   await app.open('/');
-  await header.getByRole('button', 'الدخول').tap();
-  await main.getByLabel('البريد الإلكتروني').fill(customer.username);
-  await main.getByLabel('كلمة المرور').fill(customer.password);
-  await main.getByRole('button', 'تسجيل الدخول').tap();
   await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
 
   await changeProductPrice(PRODUCT.name, 80);
@@ -64,10 +59,9 @@ priceChangeTest('a signed-in customer adds a product and opens the cart', async 
   await expect(main.getByRole('button', 'متابعة الشراء')).toHaveCount(0);
 });
 
-priceChangeTest('Arabic cart and price review fit on a phone', async ({ app, screen, browser, changeProductPrice }) => {
+priceChangeTest('Arabic cart and price review fit on a phone', { session: 'customer' }, async ({ app, screen, browser, changeProductPrice }) => {
   await browser.setViewport({ width: 390, height: 844 });
 
-  const customer = credentials.user('customer');
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
   const navigateOnPhone = async (name: string) => {
@@ -76,11 +70,10 @@ priceChangeTest('Arabic cart and price review fit on a phone', async ({ app, scr
   };
 
   await app.open('/');
-  await navigateOnPhone('الدخول');
-  await main.getByLabel('البريد الإلكتروني').fill(customer.username);
-  await main.getByLabel('كلمة المرور').fill(customer.password);
-  await main.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(main.getByRole('heading', 'حسابي')).toBeVisible({ timeout: 10_000 });
+  await header.getByRole('button', 'فتح القائمة').tap();
+  const signedInDrawer = screen.getByRole('dialog', 'قائمة التنقل');
+  await expect(signedInDrawer.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
+  await signedInDrawer.getByRole('button', 'إغلاق القائمة').tap();
 
   await changeProductPrice(PRODUCT.name, 80);
   await navigateOnPhone('المتجر');

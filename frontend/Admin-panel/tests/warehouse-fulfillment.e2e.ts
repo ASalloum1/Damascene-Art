@@ -1,15 +1,11 @@
 import { test } from '@e2e-dev/web';
-import { credentials, expect } from 'e2e';
+import { expect } from 'e2e';
 
-test('an admin hands off only the warehouse allocation for an online order', async ({ app, screen, browser }) => {
-  const admin = credentials.user('admin');
+test('an admin hands off only the warehouse allocation for an online order', { session: 'admin' }, async ({ app, screen, browser }) => {
   const main = screen.getByRole('main');
 
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/');
-  await main.getByLabel('البريد الإلكتروني').fill(admin.username);
-  await main.getByLabel('كلمة المرور').fill(admin.password);
-  await screen.getByRole('button', 'تسجيل الدخول').tap();
   await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 10_000 });
 
   await screen.getByRole('navigation').getByRole('button', 'تجهيز حصص المستودع').tap();

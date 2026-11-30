@@ -4,8 +4,8 @@ import { web } from '@e2e-dev/web';
 
 export default {
   tests: 'tests/**/*.e2e.ts',
-  // Every test signs in as the seeded admin, and each login revokes that
-  // user's earlier tokens, so parallel tests would sign each other out.
+  // Tests share seeded fixture data and mutate common orders, inventory, and
+  // stores, so keep them serial for deterministic business assertions.
   workers: 1,
   agents: {
     default: { model: chatgpt('gpt-6-luna') },
