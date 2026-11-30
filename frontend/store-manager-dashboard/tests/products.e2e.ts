@@ -34,7 +34,7 @@ test('a branch submits new stock and the Online Manager approves it once', async
   await intake.getByLabel('صورة الصنف').setInputFiles('tests/fixtures/product-request.png');
   await intake.getByRole('button', 'إرسال للمراجعة').tap();
 
-  const branchRequest = () => main.getByRole('article').filter({ hasText: product });
+  const branchRequest = () => main.getByRole('article').filter({ has: screen.getByRole('heading', product, { exact: true }) });
   await expect(branchRequest().getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
   await expect(branchRequest()).toContainText('كمية واردة: ٤');
 
@@ -50,7 +50,7 @@ test('a branch submits new stock and the Online Manager approves it once', async
   await expect(onlineNavigation.getByRole('button', 'مراجعة طلبات المنتجات')).toBeVisible({ timeout: 15_000 });
   await onlineNavigation.getByRole('button', 'مراجعة طلبات المنتجات').tap();
   await expect(main.getByRole('heading', 'مراجعة طلبات المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
-  const reviewCard = () => main.getByRole('article').filter({ hasText: product });
+  const reviewCard = () => main.getByRole('article').filter({ has: screen.getByRole('heading', product, { exact: true }) });
   await expect(reviewCard().getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
   await expect(reviewCard()).toContainText('أثر القرار على رصيد الموقع');
   const previewCells = reviewCard().getByRole('table').getByRole('cell');
