@@ -1,5 +1,5 @@
 import { customerFetch } from '../api/customerAuth.js';
-import { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect, useRef } from 'react';
 import { Heart } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
@@ -16,13 +16,12 @@ export function WishlistPage({ onNavigate }) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [removingId, setRemovingId] = useState(null);
+  const wishlistRequestRef = useRef(null);
 
-  useEffect(() => {
-    fetchWishlist();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const fetchWishlist = async () => {
+  const fetchWishlist = useCallback(async () => {
+    wishlistRequestRef.current?.abort();
+    const controller = new AbortController();
+    wishlistRequestRef.current = controller;
     setIsLoading(true);
     setError('');
 
@@ -33,6 +32,7 @@ export function WishlistPage({ onNavigate }) {
           'Content-Type': 'application/json',
           'ngrok-skip-browser-warning': 'true',
         },
+        signal: controller.signal,
       });
 
       if (!response.ok) {
@@ -41,6 +41,7 @@ export function WishlistPage({ onNavigate }) {
       }
 
       const data = await response.json();
+      if (controller.signal.aborted) return;
 
       // Transform wish_lists into products format for ProductCard
       const transformedItems = data.data.wish_lists.map((item) => {
@@ -58,11 +59,20 @@ export function WishlistPage({ onNavigate }) {
 
       setWishlistItems(transformedItems);
     } catch (err) {
+      if (controller.signal.aborted) return;
       setError(err.message || 'فشل تحميل قائمة المفضلة');
     } finally {
-      setIsLoading(false);
+      if (!controller.signal.aborted) {
+        setIsLoading(false);
+        if (wishlistRequestRef.current === controller) wishlistRequestRef.current = null;
+      }
     }
-  };
+  }, [baseUrl]);
+
+  useEffect(() => {
+    void fetchWishlist();
+    return () => wishlistRequestRef.current?.abort();
+  }, [fetchWishlist]);
 
   // TODO(backend follow-up): wishlist DELETE endpoint not present in customer-guest API today.
   // For now we toggle locally (optimistic UI). When the backend exposes a delete route,

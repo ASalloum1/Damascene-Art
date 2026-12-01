@@ -18,6 +18,38 @@ test('a guest opens a category from the home page and sees its products', async 
   await expect(main.getByRole('button', CATEGORY_PRODUCTS[0])).toBeVisible({ timeout: 10_000 });
 });
 
+test('product detail mount aborts its StrictMode replay request', async ({ app, browser, screen }) => {
+  await app.open('/');
+  await browser.evaluate(() => {
+    const audit = window as typeof window & { productDetailsLifecycle?: { requests: number; aborted: number } };
+    const originalFetch = window.fetch.bind(window);
+    audit.productDetailsLifecycle = { requests: 0, aborted: 0 };
+    window.fetch = (input, init) => {
+      const rawUrl = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      const url = new URL(rawUrl, window.location.href);
+      const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
+      if (url.pathname === '/api/customers/products/details' && method === 'POST') {
+        audit.productDetailsLifecycle!.requests += 1;
+        init?.signal?.addEventListener('abort', () => {
+          audit.productDetailsLifecycle!.aborted += 1;
+        }, { once: true });
+      }
+      return originalFetch(input, init);
+    };
+  });
+
+  const header = screen.getByRole('banner');
+  const main = screen.getByRole('main');
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
+  await expect(main.getByRole('list', 'المنتجات').getByRole('button', 'Copper Tray')).toBeVisible({ timeout: 10_000 });
+  await main.getByRole('list', 'المنتجات').getByRole('button', 'Copper Tray').tap();
+  await expect(main.getByRole('heading', 'Copper Tray', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  const lifecycle = await browser.evaluate(() => (
+    (window as typeof window & { productDetailsLifecycle?: { requests: number; aborted: number } }).productDetailsLifecycle
+  ));
+  expect(lifecycle).toEqual({ requests: 2, aborted: 1 });
+});
+
 test('a guest searches for a product, then for nonsense', async ({ app, screen }) => {
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');

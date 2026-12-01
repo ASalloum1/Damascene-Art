@@ -1,5 +1,5 @@
 import { customerFetch } from '../api/customerAuth.js';
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { MapPin, Trash2, Plus } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
@@ -23,12 +23,13 @@ export function AddressesPage() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [deletingId, setDeletingId] = useState(null);
   const [pendingDeleteId, setPendingDeleteId] = useState(null);
+  const addressesRequestRef = useRef(null);
+  const hasLoadedAddressesRef = useRef(false);
 
-  useEffect(() => {
-    fetchAddresses();
-  }, []);
-
-  const fetchAddresses = async () => {
+  const fetchAddresses = useCallback(async () => {
+    addressesRequestRef.current?.abort();
+    const controller = new AbortController();
+    addressesRequestRef.current = controller;
     setIsLoading(true);
     setError('');
     try {
@@ -36,20 +37,31 @@ export function AddressesPage() {
         `${baseUrl}/api/customers/addresses`,
         buildRequestInit({
           method: 'GET',
-
+          signal: controller.signal,
         }),
       );
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         throw new Error(data.message || `خطأ: ${response.status}`);
       }
+      if (controller.signal.aborted) return;
       setAddresses(data?.data?.addresses ?? []);
+      hasLoadedAddressesRef.current = true;
     } catch (err) {
+      if (controller.signal.aborted) return;
       setError(err.message || 'فشل تحميل العناوين');
     } finally {
-      setIsLoading(false);
+      if (!controller.signal.aborted) {
+        setIsLoading(false);
+        if (addressesRequestRef.current === controller) addressesRequestRef.current = null;
+      }
     }
-  };
+  }, [baseUrl, buildRequestInit]);
+
+  useEffect(() => {
+    void fetchAddresses();
+    return () => addressesRequestRef.current?.abort();
+  }, [fetchAddresses]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -94,9 +106,15 @@ export function AddressesPage() {
       }
       const created = data?.data?.address;
       if (created) {
-        setAddresses((prev) => [...prev, created]);
+        addressesRequestRef.current?.abort();
+        addressesRequestRef.current = null;
+        if (hasLoadedAddressesRef.current) {
+          setAddresses((prev) => [...prev, created]);
+        } else {
+          await fetchAddresses();
+        }
       } else {
-        fetchAddresses();
+        await fetchAddresses();
       }
       setForm(emptyForm);
     } catch (err) {

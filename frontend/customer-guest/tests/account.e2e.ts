@@ -78,3 +78,117 @@ test('a signed-in customer confirms a saved-address deletion', { session: 'custo
   await main.getByRole('button', 'إضافة العنوان').tap();
   await expect(main.getByText('Bab Touma Street')).toBeVisible({ timeout: 10_000 });
 });
+
+test('a newly created address survives an older in-flight list response', { session: 'customer' }, async ({ app, browser, screen }) => {
+  let markInitialReadSeen = () => {};
+  const initialReadSeen = new Promise<void>((resolve) => { markInitialReadSeen = resolve; });
+  let releaseInitialRead = () => {};
+  const initialReadReleased = new Promise<void>((resolve) => { releaseInitialRead = resolve; });
+  let markInitialReadHandled = () => {};
+  const initialReadHandled = new Promise<void>((resolve) => { markInitialReadHandled = resolve; });
+  type AddressCreation = { status: number; id: number | string | null };
+  let createdAddress: AddressCreation | null = null;
+  let markAddressCreated = (_created: AddressCreation) => {};
+  const addressCreated = new Promise<AddressCreation>((resolve) => { markAddressCreated = resolve; });
+  let holdInitialRead = true;
+
+  await browser.route('**/api/customers/addresses', async (route) => {
+    if (route.request.method === 'POST') {
+      const response = await route.fetch();
+      const payload = await response.json();
+      createdAddress = {
+        status: response.status,
+        id: payload?.data?.address?.id ?? null,
+      };
+      markAddressCreated(createdAddress);
+      await route.fulfill({ status: response.status, json: payload });
+      return;
+    }
+    if (route.request.method !== 'GET' || !holdInitialRead) {
+      await route.continue();
+      return;
+    }
+
+    holdInitialRead = false;
+    const response = await route.fetch();
+    const stalePayload = await response.json();
+    markInitialReadSeen();
+    await initialReadReleased;
+    try {
+      await route.fulfill({ status: response.status, json: stalePayload });
+    } catch {
+      // The page may abort this response after it starts a post-create refresh.
+    } finally {
+      markInitialReadHandled();
+    }
+  });
+
+  const header = screen.getByRole('banner');
+  const main = screen.getByRole('main');
+  await app.open('/');
+  await header.getByRole('button', 'حسابي').tap();
+  await expect(main.getByRole('heading', 'حسابي')).toBeVisible({ timeout: 10_000 });
+  await main.getByRole('button', /^عناويني/).tap();
+  await expect(main.getByRole('heading', 'عناويني')).toBeVisible({ timeout: 10_000 });
+  await initialReadSeen;
+
+  const street = `E2E Address ${Date.now()}`;
+  let primaryError: unknown;
+  let hasPrimaryError = false;
+  let cleanupError: unknown;
+  try {
+    await main.getByLabel('البلد').fill('Syria');
+    await main.getByLabel('المدينة').fill('Damascus');
+    await main.getByLabel('الشارع').fill(street);
+    await main.getByLabel('الرمز البريدي').fill('10012');
+    await main.getByRole('button', 'إضافة العنوان').tap();
+    const created = await addressCreated;
+    expect(created.status).toBe(201);
+    expect(created.id).not.toBeNull();
+    await expect(main.getByText(street)).toBeVisible({ timeout: 10_000 });
+
+    releaseInitialRead();
+    await initialReadHandled;
+    await expect(main.getByText(street)).toBeVisible({ timeout: 10_000 });
+  } catch (error) {
+    primaryError = error;
+    hasPrimaryError = true;
+  } finally {
+    releaseInitialRead();
+    await initialReadHandled;
+    if (createdAddress?.status === 201 && createdAddress.id !== null) {
+      try {
+        const deleteStatus = await browser.evaluate(async (addressId: number | string) => {
+          const cookie = document.cookie.split('; ').find((part) => part.startsWith('XSRF-CUSTOMER='));
+          const token = cookie ? decodeURIComponent(cookie.slice('XSRF-CUSTOMER='.length)) : null;
+          if (!token) return 0;
+          const response = await fetch('/api/customers/addresses/delete', {
+            method: 'POST',
+            credentials: 'include',
+            headers: {
+              Accept: 'application/json',
+              'Content-Type': 'application/json',
+              'X-XSRF-TOKEN': token,
+            },
+            body: JSON.stringify({ address_id: addressId }),
+          });
+          return response.status;
+        }, createdAddress.id);
+        if (deleteStatus !== 200) {
+          throw new Error(`Account E2E address fixture cleanup failed with status ${deleteStatus}.`);
+        }
+      } catch (error) {
+        cleanupError = error;
+      }
+    }
+  }
+
+  if (hasPrimaryError) {
+    if (cleanupError) {
+      // eslint-disable-next-line no-console
+      console.error('[account.e2e] cleanup failed after primary assertion error:', cleanupError);
+    }
+    throw primaryError;
+  }
+  if (cleanupError) throw cleanupError;
+});

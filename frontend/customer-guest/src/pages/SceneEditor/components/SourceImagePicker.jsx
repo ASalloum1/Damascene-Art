@@ -59,9 +59,10 @@ export function SourceImagePicker({
   // do not have a real backend image, so they remain demo-only.
   useEffect(() => {
     if (sourceType !== 'catalog' || catalog !== null) return undefined;
-    let aborted = false;
+    const controller = new AbortController();
     fetch(`${baseUrl}${endpoints.products}`, {
       method: 'GET',
+      signal: controller.signal,
       headers: {
         Accept: 'application/json',
         'ngrok-skip-browser-warning': 'true',
@@ -69,7 +70,7 @@ export function SourceImagePicker({
     })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error('http_' + r.status))))
       .then((data) => {
-        if (aborted) return;
+        if (controller.signal.aborted) return;
         const list = data?.data?.products ?? [];
         setCatalog({
           products: list.map((p) => ({
@@ -81,15 +82,13 @@ export function SourceImagePicker({
         });
       })
       .catch(() => {
-        if (aborted) return;
+        if (controller.signal.aborted) return;
         setCatalog({
           products: fallbackProducts.map((p) => ({ id: p.id, name: p.name, image: null })),
           error: 'تعذّر تحميل المنتجات — يتم عرض قائمة احتياطية',
         });
       });
-    return () => {
-      aborted = true;
-    };
+    return () => controller.abort();
   }, [sourceType, baseUrl, endpoints, catalog]);
 
   const handleFileChange = (e) => {

@@ -1,6 +1,6 @@
 # Customer storefront audit ledger
 
-**Audit owner:** `customer-storefront`. **Inventory entries:** 167. **Rule review:** 0/167 entries reviewed; all rows are `unreviewed`.
+**Audit owner:** `customer-storefront`. **Inventory entries:** 168. **Rule review:** 168/168 entries reviewed. All confirmed storefront performance/lifecycle findings are fixed and their affected checks passed; real-AI quality validation is deferred to issue #146.
 
 Owns all tracked customer Vite source/styles and its app-scoped dependencies/config. It consumes shared preference/login modules and hosts staff login in the integrated test stack; those shared implementation files remain owned by `shared-runtime`.
 
@@ -10,200 +10,266 @@ The inventory covers tracked React/JavaScript/TypeScript source, app styles, dir
 
 | Path | Kind | Consumer(s) | Review status |
 | --- | --- | --- | --- |
-| `frontend/customer-guest/.env.example` | environment template | customer storefront package | unreviewed |
-| `frontend/customer-guest/e2e.config.ts` | E2E verification config | customer storefront package | unreviewed |
-| `frontend/customer-guest/eslint.config.js` | lint config | customer storefront package | unreviewed |
-| `frontend/customer-guest/index.html` | Vite HTML entry | customer storefront package | unreviewed |
-| `frontend/customer-guest/package-lock.json` | locked dependency graph | customer storefront package | unreviewed |
-| `frontend/customer-guest/package.json` | direct dependency manifest | customer storefront package | unreviewed |
-| `frontend/customer-guest/scripts/e2e-stack.js` | E2E stack launcher | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/App.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/App.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/api/catalogApi.js` | JavaScript/TypeScript module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/api/chatbotApi.index.js` | JavaScript/TypeScript module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/api/chatbotApi.js` | JavaScript/TypeScript module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/api/chatbotApi.mock.js` | JavaScript/TypeScript module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/api/customerAuth.js` | JavaScript/TypeScript module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/api/customerSession.js` | JavaScript/TypeScript module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/api/mockData.js` | JavaScript/TypeScript module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/api/sceneEditor.js` | JavaScript/TypeScript module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/api/visualSearchApi.index.js` | JavaScript/TypeScript module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/api/visualSearchApi.js` | JavaScript/TypeScript module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/api/visualSearchApi.mock.js` | JavaScript/TypeScript module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/Badge.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/Badge.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/Breadcrumb.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/Breadcrumb.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/Button.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/Button.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/CategoryCard.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/CategoryCard.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/ChatbotFab.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/ChatbotFab.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/ConfirmModal.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/ConfirmModal.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/EmptyState.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/EmptyState.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/FAQItem.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/FAQItem.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/Footer.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/Footer.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/InputField.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/InputField.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/Modal.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/Modal.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/Navbar.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/Navbar.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/OrderSummary.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/OrderSummary.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/Ornament.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/Ornament.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/PageHero.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/PageHero.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/PolicySection.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/PolicySection.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/ProductCard.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/ProductCard.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/QuantitySelector.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/QuantitySelector.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/SectionHeader.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/SectionHeader.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/Skeleton.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/Skeleton.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/StarRating.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/StarRating.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/TestimonialCard.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/TestimonialCard.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/Toast.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/Toast.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/TrackingStep.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/TrackingStep.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/VisualSearchButton.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/VisualSearchButton.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/chatbot/ChatbotComposer.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/chatbot/ChatbotComposer.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/chatbot/ChatbotDrawer.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/chatbot/ChatbotDrawer.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/chatbot/ChatbotEmptyState.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/chatbot/ChatbotEmptyState.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/chatbot/ChatbotErrorBanner.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/chatbot/ChatbotErrorBanner.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/chatbot/ChatbotHeader.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/chatbot/ChatbotHeader.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/chatbot/ChatbotMessageBubble.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/chatbot/ChatbotMessageBubble.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/chatbot/ChatbotMessageList.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/chatbot/ChatbotMessageList.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/chatbot/ChatbotTypingIndicator.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/chatbot/ChatbotTypingIndicator.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/toastContext.js` | JavaScript/TypeScript module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/visualSearch/ImageDropZone.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/visualSearch/ImageDropZone.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/visualSearch/QueryImagePreview.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/visualSearch/QueryImagePreview.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/visualSearch/ResultCard.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/visualSearch/ResultCard.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/visualSearch/ResultsGrid.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/visualSearch/ResultsGrid.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/visualSearch/ResultsPagination.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/components/visualSearch/ResultsPagination.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/config/api.config.js` | JavaScript/TypeScript module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/context/ApiProvider.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/context/apiContext.js` | JavaScript/TypeScript module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/context/customerPrivateVisibilityContext.js` | JavaScript/TypeScript module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/data/index.js` | JavaScript/TypeScript module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/hooks/useChatbot.js` | JavaScript/TypeScript module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/hooks/useVisualSearch.js` | JavaScript/TypeScript module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/main.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/AboutPage.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/AboutPage.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/AccountPage.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/AccountPage.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/AddressesPage.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/AddressesPage.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/CartPage.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/CartPage.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/CategoryPage.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/CategoryPage.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/CheckoutPage.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/CheckoutPage.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/ConfirmationPage.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/ConfirmationPage.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/ContactPage.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/ContactPage.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/CustomOrderPage.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/CustomOrderPage.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/FAQPage.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/FAQPage.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/HomePage.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/HomePage.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/LoginPage.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/LoginPage.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/MyOrdersPage.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/MyOrdersPage.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/MyReviewsPage.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/MyReviewsPage.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/NotFoundPage.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/NotFoundPage.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/PrivacyPage.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/PrivacyPage.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/ProductPage.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/ProductPage.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/RegisterPage.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/RegisterPage.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/ReturnPolicyPage.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/ReturnPolicyPage.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/SceneEditor/SceneEditor.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/SceneEditor/SceneEditorPage.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/SceneEditor/components/GenerateButton.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/SceneEditor/components/HistoryStrip.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/SceneEditor/components/PromptInput.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/SceneEditor/components/ResultPanel.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/SceneEditor/components/SourceImagePicker.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/SearchPage.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/SearchPage.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/ShopPage.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/ShopPage.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/TrackingPage.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/TrackingPage.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/VisualSearchPage.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/VisualSearchPage.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/WishlistPage.jsx` | React component/module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/pages/WishlistPage.module.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/styles/global.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/styles/tokens.css` | stylesheet | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/utils/customerApi.js` | JavaScript/TypeScript module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/utils/imageUrl.js` | JavaScript/TypeScript module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/utils/rtl.js` | JavaScript/TypeScript module | customer storefront package | unreviewed |
-| `frontend/customer-guest/src/utils/throttle.js` | JavaScript/TypeScript module | customer storefront package | unreviewed |
-| `frontend/customer-guest/vite.config.js` | Vite runtime/build config | customer storefront package | unreviewed |
+| `frontend/customer-guest/.env.example` | environment template | customer storefront package | reviewed |
+| `frontend/customer-guest/e2e.config.ts` | E2E verification config | customer storefront package | reviewed |
+| `frontend/customer-guest/eslint.config.js` | lint config | customer storefront package | reviewed |
+| `frontend/customer-guest/index.html` | Vite HTML entry | customer storefront package | reviewed |
+| `frontend/customer-guest/package-lock.json` | locked dependency graph | customer storefront package | reviewed |
+| `frontend/customer-guest/package.json` | direct dependency manifest | customer storefront package | reviewed |
+| `frontend/customer-guest/scripts/e2e-stack.js` | E2E stack launcher | customer storefront package | reviewed |
+| `frontend/customer-guest/src/App.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/App.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/api/catalogApi.js` | JavaScript/TypeScript module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/api/chatbotApi.index.js` | JavaScript/TypeScript module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/api/chatbotApi.js` | JavaScript/TypeScript module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/api/chatbotApi.mock.js` | JavaScript/TypeScript module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/api/customerAuth.js` | JavaScript/TypeScript module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/api/customerSession.js` | JavaScript/TypeScript module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/api/mockData.js` | JavaScript/TypeScript module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/api/sceneEditor.js` | JavaScript/TypeScript module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/api/visualSearchApi.index.js` | JavaScript/TypeScript module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/api/visualSearchApi.js` | JavaScript/TypeScript module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/api/visualSearchApi.mock.js` | JavaScript/TypeScript module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/Badge.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/Badge.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/Breadcrumb.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/Breadcrumb.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/Button.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/Button.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/CategoryCard.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/CategoryCard.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/ChatbotFab.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/ChatbotFab.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/ConfirmModal.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/ConfirmModal.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/EmptyState.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/EmptyState.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/FAQItem.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/FAQItem.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/Footer.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/Footer.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/InputField.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/InputField.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/Modal.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/Modal.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/Navbar.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/Navbar.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/OrderSummary.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/OrderSummary.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/Ornament.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/Ornament.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/PageHero.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/PageHero.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/PolicySection.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/PolicySection.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/ProductCard.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/ProductCard.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/QuantitySelector.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/QuantitySelector.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/SectionHeader.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/SectionHeader.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/Skeleton.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/Skeleton.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/StarRating.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/StarRating.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/TestimonialCard.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/TestimonialCard.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/Toast.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/Toast.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/TrackingStep.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/TrackingStep.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/VisualSearchButton.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/VisualSearchButton.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/chatbot/ChatbotComposer.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/chatbot/ChatbotComposer.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/chatbot/ChatbotDrawer.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/chatbot/ChatbotDrawer.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/chatbot/ChatbotEmptyState.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/chatbot/ChatbotEmptyState.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/chatbot/ChatbotErrorBanner.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/chatbot/ChatbotErrorBanner.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/chatbot/ChatbotHeader.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/chatbot/ChatbotHeader.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/chatbot/ChatbotMessageBubble.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/chatbot/ChatbotMessageBubble.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/chatbot/ChatbotMessageList.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/chatbot/ChatbotMessageList.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/chatbot/ChatbotTypingIndicator.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/chatbot/ChatbotTypingIndicator.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/toastContext.js` | JavaScript/TypeScript module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/visualSearch/ImageDropZone.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/visualSearch/ImageDropZone.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/visualSearch/QueryImagePreview.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/visualSearch/QueryImagePreview.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/visualSearch/ResultCard.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/visualSearch/ResultCard.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/visualSearch/ResultsGrid.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/visualSearch/ResultsGrid.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/visualSearch/ResultsPagination.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/components/visualSearch/ResultsPagination.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/config/api.config.js` | JavaScript/TypeScript module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/context/ApiProvider.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/context/apiContext.js` | JavaScript/TypeScript module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/context/customerPrivateVisibilityContext.js` | JavaScript/TypeScript module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/data/index.js` | JavaScript/TypeScript module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/hooks/useChatbot.js` | JavaScript/TypeScript module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/hooks/useVisualSearch.js` | JavaScript/TypeScript module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/main.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/AboutPage.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/AboutPage.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/AccountPage.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/AccountPage.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/AddressesPage.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/AddressesPage.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/CartPage.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/CartPage.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/CategoryPage.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/CategoryPage.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/CheckoutPage.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/CheckoutPage.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/ConfirmationPage.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/ConfirmationPage.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/ContactPage.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/ContactPage.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/CustomOrderPage.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/CustomOrderPage.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/FAQPage.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/FAQPage.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/HomePage.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/HomePage.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/LoginPage.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/LoginPage.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/MyOrdersPage.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/MyOrdersPage.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/MyReviewsPage.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/MyReviewsPage.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/NotFoundPage.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/NotFoundPage.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/PrivacyPage.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/PrivacyPage.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/ProductPage.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/ProductPage.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/RegisterPage.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/RegisterPage.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/ReturnPolicyPage.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/ReturnPolicyPage.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/SceneEditor/SceneEditor.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/SceneEditor/SceneEditorPage.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/SceneEditor/components/GenerateButton.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/SceneEditor/components/HistoryStrip.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/SceneEditor/components/PromptInput.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/SceneEditor/components/ResultPanel.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/SceneEditor/components/SourceImagePicker.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/SearchPage.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/SearchPage.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/ShopPage.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/ShopPage.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/StripeCheckout.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/TrackingPage.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/TrackingPage.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/VisualSearchPage.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/VisualSearchPage.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/WishlistPage.jsx` | React component/module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/pages/WishlistPage.module.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/styles/global.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/styles/tokens.css` | stylesheet | customer storefront package | reviewed |
+| `frontend/customer-guest/src/utils/customerApi.js` | JavaScript/TypeScript module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/utils/imageUrl.js` | JavaScript/TypeScript module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/utils/rtl.js` | JavaScript/TypeScript module | customer storefront package | reviewed |
+| `frontend/customer-guest/src/utils/throttle.js` | JavaScript/TypeScript module | customer storefront package | reviewed |
+| `frontend/customer-guest/vite.config.js` | Vite runtime/build config | customer storefront package | reviewed |
 
 ## Verification assets owned by this boundary
 
-| Path | Consumer / suite | #138 status |
+| Path | Consumer / suite | #138 baseline / #140 evidence |
 | --- | --- | --- |
-| `frontend/customer-guest/tests/account.e2e.ts` | customer storefront regression/E2E suite | Not run in #138 |
-| `frontend/customer-guest/tests/cart.e2e.ts` | customer storefront regression/E2E suite | Not run in #138 |
-| `frontend/customer-guest/tests/catalog.e2e.ts` | customer storefront regression/E2E suite | Not run in #138 |
-| `frontend/customer-guest/tests/checkout.e2e.ts` | customer storefront regression/E2E suite | Not run in #138 |
-| `frontend/customer-guest/tests/custom-order.e2e.ts` | customer storefront regression/E2E suite | Not run in #138 |
+| `frontend/customer-guest/tests/account.e2e.ts` | customer storefront regression/E2E suite | Final exact-ID cleanup run passed 4/4 under strict cache, including the customer-session setup fixture; it removes only the address created by its stale-read regression. Log: `/tmp/damascene-art-spec-136/140/account-cleanup-final.log`. |
+| `frontend/customer-guest/tests/cart.e2e.ts` | customer storefront regression/E2E suite | Full final storefront suite passed this file 2/2 under strict cache. |
+| `frontend/customer-guest/tests/catalog.e2e.ts` | customer storefront regression/E2E suite | Full final storefront suite passed this file 4/4 under strict cache, including product-detail StrictMode cleanup. |
+| `frontend/customer-guest/tests/checkout.e2e.ts` | customer storefront regression/E2E suite | Full final storefront suite passed this file 2/2 under strict cache after the account regression began removing its created address fixture. |
+| `frontend/customer-guest/tests/custom-order.e2e.ts` | customer storefront regression/E2E suite | Full final storefront suite passed this file 1/1 under strict cache; scene-editor handoff behavior remains intact. |
 | `frontend/customer-guest/tests/customer-http.test.mjs` | customer storefront regression/E2E suite | Not run in #138 |
-| `frontend/customer-guest/tests/customer-session-lifecycle.e2e.ts` | customer storefront regression/E2E suite | Not run in #138 |
-| `frontend/customer-guest/tests/customer-session.e2e.ts` | customer storefront regression/E2E suite | Not run in #138 |
-| `frontend/customer-guest/tests/orders.e2e.ts` | customer storefront regression/E2E suite | Not run in #138 |
-| `frontend/customer-guest/tests/scene-handoff.e2e.ts` | customer storefront regression/E2E suite | Not run in #138 |
-| `frontend/customer-guest/tests/shop.e2e.ts` | customer storefront regression/E2E suite | Not run in #138 |
+| `frontend/customer-guest/tests/customer-session-lifecycle.e2e.ts` | customer storefront regression/E2E suite | Full final storefront suite passed this file 6/6 under strict cache, including the cart and wishlist StrictMode abort cases, customer-switch stale-response guard, and private-address modal lifecycle. |
+| `frontend/customer-guest/tests/customer-session.e2e.ts` | customer storefront regression/E2E suite | Full final storefront suite passed this file 8/8 under strict cache. Staff-login flow waits for the observed `/admin/` redirect before opening the customer route. |
+| `frontend/customer-guest/tests/orders.e2e.ts` | customer storefront regression/E2E suite | Full final storefront suite passed this file 1/1 under strict cache. |
+| `frontend/customer-guest/tests/result-card.e2e.ts` | focused mounted-component regression | RED reproduced stale visible content after a same-id product update; GREEN passed 1/1 with strict cache. Logs: `/tmp/damascene-art-spec-136/140/result-card-red.log` and `result-card-green.log`. |
+| `frontend/customer-guest/tests/fixtures/result-card-regression.html`; `frontend/customer-guest/tests/fixtures/result-card-regression.jsx` | mounted ResultCard test fixture | Preserves one mounted card and stable callback while changing rendered product data; the E2E asserts updated name, category, price, accessible name, and click payload. |
+| `frontend/customer-guest/tests/chatbot-rendering.e2e.ts` | approved React Profiler regression | Repeated 12 deterministic streaming updates in a stress fixture. RED measured 52.3 ms of unchanged older-bubble work versus 1.2 ms for the streaming bubble; GREEN passed the aggregate threshold with memoization. Logs: `/tmp/damascene-art-spec-136/140/chatbot-profiler-red-aggregated.log` and `chatbot-profiler-green.log`. |
+| `frontend/customer-guest/tests/fixtures/chatbot-render-regression.html`; `frontend/customer-guest/tests/fixtures/chatbot-render-regression.jsx` | Profiler fixture for actual ChatbotMessageBubble | Wraps the real component in React Profiler, updates streaming content from a button, and asserts retained link, streaming content, `aria-busy`, and relative actual render work. The 60-link earlier message is an intentional stress case, not a typical-user benchmark. |
+| `frontend/customer-guest/tests/scene-handoff.e2e.ts` | customer storefront regression/E2E suite | Full final storefront suite passed this file 4/4 under strict cache. Separate targeted run passed all 4 scene journeys plus 1 customer-session fixture, including catalog preparation lock, no generation POST after leaving prep, and client abort on leaving during generation. |
+| `frontend/customer-guest/tests/shop.e2e.ts` | customer storefront regression/E2E suite | Full final storefront suite passed this file 1/1 under strict cache after the stable fallback and one-pass filtering changes. |
 | `frontend/customer-guest/tests/staff-fixture.test.mjs` | customer storefront regression/E2E suite | Not run in #138 |
 | `frontend/customer-guest/tests/support/price-change-fixture.ts` | customer storefront regression/E2E suite | Not run in #138 |
 | `frontend/customer-guest/tests/support/staff-jar.mjs` | customer storefront regression/E2E suite | Not run in #138 |
 | `frontend/customer-guest/tests/vite-proxy.test.mjs` | customer storefront regression/E2E suite | Not run in #138 |
 
-Test assets are listed to preserve the route/test ownership map; they are not counted as source inventory or reported as run.
+Test assets are listed to preserve the route/test ownership map; they are not counted as source inventory.
+
+### Full React-rule review evidence
+
+This audit reviews 168 of 168 source/style/dependency/config entries. I checked the eight Vercel rule families in priority order, treating server/RSC behavior and server hydration as inapplicable to this client-only Vite SPA. Dispositions below cover every assigned item; confirmed findings remain tracked until their fixes and affected checks are complete.
+
+| Reviewed items | Applicable rule evidence and per-item disposition |
+| --- | --- |
+| `frontend/customer-guest/e2e.config.ts`; `frontend/customer-guest/package.json` | The E2E config starts one worker and the package defines Vite build/lint plus the existing E2E runner. Runtime dependency review confirmed Stripe is a production dependency with use only in the checkout payment component; see the conditional-load finding below. No Next/server rule applies. No dependency was added. |
+| `frontend/customer-guest/src/App.jsx` | `bundle-dynamic-imports` and `bundle-conditional`: route modules and the chatbot drawer are lazy imports at lines 11–38; route fallbacks are inside the existing auth/private-content gates at lines 293–319 and preserve the identity key/provider. `async-suspense-boundaries`: language-aware status fallbacks wrap lazy pages and staff login. The client-fetch lifecycle check for cart summary at lines 136–175 captures session generation and user id, aborts the prior read, and rejects stale results; this is response isolation, not request coalescing. Fixed findings F-140-01 and F-140-03 below. |
+| `frontend/customer-guest/src/api/catalogApi.js`; `frontend/customer-guest/src/api/chatbotApi.index.js`; `frontend/customer-guest/src/api/chatbotApi.js`; `frontend/customer-guest/src/api/chatbotApi.mock.js`; `frontend/customer-guest/src/api/customerAuth.js`; `frontend/customer-guest/src/api/customerSession.js`; `frontend/customer-guest/src/api/sceneEditor.js`; `frontend/customer-guest/src/api/visualSearchApi.index.js`; `frontend/customer-guest/src/api/visualSearchApi.js`; `frontend/customer-guest/src/api/visualSearchApi.mock.js` | Checked request sequencing, cancellation/signals, dev/mock selection, and module-import boundaries. The catalog caller can start category and product reads in parallel; the route needing an ID intentionally chains order lookup to tracking detail. Mock transports are selected only at the existing mock boundary. Customer transport delegates scoped session behavior to the separately owned shared runtime. No additional confirmed waterfall, broad barrel import, mutable cross-session cache, or optional-library issue was found in these reviewed files. |
+| `frontend/customer-guest/src/components/ChatbotFab.jsx`; `frontend/customer-guest/src/components/Navbar.jsx`; `frontend/customer-guest/src/components/chatbot/ChatbotDrawer.jsx` | Checked render branches, list keys, and timer/listener ownership. `App.jsx` now defers the drawer until its first open while retaining it thereafter; this preserves the existing transcript lifecycle. No confirmed hot-path rendering issue or unnecessary memoization was found in these reviewed components. |
+| `frontend/customer-guest/src/context/ApiProvider.jsx`; `frontend/customer-guest/src/data/index.js`; `frontend/customer-guest/src/hooks/useChatbot.js`; `frontend/customer-guest/src/hooks/useVisualSearch.js`; `frontend/customer-guest/src/main.jsx` | Checked provider value construction, persistent storage access, listener/timer/fetch cleanup, and StrictMode mount behavior. `main.jsx` intentionally mounts the app under `StrictMode`; the reproduced duplicate GETs are recorded against their page owners below. Chatbot storage and request lifecycle are localized in its hook; no cross-customer shared cache was introduced. Server and hydration rules are not applicable. |
+| `frontend/customer-guest/src/pages/AccountPage.jsx`; `frontend/customer-guest/src/pages/AddressesPage.jsx`; `frontend/customer-guest/src/pages/CartPage.jsx`; `frontend/customer-guest/src/pages/CategoryPage.jsx`; `frontend/customer-guest/src/pages/CheckoutPage.jsx`; `frontend/customer-guest/src/pages/CustomOrderPage.jsx`; `frontend/customer-guest/src/pages/HomePage.jsx`; `frontend/customer-guest/src/pages/MyOrdersPage.jsx`; `frontend/customer-guest/src/pages/MyReviewsPage.jsx`; `frontend/customer-guest/src/pages/ProductPage.jsx`; `frontend/customer-guest/src/pages/SearchPage.jsx`; `frontend/customer-guest/src/pages/SceneEditor/components/SourceImagePicker.jsx`; `frontend/customer-guest/src/pages/ShopPage.jsx`; `frontend/customer-guest/src/pages/TrackingPage.jsx`; `frontend/customer-guest/src/pages/WishlistPage.jsx` | Checked each reviewed page's request/effect ownership, request dependencies, list transforms, and render-derived state. Home starts independent category/product requests together; category/store filters and address/quote inputs drive their dependent requests. Home's product counts now use a category Map rather than filtering the entire catalog once per category (F-140-11). Effect-driven reads in Cart, Wishlist, Product, and the Scene Editor source picker now cancel on cleanup or supersession (F-140-05 through F-140-08). Addresses now prevents a prior list read from replacing a newly created address (F-140-04). Checkout defers Stripe behind the disabled feature and absent client secret (F-140-02). Shop's unloaded-product fallback is now a stable module constant and its filter predicate now uses one pass (F-140-09–10). Remaining Vercel categories were checked for each file; no separate server/RSC or hydration behavior exists here. |
+| `frontend/customer-guest/src/utils/customerApi.js` | Checked that page helpers accept/pass request initialization and AbortSignals rather than storing mutable shared response state. Independent count requests in AccountPage are started with `Promise.allSettled`; no serial dependency was found in this helper. |
+| `frontend/customer-guest/src/pages/StripeCheckout.jsx` | This new module is imported only through the lazy conditional checkout boundary, and provides the default export required by `React.lazy`. Stripe client initialization is module-scoped within the deferred chunk; there is no repeated initialization in render. Payment confirmation remains event-driven, and its contract/UI is unchanged apart from moving the existing component. |
+| `frontend/customer-guest/src/components/visualSearch/ResultCard.jsx` | `rerender-memo`: the previous custom comparator compared product id and image/rank fields but omitted name, category, and price, despite rendering them and passing the full product to the click callback. The approved mounted fixture reproduced stale content. Replaced the custom comparator with React's default shallow comparison so updated result objects rerender while unchanged prop references retain the memo fast path. Verified both updated visible fields and click payload; see F-140-12. |
+| `frontend/customer-guest/src/components/Badge.jsx`; `Breadcrumb.jsx`; `Button.jsx`; `EmptyState.jsx`; `FAQItem.jsx`; `Footer.jsx`; `InputField.jsx`; `Ornament.jsx`; `PageHero.jsx`; `PolicySection.jsx`; `QuantitySelector.jsx`; `SectionHeader.jsx`; `Skeleton.jsx`; `StarRating.jsx`; `TestimonialCard.jsx`; `TrackingStep.jsx`; `VisualSearchButton.jsx` | Per-file rendering review: each is a small presentational output with no fetch, effect, listener, or expensive derived collection; the breadcrumb/footer/select option lists have stable keys, and the five-star/skeleton counts are fixed or small. No additional memoization is justified for these bounded outputs. `Button` selects an icon only from its supplied prop and does not import an icon barrel. |
+| `frontend/customer-guest/src/components/CategoryCard.jsx`; `ProductCard.jsx`; `OrderSummary.jsx` | Checked interactive handlers and repeat-list work. `ProductCard` uses browser-lazy images with async decoding, and current shop pagination is nine cards; image state remains local to each card. `OrderSummary` renders current-order items without nested stateful rows. `CategoryCard` handlers are event-driven. No confirmed unbounded list cost or avoidable fetch/render work was found. |
+| `frontend/customer-guest/src/components/ConfirmModal.jsx`; `Modal.jsx` | `Modal` removes its document key listener and clears its focus timer on cleanup; its body scroll lock is reset on close/unmount. `ConfirmModal` delegates to this lifecycle and disables actions while pending. No request or event-listener leak was found. |
+| `frontend/customer-guest/src/components/Toast.jsx`; `frontend/customer-guest/src/components/toastContext.js` | The toast queue is capped to the last five entries, has a stable `showToast` callback, and each animated toast cancels its RAF on unmount. Search found no current `useToast` consumer beyond the hook definition, although `ToastProvider` is mounted globally; this unused API symbol is recorded as a #145 collection candidate, not classified or removed. Toast dismiss timers are bounded by toast duration and are not tied to route changes. |
+| `frontend/customer-guest/src/components/chatbot/ChatbotComposer.jsx`; `ChatbotEmptyState.jsx`; `ChatbotErrorBanner.jsx`; `ChatbotHeader.jsx`; `ChatbotMessageBubble.jsx`; `ChatbotMessageList.jsx`; `ChatbotTypingIndicator.jsx` | Checked dynamic work and event ownership per file. Composer resize runs only when draft text changes; its shake timer is limited to over-limit interaction. Suggestion and error copy arrays are module constants. `ChatbotMessageList` follows streaming content intentionally and keys messages by stable IDs; its child bubble now uses default shallow memo because unchanged transcript objects were repeatedly parsed/linkified on each animation-frame update (F-140-14). The bubble still rerenders for changed message/streaming props, preserving links, retry actions, and `aria-busy`. |
+| `frontend/customer-guest/src/components/visualSearch/ImageDropZone.jsx`; `QueryImagePreview.jsx`; `ResultsGrid.jsx`; `ResultsPagination.jsx` | Checked file event refs, image state, keys, scrolling effects, and pagination work. Drop handling filters the user-supplied files once; preview error state is keyed by the preview URL; result cards use stable product/image keys; the ten skeleton keys are hoisted; scroll-to-top only runs on results/page changes. Pagination builds at most seven displayed page tokens. No additional collection or fetch optimization was confirmed. |
+| `frontend/customer-guest/.env.example`; `frontend/customer-guest/eslint.config.js`; `frontend/customer-guest/index.html`; `frontend/customer-guest/package-lock.json`; `frontend/customer-guest/scripts/e2e-stack.js`; `frontend/customer-guest/vite.config.js` | `.env.example` contains only mock flags and a documented replace-me public Stripe key. ESLint enables the recommended React Hooks rules. `index.html` has the Arabic RTL root, skip link, and preconnects for the Google Fonts import in `global.css`. Lockfile root dependency declarations match `package.json`; no dependency was added. The E2E script uses a freshly seeded isolated SQLite DB and waits for backend readiness before starting Vite because the proxy depends on it; it stops owned processes on exit. Vite config keeps React deduped and same-origin API proxying. These are non-React or build/test boundaries; server/RSC rules do not apply. |
+| `frontend/customer-guest/src/api/mockData.js`; `frontend/customer-guest/src/config/api.config.js`; `frontend/customer-guest/src/context/apiContext.js`; `frontend/customer-guest/src/context/customerPrivateVisibilityContext.js` | Mock products and endpoint definitions are module-level constants; visual-search mock data remains behind the existing client-selection boundary. Context modules only create/expose context and hook access; provider value and session identity ownership were reviewed in `ApiProvider.jsx` and shared runtime. No mutable shared response cache or context-side derived work was found. |
+| `frontend/customer-guest/src/utils/imageUrl.js`; `frontend/customer-guest/src/utils/rtl.js`; `frontend/customer-guest/src/utils/throttle.js` | URL and Arabic detection regexes are hoisted; URL resolution handles external versus relative storage images at render sites. `useGenerateThrottle` owns one interval and clears it on reset, replacement, and unmount. No repeated expensive dynamic import or uncancelled timer was found. |
+| `frontend/customer-guest/src/pages/AboutPage.jsx`; `ConfirmationPage.jsx`; `FAQPage.jsx`; `NotFoundPage.jsx`; `PrivacyPage.jsx`; `ReturnPolicyPage.jsx` | Static/public page content is module-constant or derived from the route-provided order. Confirmations use stable order-item keys; fixed policy and FAQ lists are small. No effects, fetch waterfalls, mutable module state, or unbounded render lists apply. |
+| `frontend/customer-guest/src/pages/ContactPage.jsx`; `LoginPage.jsx`; `RegisterPage.jsx` | These submit-driven POST flows disable submission while pending and update only local result/error state; they are not effect-triggered reads to deduplicate. Login uses the shared customer transport and an identity-safe session check; registration uses guest purpose. No duplicate/serial reads or per-keystroke network work was found. |
+| `frontend/customer-guest/src/pages/SceneEditor/SceneEditorPage.jsx`; `GenerateButton.jsx`; `HistoryStrip.jsx`; `PromptInput.jsx`; `ResultPanel.jsx` | History is capped to six and keyed by result id/URL; its image list uses lazy images and focus refs are trimmed when the bounded history shrinks. Prompt RTL is derived synchronously from a hoisted regex. `ResultPanel` starts its download only from a click and revokes the blob URL after download; the custom-order keepalive remains event-driven. Scene generation holds one operation identity/controller synchronously across catalog preparation and generation, aborts on route unmount, guards results after awaits, and only starts the throttle immediately before the generation POST. Catalog image preparation has an intentional details→image dependency; F-140-13 records the lifecycle defect and repair. Client abort only stops the client request and does not establish server job cancellation or billing behavior. |
+| `frontend/customer-guest/src/pages/VisualSearchPage.jsx` | Search submit, retry, pagination, result click, and cancellation are stable `useCallback` handlers; the toast timeout is cleared/replaced on cancellation and cleaned on unmount. Search request lifecycles remain owned by the already-reviewed `useVisualSearch` hook; reset/cancel branching does not start duplicate reads. |
+| `frontend/customer-guest/src/pages/CustomOrderPage.jsx` | The StrictMode handoff is preserved in a ref before clearing sessionStorage, so the development effect cleanup/re-run can still retry the image fetch from the same captured data. The fetch uses a cleanup AbortController and `mounted` guard; the successful scene-handoff browser journey verifies the imported image, prompt, and navigation contract. This addresses the sessionStorage StrictMode issue highlighted in ADR #93; no remaining reproduction was found. |
+| All 66 inventory rows whose kind is `stylesheet` | CSS module/global/token files were checked for React runtime code and the skill's relevant rendering guidance. They contain no React state, effects, fetches, listeners, or module imports; server, bundle-module, client-fetch, rerender, JavaScript, and advanced rules are not applicable. `rendering-content-visibility` is already used on four HomePage sections (`HomePage.module.css:88,114,148,171`); the remaining static declarations do not establish an unbounded offscreen list requiring another change. No style changes were made. |
+
+### Verification
+
+- After merging integration tip `b70db261`, the complete customer storefront suite passed 34/34 tests across 12/12 files with `--strict-cache --retries 0`. It covered account, cart, catalog, chatbot Profiler, checkout, custom order, customer session lifecycle, customer session, orders, ResultCard, SceneEditor, and Shop flows. The E2E runner reported one replay-cache hit and identified `chatgpt.responses/gpt-6-luna`; it did not report aggregate model-call totals. Log: `/tmp/damascene-art-spec-136/140/customer-e2e-final.log`.
+- The account journey's final exact-ID cleanup refinement was followed by a focused strict-cache rerun, 4/4 passed including its customer-session fixture. It captures the address ID from the successful POST before UI assertions, deletes only that ID in `finally` through the existing authenticated delete endpoint, and preserves a primary race assertion if cleanup also errors. Log: `/tmp/damascene-art-spec-136/140/account-cleanup-final.log`.
+- The SceneEditor lifecycle regression was independently run after the fix: 5/5 passed across four scene journeys and one customer-session fixture. The new journeys prove a synchronous prep lock, no generation POST after route exit during prep, and client abort after route exit during generation. Log: `/tmp/damascene-art-spec-136/140/scene-handoff-final.log`.
+- ResultCard mounted-update regression passed 1/1 after a valid stale-content RED; chatbot Profiler regression passed GREEN and a repeated GREEN. The Profiler uses aggregate `actualDuration` over 12 deterministic updates and visible behavior assertions, not callback counts or zero-time expectations. Its 60-link prior message is a stress fixture, not a typical-user benchmark.
+- Final `npm run lint` passed with 0 errors and 3 existing unused `no-console`-disable warnings at `visualSearchApi.mock.js:144` and `SceneEditorPage.jsx:51,220`. Log: `/tmp/damascene-art-spec-136/140/customer-lint-final.log`.
+- Final `npm run build` passed after the integration merge. Entry is 222.90 kB / 71.82 kB gzip, compared with baseline 450.33 kB / 135.19 kB gzip; `StripeCheckout` is a 13.70 kB lazy chunk with the required default export, and `ChatbotDrawer` remains deferred at 22.12 kB. Log: `/tmp/damascene-art-spec-136/140/customer-build-final.log`.
+- Mocked and local E2E checks do not establish live AI response quality. The requested real-AI revalidation is deferred to [issue #146](https://github.com/ASalloum1/Damascene-Art/issues/146); this React audit does not claim the model outputs are verified.
 
 ### Findings
 
-No findings are recorded by #138 because the source-rule audit has not started. Do not treat this as a clean audit.
+All 168 inventory entries have been reviewed against every applicable Vercel React Best Practices family. All confirmed storefront performance/lifecycle findings below are fixed and their affected checks passed; live AI quality remains a separate deferred validation in issue #146.
 
 | Finding status | File:line | Vercel rule | Evidence | Impact | Priority | Disposition | Fix reference | Verification | Blockers |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| — | — | — | — | — | — | — | — | — | — |
+| fixed (`F-140-01`) | `frontend/customer-guest/src/App.jsx:11–38` | `bundle-dynamic-imports` | Baseline customer entry was 450.33 kB (135.19 kB gzip) and statically included all route modules. After splitting, Vite emitted route chunks and the entry measured 222.90 kB (71.82 kB gzip). | Unvisited route code delayed startup and increased initial transfer. | P1 | Lazy-load all route modules and defer ChatbotDrawer until its first open; keep private routes inside the existing session gate/identity-keyed container. | `App.jsx:11–38, 293–319, 358–366` | Final `npm run build` passed; output is recorded in `customer-build-final.log`. | none |
+| fixed (`F-140-02`) | `frontend/customer-guest/src/pages/CheckoutPage.jsx:1–13, 18, 631–633`; new `StripeCheckout.jsx:1–8` | `bundle-conditional`, `bundle-dynamic-imports` | `PAYMENTS_ENABLED` is false and `clientSecret` begins empty; baseline main entry included Stripe runtime despite the unreachable branch. After extraction, the Stripe runtime was emitted only in the lazy `StripeCheckout` chunk (13.70 kB) and absent from the entry. The extracted module now has the default export required by `React.lazy`. | Customers download/parse payment code while checkout uses cash on delivery and has no payment-intent route. | P1 | Move Stripe elements into a lazy module rendered only when payments are enabled and a client secret exists. | `CheckoutPage.jsx:13, 18, 631–633`; `StripeCheckout.jsx` | Final production build passed and verified the dynamic import/export contract. | backend payments route/intent not implemented; disabled branch intentionally remains inactive |
+| fixed (`F-140-03`) | `frontend/customer-guest/src/App.jsx:136–175` | `client-side data fetching` (session-scoped stale-response guard) | Browser regression held a cart-summary response for one customer, switched identity in the still-mounted app, then released it. Red: navbar count changed to the old customer's `9`; green: remained `0`. The request is aborted; this does not claim network coalescing. | Old customer's private cart count could appear after an identity switch. | P1 | Abort previous reads and only apply results/errors when the captured session generation and customer id still match. | `App.jsx:132–175`; `customer-session-lifecycle.e2e.ts` | Full session-lifecycle suite passed 6/6 in the final storefront run, including the stale-summary assertion. | none |
+| fixed (`F-140-04`) | `frontend/customer-guest/src/pages/AddressesPage.jsx:29–64, 107–118` | `client-side data fetching` (read-after-write consistency) | Browser regression held the initial GET `/addresses`, created an address, then released the older list. Red: the successful POST's new address disappeared; green: the stale list is aborted and the created record remains visible/refetched. | Successful address creation could be hidden by an earlier response. | P1 | Own the GET with an AbortController; on POST abort an in-flight initial read and refresh authoritative server state, otherwise append the created address. | `AddressesPage.jsx:26–64, 107–118`; `account.e2e.ts` | Full storefront suite passed 34/34; after narrowing test teardown to the exact returned address ID, focused account E2E passed 4/4. | none |
+| fixed (`F-140-05`) | `frontend/customer-guest/src/pages/CartPage.jsx:27–75` | `effect request lifecycle/cleanup` (related client-side data fetching) | StrictMode regression: red observed 2 cart-summary requests / 0 aborts across the development replay; green observed 2 / 1, with the superseded request aborted and only the active response applied. No request deduplication is claimed. | Superseded cart reads continued after cleanup and could update an unmounted page. | P2 | Abort the request on supersession/unmount and ignore its response/error/finally updates. | `CartPage.jsx:27–75`; `customer-session-lifecycle.e2e.ts` | Full session-lifecycle suite passed 6/6; cart and dependent checkout suites passed 2/2 each. | none |
+| fixed (`F-140-06`) | `frontend/customer-guest/src/pages/WishlistPage.jsx:19–75` | `effect request lifecycle/cleanup` (related client-side data fetching) | StrictMode regression: red observed 2 wishlist requests / 0 aborts; green observed 2 / 1, with the replay request aborted. No request deduplication is claimed. | Superseded wishlist reads continued after cleanup. | P2 | Abort the request on supersession/unmount and ignore its stale completion. | `WishlistPage.jsx:19–75`; `customer-session-lifecycle.e2e.ts` | Full session-lifecycle suite passed 6/6, including the wishlist cleanup assertion. | none |
+| fixed (`F-140-07`) | `frontend/customer-guest/src/pages/ProductPage.jsx:60–90` | `effect request lifecycle/cleanup` (related client-side data fetching) | Product-details POST StrictMode regression: red observed 2 requests / 0 aborts; green observed 2 / 1, with stale response ignored. This is cleanup, not deduplication. | Product-detail reads could continue after route/product replacement and repeat on StrictMode mount. | P2 | Pass an AbortSignal, abort on cleanup/selection change, and guard post-JSON state updates. | `ProductPage.jsx:60–90`; `catalog.e2e.ts` | Full catalog file passed 4/4 under strict cache, including product-detail StrictMode cleanup. | none |
+| fixed (`F-140-08`) | `frontend/customer-guest/src/pages/SceneEditor/components/SourceImagePicker.jsx:60–92` | `effect request lifecycle/cleanup` (related client-side data fetching) | Browser regression held the catalog read, switched to device upload, and observed the old catalog request. Red: 1 request / 0 aborts; green: the request signal aborts on tab change. | Work for the inactive catalog tab continued after the customer selected another source mode. | P2 | Cancel the request on tab switch/unmount and suppress aborted success/fallback updates. | `SourceImagePicker.jsx:60–92`; `scene-handoff.e2e.ts` | Full SceneEditor file passed 4/4; the focused lifecycle run passed 5/5 including its session fixture. | none |
+| fixed (`F-140-09`) | `frontend/customer-guest/src/pages/ShopPage.jsx:12–13, 58–61, 117–128` | `rerender-memo-with-default-value` | The loading/error path created a new `[]` for `products` on every render, while that value was a `useMemo` dependency; baseline lint flagged the unstable dependency. | Catalog filtering/sorting memo was invalidated on unrelated loading renders. | P3 | Hoist a single `EMPTY_PRODUCTS` array and use it for the fallback. | `ShopPage.jsx:12–13, 61` | Final lint passed with the warning removed; Shop E2E passed in the final 34/34 suite. | none |
+| fixed (`F-140-10`) | `frontend/customer-guest/src/pages/ShopPage.jsx:117–128` | `js-combine-iterations` | The memoized catalog computation previously created four successive full filtered arrays before sorting the final result. | Each filter update scanned and allocated up to four arrays over the same fetched catalog. | P3 | Combine the four conditions into a single filter pass, then sort the result once. | `ShopPage.jsx:117–128` | Final Shop E2E passed in the full 34/34 strict-cache suite. | none |
+| fixed (`F-140-11`) | `frontend/customer-guest/src/pages/HomePage.jsx:16, 23–34, 57` | `js-index-maps` | `countFor(categoryId)` was called for every category and each call filtered the complete product list. The list is fetched without a category filter. | Count work grew with products multiplied by categories on Home renders. | P3 | Build a product-count Map once when the loaded product array changes and use constant-time category lookups; use a stable empty fallback while loading. | `HomePage.jsx:16, 26–34, 57` | Final lint/build passed and Home/catalog E2E coverage passed in the complete suite; no performance-only component instrumentation was added. | none |
+| fixed (`F-140-12`) | `frontend/customer-guest/src/components/visualSearch/ResultCard.jsx:51–58` | `rerender-memo` | The custom comparator equated same-id results even when name, category, or price changed; all are rendered, and click handling forwards the product object. RED: after updating same mounted result data, the accessible button name remained `Original Mosaic Mirror` and the updated-name locator found no node. | Search-result content and subsequent click payload could remain stale when the same product record changes. | P2 | Use default shallow `React.memo` comparison; a new result object rerenders while stable prop references still skip work. | `ResultCard.jsx:51`; `tests/result-card.e2e.ts` and mounted JSX fixture | E2E GREEN: 1/1 passed under strict cache, confirming new accessible name, category, price, and click payload. Logs at `/tmp/damascene-art-spec-136/140/result-card-{red,green}.log`. | none |
+| fixed (`F-140-13`) | `frontend/customer-guest/src/pages/SceneEditor/SceneEditorPage.jsx:96–239` | `effect request lifecycle/cleanup` (request ownership across async preparation and route unmount) | RED delayed the catalog details response; button remained enabled and a second invocation entered preparation. On route exit, RED showed `{requests:1, aborted:0}`. Evidence: `/tmp/damascene-art-spec-136/140/scene-generation-lifecycle-red-final.log`. | Concurrent preparation/generation pipelines could start, and stale client work could continue or settle after leaving the editor. | P1 | Establish one synchronous operation/controller before the first await; pass its signal through details, image, and generation requests, validate operation identity after awaits, and abort/invalidate on unmount. Start the existing throttle only after preparation, immediately before the generation request. Keep the keepalive handoff independent. | `SceneEditorPage.jsx:96–239`; focused cases in `scene-handoff.e2e.ts` | GREEN passed: delayed prep remained disabled with one details request, route exit aborted that request and sent no generation POST; generation-route exit observed one request/one client abort. Scene E2E passed 4/4 in the full suite and 5/5 in the focused run. Client abort does not prove server-side cancellation or billing behavior. | none |
+| fixed (`F-140-14`) | `frontend/customer-guest/src/components/chatbot/ChatbotMessageBubble.jsx:1–5` | `rerender-memo` | With a real React Profiler around the component, 12 deterministic streaming updates in a stress fixture measured 52.3 ms of unchanged older-bubble work before the fix and 1.2 ms for the streaming bubble. `onRender` counters alone were discarded as invalid evidence; actualDuration is used. | Unchanged transcript messages repeated parsing/linkification work for each streaming animation-frame update. | P2 | Apply default shallow `React.memo` to the bubble; transcript message objects remain immutable, while changed message or streaming props still rerender. | `ChatbotMessageBubble.jsx`; `tests/chatbot-rendering.e2e.ts` and Profiler fixture | GREEN passed with the aggregate actualDuration threshold and visible link/streaming/`aria-busy` assertions; repeat GREEN also passed. Stress fixture is not a typical-user benchmark. Logs: `/tmp/damascene-art-spec-136/140/chatbot-profiler-{red-aggregated,green}.log` and `chatbot-profiler-green-repeat-1.log`. | none |
+
+### Cleanup candidates collected for #145 (not classified)
+
+| Candidate | Reachability evidence | History and implementation context | Disposition |
+| --- | --- | --- | --- |
+| `frontend/customer-guest/src/api/sceneEditor.js:152–166`, exported `markCustomerEditUsedInOrder` helper | Repository search finds the definition and default export only. The live custom-order handoff uses `customerKeepalive(API_CONFIG.ENDPOINTS.sceneCustomerEditUsedInOrder(...))` from `SceneEditorPage.jsx:243` because navigation must send a synchronous keepalive and skip CSRF bootstrap/retry. | Introduced in `c92575a2`; the direct keepalive handoff is in `d3a96243`. `docs/api.md:623` and `docs/status/PROJECT-STATUS.md:206,301` document the endpoint and handoff (PR #31; related issue number unknown). | Collection only. This records an unused helper symbol, not proof the API contract or future retry/debug use is obsolete. Do not remove or classify it until the full implementation picture is reviewed. |
+| `frontend/customer-guest/src/components/toastContext.js:7–10`, exported `useToast` hook | Repository search finds `useToast` only at its definition. `ToastProvider` is mounted by `main.jsx`, but there is no consumer of its context value; the visual-search cancellation toast is local state in `VisualSearchPage.jsx`. This is symbol-level reachability evidence, not proof the provider/component is obsolete. | The context/hook were split from `Toast.jsx` in `49ad54f9`; the UI component itself dates to `8035aca0`. Related issue number unknown. | Collection only for #145; no source or context behavior removed. Keep the provider and toast UI intact until the complete feature/history picture is reviewed. |
