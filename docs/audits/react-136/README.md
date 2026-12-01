@@ -1,21 +1,21 @@
 # React audit inventory and baseline
 
-**Issue:** #138 under #136. **Baseline revision:** `55df48afbaad5f19767213c70f37243fbed29009` (`codex/spec-136` and `codex/spec-136-138` at start). **Date:** 2026-11-30.
+**Issue:** #138 under #136. **Initial baseline revision:** `55df48afbaad5f19767213c70f37243fbed29009` (`codex/spec-136` and `codex/spec-136-138` at start). **Initial date:** 2026-11-30. **Final reconciliation:** [#144 report](final-reconciliation.md), checked against integrated source `7c2d55dee391c0d91cbbbad136e97f635830a5e1`.
 
 ## Completion state
 
-This file records the coverage boundary, source inventory, finding format, and pre-audit checks. The inventory is complete, but **all 477 source, dependency, and runtime/config entries remain unreviewed against the React rules**. #138 does not claim that the React audit passed. No speculative code findings or fixes are recorded.
+At #138 creation, the 477-row inventory was complete but unreviewed; that historical baseline did not claim a React audit pass. Tickets #138–#143 completed the review and fixes, and #144 reconciled the result: **all 478 final source, dependency, and runtime/config entries are reviewed, with all 34 recorded findings fixed**. The initial baseline and final inventory are both retained below; exact evidence and verification are in the [final reconciliation report](final-reconciliation.md).
 
 The five owner ledgers are the write boundaries for later audit sessions:
 
-| Audit owner | Inventory rows | Assigned ledger | Boundary |
-| --- | ---: | --- | --- |
-| Cross-app shared runtime | 17 | [shared-runtime.md](shared-runtime.md) | `frontend/shared/` and the common frontend launch/proxy files. |
-| Customer storefront | 167 | [customer-storefront.md](customer-storefront.md) | Customer Vite app source, direct dependencies, and app config. |
-| Admin panel | 138 | [admin-panel.md](admin-panel.md) | Admin Vite app source, direct dependencies, and app config. |
-| Manager dashboard foundation | 143 | [manager-foundation.md](manager-foundation.md) | Shared manager shell, physical-store role code, direct dependencies, and app config. |
-| Online manager role | 12 | [online-manager.md](online-manager.md) | Six online-only page modules and their styles within the shared manager app. |
-| **Total** | **477** |  | 435 app source/style files + 12 shared implementation files + 25 app-scoped config/dependency files + 5 shared frontend runtime/config files. |
+| Audit owner | #138 initial rows | #144 final rows | Assigned ledger | Boundary |
+| --- | ---: | ---: | --- | --- |
+| Cross-app shared runtime | 17 | 17 | [shared-runtime.md](shared-runtime.md) | `frontend/shared/` and the common frontend launch/proxy files. |
+| Customer storefront | 167 | 168 | [customer-storefront.md](customer-storefront.md) | Customer Vite app source, direct dependencies, and app config. |
+| Admin panel | 138 | 138 | [admin-panel.md](admin-panel.md) | Admin Vite app source, direct dependencies, and app config. |
+| Manager dashboard foundation | 143 | 143 | [manager-foundation.md](manager-foundation.md) | Shared manager shell, physical-store role code, direct dependencies, and app config. |
+| Online manager role | 12 | 12 | [online-manager.md](online-manager.md) | Six online-only page modules and their styles within the shared manager app. |
+| **Total** | **477** | **478** |  | Final categories: 436 app source/style files + 12 shared implementation files + 25 app-scoped config/dependency files + 5 shared frontend runtime/config files. |
 
 Each inventory row has exactly one owner and names its consuming package or role. The owner ledgers keep future parallel edits in separate files. Test files are listed separately as verification assets, not counted as React rule-audit source.
 
@@ -122,16 +122,16 @@ Raw npm install, lint, build, and shared-lint logs are preserved in `/tmp/damasc
 
 No `test` npm script exists. Five tracked `*.test.mjs` files use Node's built-in test runner and are not invoked by the current CI frontend jobs: the three customer tests, one admin session test, and `frontend/shared/authPreferences.test.mjs`. The manual command form is `node --test <test-file...>`; these unit tests were not run in #138.
 
-The E2E configs select `tests/**/*.e2e.ts`; the manager standalone config selects `standalone-tests/**/*.e2e.ts`. There are 37 E2E spec files (10 customer, 13 admin, 13 manager, one manager standalone), with every file assigned in an owner ledger. The `online-sources.e2e.ts` spec belongs to the online-manager owner; the remaining manager specs, including the shared staff-session setup, belong to manager foundation. Two customer test helper modules are also owner-listed. Binary fixtures are excluded from React-source review.
+The E2E configs select `tests/**/*.e2e.ts`; the manager standalone config selects `standalone-tests/**/*.e2e.ts`. The final inventory contains 40 E2E spec files (12 customer, 13 admin, 14 manager, one manager standalone), with every file assigned in an owner ledger. The `online-sources.e2e.ts` and `return-followups-loading.e2e.ts` specs belong to the online-manager owner; the remaining manager specs, including the shared staff-session setup, belong to manager foundation. Two customer test helper modules and four mounted customer fixtures are also owner-listed. Binary fixtures are excluded from React-source review.
 
 | App / command working directory | Existing command | Environment / ownership |
 | --- | --- | --- |
 | `frontend/customer-guest` | `npm run test:e2e -- --reporter list,junit` | Customer config starts its own seeded SQLite/Laravel/Vite stack. |
 | `frontend/Admin-panel` | `npm run test:e2e -- --reporter list,junit` | Admin config starts its own seeded SQLite/Laravel/Vite stack. |
-| `frontend/store-manager-dashboard` | `npm run test:e2e -- --reporter list,junit` | Manager config starts the stack and serves the customer sign-in page; install customer dependencies first. |
+| `frontend/store-manager-dashboard` | Four strict-cache batches documented in [its README](../../../frontend/store-manager-dashboard/README.md#end-to-end-tests) | The manager config starts the stack and serves the customer sign-in page; install customer dependencies first. Fresh databases per batch avoid the shared staff-login throttle. |
 | `frontend/store-manager-dashboard` | `npm run test:e2e:standalone -- --reporter list,junit` | Separate standalone staff-login stack/config. |
 
-Each config owns stack startup; do not start PHP or Vite manually. For isolated/concurrent E2E runs, use a fresh nonexistent `E2E_DATABASE_PATH`; the scripts seed their own database and bind free ports. CI uses PHP 8.4/SQLite, Node 22, and installs the pinned Chromium. Its agent steps have no model key and rely on committed `.e2e/cache/` recordings; CI does not write replay caches. Live model actions require the project's ChatGPT OAuth setup on the project laptop. The admin and manager E2E jobs are commented as not required in CI; the customer E2E job is separate and may be made required independently.
+Each config owns stack startup; the manager suite's exact batch commands and throttle rationale are in the [manager dashboard README](../../../frontend/store-manager-dashboard/README.md#end-to-end-tests). For isolated/concurrent E2E runs, use a fresh nonexistent `E2E_DATABASE_PATH`; the scripts seed their own database and bind free ports. CI uses PHP 8.4/SQLite, Node 22, and installs the pinned Chromium. Its agent steps have no model key and rely on committed `.e2e/cache/` recordings; CI does not write replay caches. Live model actions require the project's ChatGPT OAuth setup on the project laptop. The admin and manager E2E jobs are commented as not required in CI; the customer E2E job is separate and may be made required independently.
 
 This worktree has a customer `.e2e/cache/` directory; admin and manager cache directories are absent. Parent-provided environment evidence says Chromium revision 1248 is installed at `~/.cache/ms-playwright/{chromium-1248,chromium_headless_shell-1248}` and `/opt/pw-browsers` is absent, so no symlink workaround is needed here. **No E2E suite was run for #138**; the missing per-app caches mean cloud replay coverage for admin/manager is not established here. This is not a blocker for the lint/build baseline.
 
@@ -141,16 +141,17 @@ This documentation ticket changes no app behavior, so it adds no tests. The user
 
 ## Graphify record
 
-Graphify was initialized in this worktree using its isolated Python 3.12 environment. The local AST graph completed for 854 code files and contains 6,795 nodes, 16,745 edges, and 363 communities. The graph helped locate React entrypoints and session modules; its conclusions were checked against source. No semantic/LLM extraction was used. `graphify-out/` and `.venv/graphify/` are ignored worktree-local artifacts, not committed.
+At the #138 baseline, Graphify ran in its isolated Python 3.12 environment over 854 code files and produced 6,795 nodes, 16,745 edges, and 363 communities. The graph helped locate React entrypoints and session modules; conclusions were checked against source. The final #144 graph state is recorded in [the reconciliation report](final-reconciliation.md). No semantic/LLM extraction was used. `graphify-out/` and `.venv/graphify/` are ignored worktree-local artifacts, not committed.
 
 ## Verification asset owner counts
 
 | Owner | Test/support code files |
 | --- | ---: |
-| `shared-runtime` | 1 |
-| `customer-storefront` | 15 |
-| `admin-panel` | 14 |
+| `shared-runtime` | 7 |
+| `customer-storefront` | 21 |
+| `admin-panel` | 15 |
 | `manager-foundation` | 13 |
-| `online-manager` | 1 |
+| `online-manager` | 2 |
+| **Total** | **58** |
 
 These are ownership references, not coverage claims. The exact paths are in each owner ledger.
