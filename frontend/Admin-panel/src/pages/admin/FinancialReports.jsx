@@ -76,6 +76,7 @@ function TreasurySite({ site }) {
 
 export default function FinancialReportsPage({ navigationOptions }) {
   const initialDate = navigationOptions?.filters?.date || todayLocal();
+  const initialCountId = navigationOptions?.filters?.countId ? String(navigationOptions.filters.countId) : '';
   const [activeTab, setActiveTab] = useState(VALID_TABS.has(navigationOptions?.tab) ? navigationOptions.tab : 'sales');
   const [from, setFrom] = useState(initialDate);
   const [to, setTo] = useState(initialDate);
@@ -85,8 +86,9 @@ export default function FinancialReportsPage({ navigationOptions }) {
   const [report, setReport] = useState(null);
   const [treasury, setTreasury] = useState(null);
   const [counts, setCounts] = useState([]);
-  const [countId, setCountId] = useState(navigationOptions?.filters?.countId ? String(navigationOptions.filters.countId) : '');
+  const [countId, setCountId] = useState(initialCountId);
   const [countDetail, setCountDetail] = useState(null);
+  const [initialCountResolved, setInitialCountResolved] = useState(() => !initialCountId);
   const [loadState, setLoadState] = useState({ key: '', status: 'loading', error: '' });
   const [revision, setRevision] = useState(0);
   const siteFilter = storeId ? Number(storeId) : undefined;
@@ -107,6 +109,7 @@ export default function FinancialReportsPage({ navigationOptions }) {
   }, []);
 
   useEffect(() => {
+    if (!initialCountResolved) return undefined;
     const controller = new AbortController();
     const load = activeTab === 'treasury'
       ? Promise.all([
@@ -128,7 +131,7 @@ export default function FinancialReportsPage({ navigationOptions }) {
       setLoadState({ key: requestKey, status: 'error', error: 'تعذر تحميل التقرير. تحقق من الفلاتر ثم أعد المحاولة.' });
     });
     return () => controller.abort();
-  }, [activeTab, from, to, treasuryDate, storeId, requestKey, siteFilter]);
+  }, [activeTab, from, to, treasuryDate, storeId, requestKey, siteFilter, initialCountResolved]);
 
   useEffect(() => {
     if (!countId) return undefined;
@@ -138,10 +141,12 @@ export default function FinancialReportsPage({ navigationOptions }) {
       setCountDetail(result.count);
       setStoreId(String(result.count.store.id));
       setTreasuryDate(result.count.counted_at.slice(0, 10));
+      setInitialCountResolved(true);
     }).catch((failure) => {
       if (!controller.signal.aborted) {
         console.error('AdminFinancialReportsPage: failed to load count detail', { countId, status: failure?.status, message: failure?.message });
         setCountDetail(null);
+        setInitialCountResolved(true);
       }
     });
     return () => controller.abort();

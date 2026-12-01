@@ -77,6 +77,13 @@ export default function ProductRequestsManagementPage() {
   }, []);
 
   const visibleRequests = useMemo(() => requests.filter((item) => item.type === section), [requests, section]);
+  const pendingRequestCounts = useMemo(() => {
+    const counts = { addition: 0, modification: 0 };
+    for (const item of requests) {
+      if (item.status === 'pending' && counts[item.type] !== undefined) counts[item.type] += 1;
+    }
+    return counts;
+  }, [requests]);
 
   function draftFor(item) {
     return drafts[item.id] || {
@@ -220,8 +227,8 @@ export default function ProductRequestsManagementPage() {
       </header>
 
       <nav className={styles.sections} aria-label="طلبات المنتجات">
-        <button type="button" aria-current={section === 'addition' ? 'page' : undefined} onClick={() => setSection('addition')}><Package size={18} />طلبات الإضافة<span>{toArabicNum(requests.filter((item) => item.type === 'addition' && item.status === 'pending').length)}</span></button>
-        <button type="button" aria-current={section === 'modification' ? 'page' : undefined} onClick={() => setSection('modification')}><ClipboardList size={18} />طلبات تعديل البطاقة<span>{toArabicNum(requests.filter((item) => item.type === 'modification' && item.status === 'pending').length)}</span></button>
+        <button type="button" aria-current={section === 'addition' ? 'page' : undefined} onClick={() => setSection('addition')}><Package size={18} />طلبات الإضافة<span>{toArabicNum(pendingRequestCounts.addition)}</span></button>
+        <button type="button" aria-current={section === 'modification' ? 'page' : undefined} onClick={() => setSection('modification')}><ClipboardList size={18} />طلبات تعديل البطاقة<span>{toArabicNum(pendingRequestCounts.modification)}</span></button>
       </nav>
 
       {loadError ? <p className={styles.error} role="alert">{loadError}</p> : null}
