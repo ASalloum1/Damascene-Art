@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Check, RefreshCw, Search, WalletCards } from 'lucide-react';
 import Button from '../components/ui/Button.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
@@ -31,28 +31,38 @@ export default function ReturnFollowupsPage() {
   const [savingId, setSavingId] = useState(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const loadController = useRef(null);
 
-  const load = useCallback(async (query, signal) => {
+  const load = useCallback(async (query) => {
+    const controller = new AbortController();
+    loadController.current?.abort();
+    loadController.current = controller;
     setIsLoading(true);
     setError('');
     try {
-      setData(await request('returnRequests', query, signal));
+      const result = await request('returnRequests', query, controller.signal);
+      if (loadController.current === controller) setData(result);
     } catch (loadError) {
-      if (loadError?.name === 'AbortError') return;
+      if (loadError?.name === 'AbortError' || loadController.current !== controller) return;
       console.error('ReturnFollowupsPage.load: failed to load return requests and branch balances', {
         status: loadError?.status,
         message: loadError?.message,
       });
       setError('تعذّر تحميل طلبات الإرجاع. أعد المحاولة.');
     } finally {
-      setIsLoading(false);
+      if (loadController.current === controller) {
+        loadController.current = null;
+        setIsLoading(false);
+      }
     }
   }, [request]);
 
   useEffect(() => {
-    const controller = new AbortController();
-    load(activeSearch, controller.signal);
-    return () => controller.abort();
+    load(activeSearch);
+    return () => {
+      loadController.current?.abort();
+      loadController.current = null;
+    };
   }, [activeSearch, load]);
 
   async function closePromise(promise) {
