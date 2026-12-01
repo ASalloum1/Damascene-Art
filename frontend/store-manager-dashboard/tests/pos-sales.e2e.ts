@@ -40,9 +40,15 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', { 
   await dialog.getByLabel('سعر البيع المتفق عليه لـ Mosaic Mirror').fill('80');
   await dialog.getByLabel('الإجمالي المتفق عليه').fill('150');
   await expect(dialog.getByText('١٥٠ $', { exact: true })).toBeVisible();
+  let catalogRequestsAfterConfirm = 0;
+  await browser.route('**/api/store-manager/pos/products**', async (route) => {
+    catalogRequestsAfterConfirm += 1;
+    await route.continue();
+  });
   await dialog.getByRole('button', 'تثبيت البيع').tap();
 
   await expect(main.getByText('تم تثبيت البيع', { exact: false })).toBeVisible({ timeout: 10_000 });
+  expect(catalogRequestsAfterConfirm).toBe(0);
   await expect(main.getByText('Mosaic Mirror', { exact: true })).toBeVisible();
   await expect(main.getByText('٢ × ٨٠ $', { exact: true })).toBeVisible();
   await expect(main.getByText('١٥٠ $', { exact: true })).toBeVisible();

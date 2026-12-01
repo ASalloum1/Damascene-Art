@@ -1,37 +1,39 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { ToastProvider } from './components/ui/Toast.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { StoreManagerProvider, useStoreManager } from './context/StoreManagerContext.jsx';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
-import DashboardPage from './pages/DashboardPage';
-import ProductsPage from './pages/ProductsPage';
-import PosSalesPage from './pages/PosSalesPage.jsx';
-import InventoryPage from './pages/InventoryPage';
-import OrdersPage from './pages/OrdersPage';
-import ReportsPage from './pages/ReportsPage';
-import ReviewsPage from './pages/ReviewsPage';
-import NotificationsPage from './pages/NotificationsPage';
-import ProfilePage from './pages/ProfilePage';
-import MessagesPage from './pages/MessagesPage';
-import MarketingScenePage from './pages/MarketingScenePage';
 import { mockOrders } from './data/mockData.js';
 import { menuItems, onlineManagerMenuItems } from './data/menuData.js';
 import { useAuth } from './context/AuthContext.jsx';
 import StaffLoginForm from '../../shared/StaffLoginForm.jsx';
 import { AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
-import OnlineSalesSourcesPage from './pages/OnlineSalesSourcesPage.jsx';
-import OnlineManagerProfilePage from './pages/OnlineManagerProfilePage.jsx';
-import StockTransfersPage from './pages/StockTransfersPage.jsx';
-import ProductRequestsPage from './pages/ProductRequestsPage.jsx';
-import ExpensesVendorsPage from './pages/ExpensesVendorsPage.jsx';
-import OrderFulfillmentTasksPage from './pages/OrderFulfillmentTasksPage.jsx';
-import OnlineOrdersPage from './pages/OnlineOrdersPage.jsx';
-import ReturnsPage from './pages/ReturnsPage.jsx';
-import ReturnFollowupsPage from './pages/ReturnFollowupsPage.jsx';
-import BranchSettlementsPage from './pages/BranchSettlementsPage.jsx';
-import FinancialReportsPage from './pages/FinancialReportsPage.jsx';
+import { useAuthPreferences } from '../../shared/authPreferencesContext.js';
 import styles from './App.module.css';
+
+const DashboardPage = lazy(() => import('./pages/DashboardPage.jsx'));
+const ProductsPage = lazy(() => import('./pages/ProductsPage.jsx'));
+const PosSalesPage = lazy(() => import('./pages/PosSalesPage.jsx'));
+const InventoryPage = lazy(() => import('./pages/InventoryPage.jsx'));
+const OrdersPage = lazy(() => import('./pages/OrdersPage.jsx'));
+const ReportsPage = lazy(() => import('./pages/ReportsPage.jsx'));
+const ReviewsPage = lazy(() => import('./pages/ReviewsPage.jsx'));
+const NotificationsPage = lazy(() => import('./pages/NotificationsPage.jsx'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage.jsx'));
+const MessagesPage = lazy(() => import('./pages/MessagesPage.jsx'));
+const MarketingScenePage = lazy(() => import('./pages/MarketingScenePage.jsx'));
+const OnlineSalesSourcesPage = lazy(() => import('./pages/OnlineSalesSourcesPage.jsx'));
+const OnlineManagerProfilePage = lazy(() => import('./pages/OnlineManagerProfilePage.jsx'));
+const StockTransfersPage = lazy(() => import('./pages/StockTransfersPage.jsx'));
+const ProductRequestsPage = lazy(() => import('./pages/ProductRequestsPage.jsx'));
+const ExpensesVendorsPage = lazy(() => import('./pages/ExpensesVendorsPage.jsx'));
+const OrderFulfillmentTasksPage = lazy(() => import('./pages/OrderFulfillmentTasksPage.jsx'));
+const OnlineOrdersPage = lazy(() => import('./pages/OnlineOrdersPage.jsx'));
+const ReturnsPage = lazy(() => import('./pages/ReturnsPage.jsx'));
+const ReturnFollowupsPage = lazy(() => import('./pages/ReturnFollowupsPage.jsx'));
+const BranchSettlementsPage = lazy(() => import('./pages/BranchSettlementsPage.jsx'));
+const FinancialReportsPage = lazy(() => import('./pages/FinancialReportsPage.jsx'));
 
 const pages = {
   dashboard: DashboardPage,
@@ -60,7 +62,9 @@ const pages = {
 
 function Dashboard() {
   const { user } = useAuth();
+  const { preferences } = useAuthPreferences();
   const { request } = useStoreManager();
+  const english = preferences.language === 'en';
   const isOnlineManager = user?.role === 'online-manager';
   const navigationItems = isOnlineManager ? onlineManagerMenuItems : menuItems;
   const initialParams = new URLSearchParams(window.location.search);
@@ -146,7 +150,9 @@ function Dashboard() {
         />
         <main id="main-content" className={styles.content} aria-label="محتوى الصفحة">
           <div key={activePage} className={styles.pageWrapper}>
-            <ActivePage onNavigate={navigateToPage} navigationOptions={navigationOptions} />
+            <Suspense fallback={<div className={styles.pageLoading} role="status">{english ? 'Loading page...' : 'جارٍ تحميل الصفحة...'}</div>}>
+              <ActivePage onNavigate={navigateToPage} navigationOptions={navigationOptions} />
+            </Suspense>
           </div>
         </main>
       </div>

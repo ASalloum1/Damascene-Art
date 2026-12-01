@@ -46,6 +46,18 @@ async function parseBody(response) {
   }
 }
 
+const staffUpload = createStaffUpload({
+  baseUrl: apiBaseUrl,
+  origin: window.location.origin,
+  cookie: () => document.cookie,
+  fetcher: (...args) => fetch(...args),
+  xhr: () => new XMLHttpRequest(),
+  identity: () => {
+    const state = staffSession.snapshot();
+    return state.user ? { id: state.user.id, generation: state.generation } : null;
+  },
+});
+
 /**
  * Internal fetch helper. Uses the staff cookie session and asks for JSON.
  * Throws ApiError on non-2xx.
@@ -107,18 +119,7 @@ export async function upload(productId, files, options = {}) {
     });
   }
 
-  const upload = createStaffUpload({
-    baseUrl: apiBaseUrl,
-    origin: window.location.origin,
-    cookie: () => document.cookie,
-    fetcher: (...args) => fetch(...args),
-    xhr: () => new XMLHttpRequest(),
-    identity: () => {
-      const state = staffSession.snapshot();
-      return state.user ? { id: state.user.id, generation: state.generation } : null;
-    },
-  });
-  const response = await upload(`/api/admin/products/${productId}/images`, formData, onProgress, signal);
+  const response = await staffUpload(`/api/admin/products/${productId}/images`, formData, onProgress, signal);
   if (response.status === 401) await staffSession.check();
   const parsed = await parseBody(response);
   if (!response.ok) throw new ApiError(parsed?.message || `Request failed with status ${response.status}`, response.status, parsed);

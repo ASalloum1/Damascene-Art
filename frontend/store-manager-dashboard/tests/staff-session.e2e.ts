@@ -182,3 +182,56 @@ test('store dashboard explains an admin role denial in the saved staff language'
     scheme: getComputedStyle(document.querySelector('.auth-theme-surface')!).colorScheme,
   }))).toEqual({ language: 'en', theme: 'light', scheme: 'light' });
 });
+
+test('manager product image API reuses one staff upload bootstrap across concurrent calls', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  await app.open('/store/');
+  await expect(screen.getByRole('navigation', 'القائمة الرئيسية')).toBeVisible({ timeout: 15_000 });
+
+  await browser.evaluate(() => {
+    document.cookie = 'XSRF-STAFF=; Max-Age=0; Path=/; SameSite=Lax';
+  });
+  expect(await browser.evaluate(() => document.cookie.includes('XSRF-STAFF='))).toBe(false);
+
+  let releaseBootstrap = () => {};
+  let markBootstrapStarted = () => {};
+  const bootstrapStarted = new Promise<void>((resolve) => { markBootstrapStarted = resolve; });
+  const bootstrapGate = new Promise<void>((resolve) => { releaseBootstrap = resolve; });
+  let bootstrapRequests = 0;
+  let uploadRequests = 0;
+  await browser.route('**/sanctum/staff/csrf-cookie', async (route) => {
+    bootstrapRequests += 1;
+    markBootstrapStarted();
+    await bootstrapGate;
+    await route.continue();
+  });
+  await browser.route('**/api/admin/products/1/images', async (route) => {
+    uploadRequests += 1;
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
+  });
+
+  try {
+    await browser.evaluate(async () => {
+      const moduleUrl = new URL('src/api/productImagesApi.js', `${window.location.origin}/store/`).href;
+      const { upload } = await import(moduleUrl);
+      const pending: Promise<unknown>[] = [];
+      const start = (name: string) => {
+        const file = new File([name], `${name}.png`, { type: 'image/png' });
+        pending.push(upload(1, [file], { onProgress: () => {} }));
+      };
+      Object.assign(window, {
+        __managerProductImageUploads: pending,
+        __startManagerProductImageUpload: start,
+      });
+      start('first');
+    });
+    await bootstrapStarted;
+    await browser.evaluate(() => Reflect.get(window, '__startManagerProductImageUpload')('second'));
+    releaseBootstrap();
+    await browser.evaluate(async () => Promise.all(Reflect.get(window, '__managerProductImageUploads')));
+
+    expect(bootstrapRequests).toBe(1);
+    expect(uploadRequests).toBe(2);
+  } finally {
+    releaseBootstrap();
+  }
+});
