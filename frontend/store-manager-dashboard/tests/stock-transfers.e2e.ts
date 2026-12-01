@@ -47,6 +47,10 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
   await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible();
   await expect(main.getByRole('article').filter({ hasText: 'Stock Transfer Test Tray' })).toBeVisible();
 
+  await app.open('/store/?page=stock-transfers');
+  await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible();
+  await expect(main.getByRole('article').filter({ hasText: 'Stock Transfer Test Tray' })).toBeVisible();
+
   await browser.setViewport({ width: 390, height: 844 });
   await expect.poll(() => browser.evaluate(() => {
     const bounds = document.querySelector('aside')?.getBoundingClientRect();

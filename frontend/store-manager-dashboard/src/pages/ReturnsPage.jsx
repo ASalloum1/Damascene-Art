@@ -31,6 +31,21 @@ function unitKey(productCartId, ordinal) {
   return `${productCartId}:${ordinal}`;
 }
 
+function indexOrderItems(items = []) {
+  const linesByProductCartId = new Map();
+  const unitsByKey = new Map();
+  for (const line of items) {
+    if (!linesByProductCartId.has(line.product_cart_id)) {
+      linesByProductCartId.set(line.product_cart_id, line);
+    }
+    for (const unit of line.units ?? []) {
+      const key = unitKey(line.product_cart_id, unit.unit_ordinal);
+      if (!unitsByKey.has(key)) unitsByKey.set(key, unit);
+    }
+  }
+  return { linesByProductCartId, unitsByKey };
+}
+
 function decisionLabel(decision) {
   return DECISIONS.find(([value]) => value === decision)?.[1] ?? decision;
 }
@@ -122,6 +137,22 @@ export default function ReturnsPage() {
   const requestItemsByUnit = useMemo(() => new Map(
     (order?.return_request?.items ?? []).map((item) => [unitKey(item.product_cart_id, item.unit_ordinal), item]),
   ), [order?.return_request?.items]);
+  const orderItemsByKey = useMemo(() => indexOrderItems(order?.items), [order?.items]);
+
+  const selectedItems = [];
+  for (const [key, value] of Object.entries(selectedUnits)) {
+    if (!value.selected) continue;
+    const [product_cart_id, unit_ordinal] = key.split(':').map(Number);
+    selectedItems.push({
+      product_cart_id,
+      unit_ordinal,
+      decision: value.decision,
+      reason: value.reason,
+      note: value.note?.trim() || null,
+      ...(value.fulfills_visit_item_id && ['accepted_sellable', 'accepted_damaged'].includes(value.decision) ? { fulfills_visit_item_id: value.fulfills_visit_item_id } : {}),
+      ...(value.return_request_item_id ? { return_request_item_id: value.return_request_item_id } : {}),
+    });
+  }
 
   async function lookup(event) {
     event.preventDefault();
@@ -178,26 +209,9 @@ export default function ReturnsPage() {
     available.forEach(({ line, unit }) => toggleUnit(line, unit, select));
   }
 
-  function selectedItems() {
-    return Object.entries(selectedUnits)
-      .filter(([, value]) => value.selected)
-      .map(([key, value]) => {
-        const [product_cart_id, unit_ordinal] = key.split(':').map(Number);
-        return {
-          product_cart_id,
-          unit_ordinal,
-          decision: value.decision,
-          reason: value.reason,
-          note: value.note?.trim() || null,
-          ...(value.fulfills_visit_item_id && ['accepted_sellable', 'accepted_damaged'].includes(value.decision) ? { fulfills_visit_item_id: value.fulfills_visit_item_id } : {}),
-          ...(value.return_request_item_id ? { return_request_item_id: value.return_request_item_id } : {}),
-        };
-      });
-  }
-
   async function saveDraft() {
     if (!order) return;
-    const items = selectedItems();
+    const items = selectedItems;
     if (!items.length) {
       setError('اختر القطع التي أحضرها الزبون للفحص.');
       return;
@@ -268,12 +282,13 @@ export default function ReturnsPage() {
       setOrder(result.order);
       setCurrentVisit(visit);
       setDraftDirty(false);
+      const orderItemsByKey = indexOrderItems(result.order.items);
       setSelectedUnits(Object.fromEntries(visit.items.map((item) => [unitKey(item.product_cart_id, item.unit_ordinal), {
         selected: true,
         decision: item.decision,
         reason: item.reason,
         note: item.note ?? '',
-        fulfills_visit_item_id: item.fulfills_visit_item_id ?? result.order.items.find((line) => line.product_cart_id === item.product_cart_id)?.units.find((unit) => unit.unit_ordinal === item.unit_ordinal)?.open_promise_item_id ?? null,
+        fulfills_visit_item_id: item.fulfills_visit_item_id ?? orderItemsByKey.unitsByKey.get(unitKey(item.product_cart_id, item.unit_ordinal))?.open_promise_item_id ?? null,
         return_request_item_id: item.return_request_item_id,
       }])));
     } catch (editError) {
@@ -454,16 +469,16 @@ export default function ReturnsPage() {
             </div>
             <aside id="return-summary" className={styles.summary} aria-labelledby="return-summary-heading">
               <h3 id="return-summary-heading">ملخّص الاستلام</h3>
-              <div className={styles.summaryCount}><span>القطع المحددة</span><strong>{toArabicNum(selectedItems().length)}</strong></div>
-              {selectedItems().length ? <ul>{selectedItems().map((item) => {
-                const line = order.items.find((entry) => entry.product_cart_id === item.product_cart_id);
+              <div className={styles.summaryCount}><span>القطع المحددة</span><strong>{toArabicNum(selectedItems.length)}</strong></div>
+              {selectedItems.length ? <ul>{selectedItems.map((item) => {
+                const line = orderItemsByKey.linesByProductCartId.get(item.product_cart_id);
                 return <li key={unitKey(item.product_cart_id, item.unit_ordinal)}><strong>{line?.snapshot.name}، القطعة {toArabicNum(item.unit_ordinal)}</strong><span>{item.decision === 'accepted' ? 'اختر حالة القطعة' : decisionLabel(item.decision) || 'اختر قرار الفحص'}</span></li>;
               })}</ul> : <p>اختر قطعة أو أكثر من الطلب للفحص.</p>}
-              {!currentVisit ? <Button icon={Check} loading={savingKey === 'draft'} disabled={savingKey !== '' || !selectedItems().length || selectedItems().some((item) => !DECISIONS.some(([decision]) => decision === item.decision))} onClick={saveDraft}>حفظ مسودة الفحص</Button> : null}
+              {!currentVisit ? <Button icon={Check} loading={savingKey === 'draft'} disabled={savingKey !== '' || !selectedItems.length || selectedItems.some((item) => !DECISIONS.some(([decision]) => decision === item.decision))} onClick={saveDraft}>حفظ مسودة الفحص</Button> : null}
               <small>لا تتغير الأرصدة حتى تأكيد الاستلام والصرف.</small>
             </aside>
             </div>
-            {!currentVisit && selectedItems().length ? <nav className={styles.mobileReview} aria-label="مراجعة الاختيارات"><span>{toArabicNum(selectedItems().length)} قطع مختارة</span><a href="#return-summary">مراجعة الاختيارات</a></nav> : null}
+            {!currentVisit && selectedItems.length ? <nav className={styles.mobileReview} aria-label="مراجعة الاختيارات"><span>{toArabicNum(selectedItems.length)} قطع مختارة</span><a href="#return-summary">مراجعة الاختيارات</a></nav> : null}
 
             {!currentVisit || currentVisit.status !== 'confirmed' ? (
               <div className={styles.returnActions}>
@@ -472,9 +487,9 @@ export default function ReturnsPage() {
                     <p>المسودة تحفظ قرارات الفحص فقط، ولا تغير المخزون أو الخزينة.</p>
                   </>
                 ) : (
-                  <ReturnInvoice visit={currentVisit} items={selectedItems().map((item) => {
-                    const line = order.items.find((entry) => entry.product_cart_id === item.product_cart_id);
-                    const unit = line?.units.find((entry) => entry.unit_ordinal === item.unit_ordinal);
+                  <ReturnInvoice visit={currentVisit} items={selectedItems.map((item) => {
+                    const line = orderItemsByKey.linesByProductCartId.get(item.product_cart_id);
+                    const unit = orderItemsByKey.unitsByKey.get(unitKey(item.product_cart_id, item.unit_ordinal));
                     return { ...item, name: line?.snapshot.name, refundable_amount: unit?.refundable_amount };
                   })} dirty={draftDirty} savingKey={savingKey} actualPaid={actualPaid} onActualPaid={setActualPaid} onConfirm={confirmVisit} onSave={saveDraft} inputId="return-actual-paid" />
                 )}

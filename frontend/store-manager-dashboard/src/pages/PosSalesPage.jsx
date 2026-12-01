@@ -213,6 +213,8 @@ export default function PosSalesPage() {
   const [currentConfirmationKey, setCurrentConfirmationKey] = useState(confirmationKey);
 
   useEffect(() => {
+    if (sale) return;
+
     const term = search.trim();
     const controller = new AbortController();
     setIsSearching(true);

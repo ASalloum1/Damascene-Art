@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Boxes, Check, ClipboardList, Grid2X2, ImagePlus, List, Package, Pencil, Plus, RefreshCw, Search, Truck } from 'lucide-react';
+import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import Badge from '../components/ui/Badge.jsx';
 import Button from '../components/ui/Button.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
@@ -9,8 +10,9 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { formatCurrency, toArabicNum } from '../utils/formatters.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
-import StockTransfersPage from './StockTransfersPage.jsx';
 import styles from './ProductsPage.module.css';
+
+const StockTransfersPage = lazy(() => import('./StockTransfersPage.jsx'));
 
 const STATUS_LABELS = {
   pending: 'بانتظار المراجعة',
@@ -36,6 +38,8 @@ function ProductImage({ image, name, className }) {
 }
 
 export default function ProductsPage({ navigationOptions = {} }) {
+  const { preferences } = useAuthPreferences();
+  const english = preferences.language === 'en';
   const { showToast } = useToast();
   const { storeName } = useAuth();
   const { request } = useStoreManager();
@@ -258,7 +262,13 @@ export default function ProductsPage({ navigationOptions = {} }) {
           ))}</div> : null}
         </section>
       ) : tab === 'transfers' ? (
-        <StockTransfersPage navigationOptions={navigationOptions} embedded />
+        <Suspense fallback={(
+          <div className={styles.loading} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} role="status">
+            {english ? 'Loading transfers...' : 'جارٍ تحميل التحويلات...'}
+          </div>
+        )}>
+          <StockTransfersPage navigationOptions={navigationOptions} embedded />
+        </Suspense>
       ) : (
         <section className={styles.section} aria-labelledby="requests-heading">
           <div className={styles.sectionHeader}><div><h2 id="requests-heading">طلبات هذا الموقع</h2><p>تُضاف الكمية بعد اعتماد المراجع فقط.</p></div></div>

@@ -11,6 +11,12 @@ async function expectRtlViewport(browser, width) {
   await expect.poll(() => browser.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 }
 
+function finalNumber(text) {
+  const normalized = text.replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
+  const matches = normalized.match(/\d+/g) ?? [];
+  return Number(matches[matches.length - 1] ?? 0);
+}
+
 async function signIn(app, screen, account) {
   await app.open('/staff/login');
   const main = screen.getByRole('main');
@@ -28,6 +34,20 @@ test('branch and online managers move split stock through one customer order', a
   await browser.setViewport({ width: 1440, height: 900 });
   await signIn(app, screen, branchManager);
   const branchNavigation = screen.getByRole('navigation', 'القائمة الرئيسية');
+  await branchNavigation.getByRole('button', /إدارة الطلبات/).tap();
+  await expect(main.getByRole('heading', 'إدارة الطلبات', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('row').filter({ hasText: /ORD-\d{8}-0001/ })).toHaveCount(1, { timeout: 15_000 });
+  const orderTabs = main.getByRole('tablist').getByRole('tab');
+  const orderTabCount = await orderTabs.count();
+  for (let index = 0; index < orderTabCount; index += 1) {
+    const tab = orderTabs.nth(index);
+    await tab.tap();
+    await expect(tab).toHaveAttribute('aria-selected', 'true');
+    const tabText = await tab.textContent();
+    const paginationText = await main.getByText(/عرض/).textContent();
+    expect(finalNumber(tabText ?? '')).toBe(finalNumber(paginationText ?? ''));
+  }
+  await orderTabs.nth(0).tap();
   await branchNavigation.getByRole('button', 'تجهيز طلبات الأونلاين').tap();
   await expect(main.getByRole('heading', 'تجهيز طلبات الأونلاين', { level: 1 })).toBeVisible();
 
@@ -44,6 +64,9 @@ test('branch and online managers move split stock through one customer order', a
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
   await signIn(app, screen, onlineManager);
   const onlineNavigation = screen.getByRole('navigation', 'القائمة الرئيسية');
+  await app.open('/store/?page=online-transfers');
+  await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('region', 'الأرصدة حسب الصلاحية')).toBeVisible();
   await expect(onlineNavigation.getByRole('button', 'طلبات الأونلاين')).toBeVisible();
   await onlineNavigation.getByRole('button', 'طلبات الأونلاين').tap();
   await expect(main.getByRole('heading', 'طلبات الأونلاين', { level: 1 })).toBeVisible();

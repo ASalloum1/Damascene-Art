@@ -46,12 +46,14 @@ const STATUS_INDEX = {
 
 const TIMELINE_LABELS = ['جديد', 'قيد التجهيز', 'تم الشحن', 'مكتمل'];
 const TIMELINE_ICONS = [FileText, Package, Truck, CheckCircle2];
-
-// Compute counts per status
-function countByStatus(orders, status) {
-  if (status === 'الكل') return orders.length;
-  return orders.filter((o) => o.status === status).length;
-}
+const STATUS_TABS = [
+  ['جديد', 'جديد'],
+  ['قيد التجهيز', 'قيد التجهيز'],
+  ['تم الشحن', 'تم الشحن'],
+  ['مكتمل', 'مكتمل'],
+  ['ملغي', 'ملغي'],
+  ['مرتجع', 'مرتجع'],
+];
 
 // Backend status codes → the Arabic labels this page filters and badges by.
 const STATUS_LABEL = {
@@ -107,15 +109,16 @@ export default function OrdersPage() {
     [orders]
   );
 
-  const TABS = useMemo(() => [
-    { id: 'الكل',          label: 'الكل',          count: countByStatus(orders, 'الكل') },
-    { id: 'جديد',          label: 'جديد',          count: countByStatus(orders, 'جديد') },
-    { id: 'قيد التجهيز',   label: 'قيد التجهيز',   count: countByStatus(orders, 'قيد التجهيز') },
-    { id: 'تم الشحن',      label: 'تم الشحن',      count: countByStatus(orders, 'تم الشحن') },
-    { id: 'مكتمل',         label: 'مكتمل',         count: countByStatus(orders, 'مكتمل') },
-    { id: 'ملغي',          label: 'ملغي',          count: countByStatus(orders, 'ملغي') },
-    { id: 'مرتجع',         label: 'مرتجع',         count: countByStatus(orders, 'مرتجع') },
-  ], [orders]);
+  const TABS = useMemo(() => {
+    const counts = new Map();
+    for (const order of orders) {
+      counts.set(order.status, (counts.get(order.status) ?? 0) + 1);
+    }
+    return [
+      { id: 'الكل', label: 'الكل', count: orders.length },
+      ...STATUS_TABS.map(([id, label]) => ({ id, label, count: counts.get(id) ?? 0 })),
+    ];
+  }, [orders]);
 
   const filtered = useMemo(() => {
     return orders.filter((o) => {
