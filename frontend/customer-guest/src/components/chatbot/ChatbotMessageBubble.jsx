@@ -19,6 +19,7 @@
  *   - Shows an inline retry button when message.error is set.
  */
 
+import React from 'react';
 import { RefreshCw } from 'lucide-react';
 import styles from './ChatbotMessageBubble.module.css';
 
@@ -95,7 +96,7 @@ function renderContent(text) {
   });
 }
 
-export function ChatbotMessageBubble({ message, isStreaming = false, onRetry }) {
+function ChatbotMessageBubbleImpl({ message, isStreaming = false, onRetry }) {
   const role = message?.role || 'assistant';
   const isUser = role === 'user';
   const isSystem = role === 'system';
@@ -162,5 +163,7 @@ export function ChatbotMessageBubble({ message, isStreaming = false, onRetry }) 
     </div>
   );
 }
+
+export const ChatbotMessageBubble = React.memo(ChatbotMessageBubbleImpl);
 
 export default ChatbotMessageBubble;

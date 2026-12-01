@@ -57,7 +57,7 @@ export function ProductPage({ onNavigate, onCartChange }) {
 
   const isLoggedIn = Boolean(session.user);
 
-  const fetchProductDetails = useCallback(async () => {
+  const fetchProductDetails = useCallback(async (signal) => {
     if (!selectedProductId) {
       setError('No product selected');
       setIsLoading(false);
@@ -77,6 +77,7 @@ export function ProductPage({ onNavigate, onCartChange }) {
           'ngrok-skip-browser-warning': 'true',
         },
         body: JSON.stringify({ product_id: selectedProductId }),
+        signal,
       });
 
       if (!response.ok) {
@@ -85,6 +86,7 @@ export function ProductPage({ onNavigate, onCartChange }) {
       }
 
       const data = await response.json();
+      if (signal.aborted) return;
 
       // Map API response
       const product = data.data.product;
@@ -105,14 +107,17 @@ export function ProductPage({ onNavigate, onCartChange }) {
       });
       setActiveImageIdx(0);
     } catch (err) {
+      if (signal.aborted) return;
       setError(err.message || 'Failed to load product details');
     } finally {
-      setIsLoading(false);
+      if (!signal.aborted) setIsLoading(false);
     }
   }, [selectedProductId, baseUrl, endpoints]);
 
   useEffect(() => {
-    fetchProductDetails();
+    const controller = new AbortController();
+    void fetchProductDetails(controller.signal);
+    return () => controller.abort();
   }, [fetchProductDetails]);
 
   const handleAddToCart = async () => {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Layers, Diamond, AlertCircle } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
@@ -13,6 +13,7 @@ import { fetchCategories, formatCount, searchProducts } from '../api/catalogApi.
 import styles from './HomePage.module.css';
 
 const FEATURED_COUNT = 4;
+const EMPTY_PRODUCTS = [];
 
 export function HomePage({ onNavigate }) {
   const { baseUrl, setSelectedProductId } = useApi();
@@ -22,7 +23,15 @@ export function HomePage({ onNavigate }) {
   const current = loaded.key === reloadKey;
   const status = current ? loaded.status : 'loading';
   const categories = current ? loaded.categories : [];
-  const products = current ? loaded.products : [];
+  const products = current ? loaded.products : EMPTY_PRODUCTS;
+
+  const productCountsByCategory = useMemo(() => {
+    const counts = new Map();
+    products.forEach((product) => {
+      counts.set(product.categoryId, (counts.get(product.categoryId) ?? 0) + 1);
+    });
+    return counts;
+  }, [products]);
 
   // Categories from GET categories; their counts and the featured pieces from
   // GET search with no filters, which lists every product.
@@ -45,8 +54,7 @@ export function HomePage({ onNavigate }) {
 
   const retry = useCallback(() => setReloadKey((key) => key + 1), []);
 
-  const countFor = (categoryId) =>
-    formatCount(products.filter((product) => product.categoryId === categoryId).length);
+  const countFor = (categoryId) => formatCount(productCountsByCategory.get(categoryId) ?? 0);
 
   const featured = [...products]
     .sort((a, b) => b.rating - a.rating)

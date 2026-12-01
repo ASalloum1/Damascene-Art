@@ -1,41 +1,41 @@
-import { useState, useEffect, useTransition, useCallback, useRef } from 'react';
+import { lazy, Suspense, useState, useEffect, useTransition, useCallback, useRef } from 'react';
 import { ApiProvider } from './context/ApiProvider.jsx';
 import { CustomerPrivateVisibilityContext } from './context/customerPrivateVisibilityContext.js';
 import { API_CONFIG } from './config/api.config.js';
 import { useApi } from './context/apiContext.js';
-import { checkCustomerSession, clearCustomer, confirmCustomer, customerFetch, notifyCustomerChange } from './api/customerAuth.js';
+import { checkCustomerSession, clearCustomer, confirmCustomer, customerFetch, customerSessionSnapshot, notifyCustomerChange } from './api/customerAuth.js';
 import { AuthPreferenceControls, AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../shared/authPreferencesContext.js';
 import { Navbar } from './components/Navbar.jsx';
 import { Footer } from './components/Footer.jsx';
-import HomePage from './pages/HomePage.jsx';
-import ShopPage from './pages/ShopPage.jsx';
-import AboutPage from './pages/AboutPage.jsx';
-import ContactPage from './pages/ContactPage.jsx';
-import ProductPage from './pages/ProductPage.jsx';
-import CartPage from './pages/CartPage.jsx';
-import CheckoutPage from './pages/CheckoutPage.jsx';
-import ConfirmationPage from './pages/ConfirmationPage.jsx';
-import LoginPage from './pages/LoginPage.jsx';
-import StaffLoginForm from '../../shared/StaffLoginForm.jsx';
-import RegisterPage from './pages/RegisterPage.jsx';
-import AccountPage from './pages/AccountPage.jsx';
-import AddressesPage from './pages/AddressesPage.jsx';
-import MyOrdersPage from './pages/MyOrdersPage.jsx';
-import MyReviewsPage from './pages/MyReviewsPage.jsx';
-import CategoryPage from './pages/CategoryPage.jsx';
-import SearchPage from './pages/SearchPage.jsx';
-import WishlistPage from './pages/WishlistPage.jsx';
-import TrackingPage from './pages/TrackingPage.jsx';
-import CustomOrderPage from './pages/CustomOrderPage.jsx';
-import FAQPage from './pages/FAQPage.jsx';
-import PrivacyPage from './pages/PrivacyPage.jsx';
-import ReturnPolicyPage from './pages/ReturnPolicyPage.jsx';
-import NotFoundPage from './pages/NotFoundPage.jsx';
-import VisualSearchPage from './pages/VisualSearchPage.jsx';
-import SceneEditorPage from './pages/SceneEditor/SceneEditorPage.jsx';
+const HomePage = lazy(() => import('./pages/HomePage.jsx'));
+const ShopPage = lazy(() => import('./pages/ShopPage.jsx'));
+const AboutPage = lazy(() => import('./pages/AboutPage.jsx'));
+const ContactPage = lazy(() => import('./pages/ContactPage.jsx'));
+const ProductPage = lazy(() => import('./pages/ProductPage.jsx'));
+const CartPage = lazy(() => import('./pages/CartPage.jsx'));
+const CheckoutPage = lazy(() => import('./pages/CheckoutPage.jsx'));
+const ConfirmationPage = lazy(() => import('./pages/ConfirmationPage.jsx'));
+const LoginPage = lazy(() => import('./pages/LoginPage.jsx'));
+const StaffLoginForm = lazy(() => import('../../shared/StaffLoginForm.jsx'));
+const RegisterPage = lazy(() => import('./pages/RegisterPage.jsx'));
+const AccountPage = lazy(() => import('./pages/AccountPage.jsx'));
+const AddressesPage = lazy(() => import('./pages/AddressesPage.jsx'));
+const MyOrdersPage = lazy(() => import('./pages/MyOrdersPage.jsx'));
+const MyReviewsPage = lazy(() => import('./pages/MyReviewsPage.jsx'));
+const CategoryPage = lazy(() => import('./pages/CategoryPage.jsx'));
+const SearchPage = lazy(() => import('./pages/SearchPage.jsx'));
+const WishlistPage = lazy(() => import('./pages/WishlistPage.jsx'));
+const TrackingPage = lazy(() => import('./pages/TrackingPage.jsx'));
+const CustomOrderPage = lazy(() => import('./pages/CustomOrderPage.jsx'));
+const FAQPage = lazy(() => import('./pages/FAQPage.jsx'));
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage.jsx'));
+const ReturnPolicyPage = lazy(() => import('./pages/ReturnPolicyPage.jsx'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage.jsx'));
+const VisualSearchPage = lazy(() => import('./pages/VisualSearchPage.jsx'));
+const SceneEditorPage = lazy(() => import('./pages/SceneEditor/SceneEditorPage.jsx'));
 import { ChatbotFab } from './components/ChatbotFab.jsx';
-import { ChatbotDrawer } from './components/chatbot/ChatbotDrawer.jsx';
+const ChatbotDrawer = lazy(() => import('./components/chatbot/ChatbotDrawer.jsx').then(({ ChatbotDrawer }) => ({ default: ChatbotDrawer })));
 import styles from './App.module.css';
 
 const pages = {
@@ -88,7 +88,24 @@ export default function App() {
 }
 
 function StaffLoginPage(props) {
-  return <AuthPreferencesProvider scope="staff"><StaffLoginForm {...props} /></AuthPreferencesProvider>;
+  return (
+    <AuthPreferencesProvider scope="staff">
+      <StaffLoginContent {...props} />
+    </AuthPreferencesProvider>
+  );
+}
+
+function StaffLoginContent(props) {
+  const { preferences } = useAuthPreferences();
+  return (
+    <Suspense fallback={<PageFallback english={preferences.language === 'en'} />}>
+      <StaffLoginForm {...props} />
+    </Suspense>
+  );
+}
+
+function PageFallback({ english }) {
+  return <p role="status" aria-live="polite">{english ? 'Loading page…' : 'جارٍ تحميل الصفحة…'}</p>;
 }
 
 function AppContent() {
@@ -102,34 +119,60 @@ function AppContent() {
   const [cartCount, setCartCount] = useState(0);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [chatbotOpen, setChatbotOpen] = useState(false);
-  const handleToggleChatbot = useCallback(() => setChatbotOpen((v) => !v), []);
+  const [chatbotInitialized, setChatbotInitialized] = useState(false);
+  const handleToggleChatbot = useCallback(() => {
+    setChatbotInitialized(true);
+    setChatbotOpen((v) => !v);
+  }, []);
   const handleCloseChatbot = useCallback(() => setChatbotOpen(false), []);
   const isLoggedIn = Boolean(session.user);
   const [logoutError, setLogoutError] = useState('');
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const logoutInFlight = useRef(false);
+  const cartCountRequestRef = useRef(null);
   const [loginRedirectInfo, setLoginRedirectInfo] = useState(null);
 
   // Number of items in the customer's in-progress cart, for the navbar badge.
   const refreshCartCount = useCallback(async () => {
+    cartCountRequestRef.current?.abort();
+    cartCountRequestRef.current = null;
     if (!isLoggedIn || session.status !== 'ready') {
       setCartCount(0);
       return;
     }
+    const controller = new AbortController();
+    const requestedGeneration = session.generation;
+    const requestedCustomerId = session.user.id;
+    cartCountRequestRef.current = controller;
     try {
-      const response = await customerFetch('/api/customers/cart-summary', { headers: { 'X-Portal-Activity': 'passive' } });
+      const response = await customerFetch('/api/customers/cart-summary', {
+        headers: { 'X-Portal-Activity': 'passive' },
+        signal: controller.signal,
+      });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
+      const currentSession = customerSessionSnapshot();
+      if (controller.signal.aborted
+        || currentSession.status !== 'ready'
+        || currentSession.generation !== requestedGeneration
+        || currentSession.user?.id !== requestedCustomerId) return;
       setCartCount(Number(data?.data?.items_count) || 0);
     } catch (err) {
+      if (controller.signal.aborted) return;
       console.error('refreshCartCount: cart summary request failed', err);
-      setCartCount(0);
+      const currentSession = customerSessionSnapshot();
+      if (currentSession.status === 'ready'
+        && currentSession.generation === requestedGeneration
+        && currentSession.user?.id === requestedCustomerId) setCartCount(0);
+    } finally {
+      if (cartCountRequestRef.current === controller) cartCountRequestRef.current = null;
     }
-  }, [isLoggedIn, session.status]);
+  }, [isLoggedIn, session.generation, session.status, session.user?.id]);
 
   useEffect(() => {
-    if (isLoggedIn) refreshCartCount();
-  }, [isLoggedIn, refreshCartCount]);
+    void refreshCartCount();
+    return () => cartCountRequestRef.current?.abort();
+  }, [refreshCartCount]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -247,27 +290,33 @@ function AppContent() {
                 inert={privateContentHidden}
                 aria-hidden={privateContentHidden ? 'true' : undefined}
               >
-                <ActivePage
-                  onNavigate={handleNavigate}
-                  onLogout={handleLogout}
-                  onCartChange={refreshCartCount}
-                  params={pageParams}
-                />
+                <Suspense fallback={<PageFallback english={english} />}>
+                  <ActivePage
+                    onNavigate={handleNavigate}
+                    onLogout={handleLogout}
+                    onCartChange={refreshCartCount}
+                    params={pageParams}
+                  />
+                </Suspense>
               </div>
             </CustomerPrivateVisibilityContext.Provider>
           ) : !waiting && !unavailable ? shownPage === 'login' ? (
-            <LoginPage
-              onNavigate={handleNavigate}
-              onLoginSuccess={handleLoginSuccess}
-              requiredFor={loginRedirectInfo?.intendedPage ?? (AUTH_REQUIRED_PAGES.has(activePage) ? activePage : null)}
-            />
+            <Suspense fallback={<PageFallback english={english} />}>
+              <LoginPage
+                onNavigate={handleNavigate}
+                onLoginSuccess={handleLoginSuccess}
+                requiredFor={loginRedirectInfo?.intendedPage ?? (AUTH_REQUIRED_PAGES.has(activePage) ? activePage : null)}
+              />
+            </Suspense>
           ) : (
-            <ActivePage
-              onNavigate={handleNavigate}
-              onLogout={handleLogout}
-              onCartChange={refreshCartCount}
-              params={pageParams}
-            />
+            <Suspense fallback={<PageFallback english={english} />}>
+              <ActivePage
+                onNavigate={handleNavigate}
+                onLogout={handleLogout}
+                onCartChange={refreshCartCount}
+                params={pageParams}
+              />
+            </Suspense>
           ) : null}
           {waiting ? (
             <section
@@ -306,11 +355,15 @@ function AppContent() {
           activePage === 'confirmation'
         }
       />
-      <ChatbotDrawer
-        open={chatbotOpen}
-        onClose={handleCloseChatbot}
-        onNavigate={handleNavigate}
-      />
+      {chatbotInitialized ? (
+        <Suspense fallback={chatbotOpen ? <PageFallback english={english} /> : null}>
+          <ChatbotDrawer
+            open={chatbotOpen}
+            onClose={handleCloseChatbot}
+            onNavigate={handleNavigate}
+          />
+        </Suspense>
+      ) : null}
     </>
   );
 }
