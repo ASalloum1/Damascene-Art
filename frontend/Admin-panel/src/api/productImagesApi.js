@@ -79,6 +79,25 @@ async function request(path, opts = {}) {
   return unwrap(body);
 }
 
+let staffImageUpload;
+
+function getStaffImageUpload() {
+  if (!staffImageUpload) {
+    staffImageUpload = createStaffUpload({
+      baseUrl: apiBaseUrl,
+      origin: window.location.origin,
+      cookie: () => document.cookie,
+      fetcher: (...args) => fetch(...args),
+      xhr: () => new XMLHttpRequest(),
+      identity: () => {
+        const state = staffSession.snapshot();
+        return state.user ? { id: state.user.id, generation: state.generation } : null;
+      },
+    });
+  }
+  return staffImageUpload;
+}
+
 /**
  * Upload one or more images for a product.
  *
@@ -107,17 +126,7 @@ export async function upload(productId, files, options = {}) {
     });
   }
 
-  const upload = createStaffUpload({
-    baseUrl: apiBaseUrl,
-    origin: window.location.origin,
-    cookie: () => document.cookie,
-    fetcher: (...args) => fetch(...args),
-    xhr: () => new XMLHttpRequest(),
-    identity: () => {
-      const state = staffSession.snapshot();
-      return state.user ? { id: state.user.id, generation: state.generation } : null;
-    },
-  });
+  const upload = getStaffImageUpload();
   const response = await upload(`/api/admin/products/${productId}/images`, formData, onProgress, signal);
   if (response.status === 401) await staffSession.check();
   const parsed = await parseBody(response);

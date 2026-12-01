@@ -1,25 +1,5 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import AdminLayout from './components/layout/AdminLayout.jsx';
-import DashboardPage from './pages/admin/Dashboard.jsx';
-import UserManagementPage from './pages/admin/UserManagement.jsx';
-import StoresManagementPage from './pages/admin/StoresManagement.jsx';
-import ProductsManagementPage from './pages/admin/ProductsManagement.jsx';
-import ProductRequestsManagementPage from './pages/admin/ProductRequestsManagement.jsx';
-import WarehouseAllowancesPage from './pages/admin/WarehouseAllowances.jsx';
-import StockTransfersPage from './pages/admin/StockTransfers.jsx';
-import WarehouseFulfillmentPage from './pages/admin/WarehouseFulfillment.jsx';
-import OrdersManagementPage from './pages/admin/OrdersManagement.jsx';
-import FinancialManagementPage from './pages/admin/FinancialManagement.jsx';
-import AnalyticsPage from './pages/admin/Analytics.jsx';
-import MessagesPage from './pages/admin/Messages.jsx';
-import NotificationsPage from './pages/admin/Notifications.jsx';
-import ReviewsManagementPage from './pages/admin/ReviewsManagement.jsx';
-import AdminProfilePage from './pages/admin/AdminProfile.jsx';
-import CouponsManagementPage from './pages/admin/CouponsManagement.jsx';
-import ExpensesVendorsManagementPage from './pages/admin/ExpensesVendorsManagement.jsx';
-import BranchSettlementsPage from './pages/admin/BranchSettlements.jsx';
-import FinancialReportsPage from './pages/admin/FinancialReports.jsx';
-import MarketingScenePage from './pages/MarketingScenePage.jsx';
 import SessionScreen from './pages/SessionScreen.jsx';
 import { AdminProvider } from './context/AdminContext.jsx';
 import { useAdmin } from './context/adminContext.js';
@@ -27,6 +7,27 @@ import StaffLoginForm from '../../shared/StaffLoginForm.jsx';
 import { AuthPreferenceControls, AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../shared/authPreferencesContext.js';
 import { adminStoreHome } from './utils/session.js';
+
+const DashboardPage = lazy(() => import('./pages/admin/Dashboard.jsx'));
+const UserManagementPage = lazy(() => import('./pages/admin/UserManagement.jsx'));
+const StoresManagementPage = lazy(() => import('./pages/admin/StoresManagement.jsx'));
+const ProductsManagementPage = lazy(() => import('./pages/admin/ProductsManagement.jsx'));
+const ProductRequestsManagementPage = lazy(() => import('./pages/admin/ProductRequestsManagement.jsx'));
+const WarehouseAllowancesPage = lazy(() => import('./pages/admin/WarehouseAllowances.jsx'));
+const StockTransfersPage = lazy(() => import('./pages/admin/StockTransfers.jsx'));
+const WarehouseFulfillmentPage = lazy(() => import('./pages/admin/WarehouseFulfillment.jsx'));
+const OrdersManagementPage = lazy(() => import('./pages/admin/OrdersManagement.jsx'));
+const FinancialManagementPage = lazy(() => import('./pages/admin/FinancialManagement.jsx'));
+const AnalyticsPage = lazy(() => import('./pages/admin/Analytics.jsx'));
+const MessagesPage = lazy(() => import('./pages/admin/Messages.jsx'));
+const NotificationsPage = lazy(() => import('./pages/admin/Notifications.jsx'));
+const ReviewsManagementPage = lazy(() => import('./pages/admin/ReviewsManagement.jsx'));
+const AdminProfilePage = lazy(() => import('./pages/admin/AdminProfile.jsx'));
+const CouponsManagementPage = lazy(() => import('./pages/admin/CouponsManagement.jsx'));
+const ExpensesVendorsManagementPage = lazy(() => import('./pages/admin/ExpensesVendorsManagement.jsx'));
+const BranchSettlementsPage = lazy(() => import('./pages/admin/BranchSettlements.jsx'));
+const FinancialReportsPage = lazy(() => import('./pages/admin/FinancialReports.jsx'));
+const MarketingScenePage = lazy(() => import('./pages/MarketingScenePage.jsx'));
 
 const PAGES = {
   dashboard: DashboardPage,
@@ -55,6 +56,8 @@ function AdminShell() {
   const [activePage, setActivePage] = useState('dashboard');
   const [navigationOptions, setNavigationOptions] = useState({});
   const { profile, logout } = useAdmin();
+  const { preferences } = useAuthPreferences();
+  const english = preferences.language === 'en';
 
   const Page = PAGES[activePage] || DashboardPage;
 
@@ -70,7 +73,13 @@ function AdminShell() {
       adminName={profile?.full_name || 'المشرف العام'}
       onLogout={logout}
     >
-      <Page onNavigate={navigateToPage} navigationOptions={navigationOptions} />
+      <Suspense fallback={(
+        <div role="status" aria-live="polite" lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
+          {english ? 'Loading page…' : 'جارٍ تحميل الصفحة…'}
+        </div>
+      )}>
+        <Page onNavigate={navigateToPage} navigationOptions={navigationOptions} />
+      </Suspense>
     </AdminLayout>
   );
 }

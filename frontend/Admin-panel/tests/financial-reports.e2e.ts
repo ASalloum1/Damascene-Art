@@ -21,6 +21,8 @@ test('admin drills from a daily treasury site into the saved cash-count detail',
     incoming_amount: '50.00', outgoing_amount: '10.00', calculated_balance: '140.00',
     movements: [], counts: [count], latest_count: count,
   };
+  const treasuryRequests = [];
+  const countListRequests = [];
   await browser.route(/\/api\/admin\/(stores|reports\/financial|treasury)/, async (route) => {
     const { pathname } = new URL(route.request.url);
     if (pathname === '/api/admin/stores' && route.request.method === 'GET') {
@@ -44,10 +46,12 @@ test('admin drills from a daily treasury site into the saved cash-count detail',
       return;
     }
     if (pathname === '/api/admin/treasury/counts' && route.request.method === 'GET') {
+      countListRequests.push(route.request.url);
       await route.fulfill({ status: 200, json: { message: 'Counts', data: { counts: [count] } } });
       return;
     }
     if (pathname === '/api/admin/treasury' && route.request.method === 'GET') {
+      treasuryRequests.push(route.request.url);
       await route.fulfill({ status: 200, json: { message: 'Treasury', data: { sites: [dayTreasury] } } });
       return;
     }
@@ -58,11 +62,96 @@ test('admin drills from a daily treasury site into the saved cash-count detail',
   await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
   await main.getByRole('tab', 'الخزائن').tap();
   await expect(main.getByRole('heading', 'Damascene Art Downtown')).toBeVisible();
+  await expect(main.getByRole('status')).toBeHidden();
+  const loadedTreasuryRequests = [...treasuryRequests];
+  const loadedCountListRequests = [...countListRequests];
   await main.getByRole('button', 'عرض #52').tap();
   const detail = main.getByRole('article');
   await expect(detail.getByRole('heading', 'تفاصيل العدّ رقم 52')).toBeVisible();
   await expect(detail.getByText('١٣٨.٧٥ $', { exact: true })).toBeVisible();
   await expect(detail).toContainText('Store Manager One');
+  await expect(main.getByRole('status')).toBeHidden();
+  expect(treasuryRequests.slice(loadedTreasuryRequests.length).map((url) => new URL(url).searchParams.get('date'))).toEqual(['2026-11-18']);
+  expect(countListRequests.slice(loadedCountListRequests.length).map((url) => new URL(url).searchParams.get('from'))).toEqual(['2026-11-18']);
   await main.getByRole('tab', 'التسويات والمستحقات').tap();
   await expect(main.getByText(/الأرصدة وحالة التسويات الحالية حتى/)).toBeVisible();
+});
+
+test('admin opens a cash-count notification without first loading an unrelated treasury date', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const count = {
+    id: 52,
+    store: { id: 1, name: 'Damascene Art Downtown' },
+    actual_amount: '138.75',
+    calculated_amount: '140.00',
+    variance_amount: '-1.25',
+    counted_at: '2026-11-18T12:00:00+03:00',
+    counted_by: 'Store Manager One',
+  };
+  const dayTreasury = {
+    store: count.store, date: '2026-11-18', timezone: 'Asia/Damascus',
+    as_of: '2026-11-18T12:00:00+03:00', opening_balance: '100.00',
+    incoming_amount: '50.00', outgoing_amount: '10.00', calculated_balance: '140.00',
+    movements: [], counts: [count], latest_count: count,
+  };
+  const untargetedTreasuryRequests = [];
+
+  await app.open('/');
+  await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 10_000 });
+
+  await browser.route(/\/api\/admin\/notifications/, async (route) => {
+    const url = new URL(route.request.url);
+    if (route.request.method === 'GET' && url.pathname === '/api/admin/notifications') {
+      await route.fulfill({ status: 200, json: { message: 'Notifications', data: { notifications: [{
+        id: 99,
+        title: 'تدقيق خزينة',
+        description: 'تم حفظ عدّ نقدي جديد.',
+        type: 'financial',
+        timestamp: '2026-11-18T12:00:00+03:00',
+        read: false,
+        link: '/admin/financial-reports?countId=52',
+      }] } } });
+      return;
+    }
+    if (route.request.method === 'POST' && url.pathname === '/api/admin/notifications/99/read') {
+      await route.fulfill({ status: 200, json: { message: 'Read', data: [] } });
+      return;
+    }
+    await route.continue();
+  });
+
+  await browser.route(/\/api\/admin\/(stores|treasury)/, async (route) => {
+    const url = new URL(route.request.url);
+    if (url.pathname === '/api/admin/stores' && route.request.method === 'GET') {
+      await route.fulfill({ status: 200, json: { message: 'Sites', data: { stores: [{ id: 1, name: count.store.name, status: 'active' }] } } });
+      return;
+    }
+    if (url.pathname === '/api/admin/treasury/counts/52' && route.request.method === 'GET') {
+      await route.fulfill({ status: 200, json: { message: 'Count', data: { count } } });
+      return;
+    }
+    if (url.pathname === '/api/admin/treasury/counts' && route.request.method === 'GET') {
+      const params = url.searchParams;
+      if (params.get('from') !== '2026-11-18' || params.get('to') !== '2026-11-18' || params.get('store_id') !== '1') {
+        untargetedTreasuryRequests.push(url.pathname + url.search);
+      }
+      await route.fulfill({ status: 200, json: { message: 'Counts', data: { counts: [count] } } });
+      return;
+    }
+    if (url.pathname === '/api/admin/treasury' && route.request.method === 'GET') {
+      const params = url.searchParams;
+      if (params.get('date') !== '2026-11-18' || params.get('store_id') !== '1') {
+        untargetedTreasuryRequests.push(url.pathname + url.search);
+      }
+      await route.fulfill({ status: 200, json: { message: 'Treasury', data: { sites: [dayTreasury] } } });
+      return;
+    }
+    await route.continue();
+  });
+
+  await screen.getByRole('navigation').getByRole('button', 'إدارة الإشعارات').tap();
+  await expect(main.getByRole('heading', 'إدارة الإشعارات')).toBeVisible();
+  await main.getByRole('button', 'عرض تفاصيل العدّ').tap();
+  await expect(main.getByRole('heading', 'تفاصيل العدّ رقم 52')).toBeVisible({ timeout: 10_000 });
+  expect(untargetedTreasuryRequests).toEqual([]);
 });
