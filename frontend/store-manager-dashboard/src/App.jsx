@@ -51,6 +51,7 @@ const pages = {
   'stock-transfers': StockTransfersPage,
   'online-transfers': StockTransfersPage,
   'product-requests': ProductRequestsPage,
+  'my-requests': ProductsPage,
   'expenses-vendors': ExpensesVendorsPage,
   'order-fulfillment-tasks': OrderFulfillmentTasksPage,
   'online-orders': OnlineOrdersPage,
@@ -66,7 +67,15 @@ function Dashboard() {
   const { request } = useStoreManager();
   const english = preferences.language === 'en';
   const isOnlineManager = user?.role === 'online-manager';
-  const navigationItems = isOnlineManager ? onlineManagerMenuItems : menuItems;
+  const navigationLabels = english ? {
+    products: 'Products',
+    inventory: 'Inventory',
+    'my-requests': 'My Requests',
+    'product-requests': 'Review Requests',
+    'online-transfers': 'Online Transfers',
+  } : {};
+  const navigationItems = (isOnlineManager ? onlineManagerMenuItems : menuItems)
+    .map((item) => ({ ...item, label: navigationLabels[item.id] || item.label }));
   const initialParams = new URLSearchParams(window.location.search);
   const initialPage = initialParams.get('page');
   const [selectedPage, setSelectedPage] = useState(() => initialPage === 'stock-transfers' && !isOnlineManager ? 'products' : initialPage || 'dashboard');
@@ -74,6 +83,11 @@ function Dashboard() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notificationCount, setNotificationCount] = useState(0);
+  useEffect(() => {
+    document.documentElement.lang = preferences.language;
+    document.documentElement.dir = english ? 'ltr' : 'rtl';
+    document.body.dataset.authTheme = preferences.theme;
+  }, [english, preferences.language, preferences.theme]);
   const activePage = navigationItems.some((item) => item.id === selectedPage)
     ? selectedPage
     : navigationItems[0].id;
@@ -85,7 +99,9 @@ function Dashboard() {
   function navigateToPage(page, options = {}) {
     const branchTransfer = !isOnlineManager && page === 'stock-transfers';
     setSelectedPage(branchTransfer ? 'products' : page);
-    setNavigationOptions(branchTransfer ? { ...options, tab: 'transfers' } : options || {});
+    setNavigationOptions(branchTransfer
+      ? { ...options, tab: 'transfers' }
+      : page === 'my-requests' ? { ...options, tab: 'requests' } : options || {});
     setMobileOpen(false);
   }
 
@@ -96,7 +112,7 @@ function Dashboard() {
     } catch (error) {
       console.error('Dashboard.refreshNotifications: failed to load unread count', { status: error?.status, message: error?.message });
     }
-  }, [request]);
+  }, [request, setNotificationCount]);
 
   useEffect(() => {
     const controller = new AbortController();

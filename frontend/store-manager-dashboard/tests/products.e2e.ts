@@ -22,9 +22,9 @@ test('a branch submits new stock and the Online Manager approves it once', async
   const mosaicStock = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' }).getByRole('cell', /قطعة$/);
   await expect(mosaicStock).toBeVisible();
   const balanceBefore = (await mosaicStock.textContent()).replace('قطعة', '').trim();
-  expect(balanceBefore).toMatch(/^[٠-٩]+$/);
-  const balance = Number(balanceBefore.replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit))));
-  const balanceAfter = new Intl.NumberFormat('ar-u-nu-arab', { useGrouping: false }).format(balance + 4);
+  expect(balanceBefore).toMatch(/^[0-9]+$/);
+  const balance = Number(balanceBefore);
+  const balanceAfter = String(balance + 4);
   await main.getByRole('button', 'إضافة صنف جديد').tap();
   const intake = screen.getByRole('dialog');
   await intake.getByLabel('اسم الصنف').fill(product);
@@ -36,7 +36,7 @@ test('a branch submits new stock and the Online Manager approves it once', async
 
   const branchRequest = () => main.getByRole('article').filter({ has: screen.getByRole('heading', product, { exact: true }) });
   await expect(branchRequest().getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
-  await expect(branchRequest()).toContainText('كمية واردة: ٤');
+  await expect(branchRequest()).toContainText('الكمية المطلوبة: 4');
 
   // The account page owns logout; signing in as the next role replaces the
   // current browser session without resetting the shared E2E database.
@@ -54,8 +54,8 @@ test('a branch submits new stock and the Online Manager approves it once', async
   await expect(reviewCard().getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
   await expect(reviewCard()).toContainText('أثر القرار على رصيد الموقع');
   const previewCells = reviewCard().getByRole('table').getByRole('cell');
-  await expect(previewCells.nth(0)).toHaveText('٠');
-  await expect(previewCells.nth(1)).toHaveText('٤');
+  await expect(previewCells.nth(0)).toHaveText('0');
+  await expect(previewCells.nth(1)).toHaveText('4');
   const mosaicId = await browser.evaluate(() => Array.from(document.querySelector('select[aria-label^="بطاقة الربط"]').options).find((option) => option.text.includes('Mosaic Mirror')).value);
   await reviewCard().getByLabel(/بطاقة الربط/).selectOption({ value: mosaicId });
   await expect(reviewCard()).toContainText('عند الربط بالبطاقة المختارة');
@@ -77,7 +77,7 @@ test('a branch submits new stock and the Online Manager approves it once', async
   await reviewCard().getByRole('button', 'اعتماد الإضافة').tap();
   await expect(reviewCard().getByText('تم الاعتماد')).toBeVisible({ timeout: 10_000 });
   await expect(reviewCard()).toContainText('حسمه');
-  await expect(reviewCard()).toContainText('٠ ← ٤');
+  await expect(reviewCard()).toContainText('0 ← 4');
 });
 
 test('a branch chooses an existing photo card and requests a stock addition', async ({ app, browser, screen }) => {
@@ -118,6 +118,6 @@ test('a branch chooses an existing photo card and requests a stock addition', as
   await dialog.getByLabel('الكمية الواردة').fill('2');
   await dialog.getByRole('button', 'إرسال للمراجعة').tap();
   const request = main.getByRole('article').filter({ hasText: 'Mosaic Mirror' });
-  await expect(request).toContainText('كمية واردة: ٢');
+  await expect(request).toContainText('الكمية المطلوبة: 2');
   await expect(request).toContainText('بانتظار المراجعة');
 });

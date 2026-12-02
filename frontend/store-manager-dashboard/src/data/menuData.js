@@ -2,6 +2,7 @@ export const menuItems = [
   { id: 'dashboard',     icon: 'dashboard',     label: 'لوحة التحكم' },
   { id: 'products',      icon: 'products',      label: 'إدارة المنتجات' },
   { id: 'inventory',     icon: 'inventory',     label: 'إدارة المخزون' },
+  { id: 'my-requests',   icon: 'products',      label: 'طلباتي' },
   { id: 'pos',           icon: 'store',         label: 'البيع الحضوري' },
   { id: 'returns',       icon: 'inventory',     label: 'الإرجاعات والتالف' },
   { id: 'settlements',   icon: 'receipt',       label: 'تسديد مستحقات الفروع' },
@@ -18,6 +19,9 @@ export const menuItems = [
 
 export const onlineManagerMenuItems = [
   { id: 'dashboard', icon: 'dashboard', label: 'لوحة الأونلاين' },
+  { id: 'products', icon: 'products', label: 'المنتجات' },
+  { id: 'inventory', icon: 'inventory', label: 'المخزون' },
+  { id: 'my-requests', icon: 'products', label: 'طلباتي' },
   { id: 'online-orders', icon: 'orders', label: 'طلبات الأونلاين' },
   { id: 'return-followups', icon: 'orders', label: 'متابعة الإرجاع والمستحقات' },
   { id: 'settlements', icon: 'receipt', label: 'تسديد مستحقات الفروع' },

@@ -220,6 +220,22 @@ class PortalController extends Controller
     public function storeProductRequest(Request $request): JsonResponse
     {
         return $this->respond($request, function (Store $store) use ($request): array {
+            $type = $this->validateApiRequest($request, [
+                'type' => ['required', 'in:addition,modification,restock'],
+            ])['type'];
+
+            if ($type === 'restock') {
+                $data = $this->validateApiRequest($request, [
+                    'items' => ['required', 'array', 'min:1', 'max:100'],
+                    'items.*.product_id' => ['required', 'integer', 'distinct', 'exists:products,id'],
+                    'items.*.quantity' => ['sometimes', 'nullable', 'integer', 'min:1'],
+                ]);
+
+                return [
+                    'request' => $this->productRequestService->submitRestock($request->user(), $store, $data['items']),
+                ];
+            }
+
             $data = $this->validateApiRequest($request, [
                 'type' => ['required', 'in:addition,modification'],
                 'product_id' => ['nullable', 'integer', 'exists:products,id'],

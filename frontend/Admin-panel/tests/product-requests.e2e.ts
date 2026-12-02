@@ -18,15 +18,15 @@ test('an admin reviews a branch request and directly adds a product into the war
 
   const pendingRequest = () => main.getByRole('article').filter({ hasText: pendingProduct });
   await expect(pendingRequest().getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
-  await expect(pendingRequest()).toContainText('الكمية المطلوبة: ٣');
+  await expect(pendingRequest()).toContainText('الكمية المطلوبة: 3');
   await expect(pendingRequest()).toContainText('أثر القرار على رصيد الموقع');
-  await expect(pendingRequest().getByRole('table')).toContainText('٣');
+  await expect(pendingRequest().getByRole('table')).toContainText('3');
   const mosaicId = await browser.evaluate(() => Array.from(document.querySelector('select[aria-label^="بطاقة الربط"]').options).find((option) => option.text.includes('Mosaic Mirror')).value);
   await pendingRequest().getByLabel(/بطاقة الربط/).selectOption({ value: mosaicId });
   await expect(pendingRequest()).toContainText('عند الربط بالبطاقة المختارة');
   await expect(pendingRequest().getByRole('table')).toBeVisible();
-  await expect(pendingRequest().getByRole('table')).toContainText('٣');
-  await expect(pendingRequest().getByRole('table')).toContainText('٦');
+  await expect(pendingRequest().getByRole('table')).toContainText('3');
+  await expect(pendingRequest().getByRole('table')).toContainText('6');
   await browser.evaluate(() => document.querySelector('section[aria-label^="أثر القرار"]')?.scrollIntoView({ block: 'center' }));
   await app.screenshot('pendingRequest-desktop');
   await browser.setViewport({ width: 390, height: 844 });
@@ -41,7 +41,7 @@ test('an admin reviews a branch request and directly adds a product into the war
   await pendingRequest().getByRole('button', 'ربط بالبطاقة المختارة').tap();
   await expect(pendingRequest().getByText('تم الربط')).toBeVisible({ timeout: 10_000 });
   await expect(pendingRequest()).toContainText('حسمه Admin User');
-  await expect(pendingRequest()).toContainText('٣ ← ٦');
+  await expect(pendingRequest()).toContainText('3 ← 6');
 
   await main.getByRole('button', 'إضافة مباشرة').tap();
   const dialog = screen.getByRole('dialog');
@@ -58,4 +58,12 @@ test('an admin reviews a branch request and directly adds a product into the war
   await expect(directRequest().getByText('تم الاعتماد')).toBeVisible({ timeout: 10_000 });
   await expect(directRequest()).toContainText('المستودع المركزي');
   await expect(directRequest()).toContainText('حسمه Admin User');
+
+  await main.getByRole('button', /^طلبات التعبئة/).tap();
+  const restockRequest = () => main.getByRole('article').filter({ hasText: 'RR-000001' });
+  await expect(restockRequest()).toContainText('Mosaic Mirror');
+  await expect(restockRequest()).toContainText('تقدير المدير');
+  await expect(restockRequest()).toContainText('الرصيد الحالي');
+  await expect(restockRequest().getByRole('img', 'Mosaic Mirror')).toBeVisible();
+  await expect(restockRequest().getByRole('button')).toHaveCount(0);
 });

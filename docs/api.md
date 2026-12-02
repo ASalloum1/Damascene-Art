@@ -2,7 +2,7 @@
 
 Postman-friendly reference for the current Laravel API in `backend/`.
 
-This file reflects the API routes and validation rules currently implemented in code on 2026-11-29. It also includes a frontend integration comment for every endpoint so the customer site, admin panel, physical store-manager dashboard, and online-manager dashboard can wire against the same source of truth.
+This file reflects the API routes and validation rules currently implemented in code on 2026-12-02. It also includes a frontend integration comment for every endpoint so the customer site, admin panel, physical store-manager dashboard, and online-manager dashboard can wire against the same source of truth.
 
 ## Base URL
 
@@ -154,6 +154,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/admin/transfers/{transfer}/resolve-found` | Admin approves release of a shortage quantity reported found at its sender. |
 | `POST` | `/admin/transfers/{transfer}/resolve-lost` | Admin records a lost shortage quantity and its reason. |
 | `GET` | `/admin/products` | Admin catalog products page with search, category, store, and status filters. |
+| `GET` | `/admin/product-requests` | Admin review queue for additions, card edits, and grouped restock requests. Restock entries are read-only in this flow. |
 | `POST` | `/admin/products` | Admin create-product form. |
 | `GET` | `/admin/products/{product}` | Admin product details view. |
 | `PUT` | `/admin/products/{product}` | Admin product edit form. |
@@ -234,6 +235,8 @@ Each endpoint below includes the intended integration comment for the website or
 | `PUT` | `/store-manager/products/{product}` | Store manager edit-product form. |
 | `DELETE` | `/store-manager/products/{product}` | Store manager delete-product action for products in the assigned store only. |
 | `POST` | `/store-manager/products/{product}/status` | Store manager quick stock/visibility action. |
+| `GET` | `/store-manager/product-requests` | Assigned branch's submitted addition, card-edit, and grouped restock request history; accepts optional `type` and `status` filters. |
+| `POST` | `/store-manager/product-requests` | Submit a new product request or a multi-item restock request for the assigned branch. |
 | `GET` | `/store-manager/pos/products` | Branch POS catalog with optional product-name search. |
 | `POST` | `/store-manager/pos/sales` | Confirm a sale, decrement branch stock, and record its cash receipt atomically. |
 | `GET` | `/store-manager/expenses-vendors` | Branch ledger for expenses, vendor invoices, payments, notes, discounts, and treasury movements. |
@@ -282,6 +285,9 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/online-manager/return-requests?q=...` | Search customer return requests and open promises; includes confirmed actual-paid totals and treasury balances by branch. |
 | `POST` | `/online-manager/return-followups/{visitItem}/close` | Record that a customer retained a promised unit, with a resolution note. |
 | `GET` | `/online-manager/products` | Source selection table with per-location quantity, online-owned stock, and calculated online availability. Raw warehouse quantity is omitted from this response. |
+| `GET` | `/online-manager/product-requests` | Online review queue for addition and card-edit requests. Restock requests are excluded from this role's review queue. |
+| `POST` | `/online-manager/product-requests/restock` | Submit a multi-item restock request for the assigned Online store. |
+| `GET` | `/online-manager/product-requests/mine` | Read-only request history submitted by the signed-in Online Manager, including restock requests. |
 | `PUT` | `/online-manager/sources/{store}/status` | Online manager globally enables or disables a physical branch or warehouse source. Disabling a source retains every product-specific visibility choice. |
 | `PUT` | `/online-manager/products/{product}/sources/{store}` | Online manager saves whether one product is visible from one source, including while that source is globally disabled. |
 | `GET` | `/online-manager/transfers` | Assigned Online-store transfer history, its own balances, and incoming transfer notices. |
@@ -3146,6 +3152,24 @@ Success shape:
 }
 ```
 
+### Store manager product requests
+
+`GET /store-manager/product-requests` returns requests belonging to the authenticated manager's assigned branch. Optional `type` values are `addition`, `modification`, and `restock`; optional `status` filters a request status. Restocks are grouped into a parent request with stable `id`/`number` and `lines`, each containing a product, line status, optional requested quantity, and current branch balance.
+
+Submit a multi-item restock with `POST /store-manager/product-requests`:
+
+```json
+{
+  "type": "restock",
+  "items": [
+    { "product_id": 11, "quantity": 5 },
+    { "product_id": 12, "quantity": null }
+  ]
+}
+```
+
+`items` must contain 1 to 100 distinct existing product ids. `quantity` is optional or `null`; when supplied it must be a positive integer. A blank quantity means the manager will estimate it during the separate review workflow, and is stored as `null`, not zero. Submission is atomic. It does not change product or location stock. The response is `201` and includes the grouped request with product images and current balances.
+
 ### Store manager order management
 
 Routes:
@@ -3496,6 +3520,10 @@ Success `200` contains `sources` for global source status and `products` with a 
 ```
 
 Warehouse source objects do not include `physical_quantity`. `available_quantity` is zero when a source is disabled globally or hidden for that product.
+
+### Online Manager product requests
+
+`GET /online-manager/product-requests` returns only addition and card-edit requests for the online review queue. It does not include restock requests. Use `POST /online-manager/product-requests/restock` to submit a restock for the assigned Online store, with the same JSON shape and validation rules as the branch endpoint above. Use `GET /online-manager/product-requests/mine` to read the signed-in manager's own request history, including grouped restocks. Review and fulfillment actions for restock requests are outside this submission/history contract.
 
 ### PUT `/online-manager/sources/{store}/status`
 

@@ -123,6 +123,30 @@
   outline-offset: 2px;
 }
 
+.requestFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.requestFilters label {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 180px;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.requestFilters select {
+  min-block-size: 40px;
+  padding-inline: var(--space-2);
+  border: 1px solid var(--color-cream-deep);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
 .requestList {
   display: grid;
   gap: var(--space-4);
@@ -369,4 +393,84 @@
 @media (max-width: 720px) {
   .cardBody { flex-wrap: wrap; }
   .requestContent { flex-basis: 100%; }
+}
+
+:global(body[data-auth-theme='dark']) .header,
+:global(body[data-auth-theme='dark']) .requestCard {
+  border-color: var(--color-navy-light);
+  background: var(--color-navy-mid);
+  color: var(--color-cream);
+}
+
+:global(body[data-auth-theme='dark']) .header h1,
+:global(body[data-auth-theme='dark']) .cardHeader h2,
+:global(body[data-auth-theme='dark']) .impactPreview h3 {
+  color: var(--color-cream);
+}
+
+:global(body[data-auth-theme='dark']) .header p,
+:global(body[data-auth-theme='dark']) .cardHeader p,
+:global(body[data-auth-theme='dark']) .requestFacts,
+:global(body[data-auth-theme='dark']) .requestContent,
+:global(body[data-auth-theme='dark']) .impactPreview {
+  color: var(--color-cream-dark);
+}
+
+:global(body[data-auth-theme='dark']) .sections,
+:global(body[data-auth-theme='dark']) .cardHeader,
+:global(body[data-auth-theme='dark']) .impactPreview,
+:global(body[data-auth-theme='dark']) .impactPreview th,
+:global(body[data-auth-theme='dark']) .impactPreview td {
+  border-color: var(--color-navy-light);
+}
+
+:global(body[data-auth-theme='dark']) .sections button[aria-current='page'] {
+  color: var(--color-cream);
+}
+
+:global(body[data-auth-theme='dark']) .requestFilters select {
+  border-color: var(--color-navy-light);
+  background: var(--color-navy);
+  color: var(--color-cream);
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(body[data-auth-theme='system']) .header,
+  :global(body[data-auth-theme='system']) .requestCard {
+    border-color: var(--color-navy-light);
+    background: var(--color-navy-mid);
+    color: var(--color-cream);
+  }
+
+  :global(body[data-auth-theme='system']) .header h1,
+  :global(body[data-auth-theme='system']) .cardHeader h2,
+  :global(body[data-auth-theme='system']) .impactPreview h3 {
+    color: var(--color-cream);
+  }
+
+  :global(body[data-auth-theme='system']) .header p,
+  :global(body[data-auth-theme='system']) .cardHeader p,
+  :global(body[data-auth-theme='system']) .requestFacts,
+  :global(body[data-auth-theme='system']) .requestContent,
+  :global(body[data-auth-theme='system']) .impactPreview {
+    color: var(--color-cream-dark);
+  }
+
+  :global(body[data-auth-theme='system']) .sections,
+  :global(body[data-auth-theme='system']) .cardHeader,
+  :global(body[data-auth-theme='system']) .impactPreview,
+  :global(body[data-auth-theme='system']) .impactPreview th,
+  :global(body[data-auth-theme='system']) .impactPreview td {
+    border-color: var(--color-navy-light);
+  }
+
+  :global(body[data-auth-theme='system']) .sections button[aria-current='page'] {
+    color: var(--color-cream);
+  }
+
+  :global(body[data-auth-theme='system']) .requestFilters select {
+    border-color: var(--color-navy-light);
+    background: var(--color-navy);
+    color: var(--color-cream);
+  }
 }

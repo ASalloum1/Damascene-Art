@@ -4,6 +4,7 @@ namespace App\Services\backoffice;
 
 use App\Models\Product;
 use App\Models\ProductRequest;
+use App\Models\RestockRequest;
 use App\Models\Store;
 use App\Models\User;
 use App\Services\Auth\EnsurePortalGrant;
@@ -58,29 +59,77 @@ class ProductRequestService
             'requester_name' => $this->userName($requester),
             'store_id' => $store->id,
             'product_id' => $data['product_id'] ?? null,
-            'quantity' => (int) ($data['quantity'] ?? 0),
+            'quantity' => isset($data['quantity']) ? (int) $data['quantity'] : 0,
             'proposal' => $proposal,
         ]);
 
         return $this->map($request->refresh());
     }
 
+    /** @param array<int, array{product_id:int,quantity?:int|null}> $items */
+    public function submitRestock(User $requester, Store $store, array $items): array
+    {
+        $restockRequest = DB::transaction(function () use ($requester, $store, $items): RestockRequest {
+            $restockRequest = RestockRequest::query()->create([
+                'requester_id' => $requester->id,
+                'requester_name' => $this->userName($requester),
+                'store_id' => $store->id,
+            ]);
+
+            foreach ($items as $item) {
+                ProductRequest::query()->create([
+                    'type' => 'restock',
+                    'restock_request_id' => $restockRequest->id,
+                    'status' => 'pending',
+                    'requester_id' => $requester->id,
+                    'requester_name' => $this->userName($requester),
+                    'store_id' => $store->id,
+                    'product_id' => $item['product_id'],
+                    'quantity' => $item['quantity'] ?? null,
+                ]);
+            }
+
+            return $restockRequest;
+        });
+
+        return $this->mapRestock($restockRequest->fresh(['store', 'lines.store', 'lines.product']));
+    }
+
     /**
      * @param  array<string, mixed>  $filters
      * @return array<int, array<string, mixed>>
      */
-    public function requests(array $filters = [], ?Store $store = null): array
+    public function requests(array $filters = [], ?Store $store = null, bool $includeRestock = true, ?User $requester = null): array
     {
-        return ProductRequest::query()
+        $requests = ProductRequest::query()
             ->with(['store', 'product', 'resolvedProduct'])
+            ->whereNull('restock_request_id')
             ->when($store, fn ($query) => $query->where('store_id', $store->id))
+            ->when($requester, fn ($query) => $query->where('requester_id', $requester->id))
             ->when($filters['status'] ?? null, fn ($query, string $status) => $query->where('status', $status))
             ->when($filters['type'] ?? null, fn ($query, string $type) => $query->where('type', $type))
             ->latest('id')
             ->get()
             ->map(fn (ProductRequest $request): array => $this->map($request))
             ->values()
-            ->all();
+            ->toBase();
+
+        if ($includeRestock && (! isset($filters['type']) || $filters['type'] === 'restock')) {
+            $restocks = RestockRequest::query()
+                ->with(['store', 'lines.store', 'lines.product', 'lines.resolvedProduct', 'lines.reviewer'])
+                ->when($store, fn ($query) => $query->where('store_id', $store->id))
+                ->when($requester, fn ($query) => $query->where('requester_id', $requester->id))
+                ->latest('id')
+                ->get()
+                ->map(fn (RestockRequest $request): array => $this->mapRestock($request))
+                ->filter(fn (array $request): bool => ! isset($filters['status'])
+                    || $filters['status'] === $request['status']
+                    || collect($request['lines'])->contains(fn (array $line): bool => $line['status'] === $filters['status']));
+
+            $requests = $requests->concat($restocks->toBase());
+        }
+
+        return $requests->sortByDesc('created_at')->values()->all();
     }
 
     /** @return array{before:int,after:int} */
@@ -157,6 +206,8 @@ class ProductRequestService
     public function review(User $reviewer, int $requestId, array $data, ?UploadedFile $image = null): array
     {
         $decision = (string) $data['decision'];
+
+        abort_if(ProductRequest::query()->whereKey($requestId)->where('type', 'restock')->exists(), 409, 'Restock requests are read-only in this review flow.');
 
         $result = DB::transaction(function () use ($reviewer, $requestId, $data, $image, $decision): array {
             app(EnsurePortalGrant::class)->insideTransaction(request());
@@ -474,7 +525,7 @@ class ProductRequestService
                 'details' => $request->resolvedProduct->details,
                 'price' => (float) ($request->resolvedProduct->new_price ?? $request->resolvedProduct->old_price ?? 0),
             ] : null,
-            'quantity' => (int) $request->quantity,
+            'quantity' => $request->quantity === null ? null : (int) $request->quantity,
             'proposal' => $proposal,
             'decision' => $request->decision,
             'reviewer' => $request->reviewer_id ? [
@@ -489,6 +540,31 @@ class ProductRequestService
                 'before' => $request->impact_before,
                 'after' => $request->impact_after,
             ] : null,
+            'created_at' => $request->created_at,
+            'updated_at' => $request->updated_at,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function mapRestock(RestockRequest $request): array
+    {
+        $request->loadMissing(['store', 'lines.product', 'lines.store', 'lines.resolvedProduct', 'lines.reviewer']);
+        $lines = $request->lines->map(function (ProductRequest $line): array {
+            $mapped = $this->map($line);
+            $mapped['current_balance'] = $line->product ? $this->balanceQuantity($line->product->id, $line->store_id) : 0;
+
+            return $mapped;
+        })->values();
+        $statuses = $lines->pluck('status')->unique();
+
+        return [
+            'id' => 'restock-'.$request->id,
+            'number' => $request->request_number,
+            'type' => 'restock',
+            'status' => $statuses->count() === 1 ? $statuses->first() : 'mixed',
+            'requester' => ['id' => $request->requester_id, 'name' => $request->requester_name],
+            'store' => ['id' => $request->store->id, 'name' => $request->store->name, 'kind' => $request->store->kind],
+            'lines' => $lines->all(),
             'created_at' => $request->created_at,
             'updated_at' => $request->updated_at,
         ];

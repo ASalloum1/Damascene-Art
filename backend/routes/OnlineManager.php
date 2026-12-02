@@ -30,6 +30,8 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::post('orders/{order}/cancel', [PortalController::class, 'cancelOrder']);
     Route::post('orders/{order}/ship', [PortalController::class, 'shipOrder']);
     Route::get('products', [PortalController::class, 'products']);
+    Route::get('product-requests/mine', [PortalController::class, 'myProductRequests']);
+    Route::post('product-requests/restock', [PortalController::class, 'storeRestockRequest']);
     Route::get('product-requests', [PortalController::class, 'productRequests']);
     Route::post('product-requests/direct-add', [PortalController::class, 'directAddProductRequest']);
     Route::get('product-requests/{productRequest}/link-preview/{product}', [PortalController::class, 'productRequestLinkPreview'])->whereNumber(['productRequest', 'product']);

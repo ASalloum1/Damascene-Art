@@ -9,6 +9,7 @@ class ProductRequest extends Model
 {
     protected $fillable = [
         'type',
+        'restock_request_id',
         'status',
         'requester_id',
         'requester_name',
@@ -58,6 +59,11 @@ class ProductRequest extends Model
     public function resolvedProduct(): BelongsTo
     {
         return $this->belongsTo(Product::class, 'resolved_product_id');
+    }
+
+    public function restockRequest(): BelongsTo
+    {
+        return $this->belongsTo(RestockRequest::class);
     }
 
     public function getRequestNumberAttribute(): string

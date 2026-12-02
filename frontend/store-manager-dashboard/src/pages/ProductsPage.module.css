@@ -317,8 +317,8 @@
 }
 
 .requestRow {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   padding: var(--space-4) var(--space-6);
   border-block-end: 1px solid var(--color-cream-dark);
@@ -340,6 +340,78 @@
 
 .requestTitle {
   flex-wrap: wrap;
+}
+
+.requestCardHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.requestCardHeader p,
+.requestInfo p {
+  margin-block: var(--space-1);
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+.requestFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.requestFilters label {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.requestFilters select {
+  min-block-size: 40px;
+  max-inline-size: 100%;
+  padding-inline: var(--space-2);
+  border: 1px solid var(--color-cream-deep);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.requestFacts,
+.restockLine {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  color: var(--color-text-secondary);
+}
+
+.restockLines {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.restockLine + .restockLine {
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--color-cream-dark);
+}
+
+.requestFacts .requestImage,
+.restockLine .requestImage {
+  inline-size: 52px;
+  block-size: 52px;
+}
+
+.requestFacts .requestInfo {
+  flex-basis: min(100%, 300px);
+}
+
+.rejection {
+  color: var(--color-error) !important;
 }
 
 .requestTitle h3 {
@@ -484,6 +556,98 @@
   border: 0;
 }
 
+:global(body[data-auth-theme='dark']) .header,
+:global(body[data-auth-theme='dark']) .section,
+:global(body[data-auth-theme='dark']) .productCard,
+:global(body[data-auth-theme='dark']) .intakeCard {
+  border-color: var(--color-navy-light);
+  background: var(--color-navy-mid);
+  color: var(--color-cream);
+}
+
+:global(body[data-auth-theme='dark']) .heading h1,
+:global(body[data-auth-theme='dark']) .sectionHeader h2,
+:global(body[data-auth-theme='dark']) .cardHeading h3,
+:global(body[data-auth-theme='dark']) .requestTitle h3,
+:global(body[data-auth-theme='dark']) .cardFacts strong {
+  color: var(--color-cream);
+}
+
+:global(body[data-auth-theme='dark']) .heading p,
+:global(body[data-auth-theme='dark']) .sectionHeader p,
+:global(body[data-auth-theme='dark']) .cardBody > p,
+:global(body[data-auth-theme='dark']) .cardFacts,
+:global(body[data-auth-theme='dark']) .requestInfo p,
+:global(body[data-auth-theme='dark']) .requestCardHeader p,
+:global(body[data-auth-theme='dark']) .requestFacts,
+:global(body[data-auth-theme='dark']) .date {
+  color: var(--color-cream-dark);
+}
+
+:global(body[data-auth-theme='dark']) .table th,
+:global(body[data-auth-theme='dark']) .table td,
+:global(body[data-auth-theme='dark']) .requestRow,
+:global(body[data-auth-theme='dark']) .restockLine + .restockLine {
+  border-color: var(--color-navy-light);
+}
+
+:global(body[data-auth-theme='dark']) .requestFilters select {
+  border-color: var(--color-navy-light);
+  background: var(--color-navy);
+  color: var(--color-cream);
+}
+
+:global(body[data-auth-theme='dark']) .search input {
+  color: var(--color-cream);
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(body[data-auth-theme='system']) .header,
+  :global(body[data-auth-theme='system']) .section,
+  :global(body[data-auth-theme='system']) .productCard,
+  :global(body[data-auth-theme='system']) .intakeCard {
+    border-color: var(--color-navy-light);
+    background: var(--color-navy-mid);
+    color: var(--color-cream);
+  }
+
+  :global(body[data-auth-theme='system']) .heading h1,
+  :global(body[data-auth-theme='system']) .sectionHeader h2,
+  :global(body[data-auth-theme='system']) .cardHeading h3,
+  :global(body[data-auth-theme='system']) .requestTitle h3,
+  :global(body[data-auth-theme='system']) .cardFacts strong {
+    color: var(--color-cream);
+  }
+
+  :global(body[data-auth-theme='system']) .heading p,
+  :global(body[data-auth-theme='system']) .sectionHeader p,
+  :global(body[data-auth-theme='system']) .cardBody > p,
+  :global(body[data-auth-theme='system']) .cardFacts,
+  :global(body[data-auth-theme='system']) .requestInfo p,
+  :global(body[data-auth-theme='system']) .requestCardHeader p,
+  :global(body[data-auth-theme='system']) .requestFacts,
+  :global(body[data-auth-theme='system']) .date {
+    color: var(--color-cream-dark);
+  }
+
+  :global(body[data-auth-theme='system']) .table th,
+  :global(body[data-auth-theme='system']) .table td,
+  :global(body[data-auth-theme='system']) .requestRow,
+  :global(body[data-auth-theme='system']) .restockLine + .restockLine {
+    border-color: var(--color-navy-light);
+  }
+
+  :global(body[data-auth-theme='system']) .requestFilters select {
+    border-color: var(--color-navy-light);
+    background: var(--color-navy);
+    color: var(--color-cream);
+  }
+
+  :global(body[data-auth-theme='system']) .search input {
+    color: var(--color-cream);
+  }
+}
+
 @media (max-width: 720px) {
   .header {
     align-items: flex-start;
@@ -500,8 +664,12 @@
     padding-inline: var(--space-4);
   }
 
-  .requestRow {
-    flex-wrap: wrap;
+  .requestFilters {
+    inline-size: 100%;
+  }
+
+  .requestFilters label {
+    flex: 1 1 130px;
   }
 
   .date {

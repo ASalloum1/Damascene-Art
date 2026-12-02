@@ -5,23 +5,30 @@ import Button from '../components/ui/Button.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import Modal from '../components/ui/Modal.jsx';
 import { useToast } from '../components/ui/toastContext.js';
+import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
-import { formatCurrency, toArabicNum } from '../utils/formatters.js';
+import { formatCurrency, toLatinNum } from '../utils/formatters.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import styles from './ProductRequestsPage.module.css';
 
 const INITIAL_DIRECT = { product_id: '', name: '', details: '', price: '', quantity: '' };
 
-function statusLabel(status) {
-  return ({ pending: 'بانتظار المراجعة', approved: 'تم الاعتماد', linked: 'تم الربط', rejected: 'مرفوض' })[status] || status;
+function statusLabel(status, english) {
+  const labels = english
+    ? { pending: 'Awaiting review', approved: 'Approved', linked: 'Linked', rejected: 'Rejected', processing: 'In review' }
+    : { pending: 'بانتظار المراجعة', approved: 'تم الاعتماد', linked: 'تم الربط', rejected: 'مرفوض', processing: 'قيد المراجعة' };
+  return labels[status] || status;
 }
 
-function StatusBadge({ status }) {
+function StatusBadge({ status, english }) {
   const variant = status === 'pending' ? 'warning' : status === 'rejected' ? 'danger' : 'success';
-  return <Badge text={statusLabel(status)} variant={variant} />;
+  return <Badge text={statusLabel(status, english)} variant={variant} />;
 }
 
 export default function ProductRequestsPage() {
+  const { preferences } = useAuthPreferences();
+  const english = preferences.language === 'en';
+  const formatDigits = toLatinNum;
   const { request } = useStoreManager();
   const { showToast } = useToast();
   const requestsResource = useStoreResource('productRequests');
@@ -29,6 +36,8 @@ export default function ProductRequestsPage() {
   const requests = useMemo(() => requestsResource.data?.requests ?? [], [requestsResource.data]);
   const products = useMemo(() => productsResource.data?.products ?? [], [productsResource.data]);
   const [section, setSection] = useState('addition');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [requestSort, setRequestSort] = useState('newest');
   const [drafts, setDrafts] = useState({});
   const [sceneApprovals, setSceneApprovals] = useState({});
   const [linkTargets, setLinkTargets] = useState({});
@@ -43,7 +52,12 @@ export default function ProductRequestsPage() {
   const [directImage, setDirectImage] = useState(null);
   const [directBusy, setDirectBusy] = useState(false);
 
-  const visibleRequests = requests.filter((item) => item.type === section);
+  const visibleRequests = useMemo(() => requests
+    .filter((item) => item.type === section)
+    .filter((item) => statusFilter === 'all' || ['pending', 'processing'].includes(item.status))
+    .toSorted((left, right) => requestSort === 'name'
+      ? (left.proposal?.name || left.product?.name || left.resolved_product?.name || '').localeCompare(right.proposal?.name || right.product?.name || right.resolved_product?.name || '', english ? 'en' : 'ar') || String(right.created_at).localeCompare(String(left.created_at))
+      : String(right.created_at).localeCompare(String(left.created_at))), [english, requestSort, requests, section, statusFilter]);
 
   function draftFor(item) {
     return drafts[item.id] || {
@@ -179,25 +193,30 @@ export default function ProductRequestsPage() {
   const requestTitle = (item) => item.proposal?.name || item.product?.name || item.resolved_product?.name || 'بطاقة صنف';
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
       <header className={styles.header}>
-        <div><h1>مراجعة طلبات المنتجات</h1><p>قرار أحد المراجعين يحسم الطلب لكليهما ويحفظ أثر الكمية على الموقع الصحيح.</p></div>
+        <div><h1>{english ? 'Review Requests' : 'مراجعة طلبات المنتجات'}</h1><p>{english ? 'Review additions and card edits. The first reviewer’s decision is recorded once against the correct location.' : 'قرار أحد المراجعين يحسم الطلب لكليهما ويحفظ أثر الكمية على الموقع الصحيح.'}</p></div>
         <div className={styles.headerActions}>
-          <Button variant="outline" icon={RefreshCw} onClick={requestsResource.refresh} disabled={requestsResource.isLoading}>تحديث</Button>
-          <Button icon={Plus} onClick={() => { setDirectForm(INITIAL_DIRECT); setDirectMode('existing'); setDirectOpen(true); }}>إضافة مباشرة للأونلاين</Button>
+          <Button variant="outline" icon={RefreshCw} onClick={requestsResource.refresh} disabled={requestsResource.isLoading}>{english ? 'Refresh' : 'تحديث'}</Button>
+          <Button icon={Plus} onClick={() => { setDirectForm(INITIAL_DIRECT); setDirectMode('existing'); setDirectOpen(true); }}>{english ? 'Direct stock addition' : 'إضافة مباشرة للأونلاين'}</Button>
         </div>
       </header>
 
-      <nav className={styles.sections} aria-label="طلبات المنتجات">
-        <button type="button" aria-current={section === 'addition' ? 'page' : undefined} onClick={() => setSection('addition')}><Package size={18} />طلبات الإضافة<span>{toArabicNum(requests.filter((item) => item.type === 'addition' && item.status === 'pending').length)}</span></button>
-        <button type="button" aria-current={section === 'modification' ? 'page' : undefined} onClick={() => setSection('modification')}><ClipboardList size={18} />طلبات تعديل البطاقة<span>{toArabicNum(requests.filter((item) => item.type === 'modification' && item.status === 'pending').length)}</span></button>
+      <nav className={styles.sections} aria-label={english ? 'Product requests' : 'طلبات المنتجات'}>
+        <button type="button" aria-current={section === 'addition' ? 'page' : undefined} onClick={() => setSection('addition')}><Package size={18} />{english ? 'Additions' : 'طلبات الإضافة'}<span>{formatDigits(requests.filter((item) => item.type === 'addition' && item.status === 'pending').length)}</span></button>
+        <button type="button" aria-current={section === 'modification' ? 'page' : undefined} onClick={() => setSection('modification')}><ClipboardList size={18} />{english ? 'Card edits' : 'طلبات تعديل البطاقة'}<span>{formatDigits(requests.filter((item) => item.type === 'modification' && item.status === 'pending').length)}</span></button>
       </nav>
 
-      {requestsResource.error ? <p className={styles.error} role="alert">تعذّر تحميل الطلبات. تحقق من الاتصال ثم حدّث القائمة.</p> : null}
-      {productsResource.error ? <p className={styles.error} role="alert">تعذّر تحميل بطاقات الأصناف، جرب تحديث الصفحة.</p> : null}
+      <div className={styles.requestFilters}>
+        <label>{english ? 'Status' : 'الحالة'}<select aria-label={english ? 'Status' : 'الحالة'} value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="open">{english ? 'Open requests' : 'المفتوحة'}</option><option value="all">{english ? 'All statuses' : 'كل الحالات'}</option></select></label>
+        <label>{english ? 'Order' : 'الترتيب'}<select aria-label={english ? 'Order' : 'الترتيب'} value={requestSort} onChange={(event) => setRequestSort(event.target.value)}><option value="newest">{english ? 'Newest first' : 'الأحدث أولاً'}</option><option value="name">{english ? 'Product name A–Z' : 'اسم الصنف أبجدياً'}</option></select></label>
+      </div>
+
+      {requestsResource.error ? <p className={styles.error} role="alert">{english ? 'Requests could not be loaded. Check the connection and refresh.' : 'تعذّر تحميل الطلبات. تحقق من الاتصال ثم حدّث القائمة.'}</p> : null}
+      {productsResource.error ? <p className={styles.error} role="alert">{english ? 'Product cards could not be loaded. Refresh and try again.' : 'تعذّر تحميل بطاقات الأصناف، جرب تحديث الصفحة.'}</p> : null}
       {actionError ? <p className={styles.error} role="alert">{actionError}</p> : null}
-      {requestsResource.isLoading ? <div className={styles.loading} role="status">جاري تحميل الطلبات...</div> : null}
-      {!requestsResource.isLoading && visibleRequests.length === 0 ? <EmptyState icon={ClipboardList} title="لا توجد طلبات في هذا القسم" description="ستظهر الطلبات الجديدة هنا بعد إرسالها من المواقع." /> : null}
+      {requestsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading requests...' : 'جاري تحميل الطلبات...'}</div> : null}
+      {!requestsResource.isLoading && visibleRequests.length === 0 ? <EmptyState icon={ClipboardList} title={english ? 'No requests in this section' : 'لا توجد طلبات في هذا القسم'} description={english ? 'New requests will appear here.' : 'ستظهر الطلبات الجديدة هنا بعد إرسالها من المواقع.'} /> : null}
 
       {!requestsResource.isLoading && visibleRequests.length > 0 ? (
         <div className={styles.requestList}>
@@ -209,13 +228,13 @@ export default function ProductRequestsPage() {
               <article className={styles.requestCard} key={item.id}>
                 <div className={styles.cardHeader}>
                   <div><h2>{requestTitle(item)}</h2><p>{item.number} · {item.store.name} · {item.requester.name}</p></div>
-                  <StatusBadge status={item.status} />
+                  <StatusBadge status={item.status} english={english} />
                 </div>
                 <div className={styles.cardBody}>
                   {imageUrl ? <img className={styles.productImage} src={imageUrl} alt={requestTitle(item)} /> : <div className={styles.productImage} aria-hidden="true"><Package size={25} /></div>}
                   <div className={styles.requestContent}>
                     <div className={styles.requestFacts}>
-                      <span>{item.type === 'addition' ? `الكمية المطلوبة: ${toArabicNum(item.quantity)}` : 'تعديل بيانات البطاقة المشتركة'}</span>
+                      <span>{item.type === 'addition' ? `${english ? 'Requested quantity' : 'الكمية المطلوبة'}: ${formatDigits(item.quantity)}` : english ? 'Shared card edit request' : 'تعديل بيانات البطاقة المشتركة'}</span>
                     </div>
                     {item.proposal?.marketing_scene?.preview_url ? (
                       <div className={styles.sceneReview}>
@@ -242,17 +261,17 @@ export default function ProductRequestsPage() {
                         <span>حسمه {item.reviewer?.name || 'مراجع'}{item.resolved_product ? ` · البطاقة: ${item.resolved_product.name}` : ''}{item.rejection_reason ? ` · السبب: ${item.rejection_reason}` : ''}</span>
                       </div>
                     ) : null}
-                    {item.status === 'pending' ? <section className={styles.impactPreview} aria-label={`أثر القرار ${item.number}`}>
-                <h3>أثر القرار على رصيد الموقع</h3>
-                {item.type === 'modification' ? <p>تعديل البطاقة لا يغيّر رصيد الموقع.</p> : <>
+                    {item.status === 'pending' ? <section className={styles.impactPreview} aria-label={english ? `Decision impact ${item.number}` : `أثر القرار ${item.number}`}>
+                <h3>{english ? 'Impact on location stock' : 'أثر القرار على رصيد الموقع'}</h3>
+                {item.type === 'modification' ? <p>{english ? 'Editing the shared card does not change this location’s stock.' : 'تعديل البطاقة لا يغيّر رصيد الموقع.'}</p> : <>
                   <p>معاينة {linkTargets[item.id] ? 'عند الربط بالبطاقة المختارة' : 'عند اعتماد الإضافة'}، قد يتغير الرصيد قبل تثبيت القرار.</p>
                   {linkTargets[item.id] && linkPreviews[item.id]?.loading ? <p role="status">جاري تحميل الرصيد...</p> : linkTargets[item.id] && (!linkPreviews[item.id] || linkPreviews[item.id].error) ? <p role="alert">تعذّرت معاينة الرصيد. أعد اختيار البطاقة للمحاولة مجددًا.</p> :
-                    <table><thead><tr><th scope="col">الموقع</th><th scope="col">قبل القرار</th><th scope="col">بعد القرار</th></tr></thead>
-                      <tbody><tr><th scope="row">{item.store.name}</th><td>{toArabicNum(linkTargets[item.id] ? linkPreviews[item.id].before : item.preview_quantity)}</td><td>{toArabicNum(linkTargets[item.id] ? linkPreviews[item.id].after : item.preview_quantity + item.quantity)}</td></tr></tbody>
+                    <table><thead><tr><th scope="col">{english ? 'Location' : 'الموقع'}</th><th scope="col">{english ? 'Before' : 'قبل القرار'}</th><th scope="col">{english ? 'After' : 'بعد القرار'}</th></tr></thead>
+                      <tbody><tr><th scope="row">{item.store.name}</th><td>{formatDigits(linkTargets[item.id] ? linkPreviews[item.id].before : item.preview_quantity)}</td><td>{formatDigits(linkTargets[item.id] ? linkPreviews[item.id].after : item.preview_quantity + item.quantity)}</td></tr></tbody>
                     </table>}
                 </>}
               </section> : null}
-              {item.impact ? <p className={styles.impact}>الرصيد في {item.store.name}: {toArabicNum(item.impact.before?.quantity ?? 0)} ← {toArabicNum(item.impact.after?.quantity ?? 0)}</p> : null}
+              {item.impact ? <p className={styles.impact}>{english ? `Balance at ${item.store.name}:` : `الرصيد في ${item.store.name}:`} {formatDigits(item.impact.before?.quantity ?? 0)} ← {formatDigits(item.impact.after?.quantity ?? 0)}</p> : null}
                   </div>
                 </div>
                 {item.status === 'pending' ? (
