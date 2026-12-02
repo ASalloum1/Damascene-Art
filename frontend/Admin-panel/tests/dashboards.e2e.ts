@@ -75,11 +75,16 @@ test('admin dashboard renders Design B, excludes warehouse from sales sites, aud
 
   await screen.getByRole('navigation').getByRole('button', 'الرئيسية').tap();
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible();
+  const businessDate = await browser.evaluate(async () => {
+    const response = await fetch('/api/admin/dashboard', { headers: { accept: 'application/json' } });
+    if (!response.ok) throw new Error(`Dashboard date request failed: ${response.status}`);
+    return (await response.json()).data.workbench.business_date;
+  });
   await main.getByTestId('dashboard-metric-today_online_sales').tap();
   await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
   await expect(main.getByRole('tablist', 'أقسام التقارير والإحصائيات').getByRole('tab', 'المبيعات')).toHaveAttribute('aria-selected', 'true');
-  const businessDate = new URL(await browser.url()).searchParams.get('date') || '';
   expect(businessDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  expect(new URL(await browser.url()).searchParams.get('date')).toBe(businessDate);
   await expect(main.getByLabel('من تاريخ')).toHaveValue(businessDate);
   await expect(main.getByLabel('إلى تاريخ')).toHaveValue(businessDate);
 });

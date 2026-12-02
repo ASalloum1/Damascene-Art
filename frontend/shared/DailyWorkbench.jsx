@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   describeCashCountStatus,
   formatBusinessDate,
@@ -129,11 +129,11 @@ function EmptyQueueState({ icons, role, isEn }) {
 function CashCountForm({ site, lang, isEn, busy, onSave }) {
   const calculatedStr = String(site?.treasury?.calculated_balance ?? '0.00');
   const calculatedCents = toCents(calculatedStr) ?? 0;
-  const [inputVal, setInputVal] = useState(calculatedStr);
-
-  useEffect(() => {
-    setInputVal(calculatedStr);
-  }, [calculatedStr, site?.store_id]);
+  const [draft, setDraft] = useState({ storeId: site?.store_id, value: null });
+  if (draft.storeId !== site?.store_id) {
+    setDraft({ storeId: site?.store_id, value: null });
+  }
+  const inputVal = draft.storeId === site?.store_id && draft.value !== null ? draft.value : calculatedStr;
 
   const parsedCents = toCents(inputVal);
   const diffCents = parsedCents !== null ? parsedCents - calculatedCents : null;
@@ -155,7 +155,7 @@ function CashCountForm({ site, lang, isEn, busy, onSave }) {
             className={styles.input}
             value={inputVal}
             disabled={busy}
-            onChange={(e) => setInputVal(e.target.value)}
+            onChange={(e) => setDraft({ storeId: site?.store_id, value: e.target.value })}
           />
         </div>
         <button
@@ -917,13 +917,12 @@ function CenteredPopupModal({
     () => (receivables || []).find((b) => String(b.store_id) === String(settleSiteId)) || receivables?.[0] || null,
     [receivables, settleSiteId],
   );
-  const [settleAmount, setSettleAmount] = useState(() => String(selectedRec?.available_amount || '0'));
-
-  useEffect(() => {
-    if (selectedRec) {
-      setSettleAmount(String(selectedRec.available_amount || '0'));
-    }
-  }, [selectedRec]);
+  const [settleDraft, setSettleDraft] = useState({ storeId: selectedRec?.store_id, value: null });
+  if (settleDraft.storeId !== selectedRec?.store_id) {
+    setSettleDraft({ storeId: selectedRec?.store_id, value: null });
+  }
+  const settleAmount = settleDraft.storeId === selectedRec?.store_id && settleDraft.value !== null
+    ? settleDraft.value : String(selectedRec?.available_amount || '0');
 
   useEffect(() => {
     const previouslyFocused = document.activeElement;
@@ -1085,7 +1084,7 @@ function CenteredPopupModal({
                   className={styles.input}
                   value={settleAmount}
                   disabled={busy}
-                  onChange={(e) => setSettleAmount(e.target.value)}
+                  onChange={(e) => setSettleDraft({ storeId: selectedRec?.store_id, value: e.target.value })}
                 />
               </div>
               <button
@@ -1215,6 +1214,7 @@ export default function DailyWorkbench({
   const [expandedTaskId, setExpandedTaskId] = useState(null);
   const [inlineCashOpen, setInlineCashOpen] = useState(false);
   const [modal, setModal] = useState(null);
+  const closeModal = useCallback(() => setModal(null), []);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState(null);
 
@@ -1996,7 +1996,7 @@ export default function DailyWorkbench({
         <CenteredPopupModal
           icons={icons}
           modal={modal}
-          onClose={() => setModal(null)}
+          onClose={closeModal}
           role={role}
           lang={lang}
           isEn={isEn}

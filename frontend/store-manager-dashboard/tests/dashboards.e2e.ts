@@ -102,13 +102,18 @@ test('branch dashboard renders Design B, 3-section treasury, persisted cash coun
 
   await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'الرئيسية').tap();
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible();
+  const businessDate = await browser.evaluate(async () => {
+    const response = await fetch('/api/store-manager/dashboard', { headers: { accept: 'application/json' } });
+    if (!response.ok) throw new Error(`Dashboard date request failed: ${response.status}`);
+    return (await response.json()).data.workbench.business_date;
+  });
   await main.getByTestId('dashboard-metric-today_pos_sales').tap();
   await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
   await expect.poll(() => browser.evaluate(() => performance.getEntriesByType('resource')
     .some((entry) => new URL(entry.name).pathname.endsWith('/FinancialReportsPage.jsx')))).toBe(true);
   await expect(main.getByRole('tablist', 'أقسام التقارير والإحصائيات').getByRole('tab', 'المبيعات')).toHaveAttribute('aria-selected', 'true');
-  const businessDate = new URL(await browser.url()).searchParams.get('date') || '';
   expect(businessDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  expect(new URL(await browser.url()).searchParams.get('date')).toBe(businessDate);
   await expect(main.getByLabel('من تاريخ')).toHaveValue(businessDate);
   await expect(main.getByLabel('إلى تاريخ')).toHaveValue(businessDate);
 });
@@ -163,8 +168,13 @@ test('online dashboard renders 3-section treasury, separate receivables, and inc
   await main.getByTestId('dashboard-metric-today_online_sales').tap();
   await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
   await expect(main.getByRole('tablist', 'أقسام التقارير والإحصائيات').getByRole('tab', 'المبيعات')).toHaveAttribute('aria-selected', 'true');
-  const businessDate = new URL(await browser.url()).searchParams.get('date') || '';
+  const businessDate = await browser.evaluate(async () => {
+    const response = await fetch('/api/online-manager/dashboard', { headers: { accept: 'application/json' } });
+    if (!response.ok) throw new Error(`Dashboard date request failed: ${response.status}`);
+    return (await response.json()).data.workbench.business_date;
+  });
   expect(businessDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  expect(new URL(await browser.url()).searchParams.get('date')).toBe(businessDate);
   await expect(main.getByLabel('من تاريخ')).toHaveValue(businessDate);
   await expect(main.getByLabel('إلى تاريخ')).toHaveValue(businessDate);
 });
@@ -210,6 +220,10 @@ test('open online workbench automatically updates balance and stale count status
   // Without clicking Refresh, the open workbench automatically picks up the matched count.
   await expect(main.getByTestId('rail-cash-count-pill')).toContainText('مطابق', { timeout: 12_000 });
 
+  await main.getByTestId('open-treasury-popup').tap();
+  const draftCount = screen.getByTestId('centered-popup-dialog').getByRole('spinbutton');
+  await draftCount.fill('123.45');
+
   // External session posts a store expense of 15.00; do NOT click Refresh.
   const expenseRes = await api('/api/online-manager/expenses', {
     method: 'POST',
@@ -224,4 +238,6 @@ test('open online workbench automatically updates balance and stale count status
 
   // Open workbench automatically refreshes and transitions status to stale ("تغيّر الرصيد (+15 $)").
   await expect(main.getByTestId('rail-cash-count-pill')).toContainText('تغيّر الرصيد (+15 $)', { timeout: 12_000 });
+  await expect(draftCount).toHaveValue('123.45');
+  expect(await browser.evaluate(() => document.activeElement?.getAttribute('type'))).toBe('number');
 });
