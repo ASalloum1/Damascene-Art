@@ -335,7 +335,7 @@ export default function PosSalesPage({ onNavigate }) {
           <h1>البيع الحضوري</h1>
           <p>اجمع منتجات الفرع، راجع السعر، ثم ثبّت الفاتورة.</p>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+        <div className={styles.pageHeadingActions}>
           {onNavigate ? (
             <Button variant="outline" onClick={() => onNavigate('returns')}>الإرجاعات والتالف</Button>
           ) : null}

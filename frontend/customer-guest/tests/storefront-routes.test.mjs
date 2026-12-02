@@ -178,27 +178,27 @@ test('enforces browser history policy for push vs replace vs noop', () => {
 test('formats unified document.title in Arabic and English with Western digits', () => {
   assert.equal(
     formatStorefrontTitle('home', { language: 'ar' }),
-    'الرئيسية | متجر الزبائن — فن دمشقي',
+    'الرئيسية | متجر الزبائن: فن دمشقي',
   );
   assert.equal(
     formatStorefrontTitle('shop', { language: 'ar' }),
-    'المتجر | متجر الزبائن — فن دمشقي',
+    'المتجر | متجر الزبائن: فن دمشقي',
   );
   assert.equal(
     formatStorefrontTitle('product', { language: 'ar', entityTitle: 'Copper Tray' }),
-    'Copper Tray | متجر الزبائن — فن دمشقي',
+    'Copper Tray | متجر الزبائن: فن دمشقي',
   );
   assert.equal(
     formatStorefrontTitle('not-found', { language: 'ar' }),
-    'الصفحة غير موجودة (404) | متجر الزبائن — فن دمشقي',
+    'الصفحة غير موجودة (404) | متجر الزبائن: فن دمشقي',
   );
   assert.equal(
     formatStorefrontTitle('home', { language: 'en' }),
-    'Home | Customer Storefront — Damascene Art',
+    'Home | Customer Storefront: Damascene Art',
   );
   assert.equal(
     formatStorefrontTitle('not-found', { language: 'en' }),
-    'Page Not Found (404) | Customer Storefront — Damascene Art',
+    'Page Not Found (404) | Customer Storefront: Damascene Art',
   );
 });
 

@@ -25,6 +25,7 @@ import {
 import DailyWorkbench from '../../../shared/DailyWorkbench.jsx';
 import { generateIdempotencyKey } from '../../../shared/dailyWorkbenchHelpers.mjs';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import { useWorkbenchLiveRefresh } from '../../../shared/useWorkbenchLiveRefresh.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 
@@ -59,6 +60,13 @@ export default function DashboardPage({ onNavigate = () => {} }) {
   const { data, error, isLoading, refresh } = useStoreResource('dashboard');
   const isOnlineManager = user?.role === 'online-manager';
   const role = isOnlineManager ? 'online' : 'branch';
+  const liveScopeKey = user?.id ? `${user.id}:${user.role || role}` : '';
+
+  useWorkbenchLiveRefresh({
+    enabled: Boolean(liveScopeKey),
+    scopeKey: liveScopeKey,
+    onRefresh: refresh,
+  });
 
   const actions = useMemo(() => ({
     saveCashCount: (actualAmount, expectedBalance) => request('recordTreasuryCount', {

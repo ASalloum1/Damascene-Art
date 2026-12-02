@@ -307,12 +307,12 @@ export function formatStorefrontTitle(pageId, { language = 'ar', entityTitle = '
 
   if (pageId === 'staff-login') {
     return isEnglish
-      ? `${pageTitle} | Staff Portal — Damascene Art`
-      : `${pageTitle} | بوابة المدراء — فن دمشقي`;
+      ? `${pageTitle} | Staff Portal: Damascene Art`
+      : `${pageTitle} | بوابة المدراء: فن دمشقي`;
   }
   return isEnglish
-    ? `${pageTitle} | Customer Storefront — Damascene Art`
-    : `${pageTitle} | متجر الزبائن — فن دمشقي`;
+    ? `${pageTitle} | Customer Storefront: Damascene Art`
+    : `${pageTitle} | متجر الزبائن: فن دمشقي`;
 }
 
 export function getActiveNavId(pageId) {

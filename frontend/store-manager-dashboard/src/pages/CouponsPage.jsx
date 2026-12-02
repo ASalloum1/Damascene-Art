@@ -107,10 +107,10 @@ export default function CouponsPage() {
 
   return (
     <section className={styles.hub} aria-labelledby="online-coupons-heading">
-      <div className={styles.tabBar} style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+      <div className={`${styles.tabBar} ${styles.toolbarBetween}`}>
+        <div className={styles.titleGroup}>
           <TicketPercent size={20} aria-hidden="true" />
-          <h2 id="online-coupons-heading" style={{ margin: 0, fontSize: '18px' }}>
+          <h2 id="online-coupons-heading" className={styles.headingTitle}>
             {english ? `Online Coupons (${coupons.length})` : `الكوبونات (${coupons.length})`}
           </h2>
         </div>
@@ -119,24 +119,23 @@ export default function CouponsPage() {
         </button>
       </div>
 
-      {error ? <p role="alert" style={{ color: 'var(--color-red)', margin: 0 }}>{error}</p> : null}
+      {error ? <p role="alert" className={styles.errorAlert}>{error}</p> : null}
 
       <form
         onSubmit={handleCreate}
-        className={styles.tabBar}
-        style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px', alignItems: 'end' }}
+        className={`${styles.tabBar} ${styles.formGrid}`}
       >
-        <label style={{ display: 'grid', gap: '4px', fontSize: '12px' }}>
+        <label className={styles.fieldLabel}>
           <span>{english ? 'Coupon name' : 'اسم الكوبون'}</span>
           <input
             type="text"
             required
             value={form.name}
             onChange={(e) => setForm((cur) => ({ ...cur, name: e.target.value }))}
-            style={{ minHeight: '38px', paddingInline: '10px' }}
+            className={styles.fieldControl}
           />
         </label>
-        <label style={{ display: 'grid', gap: '4px', fontSize: '12px' }}>
+        <label className={styles.fieldLabel}>
           <span>{english ? 'Code' : 'الرمز'}</span>
           <input
             type="text"
@@ -144,21 +143,21 @@ export default function CouponsPage() {
             dir="ltr"
             value={form.code}
             onChange={(e) => setForm((cur) => ({ ...cur, code: e.target.value }))}
-            style={{ minHeight: '38px', paddingInline: '10px' }}
+            className={styles.fieldControl}
           />
         </label>
-        <label style={{ display: 'grid', gap: '4px', fontSize: '12px' }}>
+        <label className={styles.fieldLabel}>
           <span>{english ? 'Discount type' : 'نوع الخصم'}</span>
           <select
             value={form.type}
             onChange={(e) => setForm((cur) => ({ ...cur, type: e.target.value }))}
-            style={{ minHeight: '38px', paddingInline: '10px' }}
+            className={styles.fieldControl}
           >
             <option value="percentage">{english ? 'Percentage (%)' : 'نسبة مئوية (%)'}</option>
             <option value="fixed">{english ? 'Fixed ($)' : 'مبلغ ثابت ($)'}</option>
           </select>
         </label>
-        <label style={{ display: 'grid', gap: '4px', fontSize: '12px' }}>
+        <label className={styles.fieldLabel}>
           <span>{english ? 'Value' : 'القيمة'}</span>
           <input
             type="number"
@@ -168,7 +167,7 @@ export default function CouponsPage() {
             dir="ltr"
             value={form.value}
             onChange={(e) => setForm((cur) => ({ ...cur, value: e.target.value }))}
-            style={{ minHeight: '38px', paddingInline: '10px' }}
+            className={styles.fieldControl}
           />
         </label>
         <button type="submit" className={`${styles.tabBtn} ${styles.tabActive}`} disabled={saving}>
@@ -181,31 +180,31 @@ export default function CouponsPage() {
       ) : coupons.length === 0 ? (
         <p>{english ? 'No coupons available.' : 'لا توجد كوبونات حالياً.'}</p>
       ) : (
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <div className={styles.tableScroll}>
+          <table className={styles.dataTable}>
             <thead>
               <tr>
-                <th style={{ textAlign: 'start', padding: '10px' }}>{english ? 'Name' : 'الاسم'}</th>
-                <th style={{ textAlign: 'start', padding: '10px' }}>{english ? 'Code' : 'الرمز'}</th>
-                <th style={{ textAlign: 'start', padding: '10px' }}>{english ? 'Value' : 'القيمة'}</th>
-                <th style={{ textAlign: 'start', padding: '10px' }}>{english ? 'Status' : 'الحالة'}</th>
-                <th style={{ textAlign: 'start', padding: '10px' }}>{english ? 'Actions' : 'الإجراءات'}</th>
+                <th>{english ? 'Name' : 'الاسم'}</th>
+                <th>{english ? 'Code' : 'الرمز'}</th>
+                <th>{english ? 'Value' : 'القيمة'}</th>
+                <th>{english ? 'Status' : 'الحالة'}</th>
+                <th>{english ? 'Actions' : 'الإجراءات'}</th>
               </tr>
             </thead>
             <tbody>
               {coupons.map((coupon) => (
                 <tr key={`${coupon.audience}-${coupon.id}`}>
-                  <td style={{ padding: '10px' }}>{coupon.name}</td>
-                  <td style={{ padding: '10px' }} dir="ltr">{coupon.code}</td>
-                  <td style={{ padding: '10px' }} dir="ltr">
+                  <td>{coupon.name}</td>
+                  <td dir="ltr">{coupon.code}</td>
+                  <td dir="ltr">
                     {coupon.type === 'percentage' ? `${coupon.value}%` : `${coupon.value} $`}
                   </td>
-                  <td style={{ padding: '10px' }}>
+                  <td>
                     {coupon.is_active
                       ? (english ? 'Active' : 'فعّال')
                       : (english ? 'Inactive' : 'متوقف')}
                   </td>
-                  <td style={{ padding: '10px', display: 'flex', gap: '8px' }}>
+                  <td className={styles.actionCell}>
                     <button type="button" className={styles.tabBtn} onClick={() => toggleStatus(coupon)}>
                       {coupon.is_active
                         ? (english ? 'Deactivate' : 'إيقاف')

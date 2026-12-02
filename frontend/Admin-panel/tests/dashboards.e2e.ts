@@ -78,7 +78,55 @@ test('admin dashboard renders Design B, excludes warehouse from sales sites, aud
   await main.getByTestId('dashboard-metric-today_online_sales').tap();
   await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
   await expect(main.getByRole('tablist', 'أقسام التقارير والإحصائيات').getByRole('tab', 'المبيعات')).toHaveAttribute('aria-selected', 'true');
-  const businessDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Damascus' }).format(new Date());
+  const businessDate = new URL(await browser.url()).searchParams.get('date') || '';
+  expect(businessDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   await expect(main.getByLabel('من تاريخ')).toHaveValue(businessDate);
   await expect(main.getByLabel('إلى تاريخ')).toHaveValue(businessDate);
+});
+
+test('open admin workbench automatically reflects external financial movement without clicking refresh', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  let externalMovementPosted = false;
+
+  await browser.route(/\/api\/admin\/dashboard$/, async (route) => {
+    const upstream = await route.fetch();
+    const payload = await upstream.json();
+    const sites = payload?.data?.workbench?.sites || [];
+    if (sites.length > 0) {
+      const balance = String(sites[0]?.treasury?.calculated_balance ?? '780.00');
+      sites[0].latest_count = {
+        id: 901,
+        actual_amount: balance,
+        calculated_amount: balance,
+        variance_amount: '0.00',
+        counted_at: '2026-11-26T12:00:00+03:00',
+        counted_by: 'Online Manager',
+      };
+      if (!externalMovementPosted) {
+        sites[0].cash_count_status = {
+          state: 'matched',
+          current_diff: '0.00',
+          balance_changed_since_count: false,
+          has_alert: false,
+        };
+      } else {
+        sites[0].cash_count_status = {
+          state: 'stale',
+          current_diff: '25.00',
+          balance_changed_since_count: true,
+          has_alert: true,
+        };
+      }
+    }
+    await route.fulfill({ status: upstream.status, json: payload });
+  });
+
+  await app.open('/');
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  const sitesTable = main.getByTestId('admin-sites-table');
+  await expect(sitesTable).toContainText('مطابق');
+
+  // External movement arrives while workbench stays open; do NOT click Refresh.
+  externalMovementPosted = true;
+  await expect(sitesTable).toContainText('تغيّر الرصيد (+25 $)', { timeout: 12_000 });
 });

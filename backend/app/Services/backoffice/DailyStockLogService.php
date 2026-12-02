@@ -6,7 +6,7 @@ use App\Models\CustomerReturnUnitAcceptance;
 use App\Models\InStoreSaleItem;
 use App\Models\OrderItemAllocation;
 use App\Models\ProductRequest;
-use App\Models\StockTransfer;
+use App\Models\StockTransferEvent;
 use App\Models\Store;
 use App\Support\ApiPresenter;
 use Illuminate\Support\Carbon;
@@ -111,56 +111,69 @@ class DailyStockLogService
             ]);
         }
 
-        // 2. Confirmed stock transfers shipped (out) and received (in)
-        $shippedTransfers = StockTransfer::query()
-            ->with(['product', 'fromStore', 'toStore', 'shipper'])
-            ->whereNotNull('shipped_at')
-            ->whereBetween('shipped_at', [$start, $end])
-            ->when($storeIds !== null, fn ($query) => $query->whereIn('from_store_id', $storeIds))
+        // 2. Counted stock transfer receipts (physical stock moves at each receipt event, per ADR 0005)
+        $nextDayStart = $start->copy()->addDay();
+        $receiptEvents = StockTransferEvent::query()
+            ->with(['transfer.product', 'transfer.fromStore', 'transfer.toStore', 'actor'])
+            ->where('event_type', 'receipt')
+            ->where('quantity', '>', 0)
+            ->where('created_at', '>=', $start)
+            ->where('created_at', '<', $nextDayStart)
+            ->whereHas('transfer', function ($query) use ($storeIds): void {
+                if ($storeIds !== null) {
+                    $query->where(function ($storeQuery) use ($storeIds): void {
+                        $storeQuery->whereIn('from_store_id', $storeIds)
+                            ->orWhereIn('to_store_id', $storeIds);
+                    });
+                }
+            })
             ->get();
 
-        foreach ($shippedTransfers as $transfer) {
-            $rows->push([
-                'id' => 'transfer-out-'.$transfer->id,
-                'occurred_at' => $transfer->shipped_at?->toIso8601String(),
-                'type' => 'transfer_out',
-                'direction' => 'out',
-                'quantity_delta' => -1 * (int) $transfer->quantity,
-                'product_id' => $transfer->product_id,
-                'product_name' => $transfer->product?->name ?? $transfer->product_name ?? '',
-                'store_id' => $transfer->from_store_id,
-                'store_name' => $transfer->fromStore?->name ?? '',
-                'actor' => $transfer->shipper
-                    ? ApiPresenter::fullName($transfer->shipper->first_name, $transfer->shipper->last_name)
-                    : '',
-                'reference' => $transfer->reference(),
-            ]);
-        }
+        foreach ($receiptEvents as $event) {
+            $transfer = $event->transfer;
+            if (! $transfer) {
+                continue;
+            }
 
-        $receivedTransfers = StockTransfer::query()
-            ->with(['product', 'fromStore', 'toStore', 'creator'])
-            ->whereNotNull('completed_at')
-            ->where('received_quantity', '>', 0)
-            ->whereBetween('completed_at', [$start, $end])
-            ->when($storeIds !== null, fn ($query) => $query->whereIn('to_store_id', $storeIds))
-            ->get();
+            $quantity = (int) $event->quantity;
+            $occurredAt = $event->created_at?->toIso8601String();
+            $productName = $transfer->product?->name ?? $transfer->product_name ?? '';
+            $actorName = $event->actor
+                ? ApiPresenter::fullName($event->actor->first_name, $event->actor->last_name)
+                : '';
+            $reference = $transfer->reference();
 
-        foreach ($receivedTransfers as $transfer) {
-            $rows->push([
-                'id' => 'transfer-in-'.$transfer->id,
-                'occurred_at' => $transfer->completed_at?->toIso8601String(),
-                'type' => 'transfer_in',
-                'direction' => 'in',
-                'quantity_delta' => (int) $transfer->received_quantity,
-                'product_id' => $transfer->product_id,
-                'product_name' => $transfer->product?->name ?? $transfer->product_name ?? '',
-                'store_id' => $transfer->to_store_id,
-                'store_name' => $transfer->toStore?->name ?? '',
-                'actor' => $transfer->creator
-                    ? ApiPresenter::fullName($transfer->creator->first_name, $transfer->creator->last_name)
-                    : '',
-                'reference' => $transfer->reference(),
-            ]);
+            if ($storeIds === null || in_array($transfer->from_store_id, $storeIds, true)) {
+                $rows->push([
+                    'id' => 'transfer-out-'.$event->id,
+                    'occurred_at' => $occurredAt,
+                    'type' => 'transfer_out',
+                    'direction' => 'out',
+                    'quantity_delta' => -1 * $quantity,
+                    'product_id' => $transfer->product_id,
+                    'product_name' => $productName,
+                    'store_id' => $transfer->from_store_id,
+                    'store_name' => $transfer->fromStore?->name ?? '',
+                    'actor' => $actorName,
+                    'reference' => $reference,
+                ]);
+            }
+
+            if ($storeIds === null || in_array($transfer->to_store_id, $storeIds, true)) {
+                $rows->push([
+                    'id' => 'transfer-in-'.$event->id,
+                    'occurred_at' => $occurredAt,
+                    'type' => 'transfer_in',
+                    'direction' => 'in',
+                    'quantity_delta' => $quantity,
+                    'product_id' => $transfer->product_id,
+                    'product_name' => $productName,
+                    'store_id' => $transfer->to_store_id,
+                    'store_name' => $transfer->toStore?->name ?? '',
+                    'actor' => $actorName,
+                    'reference' => $reference,
+                ]);
+            }
         }
 
         // 3. Approved stock intake product requests (only approved/linked with quantity > 0, never pending)

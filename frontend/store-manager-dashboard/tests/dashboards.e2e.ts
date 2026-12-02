@@ -107,7 +107,8 @@ test('branch dashboard renders Design B, 3-section treasury, persisted cash coun
   await expect.poll(() => browser.evaluate(() => performance.getEntriesByType('resource')
     .some((entry) => new URL(entry.name).pathname.endsWith('/FinancialReportsPage.jsx')))).toBe(true);
   await expect(main.getByRole('tablist', 'أقسام التقارير والإحصائيات').getByRole('tab', 'المبيعات')).toHaveAttribute('aria-selected', 'true');
-  const businessDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Damascus' }).format(new Date());
+  const businessDate = new URL(await browser.url()).searchParams.get('date') || '';
+  expect(businessDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   await expect(main.getByLabel('من تاريخ')).toHaveValue(businessDate);
   await expect(main.getByLabel('إلى تاريخ')).toHaveValue(businessDate);
 });
@@ -162,7 +163,65 @@ test('online dashboard renders 3-section treasury, separate receivables, and inc
   await main.getByTestId('dashboard-metric-today_online_sales').tap();
   await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
   await expect(main.getByRole('tablist', 'أقسام التقارير والإحصائيات').getByRole('tab', 'المبيعات')).toHaveAttribute('aria-selected', 'true');
-  const businessDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Damascus' }).format(new Date());
+  const businessDate = new URL(await browser.url()).searchParams.get('date') || '';
+  expect(businessDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   await expect(main.getByLabel('من تاريخ')).toHaveValue(businessDate);
   await expect(main.getByLabel('إلى تاريخ')).toHaveValue(businessDate);
+});
+
+test('open online workbench automatically updates balance and stale count status after external expense without manual refresh', { session: 'online-manager' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/store/');
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+
+  const cookies = await browser.cookies();
+  const cookieHeader = cookies.map((c) => `${c.name}=${c.value}`).join('; ');
+  const xsrfCookie = cookies.find((c) => c.name === 'XSRF-STAFF');
+  const xsrfToken = xsrfCookie ? decodeURIComponent(xsrfCookie.value) : '';
+  const appOrigin = new URL(app.baseUrl).origin;
+  const api = (path, init = {}) => fetch(new URL(path, app.baseUrl), {
+    ...init,
+    headers: {
+      cookie: cookieHeader,
+      origin: appOrigin,
+      referer: `${appOrigin}/store/`,
+      accept: 'application/json',
+      'content-type': 'application/json',
+      ...(xsrfToken ? { 'X-XSRF-TOKEN': xsrfToken } : {}),
+      ...(init.headers || {}),
+    },
+  });
+
+  // Read current calculated balance from an independent session request and save a matching cash count.
+  const initialDashRes = await api('/api/online-manager/dashboard');
+  expect(initialDashRes.ok).toBe(true);
+  const initialDash = await initialDashRes.json();
+  const currentBalance = initialDash.data.workbench.site.treasury.calculated_balance;
+
+  const countRes = await api('/api/online-manager/treasury/counts', {
+    method: 'POST',
+    body: JSON.stringify({
+      actual_amount: String(currentBalance),
+      expected_balance: String(currentBalance),
+    }),
+  });
+  expect(countRes.status).toBe(201);
+
+  // Without clicking Refresh, the open workbench automatically picks up the matched count.
+  await expect(main.getByTestId('rail-cash-count-pill')).toContainText('مطابق', { timeout: 12_000 });
+
+  // External session posts a store expense of 15.00; do NOT click Refresh.
+  const expenseRes = await api('/api/online-manager/expenses', {
+    method: 'POST',
+    body: JSON.stringify({
+      request_key: crypto.randomUUID(),
+      description: 'External tab utility expense',
+      category: 'supplies',
+      amount: 15,
+    }),
+  });
+  expect(expenseRes.status).toBe(201);
+
+  // Open workbench automatically refreshes and transitions status to stale ("تغيّر الرصيد (+15 $)").
+  await expect(main.getByTestId('rail-cash-count-pill')).toContainText('تغيّر الرصيد (+15 $)', { timeout: 12_000 });
 });

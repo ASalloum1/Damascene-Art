@@ -258,8 +258,9 @@ class FinancialReportService
         $counts = TreasuryCashCount::query()->with('countedBy:id,first_name,last_name')
             ->where('store_id', $store->id)
             ->where('counted_at', '>=', $start->format('Y-m-d H:i:s'))
-            ->where('counted_at', '<', $endExclusive->format('Y-m-d H:i:s'))
+            ->where('counted_at', '<=', $asOfSql)
             ->orderBy('counted_at')->orderBy('id')->get();
+        $latestCountModel = $this->latestCountThrough($store, $asOfSql);
 
         return [
             'store' => ['id' => $store->id, 'name' => $store->name],
@@ -272,7 +273,7 @@ class FinancialReportService
             'calculated_balance' => $this->money($balance),
             'movements' => $movements->map(fn (TreasuryMovement $movement): array => $this->mapMovement($movement))->all(),
             'counts' => $counts->map(fn (TreasuryCashCount $count): array => $this->mapCount($count))->all(),
-            'latest_count' => $counts->last() ? $this->mapCount($counts->last()) : null,
+            'latest_count' => $latestCountModel ? $this->mapCount($latestCountModel) : null,
         ];
     }
 
@@ -287,10 +288,8 @@ class FinancialReportService
         $localAsOf = $asOf->setTimezone($this->timezone)->startOfSecond();
         $date = $localAsOf->toDateString();
         $start = $this->start($date);
-        $endExclusive = $start->addDay();
         $asOfSql = $localAsOf->format('Y-m-d H:i:s');
         $startSql = $start->format('Y-m-d H:i:s');
-        $endSql = $endExclusive->format('Y-m-d H:i:s');
 
         $opening = $this->movementCents(
             TreasuryMovement::query()->where('store_id', $store->id)->where('posted_at', '<', $startSql)
@@ -308,15 +307,7 @@ class FinancialReportService
         $outgoing = $movements->sum(fn (TreasuryMovement $movement): int => max(0, -$this->cents($movement->signed_amount)));
         $balance = $opening + $incoming - $outgoing;
 
-        $counts = TreasuryCashCount::query()
-            ->with(['store:id,name', 'countedBy:id,first_name,last_name'])
-            ->where('store_id', $store->id)
-            ->where('counted_at', '>=', $startSql)
-            ->where('counted_at', '<', $endSql)
-            ->orderBy('counted_at')
-            ->orderBy('id')
-            ->get();
-        $latestCountModel = $counts->last();
+        $latestCountModel = $this->latestCountThrough($store, $asOfSql);
         $latestCount = $latestCountModel ? $this->mapCount($latestCountModel) : null;
         $cashCountStatus = $this->buildCashCountStatus($latestCountModel, $balance);
 
@@ -454,6 +445,17 @@ class FinancialReportService
             'cash_count_status' => $cashCountStatus,
             'movements' => $movements->map(fn (TreasuryMovement $movement): array => $this->mapWorkbenchMovement($movement, $settlementMap))->all(),
         ];
+    }
+
+    private function latestCountThrough(Store $store, string $asOfSql): ?TreasuryCashCount
+    {
+        return TreasuryCashCount::query()
+            ->with(['store:id,name', 'countedBy:id,first_name,last_name'])
+            ->where('store_id', $store->id)
+            ->where('counted_at', '<=', $asOfSql)
+            ->orderByDesc('counted_at')
+            ->orderByDesc('id')
+            ->first();
     }
 
     /** @return array<string, mixed> */
