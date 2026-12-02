@@ -6,7 +6,7 @@ const FinancialReportsPage = lazy(() => import('./FinancialReports.jsx'));
 const BranchSettlementsPage = lazy(() => import('./BranchSettlements.jsx'));
 
 const TABS = [
-  { id: 'sales', ar: 'التقارير المالية', en: 'Financial Reports' },
+  { id: 'sales', ar: 'المبيعات', en: 'Sales' },
   { id: 'treasury', ar: 'الخزينة', en: 'Treasury' },
   { id: 'settlements', ar: 'مستحقّات الفروع', en: 'Branch Dues' },
 ];

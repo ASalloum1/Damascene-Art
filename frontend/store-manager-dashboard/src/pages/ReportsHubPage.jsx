@@ -13,7 +13,7 @@ export default function ReportsHubPage({ onNavigate, navigationOptions = {}, onT
   const isOnlineManager = user?.role === 'online-manager';
 
   const tabs = [
-    { id: 'sales', ar: 'التقارير المالية', en: 'Financial Reports' },
+    { id: 'sales', ar: 'المبيعات', en: 'Sales' },
     { id: 'treasury', ar: 'الخزينة', en: 'Treasury' },
     {
       id: 'settlements',

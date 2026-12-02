@@ -77,7 +77,7 @@ test('admin dashboard renders Design B, excludes warehouse from sales sites, aud
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible();
   await main.getByTestId('dashboard-metric-today_online_sales').tap();
   await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
-  await expect(main.getByRole('tab', 'المبيعات')).toHaveAttribute('aria-selected', 'true');
+  await expect(main.getByRole('tablist', 'أقسام التقارير والإحصائيات').getByRole('tab', 'المبيعات')).toHaveAttribute('aria-selected', 'true');
   const businessDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Damascus' }).format(new Date());
   await expect(main.getByLabel('من تاريخ')).toHaveValue(businessDate);
   await expect(main.getByLabel('إلى تاريخ')).toHaveValue(businessDate);
