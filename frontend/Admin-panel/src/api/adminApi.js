@@ -26,6 +26,7 @@ export class ApiError extends Error {
 export const ENDPOINTS = {
   profile: '/api/admin/profile',
   dashboard: '/api/admin/dashboard',
+  dailyLog: '/api/admin/daily-log',
   analytics: '/api/admin/analytics',
   financialReport: '/api/admin/reports/financial',
   treasury: '/api/admin/treasury',
@@ -157,6 +158,11 @@ export function fetchProfile(options) {
 /** GET /api/admin/dashboard → { summary, recent_orders, top_products, sales_last_7_days } */
 export function fetchDashboard(options) {
   return request(ENDPOINTS.dashboard, options);
+}
+
+/** GET /api/admin/daily-log → { date, selected_store_id, stores, movements } */
+export function fetchDailyLog(query = {}, options = {}) {
+  return request(ENDPOINTS.dailyLog, { ...options, query });
 }
 
 /** GET /api/admin/analytics → { monthly_revenue, orders_by_status, top_products, recent_activities } */

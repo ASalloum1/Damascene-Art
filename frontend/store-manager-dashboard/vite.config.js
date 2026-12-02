@@ -1,11 +1,17 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
-import { backendProxy } from '../vite-backend-proxy.mjs'
+import { fileURLToPath } from 'node:url';
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import { backendProxy } from '../vite-backend-proxy.mjs';
 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
-  resolve: { dedupe: ['react', 'react-dom'] },
+  resolve: {
+    dedupe: ['react', 'react-dom', 'lucide-react'],
+    alias: {
+      'lucide-react': fileURLToPath(new URL('./node_modules/lucide-react', import.meta.url)),
+    },
+  },
   base: process.env.APP_BASE_PATH || '/',
   server: {
     port: Number(process.env.PORT || 5175),
@@ -17,4 +23,4 @@ export default defineConfig({
     // 200-800ms cold-start cost from lucide-react's barrel index.
     include: ['lucide-react'],
   },
-})
+});

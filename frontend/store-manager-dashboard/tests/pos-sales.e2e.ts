@@ -7,7 +7,7 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', { 
   await app.open('/store/');
   await expect(screen.getByRole('navigation', 'القائمة الرئيسية')).toBeVisible({ timeout: 15_000 });
 
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'البيع الحضوري').tap();
+  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'بيع حضوري').tap();
   await expect(main.getByRole('heading', 'البيع الحضوري', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('button', 'إضافة Mosaic Mirror')).toBeVisible();
   await app.screenshot('pos-desktop');

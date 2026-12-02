@@ -1,0 +1,209 @@
+.daily-log-page {
+  display: grid;
+  gap: var(--space-5, 20px);
+}
+
+.daily-log-page__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4, 16px);
+  padding: var(--space-5, 20px);
+  border-radius: var(--radius-lg, 14px);
+  background: var(--color-white, #FFFFFF);
+  border: 1px solid var(--color-cream-deep, #DDD0BE);
+}
+
+.daily-log-page__titleGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3, 12px);
+}
+
+.daily-log-page__iconBox {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md, 10px);
+  background: var(--color-gold-bg, rgba(200, 164, 90, 0.15));
+  color: var(--color-gold-dark, #A07830);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.daily-log-page__title {
+  margin: 0;
+  font-size: var(--font-size-xl, 18px);
+  font-weight: var(--font-weight-bold, 700);
+  color: var(--color-navy, #1A1F3A);
+}
+
+.daily-log-page__subtitle {
+  margin: 4px 0 0;
+  font-size: var(--font-size-sm, 13px);
+  color: var(--color-text-secondary, var(--color-stone-mid, #6E6660));
+  font-variant-numeric: tabular-nums;
+}
+
+.daily-log-page__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3, 12px);
+}
+
+.daily-log-page__field {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--color-text-secondary, var(--color-stone-mid, #6E6660));
+}
+
+.daily-log-page__fieldLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.daily-log-page__field input,
+.daily-log-page__field select {
+  min-height: 40px;
+  padding-inline: 10px;
+  border: 1px solid var(--color-cream-deep, #DDD0BE);
+  border-radius: var(--radius-md, 8px);
+  background: var(--color-cream, #FFF8F0);
+  color: var(--color-navy, #1A1F3A);
+  font: inherit;
+}
+
+.daily-log-page__refreshBtn {
+  min-height: 40px;
+  padding-inline: 14px;
+  border: 1px solid var(--color-gold, #C8A45A);
+  border-radius: var(--radius-md, 8px);
+  background: transparent;
+  color: var(--color-navy, #1A1F3A);
+  font: inherit;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.daily-log-page__refreshBtn:hover {
+  background: var(--color-gold-bg, rgba(200, 164, 90, 0.15));
+}
+
+.daily-log-page__alert {
+  padding: var(--space-4, 16px);
+  border-radius: var(--radius-md, 10px);
+  background: var(--color-red-bg, rgba(192, 57, 43, 0.14));
+  color: var(--color-red, #C0392B);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3, 12px);
+}
+
+.daily-log-page__status,
+.daily-log-page__empty {
+  padding: var(--space-8, 32px);
+  border-radius: var(--radius-lg, 14px);
+  background: var(--color-white, #FFFFFF);
+  border: 1px solid var(--color-cream-deep, #DDD0BE);
+  text-align: center;
+  color: var(--color-text-secondary, var(--color-stone-mid, #6E6660));
+}
+
+.daily-log-page__tableWrap {
+  overflow-x: auto;
+  border-radius: var(--radius-lg, 14px);
+  background: var(--color-white, #FFFFFF);
+  border: 1px solid var(--color-cream-deep, #DDD0BE);
+}
+
+.daily-log-page__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.daily-log-page__table th,
+.daily-log-page__table td {
+  padding: 12px 14px;
+  text-align: start;
+  border-block-end: 1px solid var(--color-cream-mid, #EDE3D4);
+  font-size: 13px;
+}
+
+.daily-log-page__table th {
+  background: var(--color-cream-dark, #F5EDE0);
+  color: var(--color-navy, #1A1F3A);
+  font-weight: 700;
+}
+
+.daily-log-page__badge {
+  display: inline-flex;
+  padding: 2px 8px;
+  border-radius: var(--radius-full, 9999px);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.daily-log-page__badge--in {
+  background: var(--color-green-bg, rgba(39, 174, 96, 0.14));
+  color: var(--color-green, #27AE60);
+}
+
+.daily-log-page__badge--out {
+  background: var(--color-orange-bg, rgba(230, 126, 34, 0.14));
+  color: var(--color-orange, #E67E22);
+}
+
+.daily-log-page__qtyIn {
+  color: var(--color-green, #27AE60);
+  font-weight: 700;
+}
+
+.daily-log-page__qtyOut {
+  color: var(--color-red, #C0392B);
+  font-weight: 700;
+}
+
+[data-staff-theme="dark"] .daily-log-page__header,
+[data-staff-theme="dark"] .daily-log-page__status,
+[data-staff-theme="dark"] .daily-log-page__empty,
+[data-staff-theme="dark"] .daily-log-page__tableWrap {
+  background: var(--color-navy-light, #252B4A);
+  border-color: var(--color-navy-mid, #2D3460);
+  color: var(--color-cream, #FFF8F0);
+}
+
+[data-staff-theme="dark"] .daily-log-page__title,
+[data-staff-theme="dark"] .daily-log-page__refreshBtn {
+  color: var(--color-cream, #FFF8F0);
+}
+
+[data-staff-theme="dark"] .daily-log-page__subtitle,
+[data-staff-theme="dark"] .daily-log-page__field {
+  color: var(--color-gold-light, #E8D5A3);
+}
+
+[data-staff-theme="dark"] .daily-log-page__field input,
+[data-staff-theme="dark"] .daily-log-page__field select {
+  background: var(--color-navy, #1A1F3A);
+  border-color: var(--color-navy-mid, #2D3460);
+  color: var(--color-cream, #FFF8F0);
+}
+
+[data-staff-theme="dark"] .daily-log-page__table th {
+  background: var(--color-navy, #1A1F3A);
+  color: var(--color-gold-light, #E8D5A3);
+  border-color: var(--color-navy-mid, #2D3460);
+}
+
+[data-staff-theme="dark"] .daily-log-page__table td {
+  border-color: var(--color-navy-mid, #2D3460);
+}

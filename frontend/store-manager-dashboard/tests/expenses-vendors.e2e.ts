@@ -22,7 +22,7 @@ test('a branch records expenses and vendor invoices in its treasury', { session:
 
   const navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
   await expect(navigation.getByRole('button', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
-  await navigation.getByRole('button', 'المصاريف وفواتير التجار').tap();
+  await navigation.getByRole('button', 'المصاريف والدفعات').tap();
   await expect(main.getByRole('heading', 'المصاريف وفواتير التجار', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('مستحق للتجار')).toBeVisible();
   await expectRtlViewport(browser, 1440);

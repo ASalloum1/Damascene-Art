@@ -141,6 +141,11 @@ function Toast({ kind, message, onDismiss }) {
 function ProductPicker({ products, productId, onChange }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
+  const blurTimerRef = useRef(null);
+
+  useEffect(() => () => {
+    if (blurTimerRef.current) clearTimeout(blurTimerRef.current);
+  }, []);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -163,9 +168,19 @@ function ProductPicker({ products, productId, onChange }) {
           className={styles.pickerInput}
           placeholder="ابحث عن منتج بالاسم أو الرقم..."
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onFocus={() => setOpen(true)}
-          onBlur={() => setTimeout(() => setOpen(false), 150)}
+          onChange={(e) => {
+            if (blurTimerRef.current) clearTimeout(blurTimerRef.current);
+            setQuery(e.target.value);
+            setOpen(true);
+          }}
+          onFocus={() => {
+            if (blurTimerRef.current) clearTimeout(blurTimerRef.current);
+            setOpen(true);
+          }}
+          onBlur={() => {
+            if (blurTimerRef.current) clearTimeout(blurTimerRef.current);
+            blurTimerRef.current = setTimeout(() => setOpen(false), 150);
+          }}
           aria-label="ابحث عن منتج"
         />
       </div>

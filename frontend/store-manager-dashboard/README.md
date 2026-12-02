@@ -4,6 +4,8 @@ This Vite app serves the physical store-manager and online-manager roles. The ro
 
 ## End-to-end tests
 
+Both test-stack modes use `/__e2e/ready` (204, no body) as the runner's readiness URL, while keeping the browser's app URL unchanged. The endpoint is installed before Vite proxy/base/HTML middleware, after backend readiness and the customer listener are established. This avoids the pinned runner's unread-response Undici crash. `npm run test:readiness` exercises the real Vite stack and installed runner in both modes, including failed-prerequisite startup.
+
 The full manager suite is split into four sequential batches. `backend/app/Providers/AppServiceProvider.php` configures staff login for 10 requests per minute by source IP and request path, and both roles use the same login endpoint. Two monolithic suite attempts reached 21/22 tests because the second role's login received HTTP 429. Each batch starts a fresh seeded database, resetting the database-backed limiter between batches while retaining every test assertion and the production throttle.
 
 Run these commands from `frontend/store-manager-dashboard`. Each command uses a fresh database path and stores its report under this app's `.e2e/` directory. The timestamp and shell process ID make one invocation's paths unique. Run batches in order and allow each stack to stop before starting the next.
