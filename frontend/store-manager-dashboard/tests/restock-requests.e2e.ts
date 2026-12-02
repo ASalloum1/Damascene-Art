@@ -23,11 +23,19 @@ test('a branch manager submits a multi-item restock with an optional manager est
 
   const dialog = screen.getByRole('dialog', 'طلب تعبئة متعدد الأصناف');
   await expect(dialog.getByLabel('الكمية المطلوبة لـ Mosaic Mirror')).toBeVisible();
+  await expect.poll(() => browser.evaluate(() => {
+    const products = Array.from(document.querySelectorAll('[role="dialog"] article'));
+    return products.length === 2 && products.every((product) => {
+      const image = product.querySelector('img');
+      return product.querySelector('[role="img"]') !== null || Boolean(image?.complete && image.naturalWidth > 0);
+    });
+  })).toBe(true);
   await dialog.getByLabel('الكمية المطلوبة لـ Mosaic Mirror').fill('3');
   await dialog.getByLabel('الكمية المطلوبة لـ Copper Tray').fill('0');
   await dialog.getByRole('button', 'إرسال طلب التعبئة').tap();
   await expect(dialog.getByRole('alert')).toContainText('أكبر من صفر');
   await dialog.getByLabel('الكمية المطلوبة لـ Copper Tray').fill('');
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
   await browser.setViewport({ width: 390, height: 844 });
   await app.screenshot('restock-request-mobile');
   await browser.setViewport({ width: 1440, height: 900 });

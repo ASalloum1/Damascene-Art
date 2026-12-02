@@ -12,10 +12,11 @@ import { resolveImageUrl } from '../utils/imageUrl.js';
 import styles from './InventoryPage.module.css';
 
 function ProductImage({ product }) {
+  const [failed, setFailed] = useState(false);
   const src = resolveImageUrl(product.image);
-  return src
-    ? <img className={styles.image} src={src} alt={product.name} />
-    : <span className={styles.imagePlaceholder} aria-label={product.name}><Package size={22} aria-hidden="true" /></span>;
+  return src && !failed
+    ? <img className={styles.image} src={src} alt={product.name} onError={() => setFailed(true)} />
+    : <span className={styles.imagePlaceholder} role="img" aria-label={product.name}><Package size={22} aria-hidden="true" /></span>;
 }
 
 export default function InventoryPage({ onNavigate }) {
@@ -184,7 +185,10 @@ export default function InventoryPage({ onNavigate }) {
               </div>
               <label className={styles.quantityField}>
                 <span>{label.quantity} {product.name}</span>
-                <input aria-label={`${label.quantity} ${product.name}`} type="number" step="any" inputMode="numeric" value={quantities[product.id] ?? ''} onChange={(event) => setQuantities((current) => ({ ...current, [product.id]: event.target.value }))} />
+                <input aria-label={`${label.quantity} ${product.name}`} type="number" step="any" inputMode="numeric" value={quantities[product.id] ?? ''} onChange={(event) => {
+                  setQuantities((current) => ({ ...current, [product.id]: event.target.value }));
+                  setActionError('');
+                }} />
               </label>
               <button type="button" className={styles.remove} aria-label={`${english ? 'Remove' : 'إزالة'} ${product.name}`} onClick={() => toggleProduct(product.id)}><X size={18} /></button>
             </article>
