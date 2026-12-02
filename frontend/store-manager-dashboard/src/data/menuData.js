@@ -146,7 +146,6 @@ export function getStoreLegacyAliases(isOnlineManager) {
     'product-requests': { routeId: 'products', tab: isOnlineManager ? 'review-requests' : 'requests' },
     'online-sources': { routeId: 'products', tab: 'catalog' },
     'order-fulfillment-tasks': { routeId: 'order-fulfillment-tasks' },
-    'online-orders': { routeId: 'online-orders', tab: 'orders' },
     'return-followups': { routeId: 'online-orders', tab: 'returns' },
     'financial-reports': { routeId: 'reports', tab: 'sales' },
     settlements: { routeId: 'reports', tab: 'settlements' },

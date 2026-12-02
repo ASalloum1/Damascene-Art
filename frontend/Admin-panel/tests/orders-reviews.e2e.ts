@@ -36,7 +36,8 @@ test('an admin changes an order status, reviews content, and keeps scene results
   await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 10_000 });
 
   // Orders list: GET /api/admin/orders.
-  await nav.getByRole('button', 'إدارة الطلبات').tap();
+  await nav.getByRole('button', 'طلبات الزبائن').tap();
+  await screen.getByRole('tab', 'كل الطلبات').tap();
   await expect(main.getByRole('heading', 'إدارة الطلبات', { level: 1 })).toBeVisible();
   const orderRow = main.getByRole('row').filter({ hasText: SEED.orderCustomer });
   await expect(orderRow).toBeVisible({ timeout: 10_000 });
@@ -109,7 +110,7 @@ test('an admin changes an order status, reviews content, and keeps scene results
     generationHandled.resolve();
   });
 
-  await nav.getByRole('button', 'مشهد تسويقي').tap();
+  await nav.getByRole('button', 'توليد المشهد التسويقي').tap();
   await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible();
   const chooseProduct = async (name: string) => {
     await main.getByLabel('ابحث عن منتج').fill(name);

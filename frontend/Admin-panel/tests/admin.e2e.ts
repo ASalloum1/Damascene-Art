@@ -82,6 +82,7 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
   await expect(main.getByRole('cell', SEED.bestSeller)).toBeVisible();
 
   // Log out.
-  await screen.getByRole('button', 'تسجيل الخروج').tap();
+  await screen.getByRole('button', 'قائمة الحساب').tap();
+  await screen.getByRole('menuitem', 'تسجيل الخروج').tap();
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible();
 });

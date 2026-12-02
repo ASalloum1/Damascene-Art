@@ -20,10 +20,10 @@ test('an online manager controls global and per-product sales sources', { sessio
   await app.open('/store/');
 
   const navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await expect(navigation.getByRole('button', 'مصادر البيع للأونلاين')).toBeVisible({ timeout: 15_000 });
-  await expect(navigation.getByRole('button', 'طلبات الأونلاين')).toBeVisible();
-  await expect(navigation.getByRole('button', 'إدارة الطلبات')).toHaveCount(0);
-  await navigation.getByRole('button', 'مصادر البيع للأونلاين').tap();
+  await expect(navigation.getByRole('button', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
+  await expect(navigation.getByRole('button', 'طلبات الزبائن')).toBeVisible();
+  await expect(navigation.getByRole('button', 'بيع حضوري')).toHaveCount(0);
+  await navigation.getByRole('button', 'إدارة المنتجات').tap();
   await expect(main.getByRole('heading', 'مصادر البيع للأونلاين', { level: 1 })).toBeVisible();
   await expectRtlViewport(browser, 1440);
 
@@ -57,7 +57,7 @@ test('an online manager controls global and per-product sales sources', { sessio
 
   await screen.getByRole('button', 'فتح القائمة').tap();
   await screen.getByRole('navigation', 'القائمة الرئيسية')
-    .getByRole('button', 'مصادر البيع للأونلاين').tap();
+    .getByRole('button', 'إدارة المنتجات').tap();
   await expect(main.getByRole('heading', 'مصادر البيع للأونلاين', { level: 1 })).toBeVisible();
   await expect(warehouseMoveDown).toBeDisabled();
   await expect(productRow).toContainText('٥');

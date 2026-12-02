@@ -43,7 +43,7 @@ test('store manager previews a cash-count variance and keeps the count in the tr
     await route.continue();
   });
 
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'المبيعات والخزينة').tap();
+  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'التقارير والإحصائيات').tap();
   await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
   await main.getByRole('tab', 'كشف الخزينة').tap();
   await expect(main.getByText('١٤٠ $', { exact: true })).toBeVisible();

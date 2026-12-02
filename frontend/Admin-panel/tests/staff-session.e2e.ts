@@ -63,7 +63,8 @@ test('admin standalone staff session survives reload and ends on logout', async 
   expect((await browser.cookies()).some((cookie) => cookie.name === 'damascene_staff_session' && cookie.httpOnly)).toBe(true);
   await browser.reload();
   await expect(screen.getByRole('heading', 'لوحة الإدارة')).toBeVisible({ timeout: 10_000 });
-  await screen.getByRole('button', 'تسجيل الخروج').tap();
+  await screen.getByRole('button', 'قائمة الحساب').tap();
+  await screen.getByRole('menuitem', 'تسجيل الخروج').tap();
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
   await browser.reload();
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
@@ -117,7 +118,7 @@ test('a staff member without admin access keeps their session on 403', async ({ 
 test('an admin replies to a review using the staff session', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/');
   await expect(screen.getByRole('navigation')).toBeVisible();
-  await screen.getByRole('navigation').getByRole('button').filter({ hasText: 'إدارة التقييمات' }).tap();
+  await screen.getByRole('navigation').getByRole('button').filter({ hasText: 'التقييمات والمراجعات' }).tap();
   const review = screen.getByRole('article').filter({ hasText: 'Very nice customer support.' });
   await review.getByRole('button', 'رد بالبريد').tap();
   const dialog = screen.getByRole('dialog');

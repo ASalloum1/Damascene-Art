@@ -28,7 +28,8 @@ test('admin documents a missing settlement amount and sees the branch available 
   });
   const navigation = screen.getByRole('navigation');
   const initialSettlementsResponse = browser.waitForResponse(/\/api\/admin\/branch-settlements(?:\?|$)/);
-  await navigation.getByRole('button', 'تسويات الفروع').tap();
+  await navigation.getByRole('button', 'التقارير والإحصائيات').tap();
+  await screen.getByRole('tab', 'مستحقّات الفروع').tap();
   expect((await initialSettlementsResponse).status).toBe(503);
   await expect(main.getByRole('heading', 'متابعة تسويات الفروع', { level: 1 })).toBeVisible();
   await expect(main.getByRole('alert')).toContainText('تعذّر تحميل التسويات.');
@@ -70,7 +71,8 @@ test('admin documents a missing settlement amount and sees the branch available 
   await expect(main.getByText(/الفرق البالغ 20\.00 قيد التحقق/)).toBeVisible();
 
   await browser.setViewport({ width: 390, height: 844 });
-  await navigation.getByRole('button', 'تسويات الفروع').tap();
+  await navigation.getByRole('button', 'التقارير والإحصائيات').tap();
+  await screen.getByRole('tab', 'مستحقّات الفروع').tap();
   await expectRtlViewport(browser, 390);
   await dismissToasts(screen);
   await screenshotFullPage(app, browser, 'admin-branch-settlements-mobile');

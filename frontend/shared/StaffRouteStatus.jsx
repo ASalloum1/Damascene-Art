@@ -29,7 +29,7 @@ export default function StaffRouteStatus({ status = 'not-found', language = 'ar'
           <Icon size={28} strokeWidth={1.8} />
         </div>
         <span className="staff-route-status__code" dir="ltr">{code}</span>
-        <h1 id="staff-route-status-heading" className="staff-route-status__title">{heading}</h1>
+        <h2 id="staff-route-status-heading" className="staff-route-status__title">{heading}</h2>
         <p className="staff-route-status__description">{description}</p>
         <button
           type="button"

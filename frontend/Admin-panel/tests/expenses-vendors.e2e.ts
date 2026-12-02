@@ -21,7 +21,7 @@ test('an admin reviews and corrects expenses and vendor ledgers across stores', 
   await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 10_000 });
 
   const navigation = screen.getByRole('navigation');
-  await navigation.getByRole('button', 'مراجعة المصروفات والتجار').tap();
+  await navigation.getByRole('button', 'المصاريف والدفعات').tap();
   await expect(main.getByRole('heading', 'مراجعة المصروفات والتجار', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('heading', 'E2E Cedar Supplier')).toBeVisible();
   const downtownInvoice = main.getByRole('button', /E2E Cedar Supplier.*Damascene Art Downtown/);

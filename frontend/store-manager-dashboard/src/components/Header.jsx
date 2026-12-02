@@ -40,7 +40,7 @@ export function Header({
         <Icon name="menu" size={20} />
       </button>
 
-      <h1 className={styles.pageTitle} role="status" aria-live="polite">
+      <h1 className={styles.pageTitle}>
         {pageIcon ? (
           <Icon name={pageIcon} size={18} className={styles.pageTitleIcon} />
         ) : null}
