@@ -903,7 +903,8 @@ class BackofficeService
             $query->where(function ($shared) use ($audience, $storeId): void {
                 $shared->whereNull('user_id')
                     ->where('audience', $audience)
-                    ->when($storeId !== null, fn ($q) => $q->where('store_id', $storeId));
+                    ->when($storeId !== null, fn ($q) => $q->where('store_id', $storeId))
+                    ->when($audience === 'store-manager', fn ($q) => $q->where('type', '!=', 'message'));
             });
 
             if ($userId !== null) {
