@@ -156,3 +156,140 @@ test('admin opens a cash-count notification without first loading an unrelated t
   await expect(main.getByRole('heading', 'تفاصيل العدّ رقم 52')).toBeVisible({ timeout: 10_000 });
   expect(untargetedTreasuryRequests).toEqual([]);
 });
+
+test('admin report nested tabs, filters, and direct countId query persist across reload and history', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const count = {
+    id: 52,
+    store: { id: 1, name: 'Damascene Art Downtown' },
+    actual_amount: '138.75',
+    calculated_amount: '140.00',
+    variance_amount: '-1.25',
+    counted_at: '2026-11-18T12:00:00+03:00',
+    counted_by: 'Store Manager One',
+  };
+  const untargetedOnDirectCount = [];
+  let watchingDirectCount = false;
+
+  await browser.route(/\/api\/admin\/(stores|reports\/financial|treasury)/, async (route) => {
+    const url = new URL(route.request.url);
+    if (url.pathname === '/api/admin/stores' && route.request.method === 'GET') {
+      await route.fulfill({
+        status: 200,
+        json: {
+          message: 'Sites',
+          data: {
+            stores: [
+              { id: 1, name: 'Damascene Art Downtown', status: 'active' },
+              { id: 2, name: 'Online Store', status: 'active' },
+            ],
+          },
+        },
+      });
+      return;
+    }
+    if (url.pathname === '/api/admin/reports/financial' && route.request.method === 'GET') {
+      const from = url.searchParams.get('from') || '2026-11-18';
+      const to = url.searchParams.get('to') || from;
+      await route.fulfill({
+        status: 200,
+        json: {
+          message: 'Report',
+          data: {
+            period: { from, to, timezone: 'Asia/Damascus' },
+            settlement_balances_as_of: `${to}T12:00:00+03:00`,
+            sales_by_channel: {
+              online: { sales_amount: '500.25', refunds_amount: '100.10', net_amount: '400.15' },
+              in_store: { sales_amount: '85.30', refunds_amount: '0.00', net_amount: '85.30' },
+            },
+            sales: [],
+            returns: [],
+            settlements: [],
+            receivables: [],
+            expenses: { expense_total: '0.00', vendor_payment_total: '0.00', items: [] },
+          },
+        },
+      });
+      return;
+    }
+    if (url.pathname === '/api/admin/treasury/counts/52' && route.request.method === 'GET') {
+      await route.fulfill({ status: 200, json: { message: 'Count', data: { count } } });
+      return;
+    }
+    if (url.pathname === '/api/admin/treasury/counts' && route.request.method === 'GET') {
+      if (watchingDirectCount && (url.searchParams.get('from') !== '2026-11-18' || url.searchParams.get('store_id') !== '1')) {
+        untargetedOnDirectCount.push(url.pathname + url.search);
+      }
+      await route.fulfill({ status: 200, json: { message: 'Counts', data: { counts: [count] } } });
+      return;
+    }
+    if (url.pathname === '/api/admin/treasury' && route.request.method === 'GET') {
+      const date = url.searchParams.get('date') || '2026-11-18';
+      if (watchingDirectCount && (date !== '2026-11-18' || url.searchParams.get('store_id') !== '1')) {
+        untargetedOnDirectCount.push(url.pathname + url.search);
+      }
+      await route.fulfill({
+        status: 200,
+        json: {
+          message: 'Treasury',
+          data: {
+            sites: [{
+              store: count.store,
+              date,
+              timezone: 'Asia/Damascus',
+              as_of: `${date}T12:00:00+03:00`,
+              opening_balance: '100.00',
+              incoming_amount: '50.00',
+              outgoing_amount: '10.00',
+              calculated_balance: '140.00',
+              movements: [],
+              counts: [count],
+              latest_count: count,
+            }],
+          },
+        },
+      });
+      return;
+    }
+    await route.continue();
+  });
+
+  await app.open('/');
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await screen.getByRole('navigation').getByRole('button', 'التقارير والإحصائيات').tap();
+  await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
+
+  const outerTablist = main.getByRole('tablist', 'أقسام التقارير والإحصائيات');
+  await main.getByRole('tab', 'الخزائن').tap();
+  await expect(browser).toHaveURL(/\/reports\?.*tab=treasury/);
+  await expect(outerTablist.getByRole('tab', 'الخزينة')).toHaveAttribute('aria-selected', 'true');
+
+  await main.getByLabel('تاريخ كشف الخزينة').fill('2026-11-18');
+  await main.getByLabel('الموقع').selectOption({ value: '1' });
+  await expect(browser).toHaveURL(/date=2026-11-18/);
+  await expect(browser).toHaveURL(/storeId=1/);
+  await expect(browser).toHaveTitle(/التقارير والإحصائيات/);
+
+  await browser.reload();
+  await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(outerTablist.getByRole('tab', 'الخزينة')).toHaveAttribute('aria-selected', 'true');
+  await expect(main.getByLabel('تاريخ كشف الخزينة')).toHaveValue('2026-11-18');
+  await expect(main.getByLabel('الموقع')).toHaveValue('1');
+
+  // Back returns to dashboard; Forward returns to persisted treasury filters.
+  await app.back();
+  await expect(browser).toHaveURL(/\/$/);
+  await browser.forward();
+  await expect(browser).toHaveURL(/\/reports\?.*tab=treasury/);
+  await expect(browser).toHaveURL(/date=2026-11-18/);
+  await expect(browser).toHaveURL(/storeId=1/);
+
+  // Direct ?countId=52 query (without tab) opens Treasury, shows count detail, and makes zero untargeted requests.
+  watchingDirectCount = true;
+  await app.open('/reports?countId=52');
+  await expect(main.getByRole('heading', 'تفاصيل العدّ رقم 52')).toBeVisible({ timeout: 10_000 });
+  await expect(outerTablist.getByRole('tab', 'الخزينة')).toHaveAttribute('aria-selected', 'true');
+  await expect(browser).toHaveURL(/tab=treasury/);
+  await expect(browser).toHaveURL(/countId=52/);
+  expect(untargetedOnDirectCount).toEqual([]);
+});

@@ -53,7 +53,7 @@ const PAGES = {
 };
 
 function resolveCurrentAdminRoute(basePath) {
-  return resolveStaffRoute({
+  const resolved = resolveStaffRoute({
     pathname: window.location.pathname,
     search: window.location.search,
     basePath,
@@ -63,6 +63,17 @@ function resolveCurrentAdminRoute(basePath) {
     foreignPrefixes: ['/store'],
     legacyAliases: ADMIN_LEGACY_ALIASES,
   });
+  if (resolved.status === 'ok' && resolved.route.id === 'reports' && resolved.query?.countId && !resolved.query?.tab) {
+    const query = { ...resolved.query, tab: 'treasury' };
+    return {
+      ...resolved,
+      tab: 'treasury',
+      query,
+      canonicalUrl: buildRouteUrl(basePath, resolved.route.slug, query),
+      needsReplace: true,
+    };
+  }
+  return resolved;
 }
 
 function AdminShell() {

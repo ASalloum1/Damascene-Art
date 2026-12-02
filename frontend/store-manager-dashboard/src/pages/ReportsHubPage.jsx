@@ -6,7 +6,7 @@ import styles from './HubTabs.module.css';
 const FinancialReportsPage = lazy(() => import('./FinancialReportsPage.jsx'));
 const BranchSettlementsPage = lazy(() => import('./BranchSettlementsPage.jsx'));
 
-export default function ReportsHubPage({ onNavigate, navigationOptions = {}, onTabChange }) {
+export default function ReportsHubPage({ onNavigate, navigationOptions = {}, onTabChange, onFilterChange }) {
   const { user } = useAuth();
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
@@ -23,16 +23,35 @@ export default function ReportsHubPage({ onNavigate, navigationOptions = {}, onT
   ];
 
   const incomingCountId = navigationOptions.countId || navigationOptions.filters?.countId || '';
+  const incomingDate = navigationOptions.date || navigationOptions.filters?.date || '';
+  const incomingFrom = navigationOptions.from || navigationOptions.filters?.from || '';
+  const incomingTo = navigationOptions.to || navigationOptions.filters?.to || '';
+  const incomingStoreId = navigationOptions.storeId || navigationOptions.filters?.storeId || '';
+  const incomingSection = navigationOptions.section || '';
   const mergedFilters = {
     ...(navigationOptions.filters || {}),
-    ...(navigationOptions.date ? { date: navigationOptions.date } : {}),
-    ...(navigationOptions.storeId ? { storeId: navigationOptions.storeId } : {}),
+    ...(incomingDate ? { date: incomingDate } : {}),
+    ...(incomingFrom ? { from: incomingFrom } : {}),
+    ...(incomingTo ? { to: incomingTo } : {}),
+    ...(incomingStoreId ? { storeId: incomingStoreId } : {}),
     ...(incomingCountId ? { countId: incomingCountId } : {}),
   };
 
-  const activeTab = tabs.some((item) => item.id === navigationOptions.tab)
-    ? navigationOptions.tab
-    : (incomingCountId ? 'treasury' : 'sales');
+  const activeTab = incomingCountId && navigationOptions.tab !== 'settlements'
+    ? 'treasury'
+    : (tabs.some((item) => item.id === navigationOptions.tab) ? navigationOptions.tab : 'sales');
+
+  function handleOuterTabChange(tabId) {
+    if (onFilterChange) {
+      onFilterChange({
+        tab: tabId,
+        section: undefined,
+        ...(tabId !== 'treasury' ? { countId: undefined } : {}),
+      });
+      return;
+    }
+    onTabChange?.(tabId);
+  }
 
   const fallback = (
     <div role="status">{english ? 'Loading section...' : 'جارٍ تحميل القسم...'}</div>
@@ -50,7 +69,7 @@ export default function ReportsHubPage({ onNavigate, navigationOptions = {}, onT
               role="tab"
               aria-selected={selected}
               className={`${styles.tabBtn} ${selected ? styles.tabActive : ''}`}
-              onClick={() => onTabChange?.(tab.id)}
+              onClick={() => handleOuterTabChange(tab.id)}
             >
               {english ? tab.en : tab.ar}
             </button>
@@ -63,12 +82,12 @@ export default function ReportsHubPage({ onNavigate, navigationOptions = {}, onT
           <BranchSettlementsPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
         ) : (
           <FinancialReportsPage
-            key={incomingCountId ? `count-${incomingCountId}` : activeTab}
             onNavigate={onNavigate}
+            onFilterChange={onFilterChange}
             navigationOptions={{
               ...navigationOptions,
               tab: activeTab,
-              section: activeTab,
+              section: activeTab === 'treasury' ? 'treasury' : (incomingSection || activeTab),
               filters: mergedFilters,
             }}
           />
