@@ -100,7 +100,7 @@ test('branch dashboard renders Design B, 3-section treasury, persisted cash coun
   const selectedTask = main.getByRole('article').filter({ hasText: 'DA-E2E-70-001' });
   await expect(selectedTask).toContainText('Fulfillment Test Bowl');
 
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'لوحة التحكم').tap();
+  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'الرئيسية').tap();
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible();
   await main.getByTestId('dashboard-metric-today_pos_sales').tap();
   await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
@@ -157,7 +157,7 @@ test('online dashboard renders 3-section treasury, separate receivables, and inc
   await expect(main.getByText('طلب رقم DA-E2E-70-001')).toBeVisible();
   await expect(main.getByText('Fulfillment Test Bowl')).toBeVisible();
 
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'لوحة الأونلاين').tap();
+  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'الرئيسية').tap();
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible();
   await main.getByTestId('dashboard-metric-today_online_sales').tap();
   await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();

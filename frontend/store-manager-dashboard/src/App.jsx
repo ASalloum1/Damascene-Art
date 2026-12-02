@@ -86,6 +86,7 @@ function Dashboard() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
+  const [notificationsError, setNotificationsError] = useState('');
 
   const routeState = useMemo(() => {
     void locationTick;
@@ -130,7 +131,18 @@ function Dashboard() {
     const legacy = getStoreLegacyAliases(isOnlineManager)[pageId];
     const targetId = legacy ? legacy.routeId : pageId;
     const targetRoute = STORE_ROUTES.find((item) => item.id === targetId || item.slug === targetId);
-    const query = { ...(options || {}) };
+    const query = {};
+    for (const [key, value] of Object.entries(options || {})) {
+      if (key === 'filters' && value && typeof value === 'object' && !Array.isArray(value)) {
+        for (const [filterKey, filterValue] of Object.entries(value)) {
+          if (filterValue !== undefined && filterValue !== null && filterValue !== '') {
+            query[filterKey] = String(filterValue);
+          }
+        }
+      } else if (value !== undefined && value !== null && value !== '') {
+        query[key] = String(value);
+      }
+    }
     if (legacy?.tab && !query.tab) query.tab = legacy.tab;
     const nextUrl = targetRoute
       ? buildRouteUrl(basePath, targetRoute.slug, query)
@@ -159,13 +171,18 @@ function Dashboard() {
 
   const refreshNotifications = useCallback(async (signal) => {
     setNotificationsLoading(true);
+    setNotificationsError('');
     try {
       const result = await request('notifications', signal);
       if (!signal?.aborted) {
         setNotifications(result?.notifications ?? []);
+        setNotificationsError('');
       }
     } catch (error) {
       if (!signal?.aborted) {
+        setNotificationsError(
+          english ? 'Could not load notifications.' : 'تعذّر تحميل الإشعارات.',
+        );
         console.error('Dashboard.refreshNotifications: failed to load notifications', {
           status: error?.status,
           message: error?.message,
@@ -174,7 +191,7 @@ function Dashboard() {
     } finally {
       if (!signal?.aborted) setNotificationsLoading(false);
     }
-  }, [request]);
+  }, [english, request]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -209,9 +226,18 @@ function Dashboard() {
     if (!notification?.link) return;
     try {
       const parsed = new URL(notification.link, window.location.origin);
+      let pathname = parsed.pathname;
+      if (basePath === '/' && (pathname === '/store' || pathname.startsWith('/store/'))) {
+        pathname = pathname.slice('/store'.length) || '/';
+      }
+      const searchParams = new URLSearchParams(parsed.search);
+      if (searchParams.has('countId') && !searchParams.has('tab')) {
+        searchParams.set('tab', 'treasury');
+      }
+      const normalizedSearch = searchParams.toString() ? `?${searchParams.toString()}` : '';
       const resolved = resolveStaffRoute({
-        pathname: parsed.pathname,
-        search: parsed.search,
+        pathname,
+        search: normalizedSearch,
         basePath,
         role,
         routes: STORE_ROUTES,
@@ -272,7 +298,9 @@ function Dashboard() {
           notifications={notifications}
           notificationCount={unreadCount}
           notificationsLoading={notificationsLoading}
+          notificationsError={notificationsError}
           onOpenNotifications={() => refreshNotifications()}
+          onRetryNotifications={() => refreshNotifications()}
           onMarkNotificationRead={handleMarkNotificationRead}
           onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
           onSelectNotification={handleSelectNotification}

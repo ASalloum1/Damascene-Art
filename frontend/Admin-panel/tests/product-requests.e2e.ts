@@ -31,7 +31,10 @@ test('an admin reviews a branch request and directly adds a product into the war
   await browser.evaluate(() => document.querySelector('section[aria-label^="أثر القرار"]')?.scrollIntoView({ block: 'center' }));
   await app.screenshot('pendingRequest-desktop');
   await browser.setViewport({ width: 390, height: 844 });
-  await expect.poll(() => browser.evaluate(() => document.querySelector('nav[class*="sidebar"]')?.getBoundingClientRect().width ?? 0)).toBeLessThanOrEqual(80);
+  await expect.poll(() => browser.evaluate(() => {
+    const bounds = document.querySelector('nav[class*="sidebar"]')?.getBoundingClientRect();
+    return !bounds || bounds.right <= 0 || bounds.left >= window.innerWidth;
+  })).toBe(true);
   await browser.evaluate(() => document.querySelector('section[aria-label^="أثر القرار"]')?.scrollIntoView({ block: 'center' }));
   const viewport = await browser.evaluate(() => ({ width: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth }));
   expect(viewport.scrollWidth).toBeLessThanOrEqual(viewport.width);

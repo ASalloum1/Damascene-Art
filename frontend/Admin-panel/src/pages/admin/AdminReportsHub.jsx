@@ -6,7 +6,7 @@ const FinancialReportsPage = lazy(() => import('./FinancialReports.jsx'));
 const BranchSettlementsPage = lazy(() => import('./BranchSettlements.jsx'));
 
 const TABS = [
-  { id: 'sales', ar: 'المبيعات', en: 'Sales' },
+  { id: 'sales', ar: 'التقارير المالية', en: 'Financial Reports' },
   { id: 'treasury', ar: 'الخزينة', en: 'Treasury' },
   { id: 'settlements', ar: 'مستحقّات الفروع', en: 'Branch Dues' },
 ];
@@ -14,9 +14,16 @@ const TABS = [
 export default function AdminReportsHub({ onNavigate, navigationOptions = {}, onTabChange }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
+  const incomingCountId = navigationOptions.countId || navigationOptions.filters?.countId || '';
+  const mergedFilters = {
+    ...(navigationOptions.filters || {}),
+    ...(navigationOptions.date ? { date: navigationOptions.date } : {}),
+    ...(navigationOptions.storeId ? { storeId: navigationOptions.storeId } : {}),
+    ...(incomingCountId ? { countId: incomingCountId } : {}),
+  };
   const activeTab = TABS.some((item) => item.id === navigationOptions.tab)
     ? navigationOptions.tab
-    : 'sales';
+    : (incomingCountId ? 'treasury' : 'sales');
 
   const fallback = (
     <div role="status">{english ? 'Loading section...' : 'جارٍ تحميل القسم...'}</div>
@@ -47,8 +54,14 @@ export default function AdminReportsHub({ onNavigate, navigationOptions = {}, on
           <BranchSettlementsPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
         ) : (
           <FinancialReportsPage
+            key={incomingCountId ? `count-${incomingCountId}` : activeTab}
             onNavigate={onNavigate}
-            navigationOptions={{ ...navigationOptions, section: activeTab }}
+            navigationOptions={{
+              ...navigationOptions,
+              tab: activeTab,
+              section: activeTab,
+              filters: mergedFilters,
+            }}
           />
         )}
       </Suspense>

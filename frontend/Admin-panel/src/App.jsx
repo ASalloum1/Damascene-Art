@@ -109,7 +109,18 @@ function AdminShell() {
     const legacy = ADMIN_LEGACY_ALIASES[pageId];
     const targetId = legacy ? legacy.routeId : pageId;
     const targetRoute = ADMIN_ROUTES.find((item) => item.id === targetId || item.slug === targetId);
-    const query = { ...(options || {}) };
+    const query = {};
+    for (const [key, value] of Object.entries(options || {})) {
+      if (key === 'filters' && value && typeof value === 'object' && !Array.isArray(value)) {
+        for (const [filterKey, filterValue] of Object.entries(value)) {
+          if (filterValue !== undefined && filterValue !== null && filterValue !== '') {
+            query[filterKey] = String(filterValue);
+          }
+        }
+      } else if (value !== undefined && value !== null && value !== '') {
+        query[key] = String(value);
+      }
+    }
     if (legacy?.tab && !query.tab) query.tab = legacy.tab;
     const nextUrl = targetRoute
       ? buildRouteUrl(basePath, targetRoute.slug, query)
@@ -139,9 +150,18 @@ function AdminShell() {
     if (!notification?.link) return;
     try {
       const parsed = new URL(notification.link, window.location.origin);
+      let pathname = parsed.pathname;
+      if (basePath === '/' && (pathname === '/admin' || pathname.startsWith('/admin/'))) {
+        pathname = pathname.slice('/admin'.length) || '/';
+      }
+      const searchParams = new URLSearchParams(parsed.search);
+      if (searchParams.has('countId') && !searchParams.has('tab')) {
+        searchParams.set('tab', 'treasury');
+      }
+      const normalizedSearch = searchParams.toString() ? `?${searchParams.toString()}` : '';
       const resolved = resolveStaffRoute({
-        pathname: parsed.pathname,
-        search: parsed.search,
+        pathname,
+        search: normalizedSearch,
         basePath,
         role: 'admin',
         routes: ADMIN_ROUTES,

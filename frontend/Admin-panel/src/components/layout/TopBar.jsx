@@ -8,8 +8,10 @@ export default function TopBar({
   notifications = [],
   notificationCount = 0,
   notificationsLoading = false,
+  notificationsError = '',
   adminName,
   onOpenNotifications,
+  onRetryNotifications,
   onMarkNotificationRead,
   onMarkAllNotificationsRead,
   onSelectNotification,
@@ -40,7 +42,9 @@ export default function TopBar({
         notifications={notifications}
         notificationCount={notificationCount}
         notificationsLoading={notificationsLoading}
+        notificationsError={notificationsError}
         onOpenNotifications={onOpenNotifications}
+        onRetryNotifications={onRetryNotifications}
         onMarkNotificationRead={onMarkNotificationRead}
         onMarkAllNotificationsRead={onMarkAllNotificationsRead}
         onSelectNotification={onSelectNotification}

@@ -13,7 +13,7 @@ export default function ReportsHubPage({ onNavigate, navigationOptions = {}, onT
   const isOnlineManager = user?.role === 'online-manager';
 
   const tabs = [
-    { id: 'sales', ar: 'المبيعات', en: 'Sales' },
+    { id: 'sales', ar: 'التقارير المالية', en: 'Financial Reports' },
     { id: 'treasury', ar: 'الخزينة', en: 'Treasury' },
     {
       id: 'settlements',
@@ -22,9 +22,17 @@ export default function ReportsHubPage({ onNavigate, navigationOptions = {}, onT
     },
   ];
 
+  const incomingCountId = navigationOptions.countId || navigationOptions.filters?.countId || '';
+  const mergedFilters = {
+    ...(navigationOptions.filters || {}),
+    ...(navigationOptions.date ? { date: navigationOptions.date } : {}),
+    ...(navigationOptions.storeId ? { storeId: navigationOptions.storeId } : {}),
+    ...(incomingCountId ? { countId: incomingCountId } : {}),
+  };
+
   const activeTab = tabs.some((item) => item.id === navigationOptions.tab)
     ? navigationOptions.tab
-    : 'sales';
+    : (incomingCountId ? 'treasury' : 'sales');
 
   const fallback = (
     <div role="status">{english ? 'Loading section...' : 'جارٍ تحميل القسم...'}</div>
@@ -55,8 +63,14 @@ export default function ReportsHubPage({ onNavigate, navigationOptions = {}, onT
           <BranchSettlementsPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
         ) : (
           <FinancialReportsPage
+            key={incomingCountId ? `count-${incomingCountId}` : activeTab}
             onNavigate={onNavigate}
-            navigationOptions={{ ...navigationOptions, section: activeTab }}
+            navigationOptions={{
+              ...navigationOptions,
+              tab: activeTab,
+              section: activeTab,
+              filters: mergedFilters,
+            }}
           />
         )}
       </Suspense>
