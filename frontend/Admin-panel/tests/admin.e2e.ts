@@ -43,7 +43,7 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
   await screen.getByRole('button', 'تسجيل الدخول').tap();
 
   // Dashboard: the role-scoped metric comes from GET /api/admin/dashboard.
-  await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
   const onlineSales = main.getByTestId('dashboard-metric-today_online_sales');
   await expect(onlineSales).toBeVisible({ timeout: 10_000 });
   await expect(onlineSales).toContainText(SEED.todayOnlineSales);

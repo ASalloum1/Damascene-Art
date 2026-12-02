@@ -5,18 +5,23 @@ namespace App\Services\backoffice;
 use App\Models\Cart;
 use App\Models\InStoreSale;
 use App\Models\OrderItemAllocation;
+use App\Models\ProductRequest;
 use App\Models\StockTransfer;
 use App\Models\Store;
 use App\Models\TreasuryMovement;
 use App\Models\User;
 use App\Services\treasury\BranchSettlementService;
+use App\Services\treasury\FinancialReportService;
 use App\Support\ApiPresenter;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 class DashboardService
 {
-    public function __construct(private readonly BranchSettlementService $branchSettlementService) {}
+    public function __construct(
+        private readonly BranchSettlementService $branchSettlementService,
+        private readonly FinancialReportService $financialReportService,
+    ) {}
 
     /** @return array<string, mixed> */
     public function forBranch(Store $branch, User $actor): array
@@ -29,15 +34,24 @@ class DashboardService
             403,
         );
 
-        $timezone = config('app.timezone');
-        $asOf = CarbonImmutable::now($timezone);
+        $timezone = (string) config('app.timezone', 'UTC');
+        $asOf = CarbonImmutable::now($timezone)->startOfSecond();
         $start = $asOf->startOfDay();
         $end = $start->addDay();
+
         $transferQuery = StockTransfer::query()
             ->where('from_store_id', $branch->id)
             ->where('status', 'awaiting_sender')
+            ->with('toStore:id,name')
             ->latest('id');
-        $transferItems = $transferQuery->limit(5)->get(['id', 'product_name', 'quantity']);
+        $transferItems = $transferQuery->limit(5)->get();
+
+        $incomingTransferQuery = StockTransfer::query()
+            ->where('to_store_id', $branch->id)
+            ->where('status', 'in_transit')
+            ->with('fromStore:id,name')
+            ->latest('id');
+        $incomingTransferItems = $incomingTransferQuery->limit(5)->get();
 
         $settlementData = $this->branchSettlementService->branchIndex($actor);
         $openSettlements = collect($settlementData['settlements'])
@@ -58,15 +72,193 @@ class DashboardService
             ->whereHas('productCart.cart', fn ($query) => $query
                 ->whereNotNull('status')
                 ->whereNotIn('status', ['in-progres', 'in_progress', 'cart', 'cancelled', 'canceled', 'ملغي']))
-            ->with('productCart.cart:id,order_number')
+            ->with(['productCart.cart:id,order_number', 'productCart:id,cart_id,product_snapshot'])
             ->latest('id');
-        $allocationItems = $allocationQuery->limit(5)->get()->map(fn (OrderItemAllocation $allocation): array => [
+        $allocationModels = $allocationQuery->limit(5)->get();
+        $allocationItems = $allocationModels->map(fn (OrderItemAllocation $allocation): array => [
             'id' => $allocation->id,
             'reference' => $allocation->productCart?->cart?->order_number ?? (string) $allocation->id,
             'label' => $allocation->productCart?->cart?->order_number ?? (string) $allocation->id,
             'destination' => 'order-fulfillment-tasks',
             'options' => ['allocationId' => $allocation->id],
         ]);
+
+        $todayPosQuery = InStoreSale::query()
+            ->where('store_id', $branch->id)
+            ->where('confirmed_at', '>=', $start->format('Y-m-d H:i:s'))
+            ->where('confirmed_at', '<', $end->format('Y-m-d H:i:s'));
+        $todayPosSalesCents = $this->sumCents($todayPosQuery->get(['total'])->pluck('total'));
+        $todayPosOrdersCount = (clone $todayPosQuery)->count();
+
+        $siteTreasury = $this->financialReportService->workbenchSiteTreasury($branch, $asOf);
+        $summary = $settlementData['summary'];
+        $receivables = [
+            'receivable_amount' => $this->moneyString($this->cents($summary['receivable_amount'] ?? 0)),
+            'available_amount' => $this->moneyString($this->cents($summary['available_amount'] ?? 0)),
+            'in_transit_amount' => $this->moneyString($this->cents($summary['in_transit_amount'] ?? 0)),
+            'under_review_amount' => $this->moneyString($this->cents($summary['under_review_amount'] ?? 0)),
+        ];
+
+        $workbenchTasks = [];
+        foreach ($openSettlements->take(5) as $settlement) {
+            $sent = $this->moneyString($this->cents($settlement['sent_amount'] ?? 0));
+            $outstanding = $this->moneyString($this->cents($settlement['outstanding_amount'] ?? $settlement['sent_amount'] ?? 0));
+            $workbenchTasks[] = [
+                'id' => 'br-st-'.$settlement['id'],
+                'key' => 'branch_settlements_awaiting_receipt',
+                'item_id' => $settlement['id'],
+                'category' => 'settlement',
+                'sub_type' => 'settlement_receipt',
+                'priority' => 'high',
+                'ref' => $settlement['reference'],
+                'time' => $this->formatTime($settlement['sent_at'] ?? null, $timezone),
+                'site_id' => $branch->id,
+                'destination' => 'settlements',
+                'options' => ['settlementId' => $settlement['id']],
+                'action_type' => 'confirm_settlement_receipt',
+                'action_payload' => [
+                    'settlement_id' => $settlement['id'],
+                    'sent_amount' => $sent,
+                    'outstanding_amount' => $outstanding,
+                ],
+                'ar' => [
+                    'type_label' => 'دفعة بانتظار الاستلام',
+                    'title' => 'عدّ واستلام دفعة تسديد من الأونلاين',
+                    'subtitle' => "مرسلة بقيمة {$sent} $ (المتبقي {$outstanding} $) لتسديد مستحق {$branch->name}",
+                    'counterparty' => 'المتجر الإلكتروني',
+                    'cta' => 'عدّ وتأكيد الاستلام',
+                    'destination' => 'التقارير والإحصائيات · مستحقات الأونلاين',
+                ],
+                'en' => [
+                    'type_label' => 'Settlement Awaiting Receipt',
+                    'title' => 'Count & confirm settlement from Online',
+                    'subtitle' => "Dispatched \${$sent} (\${$outstanding} remaining) toward {$branch->name} receivable",
+                    'counterparty' => 'Online Store',
+                    'cta' => 'Count & Confirm',
+                    'destination' => 'Reports & Analytics · Online Receivables',
+                ],
+            ];
+        }
+
+        foreach ($transferItems as $transfer) {
+            $toName = $transfer->toStore?->name ?? '';
+            $workbenchTasks[] = [
+                'id' => 'br-tr-out-'.$transfer->id,
+                'key' => 'outgoing_transfers_awaiting_dispatch',
+                'item_id' => $transfer->id,
+                'category' => 'transfer',
+                'sub_type' => 'outgoing_transfer',
+                'priority' => 'normal',
+                'ref' => $transfer->reference(),
+                'time' => $this->formatTime($transfer->created_at?->toIso8601String(), $timezone),
+                'site_id' => $branch->id,
+                'destination' => 'stock-transfers',
+                'options' => ['transferId' => $transfer->id],
+                'action_type' => 'ship_transfer',
+                'action_payload' => [
+                    'transfer_id' => $transfer->id,
+                    'quantity' => $transfer->quantity,
+                ],
+                'ar' => [
+                    'type_label' => 'تحويل بانتظار الإرسال',
+                    'title' => $transfer->product_name,
+                    'subtitle' => "الكمية: {$transfer->quantity} قطعة · الوجهة: {$toName} · بانتظار تأكيد الإرسال",
+                    'counterparty' => "إلى {$toName}",
+                    'cta' => 'تأكيد الإرسال',
+                    'destination' => 'إدارة المنتجات · التحويلات',
+                ],
+                'en' => [
+                    'type_label' => 'Transfer Awaiting Dispatch',
+                    'title' => $transfer->product_name,
+                    'subtitle' => "Qty: {$transfer->quantity} units · Destination: {$toName} · Awaiting sender confirmation",
+                    'counterparty' => "To {$toName}",
+                    'cta' => 'Confirm Dispatch',
+                    'destination' => 'Products Management · Transfers',
+                ],
+            ];
+        }
+
+        foreach ($incomingTransferItems as $transfer) {
+            $fromName = $transfer->fromStore?->name ?? '';
+            $workbenchTasks[] = [
+                'id' => 'br-tr-in-'.$transfer->id,
+                'key' => 'incoming_transfers_awaiting_receipt',
+                'item_id' => $transfer->id,
+                'category' => 'transfer',
+                'sub_type' => 'incoming_transfer',
+                'priority' => 'normal',
+                'ref' => $transfer->reference(),
+                'time' => $this->formatTime($transfer->updated_at?->toIso8601String(), $timezone),
+                'site_id' => $branch->id,
+                'destination' => 'stock-transfers',
+                'options' => ['transferId' => $transfer->id],
+                'action_type' => 'receive_transfer',
+                'action_payload' => [
+                    'transfer_id' => $transfer->id,
+                    'sent_quantity' => $transfer->quantity,
+                ],
+                'ar' => [
+                    'type_label' => 'تحويل وارد للعدّ',
+                    'title' => $transfer->product_name,
+                    'subtitle' => "الكمية المرسلة: {$transfer->quantity} قطعة من {$fromName} · بانتظار العدّ والاستلام",
+                    'counterparty' => "من {$fromName}",
+                    'cta' => 'عدّ واستلام',
+                    'destination' => 'إدارة المنتجات · التحويلات',
+                ],
+                'en' => [
+                    'type_label' => 'Incoming Transfer to Count',
+                    'title' => $transfer->product_name,
+                    'subtitle' => "Sent: {$transfer->quantity} units from {$fromName} · Awaiting count & receipt",
+                    'counterparty' => "From {$fromName}",
+                    'cta' => 'Count & Receive',
+                    'destination' => 'Products Management · Transfers',
+                ],
+            ];
+        }
+
+        foreach ($allocationModels as $allocation) {
+            $orderRef = $allocation->productCart?->cart?->order_number ?? (string) $allocation->id;
+            $productName = is_array($allocation->productCart?->product_snapshot)
+                ? ($allocation->productCart->product_snapshot['name'] ?? $orderRef)
+                : $orderRef;
+            $workbenchTasks[] = [
+                'id' => 'br-alloc-'.$allocation->id,
+                'key' => 'order_allocations_awaiting_handoff',
+                'item_id' => $allocation->id,
+                'category' => 'fulfillment',
+                'sub_type' => 'allocation_handoff',
+                'priority' => 'high',
+                'ref' => $orderRef,
+                'time' => $this->formatTime($allocation->created_at?->toIso8601String(), $timezone),
+                'site_id' => $branch->id,
+                'destination' => 'order-fulfillment-tasks',
+                'options' => ['allocationId' => $allocation->id],
+                'action_type' => 'handoff_allocation',
+                'action_payload' => [
+                    'allocation_id' => $allocation->id,
+                    'quantity' => $allocation->quantity,
+                ],
+                'ar' => [
+                    'type_label' => 'تجهيز للأونلاين',
+                    'title' => $productName,
+                    'subtitle' => "الكمية: {$allocation->quantity} قطعة محجوزة من مخزون الفرع · بانتظار التسليم للأونلاين",
+                    'counterparty' => 'طلب زبون أونلاين',
+                    'cta' => 'تأكيد التسليم',
+                    'destination' => 'طلبات التجهيز',
+                ],
+                'en' => [
+                    'type_label' => 'Online Allocation Handoff',
+                    'title' => $productName,
+                    'subtitle' => "Qty: {$allocation->quantity} unit(s) reserved from branch stock · Awaiting handoff to Online",
+                    'counterparty' => 'Online Customer Order',
+                    'cta' => 'Confirm Handoff',
+                    'destination' => 'Fulfillment Tasks',
+                ],
+            ];
+        }
+
+        $todayRefundsCents = $this->cents($siteTreasury['treasury']['online_returns_paid'])
+            + $this->cents($siteTreasury['treasury']['pos_returns']);
 
         return [
             'scope' => 'branch',
@@ -84,22 +276,31 @@ class DashboardService
                 $this->task('order_allocations_awaiting_handoff', $allocationQuery->count(), 'order-fulfillment-tasks', $allocationItems),
             ],
             'metrics' => [
-                $this->metric('today_pos_sales', $this->money(InStoreSale::query()
-                    ->where('store_id', $branch->id)
-                    ->where('confirmed_at', '>=', $start)
-                    ->where('confirmed_at', '<', $end)
-                    ->sum('total')), 'financial-reports', ['tab' => 'sales', 'filters' => ['date' => $start->toDateString()]]),
-                $this->metric('today_return_refunds', $this->money(-TreasuryMovement::query()
-                    ->where('store_id', $branch->id)
-                    ->where('movement_type', 'customer_return_refund')
-                    ->where('posted_at', '>=', $start)
-                    ->where('posted_at', '<', $end)
-                    ->where('signed_amount', '<', 0)
-                    ->sum('signed_amount')), 'financial-reports', ['tab' => 'returns', 'filters' => ['date' => $start->toDateString()]]),
-                $this->metric('current_treasury_balance', $this->money(TreasuryMovement::query()
-                    ->where('store_id', $branch->id)
-                    ->sum('signed_amount')), 'financial-reports', ['tab' => 'treasury', 'filters' => ['date' => $start->toDateString()]]),
-                $this->metric('branch_receivable', (float) $settlementData['summary']['receivable_amount'], 'financial-reports', ['tab' => 'settlements', 'filters' => ['date' => $start->toDateString()]]),
+                $this->metric('today_pos_sales', $this->money($todayPosSalesCents / 100), 'financial-reports', ['tab' => 'sales', 'filters' => ['date' => $start->toDateString()]]),
+                $this->metric('today_return_refunds', $this->money($todayRefundsCents / 100), 'financial-reports', ['tab' => 'returns', 'filters' => ['date' => $start->toDateString()]]),
+                $this->metric('current_treasury_balance', $this->money((float) $siteTreasury['treasury']['calculated_balance']), 'financial-reports', ['tab' => 'treasury', 'filters' => ['date' => $start->toDateString()]]),
+                $this->metric('branch_receivable', (float) $summary['receivable_amount'], 'financial-reports', ['tab' => 'settlements', 'filters' => ['date' => $start->toDateString()]]),
+            ],
+            'workbench' => [
+                'role' => 'branch',
+                'business_date' => $start->toDateString(),
+                'as_of' => $asOf->toIso8601String(),
+                'timezone' => $timezone,
+                'tasks' => $workbenchTasks,
+                'site' => [
+                    'store_id' => $branch->id,
+                    'store_name' => $branch->name,
+                    'kind' => 'branch',
+                    'sales' => [
+                        'today_sales' => $this->moneyString($todayPosSalesCents),
+                        'orders_count' => $todayPosOrdersCount,
+                    ],
+                    'treasury' => $siteTreasury['treasury'],
+                    'latest_count' => $siteTreasury['latest_count'],
+                    'cash_count_status' => $siteTreasury['cash_count_status'],
+                    'movements' => $siteTreasury['movements'],
+                    'receivables' => $receivables,
+                ],
             ],
         ];
     }
@@ -115,8 +316,8 @@ class DashboardService
             403,
         );
 
-        $timezone = config('app.timezone');
-        $asOf = CarbonImmutable::now($timezone);
+        $timezone = (string) config('app.timezone', 'UTC');
+        $asOf = CarbonImmutable::now($timezone)->startOfSecond();
         $start = $asOf->startOfDay();
         $end = $start->addDay();
         $terminalStatuses = ApiPresenter::orderStatusAliases(['cart', 'cancelled', 'shipped', 'completed', 'returned']);
@@ -127,9 +328,10 @@ class DashboardService
             ->whereHas('productCart.cart', fn ($query) => $query
                 ->whereNotNull('status')
                 ->whereNotIn('status', $terminalStatuses))
-            ->with(['store:id,name', 'productCart.cart:id,order_number'])
+            ->with(['store:id,name', 'productCart.cart:id,order_number', 'productCart:id,cart_id,product_snapshot'])
             ->latest('id');
-        $incomingItems = $incomingQuery->limit(5)->get()->map(fn (OrderItemAllocation $allocation): array => [
+        $incomingModels = $incomingQuery->limit(5)->get();
+        $incomingItems = $incomingModels->map(fn (OrderItemAllocation $allocation): array => [
             'id' => $allocation->id,
             'reference' => $allocation->productCart?->cart?->order_number ?? (string) $allocation->id,
             'label' => $allocation->productCart?->cart?->order_number ?? (string) $allocation->id,
@@ -145,9 +347,10 @@ class DashboardService
             ->whereNotIn('status', $terminalStatuses)
             ->whereHas('productCarts.allocations')
             ->whereDoesntHave('productCarts.allocations', fn ($query) => $query->whereNotIn('fulfillment_status', ['received', 'replaced']))
-            ->with('productCarts.allocations:id,product_cart_id,fulfillment_status')
+            ->with(['productCarts.allocations:id,product_cart_id,fulfillment_status', 'customer.user:id,first_name,last_name'])
             ->latest('id');
-        $readyOrderItems = $readyOrderQuery->limit(5)->get(['id', 'order_number'])->map(fn (Cart $cart): array => [
+        $readyOrderModels = $readyOrderQuery->limit(5)->get();
+        $readyOrderItems = $readyOrderModels->map(fn (Cart $cart): array => [
             'id' => $cart->id,
             'reference' => $cart->order_number ?? (string) $cart->id,
             'label' => $cart->order_number ?? (string) $cart->id,
@@ -155,8 +358,209 @@ class DashboardService
             'options' => ['orderId' => $cart->id],
         ]);
 
+        $pendingRequests = ProductRequest::query()
+            ->where('status', 'pending')
+            ->with('store:id,name')
+            ->latest('id')
+            ->limit(5)
+            ->get();
+
         $settlementData = $this->branchSettlementService->onlineIndex($actor);
+        $receivablesList = collect($settlementData['branches'])->map(fn (array $branch): array => [
+            'store_id' => $branch['id'],
+            'store_name' => $branch['name'],
+            'receivable_amount' => $this->moneyString($this->cents($branch['receivable_amount'] ?? 0)),
+            'available_amount' => $this->moneyString($this->cents($branch['available_amount'] ?? 0)),
+            'in_transit_amount' => $this->moneyString($this->cents($branch['in_transit_amount'] ?? 0)),
+            'under_review_amount' => $this->moneyString($this->cents($branch['under_review_amount'] ?? 0)),
+        ])->values()->all();
         $branchReceivables = collect($settlementData['branches'])->sum('receivable_amount');
+
+        $onlineOrdersToday = Cart::query()
+            ->whereNotNull('status')
+            ->whereNotIn('status', $nonSalesStatuses)
+            ->whereRaw('COALESCE(placed_at, created_at) >= ?', [$start->format('Y-m-d H:i:s')])
+            ->whereRaw('COALESCE(placed_at, created_at) < ?', [$end->format('Y-m-d H:i:s')])
+            ->get(['id', 'total_price_after_coupon']);
+        $todayOnlineSalesCents = $this->sumCents($onlineOrdersToday->pluck('total_price_after_coupon'));
+        $todayOnlineOrdersCount = $onlineOrdersToday->count();
+
+        $siteTreasury = $this->financialReportService->workbenchSiteTreasury($onlineStore, $asOf);
+        $directShippingRefundsCents = $this->cents($siteTreasury['treasury']['direct_shipping_refunds']);
+        $directDailyNetSalesCents = $todayOnlineSalesCents - $directShippingRefundsCents;
+
+        $allRefundsToday = $this->money(-TreasuryMovement::query()
+            ->where('movement_type', 'customer_return_refund')
+            ->where('posted_at', '>=', $start->format('Y-m-d H:i:s'))
+            ->where('posted_at', '<', $end->format('Y-m-d H:i:s'))
+            ->where('signed_amount', '<', 0)
+            ->sum('signed_amount'));
+
+        $workbenchTasks = [];
+        foreach ($incomingModels as $allocation) {
+            $orderRef = $allocation->productCart?->cart?->order_number ?? (string) $allocation->id;
+            $fromName = $allocation->store?->name ?? '';
+            $productName = is_array($allocation->productCart?->product_snapshot)
+                ? ($allocation->productCart->product_snapshot['name'] ?? $orderRef)
+                : $orderRef;
+            $workbenchTasks[] = [
+                'id' => 'on-inc-'.$allocation->id,
+                'key' => 'incoming_allocations_awaiting_receipt',
+                'item_id' => $allocation->id,
+                'category' => 'incoming',
+                'sub_type' => 'incoming_allocation',
+                'priority' => 'high',
+                'ref' => $orderRef,
+                'time' => $this->formatTime($allocation->updated_at?->toIso8601String(), $timezone),
+                'site_id' => $onlineStore->id,
+                'destination' => 'online-orders',
+                'options' => [
+                    'orderId' => $allocation->productCart?->cart?->id,
+                    'allocationId' => $allocation->id,
+                ],
+                'action_type' => 'receive_allocation',
+                'action_payload' => [
+                    'order_id' => $allocation->productCart?->cart?->id,
+                    'allocation_id' => $allocation->id,
+                    'quantity' => $allocation->quantity,
+                ],
+                'ar' => [
+                    'type_label' => 'قطع واردة للعدّ',
+                    'title' => $productName,
+                    'subtitle' => "الكمية: {$allocation->quantity} قطعة مرسلة من {$fromName} · بانتظار العدّ وتأكيد الاستلام",
+                    'counterparty' => "من {$fromName}",
+                    'cta' => 'عدّ وتأكيد الاستلام',
+                    'destination' => 'طلبات الزبائن · الطلبات',
+                ],
+                'en' => [
+                    'type_label' => 'Incoming Items to Count',
+                    'title' => $productName,
+                    'subtitle' => "Qty: {$allocation->quantity} unit(s) sent from {$fromName} · Awaiting count & receipt",
+                    'counterparty' => "From {$fromName}",
+                    'cta' => 'Count & Confirm',
+                    'destination' => 'Customer Orders · Orders',
+                ],
+            ];
+        }
+
+        foreach ($readyOrderModels as $cart) {
+            $orderRef = $cart->order_number ?? (string) $cart->id;
+            $customerName = ApiPresenter::fullName($cart->customer?->user?->first_name, $cart->customer?->user?->last_name) ?: $orderRef;
+            $orderTotal = $this->moneyString($this->cents($cart->total_price_after_coupon));
+            $itemCount = $cart->productCarts->count();
+            $workbenchTasks[] = [
+                'id' => 'on-ship-'.$cart->id,
+                'key' => 'orders_ready_to_ship',
+                'item_id' => $cart->id,
+                'category' => 'shipping',
+                'sub_type' => 'ready_to_ship',
+                'priority' => 'high',
+                'ref' => $orderRef,
+                'time' => $this->formatTime(($cart->placed_at ?? $cart->created_at)?->toIso8601String(), $timezone),
+                'site_id' => $onlineStore->id,
+                'destination' => 'online-orders',
+                'options' => ['orderId' => $cart->id],
+                'action_type' => 'ship_order',
+                'action_payload' => [
+                    'order_id' => $cart->id,
+                    'order_total' => $orderTotal,
+                ],
+                'ar' => [
+                    'type_label' => 'جاهز للشحن',
+                    'title' => "طلب زبون مكتمل التجميع · {$orderRef}",
+                    'subtitle' => "{$itemCount} صنف مستلم بالكامل · قيمة الطلب {$orderTotal} $ · جاهز لتأكيد الشحن",
+                    'counterparty' => $customerName,
+                    'cta' => 'تأكيد الشحن',
+                    'destination' => 'طلبات الزبائن · الطلبات',
+                ],
+                'en' => [
+                    'type_label' => 'Ready to Ship',
+                    'title' => "Assembled Customer Order · {$orderRef}",
+                    'subtitle' => "{$itemCount} item(s) fully received · Order total \${$orderTotal} · Ready to dispatch",
+                    'counterparty' => $customerName,
+                    'cta' => 'Confirm Shipment',
+                    'destination' => 'Customer Orders · Orders',
+                ],
+            ];
+        }
+
+        foreach ($pendingRequests as $productRequest) {
+            $reqRef = 'REQ-'.$productRequest->id;
+            $storeName = $productRequest->store?->name ?? '';
+            $proposalName = is_array($productRequest->proposal) ? ($productRequest->proposal['name'] ?? $reqRef) : $reqRef;
+            $workbenchTasks[] = [
+                'id' => 'on-req-'.$productRequest->id,
+                'key' => 'product_requests_awaiting_review',
+                'item_id' => $productRequest->id,
+                'category' => 'review',
+                'sub_type' => 'product_request',
+                'priority' => 'normal',
+                'ref' => $reqRef,
+                'time' => $this->formatTime($productRequest->created_at?->toIso8601String(), $timezone),
+                'site_id' => $productRequest->store_id,
+                'destination' => 'product-requests',
+                'options' => ['requestId' => $productRequest->id],
+                'action_type' => 'navigate',
+                'action_payload' => ['request_id' => $productRequest->id],
+                'ar' => [
+                    'type_label' => 'مراجعة طلب منتج',
+                    'title' => $proposalName,
+                    'subtitle' => "طلب مراجعة من {$storeName}",
+                    'counterparty' => $storeName,
+                    'cta' => 'مراجعة الطلب',
+                    'destination' => 'إدارة المنتجات · مراجعة الطلبات',
+                ],
+                'en' => [
+                    'type_label' => 'Product Request Review',
+                    'title' => $proposalName,
+                    'subtitle' => "Pending catalog review from {$storeName}",
+                    'counterparty' => $storeName,
+                    'cta' => 'Review Request',
+                    'destination' => 'Products Management · Review Requests',
+                ],
+            ];
+        }
+
+        foreach ($receivablesList as $rec) {
+            if ($this->cents($rec['available_amount']) <= 0) {
+                continue;
+            }
+            $workbenchTasks[] = [
+                'id' => 'on-set-'.$rec['store_id'],
+                'key' => 'branch_settlements_available',
+                'item_id' => $rec['store_id'],
+                'category' => 'settlement',
+                'sub_type' => 'send_settlement',
+                'priority' => 'normal',
+                'ref' => 'SET-'.$rec['store_id'],
+                'time' => $asOf->format('H:i'),
+                'site_id' => $rec['store_id'],
+                'destination' => 'settlements',
+                'options' => ['branchStoreId' => $rec['store_id']],
+                'action_type' => 'send_settlement',
+                'action_payload' => [
+                    'branch_store_id' => $rec['store_id'],
+                    'branch_name' => $rec['store_name'],
+                    'available_amount' => $rec['available_amount'],
+                ],
+                'ar' => [
+                    'type_label' => 'تسديد مستحق فرع',
+                    'title' => "مستحق متاح للتسديد لـ{$rec['store_name']}",
+                    'subtitle' => "المتاح للتسديد {$rec['available_amount']} $ · يُخصم من خزينة الأونلاين عند الدفع الفعلي فقط",
+                    'counterparty' => $rec['store_name'],
+                    'cta' => 'إرسال دفعة تسديد',
+                    'destination' => 'التقارير والإحصائيات · مستحقات الفروع',
+                ],
+                'en' => [
+                    'type_label' => 'Branch Settlement Due',
+                    'title' => "Available receivable for {$rec['store_name']}",
+                    'subtitle' => "\${$rec['available_amount']} available to settle · Deducts from Online treasury on actual payment only",
+                    'counterparty' => $rec['store_name'],
+                    'cta' => 'Send Settlement',
+                    'destination' => 'Reports & Analytics · Branch Receivables',
+                ],
+            ];
+        }
 
         return [
             'scope' => 'online',
@@ -167,22 +571,33 @@ class DashboardService
                 $this->task('orders_ready_to_ship', $readyOrderQuery->count(), 'online-orders', $readyOrderItems),
             ],
             'metrics' => [
-                $this->metric('today_online_sales', $this->money(Cart::query()
-                    ->whereNotNull('status')
-                    ->whereNotIn('status', $nonSalesStatuses)
-                    ->whereRaw('COALESCE(placed_at, created_at) >= ?', [$start])
-                    ->whereRaw('COALESCE(placed_at, created_at) < ?', [$end])
-                    ->sum('total_price_after_coupon')), 'financial-reports', ['tab' => 'sales', 'filters' => ['date' => $start->toDateString()]]),
-                $this->metric('today_return_refunds', $this->money(-TreasuryMovement::query()
-                    ->where('movement_type', 'customer_return_refund')
-                    ->where('posted_at', '>=', $start)
-                    ->where('posted_at', '<', $end)
-                    ->where('signed_amount', '<', 0)
-                    ->sum('signed_amount')), 'financial-reports', ['tab' => 'returns', 'filters' => ['date' => $start->toDateString()]]),
-                $this->metric('current_treasury_balance', $this->money(TreasuryMovement::query()
-                    ->where('store_id', $onlineStore->id)
-                    ->sum('signed_amount')), 'financial-reports', ['tab' => 'treasury', 'filters' => ['date' => $start->toDateString()]]),
+                $this->metric('today_online_sales', $this->money($todayOnlineSalesCents / 100), 'financial-reports', ['tab' => 'sales', 'filters' => ['date' => $start->toDateString()]]),
+                $this->metric('today_return_refunds', $allRefundsToday, 'financial-reports', ['tab' => 'returns', 'filters' => ['date' => $start->toDateString()]]),
+                $this->metric('current_treasury_balance', $this->money((float) $siteTreasury['treasury']['calculated_balance']), 'financial-reports', ['tab' => 'treasury', 'filters' => ['date' => $start->toDateString()]]),
                 $this->metric('branch_receivables', $this->money($branchReceivables), 'financial-reports', ['tab' => 'settlements', 'filters' => ['date' => $start->toDateString()]]),
+            ],
+            'workbench' => [
+                'role' => 'online',
+                'business_date' => $start->toDateString(),
+                'as_of' => $asOf->toIso8601String(),
+                'timezone' => $timezone,
+                'tasks' => $workbenchTasks,
+                'site' => [
+                    'store_id' => $onlineStore->id,
+                    'store_name' => $onlineStore->name,
+                    'kind' => 'online',
+                    'sales' => [
+                        'today_sales' => $this->moneyString($todayOnlineSalesCents),
+                        'orders_count' => $todayOnlineOrdersCount,
+                        'direct_shipping_refunds' => $this->moneyString($directShippingRefundsCents),
+                        'direct_daily_net_sales' => $this->moneyString($directDailyNetSalesCents),
+                    ],
+                    'treasury' => $siteTreasury['treasury'],
+                    'latest_count' => $siteTreasury['latest_count'],
+                    'cash_count_status' => $siteTreasury['cash_count_status'],
+                    'movements' => $siteTreasury['movements'],
+                ],
+                'receivables' => $receivablesList,
             ],
         ];
     }
@@ -192,69 +607,362 @@ class DashboardService
     {
         abort_unless($actor->type === 'admin', 403);
 
-        $timezone = config('app.timezone');
-        $asOf = CarbonImmutable::now($timezone);
+        $timezone = (string) config('app.timezone', 'UTC');
+        $asOf = CarbonImmutable::now($timezone)->startOfSecond();
         $start = $asOf->startOfDay();
         $end = $start->addDay();
+
         $transferQuery = StockTransfer::query()
             ->where('status', 'shortage')
             ->with(['fromStore:id,name', 'toStore:id,name'])
             ->latest('id');
         $transferItems = $transferQuery->limit(5)->get();
+
         $settlementData = $this->branchSettlementService->adminIndex($actor);
         $shortSettlements = collect($settlementData['settlements'])
             ->where('status', 'shortage')
             ->sortByDesc('id')
             ->values();
 
-        $onlineStore = Store::query()->where('system_key', 'online-store')->first();
-        $physicalStores = Store::query()->where('kind', 'physical')->orderBy('name')->get(['id', 'name', 'kind']);
-        $salesByStore = InStoreSale::query()
-            ->whereIn('store_id', $physicalStores->pluck('id'))
-            ->where('confirmed_at', '>=', $start)
-            ->where('confirmed_at', '<', $end)
-            ->selectRaw('store_id, SUM(total) as sales_amount')
-            ->groupBy('store_id')
-            ->pluck('sales_amount', 'store_id');
-        $refundsByStore = TreasuryMovement::query()
-            ->where('movement_type', 'customer_return_refund')
-            ->where('posted_at', '>=', $start)
-            ->where('posted_at', '<', $end)
-            ->where('signed_amount', '<', 0)
-            ->selectRaw('store_id, SUM(signed_amount) as amount')
-            ->groupBy('store_id')
-            ->pluck('amount', 'store_id');
-        $treasuryByStore = TreasuryMovement::query()
-            ->selectRaw('store_id, SUM(signed_amount) as balance')
-            ->groupBy('store_id')
-            ->pluck('balance', 'store_id');
-        $receivablesByStore = collect($settlementData['branches'])->pluck('receivable_amount', 'id');
-        $onlineSales = $onlineStore ? $this->onlineSales($start, $end) : 0.0;
-        $branchSales = $this->money($salesByStore->sum());
-        $totalRefunds = $this->money(-$refundsByStore->sum());
-        $totalTreasury = $this->money($treasuryByStore->sum());
-        $totalReceivable = $this->money($receivablesByStore->sum());
+        // Explicit sales-site scope: Online Store + active physical branches ONLY (Central Warehouse excluded)
+        $onlineStore = Store::query()
+            ->where('system_key', 'online-store')
+            ->first();
+        $physicalStores = Store::query()
+            ->where('kind', 'physical')
+            ->orderBy('name')
+            ->get();
 
-        $sites = $physicalStores->map(fn (Store $store): array => [
-            'store_id' => $store->id,
-            'store_name' => $store->name,
-            'kind' => 'branch',
-            'sales_amount' => $this->money($salesByStore->get($store->id, 0)),
-            'refunds_amount' => $this->money(-$refundsByStore->get($store->id, 0)),
-            'treasury_balance' => $this->money($treasuryByStore->get($store->id, 0)),
-            'receivable_amount' => $this->money($receivablesByStore->get($store->id, 0)),
-        ])->values();
+        $receivableMap = collect($settlementData['branches'])->keyBy('id');
+
+        $onlineOrdersToday = $onlineStore
+            ? Cart::query()
+                ->whereNotNull('status')
+                ->whereNotIn('status', ['in-progres', 'in_progress', 'cart', 'cancelled', 'canceled', 'ملغي'])
+                ->whereRaw('COALESCE(placed_at, created_at) >= ?', [$start->format('Y-m-d H:i:s')])
+                ->whereRaw('COALESCE(placed_at, created_at) < ?', [$end->format('Y-m-d H:i:s')])
+                ->get(['id', 'total_price_after_coupon'])
+            : collect();
+        $onlineSalesCents = $this->sumCents($onlineOrdersToday->pluck('total_price_after_coupon'));
+        $onlineOrdersCount = $onlineOrdersToday->count();
+
+        $posSalesByStore = InStoreSale::query()
+            ->whereIn('store_id', $physicalStores->pluck('id'))
+            ->where('confirmed_at', '>=', $start->format('Y-m-d H:i:s'))
+            ->where('confirmed_at', '<', $end->format('Y-m-d H:i:s'))
+            ->get(['store_id', 'total'])
+            ->groupBy('store_id');
+
+        $workbenchSites = [];
+        $legacySites = [];
+        $branchSalesCents = 0;
+        $branchPosRefundsCents = 0;
+        $totalRefundsCents = 0;
+        $combinedTreasuryCents = 0;
+        $cashAlertCount = 0;
+        $onlineDirectRefundsCents = 0;
+        $onlinePaidToBranchesCents = 0;
+        $cashCountDiscrepancyTasks = [];
+
         if ($onlineStore) {
-            $sites->prepend([
+            $onlineTreasury = $this->financialReportService->workbenchSiteTreasury($onlineStore, $asOf);
+            $onlineDirectRefundsCents = $this->cents($onlineTreasury['treasury']['direct_shipping_refunds']);
+            $onlinePaidToBranchesCents = $this->cents($onlineTreasury['treasury']['paid_to_branches_today']);
+            $onlineBalanceCents = $this->cents($onlineTreasury['treasury']['calculated_balance']);
+            $combinedTreasuryCents += $onlineBalanceCents;
+            $totalRefundsCents += $onlineDirectRefundsCents;
+            if ($onlineTreasury['cash_count_status']['has_alert']) {
+                $cashAlertCount++;
+                $cashCountDiscrepancyTasks[] = $this->makeCashCountTask($onlineStore, $onlineTreasury, $timezone);
+            }
+
+            $workbenchSites[] = [
                 'store_id' => $onlineStore->id,
                 'store_name' => $onlineStore->name,
                 'kind' => 'online',
-                'sales_amount' => $onlineSales,
-                'refunds_amount' => 0.0,
-                'treasury_balance' => $this->money($treasuryByStore->get($onlineStore->id, 0)),
+                'sales' => [
+                    'today_sales' => $this->moneyString($onlineSalesCents),
+                    'orders_count' => $onlineOrdersCount,
+                    'direct_shipping_refunds' => $this->moneyString($onlineDirectRefundsCents),
+                    'direct_daily_net_sales' => $this->moneyString($onlineSalesCents - $onlineDirectRefundsCents),
+                ],
+                'treasury' => $onlineTreasury['treasury'],
+                'latest_count' => $onlineTreasury['latest_count'],
+                'cash_count_status' => $onlineTreasury['cash_count_status'],
+                'movements' => $onlineTreasury['movements'],
+                'receivables' => [
+                    'receivable_amount' => '0.00',
+                    'available_amount' => '0.00',
+                    'in_transit_amount' => '0.00',
+                    'under_review_amount' => '0.00',
+                ],
+            ];
+            $legacySites[] = [
+                'store_id' => $onlineStore->id,
+                'store_name' => $onlineStore->name,
+                'kind' => 'online',
+                'sales_amount' => $this->money($onlineSalesCents / 100),
+                'refunds_amount' => $this->money($onlineDirectRefundsCents / 100),
+                'treasury_balance' => $this->money($onlineBalanceCents / 100),
                 'receivable_amount' => 0.0,
-            ]);
+            ];
         }
+
+        $receivablesList = [];
+        $totalRecCents = 0;
+        $totalRecAvailCents = 0;
+        $totalRecTransitCents = 0;
+        $totalRecVerifyCents = 0;
+
+        foreach ($physicalStores as $store) {
+            $storeSalesRows = $posSalesByStore->get($store->id, collect());
+            $storeSalesCents = $this->sumCents($storeSalesRows->pluck('total'));
+            $branchSalesCents += $storeSalesCents;
+
+            $storeTreasury = $this->financialReportService->workbenchSiteTreasury($store, $asOf);
+            $storeBalanceCents = $this->cents($storeTreasury['treasury']['calculated_balance']);
+            $storeOnlineRefundsCents = $this->cents($storeTreasury['treasury']['online_returns_paid']);
+            $storePosRefundsCents = $this->cents($storeTreasury['treasury']['pos_returns']);
+            $storeRefundsCents = $storeOnlineRefundsCents + $storePosRefundsCents;
+
+            $branchPosRefundsCents += $storePosRefundsCents;
+            $totalRefundsCents += $storeRefundsCents;
+            $combinedTreasuryCents += $storeBalanceCents;
+
+            if ($storeTreasury['cash_count_status']['has_alert']) {
+                $cashAlertCount++;
+                $cashCountDiscrepancyTasks[] = $this->makeCashCountTask($store, $storeTreasury, $timezone);
+            }
+
+            $recRow = $receivableMap->get($store->id, []);
+            $recAmountCents = $this->cents($recRow['receivable_amount'] ?? 0);
+            $recAvailCents = $this->cents($recRow['available_amount'] ?? 0);
+            $recTransitCents = $this->cents($recRow['in_transit_amount'] ?? 0);
+            $recVerifyCents = $this->cents($recRow['under_review_amount'] ?? 0);
+
+            $totalRecCents += $recAmountCents;
+            $totalRecAvailCents += $recAvailCents;
+            $totalRecTransitCents += $recTransitCents;
+            $totalRecVerifyCents += $recVerifyCents;
+
+            $receivablesPayload = [
+                'store_id' => $store->id,
+                'store_name' => $store->name,
+                'receivable_amount' => $this->moneyString($recAmountCents),
+                'available_amount' => $this->moneyString($recAvailCents),
+                'in_transit_amount' => $this->moneyString($recTransitCents),
+                'under_review_amount' => $this->moneyString($recVerifyCents),
+            ];
+            $receivablesList[] = $receivablesPayload;
+
+            $workbenchSites[] = [
+                'store_id' => $store->id,
+                'store_name' => $store->name,
+                'kind' => 'branch',
+                'sales' => [
+                    'today_sales' => $this->moneyString($storeSalesCents),
+                    'orders_count' => $storeSalesRows->count(),
+                ],
+                'treasury' => $storeTreasury['treasury'],
+                'latest_count' => $storeTreasury['latest_count'],
+                'cash_count_status' => $storeTreasury['cash_count_status'],
+                'movements' => $storeTreasury['movements'],
+                'receivables' => $receivablesPayload,
+            ];
+            $legacySites[] = [
+                'store_id' => $store->id,
+                'store_name' => $store->name,
+                'kind' => 'branch',
+                'sales_amount' => $this->money($storeSalesCents / 100),
+                'refunds_amount' => $this->money($storeRefundsCents / 100),
+                'treasury_balance' => $this->money($storeBalanceCents / 100),
+                'receivable_amount' => $this->money($recAmountCents / 100),
+            ];
+        }
+
+        $pendingRequests = ProductRequest::query()
+            ->where('status', 'pending')
+            ->with('store:id,name')
+            ->latest('id')
+            ->limit(5)
+            ->get();
+
+        $warehouseStore = Store::query()->where('system_key', 'central-warehouse')->first();
+        $warehouseAllocations = $warehouseStore
+            ? OrderItemAllocation::query()
+                ->where('store_id', $warehouseStore->id)
+                ->where('fulfillment_status', 'reserved')
+                ->whereHas('productCart.cart', fn ($query) => $query
+                    ->whereNotNull('status')
+                    ->whereNotIn('status', ['in-progres', 'in_progress', 'cart', 'cancelled', 'canceled', 'ملغي']))
+                ->with(['productCart.cart:id,order_number', 'productCart:id,cart_id,product_snapshot'])
+                ->latest('id')
+                ->limit(5)
+                ->get()
+            : collect();
+
+        $workbenchTasks = [];
+        foreach ($transferItems as $transfer) {
+            $fromName = $transfer->fromStore?->name ?? '';
+            $toName = $transfer->toStore?->name ?? '';
+            $received = (int) ($transfer->received_quantity ?? 0);
+            $short = max(0, $transfer->quantity - $received);
+            $workbenchTasks[] = [
+                'id' => 'ad-tr-'.$transfer->id,
+                'key' => 'transfer_differences_awaiting_review',
+                'item_id' => $transfer->id,
+                'category' => 'intervention',
+                'sub_type' => 'transfer_shortage',
+                'priority' => 'urgent',
+                'ref' => $transfer->reference(),
+                'time' => $this->formatTime($transfer->updated_at?->toIso8601String(), $timezone),
+                'site_id' => $transfer->to_store_id,
+                'destination' => 'stock-transfers',
+                'options' => ['transferId' => $transfer->id],
+                'action_type' => 'navigate',
+                'action_payload' => ['transfer_id' => $transfer->id],
+                'ar' => [
+                    'type_label' => 'فرق تحويل مفتوح',
+                    'title' => "نقص {$short} قطعة في تحويل {$transfer->product_name}",
+                    'subtitle' => "{$fromName} ← {$toName} · المرسل {$transfer->quantity} والمستلم {$received}",
+                    'counterparty' => "{$fromName} · {$toName}",
+                    'cta' => 'مراجعة الفرق',
+                    'destination' => 'إدارة المنتجات · التحويلات',
+                ],
+                'en' => [
+                    'type_label' => 'Open Transfer Shortage',
+                    'title' => "{$short}-unit shortage on {$transfer->product_name}",
+                    'subtitle' => "{$fromName} → {$toName} · Sent {$transfer->quantity}, received {$received}",
+                    'counterparty' => "{$fromName} · {$toName}",
+                    'cta' => 'Review Shortage',
+                    'destination' => 'Products Management · Transfers',
+                ],
+            ];
+        }
+
+        foreach ($shortSettlements->take(5) as $settlement) {
+            $outstanding = $this->moneyString($this->cents($settlement['outstanding_amount'] ?? 0));
+            $sent = $this->moneyString($this->cents($settlement['sent_amount'] ?? 0));
+            $received = $this->moneyString($this->cents($settlement['received_amount'] ?? 0));
+            $branchName = $settlement['branch']['name'] ?? '';
+            $workbenchTasks[] = [
+                'id' => 'ad-st-'.$settlement['id'],
+                'key' => 'settlements_with_shortfalls',
+                'item_id' => $settlement['id'],
+                'category' => 'intervention',
+                'sub_type' => 'settlement_shortfall',
+                'priority' => 'urgent',
+                'ref' => $settlement['reference'],
+                'time' => $this->formatTime($settlement['sent_at'] ?? null, $timezone),
+                'site_id' => $settlement['branch']['id'] ?? null,
+                'destination' => 'branch-settlements',
+                'options' => ['settlementId' => $settlement['id']],
+                'action_type' => 'resolve_settlement_shortfall',
+                'action_payload' => [
+                    'settlement_id' => $settlement['id'],
+                    'outstanding_amount' => $outstanding,
+                    'branch_name' => $branchName,
+                ],
+                'ar' => [
+                    'type_label' => 'نقص دفعة تسديد',
+                    'title' => "فرق {$outstanding} $ قيد التحقق في دفعة {$branchName}",
+                    'subtitle' => "أرسل الأونلاين {$sent} $ واستلم الفرع {$received} $ · المتبقي قيد التحقق {$outstanding} $",
+                    'counterparty' => "الأونلاين · {$branchName}",
+                    'cta' => 'تثبيت نتيجة التحقق',
+                    'destination' => 'التقارير والإحصائيات · مستحقات الفروع',
+                ],
+                'en' => [
+                    'type_label' => 'Settlement Shortfall',
+                    'title' => "\${$outstanding} under verification on {$branchName} settlement",
+                    'subtitle' => "Online sent \${$sent}, branch counted \${$received} · \${$outstanding} locked until verification",
+                    'counterparty' => "Online · {$branchName}",
+                    'cta' => 'Record Verification',
+                    'destination' => 'Reports & Analytics · Branch Receivables',
+                ],
+            ];
+        }
+
+        foreach ($cashCountDiscrepancyTasks as $task) {
+            $workbenchTasks[] = $task;
+        }
+
+        foreach ($pendingRequests as $productRequest) {
+            $reqRef = 'REQ-'.$productRequest->id;
+            $storeName = $productRequest->store?->name ?? '';
+            $proposalName = is_array($productRequest->proposal) ? ($productRequest->proposal['name'] ?? $reqRef) : $reqRef;
+            $workbenchTasks[] = [
+                'id' => 'ad-req-'.$productRequest->id,
+                'key' => 'product_requests_awaiting_review',
+                'item_id' => $productRequest->id,
+                'category' => 'operations',
+                'sub_type' => 'restock_request',
+                'priority' => 'normal',
+                'ref' => $reqRef,
+                'time' => $this->formatTime($productRequest->created_at?->toIso8601String(), $timezone),
+                'site_id' => $productRequest->store_id,
+                'destination' => 'product-requests',
+                'options' => ['requestId' => $productRequest->id],
+                'action_type' => 'navigate',
+                'action_payload' => ['request_id' => $productRequest->id],
+                'ar' => [
+                    'type_label' => 'طلب منتج / تعبئة',
+                    'title' => $proposalName,
+                    'subtitle' => "طلب مفتوح من {$storeName}",
+                    'counterparty' => $storeName,
+                    'cta' => 'مراجعة الطلب',
+                    'destination' => 'إدارة المنتجات · مراجعة الطلبات',
+                ],
+                'en' => [
+                    'type_label' => 'Product / Restock Request',
+                    'title' => $proposalName,
+                    'subtitle' => "Open request from {$storeName}",
+                    'counterparty' => $storeName,
+                    'cta' => 'Review Request',
+                    'destination' => 'Products Management · Review Requests',
+                ],
+            ];
+        }
+
+        foreach ($warehouseAllocations as $allocation) {
+            $orderRef = $allocation->productCart?->cart?->order_number ?? (string) $allocation->id;
+            $workbenchTasks[] = [
+                'id' => 'ad-wh-'.$allocation->id,
+                'key' => 'warehouse_allocations_awaiting_handoff',
+                'item_id' => $allocation->id,
+                'category' => 'operations',
+                'sub_type' => 'warehouse_handoff',
+                'priority' => 'normal',
+                'ref' => 'WH-'.$allocation->id,
+                'time' => $this->formatTime($allocation->created_at?->toIso8601String(), $timezone),
+                'site_id' => $onlineStore?->id,
+                'destination' => 'warehouse-fulfillment',
+                'options' => ['allocationId' => $allocation->id],
+                'action_type' => 'handoff_warehouse_allocation',
+                'action_payload' => [
+                    'allocation_id' => $allocation->id,
+                    'order_ref' => $orderRef,
+                    'quantity' => $allocation->quantity,
+                ],
+                'ar' => [
+                    'type_label' => 'حصة مستودع للتجهيز',
+                    'title' => "تجهيز حصة المستودع لطلب أونلاين {$orderRef}",
+                    'subtitle' => "{$allocation->quantity} قطعة من حصة المستودع المعتمدة · بانتظار التسليم للأونلاين",
+                    'counterparty' => 'حصة المستودع للأونلاين',
+                    'cta' => 'تأكيد التسليم',
+                    'destination' => 'طلبات الزبائن · تجهيز المستودع',
+                ],
+                'en' => [
+                    'type_label' => 'Warehouse Fulfillment',
+                    'title' => "Prepare warehouse share for online order {$orderRef}",
+                    'subtitle' => "{$allocation->quantity} unit(s) from approved warehouse allowance · Awaiting handoff to Online",
+                    'counterparty' => 'Warehouse Share for Online',
+                    'cta' => 'Confirm Handoff',
+                    'destination' => 'Customer Orders · Warehouse Fulfillment',
+                ],
+            ];
+        }
+
+        $onlineDirectNetCents = $onlineSalesCents - $onlineDirectRefundsCents;
 
         return [
             'scope' => 'admin',
@@ -278,24 +986,95 @@ class DashboardService
                 ])),
             ],
             'metrics' => [
-                $this->metric('today_online_sales', $onlineSales, 'financial-reports', ['tab' => 'sales', 'filters' => ['date' => $start->toDateString()]]),
-                $this->metric('today_branch_pos_sales', $branchSales, 'financial-reports', ['tab' => 'sales', 'filters' => ['date' => $start->toDateString()]]),
-                $this->metric('today_return_refunds', $totalRefunds, 'financial-reports', ['tab' => 'returns', 'filters' => ['date' => $start->toDateString()]]),
-                $this->metric('current_treasury_balance', $totalTreasury, 'financial-reports', ['tab' => 'treasury', 'filters' => ['date' => $start->toDateString()]]),
-                $this->metric('branch_receivables', $totalReceivable, 'financial-reports', ['tab' => 'settlements', 'filters' => ['date' => $start->toDateString()]]),
+                $this->metric('today_online_sales', $this->money($onlineSalesCents / 100), 'financial-reports', ['tab' => 'sales', 'filters' => ['date' => $start->toDateString()]]),
+                $this->metric('today_branch_pos_sales', $this->money($branchSalesCents / 100), 'financial-reports', ['tab' => 'sales', 'filters' => ['date' => $start->toDateString()]]),
+                $this->metric('today_return_refunds', $this->money($totalRefundsCents / 100), 'financial-reports', ['tab' => 'returns', 'filters' => ['date' => $start->toDateString()]]),
+                $this->metric('current_treasury_balance', $this->money($combinedTreasuryCents / 100), 'financial-reports', ['tab' => 'treasury', 'filters' => ['date' => $start->toDateString()]]),
+                $this->metric('branch_receivables', $this->money($totalRecCents / 100), 'financial-reports', ['tab' => 'settlements', 'filters' => ['date' => $start->toDateString()]]),
             ],
-            'sites' => $sites->all(),
+            'sites' => $legacySites,
+            'workbench' => [
+                'role' => 'admin',
+                'business_date' => $start->toDateString(),
+                'as_of' => $asOf->toIso8601String(),
+                'timezone' => $timezone,
+                'tasks' => $workbenchTasks,
+                'sites' => $workbenchSites,
+                'receivables' => $receivablesList,
+                'totals' => [
+                    'online_gross_sales' => $this->moneyString($onlineSalesCents),
+                    'online_direct_net_sales' => $this->moneyString($onlineDirectNetCents),
+                    'online_direct_shipping_refunds' => $this->moneyString($onlineDirectRefundsCents),
+                    'online_paid_to_branches_today' => $this->moneyString($onlinePaidToBranchesCents),
+                    'branch_pos_sales' => $this->moneyString($branchSalesCents),
+                    'branch_pos_refunds' => $this->moneyString($branchPosRefundsCents),
+                    'combined_sales' => $this->moneyString($onlineDirectNetCents + $branchSalesCents),
+                    'combined_treasury' => $this->moneyString($combinedTreasuryCents),
+                    'cash_alert_count' => $cashAlertCount,
+                    'total_receivables' => $this->moneyString($totalRecCents),
+                    'total_receivable_available' => $this->moneyString($totalRecAvailCents),
+                    'total_receivable_in_transit' => $this->moneyString($totalRecTransitCents),
+                    'total_receivable_under_review' => $this->moneyString($totalRecVerifyCents),
+                ],
+            ],
         ];
     }
 
-    private function onlineSales(CarbonImmutable $start, CarbonImmutable $end): float
+    /**
+     * @param  array<string, mixed>  $siteTreasury
+     * @return array<string, mixed>
+     */
+    private function makeCashCountTask(Store $store, array $siteTreasury, string $timezone): array
     {
-        return $this->money(Cart::query()
-            ->whereNotNull('status')
-            ->whereNotIn('status', ['in-progres', 'in_progress', 'cart', 'cancelled', 'canceled', 'ملغي'])
-            ->whereRaw('COALESCE(placed_at, created_at) >= ?', [$start])
-            ->whereRaw('COALESCE(placed_at, created_at) < ?', [$end])
-            ->sum('total_price_after_coupon'));
+        $latest = $siteTreasury['latest_count'];
+        $status = $siteTreasury['cash_count_status'];
+        $calculated = $siteTreasury['treasury']['calculated_balance'];
+        $counted = $latest['actual_amount'] ?? '0.00';
+        $diff = $status['current_diff'] ?? '0.00';
+        $countedBy = $latest['counted_by'] ?? '';
+        $time = $this->formatTime($latest['counted_at'] ?? null, $timezone);
+        $ref = 'CC-'.str_pad((string) ($latest['id'] ?? $store->id), 4, '0', STR_PAD_LEFT);
+        $isStale = $status['state'] === 'stale';
+
+        return [
+            'id' => 'ad-cc-'.($latest['id'] ?? $store->id),
+            'key' => 'cash_count_discrepancies',
+            'item_id' => $latest['id'] ?? $store->id,
+            'category' => 'intervention',
+            'sub_type' => 'cash_count',
+            'priority' => 'urgent',
+            'ref' => $ref,
+            'time' => $time,
+            'site_id' => $store->id,
+            'destination' => 'financial-reports',
+            'options' => ['tab' => 'treasury', 'filters' => ['storeId' => $store->id, 'countId' => $latest['id'] ?? null]],
+            'action_type' => 'audit_site',
+            'action_payload' => [
+                'store_id' => $store->id,
+                'count_id' => $latest['id'] ?? null,
+                'diff' => $diff,
+            ],
+            'ar' => [
+                'type_label' => $isStale ? 'تغيّر رصيد بعد العدّ' : 'فرق عدّ خزينة',
+                'title' => $isStale
+                    ? "تغيّر الرصيد بعد العدّ في {$store->name} (فرق حالي {$diff} $)"
+                    : "فرق {$diff} $ في العدّ الفعلي لخزينة {$store->name}",
+                'subtitle' => "الرصيد المحسوب {$calculated} $ · المعدود فعلياً {$counted} $ · سجّله {$countedBy} الساعة {$time}",
+                'counterparty' => $store->name,
+                'cta' => 'تدقيق كشف الخزينة',
+                'destination' => 'التقارير والإحصائيات · الخزينة',
+            ],
+            'en' => [
+                'type_label' => $isStale ? 'Balance Changed After Count' : 'Cash Count Discrepancy',
+                'title' => $isStale
+                    ? "Balance changed after count at {$store->name} (current diff {$diff})"
+                    : "Variance of {$diff} in {$store->name} physical cash count",
+                'subtitle' => "Calculated \${$calculated} · Counted \${$counted} · Recorded by {$countedBy} at {$time}",
+                'counterparty' => $store->name,
+                'cta' => 'Audit Treasury Ledger',
+                'destination' => 'Reports & Analytics · Treasury',
+            ],
+        ];
     }
 
     /** @param Collection<int, array<string, mixed>> $items
@@ -322,5 +1101,40 @@ class DashboardService
     private function money(float|string|int $amount): float
     {
         return round((float) $amount, 2);
+    }
+
+    private function formatTime(?string $iso, string $timezone): string
+    {
+        if (! $iso) {
+            return '';
+        }
+
+        return CarbonImmutable::parse($iso)->setTimezone($timezone)->format('H:i');
+    }
+
+    /** @param Collection<int, mixed> $values */
+    private function sumCents(Collection $values): int
+    {
+        return $values->sum(fn ($value): int => $this->cents($value));
+    }
+
+    private function cents(int|float|string|null $amount): int
+    {
+        $value = trim((string) ($amount ?? '0'));
+        if (! preg_match('/^(-?)(\d+)(?:\.(\d+))?$/', $value, $matches)) {
+            return (int) round(((float) $amount) * 100);
+        }
+        $fraction = substr(str_pad($matches[3] ?? '', 2, '0'), 0, 2);
+        $cents = ((int) $matches[2] * 100) + (int) $fraction;
+
+        return ($matches[1] ?? '') === '-' ? -$cents : $cents;
+    }
+
+    private function moneyString(int $cents): string
+    {
+        $sign = $cents < 0 ? '-' : '';
+        $absolute = abs($cents);
+
+        return $sign.intdiv($absolute, 100).'.'.str_pad((string) ($absolute % 100), 2, '0', STR_PAD_LEFT);
     }
 }

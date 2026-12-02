@@ -7,7 +7,7 @@ test('an admin reviews a branch request and directly adds a product into the war
   const main = screen.getByRole('main');
 
   await app.open('/');
-  await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
 
   const navigation = screen.getByRole('navigation');
   await navigation.getByRole('button', 'طلبات المنتجات').tap();
