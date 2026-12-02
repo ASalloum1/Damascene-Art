@@ -15,7 +15,7 @@ import EmptyState from '../components/ui/EmptyState.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { relativeTime } from '../utils/formatters.js';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
-import { extractConversationIdFromLink } from '../../../shared/internalMessagingApi.mjs';
+import { extractMessageLinkTarget } from '../../../shared/internalMessagingApi.mjs';
 import styles from './NotificationsPage.module.css';
 
 const MAIN_TABS = [
@@ -221,7 +221,7 @@ export default function NotificationsPage({ onNavigate }) {
               ) : (
                 filtered.map((notif, index) => {
                   const Icon = getNotifIcon(notif.type);
-                  const conversationId = extractConversationIdFromLink(notif.link);
+                  const messageTarget = extractMessageLinkTarget(notif.link);
                   return (
                     <button
                       key={notif.id}
@@ -236,8 +236,8 @@ export default function NotificationsPage({ onNavigate }) {
                         .join(' ')}
                       onClick={async () => {
                         await markRead(notif.id);
-                        if (conversationId) {
-                          onNavigate?.('messages', { tab: 'internal', conversationId });
+                        if (messageTarget) {
+                          onNavigate?.('messages', { tab: messageTarget.tab, conversationId: messageTarget.conversationId });
                         }
                       }}
                       style={{ '--item-index': index }}

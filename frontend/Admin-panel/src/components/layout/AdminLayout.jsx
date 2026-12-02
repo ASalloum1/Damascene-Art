@@ -3,7 +3,7 @@ import { useEchoNotification } from '@laravel/echo-react';
 import Sidebar from './Sidebar.jsx';
 import TopBar from './TopBar.jsx';
 import { fetchNotifications } from '../../api/adminApi.js';
-import { fetchInternalConversations } from '../../../../shared/internalMessagingApi.mjs';
+import { fetchInternalConversations, fetchSupportConversations } from '../../../../shared/internalMessagingApi.mjs';
 import { ensureStaffEcho } from '../../utils/staffEcho.js';
 import styles from './AdminLayout.module.css';
 
@@ -79,8 +79,13 @@ export default function AdminLayout({ children, activePage, setActivePage, admin
 
   const refreshMessagesUnread = useCallback(async () => {
     try {
-      const result = await fetchInternalConversations();
-      setMessagesUnreadCount(Number(result?.total_unread_count ?? 0));
+      const [internalRes, supportRes] = await Promise.all([
+        fetchInternalConversations(),
+        fetchSupportConversations().catch(() => ({ total_unread_count: 0 })),
+      ]);
+      setMessagesUnreadCount(
+        Number(internalRes?.total_unread_count ?? 0) + Number(supportRes?.total_unread_count ?? 0),
+      );
     } catch (error) {
       console.error('AdminLayout.refreshMessagesUnread: failed to load unread messages count', { status: error?.status, message: error?.message });
     }
@@ -90,6 +95,7 @@ export default function AdminLayout({ children, activePage, setActivePage, admin
     void refreshNotifications();
     void refreshMessagesUnread();
     window.dispatchEvent(new Event('internal-messages-refresh'));
+    window.dispatchEvent(new Event('support-messages-refresh'));
   }, [refreshNotifications, refreshMessagesUnread]);
 
   useEffect(() => {

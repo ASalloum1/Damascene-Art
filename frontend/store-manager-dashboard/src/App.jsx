@@ -11,7 +11,7 @@ import { useAuth } from './context/AuthContext.jsx';
 import StaffLoginForm from '../../shared/StaffLoginForm.jsx';
 import { AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../shared/authPreferencesContext.js';
-import { fetchInternalConversations } from '../../shared/internalMessagingApi.mjs';
+import { fetchInternalConversations, fetchSupportConversations } from '../../shared/internalMessagingApi.mjs';
 import { ensureStaffEcho } from './utils/staffEcho.js';
 import styles from './App.module.css';
 
@@ -127,18 +127,26 @@ function Dashboard() {
 
   const refreshMessagesUnread = useCallback(async () => {
     try {
-      const result = await fetchInternalConversations();
-      setMessagesUnreadCount(Number(result?.total_unread_count ?? 0));
+      const [internalRes, supportRes] = await Promise.all([
+        fetchInternalConversations(),
+        isOnlineManager ? fetchSupportConversations().catch(() => ({ total_unread_count: 0 })) : Promise.resolve({ total_unread_count: 0 }),
+      ]);
+      setMessagesUnreadCount(
+        Number(internalRes?.total_unread_count ?? 0) + Number(supportRes?.total_unread_count ?? 0),
+      );
     } catch (error) {
       console.error('Dashboard.refreshMessagesUnread: failed to load unread messages count', { status: error?.status, message: error?.message });
     }
-  }, []);
+  }, [isOnlineManager]);
 
   const handleRealtimeNotification = useCallback(() => {
     void refreshNotifications();
     void refreshMessagesUnread();
     window.dispatchEvent(new Event('internal-messages-refresh'));
-  }, [refreshNotifications, refreshMessagesUnread]);
+    if (isOnlineManager) {
+      window.dispatchEvent(new Event('support-messages-refresh'));
+    }
+  }, [isOnlineManager, refreshNotifications, refreshMessagesUnread]);
 
   useEffect(() => {
     const controller = new AbortController();
