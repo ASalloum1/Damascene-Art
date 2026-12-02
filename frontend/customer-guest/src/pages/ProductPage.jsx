@@ -36,8 +36,9 @@ const reviews = [
   },
 ];
 
-export function ProductPage({ onNavigate, onCartChange }) {
+export function ProductPage({ onNavigate, onCartChange, onTitleChange, params }) {
   const { baseUrl, buildRequestInit, endpoints, selectedProductId, session } = useApi();
+  const activeProductId = params?.productId ? Number(params.productId) : selectedProductId;
   const [quantity, setQuantity] = useState(1);
   const [productData, setProductData] = useState(null);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
@@ -58,7 +59,7 @@ export function ProductPage({ onNavigate, onCartChange }) {
   const isLoggedIn = Boolean(session.user);
 
   const fetchProductDetails = useCallback(async (signal) => {
-    if (!selectedProductId) {
+    if (!activeProductId) {
       setError('No product selected');
       setIsLoading(false);
       return;
@@ -76,7 +77,7 @@ export function ProductPage({ onNavigate, onCartChange }) {
           'Content-Type': 'application/json',
           'ngrok-skip-browser-warning': 'true',
         },
-        body: JSON.stringify({ product_id: selectedProductId }),
+        body: JSON.stringify({ product_id: activeProductId }),
         signal,
       });
 
@@ -105,6 +106,7 @@ export function ProductPage({ onNavigate, onCartChange }) {
         inStock: product.amount > 0,
         amount: product.amount,
       });
+      onTitleChange?.(product.name);
       setActiveImageIdx(0);
     } catch (err) {
       if (signal.aborted) return;
@@ -112,7 +114,7 @@ export function ProductPage({ onNavigate, onCartChange }) {
     } finally {
       if (!signal.aborted) setIsLoading(false);
     }
-  }, [selectedProductId, baseUrl, endpoints]);
+  }, [activeProductId, baseUrl, endpoints, onTitleChange]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -584,7 +586,7 @@ export function ProductPage({ onNavigate, onCartChange }) {
             <ProductCard
               key={product.id}
               product={product}
-              onNavigate={() => onNavigate?.('product')}
+              onNavigate={() => onNavigate?.('product', { productId: product.id })}
             />
           ))}
         </div>

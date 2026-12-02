@@ -1,0 +1,267 @@
+import { test } from '@e2e-dev/web';
+import { credentials, expect } from 'e2e';
+
+const PRODUCT_NAME = 'Copper Tray';
+const CHECKOUT_PRODUCT = 'Wooden Box';
+const CATEGORY = 'Traditional Gifts';
+
+test('3 pages, back twice, forward twice stay consistent for URL, title, nav, and content', async ({ app, browser, screen }) => {
+  const header = screen.getByRole('banner');
+  const main = screen.getByRole('main');
+  const nav = header.getByRole('navigation', 'التنقل الرئيسي');
+
+  await app.open('/');
+  await expect(browser).toHaveURL('/');
+  await expect(browser).toHaveTitle('الرئيسية | متجر الزبائن — فن دمشقي');
+  await expect(nav.getByRole('button', 'الرئيسية')).toHaveAttribute('aria-current', 'page');
+
+  // Page 2: Shop
+  await nav.getByRole('button', 'المتجر').tap();
+  await expect(browser).toHaveURL('/shop');
+  await expect(main.getByRole('heading', 'المتجر', { level: 2 })).toBeVisible({ timeout: 10_000 });
+  await expect(browser).toHaveTitle('المتجر | متجر الزبائن — فن دمشقي');
+  await expect(nav.getByRole('button', 'المتجر')).toHaveAttribute('aria-current', 'page');
+
+  // Page 3: Product details with numeric ID
+  await main.getByRole('list', 'المنتجات').getByRole('button', PRODUCT_NAME).tap();
+  await expect(main.getByRole('heading', PRODUCT_NAME, { level: 1 })).toBeVisible({ timeout: 10_000 });
+  const productPath = await browser.evaluate(() => window.location.pathname);
+  expect(productPath).toMatch(/^\/products\/[1-9]\d*$/);
+  await expect(browser).toHaveTitle(`${PRODUCT_NAME} | متجر الزبائن — فن دمشقي`);
+  await expect(nav.getByRole('button', 'المتجر')).toHaveAttribute('aria-current', 'page');
+
+  // Back 1 -> Shop
+  await browser.back();
+  await expect(browser).toHaveURL('/shop');
+  await expect(main.getByRole('list', 'المنتجات')).toBeVisible({ timeout: 10_000 });
+  await expect(browser).toHaveTitle('المتجر | متجر الزبائن — فن دمشقي');
+  await expect(nav.getByRole('button', 'المتجر')).toHaveAttribute('aria-current', 'page');
+
+  // Back 2 -> Home
+  await browser.back();
+  await expect(browser).toHaveURL('/');
+  await expect(browser).toHaveTitle('الرئيسية | متجر الزبائن — فن دمشقي');
+  await expect(nav.getByRole('button', 'الرئيسية')).toHaveAttribute('aria-current', 'page');
+
+  // Forward 1 -> Shop
+  await browser.forward();
+  await expect(browser).toHaveURL('/shop');
+  await expect(main.getByRole('list', 'المنتجات')).toBeVisible({ timeout: 10_000 });
+  await expect(browser).toHaveTitle('المتجر | متجر الزبائن — فن دمشقي');
+  await expect(nav.getByRole('button', 'المتجر')).toHaveAttribute('aria-current', 'page');
+
+  // Forward 2 -> Product
+  await browser.forward();
+  await expect(browser).toHaveURL(productPath);
+  await expect(main.getByRole('heading', PRODUCT_NAME, { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(browser).toHaveTitle(`${PRODUCT_NAME} | متجر الزبائن — فن دمشقي`);
+  await expect(nav.getByRole('button', 'المتجر')).toHaveAttribute('aria-current', 'page');
+});
+
+test('filters, search query, scene tabs use replaceState and drawers stay outside history', async ({ app, browser, screen }) => {
+  const header = screen.getByRole('banner');
+  const main = screen.getByRole('main');
+  const nav = header.getByRole('navigation', 'التنقل الرئيسي');
+
+  await app.open('/');
+  await nav.getByRole('button', 'المتجر').tap();
+  const products = main.getByRole('list', 'المنتجات').getByRole('listitem');
+  await expect(products).toHaveCount(9, { timeout: 10_000 });
+
+  const historyLenBeforeFilters = await browser.evaluate(() => window.history.length);
+
+  await main.getByLabel('ترتيب حسب').selectOption('السعر: من الأقل إلى الأعلى');
+  await main.getByRole('complementary', 'فلاتر المتجر').getByLabel(CATEGORY).check();
+  await expect(products).toHaveCount(2, { timeout: 10_000 });
+
+  const filteredSearch = await browser.evaluate(() => window.location.search);
+  expect(filteredSearch).toMatch(/category=[1-9]\d*/);
+  expect(filteredSearch).toContain('sort=price-asc');
+  expect(await browser.evaluate(() => window.history.length)).toBe(historyLenBeforeFilters);
+
+  // Reloading preserves filters from URL.
+  await browser.reload();
+  await expect(products).toHaveCount(2, { timeout: 10_000 });
+  expect(await browser.evaluate(() => window.location.search)).toBe(filteredSearch);
+
+  // Opening a product and pressing Back restores the filtered shop URL and state.
+  await main.getByRole('list', 'المنتجات').getByRole('button', PRODUCT_NAME).tap();
+  await expect(main.getByRole('heading', PRODUCT_NAME, { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await browser.back();
+  await expect(products).toHaveCount(2, { timeout: 10_000 });
+  expect(await browser.evaluate(() => window.location.search)).toBe(filteredSearch);
+
+  // One Back returns directly to Home (filters did not stack history entries).
+  await browser.back();
+  await expect(browser).toHaveURL('/');
+
+  // Search query uses replaceState and survives reload.
+  await header.getByRole('button', 'البحث').tap();
+  await expect(browser).toHaveURL('/search');
+  const historyLenBeforeSearch = await browser.evaluate(() => window.history.length);
+  await main.getByLabel('ابحث عن منتج').fill(PRODUCT_NAME);
+  await main.getByRole('button', 'بحث').tap();
+  await expect(main.getByRole('button', PRODUCT_NAME)).toBeVisible({ timeout: 10_000 });
+  expect(await browser.evaluate(() => window.location.search)).toBe('?q=Copper+Tray');
+  expect(await browser.evaluate(() => window.history.length)).toBe(historyLenBeforeSearch);
+  await browser.reload();
+  await expect(main.getByRole('button', PRODUCT_NAME)).toBeVisible({ timeout: 10_000 });
+
+  // Chatbot drawer does not push history and closes automatically on navigation.
+  const historyLenBeforeDrawer = await browser.evaluate(() => window.history.length);
+  const urlBeforeDrawer = await browser.evaluate(() => window.location.href);
+  const chatbotFab = screen.getByRole('button', 'المساعد الذكي — Damascene Art');
+  await chatbotFab.tap();
+  await expect(chatbotFab).toHaveAttribute('aria-expanded', 'true', { timeout: 10_000 });
+  expect(await browser.evaluate(() => window.history.length)).toBe(historyLenBeforeDrawer);
+  expect(await browser.evaluate(() => window.location.href)).toBe(urlBeforeDrawer);
+
+  await nav.getByRole('button', 'المتجر').tap();
+  await expect(browser).toHaveURL('/shop');
+  await expect(chatbotFab).toHaveAttribute('aria-expanded', 'false', { timeout: 10_000 });
+});
+
+test('scene-editor tabs use replaceState and survive reload', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const header = screen.getByRole('banner');
+  const main = screen.getByRole('main');
+
+  await app.open('/');
+  await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'محرّر المشهد').tap();
+  await expect(browser).toHaveURL('/scene-editor');
+  await expect(main.getByRole('heading', 'محرّر المشهد')).toBeVisible({ timeout: 10_000 });
+
+  const historyLenBeforeTab = await browser.evaluate(() => window.history.length);
+  await main.getByRole('tab', 'من الكتالوج').tap();
+  await expect(main.getByRole('tab', 'من الكتالوج')).toHaveAttribute('aria-selected', 'true');
+  expect(await browser.evaluate(() => window.location.search)).toBe('?tab=catalog');
+  expect(await browser.evaluate(() => window.history.length)).toBe(historyLenBeforeTab);
+
+  await browser.reload();
+  await expect(main.getByRole('tab', 'من الكتالوج')).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
+
+  await browser.back();
+  await expect(browser).toHaveURL('/');
+});
+
+test('login replaces /login and logout blocks Back to protected pages without protected API calls', async ({ app, browser, screen }) => {
+  const customer = credentials.user('customer');
+  const header = screen.getByRole('banner');
+  const main = screen.getByRole('main');
+
+  await app.open('/');
+  await header.getByRole('button', 'السلة — 0 منتج').tap();
+  await expect(browser).toHaveURL('/login');
+  await expect(main.getByRole('heading', 'تسجيل الدخول')).toBeVisible({ timeout: 10_000 });
+
+  await main.getByLabel('البريد الإلكتروني').fill(customer.username);
+  await main.getByLabel('كلمة المرور').fill(customer.password);
+  await main.getByRole('button', 'تسجيل الدخول').tap();
+  await expect(browser).toHaveURL('/cart');
+  await expect(main.getByRole('heading', 'سلة المشتريات')).toBeVisible({ timeout: 10_000 });
+
+  // Back from intended protected destination skips /login and returns to Home.
+  await browser.back();
+  await expect(browser).toHaveURL('/');
+
+  // Visit protected pages, then sign out.
+  await header.getByRole('button', 'حسابي').tap();
+  await expect(browser).toHaveURL('/account');
+  await expect(main.getByRole('heading', 'حسابي')).toBeVisible({ timeout: 10_000 });
+
+  await main.getByRole('button', /^طلباتي/).tap();
+  await expect(browser).toHaveURL('/orders');
+  await expect(main.getByRole('heading', 'طلباتي')).toBeVisible({ timeout: 10_000 });
+
+  let protectedReadsAfterLogout = 0;
+  await browser.route(/\/api\/customers\/(profile|orders)/, async (route) => {
+    protectedReadsAfterLogout += 1;
+    await route.continue();
+  });
+
+  await header.getByRole('button', 'تسجيل الخروج').tap();
+  await expect(browser).toHaveURL('/');
+  await expect(header.getByRole('button', 'الدخول')).toBeVisible({ timeout: 10_000 });
+  protectedReadsAfterLogout = 0;
+
+  // Pressing Back toward /account must redirect to /login with replaceState and zero protected API calls.
+  await browser.back();
+  await expect(browser).toHaveURL('/login');
+  await expect(main.getByRole('heading', 'تسجيل الدخول')).toBeVisible({ timeout: 10_000 });
+  expect(protectedReadsAfterLogout).toBe(0);
+});
+
+test('checkout replaces /checkout with /confirmation so Back returns to /cart', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const header = screen.getByRole('banner');
+  const main = screen.getByRole('main');
+
+  await app.open('/');
+  await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
+
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
+  await main.getByRole('list', 'المنتجات').getByRole('button', CHECKOUT_PRODUCT).tap();
+  await expect(main.getByRole('heading', CHECKOUT_PRODUCT, { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await main.getByRole('button', 'أضف للسلة').tap();
+  await expect(main.getByText('✓ تم إضافة المنتج للسلة بنجاح')).toBeVisible({ timeout: 10_000 });
+
+  await header.getByRole('button', /^السلة — [1-9]\d* منتج$/).tap();
+  await expect(browser).toHaveURL('/cart');
+  await expect(main.getByRole('heading', 'سلة المشتريات')).toBeVisible({ timeout: 10_000 });
+
+  await main.getByRole('button', 'متابعة الشراء').tap();
+  await expect(browser).toHaveURL('/checkout');
+  await expect(main.getByRole('heading', 'إتمام الطلب')).toBeVisible({ timeout: 10_000 });
+
+  const placeOrderButton = main.getByRole('button', 'تأكيد الطلب');
+  await expect(placeOrderButton).toBeEnabled({ timeout: 10_000 });
+  await placeOrderButton.tap();
+
+  await expect(browser).toHaveURL('/confirmation');
+  await expect(main.getByRole('heading', 'شكراً لك! تم تأكيد طلبك', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(browser).toHaveTitle('تأكيد الطلب | متجر الزبائن — فن دمشقي');
+
+  // Back from confirmation must NOT return to /checkout; it goes to /cart.
+  await browser.back();
+  await expect(browser).toHaveURL('/cart');
+  await expect(main.getByRole('heading', 'سلة المشتريات')).toBeVisible({ timeout: 10_000 });
+});
+
+test('404 route renders Western digits in Arabic/light and English/dark/mobile without overflow', async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+
+  // Arabic + Light desktop
+  await app.open('/unknown-storefront-route');
+  await expect(browser).toHaveURL('/unknown-storefront-route');
+  await expect(main.getByRole('heading', 'الصفحة غير موجودة')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('404', { exact: true })).toBeVisible();
+  await expect(browser).toHaveTitle('الصفحة غير موجودة (404) | متجر الزبائن — فن دمشقي');
+  await main.getByRole('button', 'العودة إلى الرئيسية').tap();
+  await expect(browser).toHaveURL('/');
+
+  // Switch to English + Dark + Mobile (390x844)
+  await browser.setViewport({ width: 390, height: 844 });
+  await browser.emulateMedia({ colorScheme: 'dark' });
+  await app.open('/login');
+  await main.getByLabel('اللغة').selectOption({ value: 'en' });
+  await main.getByLabel('Appearance').selectOption({ value: 'dark' });
+
+  await app.open('/unknown-storefront-route');
+  await expect(main.getByRole('heading', 'Page not found')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('404', { exact: true })).toBeVisible();
+  await expect(browser).toHaveTitle('Page Not Found (404) | Customer Storefront — Damascene Art');
+  expect(await browser.evaluate(() => ({
+    lang: document.documentElement.lang,
+    dir: document.documentElement.dir,
+    colorScheme: getComputedStyle(document.querySelector('.auth-theme-surface')!).colorScheme,
+    noOverflow: document.documentElement.scrollWidth <= window.innerWidth,
+  }))).toEqual({
+    lang: 'en',
+    dir: 'ltr',
+    colorScheme: 'dark',
+    noOverflow: true,
+  });
+
+  await main.getByRole('button', 'Back to home').tap();
+  await expect(browser).toHaveURL('/');
+  await expect(browser).toHaveTitle('Home | Customer Storefront — Damascene Art');
+});
