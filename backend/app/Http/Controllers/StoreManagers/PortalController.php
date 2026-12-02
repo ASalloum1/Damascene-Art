@@ -365,23 +365,16 @@ class PortalController extends Controller
 
     public function messages(Request $request): JsonResponse
     {
-        return $this->respond($request, fn (Store $store): array => [
-            'messages' => $this->backofficeService->messages($request->query(), $store),
-        ], 'Messages retrieved successfully.', 'Unable to retrieve messages right now.');
+        return response()->json([
+            'message' => 'Branch managers do not have access to customer support messages.',
+        ], 403);
     }
 
     public function updateMessageStatus(Request $request, string $kind, int $message): JsonResponse
     {
-        return $this->respond($request, function (Store $store) use ($request, $kind, $message): array {
-            $data = $this->validateApiRequest($request, [
-                'status' => ['required', 'string', 'max:255'],
-                'reply' => ['nullable', 'string'],
-            ]);
-
-            return [
-                'message_item' => $this->backofficeService->updateMessageStatus($kind, $message, $data, $store),
-            ];
-        }, 'Message updated successfully.', 'Unable to update message right now.');
+        return response()->json([
+            'message' => 'Branch managers do not have access to customer support messages.',
+        ], 403);
     }
 
     public function notifications(Request $request): JsonResponse

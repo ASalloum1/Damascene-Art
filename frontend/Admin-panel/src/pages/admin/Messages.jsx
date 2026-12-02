@@ -17,7 +17,7 @@ import { ensureStaffEcho } from '../../utils/staffEcho.js';
 
 const ICONS = { ArrowLeft, ArrowRight, ImagePlus, Lock, MessageSquare, Plus, Send, Wifi, WifiOff, X };
 
-export default function MessagesPage({ navigationOptions }) {
+export default function MessagesPage({ navigationOptions, onNavigate }) {
   const { profile } = useAdmin();
   const echoReady = ensureStaffEcho(profile?.id ? `admin:${profile.id}` : null);
 
@@ -31,6 +31,7 @@ export default function MessagesPage({ navigationOptions }) {
         useEcho={echoReady ? useEcho : null}
         useConnectionStatus={echoReady ? useConnectionStatus : null}
         icons={ICONS}
+        onNavigate={onNavigate}
       />
     </div>
   );

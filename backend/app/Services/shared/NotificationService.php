@@ -77,17 +77,6 @@ class NotificationService
         );
 
         $this->createNotification('admin', null, 'message', 'رسالة جديدة من العملاء', $description, '/admin/messages');
-
-        if ($contactUs->store_id) {
-            $this->createNotification(
-                'store-manager',
-                (int) $contactUs->store_id,
-                'message',
-                'رسالة جديدة من العملاء',
-                $description,
-                '/store/messages',
-            );
-        }
     }
 
     public function notifyNewSpecialOrder(SpecialOrder $specialOrder): void
@@ -106,17 +95,6 @@ class NotificationService
         );
 
         $this->createNotification('admin', null, 'message', 'طلب مخصص جديد', $description, '/admin/messages');
-
-        if ($specialOrder->store_id) {
-            $this->createNotification(
-                'store-manager',
-                (int) $specialOrder->store_id,
-                'message',
-                'طلب مخصص جديد',
-                $description,
-                '/store/messages',
-            );
-        }
     }
 
     public function notifyLowStock(Product $product): void
@@ -198,20 +176,6 @@ class NotificationService
             ->limit(5)
             ->get()
             ->each(fn (Cart $cart) => $this->notifyNewOrder($cart));
-
-        ContactUs::query()
-            ->where('store_id', $store->id)
-            ->latest('id')
-            ->limit(5)
-            ->get()
-            ->each(fn (ContactUs $contactUs) => $this->notifyNewContact($contactUs));
-
-        SpecialOrder::query()
-            ->where('store_id', $store->id)
-            ->latest('id')
-            ->limit(5)
-            ->get()
-            ->each(fn (SpecialOrder $specialOrder) => $this->notifyNewSpecialOrder($specialOrder));
 
         Product::query()
             ->whereHas('category', fn ($query) => $query->where('store_id', $store->id))

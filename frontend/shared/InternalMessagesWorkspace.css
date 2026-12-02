@@ -585,3 +585,125 @@
     max-width: 92%;
   }
 }
+
+.im-subtabs {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--im-surface-2);
+}
+
+.im-subtab-btn {
+  flex: 1;
+  border: 0;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  background: transparent;
+  color: var(--im-text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.im-subtab-btn[aria-pressed='true'] {
+  background: var(--im-surface);
+  color: var(--im-text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.im-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.im-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--im-surface-2);
+  color: var(--im-text-muted);
+}
+
+.im-pill[data-tone='open'] {
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+}
+
+.im-pill[data-tone='closed'] {
+  background: var(--im-surface-2);
+  color: var(--im-text-muted);
+}
+
+.im-pill[data-tone='claimed'] {
+  background: rgba(212, 175, 55, 0.18);
+  color: var(--im-accent-text, #926f13);
+}
+
+.im-pill[data-tone='unclaimed'] {
+  background: rgba(239, 68, 68, 0.12);
+  color: var(--im-danger);
+}
+
+.im-pill[data-tone='link'] {
+  background: rgba(59, 130, 246, 0.12);
+  color: #2563eb;
+}
+
+.im-shell[data-im-theme='dark'] .im-pill[data-tone='open'] {
+  color: #34d399;
+}
+
+.im-shell[data-im-theme='dark'] .im-pill[data-tone='claimed'] {
+  color: #f3d27a;
+}
+
+.im-shell[data-im-theme='dark'] .im-pill[data-tone='link'] {
+  color: #93c5fd;
+}
+
+.im-thread-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.im-conflict-banner {
+  margin: 0 16px 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--im-surface-2);
+  color: var(--im-text-muted);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.im-form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.im-select {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--im-border);
+  background: var(--im-surface);
+  color: var(--im-text);
+  font-size: 13px;
+}

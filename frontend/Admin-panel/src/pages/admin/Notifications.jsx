@@ -16,7 +16,7 @@ import { useToast } from '../../components/ui/Toast.jsx';
 import { relativeTime } from '../../utils/formatters.js';
 import styles from './Notifications.module.css';
 import { describeApiError, fetchNotifications, markAllNotificationsRead, markNotificationRead } from '../../api/adminApi.js';
-import { extractConversationIdFromLink } from '../../../../shared/internalMessagingApi.mjs';
+import { extractMessageLinkTarget } from '../../../../shared/internalMessagingApi.mjs';
 
 const MAIN_TABS = [
   { id: 'center', label: 'مركز الإشعارات' },
@@ -232,7 +232,7 @@ export default function NotificationsPage({ onNavigate }) {
                 filtered.map((notif, index) => {
                   const Icon = getNotifIcon(notif.type);
                   const countId = getTreasuryCountId(notif);
-                  const conversationId = extractConversationIdFromLink(notif.link);
+                  const messageTarget = extractMessageLinkTarget(notif.link);
                   return (
                     <div
                       key={notif.id}
@@ -276,14 +276,14 @@ export default function NotificationsPage({ onNavigate }) {
                             onNavigate?.('financial-reports', { tab: 'treasury', filters: { countId } });
                           }}
                         >عرض تفاصيل العدّ</Button> : null}
-                        {conversationId ? <Button
+                        {messageTarget ? <Button
                           className={styles.notifAction}
                           size="sm"
                           variant="outline"
                           onClick={async (event) => {
                             event.stopPropagation();
                             await markRead(notif.id);
-                            onNavigate?.('messages', { tab: 'internal', conversationId });
+                            onNavigate?.('messages', { tab: messageTarget.tab, conversationId: messageTarget.conversationId });
                           }}
                         >فتح المحادثة</Button> : null}
                       </div>

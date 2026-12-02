@@ -3,8 +3,10 @@
 use App\Http\Controllers\Auth\CustomerRegisterController;
 use App\Http\Controllers\Auth\PortalSessionController;
 use App\Http\Controllers\ChatbotController;
+use App\Http\Controllers\Messaging\FulfillmentMessageController;
 use App\Http\Controllers\Messaging\InternalConversationController;
 use App\Http\Controllers\Messaging\StaffBroadcastAuthController;
+use App\Http\Controllers\Messaging\StaffSupportConversationController;
 use App\Http\Controllers\SceneController;
 use App\Http\Middleware\BootstrapPortalSession;
 use App\Http\Middleware\CustomerRegistrationGate;
@@ -41,6 +43,24 @@ Route::prefix('staff')->middleware([EncryptCookies::class, AddQueuedCookiesToRes
         Route::post('{conversation}/messages', [InternalConversationController::class, 'storeMessage'])->whereNumber('conversation');
         Route::post('{conversation}/read', [InternalConversationController::class, 'markRead'])->whereNumber('conversation');
         Route::get('{conversation}/attachments/{attachment}', [InternalConversationController::class, 'attachment'])->whereNumber(['conversation', 'attachment']);
+    });
+
+    Route::prefix('support-conversations')->group(function (): void {
+        Route::get('customers', [StaffSupportConversationController::class, 'customers']);
+        Route::get('', [StaffSupportConversationController::class, 'index']);
+        Route::post('', [StaffSupportConversationController::class, 'store']);
+        Route::get('{conversation}', [StaffSupportConversationController::class, 'show'])->whereNumber('conversation');
+        Route::post('{conversation}/messages', [StaffSupportConversationController::class, 'storeMessage'])->whereNumber('conversation');
+        Route::post('{conversation}/claim', [StaffSupportConversationController::class, 'claim'])->whereNumber('conversation');
+        Route::post('{conversation}/release', [StaffSupportConversationController::class, 'release'])->whereNumber('conversation');
+        Route::post('{conversation}/status', [StaffSupportConversationController::class, 'updateStatus'])->whereNumber('conversation');
+        Route::post('{conversation}/read', [StaffSupportConversationController::class, 'markRead'])->whereNumber('conversation');
+        Route::get('{conversation}/attachments/{attachment}', [StaffSupportConversationController::class, 'attachment'])->whereNumber(['conversation', 'attachment']);
+    });
+
+    Route::prefix('fulfillment-messages')->group(function (): void {
+        Route::get('', [FulfillmentMessageController::class, 'index']);
+        Route::post('{allocation}/messages', [FulfillmentMessageController::class, 'storeMessage'])->whereNumber('allocation');
     });
 });
 

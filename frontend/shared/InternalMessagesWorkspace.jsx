@@ -5,10 +5,13 @@ import {
   fetchInternalContacts,
   fetchInternalConversation,
   fetchInternalConversations,
+  fetchSupportConversations,
   markInternalConversationRead,
   sendInternalMessage,
   startInternalConversation,
 } from './internalMessagingApi.mjs';
+import FulfillmentMessagesPanel from './FulfillmentMessagesPanel.jsx';
+import SupportInboxPanel from './SupportInboxPanel.jsx';
 import './InternalMessagesWorkspace.css';
 
 function formatLatinTime(isoString, english) {
@@ -77,6 +80,7 @@ export default function InternalMessagesWorkspace({
   useConnectionStatus,
   icons,
   onTotalUnreadChange,
+  onNavigate,
 }) {
   const {
     ArrowLeft,
@@ -97,10 +101,15 @@ export default function InternalMessagesWorkspace({
   const [activeTab, setActiveTab] = useState(() => (
     showSupportTab && initialTab === 'support' ? 'support' : 'internal'
   ));
+  const [internalSection, setInternalSection] = useState('direct');
   const [conversations, setConversations] = useState([]);
   const [totalUnread, setTotalUnread] = useState(0);
+  const [supportUnread, setSupportUnread] = useState(0);
   const [selectedId, setSelectedId] = useState(() => (
-    initialConversationId ? Number(initialConversationId) : null
+    initialTab !== 'support' && initialConversationId ? Number(initialConversationId) : null
+  ));
+  const [initialSupportConvId, setInitialSupportConvId] = useState(() => (
+    initialTab === 'support' && initialConversationId ? Number(initialConversationId) : null
   ));
   const [messages, setMessages] = useState([]);
   const [search, setSearch] = useState('');
@@ -121,11 +130,26 @@ export default function InternalMessagesWorkspace({
   const connectionStatus = useConnectionStatus ? useConnectionStatus() : 'disconnected';
   const isConnected = connectionStatus === 'connected';
 
+  const totalUnreadRef = useRef(0);
+  const supportUnreadRef = useRef(0);
+
+  const publishCombinedUnread = useCallback((nextInternal, nextSupport) => {
+    totalUnreadRef.current = nextInternal;
+    supportUnreadRef.current = nextSupport;
+    const combined = nextInternal + nextSupport;
+    onTotalUnreadChange?.(combined);
+    window.dispatchEvent(new CustomEvent('internal-messages-unread-updated', { detail: { total: combined } }));
+  }, [onTotalUnreadChange]);
+
   const notifyUnreadChanged = useCallback((nextTotal) => {
     setTotalUnread(nextTotal);
-    onTotalUnreadChange?.(nextTotal);
-    window.dispatchEvent(new CustomEvent('internal-messages-unread-updated', { detail: { total: nextTotal } }));
-  }, [onTotalUnreadChange]);
+    publishCombinedUnread(nextTotal, supportUnreadRef.current);
+  }, [publishCombinedUnread]);
+
+  const handleSupportUnreadChange = useCallback((nextSupport) => {
+    setSupportUnread(nextSupport);
+    publishCombinedUnread(totalUnreadRef.current, nextSupport);
+  }, [publishCombinedUnread]);
 
   const loadConversations = useCallback(async (signal) => {
     try {
@@ -185,15 +209,30 @@ export default function InternalMessagesWorkspace({
   useEffect(() => {
     const controller = new AbortController();
     loadConversations(controller.signal);
+    if (showSupportTab) {
+      fetchSupportConversations({ signal: controller.signal })
+        .then((data) => {
+          if (!controller.signal.aborted) {
+            handleSupportUnreadChange(Number(data?.total_unread_count ?? 0));
+          }
+        })
+        .catch(() => {});
+    }
     return () => controller.abort();
-  }, [loadConversations]);
+  }, [loadConversations, showSupportTab, handleSupportUnreadChange]);
 
   useEffect(() => {
-    if (initialConversationId) {
+    if (showSupportTab && initialTab === 'support') {
+      setActiveTab('support');
+      if (initialConversationId) {
+        setInitialSupportConvId(Number(initialConversationId));
+      }
+    } else if (initialConversationId) {
       setActiveTab('internal');
+      setInternalSection('direct');
       setSelectedId(Number(initialConversationId));
     }
-  }, [initialConversationId]);
+  }, [initialConversationId, initialTab, showSupportTab]);
 
   useEffect(() => {
     if (!selectedId) {
@@ -419,35 +458,66 @@ export default function InternalMessagesWorkspace({
             onClick={() => setActiveTab('support')}
           >
             <span>{english ? 'Customer support' : 'دعم الزبائن'}</span>
+            {supportUnread > 0 ? (
+              <span className="im-badge" aria-label={english ? `${supportUnread} unread` : `${supportUnread} غير مقروءة`}>
+                {supportUnread}
+              </span>
+            ) : null}
           </button>
         ) : null}
       </div>
 
-      {error ? (
-        <div className="im-error-banner" role="alert">
-          <span>{error}</span>
-          <button type="button" className="im-secondary-btn" onClick={() => void loadConversations()}>
-            {english ? 'Retry' : 'إعادة المحاولة'}
-          </button>
-        </div>
-      ) : null}
-
       {activeTab === 'support' && showSupportTab ? (
-        <div className="im-thread-panel">
-          <div className="im-empty-box">
-            <MessageSquare size={32} />
-            <h2 className="im-empty-title">
-              {english ? 'Shared customer support inbox' : 'صندوق دعم الزبائن المشترك'}
-            </h2>
-            <p>
-              {english
-                ? 'Registered customer support threads and claims are scheduled in the next ticket.'
-                : 'محادثات دعم الزبائن المسجّلين وخيار الاستلام مجدولة في التذكرة التالية.'}
-            </p>
-          </div>
-        </div>
+        <SupportInboxPanel
+          currentUserId={currentUserId}
+          currentUserRole={currentUserRole}
+          english={english}
+          initialConversationId={initialSupportConvId}
+          useEcho={useEcho}
+          icons={icons}
+          onUnreadChange={handleSupportUnreadChange}
+          onOpenLightbox={setLightboxUrl}
+        />
       ) : (
-        <div className="im-layout" data-mobile-view={selectedId ? 'thread' : 'list'}>
+        <>
+          <div className="im-subtabs" role="group" aria-label={english ? 'Internal message sections' : 'أقسام المحادثات الداخلية'}>
+            <button
+              type="button"
+              className="im-subtab-btn"
+              aria-pressed={internalSection === 'direct'}
+              onClick={() => setInternalSection('direct')}
+            >
+              {english ? 'Direct conversations' : 'المحادثات المباشرة'}
+            </button>
+            <button
+              type="button"
+              className="im-subtab-btn"
+              aria-pressed={internalSection === 'fulfillment'}
+              onClick={() => setInternalSection('fulfillment')}
+            >
+              {english ? 'Fulfillment tasks' : 'رسائل مهام التجهيز'}
+            </button>
+          </div>
+
+          {internalSection === 'fulfillment' ? (
+            <FulfillmentMessagesPanel
+              currentUserId={currentUserId}
+              english={english}
+              icons={icons}
+              onNavigate={onNavigate}
+            />
+          ) : (
+            <>
+              {error ? (
+                <div className="im-error-banner" role="alert">
+                  <span>{error}</span>
+                  <button type="button" className="im-secondary-btn" onClick={() => void loadConversations()}>
+                    {english ? 'Retry' : 'إعادة المحاولة'}
+                  </button>
+                </div>
+              ) : null}
+
+              <div className="im-layout" data-mobile-view={selectedId ? 'thread' : 'list'}>
           <aside className="im-sidebar" aria-label={english ? 'Internal conversations list' : 'قائمة المحادثات الداخلية'}>
             <div className="im-sidebar-top">
               <div className="im-sidebar-actions">
@@ -705,6 +775,9 @@ export default function InternalMessagesWorkspace({
             )}
           </div>
         </div>
+            </>
+          )}
+        </>
       )}
 
       {lightboxUrl ? (
