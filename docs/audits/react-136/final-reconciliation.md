@@ -58,6 +58,25 @@ The manager batches cover all 21 unique manager business test declarations; the 
 
 The initial Admin attempt used an output directory outside the app and stopped at configuration validation; the corrected in-app report path passed. The first default-sandbox Manager B attempt stopped before tests because the sandbox denied binding `127.0.0.1`; the same batch then passed with narrow loopback escalation. Neither startup-only failure is a test failure.
 
+## #136 final-review correction
+
+This report's original sections above remain the #144 snapshot at integrated source `7c2d55dee391c0d91cbbbad136e97f635830a5e1`. A subsequent final review against `46a68222044637c0beafaf2b3c65fc68fd5b6c18` found a regression in the already-counted Admin order-status optimization and one new marketing-scene identity finding across Admin and manager flows. The tab contract correction is not a second Admin finding. The scene finding is counted once in the manager-foundation ledger; the Admin ledger records its direct consumer without duplicating the count. The 478-row inventory is unchanged.
+
+| Owner | #144 snapshot | Current unique findings | Open |
+| --- | ---: | ---: | ---: |
+| shared runtime | 1 fixed | 1 fixed | 0 |
+| customer storefront | 14 fixed | 14 fixed | 0 |
+| Admin panel | 11 fixed | 11 fixed | 0 |
+| Manager foundation | 7 fixed | 8 fixed | 0 |
+| Online manager | 1 fixed | 1 fixed | 0 |
+| **Total** | **34 fixed** | **35 fixed** | **0** |
+
+The Admin fix restores `id: status.value`. The existing orders/reviews journey now checks `aria-selected` and status filtering; the original finding's RED reproduced the seeded order disappearing under the New tab, and the final strict-cache run passed setup plus journey (2/2). The same journey adds a synthetic held-success test for Admin direct scene generation. With the Admin guard temporarily absent, the response released after changing product produced a stale image; the final guarded run passed.
+
+The unique scene finding covers the branch request and manager-direct consumers in the shared manager page and the Admin direct consumer. Request/product selection changes and unmount invalidate ownership; per-operation tokens guard results, errors, and `finally`. The direct save path still uses the returned scene ID. The manager's final strict-cache journey passed 1/1, including branch stale-error and stale-success cases, real local-stack persistence and online approval, direct stale-error switching products, direct stale success after clearing the selection, and generation/save through the local mocked scene service. The manager test's stale-error RED observed the old request's alert after the new request was selected. No real AI or paid generation service was used, and no server-side job cancellation or cost avoidance is claimed.
+
+Final checks on the fix branch: Admin and Manager lint each passed with zero errors and their existing 2/1 warnings; builds passed at 229.01 kB / 73.29 kB gzip and 227.92 kB / 72.73 kB gzip respectively, with existing deferred PDF chunk warnings. Final E2E reruns after bounding route handshakes passed Admin setup + journey 2/2 and Manager journey 1/1. The task-owned Graphify watcher refreshed to 6,904 nodes / 16,885 edges and was stopped cleanly; final explicit update after the last test edit checked 861 code files, re-extracted 480, and found no topology change. The exact commands, fresh database paths, RED/GREEN runs, and the two preserved independent review reports are recorded in `/tmp/damascene-art-spec-136/review-fixes/final-reconciliation.md`. The optional P3 suggestion for a generic request-lifecycle hook was not actioned: the distinct selection/save/unmount lifecycles do not establish a useful shared abstraction. No backend cancellation or generation-quality issue is inferred from these UI checks.
+
 ### Replay and model usage
 
 Every final E2E report records `modelTokens: 0` and `maxModelCallsInStep: 0`. Admin and Manager specs contain no `agent.*` calls, so they used no live model or replay. The Customer Shop `agent.act` ran under strict cache from the existing recording; the full run and targeted retry both report zero model calls. Customer cache SHA256 remained `116a5d9d10e10945ed524eead66bb13bf1bd744e692cb835a3ddf5df5d180859`; strict-cache runs did not write or replace cache entries. Admin and Manager cache directories were absent at the start and no recordings were added.

@@ -4,7 +4,7 @@
 
 ## Completion state
 
-At #138 creation, the 477-row inventory was complete but unreviewed; that historical baseline did not claim a React audit pass. Tickets #138–#143 completed the review and fixes, and #144 reconciled the result: **all 478 final source, dependency, and runtime/config entries are reviewed, with all 34 recorded findings fixed**. The initial baseline and final inventory are both retained below; exact evidence and verification are in the [final reconciliation report](final-reconciliation.md).
+At #138 creation, the 477-row inventory was complete but unreviewed; that historical baseline did not claim a React audit pass. Tickets #138–#143 completed the review and fixes, and #144 reconciled the result at its checked revision: all 478 final source, dependency, and runtime/config entries were reviewed, with 34 recorded findings fixed. The subsequent #136 final review found one regression in the existing Admin order-status optimization and one previously missed marketing-scene identity race across Admin and manager pages. Both are fixed and verified on `codex/spec-136-review-fixes`; the tab regression corrects an existing finding, while the cross-owner scene issue counts once in the manager-foundation ledger. **Current reconciled state: 478 reviewed entries, 35 unique findings fixed, 0 open.** The original #144 snapshot and post-review evidence are retained in the [final reconciliation report](final-reconciliation.md).
 
 The five owner ledgers are the write boundaries for later audit sessions:
 
