@@ -222,11 +222,20 @@ class NotificationService
             ->each(fn (Product $product) => $this->notifyLowStock($product));
     }
 
-    public function markAllRead(string $audience, ?int $storeId = null): void
+    public function markAllRead(string $audience, ?int $storeId = null, ?int $userId = null): void
     {
         SystemNotification::query()
-            ->where('audience', $audience)
-            ->when($storeId, fn ($query) => $query->where('store_id', $storeId))
+            ->where(function ($query) use ($audience, $storeId, $userId): void {
+                $query->where(function ($shared) use ($audience, $storeId): void {
+                    $shared->whereNull('user_id')
+                        ->where('audience', $audience)
+                        ->when($storeId !== null, fn ($q) => $q->where('store_id', $storeId));
+                });
+
+                if ($userId !== null) {
+                    $query->orWhere('user_id', $userId);
+                }
+            })
             ->update(['is_read' => true]);
     }
 
