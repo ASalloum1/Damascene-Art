@@ -60,3 +60,65 @@
   background: var(--color-gold, #C8A45A);
   color: var(--color-navy, #1A1F3A);
 }
+
+.toolbarBetween {
+  justify-content: space-between;
+  align-items: center;
+}
+
+.titleGroup {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.headingTitle {
+  margin: 0;
+  font-size: 18px;
+}
+
+.errorAlert {
+  color: var(--color-red);
+  margin: 0;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+
+.fieldLabel {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.fieldControl {
+  min-height: 38px;
+  padding-inline: 10px;
+}
+
+.tableScroll {
+  overflow-x: auto;
+}
+
+.dataTable {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.dataTable th {
+  text-align: start;
+  padding: 10px;
+}
+
+.dataTable td {
+  padding: 10px;
+}
+
+.actionCell {
+  display: flex;
+  gap: 8px;
+}

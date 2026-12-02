@@ -140,7 +140,7 @@ function CashCountForm({ site, lang, isEn, busy, onSave }) {
   const canSave = !busy && parsedCents !== null && parsedCents >= 0;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <div className={styles.stack10}>
       <div className={styles.formRow}>
         <div className={styles.field}>
           <label htmlFor={`cash-count-${site.store_id}`}>
@@ -206,7 +206,7 @@ function BranchAccountingBreakdown({ site, lang, isEn }) {
               : `صافي مبيعات الفرع: ${formatMoney(t.net_pos_sales, lang)}`}
           </span>
         </div>
-        <div className={styles.kvList} style={{ border: 'none', borderRadius: 0 }}>
+        <div className={`${styles.kvList} ${styles.kvListFlush}`}>
           <div className={styles.kvRow}>
             <span>{isEn ? 'Opening Branch Treasury Balance' : 'رصيد أول اليوم في خزينة الفرع'}</span>
             <strong>{formatMoney(t.opening_balance, lang)}</strong>
@@ -257,7 +257,7 @@ function BranchAccountingBreakdown({ site, lang, isEn }) {
             {isEn ? 'Added & subtracted from Section 1' : 'تُضاف وتُطرح من القسم 1'}
           </span>
         </div>
-        <div className={styles.kvList} style={{ border: 'none', borderRadius: 0 }}>
+        <div className={`${styles.kvList} ${styles.kvListFlush}`}>
           <div className={styles.kvRow}>
             <span>{isEn ? 'Received from Online Store Today (Return Settlements)' : 'مبالغ مستلمة من المتجر الإلكتروني اليوم (تسديدات مرتجعات)'}</span>
             <strong className={Number(t.online_settlements_received || 0) > 0 ? styles.amountIn : ''}>
@@ -291,8 +291,8 @@ function BranchAccountingBreakdown({ site, lang, isEn }) {
             ? `Section 1 (${formatMoney(t.branch_subtotal_before_online, lang)}) + Net Online (${formatSignedMoney(netOnline, lang)}) = ${formatMoney(t.calculated_balance, lang)} · (Inflows +${formatMoney(t.total_inflows, lang)} / Outflows -${formatMoney(t.total_outflows, lang)})`
             : `مجموع القسم 1 (${formatMoney(t.branch_subtotal_before_online, lang)}) + صافي حركات الأونلاين (${formatSignedMoney(netOnline, lang)}) = ${formatMoney(t.calculated_balance, lang)} · (الداخل +${formatMoney(t.total_inflows, lang)} / الخارج -${formatMoney(t.total_outflows, lang)})`}
         </div>
-        <div className={styles.railRow} style={{ paddingBlockStart: 6, borderBlockStart: '1px solid var(--wb-gold-border)' }}>
-          <span style={{ fontSize: 12, color: 'var(--wb-ink)' }}>
+        <div className={`${styles.railRow} ${styles.railRowGoldRule}`}>
+          <span className={styles.textSmInk}>
             {isEn ? 'Latest Physical Cash Count Status' : 'حالة آخر عدّ فعلي للخزينة'}
           </span>
           <span className={`${styles.pill} ${pillClass(cashStatus.tone)}`} data-testid="popup-cash-count-status">
@@ -319,7 +319,7 @@ function OnlineAccountingBreakdown({ site, lang, isEn }) {
             {isEn ? 'Direct shipping refunds only' : 'مرتجعات الشحن المباشرة فقط'}
           </span>
         </div>
-        <div className={styles.kvList} style={{ border: 'none', borderRadius: 0 }}>
+        <div className={`${styles.kvList} ${styles.kvListFlush}`}>
           <div className={styles.kvRow}>
             <span>{isEn ? 'Opening Online Treasury Balance' : 'رصيد أول اليوم في خزينة الأونلاين'}</span>
             <strong>{formatMoney(t.opening_balance, lang)}</strong>
@@ -362,7 +362,7 @@ function OnlineAccountingBreakdown({ site, lang, isEn }) {
             {isEn ? 'Subtracted from Section 1' : 'تُطرح من مجموع القسم 1'}
           </span>
         </div>
-        <div className={styles.kvList} style={{ border: 'none', borderRadius: 0 }}>
+        <div className={`${styles.kvList} ${styles.kvListFlush}`}>
           {payments.length > 0 ? (
             payments.map((payment) => (
               <div key={payment.id} className={styles.kvRow}>
@@ -401,8 +401,8 @@ function OnlineAccountingBreakdown({ site, lang, isEn }) {
             ? `Section 1 Subtotal (${formatMoney(t.subtotal_before_branch_settlements, lang)}) - Total Paid to Branches Today (${formatMoney(t.paid_to_branches_today, lang)}) = ${formatMoney(t.calculated_balance, lang)}`
             : `مجموع القسم 1 (${formatMoney(t.subtotal_before_branch_settlements, lang)}) - إجمالي المدفوع للفروع اليوم (${formatMoney(t.paid_to_branches_today, lang)}) = ${formatMoney(t.calculated_balance, lang)}`}
         </div>
-        <div className={styles.railRow} style={{ paddingBlockStart: 6, borderBlockStart: '1px solid var(--wb-gold-border)' }}>
-          <span style={{ fontSize: 12, color: 'var(--wb-ink)' }}>
+        <div className={`${styles.railRow} ${styles.railRowGoldRule}`}>
+          <span className={styles.textSmInk}>
             {isEn ? 'Latest Physical Cash Count Status' : 'حالة آخر عدّ فعلي للخزينة'}
           </span>
           <span className={`${styles.pill} ${pillClass(cashStatus.tone)}`} data-testid="popup-cash-count-status">
@@ -748,7 +748,7 @@ function TaskExecutionControls({ icons, task, lang, isEn, busy, onAction, onNavi
   if (task.action_type === 'resolve_settlement_shortfall') {
     const outstanding = payload.outstanding_amount || '0.00';
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div className={styles.stack10}>
         <div className={styles.field}>
           <label htmlFor={`reason-${task.id}`}>
             {isEn ? 'Verification note (required if releasing shortfall)' : 'سبب التحقق (مطلوب عند تثبيت أن المبلغ لن يصل)'}
@@ -763,7 +763,7 @@ function TaskExecutionControls({ icons, task, lang, isEn, busy, onAction, onNavi
             onChange={(e) => setReason(e.target.value)}
           />
         </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div className={styles.rowWrap8}>
           <button
             type="button"
             className={styles.primaryBtn}
@@ -804,7 +804,7 @@ function TaskExecutionControls({ icons, task, lang, isEn, busy, onAction, onNavi
 
   if (task.action_type === 'audit_site') {
     return (
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      <div className={styles.rowWrap8}>
         <button
           type="button"
           className={styles.primaryBtn}
@@ -864,11 +864,11 @@ function TaskExecutionControls({ icons, task, lang, isEn, busy, onAction, onNavi
   ].includes(task.action_type);
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-      <span style={{ fontSize: 12, color: 'var(--wb-ink-muted)' }}>
+    <div className={styles.rowBetweenWrap}>
+      <span className={styles.textSmMuted}>
         {isEn ? `Target screen: ${task.en.destination}` : `السجل المرتبط: ${task.ar.destination}`}
       </span>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      <div className={styles.rowWrap8}>
         {isInlineSimpleAction ? (
           <button
             type="button"
@@ -1037,8 +1037,8 @@ function CenteredPopupModal({
           {(receivables || []).map((b) => (
             <div key={b.store_id} className={styles.kvRow}>
               <div>
-                <strong style={{ display: 'block', direction: isEn ? 'ltr' : 'rtl' }}>{b.store_name}</strong>
-                <span style={{ fontSize: 11 }}>
+                <strong className={styles.blockStrong} dir={isEn ? 'ltr' : 'rtl'}>{b.store_name}</strong>
+                <span className={styles.textXs}>
                   {isEn
                     ? `Available ${formatMoney(b.available_amount, lang)} · Transit ${formatMoney(b.in_transit_amount, lang)} · Verify ${formatMoney(b.under_review_amount, lang)}`
                     : `متاح ${formatMoney(b.available_amount, lang)} · بالطريق ${formatMoney(b.in_transit_amount, lang)} · تحقق ${formatMoney(b.under_review_amount, lang)}`}
@@ -1050,8 +1050,8 @@ function CenteredPopupModal({
         </div>
 
         {role === 'online' && selectedRec ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingBlockStart: 8, borderBlockStart: '1px solid var(--wb-border)' }}>
-            <h3 style={{ margin: 0, fontSize: 14, fontWeight: 800, color: 'var(--wb-ink)' }}>
+          <div className={styles.sectionDividerStack}>
+            <h3 className={styles.subSectionHeading}>
               {isEn ? 'Pay & Dispatch New Settlement' : 'دفع وإرسال دفعة تسديد جديدة'}
             </h3>
             <div className={styles.field}>
@@ -1598,7 +1598,7 @@ export default function DailyWorkbench({
       {error ? (
         <section className={styles.panel} role="alert">
           <div className={styles.emptyQueue}>
-            <div className={styles.emptyGlyph} style={{ background: 'var(--wb-danger-bg)', borderColor: 'var(--wb-danger-border)', color: 'var(--wb-danger)' }}>
+            <div className={`${styles.emptyGlyph} ${styles.emptyGlyphDanger}`}>
               <AlertTriangle size={24} aria-hidden="true" />
             </div>
             <h3>{isEn ? 'Could not load dashboard' : 'تعذّر تحميل لوحة العمل'}</h3>
@@ -1697,7 +1697,7 @@ export default function DailyWorkbench({
             <div className={styles.panel}>
               <div className={styles.panelHead}>
                 <h2 className={styles.panelTitle}>{roleCopy.summaryTitle}</h2>
-                <Wallet size={17} style={{ color: 'var(--wb-gold-text)' }} aria-hidden="true" />
+                <Wallet size={17} className={styles.goldIcon} aria-hidden="true" />
               </div>
 
               <div className={styles.railSection}>
@@ -1708,7 +1708,7 @@ export default function DailyWorkbench({
                     data-testid={role === 'branch' ? 'dashboard-metric-today_pos_sales' : 'dashboard-metric-today_online_sales'}
                     onClick={() => onNavigate('financial-reports', { tab: 'sales', filters: { date: businessDate } })}
                   >
-                    <span style={{ color: 'var(--wb-ink-muted)', fontWeight: 700 }}>
+                    <span className={styles.textMutedBold}>
                       {role === 'branch'
                         ? (isEn ? "Today's In-Store POS Sales" : 'مبيعات اليوم الحضورية')
                         : role === 'online'
@@ -1798,7 +1798,7 @@ export default function DailyWorkbench({
               {role === 'branch' && primarySite ? (
                 <div className={styles.railSection}>
                   <div className={styles.railRow}>
-                    <span style={{ fontWeight: 700, color: 'var(--wb-ink)' }}>
+                    <span className={styles.textBoldInk}>
                       {isEn ? '2. Online Movements Today' : '2. حركات الأونلاين مع الفرع اليوم'}
                     </span>
                   </div>
@@ -1815,7 +1815,7 @@ export default function DailyWorkbench({
                     </strong>
                   </div>
                   <div className={styles.railRow}>
-                    <span style={{ fontWeight: 700 }}>{isEn ? 'Net Online Impact' : 'صافي أثر حركات الأونلاين'}</span>
+                    <span className={styles.textBold}>{isEn ? 'Net Online Impact' : 'صافي أثر حركات الأونلاين'}</span>
                     <strong className={Number(primarySite.treasury?.net_online_impact || 0) < 0 ? styles.amountOut : styles.amountIn}>
                       {formatSignedMoney(primarySite.treasury?.net_online_impact, lang)}
                     </strong>
@@ -1826,7 +1826,7 @@ export default function DailyWorkbench({
               {role === 'online' && primarySite ? (
                 <div className={styles.railSection}>
                   <div className={styles.railRow}>
-                    <span style={{ fontWeight: 700, color: 'var(--wb-ink)' }}>
+                    <span className={styles.textBoldInk}>
                       {isEn ? '2. Paid to Branches Today' : '2. تسديدات الأونلاين للفروع اليوم'}
                     </span>
                   </div>
@@ -1837,7 +1837,7 @@ export default function DailyWorkbench({
                     </div>
                   ))}
                   <div className={styles.railRow}>
-                    <span style={{ fontWeight: 700 }}>{isEn ? 'Total Paid Today' : 'إجمالي المدفوع للفروع اليوم'}</span>
+                    <span className={styles.textBold}>{isEn ? 'Total Paid Today' : 'إجمالي المدفوع للفروع اليوم'}</span>
                     <strong className={Number(primarySite.treasury?.paid_to_branches_today || 0) > 0 ? styles.amountOut : ''}>
                       {Number(primarySite.treasury?.paid_to_branches_today || 0) > 0
                         ? `-${formatMoney(primarySite.treasury?.paid_to_branches_today, lang)}`
@@ -1849,12 +1849,12 @@ export default function DailyWorkbench({
 
               <div className={styles.railSection}>
                 <div className={styles.railRow}>
-                  <span style={{ fontWeight: 700, color: 'var(--wb-ink)' }}>
+                  <span className={styles.textBoldInk}>
                     {role === 'admin'
                       ? (isEn ? `Combined Treasuries (${formatNum(sites.length)})` : `مجموع أرصدة الخزائن (${formatNum(sites.length)})`)
                       : (isEn ? '3. Final Calculated Treasury' : '3. الناتج النهائي للخزينة')}
                   </span>
-                  <strong style={{ fontSize: 18 }} data-testid="rail-calculated-treasury">
+                  <strong className={styles.textLgStrong} data-testid="rail-calculated-treasury">
                     {role === 'admin'
                       ? formatMoney(totals.combined_treasury, lang)
                       : formatMoney(primarySite?.treasury?.calculated_balance, lang)}
@@ -1864,24 +1864,23 @@ export default function DailyWorkbench({
                 {role === 'branch' && primarySite ? (
                   <>
                     <div className={styles.railRow}>
-                      <span style={{ color: 'var(--wb-ink-muted)' }}>{isEn ? 'Inflows / Outflows' : 'الداخل / الخارج اليوم'}</span>
-                      <span className={styles.num} style={{ fontSize: 12 }}>
+                      <span className={styles.textMuted}>{isEn ? 'Inflows / Outflows' : 'الداخل / الخارج اليوم'}</span>
+                      <span className={`${styles.num} ${styles.textSm}`}>
                         +{formatMoney(primarySite.treasury?.total_inflows, lang)} / -{formatMoney(primarySite.treasury?.total_outflows, lang)}
                       </span>
                     </div>
                     {primaryCashStatus ? (
                       <div className={styles.railRow}>
-                        <span style={{ color: 'var(--wb-ink-muted)' }}>{isEn ? 'Last Cash Count' : 'آخر عدّ فعلي'}</span>
+                        <span className={styles.textMuted}>{isEn ? 'Last Cash Count' : 'آخر عدّ فعلي'}</span>
                         <span className={`${styles.pill} ${pillClass(primaryCashStatus.tone)}`} data-testid="rail-cash-count-pill">
                           {primaryCashStatus.pill}
                         </span>
                       </div>
                     ) : null}
-                    <div style={{ display: 'flex', gap: 8, marginBlockStart: 4 }}>
+                    <div className={styles.railActionsRow}>
                       <button
                         type="button"
-                        className={`${styles.primaryBtn} ${styles.smallBtn}`}
-                        style={{ flex: 1 }}
+                        className={`${styles.primaryBtn} ${styles.smallBtn} ${styles.flex1}`}
                         data-testid="quick-cash-count-toggle"
                         onClick={() => setInlineCashOpen((o) => !o)}
                       >
@@ -1898,7 +1897,7 @@ export default function DailyWorkbench({
                       </button>
                     </div>
                     {inlineCashOpen ? (
-                      <div style={{ paddingBlockStart: 8, borderBlockStart: '1px solid var(--wb-border)' }}>
+                      <div className={styles.railDividerTop}>
                         <CashCountForm
                           site={primarySite}
                           lang={lang}
@@ -1913,7 +1912,7 @@ export default function DailyWorkbench({
                   <>
                     {role === 'online' && primaryCashStatus ? (
                       <div className={styles.railRow}>
-                        <span style={{ color: 'var(--wb-ink-muted)' }}>{isEn ? 'Last Cash Count' : 'آخر عدّ فعلي'}</span>
+                        <span className={styles.textMuted}>{isEn ? 'Last Cash Count' : 'آخر عدّ فعلي'}</span>
                         <span className={`${styles.pill} ${pillClass(primaryCashStatus.tone)}`} data-testid="rail-cash-count-pill">
                           {primaryCashStatus.pill}
                         </span>
@@ -1935,12 +1934,12 @@ export default function DailyWorkbench({
 
               <div className={styles.railSection}>
                 <div className={styles.railRow}>
-                  <span style={{ fontWeight: 700, color: 'var(--wb-ink)' }}>
+                  <span className={styles.textBoldInk}>
                     {role === 'branch'
                       ? (isEn ? 'Receivable on Online' : 'مستحق الفرع على الأونلاين')
                       : (isEn ? 'Branch Receivables Total' : 'إجمالي مستحقات الفروع')}
                   </span>
-                  <strong style={{ fontSize: 17 }}>
+                  <strong className={styles.textMdStrong}>
                     {role === 'branch'
                       ? formatMoney(primarySite?.receivables?.receivable_amount, lang)
                       : formatMoney(
@@ -1976,7 +1975,7 @@ export default function DailyWorkbench({
                   receivables.map((b) => (
                     <div key={b.store_id} className={styles.railRow}>
                       <span>{b.store_name}</span>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                      <span className={styles.inlineCenter6}>
                         {Number(b.under_review_amount || 0) > 0 ? (
                           <span className={`${styles.pill} ${styles.pillWarning}`}>
                             {isEn ? `Verify ${formatMoney(b.under_review_amount, lang)}` : `تحقق ${formatMoney(b.under_review_amount, lang)}`}

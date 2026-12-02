@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import Sidebar from './Sidebar.jsx';
 import TopBar from './TopBar.jsx';
 import {
@@ -7,6 +7,7 @@ import {
   markNotificationRead,
 } from '../../api/adminApi.js';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
+import { useStaffNotifications } from '../../../../shared/useStaffNotifications.js';
 import styles from './AdminLayout.module.css';
 
 export default function AdminLayout({
@@ -29,67 +30,23 @@ export default function AdminLayout({
     }
   });
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [notifications, setNotifications] = useState([]);
-  const [notificationsLoading, setNotificationsLoading] = useState(false);
-  const [notificationsError, setNotificationsError] = useState('');
 
-  const refreshNotifications = useCallback(async (signal) => {
-    setNotificationsLoading(true);
-    setNotificationsError('');
-    try {
-      const result = await fetchNotifications({ signal });
-      if (!signal?.aborted) {
-        setNotifications(result?.notifications ?? []);
-        setNotificationsError('');
-      }
-    } catch (error) {
-      if (!signal?.aborted) {
-        setNotificationsError(
-          english ? 'Could not load notifications.' : 'تعذّر تحميل الإشعارات.',
-        );
-        console.error('AdminLayout.refreshNotifications: failed to load notifications', {
-          status: error?.status,
-          message: error?.message,
-        });
-      }
-    } finally {
-      if (!signal?.aborted) setNotificationsLoading(false);
-    }
-  }, [english]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    refreshNotifications(controller.signal);
-    const onUpdated = () => refreshNotifications();
-    window.addEventListener('system-notifications-updated', onUpdated);
-    return () => {
-      controller.abort();
-      window.removeEventListener('system-notifications-updated', onUpdated);
-    };
-  }, [refreshNotifications]);
-
-  const handleMarkNotificationRead = useCallback(async (notificationId) => {
-    try {
-      await markNotificationRead(notificationId);
-      setNotifications((current) => current.map((n) => (n.id === notificationId ? { ...n, read: true } : n)));
-    } catch (error) {
-      console.error('AdminLayout.handleMarkNotificationRead: failed', { notificationId, status: error?.status });
-    }
-  }, []);
-
-  const handleMarkAllNotificationsRead = useCallback(async () => {
-    try {
-      await markAllNotificationsRead();
-      setNotifications((current) => current.map((n) => ({ ...n, read: true })));
-    } catch (error) {
-      console.error('AdminLayout.handleMarkAllNotificationsRead: failed', { status: error?.status });
-    }
-  }, []);
-
-  const notificationCount = useMemo(
-    () => notifications.filter((notification) => !notification.read).length,
-    [notifications],
-  );
+  const loadNotifications = useCallback((signal) => fetchNotifications({ signal }), []);
+  const {
+    notifications,
+    unreadCount: notificationCount,
+    loading: notificationsLoading,
+    error: notificationsError,
+    refresh: refreshNotifications,
+    markRead: handleMarkNotificationRead,
+    markAllRead: handleMarkAllNotificationsRead,
+  } = useStaffNotifications({
+    english,
+    logContext: 'AdminLayout',
+    loadNotifications,
+    markNotificationRead,
+    markAllNotificationsRead,
+  });
 
   function toggleSidebar() {
     setSidebarCollapsed((prev) => {

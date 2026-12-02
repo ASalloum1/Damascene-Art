@@ -14,6 +14,7 @@ import {
 import StaffLoginForm from '../../shared/StaffLoginForm.jsx';
 import { AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../shared/authPreferencesContext.js';
+import { useStaffNotifications } from '../../shared/useStaffNotifications.js';
 import StaffRouteStatus from '../../shared/StaffRouteStatus.jsx';
 import {
   buildRouteUrl,
@@ -84,9 +85,6 @@ function Dashboard() {
   const [locationTick, setLocationTick] = useState(0);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [notifications, setNotifications] = useState([]);
-  const [notificationsLoading, setNotificationsLoading] = useState(false);
-  const [notificationsError, setNotificationsError] = useState('');
 
   const routeState = useMemo(() => {
     void locationTick;
@@ -169,58 +167,25 @@ function Dashboard() {
     replaceQuery({ tab: tabId });
   }, [replaceQuery]);
 
-  const refreshNotifications = useCallback(async (signal) => {
-    setNotificationsLoading(true);
-    setNotificationsError('');
-    try {
-      const result = await request('notifications', signal);
-      if (!signal?.aborted) {
-        setNotifications(result?.notifications ?? []);
-        setNotificationsError('');
-      }
-    } catch (error) {
-      if (!signal?.aborted) {
-        setNotificationsError(
-          english ? 'Could not load notifications.' : 'تعذّر تحميل الإشعارات.',
-        );
-        console.error('Dashboard.refreshNotifications: failed to load notifications', {
-          status: error?.status,
-          message: error?.message,
-        });
-      }
-    } finally {
-      if (!signal?.aborted) setNotificationsLoading(false);
-    }
-  }, [english, request]);
+  const loadNotifications = useCallback((signal) => request('notifications', signal), [request]);
+  const markNotificationRead = useCallback((id) => request('markNotificationRead', id), [request]);
+  const markAllNotificationsRead = useCallback(() => request('markAllNotificationsRead'), [request]);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    refreshNotifications(controller.signal);
-    const onUpdated = () => refreshNotifications();
-    window.addEventListener('system-notifications-updated', onUpdated);
-    return () => {
-      controller.abort();
-      window.removeEventListener('system-notifications-updated', onUpdated);
-    };
-  }, [refreshNotifications]);
-
-  const handleMarkNotificationRead = useCallback(async (notificationId) => {
-    try {
-      await request('markNotificationRead', notificationId);
-      setNotifications((current) => current.map((n) => (n.id === notificationId ? { ...n, read: true } : n)));
-    } catch (error) {
-      console.error('Dashboard.handleMarkNotificationRead: failed', { notificationId, status: error?.status });
-    }
-  }, [request]);
-
-  const handleMarkAllNotificationsRead = useCallback(async () => {
-    try {
-      await request('markAllNotificationsRead');
-      setNotifications((current) => current.map((n) => ({ ...n, read: true })));
-    } catch (error) {
-      console.error('Dashboard.handleMarkAllNotificationsRead: failed', { status: error?.status });
-    }
-  }, [request]);
+  const {
+    notifications,
+    unreadCount,
+    loading: notificationsLoading,
+    error: notificationsError,
+    refresh: refreshNotifications,
+    markRead: handleMarkNotificationRead,
+    markAllRead: handleMarkAllNotificationsRead,
+  } = useStaffNotifications({
+    english,
+    logContext: 'Dashboard',
+    loadNotifications,
+    markNotificationRead,
+    markAllNotificationsRead,
+  });
 
   const handleSelectNotification = useCallback((notification) => {
     if (!notification?.link) return;
@@ -253,11 +218,6 @@ function Dashboard() {
       // Ignore malformed notification link.
     }
   }, [basePath, role, isOnlineManager]);
-
-  const unreadCount = useMemo(
-    () => notifications.filter((notification) => !notification.read).length,
-    [notifications],
-  );
 
   const activePageId = routeState.status === 'ok' ? routeState.route.id : null;
   const activeNavItem = navigationItems.find((item) => item.id === activePageId);

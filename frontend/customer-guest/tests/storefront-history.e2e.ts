@@ -12,14 +12,14 @@ test('3 pages, back twice, forward twice stay consistent for URL, title, nav, an
 
   await app.open('/');
   await expect(browser).toHaveURL('/');
-  await expect(browser).toHaveTitle('الرئيسية | متجر الزبائن — فن دمشقي');
+  await expect(browser).toHaveTitle('الرئيسية | متجر الزبائن: فن دمشقي');
   await expect(nav.getByRole('button', 'الرئيسية')).toHaveAttribute('aria-current', 'page');
 
   // Page 2: Shop
   await nav.getByRole('button', 'المتجر').tap();
   await expect(browser).toHaveURL('/shop');
   await expect(main.getByRole('heading', 'المتجر', { level: 2 })).toBeVisible({ timeout: 10_000 });
-  await expect(browser).toHaveTitle('المتجر | متجر الزبائن — فن دمشقي');
+  await expect(browser).toHaveTitle('المتجر | متجر الزبائن: فن دمشقي');
   await expect(nav.getByRole('button', 'المتجر')).toHaveAttribute('aria-current', 'page');
 
   // Page 3: Product details with numeric ID
@@ -27,34 +27,34 @@ test('3 pages, back twice, forward twice stay consistent for URL, title, nav, an
   await expect(main.getByRole('heading', PRODUCT_NAME, { level: 1 })).toBeVisible({ timeout: 10_000 });
   const productPath = await browser.evaluate(() => window.location.pathname);
   expect(productPath).toMatch(/^\/products\/[1-9]\d*$/);
-  await expect(browser).toHaveTitle(`${PRODUCT_NAME} | متجر الزبائن — فن دمشقي`);
+  await expect(browser).toHaveTitle(`${PRODUCT_NAME} | متجر الزبائن: فن دمشقي`);
   await expect(nav.getByRole('button', 'المتجر')).toHaveAttribute('aria-current', 'page');
 
   // Back 1 -> Shop
   await browser.back();
   await expect(browser).toHaveURL('/shop');
   await expect(main.getByRole('list', 'المنتجات')).toBeVisible({ timeout: 10_000 });
-  await expect(browser).toHaveTitle('المتجر | متجر الزبائن — فن دمشقي');
+  await expect(browser).toHaveTitle('المتجر | متجر الزبائن: فن دمشقي');
   await expect(nav.getByRole('button', 'المتجر')).toHaveAttribute('aria-current', 'page');
 
   // Back 2 -> Home
   await browser.back();
   await expect(browser).toHaveURL('/');
-  await expect(browser).toHaveTitle('الرئيسية | متجر الزبائن — فن دمشقي');
+  await expect(browser).toHaveTitle('الرئيسية | متجر الزبائن: فن دمشقي');
   await expect(nav.getByRole('button', 'الرئيسية')).toHaveAttribute('aria-current', 'page');
 
   // Forward 1 -> Shop
   await browser.forward();
   await expect(browser).toHaveURL('/shop');
   await expect(main.getByRole('list', 'المنتجات')).toBeVisible({ timeout: 10_000 });
-  await expect(browser).toHaveTitle('المتجر | متجر الزبائن — فن دمشقي');
+  await expect(browser).toHaveTitle('المتجر | متجر الزبائن: فن دمشقي');
   await expect(nav.getByRole('button', 'المتجر')).toHaveAttribute('aria-current', 'page');
 
   // Forward 2 -> Product
   await browser.forward();
   await expect(browser).toHaveURL(productPath);
   await expect(main.getByRole('heading', PRODUCT_NAME, { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await expect(browser).toHaveTitle(`${PRODUCT_NAME} | متجر الزبائن — فن دمشقي`);
+  await expect(browser).toHaveTitle(`${PRODUCT_NAME} | متجر الزبائن: فن دمشقي`);
   await expect(nav.getByRole('button', 'المتجر')).toHaveAttribute('aria-current', 'page');
 });
 
@@ -218,7 +218,7 @@ test('checkout replaces /checkout with /confirmation so Back returns to /cart', 
 
   await expect(browser).toHaveURL('/confirmation');
   await expect(main.getByRole('heading', 'شكراً لك! تم تأكيد طلبك', { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await expect(browser).toHaveTitle('تأكيد الطلب | متجر الزبائن — فن دمشقي');
+  await expect(browser).toHaveTitle('تأكيد الطلب | متجر الزبائن: فن دمشقي');
 
   // Back from confirmation must NOT return to /checkout; it goes to /cart.
   await browser.back();
@@ -234,7 +234,7 @@ test('404 route renders Western digits in Arabic/light and English/dark/mobile w
   await expect(browser).toHaveURL('/unknown-storefront-route');
   await expect(main.getByRole('heading', 'الصفحة غير موجودة')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('404', { exact: true })).toBeVisible();
-  await expect(browser).toHaveTitle('الصفحة غير موجودة (404) | متجر الزبائن — فن دمشقي');
+  await expect(browser).toHaveTitle('الصفحة غير موجودة (404) | متجر الزبائن: فن دمشقي');
   await main.getByRole('button', 'العودة إلى الرئيسية').tap();
   await expect(browser).toHaveURL('/');
 
@@ -248,7 +248,7 @@ test('404 route renders Western digits in Arabic/light and English/dark/mobile w
   await app.open('/unknown-storefront-route');
   await expect(main.getByRole('heading', 'Page not found')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('404', { exact: true })).toBeVisible();
-  await expect(browser).toHaveTitle('Page Not Found (404) | Customer Storefront — Damascene Art');
+  await expect(browser).toHaveTitle('Page Not Found (404) | Customer Storefront: Damascene Art');
   expect(await browser.evaluate(() => ({
     lang: document.documentElement.lang,
     dir: document.documentElement.dir,
@@ -263,5 +263,5 @@ test('404 route renders Western digits in Arabic/light and English/dark/mobile w
 
   await main.getByRole('button', 'Back to home').tap();
   await expect(browser).toHaveURL('/');
-  await expect(browser).toHaveTitle('Home | Customer Storefront — Damascene Art');
+  await expect(browser).toHaveTitle('Home | Customer Storefront: Damascene Art');
 });
