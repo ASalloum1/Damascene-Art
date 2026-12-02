@@ -27,6 +27,7 @@ export const onlineManagerMenuItems = [
   { id: 'reviews', icon: 'reviews', label: 'التقييمات والمراجعات' },
   { id: 'marketing-scene', icon: 'sparkles', label: 'مشهد تسويقي' },
   { id: 'notifications', icon: 'notifications', label: 'الإشعارات' },
+  { id: 'messages', icon: 'messages', label: 'الرسائل' },
   { id: 'profile', icon: 'user', label: 'الملف الشخصي' },
   { id: 'financial-reports', icon: 'reports', label: 'المبيعات والخزينة' },
 ];

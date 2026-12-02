@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { staffSession } from '../../../shared/browserStaffSession.mjs';
 import { staffIdentityKey } from '../../../shared/staffAuth.mjs';
 import { fetchProfile } from '../api/adminApi.js';
+import { disconnectStaffEcho } from '../utils/staffEcho.js';
 import { isAdminUser } from '../utils/session.js';
 import { AdminContext } from './adminContext.js';
 
@@ -29,6 +30,7 @@ function CookieAdminProvider({ children }) {
             : identity.status === 'refreshing' && profileState.status === 'ready' ? 'refreshing'
               : profileState.status;
   const logout = useCallback(async () => {
+    disconnectStaffEcho();
     const response = await staffSession.logout();
     if (response.ok || response.status === 401) window.location.replace('/staff/login');
   }, []);

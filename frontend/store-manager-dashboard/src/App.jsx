@@ -1,4 +1,5 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEchoNotification } from '@laravel/echo-react';
 import { ToastProvider } from './components/ui/Toast.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { StoreManagerProvider, useStoreManager } from './context/StoreManagerContext.jsx';
@@ -10,7 +11,27 @@ import { useAuth } from './context/AuthContext.jsx';
 import StaffLoginForm from '../../shared/StaffLoginForm.jsx';
 import { AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../shared/authPreferencesContext.js';
+import { fetchInternalConversations } from '../../shared/internalMessagingApi.mjs';
+import { ensureStaffEcho } from './utils/staffEcho.js';
 import styles from './App.module.css';
+
+function StaffNotificationSubscriber({ userId, onNotify }) {
+  const onNotifyRef = useRef(onNotify);
+  useEffect(() => {
+    onNotifyRef.current = onNotify;
+  }, [onNotify]);
+
+  useEchoNotification(
+    `App.Models.User.${userId}`,
+    () => {
+      onNotifyRef.current();
+    },
+    [],
+    [userId],
+  );
+
+  return null;
+}
 
 const DashboardPage = lazy(() => import('./pages/DashboardPage.jsx'));
 const ProductsPage = lazy(() => import('./pages/ProductsPage.jsx'));
@@ -69,11 +90,17 @@ function Dashboard() {
   const navigationItems = isOnlineManager ? onlineManagerMenuItems : menuItems;
   const initialParams = new URLSearchParams(window.location.search);
   const initialPage = initialParams.get('page');
+  const initialConversation = initialParams.get('conversation');
   const [selectedPage, setSelectedPage] = useState(() => initialPage === 'stock-transfers' && !isOnlineManager ? 'products' : initialPage || 'dashboard');
-  const [navigationOptions, setNavigationOptions] = useState(() => ({ tab: initialParams.get('tab') || (initialPage === 'stock-transfers' && !isOnlineManager ? 'transfers' : undefined) }));
+  const [navigationOptions, setNavigationOptions] = useState(() => ({
+    tab: initialParams.get('tab') || (initialPage === 'stock-transfers' && !isOnlineManager ? 'transfers' : undefined),
+    conversationId: initialConversation && /^\d+$/.test(initialConversation) ? Number(initialConversation) : null,
+  }));
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notificationCount, setNotificationCount] = useState(0);
+  const [messagesUnreadCount, setMessagesUnreadCount] = useState(0);
+  const echoReady = ensureStaffEcho(user?.id ? `${user.role}:${user.id}` : null);
   const activePage = navigationItems.some((item) => item.id === selectedPage)
     ? selectedPage
     : navigationItems[0].id;
@@ -98,6 +125,21 @@ function Dashboard() {
     }
   }, [request]);
 
+  const refreshMessagesUnread = useCallback(async () => {
+    try {
+      const result = await fetchInternalConversations();
+      setMessagesUnreadCount(Number(result?.total_unread_count ?? 0));
+    } catch (error) {
+      console.error('Dashboard.refreshMessagesUnread: failed to load unread messages count', { status: error?.status, message: error?.message });
+    }
+  }, []);
+
+  const handleRealtimeNotification = useCallback(() => {
+    void refreshNotifications();
+    void refreshMessagesUnread();
+    window.dispatchEvent(new Event('internal-messages-refresh'));
+  }, [refreshNotifications, refreshMessagesUnread]);
+
   useEffect(() => {
     const controller = new AbortController();
     request('notifications', controller.signal)
@@ -111,23 +153,40 @@ function Dashboard() {
           console.error('Dashboard: failed to load unread notification count', { status: error?.status, message: error?.message });
         }
       });
+    fetchInternalConversations({ signal: controller.signal })
+      .then((result) => {
+        if (!controller.signal.aborted) {
+          setMessagesUnreadCount(Number(result?.total_unread_count ?? 0));
+        }
+      })
+      .catch(() => {});
+    const handleUnreadUpdate = (event) => {
+      if (typeof event?.detail?.total === 'number') {
+        setMessagesUnreadCount(event.detail.total);
+      } else {
+        void refreshMessagesUnread();
+      }
+    };
     window.addEventListener('system-notifications-updated', refreshNotifications);
+    window.addEventListener('internal-messages-unread-updated', handleUnreadUpdate);
     return () => {
       controller.abort();
       window.removeEventListener('system-notifications-updated', refreshNotifications);
+      window.removeEventListener('internal-messages-unread-updated', handleUnreadUpdate);
     };
-  }, [request, refreshNotifications]);
+  }, [request, refreshNotifications, refreshMessagesUnread]);
 
-  // Derive sidebar nav badge counts from local mock data.
-  // TODO: lift Messages mock to data/mockData.js and wire `messages` here.
   const badgeCounts = useMemo(() => ({
     notifications: notificationCount,
     orders: isOnlineManager ? 0 : mockOrders.filter((o) => o.status === 'جديد').length,
-    messages: 0,
-  }), [isOnlineManager, notificationCount]);
+    messages: messagesUnreadCount,
+  }), [isOnlineManager, notificationCount, messagesUnreadCount]);
 
   return (
     <div className={styles.layout}>
+      {echoReady && user?.id ? (
+        <StaffNotificationSubscriber userId={user.id} onNotify={handleRealtimeNotification} />
+      ) : null}
       <Sidebar
         activePage={activePage}
         onNavigate={navigateToPage}

@@ -4,6 +4,7 @@ import { staffIdentityKey } from '../../../shared/staffAuth.mjs';
 import { staffHome } from '../../../shared/staffNavigation.mjs';
 import { AuthPreferenceControls } from '../../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import { disconnectStaffEcho } from '../utils/staffEcho.js';
 import {
   isOnlineManager,
   isStoreManager,
@@ -68,6 +69,7 @@ function CookieAuthProvider({ children }) {
     return () => controller.abort();
   }, [identity.user, identityKey, identity.status, hasCurrentProfile]);
   const logout = useCallback(async () => {
+    disconnectStaffEcho();
     const response = await staffSession.logout();
     if (response.ok || response.status === 401) window.location.replace('/staff/login');
   }, []);
