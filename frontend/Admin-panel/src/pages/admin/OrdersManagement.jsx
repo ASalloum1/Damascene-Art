@@ -172,7 +172,7 @@ export default function OrdersManagementPage() {
     }
     return [
       { id: 'all', label: 'الكل', count: orders.length },
-      ...STATUSES.map((status) => ({ ...status, count: counts[status.value] })),
+      ...STATUSES.map((status) => ({ ...status, id: status.value, count: counts[status.value] })),
     ];
   }, [orders]);
 

@@ -1,6 +1,24 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 
+function deferred() {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => { resolve = done; });
+  return { promise, resolve };
+}
+
+function waitForDeferred(signal: ReturnType<typeof deferred>, label: string) {
+  const timeout = AbortSignal.timeout(15_000);
+  return Promise.race([
+    signal.promise,
+    new Promise<never>((_, reject) => timeout.addEventListener(
+      'abort',
+      () => reject(new Error(`Timed out waiting for ${label}`)),
+      { once: true },
+    )),
+  ]);
+}
+
 test('a branch attaches a marketing scene for central approval', async ({ app, screen, browser }) => {
   const manager = credentials.user('manager');
   const onlineManager = credentials.user('online');
@@ -33,6 +51,22 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   const requestId = created.data.request.id;
   const requestNumber = created.data.request.number;
 
+  const otherProduct = `E2E Scene Bowl ${Date.now()}`;
+  await main.getByRole('button', 'المنتجات').tap();
+  await main.getByRole('button', 'إضافة صنف جديد').tap();
+  const secondIntake = screen.getByRole('dialog');
+  await secondIntake.getByLabel('اسم الصنف').fill(otherProduct);
+  await secondIntake.getByLabel('المادة والمواصفات').fill('وعاء خزفي بزخرفة شامية');
+  await secondIntake.getByLabel('السعر المقترح').fill('140');
+  await secondIntake.getByLabel('الكمية الواردة').fill('2');
+  await secondIntake.getByLabel('صورة الصنف').setInputFiles('tests/fixtures/product-request.png');
+  const [secondCreatedResponse] = await Promise.all([
+    browser.waitForResponse('**/api/store-manager/product-requests'),
+    secondIntake.getByRole('button', 'إرسال للمراجعة').tap(),
+  ]);
+  expect(secondCreatedResponse.status).toBe(201);
+  const secondRequest = await secondCreatedResponse.json();
+
   const requestCard = () => main.getByRole('article').filter({ hasText: product });
   const imageIsLoaded = (alt: string) => browser.evaluate((label: string) => {
     const image = Array.from(document.images).find((item) => item.alt === label);
@@ -46,7 +80,50 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   const sourceImageAlt = 'صورة المنتج المرفقة بالطلب';
   await expect(screen.getByRole('img', sourceImageAlt)).toBeVisible();
   await expect.poll(() => imageIsLoaded(sourceImageAlt)).toBe(true);
+
+  const staleErrorStarted = deferred();
+  const releaseStaleError = deferred();
+  const staleErrorHandled = deferred();
+  const staleSuccessReady = deferred();
+  const releaseStaleSuccess = deferred();
+  const staleSuccessHandled = deferred();
+  let sceneRequestCount = 0;
+  await browser.route('**/api/store-manager/product-requests/*/scene', async (route) => {
+    if (sceneRequestCount++ === 0) {
+      staleErrorStarted.resolve();
+      await releaseStaleError.promise;
+      await route.fulfill({ status: 422, json: { message: 'Invalid theme.' } });
+      staleErrorHandled.resolve();
+      return;
+    }
+    const response = await route.fetch();
+    if (sceneRequestCount === 2) {
+      staleSuccessReady.resolve();
+      await releaseStaleSuccess.promise;
+    }
+    await route.fulfill({ status: response.status, json: await response.json() });
+    if (sceneRequestCount === 2) staleSuccessHandled.resolve();
+  });
+
   await screen.getByRole('button', 'اختيار النمط: دمشق القديمة').tap();
+  await screen.getByRole('button', 'توليد المشهد وإرفاقه بالطلب').tap();
+  await waitForDeferred(staleErrorStarted, 'branch scene request');
+  await screen.getByLabel('طلب المنتج').selectOption({ value: String(secondRequest.data.request.id) });
+  releaseStaleError.resolve();
+  await waitForDeferred(staleErrorHandled, 'branch stale-error response release');
+  const requestTheme = screen.getByRole('button', 'اختيار النمط: دمشق القديمة');
+  await requestTheme.tap();
+  await expect(requestTheme).toHaveAttribute('aria-pressed', 'true');
+  await expect(main.getByRole('alert')).toHaveCount(0);
+
+  await screen.getByRole('button', 'توليد المشهد وإرفاقه بالطلب').tap();
+  await waitForDeferred(staleSuccessReady, 'branch persisted scene response');
+  await screen.getByLabel('طلب المنتج').selectOption({ value: String(requestId) });
+  releaseStaleSuccess.resolve();
+  await waitForDeferred(staleSuccessHandled, 'branch stale-success response release');
+  await requestTheme.tap();
+  await expect(requestTheme).toHaveAttribute('aria-pressed', 'true');
+  await expect(screen.getByRole('img', 'معاينة المشهد التسويقي')).toHaveCount(0);
 
   const [sceneResponse] = await Promise.all([
     browser.waitForResponse('**/api/store-manager/product-requests/*/scene'),
@@ -66,6 +143,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
 
   const onlineNavigation = screen.getByRole('navigation', 'القائمة الرئيسية');
   await expect(onlineNavigation.getByRole('button', 'مراجعة طلبات المنتجات')).toBeVisible({ timeout: 15_000 });
+
   await onlineNavigation.getByRole('button', 'مراجعة طلبات المنتجات').tap();
   await expect(main.getByRole('heading', 'مراجعة طلبات المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
 
@@ -82,4 +160,88 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   expect(reviewResponse.status).toBe(200);
   await expect(reviewCard().getByText('تم الاعتماد')).toBeVisible({ timeout: 10_000 });
   await expect(reviewCard().getByText('أُضيف المشهد التسويقي إلى معرض المنتج.')).toBeVisible({ timeout: 10_000 });
+
+  const directErrorStarted = deferred();
+  const releaseDirectError = deferred();
+  const directErrorHandled = deferred();
+  const directSuccessReady = deferred();
+  const releaseDirectSuccess = deferred();
+  const directSuccessHandled = deferred();
+  let directGenerationCount = 0;
+  await browser.route('**/api/staff/scene/marketing', async (route) => {
+    if (directGenerationCount++ === 0) {
+      directErrorStarted.resolve();
+      await releaseDirectError.promise;
+      await route.fulfill({ status: 422, json: { message: 'Invalid theme.' } });
+      directErrorHandled.resolve();
+      return;
+    }
+    if (directGenerationCount === 2) {
+      const response = await route.fetch();
+      directSuccessReady.resolve();
+      await releaseDirectSuccess.promise;
+      await route.fulfill({ status: response.status, json: await response.json() });
+      directSuccessHandled.resolve();
+      return;
+    }
+    await route.continue();
+  });
+
+  await onlineNavigation.getByRole('button', 'مشهد تسويقي').tap();
+  await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  const chooseProduct = async (name: string) => {
+    await main.getByLabel('ابحث عن منتج').fill(name);
+    await main.getByRole('option', new RegExp(name)).tap();
+  };
+  const chooseTheme = () => main.getByRole('button', 'اختيار النمط: دمشق القديمة').tap();
+  await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles('tests/fixtures/product-request.png');
+  await chooseProduct('Mosaic Mirror');
+  await chooseTheme();
+  await main.getByRole('button', 'توليد المشهد').tap();
+  await waitForDeferred(directErrorStarted, 'manager direct scene request');
+  await chooseProduct('Wooden Box');
+  releaseDirectError.resolve();
+  await waitForDeferred(directErrorHandled, 'manager direct stale-error response release');
+  const directTheme = main.getByRole('button', 'اختيار النمط: دمشق القديمة');
+  await directTheme.tap();
+  await expect(directTheme).toHaveAttribute('aria-pressed', 'true');
+  await expect(main.getByRole('alert')).toHaveCount(0);
+
+  await onlineNavigation.getByRole('button', 'مراجعة طلبات المنتجات').tap();
+  await expect(main.getByRole('heading', 'مراجعة طلبات المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await onlineNavigation.getByRole('button', 'مشهد تسويقي').tap();
+  await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles('tests/fixtures/product-request.png');
+  await chooseProduct('Mosaic Mirror');
+  await chooseTheme();
+  await main.getByRole('button', 'توليد المشهد').tap();
+  await waitForDeferred(directSuccessReady, 'manager persisted direct scene response');
+  await main.getByLabel('إلغاء اختيار المنتج').tap();
+  releaseDirectSuccess.resolve();
+  await waitForDeferred(directSuccessHandled, 'manager direct stale-success response release');
+  await directTheme.tap();
+  await expect(directTheme).toHaveAttribute('aria-pressed', 'true');
+  await expect(main.getByRole('img', 'المشهد التسويقي المُولَّد')).toHaveCount(0);
+
+  await onlineNavigation.getByRole('button', 'مراجعة طلبات المنتجات').tap();
+  await expect(main.getByRole('heading', 'مراجعة طلبات المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await onlineNavigation.getByRole('button', 'مشهد تسويقي').tap();
+  await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles('tests/fixtures/product-request.png');
+  await chooseProduct('Mosaic Mirror');
+  await chooseTheme();
+  const [generatedResponse] = await Promise.all([
+    browser.waitForResponse('**/api/staff/scene/marketing'),
+    main.getByRole('button', 'توليد المشهد').tap(),
+  ]);
+  expect(generatedResponse.status).toBe(200);
+  const generated = await generatedResponse.json();
+  expect(generated.id).toBeDefined();
+  await expect(main.getByRole('img', 'المشهد التسويقي المُولَّد')).toBeVisible({ timeout: 10_000 });
+  const [saveResponse] = await Promise.all([
+    browser.waitForResponse(`**/api/staff/scene/marketing/${generated.id}/save`),
+    main.getByRole('button', 'حفظ في معرض المنتج').tap(),
+  ]);
+  expect(saveResponse.status).toBe(200);
+
 });
