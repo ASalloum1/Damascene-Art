@@ -12,6 +12,7 @@ use App\Models\ProductCart;
 use App\Models\StockTransfer;
 use App\Models\Store;
 use App\Models\StoreManager;
+use App\Models\TreasuryCashCount;
 use App\Models\TreasuryMovement;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -632,6 +633,90 @@ class RoleDashboardSystemTest extends TestCase
         $this->signInPortal($branchManager)->getJson('/api/online-manager/dashboard')->assertStatus(403);
         $this->signInPortal($onlineManager)->getJson('/api/store-manager/dashboard')->assertStatus(403);
         $this->signInPortal($onlineManager)->getJson('/api/admin/dashboard')->assertStatus(403);
+    }
+
+    public function test_latest_cash_count_persists_across_midnight_rollover_and_excludes_future_counts(): void
+    {
+        $tz = config('app.timezone');
+        $admin = $this->createAdmin('rollover-admin@example.com');
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore('rollover-branch@example.com', 'Rollover Branch');
+
+        // Day 1 at 23:55: opening cash 500.00 and matching cash count saved.
+        $this->travelTo(Carbon::parse('2026-11-26 23:55:00', $tz));
+        TreasuryMovement::query()->create([
+            'store_id' => $branch->id,
+            'movement_type' => 'opening_cash',
+            'source_type' => 'rollover_test',
+            'source_id' => 1,
+            'signed_amount' => '500.00',
+            'recorded_by_user_id' => $branchManager->id,
+            'posted_at' => Carbon::parse('2026-11-26 10:00:00', $tz),
+        ]);
+
+        $day1Count = $this->signInPortal($branchManager)->postJson('/api/store-manager/treasury/counts', [
+            'actual_amount' => '500.00',
+            'expected_balance' => '500.00',
+        ])->assertCreated()->json('data.count');
+
+        // Insert a future count at 12:00 on Day 2 to verify as_of future exclusion.
+        TreasuryCashCount::query()->create([
+            'store_id' => $branch->id,
+            'counted_by_user_id' => $branchManager->id,
+            'actual_amount' => '999.00',
+            'calculated_amount' => '500.00',
+            'variance_amount' => '499.00',
+            'counted_at' => Carbon::parse('2026-11-27 12:00:00', $tz),
+        ]);
+
+        // Day 2 at 00:05 (after midnight rollover, no counts yet today):
+        $this->travelTo(Carbon::parse('2026-11-27 00:05:00', $tz));
+
+        // Branch workbench retains Day 1 latest_count (excludes future count) and matched status.
+        $this->signInPortal($branchManager)->getJson('/api/store-manager/dashboard')
+            ->assertOk()
+            ->assertJsonPath('data.workbench.site.latest_count.id', $day1Count['id'])
+            ->assertJsonPath('data.workbench.site.latest_count.actual_amount', '500.00')
+            ->assertJsonPath('data.workbench.site.cash_count_status.state', 'matched')
+            ->assertJsonPath('data.workbench.site.cash_count_status.current_diff', '0.00');
+
+        // Admin workbench sees Day 1 latest_count for the branch too.
+        $adminDash = $this->signInPortal($admin)->getJson('/api/admin/dashboard')->assertOk();
+        $branchSite = collect($adminDash->json('data.workbench.sites'))->firstWhere('store_id', $branch->id);
+        $this->assertNotNull($branchSite);
+        $this->assertSame($day1Count['id'], $branchSite['latest_count']['id']);
+        $this->assertSame('matched', $branchSite['cash_count_status']['state']);
+
+        // Daily treasury endpoint keeps today's counts history empty (excluding future count) while latest_count returns Day 1.
+        $this->signInPortal($branchManager)->getJson('/api/store-manager/treasury?date=2026-11-27')
+            ->assertOk()
+            ->assertJsonCount(0, 'data.counts')
+            ->assertJsonPath('data.latest_count.id', $day1Count['id']);
+
+        // Day 2 at 00:10: new expense arrives -> status becomes stale while saved Day 1 variance remains immutable.
+        $this->travelTo(Carbon::parse('2026-11-27 00:10:00', $tz));
+        TreasuryMovement::query()->create([
+            'store_id' => $branch->id,
+            'movement_type' => 'store_expense',
+            'source_type' => 'rollover_test',
+            'source_id' => 2,
+            'signed_amount' => '-20.00',
+            'recorded_by_user_id' => $branchManager->id,
+            'posted_at' => now(),
+        ]);
+
+        $this->signInPortal($branchManager)->getJson('/api/store-manager/dashboard')
+            ->assertOk()
+            ->assertJsonPath('data.workbench.site.treasury.calculated_balance', '480.00')
+            ->assertJsonPath('data.workbench.site.latest_count.id', $day1Count['id'])
+            ->assertJsonPath('data.workbench.site.latest_count.variance_amount', '0.00')
+            ->assertJsonPath('data.workbench.site.cash_count_status.state', 'stale')
+            ->assertJsonPath('data.workbench.site.cash_count_status.current_diff', '20.00');
+
+        // Stale snapshot submission is still rejected with 409.
+        $this->signInPortal($branchManager)->postJson('/api/store-manager/treasury/counts', [
+            'actual_amount' => '480.00',
+            'expected_balance' => '500.00',
+        ])->assertStatus(409);
     }
 
     private function createOnlineManager(): User
