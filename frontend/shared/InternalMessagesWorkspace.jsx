@@ -663,7 +663,7 @@ export default function InternalMessagesWorkspace({
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
                       className="im-file-input"
-                      aria-label={english ? 'Attach image' : 'إرفاق صورة'}
+                      aria-label={english ? 'Image attachment file' : 'ملف الصورة المرفقة'}
                       onChange={(e) => {
                         const file = e.target.files?.[0] ?? null;
                         setImageFile(file);
