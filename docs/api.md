@@ -154,7 +154,13 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/admin/transfers/{transfer}/resolve-found` | Admin approves release of a shortage quantity reported found at its sender. |
 | `POST` | `/admin/transfers/{transfer}/resolve-lost` | Admin records a lost shortage quantity and its reason. |
 | `GET` | `/admin/products` | Admin catalog products page with search, category, store, and status filters. |
-| `GET` | `/admin/product-requests` | Admin review queue for additions, card edits, and grouped restock requests. Restock entries are read-only in this flow. |
+| `GET` | `/admin/product-requests` | Admin review queue for additions, card edits, and grouped restock requests with persisted line and transfer history. |
+| `GET` | `/admin/product-requests/restock/{productRequest}/comparison?days=7\|30\|90` | Item-specific balances and sales for active locations; defaults to 30 days. |
+| `POST` | `/admin/product-requests/restock/{productRequest}/allocations` | Create an idempotent transfer linked to one restock line and source location. |
+| `POST` | `/admin/product-requests/restock/{productRequest}/awaiting-purchase` | Record that a restock line is awaiting purchase. |
+| `POST` | `/admin/product-requests/restock/{productRequest}/reopen` | Reopen an awaiting-purchase line. |
+| `POST` | `/admin/product-requests/restock/{productRequest}/complete` | Explicitly complete an open manager-estimate line after its transfers are received. |
+| `POST` | `/admin/product-requests/restock/{productRequest}/close` | Close an unfulfilled remainder with an optional requester-visible reason. |
 | `POST` | `/admin/products` | Admin create-product form. |
 | `GET` | `/admin/products/{product}` | Admin product details view. |
 | `PUT` | `/admin/products/{product}` | Admin product edit form. |
@@ -3154,7 +3160,7 @@ Success shape:
 
 ### Store manager product requests
 
-`GET /store-manager/product-requests` returns requests belonging to the authenticated manager's assigned branch. Optional `type` values are `addition`, `modification`, and `restock`; optional `status` filters a request status. Restocks are grouped into a parent request with stable `id`/`number` and `lines`, each containing a product, line status, optional requested quantity, and current branch balance.
+`GET /store-manager/product-requests` returns requests belonging to the authenticated manager's assigned branch. Optional `type` values are `addition`, `modification`, and `restock`; optional `status` filters a request status. Restocks are grouped into a parent request with stable `id`/`number` and `lines`, each containing a product, line status, optional requested quantity, and current branch balance. Restock lines also include allocated, actually received, outstanding, remaining, and closed quantities; linked transfers and their receipt/shortage events; reviewer decisions, actor, time, and any closure reason. This history is read-only for branch managers.
 
 Submit a multi-item restock with `POST /store-manager/product-requests`:
 
@@ -3169,6 +3175,26 @@ Submit a multi-item restock with `POST /store-manager/product-requests`:
 ```
 
 `items` must contain 1 to 100 distinct existing product ids. `quantity` is optional or `null`; when supplied it must be a positive integer. A blank quantity means the manager will estimate it during the separate review workflow, and is stored as `null`, not zero. Submission is atomic. It does not change product or location stock. The response is `201` and includes the grouped request with product images and current balances.
+
+### Admin restock review
+
+Only Admin sessions can read comparisons or make restock review decisions. Branch and Online Managers can read their own restock history but receive `403` for these Admin routes.
+
+`GET /admin/product-requests/restock/{productRequest}/comparison?days=30` accepts `days=7`, `30`, or `90` (default `30`) and returns the requested product's balances and sales at each active location. `available_quantity` is the balance's current available quantity minus outgoing transfers still in `awaiting_sender`. Transfers in transit or with a shortage are already represented by reserved stock and are not subtracted again. Sales include confirmed point-of-sale quantities and received Online allocations within the selected window. The response identifies the requesting location and the recommended source; each comparison is specific to the line's product.
+
+Create a split allocation with `POST /admin/product-requests/restock/{productRequest}/allocations`:
+
+```json
+{
+  "source_store_id": 7,
+  "quantity": 3,
+  "idempotency_key": "restock-review-action-uuid"
+}
+```
+
+`quantity` must be a positive integer. A known-quantity line cannot be allocated beyond its unreceived and unallocated remainder. The source's current available stock also accounts for other outgoing transfers awaiting sender confirmation. The source balance and line are locked while capacity is checked and the transfer and allocation are created. The response includes the linked transfer reference and status. Reusing the same key and payload returns the existing allocation; reusing it with different values returns `409`.
+
+Review actions use a unique `idempotency_key` (string, max 120 characters). `awaiting-purchase` moves an open line to awaiting purchase, and `reopen` returns it to pending or partially fulfilled. `complete` is only valid for a manager-estimate line after at least one linked transfer is received and none remain outstanding. A known-quantity line is marked fulfilled automatically when its requested quantity is received. `close` accepts an optional `reason` (string, max 2000 characters), stores the unfulfilled remainder, and exposes the reason in requester history. Review decisions do not move stock. Only sender shipment and recipient receipt actions apply the existing transfer balance rules.
 
 ### Store manager order management
 
@@ -3523,7 +3549,7 @@ Warehouse source objects do not include `physical_quantity`. `available_quantity
 
 ### Online Manager product requests
 
-`GET /online-manager/product-requests` returns only addition and card-edit requests for the online review queue. It does not include restock requests. Use `POST /online-manager/product-requests/restock` to submit a restock for the assigned Online store, with the same JSON shape and validation rules as the branch endpoint above. Use `GET /online-manager/product-requests/mine` to read the signed-in manager's own request history, including grouped restocks. Review and fulfillment actions for restock requests are outside this submission/history contract.
+`GET /online-manager/product-requests` returns only addition and card-edit requests for the online review queue. It does not include restock requests. Use `POST /online-manager/product-requests/restock` to submit a restock for the assigned Online store, with the same JSON shape and validation rules as the branch endpoint above. Use `GET /online-manager/product-requests/mine` to read the signed-in manager's own request history, including grouped restocks, line allocations, actual receipt/shortage events, reviewer decisions, and any closure reason. Review actions remain Admin-only.
 
 ### PUT `/online-manager/sources/{store}/status`
 

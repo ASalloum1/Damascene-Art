@@ -8,6 +8,7 @@ use App\Models\Store;
 use App\Services\backoffice\BackofficeService;
 use App\Services\backoffice\DashboardService;
 use App\Services\backoffice\ProductRequestService;
+use App\Services\backoffice\RestockReviewService;
 use App\Services\online\OnlineInventoryService;
 use App\Services\online\OnlineOrderFulfillmentService;
 use App\Services\treasury\BranchSettlementService;
@@ -25,6 +26,7 @@ class PortalController extends Controller
         private readonly ProductRequestService $productRequestService,
         private readonly OnlineOrderFulfillmentService $orderFulfillmentService,
         private readonly BranchSettlementService $branchSettlementService,
+        private readonly RestockReviewService $restockReviewService,
     ) {}
 
     public function dashboard(Request $request): JsonResponse
@@ -370,6 +372,64 @@ class PortalController extends Controller
                 'request' => $this->productRequestService->review($request->user(), $productRequest, $data, $request->file('image')),
             ];
         }, 'Product request reviewed successfully.', 'Unable to review product request right now.');
+    }
+
+    public function restockComparison(Request $request, int $productRequest): JsonResponse
+    {
+        return $this->respond(function () use ($request, $productRequest): array {
+            $data = $this->validateApiRequest($request, [
+                'days' => ['sometimes', 'integer', 'in:7,30,90'],
+            ]);
+
+            return [
+                'comparison' => $this->restockReviewService->comparison($productRequest, (int) ($data['days'] ?? 30)),
+            ];
+        }, 'Restock comparison retrieved successfully.', 'Unable to retrieve restock comparison right now.');
+    }
+
+    public function allocateRestockLine(Request $request, int $productRequest): JsonResponse
+    {
+        return $this->handleRequestFailure(function () use ($request, $productRequest): JsonResponse {
+            $data = $this->validateApiRequest($request, [
+                'source_store_id' => ['required', 'integer', 'exists:stores,id'],
+                'quantity' => ['required', 'integer', 'min:1'],
+                'idempotency_key' => ['required', 'string', 'max:120'],
+            ]);
+            $allocation = $this->restockReviewService->allocate($request->user(), $productRequest, $data);
+
+            return response()->json([
+                'message' => 'Restock allocation created successfully.',
+                'data' => ['allocation' => $allocation],
+            ], $allocation['replayed'] ? 200 : 201);
+        }, 'Unable to allocate this restock line right now.', 'Unable to allocate this restock line right now.', translateHttpExceptions: true, translateModelNotFound: true);
+    }
+
+    public function updateRestockLine(Request $request, int $productRequest, string $action): JsonResponse
+    {
+        return $this->handleRequestFailure(function () use ($request, $productRequest, $action): JsonResponse {
+            $data = $this->validateApiRequest($request, [
+                'idempotency_key' => ['required', 'string', 'max:120'],
+                'reason' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            ]);
+            $action = match ($action) {
+                'awaiting-purchase' => 'awaiting_purchase',
+                'reopen' => 'reopened',
+                'complete' => 'completed',
+                'close' => 'closed',
+            };
+            $line = $this->restockReviewService->transition(
+                $request->user(),
+                $productRequest,
+                $action,
+                $data['idempotency_key'],
+                $data['reason'] ?? null,
+            );
+
+            return response()->json([
+                'message' => 'Restock request line updated successfully.',
+                'data' => ['line' => $line],
+            ], $line['replayed'] ? 200 : 201);
+        }, 'Unable to update this restock line right now.', 'Unable to update this restock line right now.', translateHttpExceptions: true, translateModelNotFound: true);
     }
 
     public function directAddProductRequest(Request $request): JsonResponse

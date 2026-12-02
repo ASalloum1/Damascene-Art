@@ -62,6 +62,11 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::delete('products/{product}', [PortalController::class, 'destroyProduct']);
     Route::post('products/{product}/status', [PortalController::class, 'updateProductStatus']);
     Route::get('product-requests', [PortalController::class, 'productRequests']);
+    Route::get('product-requests/restock/{productRequest}/comparison', [PortalController::class, 'restockComparison'])->whereNumber('productRequest');
+    Route::post('product-requests/restock/{productRequest}/allocations', [PortalController::class, 'allocateRestockLine'])->whereNumber('productRequest');
+    Route::post('product-requests/restock/{productRequest}/{action}', [PortalController::class, 'updateRestockLine'])
+        ->whereNumber('productRequest')
+        ->whereIn('action', ['awaiting-purchase', 'reopen', 'complete', 'close']);
     Route::get('product-requests/locations', [PortalController::class, 'productRequestLocations']);
     Route::post('product-requests/direct-add', [PortalController::class, 'directAddProductRequest']);
     Route::get('product-requests/{productRequest}/link-preview/{product}', [PortalController::class, 'productRequestLinkPreview'])->whereNumber(['productRequest', 'product']);
