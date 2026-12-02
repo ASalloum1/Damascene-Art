@@ -96,7 +96,6 @@ function Dashboard() {
   useEffect(() => {
     if (routeState.status === 'ok' && routeState.needsReplace) {
       replaceRoute(routeState.canonicalUrl);
-      setLocationTick((tick) => tick + 1);
     }
   }, [routeState]);
 

@@ -22,6 +22,18 @@
   background: var(--color-cream);
 }
 
+.layout[data-staff-theme="dark"] .content {
+  background: #111528;
+  color: var(--color-cream);
+}
+
+@media (prefers-color-scheme: dark) {
+  .layout[data-staff-theme="system"] .content {
+    background: #111528;
+    color: var(--color-cream);
+  }
+}
+
 @media (max-width: 720px) {
   .main {
     min-width: 0;
