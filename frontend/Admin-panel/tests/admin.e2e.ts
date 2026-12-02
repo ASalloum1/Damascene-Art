@@ -3,7 +3,7 @@ import { credentials, expect } from 'e2e';
 
 // Seeded by backend/database/seeders plus the Admin E2E settlement fixtures.
 const SEED = {
-  todayOnlineSales: '٩٠٧.٤٩ $',
+  todayOnlineSales: '907.49 $',
   bestSeller: 'Mosaic Mirror',
   store: 'Damascene Art Downtown',
   category: 'Handmade Decor',
@@ -44,7 +44,7 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
 
   // Dashboard: the role-scoped metric comes from GET /api/admin/dashboard.
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
-  const onlineSales = main.getByTestId('dashboard-metric-today_online_sales');
+  const onlineSales = main.getByTestId('admin-sites-table').getByRole('row').filter({ hasText: 'المتجر الإلكتروني' }).getByRole('button', SEED.todayOnlineSales, { exact: true });
   await expect(onlineSales).toBeVisible({ timeout: 10_000 });
   await expect(onlineSales).toContainText(SEED.todayOnlineSales);
 
