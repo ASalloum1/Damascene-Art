@@ -240,6 +240,9 @@ function DirectMarketingScenePage() {
 
   // Refs
   const lastSubmitAt = useRef(0);
+  const selectionVersionRef = useRef(0);
+  const generateOperationRef = useRef(0);
+  const saveOperationRef = useRef(0);
   const abortControllerRef = useRef(null);
   const uploadZoneRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -266,6 +269,18 @@ function DirectMarketingScenePage() {
     setImagePreview(null);
   }, [imagePreview]);
 
+  const handleProductChange = (nextProductId) => {
+    selectionVersionRef.current += 1;
+    generateOperationRef.current += 1;
+    saveOperationRef.current += 1;
+    setProductId(nextProductId);
+    setCurrentResult(null);
+    setSubmitting(false);
+    setSaving(false);
+    setError(null);
+    setToast(null);
+  };
+
   // ── Fetch themes on mount (integration §2.3 lifecycle) ─────────────
   const loadThemes = useCallback((signal) => {
     setThemesLoading(true);
@@ -291,6 +306,9 @@ function DirectMarketingScenePage() {
     const controller = new AbortController();
     loadThemes(controller.signal);
     return () => {
+      selectionVersionRef.current += 1;
+      generateOperationRef.current += 1;
+      saveOperationRef.current += 1;
       controller.abort();
       // Revoke any blob URLs we created.
       for (const url of blobUrlsRef.current) {
@@ -397,6 +415,8 @@ function DirectMarketingScenePage() {
       return;
     }
 
+    const selectionVersion = selectionVersionRef.current;
+    const operation = ++generateOperationRef.current;
     setSubmitting(true);
     setError(null);
     setCurrentResult(null);
@@ -404,9 +424,16 @@ function DirectMarketingScenePage() {
     // Cancel any in-flight call before starting a new one.
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
+      setSaving(false);
     }
     const controller = new AbortController();
     abortControllerRef.current = controller;
+    const ownsGeneration = () => (
+      selectionVersionRef.current === selectionVersion
+      && generateOperationRef.current === operation
+      && abortControllerRef.current === controller
+      && !controller.signal.aborted
+    );
 
     try {
       const data = await generateMarketingScene(
@@ -417,20 +444,21 @@ function DirectMarketingScenePage() {
         },
         { signal: controller.signal },
       );
-      if (controller.signal.aborted) return;
+      if (!ownsGeneration()) return;
       setCurrentResult(data || null);
     } catch (err) {
-      if (controller.signal.aborted) return;
+      if (!ownsGeneration()) return;
       if (err && err.name === 'AbortError') return;
       if (err instanceof SceneApiError && err.status === 403) {
         if (err.errorCode === 'forbidden_actor') setForbidden(true);
       }
       setError(messageForError(err, 'generate'));
     } finally {
+      const ownsOperation = ownsGeneration();
       if (abortControllerRef.current === controller) {
         abortControllerRef.current = null;
       }
-      setSubmitting(false);
+      if (ownsOperation) setSubmitting(false);
     }
   };
 
@@ -453,31 +481,40 @@ function DirectMarketingScenePage() {
 
   const handleSave = async () => {
     if (!currentResult || !currentResult.id || saving) return;
+    const selectionVersion = selectionVersionRef.current;
+    const operation = ++saveOperationRef.current;
     setSaving(true);
     setError(null);
 
     const controller = new AbortController();
     abortControllerRef.current = controller;
+    const ownsSave = () => (
+      selectionVersionRef.current === selectionVersion
+      && saveOperationRef.current === operation
+      && abortControllerRef.current === controller
+      && !controller.signal.aborted
+    );
 
     try {
       await saveMarketingScene(currentResult.id, {
         signal: controller.signal,
       });
-      if (controller.signal.aborted) return;
+      if (!ownsSave()) return;
       setToast({
         kind: 'success',
         message: 'تم حفظ المشهد في معرض المنتج',
       });
       resetAfterSave();
     } catch (err) {
-      if (controller.signal.aborted) return;
+      if (!ownsSave()) return;
       if (err && err.name === 'AbortError') return;
       setError(messageForError(err, 'save'));
     } finally {
+      const ownsOperation = ownsSave();
       if (abortControllerRef.current === controller) {
         abortControllerRef.current = null;
       }
-      setSaving(false);
+      if (ownsOperation) setSaving(false);
     }
   };
 
@@ -542,7 +579,7 @@ function DirectMarketingScenePage() {
         <ProductPicker
           products={productsResource.data?.products ?? []}
           productId={productId}
-          onChange={setProductId}
+          onChange={handleProductChange}
         />
         {productsResource.error ? <p className={styles.errorBanner} role="alert">تعذّر تحميل المنتجات المسموح بإدارتها.</p> : null}
         {productsResource.isLoading ? <p role="status">جاري تحميل المنتجات...</p> : null}
@@ -753,6 +790,8 @@ function RequestMarketingScenePage() {
   const [previewUrl, setPreviewUrl] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const selectionVersionRef = useRef(0);
+  const generateOperationRef = useRef(0);
   const selectedRequest = attachableRequests.find((item) => String(item.id) === requestId);
   const scene = selectedRequest?.proposal?.marketing_scene;
   const sourceImage = resolveImageUrl(selectedRequest?.proposal?.image);
@@ -776,35 +815,53 @@ function RequestMarketingScenePage() {
   useEffect(() => {
     const controller = new AbortController();
     loadThemes(controller.signal);
-    return () => controller.abort();
+    return () => {
+      selectionVersionRef.current += 1;
+      generateOperationRef.current += 1;
+      controller.abort();
+    };
   }, [loadThemes]);
 
   async function generateForRequest() {
     if (!selectedRequest || !selectedThemeId || submitting) return;
+    const selectionVersion = selectionVersionRef.current;
+    const operation = ++generateOperationRef.current;
+    const selectedRequestId = selectedRequest.id;
+    const ownsGeneration = () => (
+      selectionVersionRef.current === selectionVersion
+      && generateOperationRef.current === operation
+    );
     setSubmitting(true);
     setError('');
     try {
-      const result = await request('generateProductRequestScene', selectedRequest.id, { theme_id: selectedThemeId });
-      setPreviewUrl(result.request.proposal.marketing_scene.preview_url);
+      const result = await request('generateProductRequestScene', selectedRequestId, { theme_id: selectedThemeId });
+      if (ownsGeneration()) {
+        setPreviewUrl(result.request.proposal.marketing_scene.preview_url);
+      }
       requestsResource.refresh();
     } catch (generationError) {
-      console.error('RequestMarketingScenePage.generateForRequest: generation failed', {
-        requestId: selectedRequest.id,
-        status: generationError?.status,
-      });
-      setError(generationError?.status === 422
-        ? 'أرفق صورة منتج مع الطلب قبل توليد المشهد.'
-        : 'تعذّر توليد المشهد. تحقق من الاتصال ثم حاول مجددًا.');
+      if (ownsGeneration()) {
+        console.error('RequestMarketingScenePage.generateForRequest: generation failed', {
+          requestId: selectedRequestId,
+          status: generationError?.status,
+        });
+        setError(generationError?.status === 422
+          ? 'أرفق صورة منتج مع الطلب قبل توليد المشهد.'
+          : 'تعذّر توليد المشهد. تحقق من الاتصال ثم حاول مجددًا.');
+      }
     } finally {
-      setSubmitting(false);
+      if (ownsGeneration()) setSubmitting(false);
     }
   }
 
   function selectRequest(value) {
+    selectionVersionRef.current += 1;
+    generateOperationRef.current += 1;
     setRequestId(value);
     setPreviewUrl('');
     setSelectedThemeId(null);
     setError('');
+    setSubmitting(false);
   }
 
   return (

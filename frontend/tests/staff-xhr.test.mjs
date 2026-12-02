@@ -40,6 +40,135 @@ test('staff upload refreshes stale CSRF once and keeps multipart credentials', a
   assert.deepEqual(progress, [0, 0]);
 });
 
+test('concurrent uploads from one helper share an initial CSRF bootstrap', async () => {
+  let cookie = '';
+  let bootstrap = 0;
+  let releaseBootstrap;
+  const bootstrapGate = new Promise((resolve) => { releaseBootstrap = resolve; });
+  const writes = [];
+  class Xhr {
+    upload = {};
+    headers = {};
+    open(method, url) { this.method = method; this.url = url; }
+    setRequestHeader(name, value) { this.headers[name.toLowerCase()] = value; }
+    getResponseHeader() { return 'application/json'; }
+    send(body) {
+      writes.push({ body, headers: this.headers, credentials: this.withCredentials });
+      this.status = 200;
+      this.responseText = '{"data":[]}';
+      queueMicrotask(() => this.onload());
+    }
+  }
+  const upload = createStaffUpload({ origin: 'http://localhost:5173', cookie: () => cookie, xhr: () => new Xhr(),
+    fetcher: async (url) => {
+      if (url.endsWith('/csrf-cookie')) {
+        bootstrap += 1;
+        await bootstrapGate;
+        cookie = 'XSRF-STAFF=token';
+        return new Response(null, { status: 204 });
+      }
+      return Response.json({ data: { user: { id: 1 } } });
+    },
+  });
+  const body = new FormData(); body.append('images[]', new Blob(['x']), 'image.png');
+
+  const pending = [
+    upload('/api/admin/products/1/images', body, () => {}),
+    upload('/api/admin/products/2/images', body, () => {}),
+  ];
+  releaseBootstrap();
+  const responses = await Promise.all(pending);
+
+  assert.equal(bootstrap, 1);
+  assert.deepEqual(responses.map((response) => response.status), [200, 200]);
+  assert.equal(writes.length, 2);
+  assert.ok(writes.every(({ headers, credentials }) => headers['x-xsrf-token'] === 'token' && credentials));
+});
+
+test('concurrent uploads share one CSRF refresh after parallel 419 responses', async () => {
+  let cookie = 'XSRF-STAFF=old';
+  let bootstrap = 0;
+  let releaseBootstrap;
+  const bootstrapGate = new Promise((resolve) => { releaseBootstrap = resolve; });
+  let writes = 0;
+  class Xhr {
+    upload = {};
+    open() {}
+    setRequestHeader() {}
+    getResponseHeader() { return 'application/json'; }
+    send() {
+      writes += 1;
+      this.status = writes <= 2 ? 419 : 200;
+      this.responseText = writes <= 2 ? '{"code":"csrf_mismatch"}' : '{"data":[]}';
+      queueMicrotask(() => this.onload());
+    }
+  }
+  const upload = createStaffUpload({ origin: 'http://localhost:5173', cookie: () => cookie, xhr: () => new Xhr(),
+    identity: () => ({ id: 1, generation: 1 }),
+    fetcher: async (url) => {
+      if (url.endsWith('/csrf-cookie')) {
+        bootstrap += 1;
+        await bootstrapGate;
+        cookie = 'XSRF-STAFF=new';
+        return new Response(null, { status: 204 });
+      }
+      return Response.json({ data: { user: { id: 1 } } });
+    },
+  });
+  const body = new FormData(); body.append('images[]', new Blob(['x']), 'image.png');
+
+  const pending = [
+    upload('/api/admin/products/1/images', body, () => {}),
+    upload('/api/admin/products/2/images', body, () => {}),
+  ];
+  releaseBootstrap();
+  const responses = await Promise.all(pending);
+
+  assert.equal(bootstrap, 1);
+  assert.deepEqual(responses.map((response) => response.status), [200, 200]);
+  assert.equal(writes, 4);
+});
+
+test('concurrent uploads keep progress callbacks and abort signals isolated', async () => {
+  const progress = { first: [], second: [] };
+  const firstController = new AbortController();
+  let firstXhr;
+  class Xhr {
+    upload = {};
+    open(_method, url) { this.url = url; }
+    setRequestHeader() {}
+    getResponseHeader() { return 'application/json'; }
+    send() {
+      this.upload.onprogress({ lengthComputable: true, loaded: this.url.includes('/1/images') ? 25 : 75, total: 100 });
+      if (this.url.includes('/1/images')) {
+        firstXhr = this;
+        return;
+      }
+      this.status = 200;
+      this.responseText = '{"data":[]}';
+      queueMicrotask(() => this.onload());
+    }
+    abort() { this.aborted = true; this.onabort(); }
+  }
+  const upload = createStaffUpload({ origin: 'http://localhost:5173', cookie: () => 'XSRF-STAFF=token', xhr: () => new Xhr(),
+    fetcher: async () => { throw new Error('unexpected fetch'); },
+  });
+  const body = new FormData(); body.append('images[]', new Blob(['x']), 'image.png');
+
+  const first = upload('/api/admin/products/1/images', body, ({ percent }) => progress.first.push(percent), firstController.signal);
+  const second = upload('/api/admin/products/2/images', body, ({ percent }) => progress.second.push(percent));
+  firstController.abort();
+  const [firstResult, secondResult] = await Promise.allSettled([first, second]);
+
+  assert.equal(firstResult.status, 'rejected');
+  assert.equal(firstResult.reason.name, 'AbortError');
+  assert.equal(secondResult.status, 'fulfilled');
+  assert.equal(secondResult.value.status, 200);
+  assert.equal(firstXhr.aborted, true);
+  assert.deepEqual(progress.first, [0, 25]);
+  assert.deepEqual(progress.second, [0, 75]);
+});
+
 test('upload stops when aborted during CSRF refresh', async () => {
   let cookie = 'XSRF-STAFF=old';
   let writes = 0;

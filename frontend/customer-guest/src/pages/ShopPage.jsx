@@ -10,6 +10,7 @@ import { fetchCategories, formatCount, searchProducts } from '../api/catalogApi.
 import styles from './ShopPage.module.css';
 
 const PAGE_SIZE = 9;
+const EMPTY_PRODUCTS = [];
 
 // Store and category filter on the server (GET search?store_id=&category_id=);
 // price, rating, stock and sort apply to the loaded list, since the backend
@@ -57,7 +58,7 @@ export function ShopPage({ onNavigate }) {
   const { storeId, categoryId } = filters;
   const requestKey = `${storeId}|${categoryId}|${reloadKey}`;
   const status = loaded.key === requestKey ? loaded.status : 'loading';
-  const products = loaded.key === requestKey ? loaded.products : [];
+  const products = loaded.key === requestKey ? loaded.products : EMPTY_PRODUCTS;
 
   // Categories for the filter list; the shop still works without them.
   useEffect(() => {
@@ -118,10 +119,11 @@ export function ShopPage({ onNavigate }) {
     const max = parsePrice(filters.maxPrice);
     const sort = SORTS.find((option) => option.value === filters.sort) ?? SORTS[0];
     return products
-      .filter((product) => min === null || product.price >= min)
-      .filter((product) => max === null || product.price <= max)
-      .filter((product) => product.rating >= filters.minRating)
-      .filter((product) => !filters.inStockOnly || product.inStock)
+      .filter((product) =>
+        (min === null || product.price >= min)
+        && (max === null || product.price <= max)
+        && product.rating >= filters.minRating
+        && (!filters.inStockOnly || product.inStock))
       .sort(sort.compare);
   }, [products, filters]);
 

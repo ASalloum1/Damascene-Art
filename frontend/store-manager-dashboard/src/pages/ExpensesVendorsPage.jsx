@@ -56,6 +56,10 @@ export default function ExpensesVendorsPage() {
   const movements = data?.treasury_movements ?? EMPTY_LIST;
   const treasuryTotal = movements.reduce((total, movement) => total + Math.abs(Number(movement.signed_amount)), 0);
   const vendors = data?.vendors ?? EMPTY_LIST;
+  const expenseById = useMemo(() => new Map(expenses.map((expense) => [expense.id, expense])), [expenses]);
+  const paymentById = useMemo(() => new Map(
+    invoices.flatMap((invoice) => invoice.payments.map((payment) => [payment.id, { payment, invoice }])),
+  ), [invoices]);
   const filteredInvoices = useMemo(() => {
     const needle = search.trim().toLocaleLowerCase();
     return invoices.filter((invoice) => {
@@ -314,9 +318,8 @@ export default function ExpensesVendorsPage() {
                 <table className={styles.table}>
                   <thead><tr><th>الحركة</th><th>المرجع</th><th>تاريخ الدفع</th><th>المبلغ الخارج</th></tr></thead>
                   <tbody>{movements.map((movement) => {
-                    const expense = expenses.find((entry) => entry.id === movement.source_id && movement.source_type === 'store_expense');
-                    const payment = invoices.flatMap((invoice) => invoice.payments.map((entry) => ({ ...entry, invoice })))
-                      .find((entry) => entry.id === movement.source_id && movement.source_type === 'vendor_invoice_payment');
+                    const expense = movement.source_type === 'store_expense' ? expenseById.get(movement.source_id) : null;
+                    const payment = movement.source_type === 'vendor_invoice_payment' ? paymentById.get(movement.source_id) : null;
                     const isExpense = movement.source_type === 'store_expense';
                     return (
                       <tr key={movement.id}>

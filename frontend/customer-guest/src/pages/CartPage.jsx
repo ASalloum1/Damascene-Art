@@ -1,5 +1,5 @@
 import { customerFetch } from '../api/customerAuth.js';
-import { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect, useRef } from 'react';
 import { Trash2, ImageIcon, ShoppingCart, AlertCircle, ArrowRight } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
@@ -24,20 +24,19 @@ export function CartPage({ onNavigate, onCartChange }) {
   const [couponMessage, setCouponMessage] = useState('');
   const [pendingDeleteId, setPendingDeleteId] = useState(null);
   const [isDeletingItem, setIsDeletingItem] = useState(false);
+  const cartRequestRef = useRef(null);
 
-  // Fetch cart data on mount
-  useEffect(() => {
-    fetchCart();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const fetchCart = async () => {
+  const fetchCart = useCallback(async () => {
+    cartRequestRef.current?.abort();
+    const controller = new AbortController();
+    cartRequestRef.current = controller;
     setIsLoading(true);
     setError('');
 
     try {
       const response = await customerFetch(`${baseUrl}/api/customers/cart-summary`, {
         method: 'GET',
+        signal: controller.signal,
         headers: {
           'Content-Type': 'application/json',
           'ngrok-skip-browser-warning': 'true',
@@ -50,6 +49,7 @@ export function CartPage({ onNavigate, onCartChange }) {
       }
 
       const data = await response.json();
+      if (controller.signal.aborted) return;
       setCartData(data.data);
 
       // Initialize quantity map
@@ -59,11 +59,20 @@ export function CartPage({ onNavigate, onCartChange }) {
       });
       setQuantityMap(qtyMap);
     } catch (err) {
+      if (controller.signal.aborted) return;
       setError(err.message || 'فشل تحميل السلة');
     } finally {
-      setIsLoading(false);
+      if (!controller.signal.aborted) {
+        setIsLoading(false);
+        if (cartRequestRef.current === controller) cartRequestRef.current = null;
+      }
     }
-  };
+  }, [baseUrl]);
+
+  useEffect(() => {
+    void fetchCart();
+    return () => cartRequestRef.current?.abort();
+  }, [fetchCart]);
 
   const showError = (msg) => {
     setQuantityErrorVariant('error');

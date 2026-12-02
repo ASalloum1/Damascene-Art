@@ -1,8 +1,6 @@
 import { customerFetch } from '../api/customerAuth.js';
-import { useState, useEffect, useMemo } from 'react';
+import { lazy, Suspense, useState, useEffect, useMemo } from 'react';
 import { MapPin, Truck, CreditCard, Plus, Check, ShoppingBag } from 'lucide-react';
-import { loadStripe } from '@stripe/stripe-js';
-import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { useApi } from '../context/apiContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { InputField } from '../components/InputField.jsx';
@@ -12,14 +10,13 @@ import { EmptyState } from '../components/EmptyState.jsx';
 import { OrderSummary } from '../components/OrderSummary.jsx';
 import styles from './CheckoutPage.module.css';
 
+const StripeCheckout = lazy(() => import('./StripeCheckout.jsx'));
+
 // The backend has no payments route yet (no payment intent, no webhook), so
 // orders are placed as cash on delivery and the Stripe step stays hidden.
 // Turn this on once a payments backend can hand the page a client secret.
 const PAYMENTS_ENABLED = false;
 const OFFLINE_PAYMENT_METHOD = 'cash_on_delivery';
-
-const stripePublishableKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY;
-const stripePromise = PAYMENTS_ENABLED && stripePublishableKey ? loadStripe(stripePublishableKey) : null;
 
 const formatAddressLabel = (addr) => `${addr.street}, ${addr.city}, ${addr.country}`;
 const formatPrice = (value) => (Number(value) || 0).toFixed(2);
@@ -66,52 +63,6 @@ const PRICE_REVIEW_REQUIRED_MESSAGE = 'Cart prices changed. Review the current p
 const PRICE_REVIEW_ERROR_MESSAGE = 'تغيّرت أسعار السلة. راجع الأسعار الحالية ووافق عليها قبل إتمام الطلب.';
 const PRICE_REVIEW_CHECKBOX_LABEL = 'أوافق على الأسعار المحدثة قبل تأكيد الطلب';
 
-function StripePaymentForm({ totalLabel }) {
-  const stripe = useStripe();
-  const elements = useElements();
-  const [isPaying, setIsPaying] = useState(false);
-  const [confirmError, setConfirmError] = useState('');
-
-  const handleConfirm = async () => {
-    if (!stripe || !elements) return;
-    setConfirmError('');
-    setIsPaying(true);
-    try {
-      const { error } = await stripe.confirmPayment({
-        elements,
-        confirmParams: {
-          return_url: `${window.location.origin}/?confirmation=1`,
-        },
-      });
-      if (error) {
-        setConfirmError(error.message || 'تعذّر إتمام الدفع. يُرجى التحقق من بيانات البطاقة.');
-      }
-    } catch {
-      setConfirmError('حدث خطأ غير متوقع أثناء الدفع.');
-    } finally {
-      setIsPaying(false);
-    }
-  };
-
-  return (
-    <>
-      <PaymentElement />
-      {confirmError ? (
-        <p className={styles.errorMsg} role="alert" aria-live="polite">{confirmError}</p>
-      ) : null}
-      <Button
-        variant="primary"
-        full
-        onClick={handleConfirm}
-        disabled={!stripe || !elements || isPaying}
-        ariaLabel="تأكيد الدفع"
-      >
-        {isPaying ? 'جارٍ تنفيذ الدفع…' : `تأكيد الدفع — ${totalLabel}`}
-      </Button>
-    </>
-  );
-}
-
 export function CheckoutPage({ onNavigate, onCartChange }) {
   const { baseUrl, buildRequestInit } = useApi();
   const [addresses, setAddresses] = useState([]);
@@ -139,32 +90,10 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   // Set by a future payments route; until then the Stripe step is hidden.
   const [clientSecret] = useState('');
-  // Keep this fallback in sync with --color-gold in tokens.css.
-  const [goldHex, setGoldHex] = useState('#C8A45A');
   const selectedAddress = useMemo(
     () => addresses.find((address) => formatAddressLabel(address) === selectedValue),
     [addresses, selectedValue],
   );
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const value = getComputedStyle(document.documentElement)
-      .getPropertyValue('--color-gold')
-      .trim();
-    if (value) setGoldHex(value);
-  }, []);
-
-  const elementsOptions = useMemo(() => ({
-    clientSecret,
-    locale: 'ar',
-    appearance: {
-      theme: 'stripe',
-      variables: {
-        colorPrimary: goldHex,
-        fontFamily: 'Tajawal, system-ui, sans-serif',
-      },
-    },
-  }), [clientSecret, goldHex]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -699,9 +628,9 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
             </h3>
 
             {PAYMENTS_ENABLED && clientSecret ? (
-              <Elements stripe={stripePromise} options={elementsOptions}>
-                <StripePaymentForm totalLabel={`$ ${formatPrice(total)}`} />
-              </Elements>
+              <Suspense fallback={<p role="status">جارٍ إعداد الدفع…</p>}>
+                <StripeCheckout clientSecret={clientSecret} totalLabel={`$ ${formatPrice(total)}`} />
+              </Suspense>
             ) : (
               <>
                 <p className={styles.stateMsg}>

@@ -60,15 +60,5 @@ function ResultCardImpl({ result, onProductClick }) {
   );
 }
 
-function arePropsEqual(prev, next) {
-  return (
-    prev.result.product.id === next.result.product.id &&
-    prev.result.matched_image_url === next.result.matched_image_url &&
-    prev.result.similarity_score === next.result.similarity_score &&
-    prev.result.rank === next.result.rank &&
-    prev.onProductClick === next.onProductClick
-  );
-}
-
-export const ResultCard = React.memo(ResultCardImpl, arePropsEqual);
+export const ResultCard = React.memo(ResultCardImpl);
 export default ResultCard;

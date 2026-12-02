@@ -68,6 +68,15 @@ export default function ExpensesVendorsManagement() {
   const expenses = data?.expenses ?? EMPTY_LIST;
   const movements = data?.treasury_movements ?? EMPTY_LIST;
   const vendors = data?.vendors ?? EMPTY_LIST;
+  const storeById = useMemo(() => new Map((data?.stores ?? EMPTY_LIST).map((store) => [store.id, store])), [data?.stores]);
+  const expenseById = useMemo(() => new Map(expenses.map((expense) => [expense.id, expense])), [expenses]);
+  const invoiceByPaymentId = useMemo(() => {
+    const index = new Map();
+    for (const invoice of invoices) {
+      for (const payment of invoice.payments ?? EMPTY_LIST) index.set(payment.id, invoice);
+    }
+    return index;
+  }, [invoices]);
   const needle = search.trim().toLocaleLowerCase();
   const filteredInvoices = useMemo(() => invoices.filter((invoice) =>
     !needle || `${invoice.invoice_number} ${invoice.vendor.name} ${invoice.store.name}`.toLocaleLowerCase().includes(needle)), [invoices, needle]);
@@ -257,12 +266,12 @@ export default function ExpensesVendorsManagement() {
               <table className={styles.table}>
                 <thead><tr><th>الحركة</th><th>الفرع</th><th>التاريخ الفعلي</th><th>المبلغ الخارج</th></tr></thead>
                 <tbody>{movements.map((movement) => {
-                  const expense = movement.source_type === 'store_expense' ? expenses.find((item) => item.id === movement.source_id) : null;
-                  const payment = movement.source_type === 'vendor_invoice_payment' ? invoices.flatMap((invoice) => invoice.payments.map((item) => ({ ...item, invoice }))).find((item) => item.id === movement.source_id) : null;
+                  const expense = movement.source_type === 'store_expense' ? expenseById.get(movement.source_id) : null;
+                  const paymentInvoice = movement.source_type === 'vendor_invoice_payment' ? invoiceByPaymentId.get(movement.source_id) : null;
                   return (
                     <tr key={movement.id}>
-                      <td><b>{expense ? 'مصروف' : 'دفعة تاجر'}</b><small>{expense?.description || `${payment?.invoice?.invoice_number || '—'} · ${payment?.invoice?.vendor?.name || 'تاجر'}`}</small></td>
-                      <td>{data?.stores?.find((store) => store.id === movement.store_id)?.name || '—'}</td>
+                      <td><b>{expense ? 'مصروف' : 'دفعة تاجر'}</b><small>{expense?.description || `${paymentInvoice?.invoice_number || '—'} · ${paymentInvoice?.vendor?.name || 'تاجر'}`}</small></td>
+                      <td>{storeById.get(movement.store_id)?.name || '—'}</td>
                       <td><bdi>{dateLabel(movement.posted_at)}</bdi></td>
                       <td className={styles.moneyCell}>{formatCurrency(Math.abs(movement.signed_amount))}</td>
                     </tr>
@@ -281,7 +290,7 @@ export default function ExpensesVendorsManagement() {
                 <tr key={vendor.id}>
                   <td><b>{vendor.name}</b></td>
                   <td>{toArabicNum(vendor.invoice_count)}</td>
-                  <td>{(vendor.store_ids || []).map((id) => data?.stores?.find((store) => store.id === id)?.name || '—').join('، ')}</td>
+                  <td>{(vendor.store_ids || []).map((id) => storeById.get(id)?.name || '—').join('، ')}</td>
                   <td>{formatCurrency(vendor.paid_amount)}</td>
                   <td className={styles.moneyCell}>{formatCurrency(vendor.outstanding_amount)}</td>
                 </tr>

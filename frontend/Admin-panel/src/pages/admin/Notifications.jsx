@@ -148,9 +148,9 @@ export default function NotificationsPage({ onNavigate }) {
         t.id === 'all'
           ? undefined
           : t.id === 'unread'
-          ? notifications.filter((n) => !n.read).length || undefined
+          ? unreadCount || undefined
           : undefined,
-    })), [notifications]);
+    })), [unreadCount]);
 
   async function markAllRead() {
     try {

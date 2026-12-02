@@ -22,11 +22,16 @@ function createHeldCheck(result: HeldCheck['result']): HeldCheck {
   };
 }
 
-async function signInCustomer(app: App, screen: Screen) {
-  const customer = credentials.user('customer');
+async function signInCustomer(
+  app: App,
+  screen: Screen,
+  account: 'customer' | 'stockCheckout' = 'customer',
+  openApp = true,
+) {
+  const customer = credentials.user(account);
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
-  await app.open('/');
+  if (openApp) await app.open('/');
   await header.getByRole('button', 'الدخول').tap();
   await main.getByLabel('البريد الإلكتروني').fill(customer.username);
   await main.getByLabel('كلمة المرور').fill(customer.password);
@@ -186,6 +191,115 @@ test('same-customer focus revalidation keeps the profile draft mounted', async (
     privateContentExists: document.querySelector('[data-customer-private-content]') !== null,
   }));
   expect(afterLogout).toEqual({ oldFieldConnected: false, privateContentExists: false });
+});
+
+test('a late cart summary cannot replace the next customer’s navbar count', async ({ app, browser, screen }) => {
+  let markOldSummarySeen = () => {};
+  const oldSummarySeen = new Promise<void>((resolve) => { markOldSummarySeen = resolve; });
+  let releaseOldSummary = () => {};
+  const oldSummaryReleased = new Promise<void>((resolve) => { releaseOldSummary = resolve; });
+  let markOldSummaryHandled = () => {};
+  const oldSummaryHandled = new Promise<void>((resolve) => { markOldSummaryHandled = resolve; });
+  let holdFirstSummary = true;
+
+  await browser.route('**/api/customers/cart-summary', async (route) => {
+    if (route.request.method !== 'GET' || !holdFirstSummary) {
+      await route.continue();
+      return;
+    }
+
+    holdFirstSummary = false;
+    markOldSummarySeen();
+    await oldSummaryReleased;
+    try {
+      await route.fulfill({ status: 200, json: { data: { items_count: 9 } } });
+    } catch {
+      // The app may abort the previous customer's request on sign-out.
+    } finally {
+      markOldSummaryHandled();
+    }
+  });
+
+  const header = screen.getByRole('banner');
+  await signInCustomer(app, screen, 'stockCheckout');
+  await oldSummarySeen;
+  try {
+    await header.getByRole('button', 'تسجيل الخروج').tap();
+    await expect(header.getByRole('button', 'الدخول')).toBeVisible({ timeout: 10_000 });
+    await signInCustomer(app, screen, 'customer', false);
+    await expect(header.getByRole('button', 'السلة — 0 منتج')).toBeVisible({ timeout: 10_000 });
+
+    releaseOldSummary();
+    await oldSummaryHandled;
+    await browser.evaluate(() => new Promise<void>((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    }));
+    await expect(header.getByRole('button', 'السلة — 0 منتج')).toBeVisible({ timeout: 10_000 });
+    await expect(header.getByRole('button', 'السلة — 9 منتج')).toHaveCount(0, { timeout: 10_000 });
+  } finally {
+    releaseOldSummary();
+  }
+});
+
+test('cart mount aborts its StrictMode replay request', async ({ app, browser, screen }) => {
+  const { header, main } = await signInCustomer(app, screen);
+  await browser.evaluate(() => {
+    const audit = window as typeof window & { cartSummaryLifecycle?: { requests: number; aborted: number } };
+    const originalFetch = window.fetch.bind(window);
+    audit.cartSummaryLifecycle = { requests: 0, aborted: 0 };
+    window.fetch = (input, init) => {
+      const rawUrl = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      const url = new URL(rawUrl, window.location.href);
+      const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+      const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
+      if (url.pathname === '/api/customers/cart-summary'
+        && method === 'GET'
+        && headers.get('X-Portal-Activity') !== 'passive') {
+        audit.cartSummaryLifecycle!.requests += 1;
+        init?.signal?.addEventListener('abort', () => {
+          audit.cartSummaryLifecycle!.aborted += 1;
+        }, { once: true });
+      }
+      return originalFetch(input, init);
+    };
+  });
+
+  await header.getByRole('button', 'السلة — 0 منتج').tap();
+  await expect(main.getByRole('heading', 'سلة المشتريات')).toBeVisible();
+  await expect(main.getByText('سلة المشتريات فارغة')).toBeVisible({ timeout: 10_000 });
+  const lifecycle = await browser.evaluate(() => (
+    (window as typeof window & { cartSummaryLifecycle?: { requests: number; aborted: number } }).cartSummaryLifecycle
+  ));
+  expect(lifecycle).toEqual({ requests: 2, aborted: 1 });
+});
+
+test('wishlist mount aborts its StrictMode replay request', async ({ app, browser, screen }) => {
+  const { header, main } = await signInCustomer(app, screen);
+  await browser.evaluate(() => {
+    const audit = window as typeof window & { wishlistLifecycle?: { requests: number; aborted: number } };
+    const originalFetch = window.fetch.bind(window);
+    audit.wishlistLifecycle = { requests: 0, aborted: 0 };
+    window.fetch = (input, init) => {
+      const rawUrl = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      const url = new URL(rawUrl, window.location.href);
+      if (url.pathname === '/api/customers/wish-lists'
+        && (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase() === 'GET') {
+        audit.wishlistLifecycle!.requests += 1;
+        init?.signal?.addEventListener('abort', () => {
+          audit.wishlistLifecycle!.aborted += 1;
+        }, { once: true });
+      }
+      return originalFetch(input, init);
+    };
+  });
+
+  await header.getByRole('button', 'المفضلة').tap();
+  await expect(main.getByRole('heading', 'قائمة المفضلة')).toBeVisible();
+  await expect(main.getByText('Copper Tray')).toBeVisible({ timeout: 10_000 });
+  const lifecycle = await browser.evaluate(() => (
+    (window as typeof window & { wishlistLifecycle?: { requests: number; aborted: number } }).wishlistLifecycle
+  ));
+  expect(lifecycle).toEqual({ requests: 2, aborted: 1 });
 });
 
 test('private confirmation portals stay hidden and release the focus trap while the session is unverified', { session: 'customer' }, async ({ app, browser, screen }) => {

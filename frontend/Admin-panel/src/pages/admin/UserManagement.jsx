@@ -211,12 +211,15 @@ export default function UserManagementPage() {
   }, []);
 
   // Computed stats
-  const stats = useMemo(() => ({
-    total: users.length,
-    admins: users.filter((u) => u.roleKey === 'admin').length,
-    managers: users.filter((u) => u.roleKey === 'store-manager' || u.roleKey === 'online-manager').length,
-    customers: users.filter((u) => u.roleKey === 'customers').length,
-  }), [users]);
+  const stats = useMemo(() => {
+    const counts = { total: users.length, admins: 0, managers: 0, customers: 0 };
+    for (const user of users) {
+      if (user.roleKey === 'admin') counts.admins += 1;
+      else if (user.roleKey === 'store-manager' || user.roleKey === 'online-manager') counts.managers += 1;
+      else if (user.roleKey === 'customers') counts.customers += 1;
+    }
+    return counts;
+  }, [users]);
 
   // Filtered rows
   const filteredRows = useMemo(() => {
@@ -376,7 +379,8 @@ export default function UserManagementPage() {
   }
 
   async function handleBulkStatus(status) {
-    const targets = users.filter((u) => selectedIds.includes(u.id) && u.statusKey !== status);
+    const selected = new Set(selectedIds);
+    const targets = users.filter((u) => selected.has(u.id) && u.statusKey !== status);
     const results = await Promise.allSettled(targets.map((u) => updateUserStatus(u.id, status)));
     const failed = results.filter((r) => r.status === 'rejected');
     failed.forEach((r) => console.error('UserManagementPage.handleBulkStatus: update failed', r.reason));

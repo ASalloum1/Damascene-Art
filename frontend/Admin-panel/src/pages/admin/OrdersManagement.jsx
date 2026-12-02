@@ -165,14 +165,16 @@ export default function OrdersManagementPage() {
     return [...names].sort().map((name) => ({ value: name, label: name }));
   }, [orders]);
 
-  const tabs = useMemo(() => [
-    { id: 'all', label: 'الكل', count: orders.length },
-    ...STATUSES.map((s) => ({
-      id: s.value,
-      label: s.label,
-      count: orders.filter((o) => o.status === s.value).length,
-    })),
-  ], [orders]);
+  const tabs = useMemo(() => {
+    const counts = Object.fromEntries(STATUSES.map(({ value }) => [value, 0]));
+    for (const order of orders) {
+      if (counts[order.status] !== undefined) counts[order.status] += 1;
+    }
+    return [
+      { id: 'all', label: 'الكل', count: orders.length },
+      ...STATUSES.map((status) => ({ ...status, id: status.value, count: counts[status.value] })),
+    ];
+  }, [orders]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();

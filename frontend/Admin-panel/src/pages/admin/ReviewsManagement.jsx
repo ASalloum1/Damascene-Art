@@ -139,16 +139,26 @@ export default function ReviewsManagementPage() {
 
   const stats = useMemo(() => {
     const total = reviews.length;
-    const sum = reviews.reduce((acc, r) => acc + Number(r.rating || 0), 0);
+    const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    let sum = 0;
+    let pending = 0;
+    let attention = 0;
+    for (const review of reviews) {
+      const rating = Number(review.rating || 0);
+      sum += rating;
+      if (counts[rating] !== undefined) counts[rating] += 1;
+      if (review.status === 'pending') pending += 1;
+      if (needsAttention(review)) attention += 1;
+    }
     const dist = [5, 4, 3, 2, 1].map((stars) => {
-      const count = reviews.filter((r) => Number(r.rating) === stars).length;
+      const count = counts[stars];
       const pct = total > 0 ? Math.round((count / total) * 100) : 0;
       return { stars, pct, label: RATING_OPTIONS.find((o) => o.value === String(stars)).label };
     });
     return {
       total,
-      pending: reviews.filter((r) => r.status === 'pending').length,
-      attention: reviews.filter(needsAttention).length,
+      pending,
+      attention,
       average: total > 0 ? toArabicNum((sum / total).toFixed(1)) : '٠',
       dist,
     };

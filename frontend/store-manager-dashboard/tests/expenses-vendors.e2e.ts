@@ -93,6 +93,9 @@ test('a branch records expenses and vendor invoices in its treasury', { session:
   await expect(main.getByText('مصروف')).toBeVisible();
   await expect(main.getByText('إجمالي الخروج النقدي الظاهر')).toBeVisible();
   await expect(main.getByText('٩٨٥,٠٠٠ $', { exact: true })).toBeVisible();
+  const treasuryRows = main.getByRole('table').getByRole('row');
+  await expect(treasuryRows.filter({ hasText: 'مواد تغليف E2E' })).toHaveCount(1);
+  await expect(treasuryRows.filter({ hasText: supplier })).toHaveCount(1);
 
   await browser.setViewport({ width: 390, height: 844 });
   await expectRtlViewport(browser, 390);

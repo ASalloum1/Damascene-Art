@@ -18,7 +18,7 @@
 // misconfigured backend is silently discarded; in dev we surface a
 // console.warn so the issue is visible without breaking the UX.
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { SectionHeader } from '../../components/SectionHeader.jsx';
 import { generateCustomerEdit, validateImage } from '../../api/sceneEditor.js';
@@ -96,11 +96,18 @@ export default function SceneEditorPage({ onNavigate }) {
   const [currentResult, setCurrentResult] = useState(null);
   const [history, setHistory] = useState([]);
   const [error, setError] = useState(null);
+  const generationOperationRef = useRef(null);
 
-  const throttle = useGenerateThrottle(5);
+  const { remaining: throttleRemaining, isThrottled, start: startThrottle } = useGenerateThrottle(5);
 
   useEffect(() => {
     primeCustomerCsrf().catch(() => {});
+  }, []);
+
+  useEffect(() => () => {
+    const operation = generationOperationRef.current;
+    generationOperationRef.current = null;
+    operation?.controller.abort();
   }, []);
 
   // Switching tabs also clears the other side's selection so source state
@@ -118,7 +125,7 @@ export default function SceneEditorPage({ onNavigate }) {
   const promptOk = promptLen >= 1 && promptLen <= 1000;
 
   const canGenerate =
-    !generating && !throttle.isThrottled && hasSource && promptOk;
+    !generating && !isThrottled && hasSource && promptOk;
 
   // ─── Generate handler ─────────────────────────────────────────────────
   //
@@ -127,23 +134,33 @@ export default function SceneEditorPage({ onNavigate }) {
   // whether the source came from upload or catalog). If the asset is
   // unreachable we surface a friendly error and abort.
   const handleGenerate = useCallback(async () => {
-    if (!canGenerate) return;
-    setError(null);
+    if (!canGenerate || generationOperationRef.current) return;
 
     let imageBlob = null;
     if (sourceType === 'upload') {
-      const v = validateImage(uploadFile);
-      if (v) {
-        setError(v);
+      const validationError = validateImage(uploadFile);
+      if (validationError) {
+        setError(validationError);
         return;
       }
       imageBlob = uploadFile;
-    } else {
-      // Catalog source — pull the product image and pack it as a blob.
-      try {
+    }
+
+    const operation = { controller: new AbortController() };
+    generationOperationRef.current = operation;
+    const { signal } = operation.controller;
+    const isCurrentOperation = () => generationOperationRef.current === operation && !signal.aborted;
+    let generationStarted = false;
+    setError(null);
+    setGenerating(true);
+
+    try {
+      if (sourceType === 'catalog') {
+        // Catalog source requires the details id before the image can be read.
         const detailsUrl = `${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.productDetails}`;
         const detailsRes = await fetch(detailsUrl, {
           method: 'POST',
+          signal,
           headers: {
             'Content-Type': 'application/json',
             Accept: 'application/json',
@@ -151,33 +168,36 @@ export default function SceneEditorPage({ onNavigate }) {
           },
           body: JSON.stringify({ product_id: catalogProductId }),
         });
+        if (!isCurrentOperation()) return;
         if (!detailsRes.ok) throw new Error('product_details_http_' + detailsRes.status);
         const detailsJson = await detailsRes.json();
+        if (!isCurrentOperation()) return;
         const imageUrl =
           detailsJson?.data?.product?.images?.[0] ||
           detailsJson?.data?.product?.image;
         if (!imageUrl) throw new Error('product_has_no_image');
         const imgRes = await fetch(imageUrl, {
+          signal,
           headers: { 'ngrok-skip-browser-warning': 'true' },
         });
+        if (!isCurrentOperation()) return;
         if (!imgRes.ok) throw new Error('product_image_http_' + imgRes.status);
         imageBlob = await imgRes.blob();
-      } catch {
-        setError('تعذّر تحميل صورة المنتج المختار. حاول مرة أخرى.');
-        return;
+        if (!isCurrentOperation()) return;
       }
-    }
 
-    setGenerating(true);
-    throttle.start(); // start the 5s window even if the request errors
+      if (!isCurrentOperation()) return;
+      startThrottle(); // Catalog preparation failures do not consume the 5s window.
+      generationStarted = true;
 
-    try {
       const raw = await generateCustomerEdit({
         image: imageBlob,
         prompt,
         sourceType,
         sourceProductId: sourceType === 'catalog' ? catalogProductId : null,
+        signal,
       });
+      if (!isCurrentOperation()) return;
       const scrubbed = scrubResult(raw);
       if (!scrubbed?.image_url) {
         throw new Error('invalid_response');
@@ -192,11 +212,19 @@ export default function SceneEditorPage({ onNavigate }) {
       });
       setCurrentResult(scrubbed);
     } catch (err) {
+      if (!isCurrentOperation()) return;
+      if (sourceType === 'catalog' && !generationStarted) {
+        setError('تعذّر تحميل صورة المنتج المختار. حاول مرة أخرى.');
+        return;
+      }
       // eslint-disable-next-line no-console
       console.error('[SceneEditor] generate failed:', err);
       setError(describeError(err));
     } finally {
-      setGenerating(false);
+      if (generationOperationRef.current === operation) {
+        generationOperationRef.current = null;
+        setGenerating(false);
+      }
     }
   }, [
     canGenerate,
@@ -205,7 +233,7 @@ export default function SceneEditorPage({ onNavigate }) {
     catalogProductId,
     prompt,
     currentResult,
-    throttle,
+    startThrottle,
   ]);
 
   // ─── Use for Custom Order — handoff ───────────────────────────────────
@@ -312,7 +340,7 @@ export default function SceneEditorPage({ onNavigate }) {
               onClick={handleGenerate}
               disabled={!canGenerate}
               generating={generating}
-              throttleRemaining={throttle.remaining}
+              throttleRemaining={throttleRemaining}
             />
           </section>
 

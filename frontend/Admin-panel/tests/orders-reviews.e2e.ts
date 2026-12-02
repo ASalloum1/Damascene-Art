@@ -1,6 +1,24 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
+function deferred() {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => { resolve = done; });
+  return { promise, resolve };
+}
+
+function waitForDeferred(signal: ReturnType<typeof deferred>, label: string) {
+  const timeout = AbortSignal.timeout(15_000);
+  return Promise.race([
+    signal.promise,
+    new Promise<never>((_, reject) => timeout.addEventListener(
+      'abort',
+      () => reject(new Error(`Timed out waiting for ${label}`)),
+      { once: true },
+    )),
+  ]);
+}
+
 // Seeded by backend/database/seeders: Omar Khaled's order starts "pending"
 // (shown as جديد) and holds two Damascus Lanterns; every review starts
 // "pending" (shown as بانتظار).
@@ -10,7 +28,7 @@ const SEED = {
   orderProduct: 'Damascus Lantern',
 };
 
-test('an admin changes an order status and publishes then hides a review', { session: 'admin' }, async ({ app, screen }) => {
+test('an admin changes an order status, reviews content, and keeps scene results with their product', { session: 'admin' }, async ({ app, screen, browser }) => {
   const main = screen.getByRole('main');
   const nav = screen.getByRole('navigation');
 
@@ -24,6 +42,22 @@ test('an admin changes an order status and publishes then hides a review', { ses
   await expect(orderRow).toBeVisible({ timeout: 10_000 });
   await expect(orderRow).toContainText('ORD-');
   await expect(orderRow.getByText('جديد', { exact: true })).toBeVisible();
+
+  const newTab = main.getByRole('tab', 'جديد', { exact: false });
+  const shippedTab = main.getByRole('tab', 'تم الشحن', { exact: false });
+  await newTab.tap();
+  await expect(newTab).toHaveAttribute('aria-selected', 'true');
+  await expect(shippedTab).toHaveAttribute('aria-selected', 'false');
+  await expect(orderRow).toBeVisible();
+
+  await shippedTab.tap();
+  await expect(shippedTab).toHaveAttribute('aria-selected', 'true');
+  await expect(orderRow).toHaveCount(0);
+
+  const allTab = main.getByRole('tab', 'الكل', { exact: false });
+  await allTab.tap();
+  await expect(allTab).toHaveAttribute('aria-selected', 'true');
+  await expect(orderRow).toBeVisible();
 
   // Details: GET /api/admin/orders/{order}; status: POST orders/{order}/status.
   await orderRow.getByRole('button', 'خيارات').tap();
@@ -57,4 +91,44 @@ test('an admin changes an order status and publishes then hides a review', { ses
   await expect(reviewCard.getByText('منشور', { exact: true })).toBeVisible({ timeout: 10_000 });
   await reviewCard.getByRole('button', 'إخفاء').tap();
   await expect(reviewCard.getByText('مخفي', { exact: true })).toBeVisible({ timeout: 10_000 });
+
+  const generationStarted = deferred();
+  const releaseGeneration = deferred();
+  const generationHandled = deferred();
+  await browser.route('**/api/staff/scene/themes', (route) => route.fulfill({
+    status: 200,
+    json: { themes: [{ id: 'old_damascus_wall', name_en: 'Old Damascus', name_ar: 'دمشق القديمة' }] },
+  }));
+  await browser.route('**/api/staff/scene/marketing', async (route) => {
+    generationStarted.resolve();
+    await releaseGeneration.promise;
+    await route.fulfill({
+      status: 200,
+      json: { id: 'e2e-stale-scene', image_url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/zX8AAAAASUVORK5CYII=' },
+    });
+    generationHandled.resolve();
+  });
+
+  await nav.getByRole('button', 'مشهد تسويقي').tap();
+  await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible();
+  const chooseProduct = async (name: string) => {
+    await main.getByLabel('ابحث عن منتج').fill(name);
+    await main.getByRole('option', new RegExp(name)).tap();
+  };
+  await chooseProduct('Mosaic Mirror');
+  await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles('tests/fixtures/product-request.png');
+  const theme = main.getByRole('button', 'اختيار النمط: دمشق القديمة');
+  await expect(theme).toBeVisible();
+  await theme.tap();
+  await expect(theme).toHaveAttribute('aria-pressed', 'true');
+
+  const generate = main.getByRole('button', 'توليد المشهد');
+  await generate.tap();
+  await waitForDeferred(generationStarted, 'Admin scene generation request');
+  await chooseProduct('Wooden Box');
+  releaseGeneration.resolve();
+  await waitForDeferred(generationHandled, 'Admin scene response release');
+  await theme.tap();
+  await expect(theme).toHaveAttribute('aria-pressed', 'true');
+  await expect(main.getByRole('img', 'المشهد التسويقي المُولَّد')).toHaveCount(0);
 });

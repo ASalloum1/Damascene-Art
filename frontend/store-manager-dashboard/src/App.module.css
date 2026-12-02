@@ -29,6 +29,12 @@
   flex-direction: column;
 }
 
+.pageLoading {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+}
+
 @keyframes fadeInUp {
   from {
     opacity: 0;

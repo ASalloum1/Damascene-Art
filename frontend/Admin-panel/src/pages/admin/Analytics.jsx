@@ -26,7 +26,6 @@ import {
 } from '../../data/mockData.js';
 import { formatCurrency, toArabicNum } from '../../utils/formatters.js';
 import { COLORS } from '../../constants/colors.js';
-import { ensureFontsRegistered } from '../../utils/pdf/fonts.js';
 import styles from './Analytics.module.css';
 
 // ── Static chart data ────────────────────────────────────────────────
@@ -232,10 +231,7 @@ export default function AnalyticsPage() {
     setExporting(true);
     let url;
     try {
-      await ensureFontsRegistered();
-      // Lazy-load only the document module — `@react-pdf/renderer` itself is
-      // already bundled in T1's split chunk via FinancialManagement, so a
-      // dynamic import here would just defer code that's likely cached.
+      // Keep the PDF renderer and document out of the route chunk until export.
       const [{ pdf }, { default: AnalyticsReportPdf }] = await Promise.all([
         import('@react-pdf/renderer'),
         import('./pdf/AnalyticsReportPdf.jsx'),

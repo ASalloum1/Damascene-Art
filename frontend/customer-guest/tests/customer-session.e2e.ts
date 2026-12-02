@@ -230,6 +230,7 @@ test('customer can sign out from desktop and mobile navigation', async ({ app, b
   const staffLoginResponse = browser.waitForResponse('**/api/staff/login');
   await screen.getByRole('button', 'تسجيل الدخول').tap();
   expect((await staffLoginResponse).status).toBe(200);
+  await expect(browser).toHaveURL('/admin/');
   await app.open('/');
   expect(await browser.evaluate(async () => (await fetch('/api/staff/me', { credentials: 'include' })).status)).toBe(200);
 

@@ -241,6 +241,9 @@ export default function MarketingScenePage() {
 
   // Refs
   const lastSubmitAt = useRef(0);
+  const selectionVersionRef = useRef(0);
+  const generateOperationRef = useRef(0);
+  const saveOperationRef = useRef(0);
   const abortControllerRef = useRef(null);
   const uploadZoneRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -282,6 +285,18 @@ export default function MarketingScenePage() {
     setImagePreview(null);
   }, [imagePreview]);
 
+  const handleProductChange = (nextProductId) => {
+    selectionVersionRef.current += 1;
+    generateOperationRef.current += 1;
+    saveOperationRef.current += 1;
+    setProductId(nextProductId);
+    setCurrentResult(null);
+    setSubmitting(false);
+    setSaving(false);
+    setError(null);
+    setToast(null);
+  };
+
   // ── Fetch themes on mount (integration §2.3 lifecycle) ─────────────
   const loadThemes = useCallback((signal) => {
     setThemesLoading(true);
@@ -307,6 +322,9 @@ export default function MarketingScenePage() {
     const controller = new AbortController();
     loadThemes(controller.signal);
     return () => {
+      selectionVersionRef.current += 1;
+      generateOperationRef.current += 1;
+      saveOperationRef.current += 1;
       controller.abort();
       // Revoke any blob URLs we created.
       for (const url of blobUrlsRef.current) {
@@ -413,6 +431,8 @@ export default function MarketingScenePage() {
       return;
     }
 
+    const selectionVersion = selectionVersionRef.current;
+    const operation = ++generateOperationRef.current;
     setSubmitting(true);
     setError(null);
     setCurrentResult(null);
@@ -420,9 +440,16 @@ export default function MarketingScenePage() {
     // Cancel any in-flight call before starting a new one.
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
+      setSaving(false);
     }
     const controller = new AbortController();
     abortControllerRef.current = controller;
+    const ownsGeneration = () => (
+      selectionVersionRef.current === selectionVersion
+      && generateOperationRef.current === operation
+      && abortControllerRef.current === controller
+      && !controller.signal.aborted
+    );
 
     try {
       const data = await generateMarketingScene(
@@ -433,20 +460,21 @@ export default function MarketingScenePage() {
         },
         { signal: controller.signal },
       );
-      if (controller.signal.aborted) return;
+      if (!ownsGeneration()) return;
       setCurrentResult(data || null);
     } catch (err) {
-      if (controller.signal.aborted) return;
+      if (!ownsGeneration()) return;
       if (err && err.name === 'AbortError') return;
       if (err instanceof SceneApiError && err.status === 403) {
         if (err.errorCode === 'forbidden_actor') setForbidden(true);
       }
       setError(messageForError(err, 'generate'));
     } finally {
+      const ownsOperation = ownsGeneration();
       if (abortControllerRef.current === controller) {
         abortControllerRef.current = null;
       }
-      setSubmitting(false);
+      if (ownsOperation) setSubmitting(false);
     }
   };
 
@@ -469,31 +497,40 @@ export default function MarketingScenePage() {
 
   const handleSave = async () => {
     if (!currentResult || !currentResult.id || saving) return;
+    const selectionVersion = selectionVersionRef.current;
+    const operation = ++saveOperationRef.current;
     setSaving(true);
     setError(null);
 
     const controller = new AbortController();
     abortControllerRef.current = controller;
+    const ownsSave = () => (
+      selectionVersionRef.current === selectionVersion
+      && saveOperationRef.current === operation
+      && abortControllerRef.current === controller
+      && !controller.signal.aborted
+    );
 
     try {
       await saveMarketingScene(currentResult.id, {
         signal: controller.signal,
       });
-      if (controller.signal.aborted) return;
+      if (!ownsSave()) return;
       setToast({
         kind: 'success',
         message: 'تم حفظ المشهد في معرض المنتج',
       });
       resetAfterSave();
     } catch (err) {
-      if (controller.signal.aborted) return;
+      if (!ownsSave()) return;
       if (err && err.name === 'AbortError') return;
       setError(messageForError(err, 'save'));
     } finally {
+      const ownsOperation = ownsSave();
       if (abortControllerRef.current === controller) {
         abortControllerRef.current = null;
       }
-      setSaving(false);
+      if (ownsOperation) setSaving(false);
     }
   };
 
@@ -558,7 +595,7 @@ export default function MarketingScenePage() {
         <ProductPicker
           products={products}
           productId={productId}
-          onChange={setProductId}
+          onChange={handleProductChange}
         />
         {productsLoading ? <p role="status">جاري تحميل المنتجات...</p> : null}
         {productsError ? <p className={styles.errorBanner} role="alert">تعذّر تحميل المنتجات المسموح بإدارتها.</p> : null}
