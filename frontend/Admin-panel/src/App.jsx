@@ -59,6 +59,12 @@ function AdminShell() {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
 
+  useEffect(() => {
+    document.documentElement.lang = preferences.language;
+    document.documentElement.dir = english ? 'ltr' : 'rtl';
+    document.body.dataset.authTheme = preferences.theme;
+  }, [english, preferences.language, preferences.theme]);
+
   const Page = PAGES[activePage] || DashboardPage;
 
   function navigateToPage(page, options = {}) {

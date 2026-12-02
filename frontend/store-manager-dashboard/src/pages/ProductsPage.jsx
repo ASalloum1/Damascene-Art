@@ -8,23 +8,16 @@ import Modal from '../components/ui/Modal.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
-import { formatCurrency, toArabicNum } from '../utils/formatters.js';
+import { formatCurrency, toLatinNum } from '../utils/formatters.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import styles from './ProductsPage.module.css';
 
 const StockTransfersPage = lazy(() => import('./StockTransfersPage.jsx'));
 
-const STATUS_LABELS = {
-  pending: 'بانتظار المراجعة',
-  approved: 'تم الاعتماد',
-  linked: 'تم الربط بالبطاقة القائمة',
-  rejected: 'مرفوض',
-};
-
 const INITIAL_FORM = { name: '', details: '', price: '', quantity: '' };
 
 function statusVariant(status) {
-  if (status === 'pending') return 'warning';
+  if (status === 'pending' || status === 'processing' || status === 'mixed') return 'warning';
   if (status === 'rejected') return 'danger';
   return 'success';
 }
@@ -37,26 +30,34 @@ function ProductImage({ image, name, className }) {
     : <div className={className} aria-label={`لا توجد صورة لـ ${name}`}><Package size={22} aria-hidden="true" /></div>;
 }
 
-export default function ProductsPage({ navigationOptions = {} }) {
+export default function ProductsPage({ navigationOptions = {}, onNavigate }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
+  const formatDigits = toLatinNum;
   const { showToast } = useToast();
-  const { storeName } = useAuth();
+  const { storeName, user } = useAuth();
+  const onlineManager = user?.role === 'online-manager';
   const { request } = useStoreManager();
   const productsResource = useStoreResource('products');
-  const requestsResource = useStoreResource('productRequests');
-  const products = useMemo(() => productsResource.data?.products ?? [], [productsResource.data]);
+  const requestsResource = useStoreResource(onlineManager ? 'myProductRequests' : 'productRequests');
+  const products = useMemo(() => (productsResource.data?.products ?? []).map((product) => ({
+    ...product,
+    stock: product.stock ?? product.own_stock ?? 0,
+  })), [productsResource.data]);
   const requests = useMemo(() => requestsResource.data?.requests ?? [], [requestsResource.data]);
 
   const [tab, setTab] = useState(() => navigationOptions.tab === 'transfers' ? 'transfers' : 'catalog');
   useEffect(() => {
-    if (navigationOptions.tab === 'transfers') setTab('transfers');
-  }, [navigationOptions]);
+    if (navigationOptions.tab === 'transfers' || navigationOptions.tab === 'requests') setTab(navigationOptions.tab);
+  }, [navigationOptions.tab]);
   const [view, setView] = useState('table');
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [kind, setKind] = useState('existing');
   const [requestType, setRequestType] = useState('addition');
+  const [requestFilter, setRequestFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('open');
+  const [requestSort, setRequestSort] = useState('newest');
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [form, setForm] = useState(INITIAL_FORM);
   const [image, setImage] = useState(null);
@@ -69,14 +70,103 @@ export default function ProductsPage({ navigationOptions = {} }) {
   }, [imagePreview]);
 
   const filteredProducts = useMemo(() => {
-    const normalizedSearch = search.trim().toLocaleLowerCase('ar');
+    const normalizedSearch = search.trim().toLocaleLowerCase(english ? 'en' : 'ar');
     if (!normalizedSearch) return products;
     return products.filter((product) =>
-      `${product.name} ${product.id} ${product.details ?? ''} ${product.category?.name ?? ''}`
-        .toLocaleLowerCase('ar')
+      `${product.name} ${product.id} ${product.code ?? ''} ${product.sku ?? ''} ${product.details ?? ''} ${product.category?.name ?? product.category ?? ''}`
+        .toLocaleLowerCase(english ? 'en' : 'ar')
         .includes(normalizedSearch),
     );
-  }, [products, search]);
+  }, [english, products, search]);
+
+  const visibleRequests = useMemo(() => requests
+    .filter((item) => requestFilter === 'all' || item.type === requestFilter)
+    .filter((item) => statusFilter === 'all' || (item.type === 'restock'
+      ? item.lines?.some((line) => ['pending', 'processing'].includes(line.status))
+      : ['pending', 'processing'].includes(item.status)))
+    .toSorted((left, right) => {
+      if (requestSort === 'name') {
+        const nameFor = (item) => item.type === 'restock'
+          ? item.lines?.[0]?.product?.name || ''
+          : item.proposal?.name || item.product?.name || item.resolved_product?.name || '';
+        return nameFor(left).localeCompare(nameFor(right), english ? 'en' : 'ar') || String(right.created_at).localeCompare(String(left.created_at));
+      }
+      return String(right.created_at).localeCompare(String(left.created_at));
+    }), [english, requestFilter, requestSort, requests, statusFilter]);
+
+  const copy = english ? {
+    products: 'Products', subtitle: 'Shared product cards and this location’s stock.', catalog: 'Catalog', intake: 'Add stock', myRequests: 'My Requests',
+    transfers: 'Transfers', view: 'Product view', table: 'Table view', grid: 'Grid view', newProduct: 'Suggest a product', addStock: 'Add stock to existing product',
+    refresh: 'Refresh requests', cards: 'Product cards', locationBalance: `Balance for ${storeName}`, searchProducts: 'Search products', searchPlaceholder: 'Search by name, details, or product ID',
+    category: 'Category', sharedPrice: 'Shared price', stock: 'Location balance', actions: 'Actions', notCategorized: 'Uncategorized', noDetails: 'No product details',
+    proposeProduct: 'Suggest a new product', noResults: 'No matching products', noProducts: 'No product cards yet', trySearch: 'Try another search.',
+    approveCards: 'Approved cards appear here when added to the catalog.', requestRestock: 'Request restock', requestEdit: 'Request edit', addBatch: 'Add a batch',
+    findProduct: 'Search for a product', findPlaceholder: 'Search by name, card number, or details', chooseProduct: 'Choose an existing product',
+    noRestockRequests: 'No requests', noRequestDescription: 'Requests you submit will appear here.', requestSubtitle: 'Track requests sent by this account.',
+    type: 'Request type', allTypes: 'All types', restock: 'Restock', addition: 'Addition', modification: 'Modification', status: 'Status', openOnly: 'Open', allStatuses: 'All statuses',
+    sort: 'Order', newest: 'Newest first', alphabetical: 'Product name A–Z', pending: 'Awaiting review', approvedStatus: 'Approved', linked: 'Linked', rejected: 'Rejected', processing: 'In review',
+    requestNumber: 'Request', managerEstimate: 'Manager estimate', requested: 'Requested', current: 'Current balance', typeAddition: 'Stock addition request', typeModification: 'Shared card edit request',
+    currentBalance: 'Current stock', noStockImpact: 'This card change does not affect stock.', effect: 'Stock impact', before: 'Before', after: 'After', reviewer: 'Reviewed by',
+    waiting: 'Waiting for the Stores Manager or Online Manager', reason: 'Rejection reason', today: 'Date', piece: 'pcs', update: 'Refresh',
+  } : {
+    products: 'إدارة المنتجات', subtitle: 'بطاقات مشتركة ورصيد مستقل لهذا الموقع.', catalog: 'المنتجات', intake: 'إضافة البضاعة', myRequests: 'طلباتي',
+    transfers: 'تحويلات البضاعة', view: 'طريقة عرض المنتجات', table: 'عرض الجدول', grid: 'عرض الشبكة', newProduct: 'إضافة صنف جديد', addStock: 'إضافة بضاعة لصنف موجود',
+    refresh: 'تحديث الطلبات', cards: 'بطاقات الأصناف', locationBalance: `الرصيد في ${storeName}`, searchProducts: 'البحث في المنتجات', searchPlaceholder: 'ابحث بالاسم أو المواصفات أو رقم الصنف',
+    category: 'التصنيف', sharedPrice: 'السعر المشترك', stock: 'رصيد الموقع', actions: 'الإجراءات', notCategorized: 'غير مصنف', noDetails: 'لا توجد مواصفات مسجلة',
+    proposeProduct: 'اقتراح صنف جديد', noResults: 'لا توجد نتائج مطابقة', noProducts: 'لا توجد بطاقات أصناف بعد', trySearch: 'جرّب كلمة بحث أخرى.',
+    approveCards: 'تظهر البطاقات المعتمدة هنا عند إضافتها إلى الكتالوج.', requestRestock: 'طلب تعبئة', requestEdit: 'طلب تعديل', addBatch: 'إضافة دفعة',
+    findProduct: 'البحث عن صنف', findPlaceholder: 'ابحث بالاسم أو رقم البطاقة أو المواصفات', chooseProduct: 'اختر الصنف الموجود',
+    noRestockRequests: 'لا توجد طلبات', noRequestDescription: 'ستظهر هنا الطلبات التي ترسلها.', requestSubtitle: 'تابع الطلبات المرسلة من هذا الحساب.',
+    type: 'نوع الطلب', allTypes: 'كل الأنواع', restock: 'طلب تعبئة', addition: 'إضافة', modification: 'تعديل', status: 'الحالة', openOnly: 'المفتوحة', allStatuses: 'كل الحالات',
+    sort: 'الترتيب', newest: 'الأحدث أولاً', alphabetical: 'اسم الصنف أ–ي', pending: 'بانتظار المراجعة', approvedStatus: 'معتمد', linked: 'تم الربط', rejected: 'مرفوض', processing: 'قيد المراجعة',
+    requestNumber: 'الطلب', managerEstimate: 'تقدير المدير', requested: 'الكمية المطلوبة', current: 'الرصيد الحالي', typeAddition: 'طلب إضافة بضاعة', typeModification: 'طلب تعديل البطاقة المشتركة',
+    currentBalance: 'رصيد المخزون', noStockImpact: 'تعديل البطاقة لا يغيّر الرصيد.', effect: 'أثر الطلب على الرصيد', before: 'قبل', after: 'بعد', reviewer: 'راجعه',
+    waiting: 'بانتظار مراجعة مدير المتاجر أو مدير الأونلاين', reason: 'سبب الرفض', today: 'التاريخ', piece: 'قطعة', update: 'تحديث',
+  };
+
+  const statusText = (status) => ({
+    pending: copy.pending,
+    processing: copy.processing,
+    approved: copy.approvedStatus,
+    linked: copy.linked,
+    rejected: copy.rejected,
+    mixed: english ? 'Mixed status' : 'حالات متعددة',
+  }[status] || status);
+
+  const requestTypeText = (type) => ({
+    restock: copy.restock,
+    addition: copy.typeAddition,
+    modification: copy.typeModification,
+  }[type] || type);
+
+  const requestName = (item) => item.proposal?.name || item.product?.name || item.resolved_product?.name || (english ? 'Product card' : 'بطاقة صنف');
+
+  function requestDetails(item) {
+    if (item.type === 'restock') {
+      return <div className={styles.restockLines}>
+        {item.lines?.map((line) => <div className={styles.restockLine} key={line.id}>
+          <ProductImage image={line.product?.image} name={line.product?.name || requestName(item)} className={styles.requestImage} />
+          <div className={styles.requestInfo}>
+            <div className={styles.requestTitle}><h3>{line.product?.name || requestName(item)}</h3><Badge text={statusText(line.status)} variant={statusVariant(line.status)} /></div>
+            <p>{line.quantity == null ? copy.managerEstimate : `${copy.requested}: ${formatDigits(line.quantity)} ${copy.piece}`} · {copy.current}: <bdi dir="ltr">{formatDigits(line.current_balance ?? 0)}</bdi></p>
+            {line.rejection_reason ? <p className={styles.rejection}>{copy.reason}: {line.rejection_reason}</p> : null}
+          </div>
+        </div>)}
+      </div>;
+    }
+
+    const impact = item.impact;
+    return <>
+      <div className={styles.requestFacts}>
+        <ProductImage image={item.proposal?.image || item.product?.image || item.resolved_product?.image} name={requestName(item)} className={styles.requestImage} />
+        <span>{item.type === 'addition' ? `${copy.requested}: ${formatDigits(item.quantity)} ${copy.piece}` : copy.noStockImpact}</span>
+        {item.type === 'addition' ? <span>{copy.current}: <bdi dir="ltr">{formatDigits(impact?.before?.quantity ?? item.preview_quantity ?? 0)}</bdi></span> : null}
+        {item.type === 'addition' && impact ? <span>{copy.effect}: <bdi dir="ltr">{formatDigits(impact.before?.quantity ?? 0)} → {formatDigits(impact.after?.quantity ?? 0)}</bdi></span> : null}
+      </div>
+      {item.rejection_reason ? <p className={styles.rejection}>{copy.reason}: {item.rejection_reason}</p> : null}
+      {item.reviewer ? <p>{copy.reviewer}: {item.reviewer.name}{item.resolved_product ? ` · ${item.resolved_product.name}` : ''}</p> : <p>{copy.waiting}</p>}
+    </>;
+  }
 
   function closeModal() {
     if (submitting) return;
@@ -162,64 +252,66 @@ export default function ProductsPage({ navigationOptions = {} }) {
     : kind === 'new' ? 'اقتراح صنف جديد' : 'إضافة بضاعة واردة';
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
       <header className={styles.header}>
         <div className={styles.heading}>
           <Package size={25} aria-hidden="true" />
           <div>
-            <h1>إدارة المنتجات</h1>
-            <p>بطاقات مشتركة ورصيد مستقل لهذا الموقع.</p>
+            <h1>{tab === 'requests' ? copy.myRequests : tab === 'transfers' ? copy.transfers : copy.products}</h1>
+            <p>{tab === 'requests' ? copy.requestSubtitle : copy.subtitle}</p>
           </div>
         </div>
         {tab === 'catalog' ? (
           <div className={styles.headerActions}>
-            <div className={styles.viewToggle} role="group" aria-label="طريقة عرض المنتجات">
-              <button type="button" aria-label="عرض الجدول" aria-pressed={view === 'table'} onClick={() => setView('table')}><List size={18} /></button>
-              <button type="button" aria-label="عرض الشبكة" aria-pressed={view === 'grid'} onClick={() => setView('grid')}><Grid2X2 size={18} /></button>
-            </div>
-            <Button icon={Plus} onClick={() => openIntake()}>إضافة صنف جديد</Button>
-            <Button variant="outline" icon={Boxes} onClick={() => setTab('intake')}>إضافة بضاعة لصنف موجود</Button>
+            {onlineManager ? <Button variant="outline" icon={Plus} onClick={() => onNavigate?.('inventory')}>{copy.requestRestock}</Button> : <>
+              <div className={styles.viewToggle} role="group" aria-label={copy.view}>
+                <button type="button" aria-label={copy.table} aria-pressed={view === 'table'} onClick={() => setView('table')}><List size={18} /></button>
+                <button type="button" aria-label={copy.grid} aria-pressed={view === 'grid'} onClick={() => setView('grid')}><Grid2X2 size={18} /></button>
+              </div>
+              <Button icon={Plus} onClick={() => openIntake()}>{copy.newProduct}</Button>
+              <Button variant="outline" icon={Boxes} onClick={() => setTab('intake')}>{copy.addStock}</Button>
+            </>}
           </div>
         ) : tab === 'requests' ? (
-          <Button variant="outline" icon={RefreshCw} onClick={requestsResource.refresh} disabled={requestsResource.isLoading}>تحديث الطلبات</Button>
+          <Button variant="outline" icon={RefreshCw} onClick={requestsResource.refresh} disabled={requestsResource.isLoading}>{copy.update}</Button>
         ) : null}
       </header>
 
-      <nav className={styles.tabs} aria-label="إدارة المنتجات">
-        <button type="button" aria-current={tab === 'catalog' ? 'page' : undefined} onClick={() => setTab('catalog')}><Package size={17} />المنتجات</button>
-        <button type="button" aria-current={tab === 'intake' ? 'page' : undefined} onClick={() => setTab('intake')}><Boxes size={17} />إضافة البضاعة</button>
-        <button type="button" aria-current={tab === 'requests' ? 'page' : undefined} onClick={() => setTab('requests')}><ClipboardList size={17} />طلباتي<span>{toArabicNum(requests.length)}</span></button>
-        <button type="button" aria-current={tab === 'transfers' ? 'page' : undefined} onClick={() => setTab('transfers')}><Truck size={17} />تحويلات البضاعة</button>
+      <nav className={styles.tabs} aria-label={copy.products}>
+        <button type="button" aria-current={tab === 'catalog' ? 'page' : undefined} onClick={() => setTab('catalog')}><Package size={17} />{copy.catalog}</button>
+        {!onlineManager ? <button type="button" aria-current={tab === 'intake' ? 'page' : undefined} onClick={() => setTab('intake')}><Boxes size={17} />{copy.intake}</button> : null}
+        <button type="button" aria-current={tab === 'requests' ? 'page' : undefined} onClick={() => setTab('requests')}><ClipboardList size={17} />{copy.myRequests}<span>{formatDigits(requests.length)}</span></button>
+        <button type="button" aria-current={tab === 'transfers' ? 'page' : undefined} onClick={() => setTab('transfers')}><Truck size={17} />{copy.transfers}</button>
       </nav>
 
       {tab === 'catalog' ? (
         <section className={styles.section} aria-labelledby="catalog-heading">
           <div className={styles.sectionHeader}>
-            <div><h2 id="catalog-heading">بطاقات الأصناف</h2><p>الرصيد المعروض يخص {storeName} فقط.</p></div>
+            <div><h2 id="catalog-heading">{copy.cards}</h2><p>{copy.locationBalance}</p></div>
             <label className={styles.search}>
               <Search size={17} aria-hidden="true" />
-              <span className={styles.visuallyHidden}>البحث في المنتجات</span>
-              <input aria-label="البحث في المنتجات" placeholder="ابحث بالاسم أو المواصفات" value={search} onChange={(event) => setSearch(event.target.value)} />
+              <span className={styles.visuallyHidden}>{copy.searchProducts}</span>
+              <input aria-label={copy.searchProducts} placeholder={copy.searchPlaceholder} value={search} onChange={(event) => setSearch(event.target.value)} />
             </label>
           </div>
 
-          {productsResource.error ? <p className={styles.error} role="alert">تعذّر تحميل المنتجات. حدّث الصفحة أو تحقق من الاتصال.</p> : null}
-          {productsResource.isLoading ? <div className={styles.loading} role="status">جاري تحميل بطاقات الأصناف...</div> : null}
+          {productsResource.error ? <p className={styles.error} role="alert">{english ? 'Products could not be loaded. Refresh and try again.' : 'تعذّر تحميل المنتجات. حدّث الصفحة أو تحقق من الاتصال.'}</p> : null}
+          {productsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading product cards...' : 'جاري تحميل بطاقات الأصناف...'}</div> : null}
           {!productsResource.isLoading && !productsResource.error && filteredProducts.length === 0 ? (
-            <EmptyState icon={Boxes} title={products.length ? 'لا توجد نتائج مطابقة' : 'لا توجد بطاقات أصناف بعد'} description={products.length ? 'جرّب كلمة بحث أخرى.' : 'تظهر البطاقات المعتمدة هنا عند إضافتها إلى الكتالوج.'} actionLabel="اقتراح صنف جديد" onAction={() => openIntake()} />
+            <EmptyState icon={Boxes} title={products.length ? copy.noResults : copy.noProducts} description={products.length ? copy.trySearch : copy.approveCards} actionLabel={onlineManager ? undefined : copy.proposeProduct} onAction={onlineManager ? undefined : () => openIntake()} />
           ) : null}
 
           {!productsResource.isLoading && filteredProducts.length > 0 && view === 'table' ? (
             <div className={styles.tableWrap}>
               <table className={styles.table}>
-                <thead><tr><th scope="col">الصنف</th><th scope="col">التصنيف</th><th scope="col">السعر المشترك</th><th scope="col">رصيد الموقع</th><th scope="col">الإجراءات</th></tr></thead>
+                <thead><tr><th scope="col">{copy.products}</th><th scope="col">{copy.category}</th><th scope="col">{copy.sharedPrice}</th><th scope="col">{copy.stock}</th><th scope="col">{copy.actions}</th></tr></thead>
                 <tbody>{filteredProducts.map((product) => (
                   <tr key={product.id}>
-                    <td><div className={styles.productCell}><ProductImage image={product.image} name={product.name} className={styles.thumb} /><span><strong>{product.name}</strong><small>{product.details || 'لا توجد مواصفات مسجلة'}</small></span></div></td>
-                    <td>{product.category?.name || 'غير مصنف'}</td>
+                    <td><div className={styles.productCell}><ProductImage image={product.image} name={product.name} className={styles.thumb} /><span><strong>{product.name}</strong><small>{product.details || copy.noDetails}</small></span></div></td>
+                    <td>{product.category?.name || product.category || copy.notCategorized}</td>
                     <td>{formatCurrency(product.price)}</td>
-                    <td><bdi>{toArabicNum(product.stock ?? 0)}</bdi> قطعة</td>
-                    <td><div className={styles.rowActions}><Button size="sm" variant="outline" icon={Plus} onClick={() => openIntake(product)}>إضافة بضاعة</Button><Button size="sm" variant="ghost" icon={Pencil} onClick={() => openModification(product)}>طلب تعديل</Button></div></td>
+                    <td><bdi dir="ltr">{formatDigits(product.stock ?? 0)}</bdi> {copy.piece}</td>
+                    <td><div className={styles.rowActions}>{onlineManager ? <Button size="sm" variant="outline" icon={Plus} onClick={() => onNavigate?.('inventory')}>{copy.requestRestock}</Button> : <><Button size="sm" variant="outline" icon={Plus} onClick={() => openIntake(product)}>{copy.addBatch}</Button><Button size="sm" variant="ghost" icon={Pencil} onClick={() => openModification(product)}>{copy.requestEdit}</Button></>}</div></td>
                   </tr>
                 ))}</tbody>
               </table>
@@ -231,10 +323,10 @@ export default function ProductsPage({ navigationOptions = {} }) {
               <article className={styles.productCard} key={product.id}>
                 <ProductImage image={product.image} name={product.name} className={styles.cardImage} />
                 <div className={styles.cardBody}>
-                  <div className={styles.cardHeading}><h3>{product.name}</h3><Badge text={product.category?.name || 'غير مصنف'} variant="gold" size="sm" /></div>
-                  <p>{product.details || 'لا توجد مواصفات مسجلة'}</p>
-                  <div className={styles.cardFacts}><strong>{formatCurrency(product.price)}</strong><span>رصيد الموقع: <bdi>{toArabicNum(product.stock ?? 0)}</bdi></span></div>
-                  <div className={styles.rowActions}><Button size="sm" variant="outline" icon={Plus} onClick={() => openIntake(product)}>إضافة بضاعة</Button><Button size="sm" variant="ghost" icon={Pencil} onClick={() => openModification(product)}>طلب تعديل</Button></div>
+                  <div className={styles.cardHeading}><h3>{product.name}</h3><Badge text={product.category?.name || product.category || copy.notCategorized} variant="gold" size="sm" /></div>
+                  <p>{product.details || copy.noDetails}</p>
+                  <div className={styles.cardFacts}><strong>{formatCurrency(product.price)}</strong><span>{copy.stock}: <bdi dir="ltr">{formatDigits(product.stock ?? 0)}</bdi></span></div>
+                  <div className={styles.rowActions}>{onlineManager ? <Button size="sm" variant="outline" icon={Plus} onClick={() => onNavigate?.('inventory')}>{copy.requestRestock}</Button> : <><Button size="sm" variant="outline" icon={Plus} onClick={() => openIntake(product)}>{copy.addBatch}</Button><Button size="sm" variant="ghost" icon={Pencil} onClick={() => openModification(product)}>{copy.requestEdit}</Button></>}</div>
                 </div>
               </article>
             ))}</div>
@@ -257,7 +349,7 @@ export default function ProductsPage({ navigationOptions = {} }) {
           {!productsResource.isLoading && filteredProducts.length > 0 ? <div className={styles.grid}>{filteredProducts.map((product) => (
             <button type="button" className={styles.intakeCard} key={product.id} onClick={() => openIntake(product)} aria-label={`إضافة دفعة ${product.name}`}>
               <ProductImage image={product.image} name={product.name} className={styles.cardImage} />
-              <span className={styles.intakeCardBody}><strong>{product.name}</strong><small>#{product.id} · {product.details || 'لا توجد مواصفات مسجلة'}</small><span>رصيد {storeName}: {toArabicNum(product.stock ?? 0)} قطعة</span><span>{formatCurrency(product.price)} · إضافة دفعة</span></span>
+              <span className={styles.intakeCardBody}><strong>{product.name}</strong><small>#{formatDigits(product.id)} · {product.details || 'لا توجد مواصفات مسجلة'}</small><span>رصيد {storeName}: {formatDigits(product.stock ?? 0)} قطعة</span><span>{formatCurrency(product.price)} · إضافة دفعة</span></span>
             </button>
           ))}</div> : null}
         </section>
@@ -271,20 +363,24 @@ export default function ProductsPage({ navigationOptions = {} }) {
         </Suspense>
       ) : (
         <section className={styles.section} aria-labelledby="requests-heading">
-          <div className={styles.sectionHeader}><div><h2 id="requests-heading">طلبات هذا الموقع</h2><p>تُضاف الكمية بعد اعتماد المراجع فقط.</p></div></div>
-          {requestsResource.error ? <p className={styles.error} role="alert">تعذّر تحميل الطلبات. حدّث القائمة ثم أعد المحاولة.</p> : null}
-          {requestsResource.isLoading ? <div className={styles.loading} role="status">جاري تحميل الطلبات...</div> : null}
-          {!requestsResource.isLoading && requests.length === 0 ? <EmptyState icon={ClipboardList} title="لا توجد طلبات" description="سيظهر هنا كل طلب إضافة أو تعديل أرسلته." /> : null}
-          {!requestsResource.isLoading && requests.length > 0 ? <div className={styles.requestList}>{requests.map((requestItem) => (
+          <div className={styles.sectionHeader}>
+            <div><h2 id="requests-heading">{copy.myRequests}</h2><p>{copy.requestSubtitle}</p></div>
+            <div className={styles.requestFilters}>
+              <label>{copy.type}<select aria-label={copy.type} value={requestFilter} onChange={(event) => setRequestFilter(event.target.value)}><option value="all">{copy.allTypes}</option><option value="restock">{copy.restock}</option><option value="addition">{copy.addition}</option><option value="modification">{copy.modification}</option></select></label>
+              <label>{copy.status}<select aria-label={copy.status} value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="open">{copy.openOnly}</option><option value="all">{copy.allStatuses}</option></select></label>
+              <label>{copy.sort}<select aria-label={copy.sort} value={requestSort} onChange={(event) => setRequestSort(event.target.value)}><option value="newest">{copy.newest}</option><option value="name">{copy.alphabetical}</option></select></label>
+            </div>
+          </div>
+          {requestsResource.error ? <p className={styles.error} role="alert">{english ? 'Requests could not be loaded. Refresh and try again.' : 'تعذّر تحميل الطلبات. حدّث القائمة ثم أعد المحاولة.'}</p> : null}
+          {requestsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading requests...' : 'جاري تحميل الطلبات...'}</div> : null}
+          {!requestsResource.isLoading && visibleRequests.length === 0 ? <EmptyState icon={ClipboardList} title={copy.noRestockRequests} description={copy.noRequestDescription} /> : null}
+          {!requestsResource.isLoading && visibleRequests.length > 0 ? <div className={styles.requestList}>{visibleRequests.map((requestItem) => (
             <article className={styles.requestRow} key={requestItem.id}>
-              <ProductImage image={requestItem.proposal?.image || requestItem.product?.image} name={requestItem.proposal?.name || requestItem.product?.name || 'صنف'} className={styles.requestImage} />
-              <div className={styles.requestInfo}>
-                <div className={styles.requestTitle}><h3>{requestItem.proposal?.name || requestItem.product?.name || requestItem.resolved_product?.name || 'بطاقة صنف'}</h3><Badge text={STATUS_LABELS[requestItem.status] || requestItem.status} variant={statusVariant(requestItem.status)} /></div>
-                <p>{requestItem.number} · {requestItem.type === 'modification' ? 'طلب تعديل بطاقة' : `كمية واردة: ${toArabicNum(requestItem.quantity)}`}</p>
-                {requestItem.reviewer ? <p>حسمه {requestItem.reviewer.name}{requestItem.decision === 'link' ? ` بالربط إلى ${requestItem.resolved_product?.name || 'بطاقة قائمة'}` : ''}</p> : <p>بانتظار مراجعة مدير المتاجر أو مدير الأونلاين</p>}
-                {requestItem.rejection_reason ? <p className={styles.rejection}>سبب الرفض: {requestItem.rejection_reason}</p> : null}
+              <div className={styles.requestCardHeader}>
+                <div className={styles.requestTitle}><h3>{requestItem.type === 'restock' ? requestItem.number : requestName(requestItem)}</h3><Badge text={statusText(requestItem.status)} variant={statusVariant(requestItem.status)} /></div>
+                <p>{requestItem.number} · {requestTypeText(requestItem.type)}{requestItem.created_at ? ` · ${new Intl.DateTimeFormat(english ? 'en' : 'ar-SY-u-nu-latn', { dateStyle: 'medium' }).format(new Date(requestItem.created_at))}` : ''}</p>
               </div>
-              <span className={styles.date}>{requestItem.created_at ? new Intl.DateTimeFormat('ar-SY', { dateStyle: 'medium' }).format(new Date(requestItem.created_at)) : ''}</span>
+              {requestDetails(requestItem)}
             </article>
           ))}</div> : null}
         </section>

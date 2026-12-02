@@ -123,6 +123,45 @@
   outline-offset: 2px;
 }
 
+.requestFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding-inline: var(--space-5);
+}
+
+.requestFilters label {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 180px;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.requestFilters select {
+  min-block-size: 40px;
+  padding-inline: var(--space-2);
+  border: 1px solid var(--color-cream-deep);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.restockLines {
+  display: grid;
+  gap: var(--space-4);
+  inline-size: 100%;
+}
+
+.restockLine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--color-cream-dark);
+}
+
 .requestList {
   display: grid;
   gap: var(--space-4);
@@ -320,6 +359,19 @@
     inline-size: 100%;
   }
 
+  .requestFilters {
+    padding-inline: var(--space-4);
+  }
+
+  .requestFilters label {
+    flex: 1 1 140px;
+    min-inline-size: 0;
+  }
+
+  .restockLine {
+    align-items: flex-start;
+  }
+
   .cardHeader,
   .cardBody {
     padding-inline: var(--space-4);
@@ -365,6 +417,78 @@
 .impactPreview p { margin: var(--space-2) 0; font-size: var(--font-size-sm); }
 .impactPreview table { inline-size: 100%; border-collapse: collapse; text-align: start; font-variant-numeric: tabular-nums; }
 .impactPreview th, .impactPreview td { padding: var(--space-2); text-align: start; border-block-end: 1px solid var(--color-cream-dark); }
+
+.page[data-auth-theme='dark'] .header,
+.page[data-auth-theme='dark'] .requestCard {
+  border-color: var(--color-navy-light);
+  background: var(--color-navy-mid);
+  color: var(--color-cream);
+}
+
+.page[data-auth-theme='dark'] :is(.header h1, .cardHeader h2, .impactPreview h3) {
+  color: var(--color-cream);
+}
+
+.page[data-auth-theme='dark'] :is(.header p, .cardHeader p, .requestFacts, .requestContent, .impactPreview, .sceneReview label) {
+  color: var(--color-cream-dark);
+}
+
+.page[data-auth-theme='dark'] :is(.sections, .cardHeader, .restockLine, .impactPreview, .impactPreview th, .impactPreview td) {
+  border-color: var(--color-navy-light);
+}
+
+.page[data-auth-theme='dark'] .sections button[aria-current='page'] {
+  color: var(--color-cream);
+}
+
+.page[data-auth-theme='dark'] :is(.requestFilters select, .reviewFields input, .reviewFields textarea, .reviewFields select, .directForm input, .directForm textarea, .directForm select, .rejectAction input) {
+  border-color: var(--color-navy-light);
+  background: var(--color-navy);
+  color: var(--color-cream);
+  color-scheme: dark;
+}
+
+.page[data-auth-theme='dark'] .actions {
+  border-color: var(--color-navy-light);
+  background: var(--color-navy);
+}
+
+@media (prefers-color-scheme: dark) {
+  .page[data-auth-theme='system'] .header,
+  .page[data-auth-theme='system'] .requestCard {
+    border-color: var(--color-navy-light);
+    background: var(--color-navy-mid);
+    color: var(--color-cream);
+  }
+
+  .page[data-auth-theme='system'] :is(.header h1, .cardHeader h2, .impactPreview h3) {
+    color: var(--color-cream);
+  }
+
+  .page[data-auth-theme='system'] :is(.header p, .cardHeader p, .requestFacts, .requestContent, .impactPreview, .sceneReview label) {
+    color: var(--color-cream-dark);
+  }
+
+  .page[data-auth-theme='system'] :is(.sections, .cardHeader, .restockLine, .impactPreview, .impactPreview th, .impactPreview td) {
+    border-color: var(--color-navy-light);
+  }
+
+  .page[data-auth-theme='system'] .sections button[aria-current='page'] {
+    color: var(--color-cream);
+  }
+
+  .page[data-auth-theme='system'] :is(.requestFilters select, .reviewFields input, .reviewFields textarea, .reviewFields select, .directForm input, .directForm textarea, .directForm select, .rejectAction input) {
+    border-color: var(--color-navy-light);
+    background: var(--color-navy);
+    color: var(--color-cream);
+    color-scheme: dark;
+  }
+
+  .page[data-auth-theme='system'] .actions {
+    border-color: var(--color-navy-light);
+    background: var(--color-navy);
+  }
+}
 
 @media (max-width: 720px) {
   .cardBody { flex-wrap: wrap; }

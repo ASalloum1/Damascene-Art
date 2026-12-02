@@ -148,8 +148,31 @@ class PortalController extends Controller
     public function productRequests(Request $request): JsonResponse
     {
         return $this->respond(fn (): array => [
-            'requests' => $this->productRequestService->requests($request->query()),
+            'requests' => $this->productRequestService->requests($request->query(), includeRestock: false),
         ], 'Product requests retrieved successfully.', 'Unable to retrieve product requests right now.');
+    }
+
+    public function myProductRequests(Request $request): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'requests' => $this->productRequestService->requests($request->query(), includeRestock: true, requester: $request->user()),
+        ], 'Your product requests retrieved successfully.', 'Unable to retrieve your product requests right now.');
+    }
+
+    public function storeRestockRequest(Request $request): JsonResponse
+    {
+        return $this->respond(function () use ($request): array {
+            $data = $this->validateApiRequest($request, [
+                'items' => ['required', 'array', 'min:1', 'max:100'],
+                'items.*.product_id' => ['required', 'integer', 'distinct', 'exists:products,id'],
+                'items.*.quantity' => ['sometimes', 'nullable', 'integer', 'min:1'],
+            ]);
+            $store = Store::query()->where('system_key', 'online-store')->firstOrFail();
+
+            return [
+                'request' => $this->productRequestService->submitRestock($request->user(), $store, $data['items']),
+            ];
+        }, 'Restock request submitted successfully.', 'Unable to submit restock request right now.', 201);
     }
 
     public function productRequestLinkPreview(int $productRequest, int $product): JsonResponse

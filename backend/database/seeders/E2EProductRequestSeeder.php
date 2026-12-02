@@ -2,7 +2,9 @@
 
 namespace Database\Seeders;
 
+use App\Models\Product;
 use App\Models\ProductRequest;
+use App\Models\RestockRequest;
 use App\Models\Store;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -30,6 +32,24 @@ class E2EProductRequestSeeder extends Seeder
                 'details' => 'Hand-cut brass detail for reviewer-flow coverage.',
                 'price' => 275,
             ],
+        ]);
+
+        $product = Product::query()->where('name', 'Mosaic Mirror')->firstOrFail();
+        $restock = RestockRequest::query()->create([
+            'requester_id' => $requester->id,
+            'requester_name' => trim($requester->first_name.' '.$requester->last_name),
+            'store_id' => $store->id,
+        ]);
+
+        ProductRequest::query()->create([
+            'type' => 'restock',
+            'restock_request_id' => $restock->id,
+            'status' => 'pending',
+            'requester_id' => $requester->id,
+            'requester_name' => trim($requester->first_name.' '.$requester->last_name),
+            'store_id' => $store->id,
+            'product_id' => $product->id,
+            'quantity' => null,
         ]);
     }
 }
