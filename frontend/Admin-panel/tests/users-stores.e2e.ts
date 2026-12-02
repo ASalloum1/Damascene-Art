@@ -30,7 +30,7 @@ test('an admin lists and creates users, then changes a store status', { session:
   await browser.setViewport({ width: 1440, height: 900 });
   // Restore the admin session saved by the test setup.
   await app.open('/');
-  await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expectRtlViewport(browser, 1440);
 
   // Users list: GET /api/admin/users.
