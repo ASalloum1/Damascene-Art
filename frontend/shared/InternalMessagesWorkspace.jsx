@@ -534,28 +534,28 @@ export default function InternalMessagesWorkspace({
                       : (english ? 'No messages yet' : 'لا توجد رسائل بعد'));
 
                   return (
-                    <button
-                      key={conv.id}
-                      type="button"
-                      role="listitem"
-                      className="im-conv-item"
-                      data-active={selectedId === conv.id ? 'true' : 'false'}
-                      onClick={() => setSelectedId(conv.id)}
-                    >
-                      <div className="im-conv-top">
-                        <span className="im-conv-name">{conv.peer?.full_name || conv.peer?.email || `#${conv.id}`}</span>
-                        <span className="im-conv-time">{formatLatinTime(conv.last_message_at, english)}</span>
-                      </div>
-                      <span className="im-conv-role">
-                        {roleLabel(conv.peer?.role, conv.peer?.store_name, english)}
-                      </span>
-                      <div className="im-conv-preview-row">
-                        <p className="im-conv-preview">{preview}</p>
-                        {conv.unread_count > 0 ? (
-                          <span className="im-badge">{conv.unread_count}</span>
-                        ) : null}
-                      </div>
-                    </button>
+                    <div key={conv.id} role="listitem">
+                      <button
+                        type="button"
+                        className="im-conv-item"
+                        data-active={selectedId === conv.id ? 'true' : 'false'}
+                        onClick={() => setSelectedId(conv.id)}
+                      >
+                        <div className="im-conv-top">
+                          <span className="im-conv-name">{conv.peer?.full_name || conv.peer?.email || `#${conv.id}`}</span>
+                          <span className="im-conv-time">{formatLatinTime(conv.last_message_at, english)}</span>
+                        </div>
+                        <span className="im-conv-role">
+                          {roleLabel(conv.peer?.role, conv.peer?.store_name, english)}
+                        </span>
+                        <div className="im-conv-preview-row">
+                          <p className="im-conv-preview">{preview}</p>
+                          {conv.unread_count > 0 ? (
+                            <span className="im-badge">{conv.unread_count}</span>
+                          ) : null}
+                        </div>
+                      </button>
+                    </div>
                   );
                 })
               )}
