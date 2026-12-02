@@ -85,6 +85,14 @@ test('two managers exchange text and image in real time via Reverb, persist afte
     await onlinePage.locator('.im-msg-text', { hasText: firstText }).waitFor({ state: 'visible', timeout: 15_000 });
     const receivedImg = onlinePage.locator('.im-msg-image').first();
     await receivedImg.waitFor({ state: 'visible', timeout: 10_000 });
+    await onlinePage.waitForFunction(
+      () => {
+        const img = document.querySelector<HTMLImageElement>('.im-msg-image');
+        return Boolean(img && img.complete && img.naturalWidth > 0);
+      },
+      undefined,
+      { timeout: 10_000 },
+    );
     const loadedWidth = await receivedImg.evaluate((img: HTMLImageElement) => img.naturalWidth);
     expect(loadedWidth).toBeGreaterThan(0);
 
@@ -99,9 +107,8 @@ test('two managers exchange text and image in real time via Reverb, persist afte
     await expect(screen.getByRole('navigation', 'القائمة الرئيسية')).toBeVisible({ timeout: 15_000 });
     await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'الرسائل').tap();
     await expect(screen.getByRole('tab', 'المحادثات الداخلية')).toBeVisible({ timeout: 15_000 });
-    await browser.evaluate(() => {
-      document.querySelector<HTMLButtonElement>('.im-conv-item')?.click();
-    });
+    await screen.getByRole('button', /Online Manager/).tap();
+    await expect(screen.getByText('سجل خاص ثابت')).toBeVisible({ timeout: 10_000 });
     await expect(screen.getByText(firstText).first()).toBeVisible({ timeout: 10_000 });
     await expect(screen.getByText(replyText).first()).toBeVisible({ timeout: 10_000 });
 

@@ -21,9 +21,12 @@ test('admin uses internal conversations tab with live Reverb, image attachment, 
   await expect(screen.getByText('سجل خاص ثابت')).toBeVisible({ timeout: 10_000 });
 
   const messageText = 'Admin stock audit note 2026';
+  const sendPromise = browser.waitForResponse(/\/api\/staff\/internal-conversations\/\d+\/messages$/);
   await screen.getByLabel('ملف الصورة المرفقة').setInputFiles(fixtureImagePath);
   await screen.getByLabel('نص الرسالة').fill(messageText);
   await screen.getByRole('button', 'إرسال').tap();
+  const sendResponse = await sendPromise;
+  expect(sendResponse.status).toBe(201);
 
   await expect(screen.getByText(messageText).first()).toBeVisible({ timeout: 10_000 });
   const hasPrivateImage = await browser.evaluate(() => {
