@@ -1,0 +1,162 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+import { test } from '@e2e-dev/web';
+import { credentials, expect } from 'e2e';
+
+const currentDir = path.dirname(fileURLToPath(import.meta.url));
+const fixtureImagePath = path.join(currentDir, '../../store-manager-dashboard/tests/fixtures/product-request.png');
+
+test('registered customer submits Contact Us with private image, receives live Support Team reply, auto-reopens closed thread, and passes AR/EN dark 390x844 checks', async ({ app, browser, screen }) => {
+  const customer = credentials.user('customer');
+  const admin = credentials.user('admin');
+  const adminSeedPassword = process.env.E2E_USER_ADMIN_PASSWORD || 'password123';
+
+  // 1. Sign in as registered customer.
+  await app.open('/login');
+  await screen.getByLabel('البريد الإلكتروني').fill(customer.username);
+  await screen.getByLabel('كلمة المرور').fill(customer.password);
+  await screen.getByRole('button', 'تسجيل الدخول').tap();
+  await expect(browser).toHaveURL('/', { timeout: 15_000 });
+
+  const baseOrigin = await browser.evaluate(() => window.location.origin);
+
+  // 2. Navigate to Contact Us page.
+  await screen.getByRole('button', /تواصل معنا/).first().tap();
+  await expect(screen.getByRole('tab', /محادثات الدعم/)).toBeVisible({ timeout: 15_000 });
+  await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
+
+  // 3. Submit a new Contact Us support request with a private image.
+  await screen.getByRole('tab', /مراسلة دعم جديدة/).tap();
+  const subjectText = 'Damaged walnut box 2026';
+  const initialBody = 'Please inspect the inlaid lid photo attached.';
+
+  const submitPromise = browser.waitForResponse(/\/api\/customers\/contact-us$/);
+  await screen.getByLabel('الموضوع').fill(subjectText);
+  await screen.getByLabel('الرسالة').fill(initialBody);
+  await screen.getByLabel('إرفاق صورة مع طلب الدعم').setInputFiles(fixtureImagePath);
+  await screen.getByRole('button', 'إرسال المراسلة').tap();
+  const submitRes = await submitPromise;
+  expect(submitRes.status).toBe(201);
+  const submitJson = await submitRes.json();
+  const conversationId = Number(submitJson.data.conversation.id);
+  expect(conversationId).toBeGreaterThan(0);
+
+  // 4. Verify thread opens with decoded private attachment (no public /storage/ URL).
+  await expect(screen.getByText(initialBody).first()).toBeVisible({ timeout: 10_000 });
+  const hasDecodedPrivateImg = await browser.evaluate(async () => {
+    const start = Date.now();
+    while (Date.now() - start < 10_000) {
+      const img = document.querySelector<HTMLImageElement>('img[src*="/api/customers/support-conversations/"]');
+      if (img && img.complete && img.naturalWidth > 0 && !img.src.includes('/storage/')) return true;
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    return false;
+  });
+  expect(hasDecodedPrivateImg).toBe(true);
+
+  // 5. Admin signs in via isolated browser context, claims & replies live, then closes the thread.
+  const staffBrowser = await chromium.launch({ headless: true });
+  try {
+    const staffCtx = await staffBrowser.newContext();
+    const staffPage = await staffCtx.newPage();
+    await staffPage.goto(`${baseOrigin}/staff/login`);
+
+    // Helper to sign in and send staff requests on the same origin with staff CSRF cookie.
+    const staffReplyText = 'Support Team confirmed replacement box at 15:30.';
+    const staffResult = await staffPage.evaluate(async ({ email, password, convId, replyText }) => {
+      const getCookie = (name: string) => {
+        const prefix = `${name}=`;
+        const hit = document.cookie.split('; ').find((c) => c.startsWith(prefix));
+        return hit ? decodeURIComponent(hit.slice(prefix.length)) : '';
+      };
+      await fetch('/sanctum/staff/csrf-cookie', { credentials: 'include' });
+      const loginRes = await fetch('/api/staff/login', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': getCookie('XSRF-STAFF') },
+        body: JSON.stringify({ email, password }),
+      });
+      if (!loginRes.ok) return { step: 'login', status: loginRes.status };
+
+      const claimRes = await fetch(`/api/staff/support-conversations/${convId}/claim`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': getCookie('XSRF-STAFF') },
+        body: JSON.stringify({}),
+      });
+      if (!claimRes.ok) return { step: 'claim', status: claimRes.status };
+
+      const replyRes = await fetch(`/api/staff/support-conversations/${convId}/messages`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': getCookie('XSRF-STAFF') },
+        body: JSON.stringify({ body: replyText }),
+      });
+      if (!replyRes.ok) return { step: 'reply', status: replyRes.status };
+
+      return { step: 'ok', status: 201 };
+    }, { email: admin.username, password: adminSeedPassword, convId: conversationId, replyText: staffReplyText });
+    expect(staffResult.status).toBe(201);
+
+    // 6. Customer receives Support Team reply LIVE without reloading, under unified Support Team identity!
+    await expect(screen.getByText(staffReplyText).first()).toBeVisible({ timeout: 15_000 });
+    await expect(screen.getByText(/فريق الدعم/).first()).toBeVisible();
+
+    // Close the conversation as Admin.
+    const closeStatus = await staffPage.evaluate(async (convId) => {
+      const prefix = 'XSRF-STAFF=';
+      const hit = document.cookie.split('; ').find((c) => c.startsWith(prefix));
+      const xsrf = hit ? decodeURIComponent(hit.slice(prefix.length)) : '';
+      const res = await fetch(`/api/staff/support-conversations/${convId}/status`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': xsrf },
+        body: JSON.stringify({ status: 'closed' }),
+      });
+      return res.status;
+    }, conversationId);
+    expect(closeStatus).toBe(200);
+    await staffCtx.close();
+  } finally {
+    await staffBrowser.close();
+  }
+
+  // 7. Customer reloads -> thread persists as closed; customer sends a reply -> auto-reopens to open!
+  await browser.reload();
+  await expect(screen.getByRole('button', /تواصل معنا/).first()).toBeVisible({ timeout: 15_000 });
+  await screen.getByRole('button', /تواصل معنا/).first().tap();
+  await screen.getByRole('button', new RegExp(subjectText)).tap();
+  await expect(screen.getByText('مغلقة').first()).toBeVisible({ timeout: 10_000 });
+
+  const reopenText = 'Thanks, please also include gift wrapping.';
+  const reopenPromise = browser.waitForResponse(new RegExp(`/api/customers/support-conversations/${conversationId}/messages$`));
+  await screen.getByLabel('نص الرد على الدعم').fill(reopenText);
+  await screen.getByRole('button', 'إرسال').tap();
+  const reopenRes = await reopenPromise;
+  expect(reopenRes.status).toBe(201);
+  const reopenJson = await reopenRes.json();
+  expect(reopenJson.data.reopened).toBe(true);
+  await expect(screen.getByText('مفتوحة').first()).toBeVisible({ timeout: 10_000 });
+
+  // 8. Verify EN + Dark mode + 390x844 mobile viewport + Western digits (no Eastern Arabic digits).
+  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
+  await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
+  await expect(screen.getByRole('tab', /My support conversations/)).toBeVisible({ timeout: 5_000 });
+  await expect(screen.getByText(/Support Team/).first()).toBeVisible();
+
+  await browser.setViewport({ width: 390, height: 844 });
+  await expect(screen.getByRole('button', 'Back to list')).toBeVisible({ timeout: 5_000 });
+  const metrics = await browser.evaluate(() => {
+    const el = document.querySelector('[data-support-theme="dark"]');
+    const text = el?.textContent || '';
+    return {
+      darkActive: Boolean(el),
+      hasEasternDigits: /[٠-٩]/.test(text),
+      overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    };
+  });
+  expect(metrics.darkActive).toBe(true);
+  expect(metrics.hasEasternDigits).toBe(false);
+  expect(metrics.overflowX).toBeLessThanOrEqual(2);
+});
