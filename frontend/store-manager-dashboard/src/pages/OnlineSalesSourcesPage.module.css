@@ -181,6 +181,21 @@
   border-block-end: 0;
 }
 
+.galleryButton {
+  min-block-size: 2.75rem;
+  padding-inline: var(--space-3);
+  color: var(--color-navy);
+  background: var(--color-gold-bg);
+  border: 1px solid var(--color-gold-alpha-25);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+}
+
+.galleryButton:focus-visible { outline: 2px solid var(--color-navy); outline-offset: 2px; }
+.galleryCell { padding: var(--space-4) !important; background: var(--color-cream); }
+
 .quantity {
   color: var(--color-gold-dark);
   font-weight: var(--font-weight-bold);

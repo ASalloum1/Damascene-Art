@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\CustomerRegisterController;
 use App\Http\Controllers\Auth\PortalSessionController;
 use App\Http\Controllers\ChatbotController;
+use App\Http\Controllers\customers\VisualSearchController;
 use App\Http\Controllers\SceneController;
 use App\Http\Middleware\BootstrapPortalSession;
 use App\Http\Middleware\CustomerRegistrationGate;
@@ -34,6 +35,11 @@ Route::prefix('staff/scene')->middleware([EncryptCookies::class, AddQueuedCookie
 // The chatbot service has no rate limit of its own (INTEGRATION.md section 7).
 Route::post('chat', [ChatbotController::class, 'send'])->middleware('throttle:10,1');
 Route::get('chat/health', [ChatbotController::class, 'health'])->middleware('throttle:30,1');
+
+// Customer visual search returns product cards resolved from indexed gallery
+// image IDs. It is public like the customer catalog and uses separate limits.
+Route::post('visual-search', [VisualSearchController::class, 'search'])->middleware('throttle:30,1');
+Route::post('visual-search/click', [VisualSearchController::class, 'logClick'])->middleware('throttle:60,1');
 
 // Scene generation (ai-services/scene-generation). Customer theme and edit
 // routes are scoped to the customer cookie session in Customers.php. Staff

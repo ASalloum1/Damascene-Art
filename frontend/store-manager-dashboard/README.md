@@ -18,12 +18,12 @@ E2E_DATABASE_PATH="/tmp/damascene-manager-${MANAGER_RUN_ID}-a.sqlite" npm exec -
 
 E2E_DATABASE_PATH="/tmp/damascene-manager-${MANAGER_RUN_ID}-b.sqlite" npm exec -- e2e run tests/order-fulfillment.e2e.ts tests/pos-sales.e2e.ts tests/product-marketing-scenes.e2e.ts tests/stock-transfers.e2e.ts --strict-cache --retries 0 --reporter list,junit --output ".e2e/manager-${MANAGER_RUN_ID}-b"
 
-E2E_DATABASE_PATH="/tmp/damascene-manager-${MANAGER_RUN_ID}-c.sqlite" npm exec -- e2e run tests/products.e2e.ts tests/return-followups-loading.e2e.ts tests/returns.e2e.ts --strict-cache --retries 0 --reporter list,junit --output ".e2e/manager-${MANAGER_RUN_ID}-c"
+E2E_DATABASE_PATH="/tmp/damascene-manager-${MANAGER_RUN_ID}-c.sqlite" npm exec -- e2e run tests/products.e2e.ts tests/product-gallery.e2e.ts tests/return-followups-loading.e2e.ts tests/returns.e2e.ts --strict-cache --retries 0 --reporter list,junit --output ".e2e/manager-${MANAGER_RUN_ID}-c"
 
 E2E_DATABASE_PATH="/tmp/damascene-manager-${MANAGER_RUN_ID}-d.sqlite" npm exec -- e2e run tests/staff-session.e2e.ts --strict-cache --retries 0 --reporter list,junit --output ".e2e/manager-${MANAGER_RUN_ID}-d"
 ```
 
-The four batches cover all 21 unique manager business tests; the shared staff-session setup runs once in each fresh stack. The default action timeout is intentional because screenshot actions can exceed a reduced timeout after page assertions have passed.
+The four batches cover all 22 unique manager business tests; the shared staff-session setup runs once in each fresh stack. The default action timeout is intentional because screenshot actions can exceed a reduced timeout after page assertions have passed.
 
 ### Standalone staff-login test
 

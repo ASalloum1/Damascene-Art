@@ -1,0 +1,61 @@
+import { test } from '@e2e-dev/web';
+import { expect } from 'e2e';
+
+test('a customer sees the gallery primary first in both languages and themes', async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const header = screen.getByRole('banner');
+
+  await browser.setViewport({ width: 1280, height: 800 });
+  await app.open('/?gallery-preferences=initial');
+  await browser.evaluate(() => {
+    localStorage.setItem('damascene.auth.customer.language.v1', 'en');
+    localStorage.setItem('damascene.auth.customer.theme.v1', 'dark');
+  });
+  await app.open('/?gallery-preferences=english-dark');
+
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
+  const productCard = main.getByRole('list', 'المنتجات').getByRole('button', 'Copper Tray');
+  await expect(productCard).toBeVisible({ timeout: 10_000 });
+  const legacyCardImage = await productCard.getByRole('img', 'Copper Tray').getAttribute('src');
+  const [detailsResponse] = await Promise.all([
+    browser.waitForResponse('**/api/customers/products/details'),
+    productCard.tap(),
+  ]);
+  expect(detailsResponse.status).toBe(200);
+  const product = (await detailsResponse.json()).data.product;
+  expect(product.images.length).toBeGreaterThan(0);
+  expect(product.image).toBe(product.images[0]);
+  expect(new URL(legacyCardImage!, 'http://customer.test').pathname).toBe(new URL(product.image).pathname);
+
+  const gallery = main.getByRole('region', 'Product images');
+  await expect(gallery).toHaveAttribute('lang', 'en');
+  await expect(gallery).toHaveAttribute('data-auth-theme', 'dark');
+  const englishImageSrc = await gallery.getByTestId('product-gallery-primary').getAttribute('src');
+  expect(englishImageSrc).toContain(new URL(product.images[0]).pathname);
+  const primaryImageLoaded = await browser.evaluate(async () => {
+    const image = document.querySelector('[data-testid="product-gallery-primary"]');
+    if (!(image instanceof HTMLImageElement)) return false;
+    await image.decode().catch(() => undefined);
+    return image.complete && image.naturalWidth > 0;
+  });
+  expect(primaryImageLoaded).toBe(true);
+
+  await browser.evaluate(() => {
+    localStorage.setItem('damascene.auth.customer.language.v1', 'ar');
+    localStorage.setItem('damascene.auth.customer.theme.v1', 'light');
+  });
+  await app.open('/?gallery-preferences=arabic-light');
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
+  const arabicProductCard = main.getByRole('list', 'المنتجات').getByRole('button', 'Copper Tray');
+  const [arabicDetailsResponse] = await Promise.all([
+    browser.waitForResponse('**/api/customers/products/details'),
+    arabicProductCard.tap(),
+  ]);
+  const arabicProduct = (await arabicDetailsResponse.json()).data.product;
+  const arabicGallery = main.getByRole('region', 'صور المنتج');
+  await expect(arabicGallery).toHaveAttribute('lang', 'ar');
+  await expect(arabicGallery).toHaveAttribute('data-auth-theme', 'light');
+  const arabicImageSrc = await arabicGallery.getByTestId('product-gallery-primary').getAttribute('src');
+  expect(arabicImageSrc).toContain(new URL(arabicProduct.images[0]).pathname);
+  expect(arabicProduct.image).toBe(arabicProduct.images[0]);
+});

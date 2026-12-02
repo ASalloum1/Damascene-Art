@@ -5,6 +5,31 @@
   padding-block-end: var(--space-8);
 }
 
+.imageUploadField {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  color: var(--color-text-primary);
+  background: var(--color-cream);
+  border: 1px dashed var(--color-cream-deep);
+  border-radius: var(--radius-md);
+}
+
+.imageUploadField input {
+  max-inline-size: 100%;
+  min-block-size: 2.75rem;
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.imageUploadField input:focus-visible {
+  outline: 2px solid var(--color-navy);
+  outline-offset: 2px;
+}
+
+.imageUploadHint { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+.imageUploadError { color: var(--color-red); font-size: var(--font-size-sm); }
+
 .pageHeader {
   display: flex;
   align-items: center;

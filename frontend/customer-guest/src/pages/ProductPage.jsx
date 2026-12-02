@@ -14,6 +14,7 @@ import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { products } from '../data/index.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
+import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import styles from './ProductPage.module.css';
 
 function toArabicNumerals(input) {
@@ -37,6 +38,8 @@ const reviews = [
 ];
 
 export function ProductPage({ onNavigate, onCartChange }) {
+  const { preferences } = useAuthPreferences();
+  const english = preferences.language === 'en';
   const { baseUrl, buildRequestInit, endpoints, selectedProductId, session } = useApi();
   const [quantity, setQuantity] = useState(1);
   const [productData, setProductData] = useState(null);
@@ -336,10 +339,18 @@ export function ProductPage({ onNavigate, onCartChange }) {
 
       <div className={styles.productGrid}>
         {/* ── Gallery ── */}
-        <div>
+        <div
+          className={styles.gallerySurface}
+          role="region"
+          aria-label={english ? 'Product images' : 'صور المنتج'}
+          lang={english ? 'en' : 'ar'}
+          dir={english ? 'ltr' : 'rtl'}
+          data-auth-theme={preferences.theme}
+        >
           <div className={styles.mainImage}>
             {productData.images.length > 0 ? (
               <img
+                data-testid="product-gallery-primary"
                 src={productData.images[activeImageIdx]}
                 alt={productData.name}
                 loading="eager"
@@ -356,14 +367,14 @@ export function ProductPage({ onNavigate, onCartChange }) {
               ref={thumbnailsRef}
               onKeyDown={handleThumbnailsKeyDown}
               role="tablist"
-              aria-label="صور المنتج"
+              aria-label={english ? 'Product images' : 'صور المنتج'}
             >
               {productData.images.map((src, i) => (
                 <button
                   key={`${src}-${i}`}
                   type="button"
                   onClick={() => setActiveImageIdx(i)}
-                  aria-label={`صورة ${toArabicNumerals(i + 1)}`}
+                  aria-label={english ? `Image ${i + 1}` : `صورة ${toArabicNumerals(i + 1)}`}
                   aria-selected={i === activeImageIdx}
                   role="tab"
                   tabIndex={i === activeImageIdx ? 0 : -1}

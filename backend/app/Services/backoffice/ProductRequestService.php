@@ -7,6 +7,7 @@ use App\Models\ProductRequest;
 use App\Models\Store;
 use App\Models\User;
 use App\Services\Auth\EnsurePortalGrant;
+use App\Services\shared\ProductImageGalleryService;
 use App\Services\shared\SceneGenerationService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +20,10 @@ use Throwable;
 
 class ProductRequestService
 {
-    public function __construct(private readonly SceneGenerationService $sceneGenerationService) {}
+    public function __construct(
+        private readonly SceneGenerationService $sceneGenerationService,
+        private readonly ProductImageGalleryService $galleryService,
+    ) {}
 
     /** @return array<int, array{id:int,name:string,kind:string}> */
     public function directAddLocations(): array
@@ -225,11 +229,11 @@ class ProductRequestService
                     throw new HttpException(404, 'The requested product no longer exists.');
                 }
 
-                $this->applyProposal($product, $proposal);
+                $this->applyProposal($product, $proposal, $reviewer);
             } elseif (! $product) {
-                $product = $this->createProduct($proposal);
+                $product = $this->createProduct($proposal, $reviewer);
             } elseif ($decision === 'edit') {
-                $this->applyProposal($product, $proposal);
+                $this->applyProposal($product, $proposal, $reviewer);
             }
 
             $before = $request->type === 'addition'
@@ -295,7 +299,7 @@ class ProductRequestService
             $proposal = isset($data['product_id']) ? [] : $this->finalProposal($data, [], $image);
             $product = isset($data['product_id'])
                 ? Product::query()->findOrFail((int) $data['product_id'])
-                : $this->createProduct($proposal);
+                : $this->createProduct($proposal, $actor);
             $before = $this->balanceQuantity($product->id, $store->id);
             $this->addBalance($product->id, $store->id, (int) $data['quantity']);
             $after = $this->balanceQuantity($product->id, $store->id);
@@ -334,7 +338,7 @@ class ProductRequestService
     }
 
     /** @param array<string, mixed> $proposal */
-    private function createProduct(array $proposal): Product
+    private function createProduct(array $proposal, User $actor): Product
     {
         $price = (float) ($proposal['price'] ?? 0);
         $image = $proposal['image'] ?? null;
@@ -343,21 +347,27 @@ class ProductRequestService
             throw new HttpException(422, 'The submitted product image is no longer available.');
         }
 
-        return Product::query()->create([
+        $product = Product::query()->create([
             'category_id' => null,
             'name' => (string) $proposal['name'],
             'details' => $proposal['details'] ?? null,
             'old_price' => $price,
             'new_price' => $price,
             'amount' => 0,
-            'image' => $image ? $this->publicImageUrl((string) $image) : null,
+            'image' => null,
             'status' => 'active',
             'average_rate' => 0,
         ]);
+
+        if (is_string($image) && $image !== '') {
+            $this->galleryService->setPrimaryByPath($product, $image, $actor);
+        }
+
+        return $product->fresh();
     }
 
     /** @param array<string, mixed> $proposal */
-    private function applyProposal(Product $product, array $proposal): void
+    private function applyProposal(Product $product, array $proposal, User $actor): void
     {
         $changes = [];
         foreach (['name', 'details'] as $field) {
@@ -368,12 +378,14 @@ class ProductRequestService
         if (array_key_exists('price', $proposal)) {
             $changes['new_price'] = (float) $proposal['price'];
         }
-        if (array_key_exists('image', $proposal)) {
-            $changes['image'] = $this->publicImageUrl((string) $proposal['image']);
-        }
+        $imagePath = array_key_exists('image', $proposal) ? (string) $proposal['image'] : null;
 
         if ($changes !== []) {
             $product->forceFill($changes)->save();
+        }
+
+        if ($imagePath !== null && $imagePath !== '') {
+            $this->galleryService->setPrimaryByPath($product, $imagePath, $actor);
         }
     }
 

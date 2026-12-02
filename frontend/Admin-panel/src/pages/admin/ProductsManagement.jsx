@@ -5,6 +5,9 @@ import {
   EyeOff,
   Trash2,
   Star,
+  ArrowDown,
+  ArrowUp,
+  ImagePlus,
   Package,
   ArrowRight,
   AlertTriangle,
@@ -19,6 +22,7 @@ import InputField from '../../components/ui/InputField.jsx';
 import SelectField from '../../components/ui/SelectField.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
+import ProductGalleryEditor from '../../../../shared/ProductGalleryEditor.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import {
   ApiError,
@@ -32,6 +36,8 @@ import {
   updateProductStatus,
 } from '../../api/adminApi.js';
 import { formatCurrency, toArabicNum } from '../../utils/formatters.js';
+import * as productImagesApi from '../../api/productImagesApi.js';
+import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import styles from './ProductsManagement.module.css';
 
 // Keyed by the backend's normalized product status (ApiPresenter::normalizeProductStatus).
@@ -51,6 +57,8 @@ const STATUS_OPTIONS = [
 const CATEGORY_VARIANTS = ['info', 'gold', 'purple', 'warning', 'default'];
 
 const PAGE_SIZE = 10;
+
+const PRODUCT_GALLERY_ICONS = { ArrowDown, ArrowUp, ImagePlus, Star, Trash2 };
 
 const INITIAL_PRODUCT_FORM = {
   name: '',
@@ -89,6 +97,8 @@ function toRow(product) {
     rating: Number(product.rating || 0),
     status: product.status_label,
     statusKey: product.status,
+    image: product.image,
+    images: Array.isArray(product.images) ? product.images : [],
   };
 }
 
@@ -118,6 +128,8 @@ function serverFieldErrors(error) {
 }
 
 export default function ProductsManagementPage() {
+  const { preferences } = useAuthPreferences();
+  const english = preferences.language === 'en';
   const { showToast } = useToast();
 
   const [products, setProducts]       = useState([]);
@@ -143,6 +155,7 @@ export default function ProductsManagementPage() {
   const [productForm, setProductForm] = useState({ ...INITIAL_PRODUCT_FORM });
   const [formErrors, setFormErrors]   = useState({});
   const [editingProduct, setEditingProduct] = useState(null);
+  const [selectedImages, setSelectedImages] = useState([]);
   const [isSubmittingProduct, setIsSubmittingProduct] = useState(false);
   const [viewOpen, setViewOpen]       = useState(false);
   const [viewProduct, setViewProduct] = useState(null);
@@ -260,6 +273,7 @@ export default function ProductsManagementPage() {
 
   function handleAddProductClick() {
     setEditingProduct(null);
+    setSelectedImages([]);
     setFormErrors({});
     setProductForm({ ...INITIAL_PRODUCT_FORM });
     setIsAddingProduct(true);
@@ -268,6 +282,7 @@ export default function ProductsManagementPage() {
   function handleCancelAddProduct() {
     setIsAddingProduct(false);
     setEditingProduct(null);
+    setSelectedImages([]);
     setFormErrors({});
     setProductForm({ ...INITIAL_PRODUCT_FORM });
   }
@@ -298,17 +313,31 @@ export default function ProductsManagementPage() {
       status: productForm.status,
     };
 
+    const payload = selectedImages.length > 0 ? (() => {
+      const formData = new FormData();
+      Object.entries(fields).forEach(([key, value]) => formData.append(key, String(value)));
+      selectedImages.forEach((file) => formData.append('images[]', file));
+      return formData;
+    })() : fields;
+
     setIsSubmittingProduct(true);
     try {
       if (editingProduct === null) {
-        await createProduct(fields);
+        await createProduct(payload);
         showToast({ message: `تم إضافة المنتج "${fields.name}" بنجاح`, type: 'success' });
       } else {
         // `price` sets new_price. A product with no discount (old = new)
         // keeps old_price in step so the edit does not invent a discount;
         // a discounted product keeps its old_price.
         const hadDiscount = editingProduct.oldPrice > editingProduct.price;
-        await updateProduct(editingProduct.id, hadDiscount ? fields : { ...fields, old_price: price });
+        const updateFields = hadDiscount ? fields : { ...fields, old_price: price };
+        const updatePayload = selectedImages.length > 0 ? (() => {
+          const formData = new FormData();
+          Object.entries(updateFields).forEach(([key, value]) => formData.append(key, String(value)));
+          selectedImages.forEach((file) => formData.append('images[]', file));
+          return formData;
+        })() : updateFields;
+        await updateProduct(editingProduct.id, updatePayload);
         showToast({ message: `تم تحديث المنتج "${fields.name}" بنجاح`, type: 'success' });
       }
       handleCancelAddProduct();
@@ -333,6 +362,7 @@ export default function ProductsManagementPage() {
 
   function handleEditProduct(product) {
     setEditingProduct(product);
+    setSelectedImages([]);
     setFormErrors({});
     setProductForm({
       name: product.name,
@@ -525,7 +555,37 @@ export default function ProductsManagementPage() {
                 error={formErrors.quantity}
                 required
               />
+              {!isEditMode ? (
+                <label className={styles.imageUploadField}>
+                  <span>{english ? 'Product images (up to 5)' : 'صور المنتج (حتى ٥ صور)'}</span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    multiple
+                    aria-label={english ? 'Product images' : 'صور المنتج'}
+                    onChange={(event) => {
+                      const files = Array.from(event.currentTarget.files || []);
+                      event.currentTarget.value = '';
+                      if (files.length > 5 || files.some((file) => file.size > 5 * 1024 * 1024)) {
+                        setSelectedImages([]);
+                        setFormErrors((current) => ({ ...current, images: english ? 'Choose up to five images, 5 MB each.' : 'اختر خمس صور كحد أقصى، وبحجم ٥ ميغابايت للصورة.' }));
+                        return;
+                      }
+                      setFormErrors((current) => ({ ...current, images: undefined }));
+                      setSelectedImages(files);
+                    }}
+                  />
+                  <span className={styles.imageUploadHint}>
+                    {selectedImages.length
+                      ? (english ? `${selectedImages.length} images selected` : `تم اختيار ${toArabicNum(selectedImages.length)} صور`)
+                      : (english ? 'JPG, PNG, or WebP, up to 5 MB each' : 'JPG أو PNG أو WebP، حتى ٥ ميغابايت للصورة')}
+                  </span>
+                  {formErrors.images ? <span className={styles.imageUploadError} role="alert">{formErrors.images}</span> : null}
+                </label>
+              ) : null}
             </div>
+
+            {isEditMode ? <ProductGalleryEditor productId={editingProduct.id} api={productImagesApi} icons={PRODUCT_GALLERY_ICONS} /> : null}
 
             {/* Action Buttons */}
             <div className={styles.formActions}>

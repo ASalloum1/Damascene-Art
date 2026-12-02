@@ -1805,6 +1805,57 @@ Success `200`:
 }
 ```
 
+### POST `/visual-search`
+
+Search the public product catalog by an uploaded image. FastAPI returns indexed `product_images.id` hits; Laravel resolves each hit against the current gallery, drops stale image IDs, keeps the highest-scoring image per product, sorts those product cards by match score, then paginates the grouped results.
+
+Auth: none
+
+Content type: `multipart/form-data`
+
+Form fields:
+
+- `file` required image file (`JPEG`, `PNG`, or `WebP`, up to 10 MB)
+- `page` optional positive page number (default `1`)
+- `per_page` optional result count from `1` to `100` (default `10`)
+
+Success `200`:
+
+```json
+{
+  "query_id": 4281,
+  "service_available": true,
+  "results": [
+    {
+      "product": {
+        "id": 1,
+        "name": "Mosaic Mirror",
+        "price": 120,
+        "currency": "SAR",
+        "thumbnail_url": "https://example.test/storage/product-images/mirror-front.jpg",
+        "category": { "id": 3, "name": "Handmade Decor" }
+      },
+      "product_image_id": 17,
+      "matched_image_url": "https://example.test/storage/product-images/mirror-side.jpg",
+      "similarity_score": 0.91,
+      "rank": 1
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "per_page": 10,
+    "total_pages": 1,
+    "total_results": 1
+  }
+}
+```
+
+When visual search is unavailable, the endpoint returns `200` with `service_available: false`, an explanatory `message`, an empty `results` array, and zero total results. Validation failures return `422`.
+
+### POST `/visual-search/click`
+
+Record a customer click on a ranked visual-search product. This public endpoint accepts `query_id`, `product_id`, `result_position`, and `similarity_score` (`-1` through `1`) as JSON and responds with `202 { "logged": true }`.
+
 ### GET `/customers/categories/{category}/products`
 
 List products for one category using a path parameter.

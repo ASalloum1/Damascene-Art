@@ -2,12 +2,12 @@
 
 namespace App\Models;
 
+use App\Support\ProductImagePath;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Support\Facades\Storage;
 
 class Product extends Model
 {
@@ -39,7 +39,7 @@ class Product extends Model
 
     public function productImages(): HasMany
     {
-        return $this->hasMany(ProductImage::class)->orderBy('id');
+        return $this->hasMany(ProductImage::class)->orderBy('sort_order')->orderBy('id');
     }
 
     /** @return array<int, string> */
@@ -49,10 +49,9 @@ class Product extends Model
             ? $this->getRelation('productImages')
             : $this->productImages()->get();
 
-        return collect([$this->image])
-            ->filter()
-            ->concat($gallery->map(fn (ProductImage $image): string => Storage::disk('public')->url($image->image_path)))
-            ->unique()
+        return $gallery
+            ->sortBy([['is_primary', 'desc'], ['sort_order', 'asc'], ['id', 'asc']])
+            ->map(fn (ProductImage $image): string => ProductImagePath::url($image->image_path))
             ->values()
             ->all();
     }

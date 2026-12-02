@@ -198,6 +198,10 @@ export function createProduct(fields) {
 
 /** PUT /api/admin/products/{id} → { product } */
 export function updateProduct(productId, fields) {
+  if (fields instanceof FormData) {
+    fields.append('_method', 'PUT');
+    return request(ENDPOINTS.product(productId), { method: 'POST', body: fields });
+  }
   return request(ENDPOINTS.product(productId), { method: 'PUT', body: fields });
 }
 

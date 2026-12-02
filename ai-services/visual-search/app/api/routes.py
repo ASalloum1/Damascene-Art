@@ -12,6 +12,7 @@ from fastapi import (
     File,
     Form,
     HTTPException,
+    Query,
     UploadFile,
     status,
 )
@@ -46,6 +47,7 @@ async def add_to_index(
     service: ServiceDep,
     item_id: Annotated[int, Form(description="Integer ID for this image.")],
     file: Annotated[UploadFile, File(description="Image file to encode.")],
+    revision: Annotated[int | None, Form(ge=0)] = None,
 ):
     """
     Encode an image with DINOv2 and add its embedding to the FAISS index
@@ -58,18 +60,21 @@ async def add_to_index(
     image_bytes = await file.read()
 
     try:
-        service.add_image(image_bytes, item_id=item_id)
+        applied = service.add_image(image_bytes, item_id=item_id, revision=revision)
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to index image: {e}",
         )
 
+    accepted_revision = service.current_revision(item_id) if revision is None else revision
     stats = service.get_stats()
     return IndexAddResponse(
         item_id=item_id,
         indexed=True,
         total_vectors=stats.total_vectors,
+        revision=accepted_revision,
+        applied=applied,
     )
 
 
@@ -94,17 +99,20 @@ def index_stats(service: ServiceDep):
     response_model=IndexDeleteResponse,
     summary="Remove an image from the index",
 )
-def remove_from_index(item_id: int, service: ServiceDep):
+def remove_from_index(item_id: int, service: ServiceDep, revision: Annotated[int | None, Query(ge=0)] = None):
     """
     Remove the embedding associated with `item_id` from the index.
 
     Returns `removed: false` if the ID was not present (idempotent).
     """
-    removed = service.remove_image(item_id)
+    removed = service.remove_image(item_id, revision=revision)
+    accepted_revision = service.current_revision(item_id) if revision is None else revision
     return IndexDeleteResponse(
         item_id=item_id,
         removed=removed,
         total_vectors=service.get_stats().total_vectors,
+        revision=accepted_revision,
+        applied=service.revision_is_current(item_id, accepted_revision, "delete"),
     )
 
 
@@ -119,10 +127,13 @@ async def search_similar(
     service: ServiceDep,
     file: Annotated[UploadFile, File(description="Query image.")],
     k: Annotated[int, Form(ge=1, le=100, description="Top K results.")] = 10,
+    all_matches: Annotated[bool, Form(description="Return every indexed image hit for product-level grouping.")] = False,
 ):
     """
     Encode the uploaded image and return the K most visually similar items
-    from the index, ordered by cosine similarity (descending).
+    from the index, ordered by cosine similarity (descending). Internal
+    product search adapters can request all indexed hits before grouping
+    images into product cards.
 
     Returns an empty result list if the index is empty.
     """
@@ -131,7 +142,8 @@ async def search_similar(
 
     start = time.perf_counter()
     try:
-        results = service.search(image_bytes, k=k)
+        search_limit = None if all_matches else k
+        results = service.search(image_bytes, k=search_limit)
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

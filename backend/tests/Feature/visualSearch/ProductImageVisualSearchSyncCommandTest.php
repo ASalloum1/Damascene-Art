@@ -1,0 +1,327 @@
+<?php
+
+namespace Tests\Feature\visualSearch;
+
+use App\Console\Commands\SyncProductImagesToVisualSearch;
+use App\Models\ProductImage;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\CreatesPortalFixtures;
+use Tests\TestCase;
+
+class ProductImageVisualSearchSyncCommandTest extends TestCase
+{
+    use CreatesPortalFixtures;
+    use RefreshDatabase;
+
+    private const SERVICE_URL = 'http://visual-search.internal:18002';
+
+    private const PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGPY0mODFTEMLQkAPPNfATOleX8AAAAASUVORK5CYII=';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['services.visual_search.url' => self::SERVICE_URL]);
+        Http::preventStrayRequests();
+    }
+
+    public function test_successful_upsert_is_acknowledged_and_not_delivered_twice(): void
+    {
+        Storage::fake('public');
+        $image = $this->createIndexedImage();
+        $indexPayload = null;
+        Http::fake(function ($request) use (&$indexPayload) {
+            $indexPayload = ['url' => $request->url(), 'body' => $request->body()];
+
+            return Http::response(['indexed' => true], 201);
+        });
+
+        $this->artisan('product-images:sync-visual-search')->assertExitCode(0);
+        $this->assertDatabaseMissing('product_image_visual_search_outbox', ['product_image_id' => $image->id]);
+        $this->assertIsArray($indexPayload);
+        $this->assertStringEndsWith('/api/v1/index/add', $indexPayload['url']);
+        $this->assertSame((string) $image->id, self::multipartValue($indexPayload['body'], 'item_id'));
+        $this->assertSame('1', self::multipartValue($indexPayload['body'], 'revision'));
+        $this->assertStringContainsString('filename="product-image-'.$image->id.'.png"', $indexPayload['body']);
+
+        Http::fake();
+        $this->artisan('product-images:sync-visual-search')->assertExitCode(0);
+        Http::assertNothingSent();
+    }
+
+    public function test_failed_visual_search_keeps_the_outbox_record_for_retry(): void
+    {
+        Storage::fake('public');
+        $image = $this->createIndexedImage();
+        Http::fake(['*' => Http::response(['detail' => 'unavailable'], 503)]);
+
+        $this->artisan('product-images:sync-visual-search')->assertExitCode(1);
+        $this->assertDatabaseHas('product_image_visual_search_outbox', [
+            'product_image_id' => $image->id,
+            'revision' => 1,
+            'action' => 'upsert',
+        ]);
+    }
+
+    public function test_revision_change_during_delivery_is_delivered_before_the_command_finishes(): void
+    {
+        Storage::fake('public');
+        $image = $this->createIndexedImage();
+        Http::fake(function ($request) use ($image) {
+            static $changed = false;
+            if (! $changed) {
+                DB::table('product_image_visual_search_outbox')->where('product_image_id', $image->id)->update([
+                    'revision' => 2,
+                    'action' => 'delete',
+                ]);
+                $changed = true;
+            }
+
+            return Http::response(['indexed' => true], $request->method() === 'DELETE' ? 200 : 201);
+        });
+
+        $this->artisan('product-images:sync-visual-search')->assertExitCode(0);
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/api/v1/index/'.$image->id)
+            && str_contains($request->url(), 'revision=2'));
+        $this->assertDatabaseMissing('product_image_visual_search_outbox', ['product_image_id' => $image->id]);
+    }
+
+    public function test_a_contended_lock_leaves_pending_work_for_the_next_run(): void
+    {
+        Storage::fake('public');
+        $image = $this->createIndexedImage();
+        $lock = Cache::lock(SyncProductImagesToVisualSearch::LOCK_NAME, SyncProductImagesToVisualSearch::LOCK_LEASE_SECONDS);
+        $this->assertTrue($lock->get());
+        Http::fake();
+
+        try {
+            $this->artisan('product-images:sync-visual-search')->assertExitCode(0);
+        } finally {
+            $lock->release();
+        }
+
+        Http::assertNothingSent();
+        $this->assertDatabaseHas('product_image_visual_search_outbox', ['product_image_id' => $image->id]);
+    }
+
+    public function test_the_lock_is_released_after_a_failed_delivery(): void
+    {
+        Storage::fake('public');
+        $image = $this->createIndexedImage();
+        Http::fake(['*' => Http::response(['detail' => 'unavailable'], 503)]);
+
+        $this->artisan('product-images:sync-visual-search')->assertExitCode(1);
+
+        $lock = Cache::lock(SyncProductImagesToVisualSearch::LOCK_NAME, SyncProductImagesToVisualSearch::LOCK_LEASE_SECONDS);
+        $this->assertTrue($lock->get());
+        $lock->release();
+        $this->assertDatabaseHas('product_image_visual_search_outbox', ['product_image_id' => $image->id]);
+    }
+
+    public function test_each_record_gets_a_fresh_lease_even_when_batch_time_exceeds_five_minutes(): void
+    {
+        Storage::fake('public');
+        $first = $this->createIndexedImage();
+        $images = [$first];
+        foreach ([1, 2] as $index) {
+            $image = ProductImage::query()->create([
+                'product_id' => $first->product_id,
+                'image_path' => 'product-images/test.png',
+                'source' => 'uploaded',
+                'is_primary' => false,
+                'sort_order' => $index,
+            ]);
+            DB::table('product_image_visual_search_outbox')->insert([
+                'product_image_id' => $image->id,
+                'revision' => 1,
+                'action' => 'upsert',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $images[] = $image;
+        }
+        $requests = 0;
+        $competingLockResults = [];
+        Http::fake(function () use (&$requests, &$competingLockResults) {
+            if ($requests > 0) {
+                $competitor = Cache::lock(SyncProductImagesToVisualSearch::LOCK_NAME, SyncProductImagesToVisualSearch::LOCK_LEASE_SECONDS);
+                $competingLockResults[] = $competitor->get();
+                if (end($competingLockResults)) {
+                    $competitor->release();
+                }
+            }
+            if ($requests < 2) {
+                $this->travel(151)->seconds();
+            }
+            $requests++;
+
+            return Http::response(['indexed' => true], 201);
+        });
+
+        $this->artisan('product-images:sync-visual-search', ['--limit' => 3])->assertExitCode(0);
+
+        $this->assertSame([false, false], $competingLockResults);
+        $this->assertDatabaseCount('product_image_visual_search_outbox', 0);
+    }
+
+    public function test_delete_tombstone_is_sent_with_its_revision(): void
+    {
+        $image = $this->createIndexedImage();
+        $image->delete();
+        DB::table('product_image_visual_search_outbox')->where('product_image_id', $image->id)->update([
+            'revision' => 2,
+            'action' => 'delete',
+        ]);
+        Http::fake(['*' => Http::response(['removed' => true], 200)]);
+
+        $this->artisan('product-images:sync-visual-search')->assertExitCode(0);
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/api/v1/index/'.$image->id)
+            && str_contains($request->url(), 'revision=2'));
+        $this->assertDatabaseMissing('product_image_visual_search_outbox', ['product_image_id' => $image->id]);
+    }
+
+    public function test_external_image_is_downloaded_safely_and_indexed_as_bytes(): void
+    {
+        $image = $this->createIndexedImage();
+        $externalUrl = 'https://1.1.1.1/product.png?signature=keep';
+        $image->forceFill(['image_path' => $externalUrl])->save();
+        $png = base64_decode(self::PNG_BASE64, true);
+        $indexPayload = null;
+
+        Http::fake(function ($request) use ($externalUrl, $png, &$indexPayload) {
+            if ($request->url() === $externalUrl) {
+                return Http::response($png, 200, ['Content-Type' => 'image/png']);
+            }
+
+            $indexPayload = ['url' => $request->url(), 'body' => $request->body()];
+
+            return Http::response(['indexed' => true], 201);
+        });
+
+        $this->artisan('product-images:sync-visual-search')->assertExitCode(0);
+
+        Http::assertSent(fn ($request) => $request->url() === $externalUrl);
+        $this->assertIsArray($indexPayload);
+        $this->assertStringEndsWith('/api/v1/index/add', $indexPayload['url']);
+        $this->assertSame((string) $image->id, self::multipartValue($indexPayload['body'], 'item_id'));
+        $this->assertSame('1', self::multipartValue($indexPayload['body'], 'revision'));
+        $this->assertStringNotContainsString('name="product_id"', $indexPayload['body']);
+        $this->assertStringNotContainsString('name="product_name"', $indexPayload['body']);
+        $this->assertStringNotContainsString('name="image_url"', $indexPayload['body']);
+        $this->assertStringContainsString('filename="product-image-'.$image->id.'.png"', $indexPayload['body']);
+        $this->assertDatabaseMissing('product_image_visual_search_outbox', ['product_image_id' => $image->id]);
+    }
+
+    public function test_private_external_destinations_remain_pending_without_a_request(): void
+    {
+        $image = $this->createIndexedImage();
+        $image->forceFill(['image_path' => 'http://127.0.0.1/latest.png'])->save();
+        Http::fake();
+
+        $this->artisan('product-images:sync-visual-search')->assertExitCode(1);
+
+        Http::assertNothingSent();
+        $this->assertDatabaseHas('product_image_visual_search_outbox', [
+            'product_image_id' => $image->id,
+            'revision' => 1,
+            'action' => 'upsert',
+        ]);
+    }
+
+    public function test_external_redirects_are_not_followed_and_remain_pending(): void
+    {
+        $image = $this->createIndexedImage();
+        $externalUrl = 'https://1.1.1.1/product.png';
+        $image->forceFill(['image_path' => $externalUrl])->save();
+        Http::fake(fn () => Http::response('', 302, ['Location' => 'http://127.0.0.1/latest.png']));
+
+        $this->artisan('product-images:sync-visual-search')->assertExitCode(1);
+
+        Http::assertSentCount(1);
+        $this->assertDatabaseHas('product_image_visual_search_outbox', ['product_image_id' => $image->id]);
+    }
+
+    public function test_external_non_image_content_is_not_acknowledged(): void
+    {
+        $image = $this->createIndexedImage();
+        $externalUrl = 'https://1.1.1.1/product.png';
+        $image->forceFill(['image_path' => $externalUrl])->save();
+        Http::fake([$externalUrl => Http::response('<html>not an image</html>', 200, ['Content-Type' => 'text/html'])]);
+
+        $this->artisan('product-images:sync-visual-search')->assertExitCode(1);
+
+        Http::assertSentCount(1);
+        $this->assertDatabaseHas('product_image_visual_search_outbox', [
+            'product_image_id' => $image->id,
+            'action' => 'upsert',
+        ]);
+    }
+
+    public function test_external_response_size_is_bounded_before_indexing(): void
+    {
+        $image = $this->createIndexedImage();
+        $externalUrl = 'https://1.1.1.1/product.png';
+        $image->forceFill(['image_path' => $externalUrl])->save();
+        Http::fake([$externalUrl => Http::response('too large', 200, [
+            'Content-Type' => 'image/png',
+            'Content-Length' => (string) (10 * 1024 * 1024 + 1),
+        ])]);
+
+        $this->artisan('product-images:sync-visual-search')->assertExitCode(1);
+
+        Http::assertSentCount(1);
+        $this->assertDatabaseHas('product_image_visual_search_outbox', [
+            'product_image_id' => $image->id,
+            'action' => 'upsert',
+        ]);
+    }
+
+    private function createIndexedImage(): ProductImage
+    {
+        [, , $store] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($store);
+        $product->forceFill(['image' => null])->save();
+        Storage::disk('public')->put('product-images/test.png', base64_decode(self::PNG_BASE64, true));
+        $image = ProductImage::query()->create([
+            'product_id' => $product->id,
+            'image_path' => 'product-images/test.png',
+            'source' => 'uploaded',
+            'is_primary' => true,
+            'sort_order' => 0,
+        ]);
+        DB::table('product_image_visual_search_outbox')->insert([
+            'product_image_id' => $image->id,
+            'revision' => 1,
+            'action' => 'upsert',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $image;
+    }
+
+    private static function multipartValue(string $body, string $name): ?string
+    {
+        foreach (preg_split('/--[^\\r\\n]+\\r\\n/', $body) ?: [] as $part) {
+            if (! str_contains($part, 'name="'.$name.'"')) {
+                continue;
+            }
+
+            $separator = strpos($part, "\r\n\r\n");
+            if ($separator === false) {
+                return null;
+            }
+
+            $value = substr($part, $separator + 4);
+            $value = strstr($value, "\r\n--", true) ?: $value;
+
+            return rtrim($value, "\r\n");
+        }
+
+        return null;
+    }
+}
