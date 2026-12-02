@@ -45,7 +45,7 @@ class ProductRequestService
      */
     public function submit(User $requester, Store $store, array $data, ?UploadedFile $image = null): array
     {
-        $proposal = array_intersect_key($data, array_flip(['name', 'details', 'price']));
+        $proposal = array_intersect_key($data, array_flip(['name', 'details', 'price', 'qr_enabled']));
 
         if ($image) {
             $proposal['image'] = $image->store('product-requests', 'public');
@@ -353,6 +353,7 @@ class ProductRequestService
             'image' => $image ? $this->publicImageUrl((string) $image) : null,
             'status' => 'active',
             'average_rate' => 0,
+            'qr_enabled' => (bool) ($proposal['qr_enabled'] ?? true),
         ]);
     }
 

@@ -3,6 +3,44 @@
   flex-direction: column;
   gap: var(--space-5);
   padding-block-end: var(--space-8);
+  background: var(--color-cream);
+  color: var(--color-text-primary);
+}
+
+.page[data-auth-theme='dark'] {
+  color-scheme: dark;
+  --color-white: #252b4a;
+  --color-cream: #1a1f3a;
+  --color-cream-dark: #2d3460;
+  --color-cream-mid: #252b4a;
+  --color-cream-deep: #515878;
+  --color-navy: #fff8f0;
+  --color-navy-light: #e8d5a3;
+  --color-navy-mid: #2d3460;
+  --color-stone-light: #d8d4cf;
+  --color-stone-mid: #d8d4cf;
+  --color-stone-dark: #fff8f0;
+  --color-text-primary: #fff8f0;
+  --color-text-secondary: #d8d4cf;
+}
+
+@media (prefers-color-scheme: dark) {
+  .page[data-auth-theme='system'] {
+    color-scheme: dark;
+    --color-white: #252b4a;
+    --color-cream: #1a1f3a;
+    --color-cream-dark: #2d3460;
+    --color-cream-mid: #252b4a;
+    --color-cream-deep: #515878;
+    --color-navy: #fff8f0;
+    --color-navy-light: #e8d5a3;
+    --color-navy-mid: #2d3460;
+    --color-stone-light: #d8d4cf;
+    --color-stone-mid: #d8d4cf;
+    --color-stone-dark: #fff8f0;
+    --color-text-primary: #fff8f0;
+    --color-text-secondary: #d8d4cf;
+  }
 }
 
 .header,
@@ -535,3 +573,231 @@
 
 .intakeCardBody { display: grid; gap: var(--space-2); padding: var(--space-4); }
 .intakeCardBody small { color: var(--color-text-secondary); }
+
+.qrSelectionBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 48px;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-gold-dark);
+  border-radius: var(--radius-md);
+  background: var(--color-gold-alpha-15);
+  white-space: nowrap;
+}
+
+.qrSelectionBar > span {
+  overflow: hidden;
+  color: var(--color-text-primary);
+  text-overflow: ellipsis;
+}
+
+.clearQrSelection {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+}
+
+.clearQrSelection:hover,
+.clearQrSelection:focus-visible {
+  background: var(--color-white);
+  color: var(--color-text-primary);
+  outline: 2px solid var(--color-gold-dark);
+  outline-offset: 2px;
+}
+
+.qrSelectedRow,
+.qrSelectedCard {
+  background: var(--color-gold-alpha-15);
+}
+
+.qrOptionCard {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-cream-deep);
+  border-radius: var(--radius-md);
+  background: var(--color-cream);
+}
+
+.qrOptionHeader,
+.qrOptionHeader > div,
+.qrOptionPreview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.qrOptionHeader > div {
+  justify-content: flex-start;
+  color: var(--color-navy);
+}
+
+.qrOptionHeader h3 {
+  margin: 0;
+  font-size: var(--font-size-base);
+}
+
+.qrToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-primary);
+  white-space: nowrap;
+}
+
+.qrToggle input {
+  accent-color: var(--color-gold-dark);
+  inline-size: 18px;
+  block-size: 18px;
+}
+
+.qrOptionPreview {
+  justify-content: flex-start;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+}
+
+.qrPreviewImage,
+.qrLabelPreview {
+  flex: 0 0 auto;
+  object-fit: contain;
+  background: #ffffff;
+}
+
+.qrCodeText {
+  color: var(--color-navy);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.qrOptionPreview p,
+.qrOptionNote {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+}
+
+.qrModalContent {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.qrFormatField,
+.qrQuantityField {
+  display: grid;
+  gap: var(--space-2);
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.qrFormatField select,
+.qrQuantityField input {
+  min-height: 42px;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-stone-light);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.qrFormatField select:focus-visible,
+.qrQuantityField input:focus-visible {
+  outline: 2px solid var(--color-gold-dark);
+  outline-offset: 2px;
+}
+
+.qrModalHint {
+  margin: 0;
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+.qrLabelList {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.qrLabelRow {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 100px;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-cream-deep);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+}
+
+.qrLabelInfo {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.qrLabelInfo strong {
+  overflow: hidden;
+  color: var(--color-text-primary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qrLabelInfo bdi {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.qrQuantityField {
+  font-size: var(--font-size-sm);
+}
+
+.qrModalFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+@media (max-width: 520px) {
+  .qrOptionHeader,
+  .qrOptionPreview {
+    align-items: flex-start;
+  }
+
+  .qrOptionHeader {
+    flex-direction: column;
+  }
+
+  .qrSelectionBar {
+    gap: var(--space-2);
+    padding-inline: var(--space-2);
+  }
+
+  .qrLabelRow {
+    grid-template-columns: 40px minmax(0, 1fr) 76px;
+    gap: var(--space-2);
+    padding: var(--space-2);
+  }
+
+  .qrModalFooter {
+    justify-content: stretch;
+  }
+
+  .qrModalFooter > button {
+    flex: 1 1 auto;
+  }
+}

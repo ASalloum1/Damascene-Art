@@ -29,6 +29,8 @@ export default function Modal({
   children,
   footer,
   closeOnBackdrop = true,
+  closeLabel = 'إغلاق',
+  theme,
 }) {
   const titleId = useId();
   const dialogRef = useRef(null);
@@ -93,6 +95,7 @@ export default function Modal({
   const content = (
     <div
       className={styles.backdrop}
+      data-auth-theme={theme}
       onClick={closeOnBackdrop ? () => onClose?.() : undefined}
     >
       <div
@@ -114,7 +117,7 @@ export default function Modal({
             type="button"
             onClick={onClose}
             className={styles.closeBtn}
-            aria-label="إغلاق"
+            aria-label={closeLabel}
           >
             <X size={18} strokeWidth={1.8} />
           </button>

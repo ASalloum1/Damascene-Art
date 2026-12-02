@@ -27,6 +27,11 @@ test('a branch submits new stock and the Online Manager approves it once', async
   const balanceAfter = new Intl.NumberFormat('ar-u-nu-arab', { useGrouping: false }).format(balance + 4);
   await main.getByRole('button', 'إضافة صنف جديد').tap();
   const intake = screen.getByRole('dialog');
+  const qrOption = intake.getByRole('region', 'رمز QR المشترك للصنف');
+  await expect(qrOption).toBeVisible();
+  expect(await qrOption.getByRole('checkbox', 'تفعيل بعد الاعتماد').isChecked()).toBe(true);
+  await expect(qrOption.getByText('QR-DA-000', { exact: true })).toBeVisible();
+  await expect(intake.getByLabel('عدد الملصقات')).toHaveCount(0);
   await intake.getByLabel('اسم الصنف').fill(product);
   await intake.getByLabel('المادة والمواصفات').fill('نحاس مطروق، حواف محفورة يدويًا');
   await intake.getByLabel('السعر المقترح').fill('240');
@@ -120,4 +125,50 @@ test('a branch chooses an existing photo card and requests a stock addition', as
   const request = main.getByRole('article').filter({ hasText: 'Mosaic Mirror' });
   await expect(request).toContainText('كمية واردة: ٢');
   await expect(request).toContainText('بانتظار المراجعة');
+});
+
+test('a manager selects approved product QR labels and downloads a print PDF', { session: 'store-manager' }, async ({ app, screen, browser }) => {
+  const main = screen.getByRole('main');
+  await browser.setViewport({ width: 1280, height: 800 });
+  await app.open('/store/');
+  await browser.evaluate(() => {
+    localStorage.setItem('damascene.auth.staff.language.v1', 'en');
+    localStorage.setItem('damascene.auth.staff.theme.v1', 'dark');
+  });
+  await browser.reload();
+  const navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
+  await expect(navigation.getByRole('button', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
+  await navigation.getByRole('button', 'إدارة المنتجات').tap();
+  await expect(main.getByRole('heading', 'Product management', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(browser.locator('[data-auth-theme="dark"][lang="en"][dir="ltr"]')).toBeVisible();
+
+  const selectLabel = main.getByRole('button', 'Select QR label for Mosaic Mirror');
+  await expect(selectLabel).toBeVisible();
+  await selectLabel.tap();
+  const selection = main.getByRole('region', 'QR label selection');
+  await expect(selection).toContainText('1 selected');
+  await selection.getByRole('button', 'Review and print (1)').tap();
+
+  const dialog = screen.getByRole('dialog', 'Print product QR labels');
+  const dialogTheme = await browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).backgroundColor);
+  expect(dialogTheme).toBe('rgb(37, 43, 74)');
+  await expect(dialog.getByLabel('Label format')).toBeVisible();
+  await dialog.getByLabel('Label format').selectOption({ value: 'thermal' });
+  const quantity = dialog.getByLabel('Labels');
+  await quantity.fill('2');
+  await expect(quantity).toHaveValue('2');
+  const download = await browser.waitForDownload(
+    () => dialog.getByRole('button', 'Download print PDF').tap(),
+  );
+  expect(download.suggestedFilename).toBe('damascene-art-qr-labels-thermal.pdf');
+  await expect(screen.getByText('QR labels are ready.', { exact: true })).toBeVisible();
+
+  await dialog.getByLabel('Label format').selectOption({ value: 'a4' });
+  const a4Download = await browser.waitForDownload(
+    () => dialog.getByRole('button', 'Download print PDF').tap(),
+  );
+  expect(a4Download.suggestedFilename).toBe('damascene-art-qr-labels-a4.pdf');
+
+  await dialog.getByRole('button', 'Print').tap();
+  await expect(browser.locator('iframe[title="QR label print preview"]')).toBeAttached();
 });

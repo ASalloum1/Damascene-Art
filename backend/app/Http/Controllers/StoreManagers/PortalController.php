@@ -228,6 +228,7 @@ class PortalController extends Controller
                 'details' => ['nullable', 'required_without:product_id', 'string', 'max:10000'],
                 'price' => ['nullable', 'required_without:product_id', 'numeric', 'min:0'],
                 'image' => ['nullable', 'required_without:product_id', 'image', 'mimes:jpeg,jpg,png,webp', 'max:10240'],
+                'qr_enabled' => ['sometimes', 'boolean'],
             ]);
 
             if ($data['type'] === 'modification' && ! isset($data['product_id'])) {

@@ -1278,6 +1278,8 @@ class BackofficeService
             'name' => $product->name,
             'details' => $product->details,
             'image' => $product->image,
+            'qr_enabled' => (bool) $product->qr_enabled,
+            'qr_code' => $product->qr_code,
             'price' => (float) ($product->new_price ?? $product->old_price ?? 0),
             'old_price' => $product->old_price,
             'new_price' => $product->new_price,
