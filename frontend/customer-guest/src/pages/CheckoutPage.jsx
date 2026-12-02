@@ -429,7 +429,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
       const order = data?.data?.order;
       setStockUnavailableItems([]);
       await onCartChange?.();
-      onNavigate?.('confirmation', { order });
+      onNavigate?.('confirmation', { order }, { replace: true });
     } catch (err) {
       console.error('CheckoutPage: checkout request failed', err);
       setCheckoutErrors({ general: 'تعذّر الاتصال بالخادم. حاول مرة أخرى.' });
