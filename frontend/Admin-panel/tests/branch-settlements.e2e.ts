@@ -5,7 +5,7 @@ test('admin documents a missing settlement amount and sees the branch available 
   const main = screen.getByRole('main');
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/');
-  await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
 
   const apiRoute = /\/api\//;
   const failures = { settlementLoad: true, release: true, notifications: true };

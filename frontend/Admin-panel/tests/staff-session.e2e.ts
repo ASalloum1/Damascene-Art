@@ -59,10 +59,10 @@ test('admin standalone staff session survives reload and ends on logout', async 
   await screen.getByLabel('البريد الإلكتروني').fill(admin.username);
   await screen.getByLabel('كلمة المرور').fill(admin.password);
   await screen.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(screen.getByRole('heading', 'لوحة الإدارة')).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('banner').getByRole('heading', 'الرئيسية')).toBeVisible({ timeout: 10_000 });
   expect((await browser.cookies()).some((cookie) => cookie.name === 'damascene_staff_session' && cookie.httpOnly)).toBe(true);
   await browser.reload();
-  await expect(screen.getByRole('heading', 'لوحة الإدارة')).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('banner').getByRole('heading', 'الرئيسية')).toBeVisible({ timeout: 10_000 });
   await screen.getByRole('button', 'قائمة الحساب').tap();
   await screen.getByRole('menuitem', 'تسجيل الخروج').tap();
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });

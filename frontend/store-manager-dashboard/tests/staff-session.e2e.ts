@@ -80,7 +80,7 @@ test('online manager opens the online dashboard with a staff session', async ({ 
   await screen.getByLabel('البريد الإلكتروني').fill(online.username);
   await screen.getByLabel('كلمة المرور').fill(online.password);
   await screen.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(screen.getByRole('heading', 'الرئيسية', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('banner').getByRole('heading', 'الرئيسية')).toBeVisible({ timeout: 10_000 });
   await screen.getByRole('button', 'قائمة الحساب').tap();
   await screen.getByRole('menuitem', 'تسجيل الخروج').tap();
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });

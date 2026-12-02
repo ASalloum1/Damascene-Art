@@ -33,7 +33,7 @@ test('an admin changes an order status, reviews content, and keeps scene results
   const nav = screen.getByRole('navigation');
 
   await app.open('/');
-  await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
 
   // Orders list: GET /api/admin/orders.
   await nav.getByRole('button', 'طلبات الزبائن').tap();

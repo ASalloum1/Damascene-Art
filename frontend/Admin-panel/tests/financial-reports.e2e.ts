@@ -4,7 +4,7 @@ import { expect } from 'e2e';
 test('admin drills from a daily treasury site into the saved cash-count detail', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await app.open('/');
-  await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
 
   const count = {
     id: 52,
@@ -97,7 +97,7 @@ test('admin opens a cash-count notification without first loading an unrelated t
   const untargetedTreasuryRequests = [];
 
   await app.open('/');
-  await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
 
   await browser.route(/\/api\/admin\/notifications/, async (route) => {
     const url = new URL(route.request.url);
