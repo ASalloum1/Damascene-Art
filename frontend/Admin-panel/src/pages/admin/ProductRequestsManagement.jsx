@@ -6,6 +6,7 @@ import EmptyState from '../../components/ui/EmptyState.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
+import RestockReviewLine from './RestockReviewLine.jsx';
 import {
   describeApiError,
   directAddProductRequest,
@@ -23,17 +24,18 @@ const INITIAL_DIRECT = { store_id: '', product_id: '', name: '', details: '', pr
 const STATUS_LABELS = { pending: 'بانتظار المراجعة', approved: 'تم الاعتماد', linked: 'تم الربط', rejected: 'مرفوض' };
 
 function statusText(status, english) {
-  if (english) return ({ pending: 'Awaiting review', processing: 'In review', approved: 'Approved', linked: 'Linked', rejected: 'Rejected', mixed: 'Mixed status' })[status] || status;
-  return ({ ...STATUS_LABELS, processing: 'قيد المراجعة', mixed: 'حالات متعددة' })[status] || status;
+  if (english) return ({ pending: 'Awaiting review', processing: 'In review', partially_fulfilled: 'Partially fulfilled', awaiting_purchase: 'Awaiting purchase', fulfilled: 'Fulfilled', closed: 'Closed', approved: 'Approved', linked: 'Linked', rejected: 'Rejected', mixed: 'Mixed status' })[status] || status;
+  return ({ ...STATUS_LABELS, processing: 'قيد المراجعة', partially_fulfilled: 'تلبية جزئية', awaiting_purchase: 'بانتظار الشراء', fulfilled: 'تمت التلبية', closed: 'مغلق', mixed: 'حالات متعددة' })[status] || status;
 }
 
 function statusVariant(status) {
-  if (status === 'pending' || status === 'processing' || status === 'mixed') return 'warning';
+  if (['pending', 'processing', 'partially_fulfilled', 'awaiting_purchase', 'mixed'].includes(status)) return 'warning';
+  if (status === 'closed') return 'default';
   if (status === 'rejected') return 'danger';
   return 'success';
 }
 
-export default function ProductRequestsManagementPage() {
+export default function ProductRequestsManagementPage({ onNavigate }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const formatDigits = toLatinNum;
@@ -49,6 +51,7 @@ export default function ProductRequestsManagementPage() {
   const [linkTargets, setLinkTargets] = useState({});
   const [linkPreviews, setLinkPreviews] = useState({});
   const previewSequence = useRef({});
+  const hasLoadedRequests = useRef(false);
   const [rejectTargets, setRejectTargets] = useState({});
   const [busyId, setBusyId] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -64,12 +67,13 @@ export default function ProductRequestsManagementPage() {
   useEffect(() => {
     const controller = new AbortController();
     const options = { signal: controller.signal };
-    setIsLoading(true);
+    if (!hasLoadedRequests.current) setIsLoading(true);
     Promise.all([fetchProductRequests(options), fetchProducts(options), fetchProductRequestLocations(options)])
       .then(([requestData, productData, locationData]) => {
         setRequests(requestData?.requests ?? []);
         setProducts(productData?.products ?? []);
         setLocations(locationData?.locations ?? []);
+        hasLoadedRequests.current = true;
         setLoadError('');
       })
       .catch((error) => {
@@ -90,7 +94,7 @@ export default function ProductRequestsManagementPage() {
   const visibleRequests = useMemo(() => requests
     .filter((item) => section === 'restock' ? item.type === 'restock' : item.type === section)
     .filter((item) => statusFilter === 'all' || (item.type === 'restock'
-      ? item.lines?.some((line) => ['pending', 'processing'].includes(line.status))
+      ? item.lines?.some((line) => ['pending', 'processing', 'partially_fulfilled', 'awaiting_purchase'].includes(line.status))
       : ['pending', 'processing'].includes(item.status)))
     .toSorted((left, right) => {
       if (requestSort === 'name') {
@@ -253,7 +257,7 @@ export default function ProductRequestsManagementPage() {
       <nav className={styles.sections} aria-label={english ? 'Product requests' : 'طلبات المنتجات'}>
         <button type="button" aria-current={section === 'addition' ? 'page' : undefined} onClick={() => setSection('addition')}><Package size={18} />{english ? 'Additions' : 'طلبات الإضافة'}<span>{formatDigits(pendingRequestCounts.addition)}</span></button>
         <button type="button" aria-current={section === 'modification' ? 'page' : undefined} onClick={() => setSection('modification')}><ClipboardList size={18} />{english ? 'Card edits' : 'طلبات تعديل البطاقة'}<span>{formatDigits(pendingRequestCounts.modification)}</span></button>
-        <button type="button" aria-current={section === 'restock' ? 'page' : undefined} onClick={() => setSection('restock')}><Package size={18} />{english ? 'Restock requests' : 'طلبات التعبئة'}<span>{formatDigits(requests.filter((item) => item.type === 'restock' && item.lines?.some((line) => ['pending', 'processing'].includes(line.status))).length)}</span></button>
+        <button type="button" aria-current={section === 'restock' ? 'page' : undefined} onClick={() => setSection('restock')}><Package size={18} />{english ? 'Restock requests' : 'طلبات التعبئة'}<span>{formatDigits(requests.filter((item) => item.type === 'restock' && item.lines?.some((line) => ['pending', 'processing', 'partially_fulfilled', 'awaiting_purchase'].includes(line.status))).length)}</span></button>
       </nav>
 
       <div className={styles.requestFilters}>
@@ -271,19 +275,8 @@ export default function ProductRequestsManagementPage() {
           return <article className={styles.requestCard} key={item.id}>
             <div className={styles.cardHeader}><div><h2>{item.number}</h2><p>{item.store?.name} · {item.requester?.name} · {formatDigits(item.lines?.length ?? 0)} {english ? 'products' : 'أصناف'}</p></div><Badge text={statusText(item.status, english)} variant={statusVariant(item.status)} /></div>
             <div className={styles.cardBody}><div className={styles.requestContent}>
-              <p>{english ? 'Read only. Restock decisions and fulfillment are handled in the review workflow.' : 'عرض فقط. حسم طلب التعبئة وتنفيذه يتمان في مسار المراجعة.'}</p>
-              <div className={styles.restockLines}>{item.lines?.map((line) => {
-                const name = line.product?.name || (english ? 'Product' : 'صنف');
-                const image = resolveImageUrl(line.product?.image);
-                return <div className={styles.restockLine} key={line.id}>
-                  {image ? <img className={styles.productImage} src={image} alt={name} /> : <div className={styles.productImage} aria-hidden="true"><Package size={25} /></div>}
-                  <div className={styles.requestContent}>
-                    <div className={styles.requestFacts}><strong>{name}</strong><Badge text={statusText(line.status, english)} variant={statusVariant(line.status)} /></div>
-                    <div className={styles.requestFacts}><span>{line.quantity == null ? (english ? 'Manager estimate' : 'تقدير المدير') : `${english ? 'Requested' : 'الكمية المطلوبة'}: ${formatDigits(line.quantity)}`}</span><span>{english ? 'Current balance' : 'الرصيد الحالي'}: <bdi dir="ltr">{formatDigits(line.current_balance ?? 0)}</bdi></span></div>
-                    <p>{english ? 'No stock changed before review.' : 'لا يتغير الرصيد قبل المراجعة.'}</p>
-                  </div>
-                </div>;
-              })}</div>
+              <p>{english ? 'Compare item-level balances, then create linked transfers or record the review decision.' : 'قارن الأرصدة لكل صنف، ثم أنشئ تحويلاً مرتبطاً أو سجّل قرار المراجعة.'}</p>
+              <div className={styles.restockLines}>{item.lines?.map((line) => <RestockReviewLine key={line.id} line={line} english={english} onReload={reload} onNavigate={onNavigate} />)}</div>
             </div></div>
           </article>;
         }

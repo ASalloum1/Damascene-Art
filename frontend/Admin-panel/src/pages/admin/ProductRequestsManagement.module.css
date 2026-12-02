@@ -162,6 +162,225 @@
   border-block-start: 1px solid var(--color-cream-dark);
 }
 
+.restockReviewLine {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  padding-block: var(--space-3);
+  border-block-start: 1px solid var(--color-cream-dark);
+}
+
+.restockReviewLine:first-child {
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+
+.restockActions,
+.periodButtons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.restockPanel {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-cream-deep);
+  border-radius: var(--radius-md);
+  background: var(--color-cream);
+}
+
+.restockPanel h3,
+.restockPanel h4,
+.restockHistory h3,
+.restockDecisionHistory h3 {
+  margin: 0;
+  color: var(--color-navy);
+  font-size: var(--font-size-md);
+}
+
+.comparisonHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.comparisonNote {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+}
+
+.comparisonTableWrap {
+  max-inline-size: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--color-cream-deep);
+  border-radius: var(--radius-md);
+  scrollbar-color: var(--color-gold-dark) var(--color-cream-dark);
+}
+
+.comparisonTable {
+  inline-size: 100%;
+  min-inline-size: 610px;
+  border-collapse: collapse;
+  text-align: start;
+}
+
+.comparisonTable th,
+.comparisonTable td {
+  padding: var(--space-3);
+  border-block-end: 1px solid var(--color-cream-dark);
+  vertical-align: middle;
+}
+
+.comparisonTable thead th {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.comparisonTable tbody tr:last-child > * {
+  border-block-end: 0;
+}
+
+.comparisonTable tbody th {
+  font-weight: var(--font-weight-semibold);
+}
+
+.comparisonRecommended {
+  background: var(--color-gold-bg);
+}
+
+.comparisonTag,
+.comparisonRecommendedTag {
+  display: inline-flex;
+  margin-inline-start: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-tiny);
+  white-space: nowrap;
+}
+
+.comparisonTag {
+  background: var(--color-cream-dark);
+  color: var(--color-text-secondary);
+}
+
+.comparisonRecommendedTag {
+  background: var(--color-green-bg);
+  color: var(--color-green);
+}
+
+.restockTransferForm,
+.closeReasonField {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.restockTransferForm p {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.restockTransferForm label,
+.closeReasonField {
+  color: var(--color-navy);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.restockTransferForm input,
+.closeReasonField input {
+  inline-size: min(100%, 320px);
+  min-block-size: 42px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-cream-deep);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  color: var(--color-text-primary);
+  font: inherit;
+  color-scheme: light;
+}
+
+.restockTransferForm input:focus-visible,
+.closeReasonField input:focus-visible,
+.comparisonTableWrap:focus-visible {
+  outline: 2px solid var(--color-gold-dark);
+  outline-offset: 2px;
+}
+
+.restockHistory,
+.restockDecisionHistory {
+  display: grid;
+  gap: var(--space-2);
+  padding-block-start: var(--space-2);
+}
+
+.restockHistory > ul,
+.restockDecisionHistory > ul,
+.transferEvents {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}
+
+.restockHistory > ul > li,
+.restockDecisionHistory > ul > li {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+.restockHistory p {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.historyFacts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.transferEvents {
+  font-size: var(--font-size-sm);
+}
+
+.transferEvents li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.closeReasonNote {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.allocationSuccess {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--color-cream-dark);
+  color: var(--color-green);
+}
+
+.allocationSuccess > span {
+  color: var(--color-text-secondary);
+}
+
 .requestList {
   display: grid;
   gap: var(--space-4);
@@ -437,6 +656,54 @@
   border-color: var(--color-navy-light);
 }
 
+.page[data-auth-theme='dark'] :is(.restockReviewLine, .restockHistory, .restockDecisionHistory, .allocationSuccess) {
+  border-color: var(--color-navy-light);
+}
+
+.page[data-auth-theme='dark'] .restockPanel {
+  border-color: var(--color-navy-light);
+  background: var(--color-navy);
+  color: var(--color-cream);
+}
+
+.page[data-auth-theme='dark'] :is(.restockPanel h3, .restockPanel h4, .restockHistory h3, .restockDecisionHistory h3, .restockTransferForm label, .closeReasonField) {
+  color: var(--color-cream);
+}
+
+.page[data-auth-theme='dark'] :is(.comparisonNote, .restockHistory p, .restockHistory > ul > li, .restockDecisionHistory > ul > li, .restockTransferForm p, .allocationSuccess > span) {
+  color: var(--color-cream-dark);
+}
+
+.page[data-auth-theme='dark'] .comparisonTableWrap {
+  border-color: var(--color-navy-light);
+  scrollbar-color: var(--color-gold-dark) var(--color-navy);
+}
+
+.page[data-auth-theme='dark'] .comparisonTable :is(th, td) {
+  border-color: var(--color-navy-light);
+}
+
+.page[data-auth-theme='dark'] .comparisonRecommended {
+  background: var(--color-navy-mid);
+}
+
+.page[data-auth-theme='dark'] .comparisonTag {
+  background: var(--color-navy-light);
+  color: var(--color-cream-dark);
+}
+
+.page[data-auth-theme='dark'] .comparisonRecommendedTag {
+  background: var(--color-green-bg);
+  color: var(--color-green);
+}
+
+.page[data-auth-theme='dark'] :is(.restockTransferForm input, .closeReasonField input) {
+  border-color: var(--color-navy-light);
+  background: var(--color-navy-mid);
+  color: var(--color-cream);
+  color-scheme: dark;
+}
+
 .page[data-auth-theme='dark'] .sections button[aria-current='page'] {
   color: var(--color-cream);
 }
@@ -469,8 +736,47 @@
     color: var(--color-cream-dark);
   }
 
-  .page[data-auth-theme='system'] :is(.sections, .cardHeader, .restockLine, .impactPreview, .impactPreview th, .impactPreview td) {
+  .page[data-auth-theme='system'] :is(.sections, .cardHeader, .restockLine, .restockReviewLine, .restockHistory, .restockDecisionHistory, .allocationSuccess, .impactPreview, .impactPreview th, .impactPreview td) {
     border-color: var(--color-navy-light);
+  }
+
+  .page[data-auth-theme='system'] .restockPanel {
+    border-color: var(--color-navy-light);
+    background: var(--color-navy);
+    color: var(--color-cream);
+  }
+
+  .page[data-auth-theme='system'] :is(.restockPanel h3, .restockPanel h4, .restockHistory h3, .restockDecisionHistory h3, .restockTransferForm label, .closeReasonField) {
+    color: var(--color-cream);
+  }
+
+  .page[data-auth-theme='system'] :is(.comparisonNote, .restockHistory p, .restockHistory > ul > li, .restockDecisionHistory > ul > li, .restockTransferForm p, .allocationSuccess > span) {
+    color: var(--color-cream-dark);
+  }
+
+  .page[data-auth-theme='system'] .comparisonTableWrap {
+    border-color: var(--color-navy-light);
+    scrollbar-color: var(--color-gold-dark) var(--color-navy);
+  }
+
+  .page[data-auth-theme='system'] .comparisonTable :is(th, td) {
+    border-color: var(--color-navy-light);
+  }
+
+  .page[data-auth-theme='system'] .comparisonRecommended {
+    background: var(--color-navy-mid);
+  }
+
+  .page[data-auth-theme='system'] .comparisonTag {
+    background: var(--color-navy-light);
+    color: var(--color-cream-dark);
+  }
+
+  .page[data-auth-theme='system'] :is(.restockTransferForm input, .closeReasonField input) {
+    border-color: var(--color-navy-light);
+    background: var(--color-navy-mid);
+    color: var(--color-cream);
+    color-scheme: dark;
   }
 
   .page[data-auth-theme='system'] .sections button[aria-current='page'] {

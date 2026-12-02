@@ -47,6 +47,11 @@ test('a branch manager submits a multi-item restock with an optional manager est
   await expect(request).toContainText('3');
   await expect(request).toContainText('تقدير المدير');
   await expect(request).toContainText('الرصيد الحالي:');
+  await expect(request.getByRole('button')).toHaveCount(0);
+  await browser.setViewport({ width: 390, height: 844 });
+  const historyViewport = await browser.evaluate(() => ({ width: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth }));
+  expect(historyViewport.scrollWidth).toBeLessThanOrEqual(historyViewport.width);
+  await app.screenshot('restock-request-history-mobile');
 });
 
 test('an Online Manager submits a restock request in English dark mode and cannot review it', async ({ app, browser, screen }) => {
@@ -75,6 +80,7 @@ test('an Online Manager submits a restock request in English dark mode and canno
   const requestNumber = await request.getByRole('heading').first().textContent();
   await expect(request).toContainText('Restock');
   await expect(request).toContainText('Manager estimate');
+  await expect(request.getByRole('button')).toHaveCount(0);
   await navigation.getByRole('button', 'Review Requests').tap();
   await expect(main.getByRole('heading', 'Review Requests', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('article').filter({ hasText: requestNumber })).toHaveCount(0);

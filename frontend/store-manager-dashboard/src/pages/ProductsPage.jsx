@@ -17,7 +17,8 @@ const StockTransfersPage = lazy(() => import('./StockTransfersPage.jsx'));
 const INITIAL_FORM = { name: '', details: '', price: '', quantity: '' };
 
 function statusVariant(status) {
-  if (status === 'pending' || status === 'processing' || status === 'mixed') return 'warning';
+  if (['pending', 'processing', 'partially_fulfilled', 'awaiting_purchase', 'mixed'].includes(status)) return 'warning';
+  if (status === 'closed') return 'default';
   if (status === 'rejected') return 'danger';
   return 'success';
 }
@@ -82,7 +83,7 @@ export default function ProductsPage({ navigationOptions = {}, onNavigate }) {
   const visibleRequests = useMemo(() => requests
     .filter((item) => requestFilter === 'all' || item.type === requestFilter)
     .filter((item) => statusFilter === 'all' || (item.type === 'restock'
-      ? item.lines?.some((line) => ['pending', 'processing'].includes(line.status))
+      ? item.lines?.some((line) => ['pending', 'processing', 'partially_fulfilled', 'awaiting_purchase'].includes(line.status))
       : ['pending', 'processing'].includes(item.status)))
     .toSorted((left, right) => {
       if (requestSort === 'name') {
@@ -105,6 +106,10 @@ export default function ProductsPage({ navigationOptions = {}, onNavigate }) {
     noRestockRequests: 'No requests', noRequestDescription: 'Requests you submit will appear here.', requestSubtitle: 'Track requests sent by this account.',
     type: 'Request type', allTypes: 'All types', restock: 'Restock', addition: 'Addition', modification: 'Modification', status: 'Status', openOnly: 'Open', allStatuses: 'All statuses',
     sort: 'Order', newest: 'Newest first', alphabetical: 'Product name A–Z', pending: 'Awaiting review', approvedStatus: 'Approved', linked: 'Linked', rejected: 'Rejected', processing: 'In review',
+    partiallyFulfilled: 'Partially fulfilled', awaitingPurchase: 'Awaiting purchase', fulfilled: 'Fulfilled', closed: 'Closed', allocated: 'Allocated', received: 'Received', outstanding: 'In progress', remaining: 'Remaining', closedUnmet: 'Closed unmet', closeReason: 'Close reason', transferHistory: 'Linked transfers', reviewHistory: 'Review history',
+    transferAwaitingSender: 'Awaiting sender', transferInTransit: 'In transit', transferShortageStatus: 'Shortage reported', transferReceivedStatus: 'Received', transferResolved: 'Resolved', transferCancelled: 'Cancelled',
+    transferCreated: 'Transfer created', transferShortage: 'Shortage reported', transferReceipt: 'Receipt confirmed', transferFoundReported: 'Additional quantity reported', transferFoundReleased: 'Additional quantity released', transferLost: 'Quantity confirmed missing',
+    awaitingPurchaseDecision: 'Marked awaiting purchase', reopenedDecision: 'Reopened', completedDecision: 'Marked complete', closedDecision: 'Closed',
     requestNumber: 'Request', managerEstimate: 'Manager estimate', requested: 'Requested', current: 'Current balance', typeAddition: 'Stock addition request', typeModification: 'Shared card edit request',
     currentBalance: 'Current stock', noStockImpact: 'This card change does not affect stock.', effect: 'Stock impact', before: 'Before', after: 'After', reviewer: 'Reviewed by',
     waiting: 'Waiting for the Stores Manager or Online Manager', reason: 'Rejection reason', today: 'Date', piece: 'pcs', update: 'Refresh',
@@ -119,6 +124,10 @@ export default function ProductsPage({ navigationOptions = {}, onNavigate }) {
     noRestockRequests: 'لا توجد طلبات', noRequestDescription: 'ستظهر هنا الطلبات التي ترسلها.', requestSubtitle: 'تابع الطلبات المرسلة من هذا الحساب.',
     type: 'نوع الطلب', allTypes: 'كل الأنواع', restock: 'طلب تعبئة', addition: 'إضافة', modification: 'تعديل', status: 'الحالة', openOnly: 'المفتوحة', allStatuses: 'كل الحالات',
     sort: 'الترتيب', newest: 'الأحدث أولاً', alphabetical: 'اسم الصنف أ–ي', pending: 'بانتظار المراجعة', approvedStatus: 'معتمد', linked: 'تم الربط', rejected: 'مرفوض', processing: 'قيد المراجعة',
+    partiallyFulfilled: 'تلبية جزئية', awaitingPurchase: 'بانتظار الشراء', fulfilled: 'تمت التلبية', closed: 'مغلق', allocated: 'المحوّل', received: 'المستلم فعلياً', outstanding: 'قيد التنفيذ', remaining: 'المتبقي', closedUnmet: 'المتبقي المغلق', closeReason: 'سبب الإغلاق', transferHistory: 'التحويلات المرتبطة', reviewHistory: 'سجل المراجعة',
+    transferAwaitingSender: 'بانتظار المرسل', transferInTransit: 'قيد النقل', transferShortageStatus: 'نقص مسجّل', transferReceivedStatus: 'مستلم', transferResolved: 'تمت التسوية', transferCancelled: 'ملغى',
+    transferCreated: 'إنشاء تحويل', transferShortage: 'نقص مسجّل', transferReceipt: 'تأكيد الاستلام', transferFoundReported: 'تسجيل كمية إضافية', transferFoundReleased: 'إتاحة الكمية الإضافية', transferLost: 'تأكيد فقد الكمية',
+    awaitingPurchaseDecision: 'تحديث إلى بانتظار الشراء', reopenedDecision: 'إعادة فتح', completedDecision: 'تأكيد الاكتمال', closedDecision: 'إغلاق',
     requestNumber: 'الطلب', managerEstimate: 'تقدير المدير', requested: 'الكمية المطلوبة', current: 'الرصيد الحالي', typeAddition: 'طلب إضافة بضاعة', typeModification: 'طلب تعديل البطاقة المشتركة',
     currentBalance: 'رصيد المخزون', noStockImpact: 'تعديل البطاقة لا يغيّر الرصيد.', effect: 'أثر الطلب على الرصيد', before: 'قبل', after: 'بعد', reviewer: 'راجعه',
     waiting: 'بانتظار مراجعة مدير المتاجر أو مدير الأونلاين', reason: 'سبب الرفض', today: 'التاريخ', piece: 'قطعة', update: 'تحديث',
@@ -127,6 +136,10 @@ export default function ProductsPage({ navigationOptions = {}, onNavigate }) {
   const statusText = (status) => ({
     pending: copy.pending,
     processing: copy.processing,
+    partially_fulfilled: copy.partiallyFulfilled,
+    awaiting_purchase: copy.awaitingPurchase,
+    fulfilled: copy.fulfilled,
+    closed: copy.closed,
     approved: copy.approvedStatus,
     linked: copy.linked,
     rejected: copy.rejected,
@@ -141,6 +154,36 @@ export default function ProductsPage({ navigationOptions = {}, onNavigate }) {
 
   const requestName = (item) => item.proposal?.name || item.product?.name || item.resolved_product?.name || (english ? 'Product card' : 'بطاقة صنف');
 
+  const reviewActionText = (action) => ({
+    transfer_created: copy.transferCreated,
+    awaiting_purchase: copy.awaitingPurchaseDecision,
+    reopened: copy.reopenedDecision,
+    completed: copy.completedDecision,
+    closed: copy.closedDecision,
+  }[action] || action);
+
+  const transferEventText = (type) => ({
+    created: copy.transferCreated,
+    shipped: copy.transferInTransit,
+    receipt: copy.transferReceipt,
+    found_reported: copy.transferFoundReported,
+    found_released: copy.transferFoundReleased,
+    lost: copy.transferLost,
+  }[type] || type);
+
+  const transferStatusText = (status) => ({
+    awaiting_sender: copy.transferAwaitingSender,
+    in_transit: copy.transferInTransit,
+    shortage: copy.transferShortageStatus,
+    received: copy.transferReceivedStatus,
+    resolved: copy.transferResolved,
+    cancelled: copy.transferCancelled,
+  }[status] || status);
+
+  const historyDate = (value) => value
+    ? new Intl.DateTimeFormat(english ? 'en' : 'ar-SY-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
+    : '';
+
   function requestDetails(item) {
     if (item.type === 'restock') {
       return <div className={styles.restockLines}>
@@ -148,8 +191,39 @@ export default function ProductsPage({ navigationOptions = {}, onNavigate }) {
           <ProductImage image={line.product?.image} name={line.product?.name || requestName(item)} className={styles.requestImage} />
           <div className={styles.requestInfo}>
             <div className={styles.requestTitle}><h3>{line.product?.name || requestName(item)}</h3><Badge text={statusText(line.status)} variant={statusVariant(line.status)} /></div>
-            <p>{line.quantity == null ? copy.managerEstimate : `${copy.requested}: ${formatDigits(line.quantity)} ${copy.piece}`} · {copy.current}: <bdi dir="ltr">{formatDigits(line.current_balance ?? 0)}</bdi></p>
-            {line.rejection_reason ? <p className={styles.rejection}>{copy.reason}: {line.rejection_reason}</p> : null}
+            <div className={styles.restockHistoryFacts}>
+              <span>{line.quantity == null ? copy.managerEstimate : `${copy.requested}: ${formatDigits(line.quantity)} ${copy.piece}`}</span>
+              <span>{copy.current}: <bdi dir="ltr">{formatDigits(line.current_balance ?? 0)}</bdi></span>
+              {(line.transferred_quantity ?? 0) > 0 ? <span>{copy.allocated}: <bdi dir="ltr">{formatDigits(line.transferred_quantity)}</bdi></span> : null}
+              {(line.received_quantity ?? 0) > 0 ? <span>{copy.received}: <bdi dir="ltr">{formatDigits(line.received_quantity)}</bdi></span> : null}
+              {(line.outstanding_quantity ?? 0) > 0 ? <span>{copy.outstanding}: <bdi dir="ltr">{formatDigits(line.outstanding_quantity)}</bdi></span> : null}
+              {line.quantity != null && line.remaining_quantity > 0 ? <span>{copy.remaining}: <bdi dir="ltr">{formatDigits(line.remaining_quantity)}</bdi></span> : null}
+              {(line.closed_quantity ?? 0) > 0 ? <span>{copy.closedUnmet}: <bdi dir="ltr">{formatDigits(line.closed_quantity)}</bdi></span> : null}
+            </div>
+            {line.close_reason ? <p className={styles.rejection}>{copy.closeReason}: {line.close_reason}</p> : null}
+            {line.allocations?.length ? <section className={styles.requestHistory} aria-label={`${copy.transferHistory}: ${line.product?.name || requestName(item)}`}>
+              <h4>{copy.transferHistory}</h4>
+              <ul>{line.allocations.map((allocation) => <li key={allocation.id}>
+                <strong dir="ltr">{allocation.transfer.reference}</strong>
+                <span>{english ? 'From' : 'من'} {allocation.source.name}</span>
+                <Badge text={transferStatusText(allocation.transfer.status)} variant={allocation.transfer.status === 'shortage' ? 'warning' : allocation.transfer.status === 'awaiting_sender' ? 'info' : 'default'} size="sm" />
+                <span>{copy.allocated}: <bdi dir="ltr">{formatDigits(allocation.quantity)}</bdi> · {copy.received}: <bdi dir="ltr">{formatDigits(allocation.transfer.received_quantity)}</bdi> · {copy.outstanding}: <bdi dir="ltr">{formatDigits(allocation.transfer.outstanding_quantity)}</bdi></span>
+                {allocation.transfer.events?.length ? <ul>{allocation.transfer.events.map((event, index) => <li key={`${event.type}-${event.at || index}`}>
+                  <span>{transferEventText(event.type)}{event.quantity ? ` · ${formatDigits(event.quantity)}` : ''}</span>
+                  {event.actor_name ? <span>{event.actor_name}</span> : null}
+                  {event.reason ? <span>{copy.reason}: {event.reason}</span> : null}
+                  {event.at ? <time dateTime={event.at}>{historyDate(event.at)}</time> : null}
+                </li>)}</ul> : null}
+              </li>)}</ul>
+            </section> : null}
+            {line.events?.length ? <section className={styles.requestHistory} aria-label={`${copy.reviewHistory}: ${line.product?.name || requestName(item)}`}>
+              <h4>{copy.reviewHistory}</h4>
+              <ul>{line.events.map((event, index) => <li key={`${event.action}-${event.at || index}`}>
+                <span>{reviewActionText(event.action)}{event.actor_name ? ` · ${event.actor_name}` : ''}</span>
+                {event.reason ? <span>{copy.closeReason}: {event.reason}</span> : null}
+                {event.at ? <time dateTime={event.at}>{historyDate(event.at)}</time> : null}
+              </li>)}</ul>
+            </section> : null}
           </div>
         </div>)}
       </div>;

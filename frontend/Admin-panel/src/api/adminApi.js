@@ -50,6 +50,9 @@ export const ENDPOINTS = {
   products: '/api/admin/products',
   productRequests: '/api/admin/product-requests',
   productRequestLocations: '/api/admin/product-requests/locations',
+  restockComparison: (lineId) => `/api/admin/product-requests/restock/${lineId}/comparison`,
+  restockAllocations: (lineId) => `/api/admin/product-requests/restock/${lineId}/allocations`,
+  restockLineAction: (lineId, action) => `/api/admin/product-requests/restock/${lineId}/${action}`,
   product: (productId) => `/api/admin/products/${productId}`,
   productStatus: (productId) => `/api/admin/products/${productId}/status`,
   orders: '/api/admin/orders',
@@ -226,6 +229,18 @@ export function fetchProductRequestLocations(options) {
 
 export function fetchProductRequestLinkPreview(requestId, productId) {
   return request(`${ENDPOINTS.productRequests}/${requestId}/link-preview/${productId}`);
+}
+
+export function fetchRestockComparison(lineId, days, options) {
+  return request(ENDPOINTS.restockComparison(lineId), { ...options, query: { days } });
+}
+
+export function allocateRestockLine(lineId, fields) {
+  return request(ENDPOINTS.restockAllocations(lineId), { method: 'POST', body: fields });
+}
+
+export function updateRestockLine(lineId, action, fields) {
+  return request(ENDPOINTS.restockLineAction(lineId, action), { method: 'POST', body: fields });
 }
 
 /** POST /api/admin/product-requests/{id}/review → { request } */
