@@ -387,21 +387,21 @@ class PortalController extends Controller
     public function notifications(Request $request): JsonResponse
     {
         return $this->respond($request, fn (Store $store): array => [
-            'notifications' => $this->backofficeService->notifications($store),
+            'notifications' => $this->backofficeService->notifications($store, $request->user()),
         ], 'Notifications retrieved successfully.', 'Unable to retrieve notifications right now.');
     }
 
     public function markNotificationRead(Request $request, int $notification): JsonResponse
     {
         return $this->respond($request, fn (Store $store): array => [
-            'notification' => $this->backofficeService->markNotificationRead($notification, $store),
+            'notification' => $this->backofficeService->markNotificationRead($notification, $store, $request->user()),
         ], 'Notification marked as read successfully.', 'Unable to update notification right now.');
     }
 
     public function markAllNotificationsRead(Request $request): JsonResponse
     {
-        return $this->respond($request, function (Store $store): array {
-            $this->backofficeService->markAllNotificationsRead($store);
+        return $this->respond($request, function (Store $store) use ($request): array {
+            $this->backofficeService->markAllNotificationsRead($store, $request->user());
 
             return [];
         }, 'All notifications marked as read successfully.', 'Unable to update notifications right now.');

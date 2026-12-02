@@ -1,8 +1,29 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEchoNotification } from '@laravel/echo-react';
 import Sidebar from './Sidebar.jsx';
 import TopBar from './TopBar.jsx';
 import { fetchNotifications } from '../../api/adminApi.js';
+import { fetchInternalConversations } from '../../../../shared/internalMessagingApi.mjs';
+import { ensureStaffEcho } from '../../utils/staffEcho.js';
 import styles from './AdminLayout.module.css';
+
+function AdminNotificationSubscriber({ userId, onNotify }) {
+  const onNotifyRef = useRef(onNotify);
+  useEffect(() => {
+    onNotifyRef.current = onNotify;
+  }, [onNotify]);
+
+  useEchoNotification(
+    `App.Models.User.${userId}`,
+    () => {
+      onNotifyRef.current();
+    },
+    [],
+    [userId],
+  );
+
+  return null;
+}
 
 const PAGE_TITLES = {
   dashboard: 'لوحة التحكم',
@@ -35,7 +56,7 @@ const PAGE_TITLES = {
  * @param {string} adminName — signed-in admin's name from GET /api/admin/profile
  * @param {function} onLogout
  */
-export default function AdminLayout({ children, activePage, setActivePage, adminName, onLogout }) {
+export default function AdminLayout({ children, activePage, setActivePage, adminName, adminId, onLogout }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try {
       return localStorage.getItem('sidebarCollapsed') === 'true';
@@ -44,6 +65,8 @@ export default function AdminLayout({ children, activePage, setActivePage, admin
     }
   });
   const [notificationCount, setNotificationCount] = useState(0);
+  const [messagesUnreadCount, setMessagesUnreadCount] = useState(0);
+  const echoReady = ensureStaffEcho(adminId ? `admin:${adminId}` : null);
 
   const refreshNotifications = useCallback(async () => {
     try {
@@ -53,6 +76,21 @@ export default function AdminLayout({ children, activePage, setActivePage, admin
       console.error('AdminLayout.refreshNotifications: failed to load unread count', { status: error?.status, message: error?.message });
     }
   }, []);
+
+  const refreshMessagesUnread = useCallback(async () => {
+    try {
+      const result = await fetchInternalConversations();
+      setMessagesUnreadCount(Number(result?.total_unread_count ?? 0));
+    } catch (error) {
+      console.error('AdminLayout.refreshMessagesUnread: failed to load unread messages count', { status: error?.status, message: error?.message });
+    }
+  }, []);
+
+  const handleRealtimeNotification = useCallback(() => {
+    void refreshNotifications();
+    void refreshMessagesUnread();
+    window.dispatchEvent(new Event('internal-messages-refresh'));
+  }, [refreshNotifications, refreshMessagesUnread]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -67,12 +105,28 @@ export default function AdminLayout({ children, activePage, setActivePage, admin
           console.error('AdminLayout: failed to load unread notification count', { status: error?.status, message: error?.message });
         }
       });
+    fetchInternalConversations({ signal: controller.signal })
+      .then((result) => {
+        if (!controller.signal.aborted) {
+          setMessagesUnreadCount(Number(result?.total_unread_count ?? 0));
+        }
+      })
+      .catch(() => {});
+    const handleUnreadUpdate = (event) => {
+      if (typeof event?.detail?.total === 'number') {
+        setMessagesUnreadCount(event.detail.total);
+      } else {
+        void refreshMessagesUnread();
+      }
+    };
     window.addEventListener('system-notifications-updated', refreshNotifications);
+    window.addEventListener('internal-messages-unread-updated', handleUnreadUpdate);
     return () => {
       controller.abort();
       window.removeEventListener('system-notifications-updated', refreshNotifications);
+      window.removeEventListener('internal-messages-unread-updated', handleUnreadUpdate);
     };
-  }, [refreshNotifications]);
+  }, [refreshNotifications, refreshMessagesUnread]);
 
   function toggleSidebar() {
     setSidebarCollapsed((prev) => {
@@ -86,12 +140,15 @@ export default function AdminLayout({ children, activePage, setActivePage, admin
 
   return (
     <div className={styles.layout}>
+      {echoReady && adminId ? (
+        <AdminNotificationSubscriber userId={adminId} onNotify={handleRealtimeNotification} />
+      ) : null}
       <Sidebar
         collapsed={sidebarCollapsed}
         onToggle={toggleSidebar}
         activePage={activePage}
         onNavigate={setActivePage}
-        badgeCounts={{ messages: 3, notifications: notificationCount, reviews: 2 }}
+        badgeCounts={{ messages: messagesUnreadCount, notifications: notificationCount, reviews: 2 }}
       />
       <div className={styles.main}>
         <TopBar

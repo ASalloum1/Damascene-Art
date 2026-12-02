@@ -53,8 +53,14 @@ const PAGES = {
 };
 
 function AdminShell() {
-  const [activePage, setActivePage] = useState('dashboard');
-  const [navigationOptions, setNavigationOptions] = useState({});
+  const initialParams = new URLSearchParams(window.location.search);
+  const initialPage = initialParams.get('page');
+  const initialConversation = initialParams.get('conversation');
+  const [activePage, setActivePage] = useState(() => (initialPage && PAGES[initialPage] ? initialPage : 'dashboard'));
+  const [navigationOptions, setNavigationOptions] = useState(() => ({
+    tab: initialParams.get('tab') || undefined,
+    conversationId: initialConversation && /^\d+$/.test(initialConversation) ? Number(initialConversation) : null,
+  }));
   const { profile, logout } = useAdmin();
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
@@ -71,6 +77,7 @@ function AdminShell() {
       activePage={activePage}
       setActivePage={navigateToPage}
       adminName={profile?.full_name || 'المشرف العام'}
+      adminId={profile?.id ?? null}
       onLogout={logout}
     >
       <Suspense fallback={(
