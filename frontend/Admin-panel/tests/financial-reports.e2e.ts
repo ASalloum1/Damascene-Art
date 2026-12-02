@@ -58,7 +58,7 @@ test('admin drills from a daily treasury site into the saved cash-count detail',
     await route.continue();
   });
 
-  await screen.getByRole('navigation').getByRole('button', 'المبيعات والخزينة').tap();
+  await screen.getByRole('navigation').getByRole('button', 'التقارير والإحصائيات').tap();
   await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
   await main.getByRole('tab', 'الخزائن').tap();
   await expect(main.getByRole('heading', 'Damascene Art Downtown')).toBeVisible();

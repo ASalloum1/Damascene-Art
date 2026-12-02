@@ -1,41 +1,26 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Sidebar from './Sidebar.jsx';
 import TopBar from './TopBar.jsx';
-import { fetchNotifications } from '../../api/adminApi.js';
+import {
+  fetchNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+} from '../../api/adminApi.js';
+import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import styles from './AdminLayout.module.css';
 
-const PAGE_TITLES = {
-  dashboard: 'لوحة التحكم',
-  users: 'إدارة المستخدمين',
-  stores: 'إدارة المتاجر',
-  products: 'إدارة المنتجات',
-  'warehouse-stock': 'منح مخزون المستودع',
-  'stock-transfers': 'تحويلات البضاعة',
-  'warehouse-fulfillment': 'تجهيز حصص المستودع',
-  orders: 'إدارة الطلبات',
-  finance: 'الإدارة المالية',
-  'expenses-vendors': 'مراجعة المصروفات والتجار',
-  'branch-settlements': 'تسويات الفروع',
-  'financial-reports': 'المبيعات والخزينة',
-  analytics: 'التقارير والتحليلات',
-  messages: 'الرسائل والطلبات',
-  notifications: 'إدارة الإشعارات',
-  reviews: 'إدارة التقييمات',
-  profile: 'الملف الشخصي',
-  coupons: 'إدارة الكوبونات',
-  'marketing-scene': 'مشهد تسويقي',
-};
-
-/**
- * AdminLayout — Root layout wrapper with sidebar and top bar
- *
- * @param {React.ReactNode} children
- * @param {string} activePage
- * @param {function} setActivePage
- * @param {string} adminName — signed-in admin's name from GET /api/admin/profile
- * @param {function} onLogout
- */
-export default function AdminLayout({ children, activePage, setActivePage, adminName, onLogout }) {
+export default function AdminLayout({
+  children,
+  activePage,
+  pageTitle,
+  setActivePage,
+  onSelectNotification,
+  adminName,
+  onLogout,
+  navigationKey = '',
+}) {
+  const { preferences } = useAuthPreferences();
+  const english = preferences.language === 'en';
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try {
       return localStorage.getItem('sidebarCollapsed') === 'true';
@@ -43,64 +28,109 @@ export default function AdminLayout({ children, activePage, setActivePage, admin
       return false;
     }
   });
-  const [notificationCount, setNotificationCount] = useState(0);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
 
-  const refreshNotifications = useCallback(async () => {
+  const refreshNotifications = useCallback(async (signal) => {
+    setNotificationsLoading(true);
     try {
-      const result = await fetchNotifications();
-      setNotificationCount((result?.notifications ?? []).filter((notification) => !notification.read).length);
+      const result = await fetchNotifications({ signal });
+      if (!signal?.aborted) {
+        setNotifications(result?.notifications ?? []);
+      }
     } catch (error) {
-      console.error('AdminLayout.refreshNotifications: failed to load unread count', { status: error?.status, message: error?.message });
+      if (!signal?.aborted) {
+        console.error('AdminLayout.refreshNotifications: failed to load notifications', {
+          status: error?.status,
+          message: error?.message,
+        });
+      }
+    } finally {
+      if (!signal?.aborted) setNotificationsLoading(false);
     }
   }, []);
 
   useEffect(() => {
     const controller = new AbortController();
-    fetchNotifications({ signal: controller.signal })
-      .then((result) => {
-        if (!controller.signal.aborted) {
-          setNotificationCount((result?.notifications ?? []).filter((notification) => !notification.read).length);
-        }
-      })
-      .catch((error) => {
-        if (!controller.signal.aborted) {
-          console.error('AdminLayout: failed to load unread notification count', { status: error?.status, message: error?.message });
-        }
-      });
-    window.addEventListener('system-notifications-updated', refreshNotifications);
+    refreshNotifications(controller.signal);
+    const onUpdated = () => refreshNotifications();
+    window.addEventListener('system-notifications-updated', onUpdated);
     return () => {
       controller.abort();
-      window.removeEventListener('system-notifications-updated', refreshNotifications);
+      window.removeEventListener('system-notifications-updated', onUpdated);
     };
   }, [refreshNotifications]);
+
+  const handleMarkNotificationRead = useCallback(async (notificationId) => {
+    try {
+      await markNotificationRead(notificationId);
+      setNotifications((current) => current.map((n) => (n.id === notificationId ? { ...n, read: true } : n)));
+    } catch (error) {
+      console.error('AdminLayout.handleMarkNotificationRead: failed', { notificationId, status: error?.status });
+    }
+  }, []);
+
+  const handleMarkAllNotificationsRead = useCallback(async () => {
+    try {
+      await markAllNotificationsRead();
+      setNotifications((current) => current.map((n) => ({ ...n, read: true })));
+    } catch (error) {
+      console.error('AdminLayout.handleMarkAllNotificationsRead: failed', { status: error?.status });
+    }
+  }, []);
+
+  const notificationCount = useMemo(
+    () => notifications.filter((notification) => !notification.read).length,
+    [notifications],
+  );
 
   function toggleSidebar() {
     setSidebarCollapsed((prev) => {
       const next = !prev;
       try {
         localStorage.setItem('sidebarCollapsed', String(next));
-      } catch {}
+      } catch {
+        // Ignore storage errors.
+      }
       return next;
     });
   }
 
   return (
-    <div className={styles.layout}>
+    <div
+      className={styles.layout}
+      lang={english ? 'en' : 'ar'}
+      dir={english ? 'ltr' : 'rtl'}
+      data-staff-theme={preferences.theme}
+    >
       <Sidebar
         collapsed={sidebarCollapsed}
         onToggle={toggleSidebar}
+        mobileOpen={mobileOpen}
+        onMobileClose={() => setMobileOpen(false)}
         activePage={activePage}
-        onNavigate={setActivePage}
-        badgeCounts={{ messages: 3, notifications: notificationCount, reviews: 2 }}
+        onNavigate={(page) => {
+          setMobileOpen(false);
+          setActivePage(page);
+        }}
+        badgeCounts={{}}
       />
       <div className={styles.main}>
         <TopBar
-          title={PAGE_TITLES[activePage] || 'لوحة التحكم'}
+          title={pageTitle}
+          notifications={notifications}
           notificationCount={notificationCount}
+          notificationsLoading={notificationsLoading}
           adminName={adminName}
-          onNotificationClick={() => setActivePage('notifications')}
+          onOpenNotifications={() => refreshNotifications()}
+          onMarkNotificationRead={handleMarkNotificationRead}
+          onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
+          onSelectNotification={onSelectNotification}
           onProfileClick={() => setActivePage('profile')}
           onLogout={onLogout}
+          onMobileMenuOpen={() => setMobileOpen(true)}
+          navigationKey={navigationKey}
         />
         <main id="main-content" className={styles.content}>
           {children}

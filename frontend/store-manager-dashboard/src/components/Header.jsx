@@ -1,64 +1,66 @@
 import styles from './Header.module.css';
 import { Icon } from './SvgIcons';
-import { menuItems as defaultMenuItems } from '../data/menuData';
 import { useAuth } from '../context/AuthContext.jsx';
-import { toArabicNum } from '../utils/formatters.js';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
+import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import StaffHeaderControls from '../../../shared/StaffHeaderControls.jsx';
 
-export function Header({ activePage, onNavigate, onMobileMenuOpen, notificationCount = 0, items = defaultMenuItems, showNotifications = true }) {
-  const currentItem = items.find((m) => m.id === activePage);
+export function Header({
+  pageTitle,
+  pageIcon,
+  onNavigate,
+  onMobileMenuOpen,
+  notifications = [],
+  notificationCount = 0,
+  notificationsLoading = false,
+  onOpenNotifications,
+  onMarkNotificationRead,
+  onMarkAllNotificationsRead,
+  onSelectNotification,
+  navigationKey = '',
+}) {
   const { user } = useAuth();
   const { logout } = useStoreManager();
-  const displayName = user && user.fullName ? user.fullName : 'مدير المتجر';
-  const avatarLetter = displayName ? displayName.trim().charAt(0) : 'م';
-  const bellAriaLabel = notificationCount > 0
-    ? `الإشعارات — ${toArabicNum(notificationCount)} إشعارات جديدة`
-    : 'الإشعارات';
+  const { preferences } = useAuthPreferences();
+  const english = preferences.language === 'en';
+  const isOnlineManager = user?.role === 'online-manager';
+  const displayName = user?.fullName || (english ? 'Store Manager' : 'مدير المتجر');
+  const roleLabel = isOnlineManager
+    ? (english ? 'Online Manager' : 'مدير الأونلاين')
+    : (english ? 'Branch Manager' : 'مدير الفرع');
 
   return (
     <header className={styles.header} role="banner">
-      {/* Mobile menu toggle */}
       <button
+        type="button"
         className={styles.mobileMenuBtn}
         onClick={onMobileMenuOpen}
-        aria-label="فتح القائمة"
+        aria-label={english ? 'Open menu' : 'فتح القائمة'}
       >
         <Icon name="menu" size={20} />
       </button>
 
-      {/* Page title */}
-      <h1 className={styles.pageTitle} role="status" aria-live="polite">
-        {currentItem?.icon ? (
-          <Icon name={currentItem.icon} size={18} className={styles.pageTitleIcon} />
+      <h1 className={styles.pageTitle}>
+        {pageIcon ? (
+          <Icon name={pageIcon} size={18} className={styles.pageTitleIcon} />
         ) : null}
-        <span>{currentItem?.label}</span>
+        <span>{pageTitle}</span>
       </h1>
 
-      {/* Actions */}
-      <div className={styles.actions}>
-        <button className={styles.logout} onClick={logout}>تسجيل الخروج</button>
-        {/* Notifications bell */}
-        {showNotifications ? <button
-          className={styles.iconBtn}
-          onClick={() => onNavigate('notifications')}
-          aria-label={bellAriaLabel}
-        >
-          <Icon name="bell" size={18} />
-          {notificationCount > 0 ? (
-            <span className={styles.badge} aria-hidden="true">{toArabicNum(notificationCount)}</span>
-          ) : null}
-        </button> : null}
-
-        {/* User avatar */}
-        <button
-          className={styles.userChip}
-          onClick={() => onNavigate('profile')}
-          aria-label="الملف الشخصي"
-        >
-          <div className={styles.avatar} aria-hidden="true">{avatarLetter}</div>
-          <span className={styles.userName}>{displayName}</span>
-        </button>
-      </div>
+      <StaffHeaderControls
+        displayName={displayName}
+        roleLabel={roleLabel}
+        notifications={notifications}
+        notificationCount={notificationCount}
+        notificationsLoading={notificationsLoading}
+        onOpenNotifications={onOpenNotifications}
+        onMarkNotificationRead={onMarkNotificationRead}
+        onMarkAllNotificationsRead={onMarkAllNotificationsRead}
+        onSelectNotification={onSelectNotification}
+        onOpenProfile={() => onNavigate('profile')}
+        onLogout={logout}
+        navigationKey={navigationKey}
+      />
     </header>
   );
 }

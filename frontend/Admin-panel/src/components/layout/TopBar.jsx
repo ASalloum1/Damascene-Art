@@ -1,53 +1,53 @@
-import { Bell, LogOut } from 'lucide-react';
+import { Menu } from 'lucide-react';
 import styles from './TopBar.module.css';
+import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
+import StaffHeaderControls from '../../../../shared/StaffHeaderControls.jsx';
 
-/**
- * TopBar — Sticky top header bar
- *
- * @param {string} title
- * @param {number} notificationCount
- * @param {string} adminName
- * @param {function} onNotificationClick
- * @param {function} onProfileClick
- * @param {function} [onLogout]
- */
 export default function TopBar({
   title,
-  notificationCount,
+  notifications = [],
+  notificationCount = 0,
+  notificationsLoading = false,
   adminName,
-  onNotificationClick,
+  onOpenNotifications,
+  onMarkNotificationRead,
+  onMarkAllNotificationsRead,
+  onSelectNotification,
   onProfileClick,
   onLogout,
+  onMobileMenuOpen,
+  navigationKey = '',
 }) {
+  const { preferences } = useAuthPreferences();
+  const english = preferences.language === 'en';
+
   return (
-    <header className={styles.topbar}>
+    <header className={styles.topbar} role="banner">
+      <button
+        type="button"
+        className={styles.mobileMenuBtn}
+        onClick={onMobileMenuOpen}
+        aria-label={english ? 'Open menu' : 'فتح القائمة'}
+      >
+        <Menu size={20} strokeWidth={1.8} aria-hidden="true" />
+      </button>
+
       <h1 className={styles.title}>{title}</h1>
-      <div className={styles.actions}>
-        <button
-          className={styles.iconBtn}
-          onClick={onNotificationClick}
-          aria-label="الإشعارات"
-        >
-          <Bell size={22} strokeWidth={1.8} />
-          {notificationCount > 0 ? (
-            <span className={styles.badge}>{notificationCount}</span>
-          ) : null}
-        </button>
-        <button className={styles.profile} onClick={onProfileClick}>
-          <span className={styles.avatar}>{adminName?.charAt(0) || 'م'}</span>
-          <span className={styles.adminName}>{adminName}</span>
-        </button>
-        {onLogout ? (
-          <button
-            className={styles.iconBtn}
-            onClick={onLogout}
-            aria-label="تسجيل الخروج"
-            title="تسجيل الخروج"
-          >
-            <LogOut size={20} strokeWidth={1.8} />
-          </button>
-        ) : null}
-      </div>
+
+      <StaffHeaderControls
+        displayName={adminName || (english ? 'Stores Manager' : 'مدير المتاجر')}
+        roleLabel={english ? 'Stores Manager' : 'مدير المتاجر'}
+        notifications={notifications}
+        notificationCount={notificationCount}
+        notificationsLoading={notificationsLoading}
+        onOpenNotifications={onOpenNotifications}
+        onMarkNotificationRead={onMarkNotificationRead}
+        onMarkAllNotificationsRead={onMarkAllNotificationsRead}
+        onSelectNotification={onSelectNotification}
+        onOpenProfile={onProfileClick}
+        onLogout={onLogout}
+        navigationKey={navigationKey}
+      />
     </header>
   );
 }

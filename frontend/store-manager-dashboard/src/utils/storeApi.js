@@ -46,7 +46,7 @@ function transferApi(base) {
 }
 
 export function isAuthError(error) {
-  return error?.status === 401 || error?.status === 403;
+  return error?.status === 401;
 }
 
 // ── Endpoints (all return the unwrapped `data` object) ──────────────
@@ -73,6 +73,9 @@ export const storeApi = {
   markAllNotificationsRead: (token) => apiFetch(`${BASE}/notifications/read-all`, { method: 'POST', token }),
   profile: (token, signal) => apiFetch(`${BASE}/profile`, { token, signal }),
   dashboard: (token, signal) => apiFetch(`${BASE}/dashboard`, { token, signal }),
+  dailyLog: (token, query, signal) => apiFetch(`${BASE}/daily-log`, { query, token, signal }),
+  messages: (token, signal) => apiFetch(`${BASE}/messages`, { token, signal }),
+  updateMessageStatus: (token, kind, messageId, body) => apiFetch(`${BASE}/messages/${kind}/${messageId}/status`, { method: 'POST', body, token }),
   financialReport: (token, query, signal) => apiFetch(`${BASE}/reports/financial`, { query, token, signal }),
   treasuryReport: (token, query, signal) => apiFetch(`${BASE}/treasury`, { query, token, signal }),
   recordTreasuryCount: (token, body) => apiFetch(`${BASE}/treasury/counts`, { method: 'POST', body, token }),
@@ -123,6 +126,24 @@ export const storeApi = {
 export const onlineManagerApi = {
   ...transferApi(ONLINE_BASE),
   dashboard: (token, signal) => apiFetch(`${ONLINE_BASE}/dashboard`, { token, signal }),
+  dailyLog: (token, query, signal) => apiFetch(`${ONLINE_BASE}/daily-log`, { query, token, signal }),
+  coupons: (token, signal) => apiFetch(`${ONLINE_BASE}/coupons`, { token, signal }),
+  createCoupon: (token, body) => apiFetch(`${ONLINE_BASE}/coupons`, { method: 'POST', body, token }),
+  updateCoupon: (token, audience, couponId, body) => apiFetch(`${ONLINE_BASE}/coupons/${audience}/${couponId}`, { method: 'PUT', body, token }),
+  deleteCoupon: (token, audience, couponId) => apiFetch(`${ONLINE_BASE}/coupons/${audience}/${couponId}`, { method: 'DELETE', token }),
+  messages: (token, signal) => apiFetch(`${ONLINE_BASE}/messages`, { token, signal }),
+  updateMessageStatus: (token, kind, messageId, body) => apiFetch(`${ONLINE_BASE}/messages/${kind}/${messageId}/status`, { method: 'POST', body, token }),
+  expensesVendors: (token, signal) => apiFetch(`${ONLINE_BASE}/expenses-vendors`, { token, signal }),
+  createExpense: (token, body) => apiFetch(`${ONLINE_BASE}/expenses`, { method: 'POST', body, token }),
+  createVendorInvoice: (token, body) => apiFetch(`${ONLINE_BASE}/vendor-invoices`, { method: 'POST', body, token }),
+  createVendorPayment: (token, invoiceId, body) =>
+    apiFetch(`${ONLINE_BASE}/vendor-invoices/${invoiceId}/payments`, { method: 'POST', body, token }),
+  createVendorNote: (token, invoiceId, body) =>
+    apiFetch(`${ONLINE_BASE}/vendor-invoices/${invoiceId}/notes`, { method: 'POST', body, token }),
+  createVendorDiscount: (token, invoiceId, body) =>
+    apiFetch(`${ONLINE_BASE}/vendor-invoices/${invoiceId}/discounts`, { method: 'POST', body, token }),
+  updateVendorInvoiceStatus: (token, invoiceId, body) =>
+    apiFetch(`${ONLINE_BASE}/vendor-invoices/${invoiceId}/status`, { method: 'PATCH', body, token }),
   settlements: (token, signal) => apiFetch(`${ONLINE_BASE}/settlements`, { token, signal }),
   financialReport: (token, query, signal) => apiFetch(`${ONLINE_BASE}/reports/financial`, { query, token, signal }),
   treasuryReport: (token, query, signal) => apiFetch(`${ONLINE_BASE}/treasury`, { query, token, signal }),

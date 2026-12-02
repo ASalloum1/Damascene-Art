@@ -10,7 +10,8 @@ test('an admin reviews a branch request and directly adds a product into the war
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
 
   const navigation = screen.getByRole('navigation');
-  await navigation.getByRole('button', 'طلبات المنتجات').tap();
+  await navigation.getByRole('button', 'إدارة المنتجات').tap();
+  await screen.getByRole('tab', 'مراجعة الطلبات').tap();
   await expect(main.getByRole('heading', 'طلبات المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', /^طلبات تعديل البطاقة/).tap();
   await expect(main.getByText('لا توجد طلبات في هذا القسم')).toBeVisible();
