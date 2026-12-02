@@ -26,6 +26,7 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
 
     Route::post('store-managers', [StoreManagerController::class, 'store']);
     Route::get('dashboard', [PortalController::class, 'dashboard']);
+    Route::get('daily-log', [PortalController::class, 'dailyLog']);
     Route::get('analytics', [PortalController::class, 'analytics']);
     Route::get('financials', [PortalController::class, 'financials']);
     Route::get('reports/financial', [FinancialReportsController::class, 'report']);

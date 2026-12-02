@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
 use App\Models\Store;
 use App\Services\backoffice\BackofficeService;
+use App\Services\backoffice\DailyStockLogService;
 use App\Services\backoffice\DashboardService;
 use App\Services\backoffice\PointOfSaleService;
 use App\Services\backoffice\ProductRequestService;
@@ -23,6 +24,7 @@ class PortalController extends Controller
 
     public function __construct(
         private readonly BackofficeService $backofficeService,
+        private readonly DailyStockLogService $dailyStockLogService,
         private readonly DashboardService $dashboardService,
         private readonly PointOfSaleService $pointOfSaleService,
         private readonly ProductRequestService $productRequestService,
@@ -35,6 +37,18 @@ class PortalController extends Controller
     public function dashboard(Request $request): JsonResponse
     {
         return $this->respond($request, fn (Store $store): array => $this->dashboardService->forBranch($store, $request->user()), 'Dashboard retrieved successfully.', 'Unable to retrieve dashboard right now.');
+    }
+
+    public function dailyLog(Request $request): JsonResponse
+    {
+        $date = is_string($request->query('date')) ? $request->query('date') : null;
+
+        return $this->respond(
+            $request,
+            fn (Store $store): array => $this->dailyStockLogService->forStore($store, $date),
+            'Daily stock log retrieved successfully.',
+            'Unable to retrieve daily stock log right now.',
+        );
     }
 
     public function inventory(Request $request): JsonResponse
