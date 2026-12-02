@@ -25,6 +25,22 @@ test('an admin changes an order status and publishes then hides a review', { ses
   await expect(orderRow).toContainText('ORD-');
   await expect(orderRow.getByText('جديد', { exact: true })).toBeVisible();
 
+  const newTab = main.getByRole('tab', 'جديد', { exact: false });
+  const shippedTab = main.getByRole('tab', 'تم الشحن', { exact: false });
+  await newTab.tap();
+  await expect(newTab).toHaveAttribute('aria-selected', 'true');
+  await expect(shippedTab).toHaveAttribute('aria-selected', 'false');
+  await expect(orderRow).toBeVisible();
+
+  await shippedTab.tap();
+  await expect(shippedTab).toHaveAttribute('aria-selected', 'true');
+  await expect(orderRow).toHaveCount(0);
+
+  const allTab = main.getByRole('tab', 'الكل', { exact: false });
+  await allTab.tap();
+  await expect(allTab).toHaveAttribute('aria-selected', 'true');
+  await expect(orderRow).toBeVisible();
+
   // Details: GET /api/admin/orders/{order}; status: POST orders/{order}/status.
   await orderRow.getByRole('button', 'خيارات').tap();
   await screen.getByRole('menuitem', 'عرض التفاصيل').tap();
