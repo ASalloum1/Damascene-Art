@@ -1,0 +1,245 @@
+import { useEffect, useRef, useState } from 'react';
+import { Bell, CheckCheck, ChevronDown, LogOut, UserCircle } from 'lucide-react';
+import { useAuthPreferences } from './authPreferencesContext.js';
+import './StaffHeaderControls.css';
+
+export default function StaffHeaderControls({
+  displayName,
+  roleLabel,
+  notifications = [],
+  notificationCount = 0,
+  notificationsLoading = false,
+  onOpenNotifications,
+  onMarkNotificationRead,
+  onMarkAllNotificationsRead,
+  onSelectNotification,
+  onOpenProfile,
+  onLogout,
+  navigationKey = '',
+}) {
+  const { preferences, setPreference } = useAuthPreferences();
+  const english = preferences.language === 'en';
+  const [openPanel, setOpenPanel] = useState(null); // null | 'notifications' | 'account'
+  const rootRef = useRef(null);
+
+  // Close popovers automatically whenever the page/route changes (including popstate).
+  useEffect(() => {
+    setOpenPanel(null);
+  }, [navigationKey]);
+
+  useEffect(() => {
+    if (!openPanel) return undefined;
+    function handlePointerDown(event) {
+      if (rootRef.current && !rootRef.current.contains(event.target)) {
+        setOpenPanel(null);
+      }
+    }
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        setOpenPanel(null);
+      }
+    }
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [openPanel]);
+
+  const avatarLetter = (displayName || (english ? 'S' : 'م')).trim().charAt(0);
+  const unreadLabel = notificationCount > 0
+    ? (english
+      ? `Notifications (${notificationCount} unread)`
+      : `الإشعارات (${notificationCount} غير مقروءة)`)
+    : (english ? 'Notifications' : 'الإشعارات');
+  const displayCount = notificationCount > 99 ? '99+' : String(notificationCount);
+
+  function toggleNotifications() {
+    setOpenPanel((current) => {
+      const next = current === 'notifications' ? null : 'notifications';
+      if (next === 'notifications' && onOpenNotifications) {
+        onOpenNotifications();
+      }
+      return next;
+    });
+  }
+
+  function toggleAccountMenu() {
+    setOpenPanel((current) => (current === 'account' ? null : 'account'));
+  }
+
+  return (
+    <div className="staff-header-controls" ref={rootRef}>
+      {/* Notifications bell + popover */}
+      <div className="staff-header-controls__anchor">
+        <button
+          type="button"
+          className="staff-header-controls__bell"
+          onClick={toggleNotifications}
+          aria-label={unreadLabel}
+          aria-expanded={openPanel === 'notifications'}
+          aria-haspopup="dialog"
+        >
+          <Bell size={19} strokeWidth={1.8} aria-hidden="true" />
+          {notificationCount > 0 ? (
+            <span className="staff-header-controls__badge" dir="ltr" aria-hidden="true">
+              {displayCount}
+            </span>
+          ) : null}
+        </button>
+
+        {openPanel === 'notifications' ? (
+          <div
+            className="staff-header-controls__popover staff-header-controls__popover--notifications"
+            role="dialog"
+            aria-label={english ? 'Notifications panel' : 'لوحة الإشعارات'}
+          >
+            <div className="staff-header-controls__popoverHeader">
+              <h2 className="staff-header-controls__popoverTitle">
+                {english ? 'Notifications' : 'الإشعارات'}
+                {notificationCount > 0 ? (
+                  <span className="staff-header-controls__countPill" dir="ltr">
+                    {notificationCount}
+                  </span>
+                ) : null}
+              </h2>
+              {notificationCount > 0 && onMarkAllNotificationsRead ? (
+                <button
+                  type="button"
+                  className="staff-header-controls__linkBtn"
+                  onClick={() => onMarkAllNotificationsRead()}
+                >
+                  <CheckCheck size={14} aria-hidden="true" />
+                  <span>{english ? 'Mark all read' : 'قراءة الكل'}</span>
+                </button>
+              ) : null}
+            </div>
+
+            <div className="staff-header-controls__notifList">
+              {notificationsLoading && notifications.length === 0 ? (
+                <p className="staff-header-controls__empty" role="status">
+                  {english ? 'Loading notifications...' : 'جارٍ تحميل الإشعارات...'}
+                </p>
+              ) : notifications.length === 0 ? (
+                <p className="staff-header-controls__empty">
+                  {english ? 'No notifications right now.' : 'لا توجد إشعارات حالياً.'}
+                </p>
+              ) : (
+                notifications.slice(0, 12).map((notification) => (
+                  <button
+                    key={notification.id}
+                    type="button"
+                    className={`staff-header-controls__notifItem ${notification.read ? '' : 'is-unread'}`}
+                    onClick={() => {
+                      if (!notification.read && onMarkNotificationRead) {
+                        onMarkNotificationRead(notification.id);
+                      }
+                      if (onSelectNotification) {
+                        onSelectNotification(notification);
+                      }
+                      setOpenPanel(null);
+                    }}
+                  >
+                    <span className="staff-header-controls__notifTitle">
+                      {notification.title || (english ? 'Notification' : 'إشعار')}
+                    </span>
+                    {notification.message || notification.body ? (
+                      <span className="staff-header-controls__notifBody">
+                        {notification.message || notification.body}
+                      </span>
+                    ) : null}
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        ) : null}
+      </div>
+
+      {/* Account menu button + dropdown */}
+      <div className="staff-header-controls__anchor">
+        <button
+          type="button"
+          className="staff-header-controls__accountBtn"
+          onClick={toggleAccountMenu}
+          aria-label={english ? 'Account menu' : 'قائمة الحساب'}
+          aria-expanded={openPanel === 'account'}
+          aria-haspopup="menu"
+        >
+          <span className="staff-header-controls__avatar" aria-hidden="true">{avatarLetter}</span>
+          <span className="staff-header-controls__userMeta">
+            <span className="staff-header-controls__userName">{displayName}</span>
+            {roleLabel ? <span className="staff-header-controls__roleLabel">{roleLabel}</span> : null}
+          </span>
+          <ChevronDown size={15} strokeWidth={1.8} className="staff-header-controls__chevron" aria-hidden="true" />
+        </button>
+
+        {openPanel === 'account' ? (
+          <div
+            className="staff-header-controls__popover staff-header-controls__popover--account"
+            role="menu"
+            aria-label={english ? 'Account menu' : 'قائمة الحساب'}
+          >
+            <button
+              type="button"
+              role="menuitem"
+              className="staff-header-controls__menuItem"
+              onClick={() => {
+                setOpenPanel(null);
+                onOpenProfile?.();
+              }}
+            >
+              <UserCircle size={17} strokeWidth={1.8} aria-hidden="true" />
+              <span>{english ? 'Profile' : 'الملف الشخصي'}</span>
+            </button>
+
+            <div className="staff-header-controls__divider" role="separator" />
+
+            <div className="staff-header-controls__prefs">
+              <label className="staff-header-controls__prefField">
+                <span>{english ? 'Language' : 'اللغة'}</span>
+                <select
+                  aria-label={english ? 'Language' : 'اللغة'}
+                  value={preferences.language}
+                  onChange={(event) => setPreference('language', event.target.value)}
+                >
+                  <option value="ar">العربية</option>
+                  <option value="en">English</option>
+                </select>
+              </label>
+
+              <label className="staff-header-controls__prefField">
+                <span>{english ? 'Appearance' : 'المظهر'}</span>
+                <select
+                  aria-label={english ? 'Appearance' : 'المظهر'}
+                  value={preferences.theme}
+                  onChange={(event) => setPreference('theme', event.target.value)}
+                >
+                  <option value="system">{english ? 'System' : 'النظام'}</option>
+                  <option value="light">{english ? 'Light' : 'فاتح'}</option>
+                  <option value="dark">{english ? 'Dark' : 'داكن'}</option>
+                </select>
+              </label>
+            </div>
+
+            <div className="staff-header-controls__divider" role="separator" />
+
+            <button
+              type="button"
+              role="menuitem"
+              className="staff-header-controls__menuItem staff-header-controls__menuItem--danger"
+              onClick={() => {
+                setOpenPanel(null);
+                onLogout?.();
+              }}
+            >
+              <LogOut size={17} strokeWidth={1.8} aria-hidden="true" />
+              <span>{english ? 'Sign out' : 'تسجيل الخروج'}</span>
+            </button>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
