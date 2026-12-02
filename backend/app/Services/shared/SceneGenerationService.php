@@ -9,7 +9,6 @@ use App\Models\User;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -38,6 +37,8 @@ class SceneGenerationService
         'image/png' => 'png',
         'image/webp' => 'webp',
     ];
+
+    public function __construct(private readonly ProductImageGalleryService $galleryService) {}
 
     /**
      * @return array<int, array{id: string, name_en: string, name_ar: string}>|null
@@ -244,11 +245,19 @@ class SceneGenerationService
         ?int $productRequestId = null,
         ?string $marketingDraftId = null,
     ): ProductImage {
+        abort_if(
+            ($productRequestId === null) === ($marketingDraftId === null),
+            422,
+            'A marketing scene must belong to one product request or draft.',
+        );
+
         $existing = $this->findPublishedMarketingImage($productRequestId, $marketingDraftId);
 
         if ($existing) {
             return $existing;
         }
+
+        $this->galleryService->validateSceneOwnership($productId, $productRequestId, $marketingDraftId);
 
         abort_unless(str_starts_with($path, self::MARKETING_DRAFT_DIRECTORY.'/') && Storage::disk('local')->exists($path), 422, 'The marketing scene is no longer available.');
 
@@ -264,19 +273,21 @@ class SceneGenerationService
         }
 
         try {
-            return DB::transaction(function () use ($productId, $publicPath, $productRequestId, $marketingDraftId, $actor): ProductImage {
-                return ProductImage::query()->create([
-                    'product_id' => $productId,
-                    'image_path' => $publicPath,
-                    'source_product_request_id' => $productRequestId,
-                    'source_marketing_scene_draft_id' => $marketingDraftId,
-                    'created_by_user_id' => $actor->id,
-                ]);
-            });
+            return $this->galleryService->addMarketingScene(
+                $publicPath,
+                $productId,
+                $actor,
+                productRequestId: $productRequestId,
+                marketingDraftId: $marketingDraftId,
+            );
         } catch (Throwable $exception) {
             $existing = $this->findPublishedMarketingImage($productRequestId, $marketingDraftId);
             if ($existing) {
                 return $existing;
+            }
+
+            if (! ProductImage::query()->where('image_path', $publicPath)->exists()) {
+                Storage::disk('public')->delete($publicPath);
             }
 
             throw $exception;
@@ -310,9 +321,13 @@ class SceneGenerationService
 
     private function findPublishedMarketingImage(?int $productRequestId, ?string $marketingDraftId): ?ProductImage
     {
+        if ($productRequestId === null && $marketingDraftId === null) {
+            return null;
+        }
+
         return ProductImage::query()
-            ->when($productRequestId, fn ($query) => $query->where('source_product_request_id', $productRequestId))
-            ->when($marketingDraftId, fn ($query) => $query->where('source_marketing_scene_draft_id', $marketingDraftId))
+            ->when($productRequestId !== null, fn ($query) => $query->where('source_product_request_id', $productRequestId))
+            ->when($marketingDraftId !== null, fn ($query) => $query->where('source_marketing_scene_draft_id', $marketingDraftId))
             ->first();
     }
 }

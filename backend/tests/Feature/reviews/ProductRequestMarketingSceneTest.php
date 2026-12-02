@@ -9,6 +9,7 @@ use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
 use App\Services\shared\SceneGenerationService;
+use App\Support\ProductImagePath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -61,7 +62,8 @@ class ProductRequestMarketingSceneTest extends TestCase
             'decision' => 'approve',
         ])->assertOk()->assertJsonPath('data.request.status', 'approved');
 
-        $this->assertDatabaseCount('product_images', 0);
+        $this->assertDatabaseCount('product_images', 1);
+        $this->assertDatabaseMissing('product_images', ['source' => 'marketing_scene']);
         $this->assertCount(0, Storage::disk('local')->allFiles('scenes/marketing-drafts'));
         $this->assertSame('not_approved', ProductRequest::query()->findOrFail($request->id)->proposal['marketing_scene']['status']);
     }
@@ -86,14 +88,20 @@ class ProductRequestMarketingSceneTest extends TestCase
             'approve_scene' => true,
         ])->assertOk();
 
-        $image = ProductImage::query()->firstOrFail();
+        $image = ProductImage::query()->where('source_product_request_id', $request->id)->firstOrFail();
+        $primary = ProductImage::query()
+            ->where('product_id', $image->product_id)
+            ->where('is_primary', true)
+            ->firstOrFail();
         $this->assertSame(1, ProductImage::query()->where('source_product_request_id', $request->id)->count());
         $this->assertTrue(Storage::disk('public')->exists($image->image_path));
         $this->assertCount(0, Storage::disk('local')->allFiles('scenes/marketing-drafts'));
 
         $this->getJson('/api/customers/products')
             ->assertOk()
-            ->assertJsonPath('data.products.0.images.1', Storage::disk('public')->url($image->image_path));
+            ->assertJsonPath('data.products.0.image', ProductImagePath::url($primary->image_path))
+            ->assertJsonPath('data.products.0.images.0', ProductImagePath::url($primary->image_path))
+            ->assertJsonPath('data.products.0.images.1', ProductImagePath::url($image->image_path));
     }
 
     public function test_approval_commits_before_publication_and_a_failed_publication_can_be_retried(): void
@@ -145,7 +153,7 @@ class ProductRequestMarketingSceneTest extends TestCase
             ->assertJsonPath('data.request.status', 'approved')
             ->assertJsonPath('data.request.proposal.marketing_scene.status', 'approved_pending_publication');
 
-        $this->assertDatabaseCount('product_images', 0);
+        $this->assertDatabaseCount('product_images', 1);
         $this->assertCount(1, Storage::disk('local')->allFiles('scenes/marketing-drafts'));
         $this->assertCount(0, Storage::disk('public')->allFiles('product-marketing-scenes'));
 
@@ -155,7 +163,7 @@ class ProductRequestMarketingSceneTest extends TestCase
         ])->assertOk();
         $retry->assertJsonPath('data.request.proposal.marketing_scene.status', 'approved');
 
-        $this->assertDatabaseCount('product_images', 1);
+        $this->assertDatabaseCount('product_images', 2);
         $this->assertCount(0, Storage::disk('local')->allFiles('scenes/marketing-drafts'));
     }
 
@@ -188,7 +196,8 @@ class ProductRequestMarketingSceneTest extends TestCase
             $this->postJson('/api/staff/scene/marketing/'.$sceneId.'/save')->assertOk()->assertJsonPath('ok', true);
         }
 
-        $this->assertDatabaseCount('product_images', 2);
+        $this->assertDatabaseCount('product_images', 3);
+        $this->assertSame(2, ProductImage::query()->where('source', 'marketing_scene')->count());
         $this->assertCount(0, Storage::disk('local')->allFiles('scenes/marketing-drafts'));
     }
 
@@ -248,7 +257,7 @@ class ProductRequestMarketingSceneTest extends TestCase
         $this->assertCount(1, Storage::disk('local')->allFiles('scenes/marketing-drafts'));
 
         $this->postJson('/api/staff/scene/marketing/'.$sceneId.'/save')->assertOk()->assertJsonPath('ok', true);
-        $this->assertDatabaseCount('product_images', 1);
+        $this->assertDatabaseCount('product_images', 2);
         $this->assertNotNull(MarketingSceneDraft::query()->findOrFail($sceneId)->published_at);
         $this->assertCount(0, Storage::disk('local')->allFiles('scenes/marketing-drafts'));
     }

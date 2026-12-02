@@ -20,6 +20,22 @@
 }
 
 /* ── Gallery ─────────────────────────────────────────── */
+.gallerySurface[data-auth-theme="dark"] .mainImage,
+.gallerySurface[data-auth-theme="dark"] .thumb,
+.gallerySurface[data-auth-theme="dark"] .thumbActive {
+  background: var(--color-navy-mid);
+}
+
+.gallerySurface[data-auth-theme="dark"] { color-scheme: dark; }
+
+@media (prefers-color-scheme: dark) {
+  .gallerySurface[data-auth-theme="system"] .mainImage,
+  .gallerySurface[data-auth-theme="system"] .thumb,
+  .gallerySurface[data-auth-theme="system"] .thumbActive {
+    background: var(--color-navy-mid);
+  }
+}
+
 .mainImage {
   aspect-ratio: 1 / 1;
   width: 100%;

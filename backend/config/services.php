@@ -51,6 +51,11 @@ return [
         'customer_edit_per_day' => (int) env('SCENE_CUSTOMER_EDIT_PER_DAY', 30),
     ],
 
+    'visual_search' => [
+        'url' => env('VISUAL_SEARCH_SERVICE_URL'),
+        'timeout' => env('VISUAL_SEARCH_TIMEOUT', 30),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

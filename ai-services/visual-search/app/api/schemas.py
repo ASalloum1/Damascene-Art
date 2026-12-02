@@ -24,6 +24,8 @@ class IndexAddResponse(BaseModel):
     item_id: int
     indexed: bool = Field(..., description="True if successfully added.")
     total_vectors: int = Field(..., description="Index size after this operation.")
+    revision: int = Field(0, description="Monotonic image state revision accepted by the index.")
+    applied: bool = Field(True, description="Whether this revision was current or applied.")
 
 
 class IndexStatsResponse(BaseModel):
@@ -39,6 +41,8 @@ class IndexDeleteResponse(BaseModel):
     item_id: int
     removed: bool
     total_vectors: int
+    revision: int = Field(0, description="Monotonic image state revision accepted by the index.")
+    applied: bool = Field(True, description="Whether this revision was current or applied.")
 
 
 # === Search ===

@@ -1,20 +1,28 @@
-import { useMemo, useState } from 'react';
-import { AlertTriangle, ArrowDown, ArrowUp, Boxes, RefreshCw } from 'lucide-react';
+import { Fragment, useMemo, useState } from 'react';
+import { AlertTriangle, ArrowDown, ArrowUp, Boxes, ImagePlus, RefreshCw, Star, Trash2 } from 'lucide-react';
+import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import ProductGalleryEditor from '../../../shared/ProductGalleryEditor.jsx';
+import * as productImagesApi from '../api/productImagesApi.js';
 import Button from '../components/ui/Button.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { toArabicNum } from '../utils/formatters.js';
 import styles from './OnlineSalesSourcesPage.module.css';
 
+const PRODUCT_GALLERY_ICONS = { ArrowDown, ArrowUp, ImagePlus, Star, Trash2 };
+
 function sourceLabel(source) {
   return source.kind === 'warehouse' ? 'المستودع' : 'فرع';
 }
 
 export default function OnlineSalesSourcesPage() {
+  const { preferences } = useAuthPreferences();
+  const english = preferences.language === 'en';
   const { request } = useStoreManager();
   const { data, error, isLoading, refresh } = useStoreResource('products');
   const [savingKey, setSavingKey] = useState('');
   const [actionError, setActionError] = useState('');
+  const [galleryProduct, setGalleryProduct] = useState(null);
   const sources = useMemo(() => data?.sources ?? [], [data?.sources]);
   const products = useMemo(() => data?.products ?? [], [data?.products]);
   const sourceById = useMemo(
@@ -190,39 +198,59 @@ export default function OnlineSalesSourcesPage() {
                   <th scope="col">مخزون الأونلاين</th>
                   <th scope="col">المتاح للبيع</th>
                   <th scope="col">المصادر المختارة</th>
+                  <th scope="col">{english ? 'Product gallery' : 'صور المنتج'}</th>
                 </tr>
               </thead>
               <tbody>
                 {products.map((product) => (
-                  <tr key={product.id}>
-                    <th scope="row" className={styles.productName}>{product.name}</th>
-                    <td>{toArabicNum(product.own_stock)}</td>
-                    <td className={styles.quantity}>{toArabicNum(product.available_quantity)}</td>
-                    <td>
-                      <div className={styles.productSources}>
-                        {(product.sources || []).map((source) => {
-                          const globalSource = sourceById.get(source.store_id);
-                          if (!globalSource) return null;
-                          const detail = source.kind === 'warehouse'
-                            ? `منحة ${toArabicNum(source.granted_quantity || 0)}`
-                            : `الرصيد ${toArabicNum(source.location_quantity || 0)}`;
-                          return (
-                            <label className={styles.productSource} key={source.store_id}>
-                              <input
-                                type="checkbox"
-                                checked={source.visible}
-                                disabled={savingKey === `product-${product.id}-${source.store_id}`}
-                                onChange={(event) => saveProductSource(product, source, event.target.checked)}
-                                aria-label={`إظهار ${product.name} من ${globalSource.name}`}
-                              />
-                              <span>{globalSource.name}</span>
-                              <small>{detail}</small>
-                            </label>
-                          );
-                        })}
-                      </div>
-                    </td>
-                  </tr>
+                  <Fragment key={product.id}>
+                    <tr>
+                      <th scope="row" className={styles.productName}>{product.name}</th>
+                      <td>{toArabicNum(product.own_stock)}</td>
+                      <td className={styles.quantity}>{toArabicNum(product.available_quantity)}</td>
+                      <td>
+                        <div className={styles.productSources}>
+                          {(product.sources || []).map((source) => {
+                            const globalSource = sourceById.get(source.store_id);
+                            if (!globalSource) return null;
+                            const detail = source.kind === 'warehouse'
+                              ? `منحة ${toArabicNum(source.granted_quantity || 0)}`
+                              : `الرصيد ${toArabicNum(source.location_quantity || 0)}`;
+                            return (
+                              <label className={styles.productSource} key={source.store_id}>
+                                <input
+                                  type="checkbox"
+                                  checked={source.visible}
+                                  disabled={savingKey === `product-${product.id}-${source.store_id}`}
+                                  onChange={(event) => saveProductSource(product, source, event.target.checked)}
+                                  aria-label={`إظهار ${product.name} من ${globalSource.name}`}
+                                />
+                                <span>{globalSource.name}</span>
+                                <small>{detail}</small>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className={styles.galleryButton}
+                          aria-expanded={galleryProduct?.id === product.id}
+                          onClick={() => setGalleryProduct((current) => current?.id === product.id ? null : product)}
+                        >
+                          {english ? 'Manage gallery' : 'إدارة الصور'}
+                        </button>
+                      </td>
+                    </tr>
+                    {galleryProduct?.id === product.id ? (
+                      <tr>
+                        <td colSpan={5} className={styles.galleryCell}>
+                          <ProductGalleryEditor productId={product.id} api={productImagesApi} icons={PRODUCT_GALLERY_ICONS} />
+                        </td>
+                      </tr>
+                    ) : null}
+                  </Fragment>
                 ))}
               </tbody>
             </table>

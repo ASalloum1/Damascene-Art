@@ -37,6 +37,23 @@ class ProductService
     }
 
     /**
+     * @param  list<int>  $productIds
+     * @return Collection<int, Product>
+     */
+    public function findProductsByIds(array $productIds): Collection
+    {
+        $productIds = array_values(array_unique(array_map('intval', $productIds)));
+        if ($productIds === []) {
+            return new Collection;
+        }
+
+        return $this->withCustomerAvailability(Product::query()
+            ->whereKey($productIds)
+            ->with(['category', 'productImages'])
+            ->get());
+    }
+
+    /**
      * @return Collection<int, Product>
      */
     public function byCategory(Category $category)

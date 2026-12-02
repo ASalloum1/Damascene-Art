@@ -21,6 +21,7 @@ use App\Models\SystemNotification;
 use App\Models\User;
 use App\Services\Auth\RevokeUserCredentials;
 use App\Services\shared\NotificationService;
+use App\Services\shared\ProductImageGalleryService;
 use App\Support\ApiPresenter;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -32,6 +33,7 @@ class BackofficeService
 {
     public function __construct(
         private readonly NotificationService $notificationService,
+        private readonly ProductImageGalleryService $galleryService,
     ) {}
 
     /**
@@ -391,23 +393,37 @@ class BackofficeService
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    public function createProduct(array $data, ?Store $store = null): array
+    public function createProduct(array $data, ?Store $store = null, array $images = [], ?User $actor = null): array
     {
         [$resolvedStore, $categoryId] = $this->resolveStoreAndCategory($data, $store);
         $price = (float) ($data['price'] ?? $data['new_price'] ?? 0);
         $quantity = (int) ($data['quantity'] ?? $data['amount'] ?? 0);
         $status = $data['status'] ?? ($quantity > 0 ? 'active' : 'out_of_stock');
 
-        $product = Product::query()->create([
-            'category_id' => $categoryId,
-            'name' => $data['name'],
-            'old_price' => $data['old_price'] ?? $price,
-            'new_price' => $data['new_price'] ?? $price,
-            'amount' => $quantity,
-            'image' => $data['image'] ?? null,
-            'status' => ApiPresenter::normalizeProductStatus((string) $status),
-            'average_rate' => $data['average_rate'] ?? 0,
-        ]);
+        $product = DB::transaction(function () use ($data, $categoryId, $price, $quantity, $status, $images, $actor): Product {
+            $product = Product::query()->create([
+                'category_id' => $categoryId,
+                'name' => $data['name'],
+                'old_price' => $data['old_price'] ?? $price,
+                'new_price' => $data['new_price'] ?? $price,
+                'amount' => $quantity,
+                'image' => null,
+                'status' => ApiPresenter::normalizeProductStatus((string) $status),
+                'average_rate' => $data['average_rate'] ?? 0,
+            ]);
+
+            if (isset($data['image']) && is_string($data['image']) && $data['image'] !== '') {
+                $this->galleryService->setPrimaryByPath($product, $data['image'], $actor);
+            }
+            if ($images !== []) {
+                if (! $actor) {
+                    throw new HttpException(401, 'A staff session is required to upload product images.');
+                }
+                $this->galleryService->upload($product, $images, $actor);
+            }
+
+            return $product->fresh();
+        });
 
         $this->notificationService->notifyLowStock($product->fresh('category.store'));
 
@@ -428,7 +444,7 @@ class BackofficeService
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    public function updateProduct(int $productId, array $data, ?Store $store = null): array
+    public function updateProduct(int $productId, array $data, ?Store $store = null, array $images = [], ?User $actor = null): array
     {
         $product = $this->resolveProduct($productId, $store);
 
@@ -438,16 +454,35 @@ class BackofficeService
         $quantity = (int) ($data['quantity'] ?? $data['amount'] ?? $product->amount);
         $status = $data['status'] ?? ($quantity > 0 ? $product->status : 'out_of_stock');
 
-        $product->forceFill([
-            'category_id' => $categoryId,
-            'name' => $data['name'] ?? $product->name,
-            'old_price' => $data['old_price'] ?? $product->old_price ?? $price,
-            'new_price' => $data['new_price'] ?? $price,
-            'amount' => $quantity,
-            'image' => $data['image'] ?? $product->image,
-            'status' => ApiPresenter::normalizeProductStatus((string) $status),
-            'average_rate' => $data['average_rate'] ?? $product->average_rate,
-        ])->save();
+        $hasLegacyImage = array_key_exists('image', $data);
+        $legacyImage = $data['image'] ?? null;
+        unset($data['image']);
+
+        DB::transaction(function () use ($product, $data, $categoryId, $price, $quantity, $status, $hasLegacyImage, $legacyImage, $images, $actor): void {
+            $product->forceFill([
+                'category_id' => $categoryId,
+                'name' => $data['name'] ?? $product->name,
+                'old_price' => $data['old_price'] ?? $product->old_price ?? $price,
+                'new_price' => $data['new_price'] ?? $price,
+                'amount' => $quantity,
+                'status' => ApiPresenter::normalizeProductStatus((string) $status),
+                'average_rate' => $data['average_rate'] ?? $product->average_rate,
+            ])->save();
+
+            if ($hasLegacyImage) {
+                if (! is_string($legacyImage) || trim($legacyImage) === '') {
+                    throw ValidationException::withMessages(['image' => 'Choose a replacement image instead of clearing the product image.']);
+                }
+                $this->galleryService->setPrimaryByPath($product, $legacyImage, $actor);
+            }
+
+            if ($images !== []) {
+                if (! $actor) {
+                    throw new HttpException(401, 'A staff session is required to upload product images.');
+                }
+                $this->galleryService->upload($product, $images, $actor);
+            }
+        });
 
         unset($resolvedStore);
 
@@ -1271,13 +1306,14 @@ class BackofficeService
      */
     private function mapProduct(Product $product, ?Store $inventoryStore = null): array
     {
-        $product->loadMissing('category.store');
+        $product->loadMissing(['category.store', 'productImages']);
 
         return [
             'id' => $product->id,
             'name' => $product->name,
             'details' => $product->details,
             'image' => $product->image,
+            'images' => $product->images,
             'price' => (float) ($product->new_price ?? $product->old_price ?? 0),
             'old_price' => $product->old_price,
             'new_price' => $product->new_price,

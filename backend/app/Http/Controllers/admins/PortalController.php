@@ -268,12 +268,20 @@ class PortalController extends Controller
                 'quantity' => ['nullable', 'integer', 'min:0'],
                 'amount' => ['nullable', 'integer', 'min:0'],
                 'image' => ['nullable', 'string', 'max:255'],
+                'images' => ['sometimes', 'array', 'min:1', 'max:5'],
+                'images.*' => ['required', 'file', 'image', 'mimes:jpeg,jpg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:5120'],
                 'status' => ['nullable', 'string', 'max:255'],
                 'average_rate' => ['nullable', 'numeric', 'min:0'],
             ]);
+            $images = $data['images'] ?? [];
+            unset($data['images']);
 
             return [
-                'product' => $this->backofficeService->createProduct($data),
+                'product' => $this->backofficeService->createProduct(
+                    $data,
+                    images: $images,
+                    actor: $request->user(),
+                ),
             ];
         }, 'Product created successfully.', 'Unable to create product right now.', 201);
     }
@@ -299,12 +307,21 @@ class PortalController extends Controller
                 'quantity' => ['sometimes', 'nullable', 'integer', 'min:0'],
                 'amount' => ['sometimes', 'nullable', 'integer', 'min:0'],
                 'image' => ['sometimes', 'nullable', 'string', 'max:255'],
+                'images' => ['sometimes', 'array', 'min:1', 'max:5'],
+                'images.*' => ['required', 'file', 'image', 'mimes:jpeg,jpg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:5120'],
                 'status' => ['sometimes', 'nullable', 'string', 'max:255'],
                 'average_rate' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             ]);
+            $images = $data['images'] ?? [];
+            unset($data['images']);
 
             return [
-                'product' => $this->backofficeService->updateProduct($product, $data),
+                'product' => $this->backofficeService->updateProduct(
+                    $product,
+                    $data,
+                    images: $images,
+                    actor: $request->user(),
+                ),
             ];
         }, 'Product updated successfully.', 'Unable to update product right now.');
     }
