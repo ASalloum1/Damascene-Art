@@ -172,6 +172,17 @@ if (standalone) {
 const store = await createServer({
   root: appDir,
   base: APP_BASE,
+  plugins: [{
+    name: 'e2e-bodyless-readiness',
+    configureServer(server) {
+      // Run before base rewriting, proxying, and HTML fallback. The runner
+      // does not consume readiness bodies, which can crash Undici at EOF.
+      server.middlewares.use((request, response, next) => {
+        if (request.url !== '/__e2e/ready') return next();
+        response.writeHead(204).end();
+      });
+    },
+  }],
   server: {
     host: '127.0.0.1',
     port: appPort,
@@ -263,6 +274,7 @@ async function waitForBackend(url) {
   while (Date.now() < deadline) {
     try {
       const response = await fetch(url, { signal: AbortSignal.timeout(2000) });
+      await response.body?.cancel();
       if (response.ok) return;
     } catch {
       // Not listening yet.
