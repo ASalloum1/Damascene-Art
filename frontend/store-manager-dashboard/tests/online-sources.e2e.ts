@@ -47,7 +47,8 @@ test('an online manager controls global and per-product sales sources', { sessio
   await productToggle.uncheck();
   await expect(productRow).toContainText('٥');
 
-  await navigation.getByRole('button', 'الملف الشخصي').tap();
+  await screen.getByRole('button', 'قائمة الحساب').tap();
+  await screen.getByRole('menuitem', 'الملف الشخصي').tap();
   await expect(main.getByRole('heading', 'الملف الشخصي', { level: 2 })).toBeVisible();
   await expect(main.getByText('مدير أونلاين')).toBeVisible();
 

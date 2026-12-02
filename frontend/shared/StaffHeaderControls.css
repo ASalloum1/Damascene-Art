@@ -206,6 +206,44 @@
   color: var(--color-text-secondary, var(--color-stone-mid, #6E6660));
 }
 
+.staff-header-controls__errorBox {
+  padding: 16px 14px;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.staff-header-controls__errorText {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-red, #C0392B);
+}
+
+.staff-header-controls__retryBtn {
+  min-height: 34px;
+  padding: 6px 14px;
+  border: 1px solid var(--color-cream-deep, #DDD0BE);
+  border-radius: var(--radius-md, 8px);
+  background: var(--color-cream, #FFF8F0);
+  color: var(--color-navy, #1A1F3A);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.staff-header-controls__retryBtn:hover {
+  background: var(--color-gold-bg, rgba(200, 164, 90, 0.15));
+  border-color: var(--color-gold, #C8A45A);
+}
+
+.staff-header-controls__retryBtn:focus-visible {
+  outline: 2px solid var(--color-gold, #C8A45A);
+  outline-offset: 2px;
+}
+
 .staff-header-controls__notifItem {
   width: 100%;
   text-align: start;

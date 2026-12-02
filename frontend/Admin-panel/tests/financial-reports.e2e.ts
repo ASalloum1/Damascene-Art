@@ -149,9 +149,10 @@ test('admin opens a cash-count notification without first loading an unrelated t
     await route.continue();
   });
 
-  await screen.getByRole('navigation').getByRole('button', 'إدارة الإشعارات').tap();
-  await expect(main.getByRole('heading', 'إدارة الإشعارات')).toBeVisible();
-  await main.getByRole('button', 'عرض تفاصيل العدّ').tap();
+  await screen.getByRole('button', /^الإشعارات/).tap();
+  const notificationsDialog = screen.getByRole('dialog', 'لوحة الإشعارات');
+  await expect(notificationsDialog).toBeVisible();
+  await notificationsDialog.getByRole('button', /تدقيق خزينة/).tap();
   await expect(main.getByRole('heading', 'تفاصيل العدّ رقم 52')).toBeVisible({ timeout: 10_000 });
   expect(untargetedTreasuryRequests).toEqual([]);
 });

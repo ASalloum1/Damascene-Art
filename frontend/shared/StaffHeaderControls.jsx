@@ -9,7 +9,9 @@ export default function StaffHeaderControls({
   notifications = [],
   notificationCount = 0,
   notificationsLoading = false,
+  notificationsError = '',
   onOpenNotifications,
+  onRetryNotifications,
   onMarkNotificationRead,
   onMarkAllNotificationsRead,
   onSelectNotification,
@@ -121,36 +123,54 @@ export default function StaffHeaderControls({
                 <p className="staff-header-controls__empty" role="status">
                   {english ? 'Loading notifications...' : 'جارٍ تحميل الإشعارات...'}
                 </p>
+              ) : notificationsError ? (
+                <div className="staff-header-controls__errorBox" role="alert">
+                  <p className="staff-header-controls__errorText">
+                    {notificationsError}
+                  </p>
+                  {onRetryNotifications ? (
+                    <button
+                      type="button"
+                      className="staff-header-controls__retryBtn"
+                      onClick={() => onRetryNotifications()}
+                    >
+                      {english ? 'Try again' : 'إعادة المحاولة'}
+                    </button>
+                  ) : null}
+                </div>
               ) : notifications.length === 0 ? (
                 <p className="staff-header-controls__empty">
                   {english ? 'No notifications right now.' : 'لا توجد إشعارات حالياً.'}
                 </p>
               ) : (
-                notifications.slice(0, 12).map((notification) => (
-                  <button
-                    key={notification.id}
-                    type="button"
-                    className={`staff-header-controls__notifItem ${notification.read ? '' : 'is-unread'}`}
-                    onClick={() => {
-                      if (!notification.read && onMarkNotificationRead) {
-                        onMarkNotificationRead(notification.id);
-                      }
-                      if (onSelectNotification) {
-                        onSelectNotification(notification);
-                      }
-                      setOpenPanel(null);
-                    }}
-                  >
-                    <span className="staff-header-controls__notifTitle">
-                      {notification.title || (english ? 'Notification' : 'إشعار')}
-                    </span>
-                    {notification.message || notification.body ? (
-                      <span className="staff-header-controls__notifBody">
-                        {notification.message || notification.body}
+                notifications.slice(0, 12).map((notification) => {
+                  const bodyText = notification.description || notification.message || notification.body || '';
+                  return (
+                    <button
+                      key={notification.id}
+                      type="button"
+                      className={`staff-header-controls__notifItem ${notification.read ? '' : 'is-unread'}`}
+                      onClick={() => {
+                        if (!notification.read && onMarkNotificationRead) {
+                          onMarkNotificationRead(notification.id);
+                        }
+                        if (onSelectNotification) {
+                          onSelectNotification(notification);
+                        }
+                        setOpenPanel(null);
+                      }}
+                    >
+                      <span className="staff-header-controls__notifTitle">
+                        {notification.title || (english ? 'Notification' : 'إشعار')}
                       </span>
-                    ) : null}
-                  </button>
-                ))
+                      {bodyText ? (
+                        <span className="staff-header-controls__notifBody">
+                          {bodyText}
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })
               )}
             </div>
           </div>

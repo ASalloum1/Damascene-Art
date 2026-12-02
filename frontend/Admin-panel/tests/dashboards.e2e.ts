@@ -29,10 +29,13 @@ test('admin dashboard renders Design B, excludes warehouse from sales sites, aud
 
   // Mobile 390x844 layout check
   await browser.setViewport({ width: 390, height: 844 });
+  await expect(screen.getByRole('button', 'فتح القائمة')).toBeVisible();
   await expect.poll(() => browser.evaluate(() => {
     const sidebar = document.querySelector('nav');
-    return window.innerWidth === 390 && sidebar?.getBoundingClientRect().width <= 66;
-  }), { message: 'the Admin sidebar should finish shrinking at mobile width' }).toBe(true);
+    const bounds = sidebar?.getBoundingClientRect();
+    const drawerClosed = !bounds || bounds.right <= 0 || bounds.left >= window.innerWidth;
+    return window.innerWidth === 390 && drawerClosed && document.documentElement.scrollWidth <= 390;
+  }), { message: 'the Admin sidebar drawer should be closed off-canvas with no horizontal overflow at mobile width' }).toBe(true);
   await app.screenshot('admin-dashboard-mobile');
   await browser.setViewport({ width: 1280, height: 720 });
 
@@ -70,7 +73,7 @@ test('admin dashboard renders Design B, excludes warehouse from sales sites, aud
   await expect(selectedSettlement).toContainText('فرق قيد التحقق');
   await expect(selectedSettlement).toContainText('المبلغ الذي لن يصل');
 
-  await screen.getByRole('navigation').getByRole('button', 'لوحة التحكم').tap();
+  await screen.getByRole('navigation').getByRole('button', 'الرئيسية').tap();
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible();
   await main.getByTestId('dashboard-metric-today_online_sales').tap();
   await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();

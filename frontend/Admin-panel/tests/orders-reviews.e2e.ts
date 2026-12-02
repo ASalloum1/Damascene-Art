@@ -81,7 +81,7 @@ test('an admin changes an order status, reviews content, and keeps scene results
   // Reviews list: GET /api/admin/reviews.
   // The sidebar button's name ends with a badge count that is still mock
   // (AdminLayout.jsx), so match the button by its text instead.
-  await nav.getByRole('button').filter({ hasText: 'إدارة التقييمات' }).tap();
+  await nav.getByRole('button').filter({ hasText: 'التقييمات والمراجعات' }).tap();
   await expect(main.getByRole('heading', 'إدارة التقييمات', { level: 1 })).toBeVisible();
   const reviewCard = main.getByRole('article').filter({ hasText: SEED.reviewText });
   await expect(reviewCard).toBeVisible({ timeout: 10_000 });

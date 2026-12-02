@@ -31,16 +31,22 @@ export default function AdminLayout({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
+  const [notificationsError, setNotificationsError] = useState('');
 
   const refreshNotifications = useCallback(async (signal) => {
     setNotificationsLoading(true);
+    setNotificationsError('');
     try {
       const result = await fetchNotifications({ signal });
       if (!signal?.aborted) {
         setNotifications(result?.notifications ?? []);
+        setNotificationsError('');
       }
     } catch (error) {
       if (!signal?.aborted) {
+        setNotificationsError(
+          english ? 'Could not load notifications.' : 'تعذّر تحميل الإشعارات.',
+        );
         console.error('AdminLayout.refreshNotifications: failed to load notifications', {
           status: error?.status,
           message: error?.message,
@@ -49,7 +55,7 @@ export default function AdminLayout({
     } finally {
       if (!signal?.aborted) setNotificationsLoading(false);
     }
-  }, []);
+  }, [english]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -122,8 +128,10 @@ export default function AdminLayout({
           notifications={notifications}
           notificationCount={notificationCount}
           notificationsLoading={notificationsLoading}
+          notificationsError={notificationsError}
           adminName={adminName}
           onOpenNotifications={() => refreshNotifications()}
+          onRetryNotifications={() => refreshNotifications()}
           onMarkNotificationRead={handleMarkNotificationRead}
           onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
           onSelectNotification={onSelectNotification}
