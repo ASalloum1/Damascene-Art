@@ -308,6 +308,14 @@ display: flex;
     transition: transform var(--transition-layout);
     z-index: 200;
   }
+  :global([dir="ltr"]) .sidebar,
+  :global([dir="ltr"]) .collapsed {
+    transform: translateX(100%);
+  }
+  :global([dir="ltr"]) .sidebar.mobileOpen,
+  :global([dir="ltr"]) .collapsed.mobileOpen {
+    transform: translateX(0);
+  }
   .sidebar.mobileOpen {
     transform: translateX(0);
   }

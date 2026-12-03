@@ -3,6 +3,7 @@ import { AlertTriangle, ArrowDownLeft, ArrowUpRight, RefreshCw, WalletCards } fr
 import Button from '../components/ui/Button.jsx';
 import Tabs from '../components/ui/Tabs.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { formatCurrency, formatDate, formatTime } from '../utils/formatters.js';
@@ -81,6 +82,8 @@ function ChannelSummary({ totals }) {
 }
 
 export default function FinancialReportsPage({ navigationOptions, onFilterChange, embedded = false }) {
+  const { preferences } = useAuthPreferences();
+  const english = preferences.language === 'en';
   const { user } = useAuth();
   const { request } = useStoreManager();
   const { showToast } = useToast();
@@ -200,8 +203,8 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
       {!embedded ? <div className={styles.tabRow}>
         <Tabs tabs={TABS} activeTab={activeTab} onChange={handleTabChange} variant="underline" />
       </div> : activeTab === 'sales' || activeTab === 'returns' ? <div className={styles.filters}>
-        <label>نوع السجل<select aria-label="نوع السجل" value={activeTab} onChange={(event) => handleTabChange(event.target.value)}>
-          <option value="sales">المبيعات</option><option value="returns">الإرجاعات</option>
+        <label>{english ? 'Record type' : 'نوع السجل'}<select aria-label={english ? 'Record type' : 'نوع السجل'} value={activeTab} onChange={(event) => handleTabChange(event.target.value)}>
+          <option value="sales">{english ? 'Sales' : 'المبيعات'}</option><option value="returns">{english ? 'Returns' : 'الإرجاعات'}</option>
         </select></label>
       </div> : null}
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Calendar, ClipboardList, RefreshCw, Store } from 'lucide-react';
+import { Calendar, RefreshCw, Store } from 'lucide-react';
 import { useAuthPreferences } from './authPreferencesContext.js';
 import './DailyStockLogView.css';
 
@@ -81,29 +81,26 @@ export default function DailyStockLogView({
   }
 
   const movements = data?.movements ?? [];
-  const incoming = movements.reduce((sum, row) => sum + Math.max(0, Number(row.quantity_delta || 0)), 0);
-  const outgoing = movements.reduce((sum, row) => sum + Math.max(0, -Number(row.quantity_delta || 0)), 0);
-  const sales = movements.filter((row) => row.type === 'pos_sale')
-    .reduce((sum, row) => sum + Math.abs(Number(row.quantity_delta || 0)), 0);
+  let incoming = 0;
+  let outgoing = 0;
+  let sales = 0;
+  for (const row of movements) {
+    const delta = Number(row.quantity_delta || 0);
+    incoming += Math.max(0, delta);
+    outgoing += Math.max(0, -delta);
+    if (row.type === 'pos_sale') sales += Math.abs(delta);
+  }
   const stores = data?.stores ?? [];
   const displayDate = data?.date || date || new Date().toISOString().slice(0, 10);
 
   return (
-    <section className="daily-log-page" aria-labelledby="daily-log-heading">
+    <section className="daily-log-page" dir={english ? 'ltr' : 'rtl'} aria-labelledby="daily-log-heading">
       <div className="daily-log-page__header">
         <div className="daily-log-page__titleGroup">
-          <div className="daily-log-page__iconBox" aria-hidden="true">
-            <ClipboardList size={22} strokeWidth={1.8} />
-          </div>
           <div>
             <h2 id="daily-log-heading" className="daily-log-page__title">
               {english ? 'Daily Stock Log' : 'السجل اليومي'}
             </h2>
-            <p className="daily-log-page__subtitle">
-              {english
-                ? `Completed stock-changing movements for ${displayDate} (${movements.length})`
-                : `حركات الرصيد الفعلية ليوم ${displayDate} (${movements.length})`}
-            </p>
           </div>
         </div>
 
@@ -153,6 +150,11 @@ export default function DailyStockLogView({
         </div>
       </div>
 
+      <p className="daily-log-page__subtitle">
+        {english
+          ? `Completed stock-changing movements for ${displayDate} (${movements.length})`
+          : `حركات الرصيد الفعلية ليوم ${displayDate} (${movements.length})`}
+      </p>
       <p className="daily-log-page__subtitle" aria-label={english ? 'Movement summary' : 'ملخص حركة اليوم'}>
         {english ? `Sales: ${sales}, Incoming: ${incoming}, Outgoing: ${outgoing}` : `مبيعات: ${sales}، وارد: ${incoming}، صادر: ${outgoing}`}
       </p>
@@ -200,11 +202,7 @@ export default function DailyStockLogView({
                   <tr key={row.id}>
                     <td dir="ltr">{formatTimeWestern(row.occurred_at, english)}</td>
                     <td>{row.product_name || '-'}</td>
-                    <td>
-                      <span className={`daily-log-page__badge daily-log-page__badge--${row.direction === 'in' ? 'in' : 'out'}`}>
-                        {label}
-                      </span>
-                    </td>
+                    <td>{label}</td>
                     <td dir="ltr" className="daily-log-page__qtyIn">{Math.max(0, delta)}</td>
                     <td dir="ltr" className="daily-log-page__qtyOut">{Math.max(0, -delta)}</td>
                     {showStoreFilter ? <td>{row.store_name || '-'}</td> : null}

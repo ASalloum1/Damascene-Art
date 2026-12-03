@@ -1,6 +1,20 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
+test('new report record selector follows the English preference', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await app.open('/reports');
+  await screen.getByRole('button', 'قائمة الحساب').tap();
+  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
+  await screen.getByRole('button', 'Account menu').tap();
+  const recordType = screen.getByRole('main').getByLabel('Record type');
+  await expect(recordType).toBeVisible();
+  await recordType.selectOption({ label: 'Returns' });
+  await expect(browser).toHaveURL(/section=returns/);
+  await screen.getByRole('button', 'Account menu').tap();
+  await screen.getByLabel('Language').selectOption({ value: 'ar' });
+  await screen.getByRole('button', 'قائمة الحساب').tap();
+});
+
 test('admin drills from a daily treasury site into the saved cash-count detail', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await app.open('/');

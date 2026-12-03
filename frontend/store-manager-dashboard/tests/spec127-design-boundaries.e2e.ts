@@ -82,10 +82,51 @@ test('online coupons use the existing table and add-edit popup pattern', { sessi
   await expect.poll(() => browser.evaluate(() => document.documentElement.dir)).toBe('ltr');
   await app.screenshot('spec127-coupon-popup-english-dark');
   await dialog.getByRole('button', 'Cancel', { exact: true }).tap();
+  await row.getByRole('button', 'Delete', { exact: true }).tap();
+  await expect(row).toHaveCount(0);
+  await browser.route('**/api/online-manager/coupons', async (route) => {
+    await route.fulfill({ status: 200, json: { data: { coupons: [] } } });
+  });
+  await app.open('/store/coupons');
+  await expect(main.getByRole('heading', 'No coupons available.')).toBeVisible();
+  await expect(main.getByText('Add a coupon to get started.')).toBeVisible();
+  await app.open('/store/reports');
+  await expect(main.getByLabel('Record type')).toBeVisible();
+  await main.getByLabel('Record type').selectOption({ label: 'Returns' });
+  await expect(browser).toHaveURL(/section=returns/);
   await screen.getByRole('button', 'Account menu').tap();
   await screen.getByLabel('Language').selectOption({ value: 'ar' });
   await screen.getByLabel('المظهر').selectOption({ value: 'system' });
   await screen.getByRole('button', 'قائمة الحساب').tap();
-  await row.getByRole('button', 'حذف', { exact: true }).tap();
-  await expect(row).toHaveCount(0);
 });
+
+for (const role of ['store-manager', 'online-manager']) {
+  test(`${role} English mobile home keeps the closed sidebar offscreen`, { session: role }, async ({ app, browser, screen }) => {
+    await app.open('/store/');
+    const home = screen.getByTestId('daily-workbench');
+    await expect(home).toBeVisible();
+    const state = await browser.evaluate(() => {
+      const root = document.querySelector('[data-testid="daily-workbench"]');
+      return { dir: root?.getAttribute('dir'), theme: root?.getAttribute('data-theme') };
+    });
+    if (state.dir !== 'ltr') await home.getByTestId('workbench-lang-toggle').tap();
+    if (state.theme !== 'dark') await home.getByTestId('workbench-theme-toggle').tap();
+    await browser.setViewport({ width: 390, height: 844 });
+    const sidebarOffscreen = () => browser.evaluate(() => {
+      const bounds = document.querySelector('aside')?.getBoundingClientRect();
+      return !!bounds && (bounds.right <= 0 || bounds.left >= innerWidth);
+    });
+    await expect.poll(sidebarOffscreen).toBe(true);
+    const menu = screen.getByRole('button', 'Open menu', { exact: true });
+    await menu.tap();
+    await expect.poll(sidebarOffscreen).toBe(false);
+    await screen.getByRole('navigation', 'Main navigation').getByRole('button', 'Home', { exact: true }).tap();
+    await expect.poll(sidebarOffscreen).toBe(true);
+    await expect.poll(() => browser.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await app.screenshot(`${role}-settled-en-dark-mobile`);
+    await home.getByTestId('open-treasury-popup').tap();
+    await expect(screen.getByTestId('centered-popup-dialog')).toBeVisible();
+    await app.screenshot(`${role}-treasury-en-dark-mobile`);
+    await browser.setViewport({ width: 1280, height: 720 });
+  });
+}

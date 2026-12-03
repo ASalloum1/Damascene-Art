@@ -7,6 +7,7 @@ import Modal from '../components/ui/Modal.jsx';
 import InputField from '../components/ui/InputField.jsx';
 import SelectField from '../components/ui/SelectField.jsx';
 import DataTable from '../components/ui/DataTable.jsx';
+import EmptyState from '../components/ui/EmptyState.jsx';
 import styles from '../../../Admin-panel/src/pages/admin/CouponsManagement.module.css';
 import localeStyles from './CouponsPage.module.css';
 
@@ -118,7 +119,7 @@ export default function CouponsPage() {
         <Button icon={Plus} onClick={() => openForm()}>{english ? 'Add coupon' : 'إضافة كوبون جديد'}</Button>
       </header>
       {error ? <p role="alert">{error}<Button variant="ghost" onClick={() => loadCoupons()}>{english ? 'Try again' : 'إعادة المحاولة'}</Button></p> : null}
-      <div className={styles.tableCard}><DataTable headers={headers} rows={coupons} loading={loading} /></div>
+      <div className={styles.tableCard}><DataTable headers={headers} rows={coupons} loading={loading} emptyState={<EmptyState title={english ? 'No coupons available.' : 'لا توجد كوبونات حالياً.'} description={english ? 'Add a coupon to get started.' : 'أضف كوبوناً للبدء.'} />} /></div>
       <Modal isOpen={modalOpen} dir={english ? 'ltr' : 'rtl'} onClose={() => { if (!saving) setModalOpen(false); }} title={editing ? (english ? 'Edit coupon' : 'تعديل الكوبون') : (english ? 'Add coupon' : 'إضافة كوبون جديد')} footer={<>
         <Button variant="ghost" disabled={saving} onClick={() => setModalOpen(false)}>{english ? 'Cancel' : 'إلغاء'}</Button>
         <Button type="submit" form="coupon-form" loading={saving}>{editing ? (english ? 'Save changes' : 'حفظ التعديلات') : (english ? 'Create coupon' : 'إنشاء الكوبون')}</Button>
