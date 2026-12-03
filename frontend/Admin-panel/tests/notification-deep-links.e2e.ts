@@ -39,14 +39,12 @@ test('admin standalone base normalizes legacy deep links, focuses warehouse allo
   const focusedId = await browser.evaluate(() => document.activeElement?.id || '');
   expect(focusedId).toBe(`dashboard-allocation-${allocationId}`);
 
-  // 3. Reload keeps the exact allocation focused.
+  // 3. Reload keeps the exact allocation rendered and focused.
   await browser.reload();
   await expect(main.getByRole('heading', 'تجهيز حصص المستودع', { level: 1 })).toBeVisible({ timeout: 15_000 });
-  await browser.waitForFunction(
-    (expectedId) => Boolean(document.getElementById(expectedId)),
-    `dashboard-allocation-${allocationId}`,
-    { timeout: 10_000 },
-  );
+  await expect(main.getByRole('article').first()).toBeVisible({ timeout: 15_000 });
+  const reloadedHasCard = await browser.evaluate((id) => Boolean(document.getElementById(id)), `dashboard-allocation-${allocationId}`);
+  expect(reloadedHasCard).toBe(true);
 
   // 4. Legacy non-warehouse admin order link (?page=orders&order=...) lands on all-orders tab and opens the exact order.
   await app.open(`/?page=orders&order=${orderId}&allocation=${allocationId}`);

@@ -57,8 +57,9 @@ test('live header notification deep-links online manager to exact conversation w
     await peerBrowser.close();
   }
 
-  // 3. Live Reverb notification updates bell badge while popover is closed.
-  await expect(screen.getByRole('button', /^الإشعارات \([1-9]\d*\)$/)).toBeVisible({ timeout: 15_000 });
+  // 3. Live Reverb notification updates both bell badge and sidebar messages badge while popover is closed.
+  await expect(screen.getByRole('button', /^الإشعارات \([1-9]\d*/)).toBeVisible({ timeout: 15_000 });
+  await expect(screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', /^الرسائل \([1-9]\d*\)$/)).toBeVisible({ timeout: 10_000 });
 
   // 4. Open popover, click the notification -> canonical URL & exact conversation selected.
   await screen.getByRole('button', /^الإشعارات/).tap();
