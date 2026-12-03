@@ -217,16 +217,19 @@ test('registered customer submits Contact Us with private image, receives live S
     const form = container?.querySelector('form');
     const subjectLabel = Array.from(form?.querySelectorAll('label') ?? []).find((l) => l.textContent?.includes('Subject'));
     const prefLabel = container?.querySelector<HTMLElement>('.auth-preferences__field');
+    const prefSelect = container?.querySelector<HTMLSelectElement>('.auth-preferences__field select');
     const containerBg = container ? getComputedStyle(container).backgroundColor : '';
     const formBg = form ? getComputedStyle(form).backgroundColor : '';
     return {
       containerMaxWidth: container ? getComputedStyle(container).maxWidth : '',
       prefContrast: prefLabel && container ? contrast(getComputedStyle(prefLabel).color, containerBg) : 0,
+      prefSelectContrast: prefSelect ? contrast(getComputedStyle(prefSelect).color, getComputedStyle(prefSelect).backgroundColor) : 0,
       subjectLabelContrast: subjectLabel && form ? contrast(getComputedStyle(subjectLabel).color, formBg) : 0,
     };
   });
   expect(darkFormMetrics.containerMaxWidth).toBe('900px');
   expect(darkFormMetrics.prefContrast).toBeGreaterThanOrEqual(4.5);
+  expect(darkFormMetrics.prefSelectContrast).toBeGreaterThanOrEqual(4.5);
   expect(darkFormMetrics.subjectLabelContrast).toBeGreaterThanOrEqual(4.5);
 
   await screen.getByRole('tab', /My support conversations/).tap();
