@@ -149,9 +149,9 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
     localStorage.setItem('damascene.auth.staff.theme.v1', 'dark');
   });
   await browser.reload();
-  const navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await expect(navigation.getByRole('button', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
-  await navigation.getByRole('button', 'إدارة المنتجات').tap();
+  const navigation = screen.getByRole('navigation', 'Main navigation');
+  await expect(navigation.getByRole('button', 'Products')).toBeVisible({ timeout: 15_000 });
+  await navigation.getByRole('button', 'Products').tap();
   await expect(main.getByRole('heading', 'Product management', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(browser.locator('[data-auth-theme="dark"][lang="en"][dir="ltr"]')).toBeVisible();
 

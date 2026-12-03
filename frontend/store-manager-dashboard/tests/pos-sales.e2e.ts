@@ -8,9 +8,9 @@ test('a store manager scans shared QR labels and keeps the phone invoice total l
     localStorage.setItem('damascene.auth.staff.theme.v1', 'dark');
   });
   await browser.reload();
-  const navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await expect(navigation.getByRole('button', 'البيع الحضوري')).toBeVisible({ timeout: 15_000 });
-  await navigation.getByRole('button', 'البيع الحضوري').tap();
+  const navigation = screen.getByRole('navigation', 'Main navigation');
+  await expect(navigation.getByRole('button', 'Point of Sale')).toBeVisible({ timeout: 15_000 });
+  await navigation.getByRole('button', 'Point of Sale').tap();
 
   const main = screen.getByRole('main');
   await expect(main.getByRole('heading', 'In-store sale', { level: 1 })).toBeVisible({ timeout: 10_000 });
