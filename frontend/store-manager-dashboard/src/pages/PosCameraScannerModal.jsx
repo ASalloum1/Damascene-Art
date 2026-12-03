@@ -94,13 +94,17 @@ export default function PosCameraScannerModal({ isOpen, onClose, onCode, total, 
       size="md"
       theme={theme}
       closeLabel={english ? 'Close' : 'إغلاق'}
-      footer={<Button onClick={onClose}>{english ? 'Finish scanning and return to invoice' : 'إنهاء المسح والعودة للفاتورة'}</Button>}
+      footer={(
+        <footer className={styles.footer}>
+          <div className={styles.invoiceTotal} aria-live="polite">
+            <span>{english ? 'Current invoice total' : 'إجمالي الفاتورة الحالي'}</span>
+            <strong>{english ? `${Number(total).toLocaleString('en-US')} $` : formatCurrency(total)}</strong>
+          </div>
+          <Button fullWidth onClick={onClose}>{english ? 'Finish scanning and return to invoice' : 'إنهاء المسح والعودة للفاتورة'}</Button>
+        </footer>
+      )}
     >
       <div className={styles.content} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
-        <div className={styles.invoiceTotal} aria-live="polite">
-          <span>{english ? 'Current invoice total' : 'إجمالي الفاتورة الحالي'}</span>
-          <strong>{english ? `${Number(total).toLocaleString('en-US')} $` : formatCurrency(total)}</strong>
-        </div>
         <div className={styles.cameraFrame}>
           <video ref={videoRef} className={styles.video} muted playsInline aria-label={english ? 'Live camera view' : 'عرض الكاميرا المباشر'} />
           {cameraState !== 'ready' ? (
