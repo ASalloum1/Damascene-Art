@@ -57,6 +57,14 @@ Each app's e2e config starts the whole stack itself, including a seeded SQLite d
 - In Arabic-first apps, use logical properties (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`).
 - Follow the project's logging conventions; include function names and relevant safe identifiers in error logs, excluding credentials and sensitive payloads.
 
+## Approved UI designs
+
+- Before starting or resuming UI implementation, review, or integration, read the spec and issue bodies, comments, attachments, and linked design decisions. Follow their approved prototypes and mockups; the most recent explicit approval supersedes earlier variants. Record each affected page's reference URL/path, variant, and commit when available.
+- Build from the approved design. Complete unspecified details using the existing page and component patterns. A different visual direction requires the owner's explicit approval.
+- Include the exact design references and this constraint in delegated implementation and review briefs. Apply the same checks when taking over previous work; an earlier completion report or passing tests does not establish design fidelity.
+- Before declaring UI work complete, compare the rendered result with its approved reference for the affected layout, content, interactions, and relevant viewport/language/theme states. Record the comparison evidence and any deviations alongside functional test results. Source inspection or passing E2E tests alone is insufficient to claim visual fidelity.
+- Keep checks and repairs within the assigned spec. Record design gaps owned by other specs for handoff, preserving their implementation. Missing references, unresolved deviations, or unperformed visual comparisons must remain explicit in completion and merge reports; do not claim full conformity or close the affected acceptance item without evidence.
+
 ## Content and copy
 
 Applies only to customer-facing UI, marketing, and emails:
