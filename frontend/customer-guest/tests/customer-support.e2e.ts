@@ -386,3 +386,65 @@ test('registered customer submits Contact Us with private image, receives live S
   expect(metrics.hasEasternDigits).toBe(false);
   expect(metrics.overflowX).toBeLessThanOrEqual(2);
 });
+
+test('customer mobile navigation drawer manages initial focus, Tab trap, Escape return, pointer navigation, and resize in AR and EN', async ({ app, browser }) => {
+  await app.open('/contact');
+  const origin = await browser.evaluate(() => window.location.origin);
+  const peer = await chromium.launch({ headless: true });
+  try {
+    const page = await peer.newPage();
+    for (const lang of ['ar', 'en'] as const) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(`${origin}/contact`);
+      await page.locator('[data-support-theme] select').first().waitFor({ state: 'visible', timeout: 15_000 });
+      await page.locator('select').filter({ has: page.locator('option[value="en"]') }).first().selectOption(lang);
+
+      const openBtn = page.getByRole('button', { name: 'فتح القائمة', exact: true });
+      const drawer = page.getByRole('dialog', { name: 'قائمة التنقل', exact: true });
+      const drawerEl = page.locator('[role="dialog"][aria-label="قائمة التنقل"]');
+
+      // Closed drawer must stay hidden at rest.
+      expect(await drawerEl.evaluate((el) => getComputedStyle(el).visibility)).toBe('hidden');
+
+      // 1. Open drawer -> initial focus moves immediately into close button (visible, not hidden).
+      await openBtn.click();
+      await drawer.waitFor({ state: 'visible', timeout: 5_000 });
+      await page.waitForFunction(
+        () => document.activeElement?.getAttribute('aria-label') === 'إغلاق القائمة',
+        {},
+        { timeout: 3_000 },
+      );
+      expect(await drawer.evaluate((el) => getComputedStyle(el).visibility)).toBe('visible');
+
+      // 2. Tab trap: Shift+Tab from first focusable wraps to last inside drawer; Tab from last wraps back to close button.
+      await page.keyboard.press('Shift+Tab');
+      const wrappedToLastInside = await drawer.evaluate((el) => el.contains(document.activeElement) && document.activeElement?.getAttribute('aria-label') !== 'إغلاق القائمة');
+      expect(wrappedToLastInside).toBe(true);
+      await page.keyboard.press('Tab');
+      const wrappedBackToFirst = await page.evaluate(() => document.activeElement?.getAttribute('aria-label') === 'إغلاق القائمة');
+      expect(wrappedBackToFirst).toBe(true);
+
+      // 3. Escape dismisses drawer and returns focus to hamburger trigger.
+      await page.keyboard.press('Escape');
+      await drawer.waitFor({ state: 'hidden', timeout: 5_000 });
+      expect(await openBtn.evaluate((el) => el === document.activeElement)).toBe(true);
+
+      // 4. Pointer navigation from drawer closes drawer and navigates to /shop.
+      await openBtn.click();
+      await drawer.waitFor({ state: 'visible', timeout: 5_000 });
+      await drawer.getByRole('button', { name: 'المتجر', exact: true }).click();
+      await drawer.waitFor({ state: 'hidden', timeout: 5_000 });
+      expect(new URL(page.url()).pathname).toBe('/shop');
+
+      // 5. Open at mobile 390x844, resize to desktop 1440x900 while open, close via close button -> stays hidden.
+      await openBtn.click();
+      await drawer.waitFor({ state: 'visible', timeout: 5_000 });
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await drawer.getByRole('button', { name: 'إغلاق القائمة', exact: true }).click();
+      await drawer.waitFor({ state: 'hidden', timeout: 5_000 });
+      expect(await drawerEl.evaluate((el) => getComputedStyle(el).visibility)).toBe('hidden');
+    }
+  } finally {
+    await peer.close();
+  }
+});
