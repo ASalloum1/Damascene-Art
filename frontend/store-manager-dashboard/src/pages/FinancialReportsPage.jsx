@@ -80,16 +80,25 @@ function ChannelSummary({ totals }) {
   );
 }
 
-export default function FinancialReportsPage({ navigationOptions }) {
+export default function FinancialReportsPage({ navigationOptions, onFilterChange }) {
   const { user } = useAuth();
   const { request } = useStoreManager();
   const { showToast } = useToast();
   const isOnlineManager = user?.role === 'online-manager';
-  const initialDate = navigationOptions?.filters?.date || localDay();
-  const [activeTab, setActiveTab] = useState(VALID_TABS.has(navigationOptions?.tab) ? navigationOptions.tab : 'sales');
-  const [from, setFrom] = useState(initialDate);
-  const [to, setTo] = useState(initialDate);
-  const [treasuryDate, setTreasuryDate] = useState(initialDate);
+  const navTab = navigationOptions?.tab;
+  const navSection = navigationOptions?.section;
+  const navDate = navigationOptions?.filters?.date || '';
+  const navFrom = navigationOptions?.filters?.from || '';
+  const navTo = navigationOptions?.filters?.to || '';
+
+  const activeTab = VALID_TABS.has(navSection)
+    ? navSection
+    : (VALID_TABS.has(navTab) ? navTab : 'sales');
+  const defaultDay = localDay();
+  const from = navFrom || navDate || defaultDay;
+  const to = navTo || navDate || defaultDay;
+  const treasuryDate = navDate || defaultDay;
+
   const [report, setReport] = useState(null);
   const [treasury, setTreasury] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -102,17 +111,6 @@ export default function FinancialReportsPage({ navigationOptions }) {
     const calculated = moneyCents(treasury?.calculated_balance);
     return actual === null || calculated === null ? null : actual - calculated;
   }, [countDraft, treasury?.calculated_balance]);
-
-  useEffect(() => {
-    if (!VALID_TABS.has(navigationOptions?.tab)) return;
-    setActiveTab(navigationOptions.tab);
-    const date = navigationOptions?.filters?.date;
-    if (date) {
-      setFrom(date);
-      setTo(date);
-      setTreasuryDate(date);
-    }
-  }, [navigationOptions?.tab, navigationOptions?.filters?.date]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -135,9 +133,26 @@ export default function FinancialReportsPage({ navigationOptions }) {
     return () => controller.abort();
   }, [activeTab, from, to, treasuryDate, request, revision]);
 
+  function handleTabChange(nextTab) {
+    if (nextTab === 'treasury') {
+      onFilterChange?.({ tab: 'treasury', section: undefined });
+      return;
+    }
+    if (nextTab === 'sales') {
+      onFilterChange?.({ tab: 'sales', section: undefined });
+      return;
+    }
+    onFilterChange?.({ tab: 'sales', section: nextTab });
+  }
+
   function changeRange(field, value) {
-    if (field === 'from') setFrom(value);
-    else setTo(value);
+    const nextFrom = field === 'from' ? value : from;
+    const nextTo = field === 'to' ? value : to;
+    onFilterChange?.({ from: nextFrom || undefined, to: nextTo || undefined, date: undefined });
+  }
+
+  function handleTreasuryDateChange(nextDate) {
+    onFilterChange?.({ tab: 'treasury', section: undefined, date: nextDate || undefined });
   }
 
   async function saveCount(event) {
@@ -183,14 +198,14 @@ export default function FinancialReportsPage({ navigationOptions }) {
       </header>
 
       <div className={styles.tabRow}>
-        <Tabs tabs={TABS} activeTab={activeTab} onChange={setActiveTab} variant="underline" />
+        <Tabs tabs={TABS} activeTab={activeTab} onChange={handleTabChange} variant="underline" />
       </div>
 
       {activeTab === 'treasury' ? (
         <section className={styles.section} aria-labelledby="treasury-title">
           <div className={styles.sectionHeader}>
             <div><h2 id="treasury-title">كشف الخزينة اليومي</h2><p>الرصيد الجاري حتى وقت العرض، أو رصيد اليوم السابق عند نهاية يومه.</p></div>
-            <label className={styles.dateField}>التاريخ<input aria-label="تاريخ كشف الخزينة" type="date" value={treasuryDate} onChange={(event) => setTreasuryDate(event.target.value)} /></label>
+            <label className={styles.dateField}>التاريخ<input aria-label="تاريخ كشف الخزينة" type="date" value={treasuryDate} onChange={(event) => handleTreasuryDateChange(event.target.value)} /></label>
           </div>
           {isLoading ? <p className={styles.loading} role="status">جارٍ تحميل كشف الخزينة…</p> : null}
           {error ? <p className={styles.error} role="alert"><AlertTriangle size={18} aria-hidden="true" />{error}<button type="button" onClick={() => setRevision((value) => value + 1)}>إعادة المحاولة</button></p> : null}

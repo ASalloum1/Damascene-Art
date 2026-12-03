@@ -609,8 +609,10 @@ class BackofficeService
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    public function createCoupon(Admin $admin, array $data): array
+    public function createCoupon(?Admin $admin, array $data, ?User $actor = null): array
     {
+        $creatorUserId = $actor?->id ?? $admin?->user_id;
+
         if (($data['audience'] ?? 'public') === 'vip') {
             $customerId = $data['customer_ids'][0] ?? null;
 
@@ -619,7 +621,8 @@ class BackofficeService
             }
 
             $coupon = SpecialCoupon::query()->create([
-                'admin_id' => $admin->id,
+                'admin_id' => $admin?->id,
+                'created_by_user_id' => $creatorUserId,
                 'customer_id' => $customerId,
                 'name' => $data['name'],
                 'code' => strtoupper($data['code']),
@@ -632,7 +635,8 @@ class BackofficeService
         }
 
         $coupon = Coupon::query()->create([
-            'admin_id' => $admin->id,
+            'admin_id' => $admin?->id,
+            'created_by_user_id' => $creatorUserId,
             'name' => $data['name'],
             'code' => strtoupper($data['code']),
             'type' => $data['type'],
@@ -647,7 +651,7 @@ class BackofficeService
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    public function updateCoupon(string $audience, int $couponId, array $data, Admin $admin): array
+    public function updateCoupon(string $audience, int $couponId, array $data, ?Admin $admin = null): array
     {
         if ($audience === 'vip') {
             $coupon = SpecialCoupon::query()->find($couponId);
@@ -657,7 +661,7 @@ class BackofficeService
             }
 
             $coupon->forceFill([
-                'admin_id' => $admin->id,
+                'admin_id' => $coupon->admin_id ?? $admin?->id,
                 'customer_id' => $data['customer_ids'][0] ?? $coupon->customer_id,
                 'name' => $data['name'] ?? $coupon->name,
                 'code' => strtoupper($data['code'] ?? $coupon->code),
@@ -676,7 +680,7 @@ class BackofficeService
         }
 
         $coupon->forceFill([
-            'admin_id' => $admin->id,
+            'admin_id' => $coupon->admin_id ?? $admin?->id,
             'name' => $data['name'] ?? $coupon->name,
             'code' => strtoupper($data['code'] ?? $coupon->code),
             'type' => $data['type'] ?? $coupon->type,

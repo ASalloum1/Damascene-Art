@@ -18,9 +18,10 @@ test('an admin updates the online warehouse grant within physical stock', { sess
 
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/');
-  await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
 
-  await screen.getByRole('navigation').getByRole('button', 'منح مخزون المستودع').tap();
+  await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
+  await screen.getByRole('tab', 'المخزون والمستودع').tap();
   const row = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   await expect(row).toBeVisible({ timeout: 10_000 });
   await expect(row).toContainText('٧');

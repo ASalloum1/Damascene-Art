@@ -33,6 +33,7 @@ export default function MessagesPage({ navigationOptions, onNavigate }) {
         broadcastChannelKey={broadcastChannelKey}
         initialConversationId={navigationOptions?.conversationId ?? null}
         initialTab={navigationOptions?.tab || 'internal'}
+        navNonce={navigationOptions?.navNonce ?? 0}
         useEcho={echoReady ? useEcho : null}
         useConnectionStatus={echoReady ? useConnectionStatus : null}
         icons={ICONS}

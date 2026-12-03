@@ -160,6 +160,7 @@ export default function InternalMessagesWorkspace({
   broadcastChannelKey = null,
   initialConversationId = null,
   initialTab = 'internal',
+  navNonce = 0,
   useEcho,
   useConnectionStatus,
   icons,
@@ -376,7 +377,7 @@ export default function InternalMessagesWorkspace({
       setInternalSection('direct');
       setSelectedId(Number(initialConversationId));
     }
-  }, [initialConversationId, initialTab, showSupportTab]);
+  }, [initialConversationId, initialTab, navNonce, showSupportTab]);
 
   useEffect(() => {
     if (!selectedId || activeTab !== 'internal' || internalSection !== 'direct') {
@@ -673,6 +674,7 @@ export default function InternalMessagesWorkspace({
           broadcastChannelKey={broadcastChannelKey}
           english={english}
           initialConversationId={initialSupportConvId}
+          navNonce={navNonce}
           useEcho={useEcho}
           icons={icons}
           onUnreadChange={handleSupportUnreadChange}

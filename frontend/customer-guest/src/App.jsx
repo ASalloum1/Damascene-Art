@@ -9,6 +9,15 @@ import { AuthPreferenceControls, AuthPreferencesProvider } from '../../shared/Au
 import { useAuthPreferences } from '../../shared/authPreferencesContext.js';
 import { Navbar } from './components/Navbar.jsx';
 import { Footer } from './components/Footer.jsx';
+import {
+  AUTH_REQUIRED_PAGES,
+  GUEST_ONLY_PAGES,
+  buildStorefrontUrl,
+  formatStorefrontTitle,
+  getActiveNavId,
+  parseStorefrontLocation,
+  resolveHistoryAction,
+} from './router/storefrontRoutes.js';
 const HomePage = lazy(() => import('./pages/HomePage.jsx'));
 const ShopPage = lazy(() => import('./pages/ShopPage.jsx'));
 const AboutPage = lazy(() => import('./pages/AboutPage.jsx'));
@@ -67,18 +76,9 @@ const pages = {
   return: ReturnPolicyPage,
 };
 
-const AUTH_REQUIRED_PAGES = new Set([
-  'cart',
-  'wishlist',
-  'checkout',
-  'account',
-  'addresses',
-  'my-orders',
-  'my-reviews',
-  'tracking',
-  'custom',
-  'scene-editor',
-]);
+function currentBrowserUrl() {
+  return `${window.location.pathname}${window.location.search}`;
+}
 
 export default function App() {
   return (
@@ -98,6 +98,9 @@ function StaffLoginPage(props) {
 
 function StaffLoginContent(props) {
   const { preferences } = useAuthPreferences();
+  useEffect(() => {
+    document.title = formatStorefrontTitle('staff-login', { language: preferences.language });
+  }, [preferences.language]);
   return (
     <Suspense fallback={<PageFallback english={preferences.language === 'en'} />}>
       <StaffLoginForm {...props} />
@@ -110,12 +113,13 @@ function PageFallback({ english }) {
 }
 
 function AppContent() {
-  const { session } = useApi();
+  const { session, selectedProductId, setSelectedProductId } = useApi();
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
-  const [activePage, setActivePage] = useState(() => ({ '/login': 'login', '/register': 'register', '/staff/login': 'staff-login' })[window.location.pathname] || 'home');
-  // Optional data for the active page, e.g. { orderId } for order tracking.
-  const [pageParams, setPageParams] = useState(null);
+  const [route, setRoute] = useState(() =>
+    parseStorefrontLocation(window.location.pathname, window.location.search, window.history.state),
+  );
+  const [entityTitle, setEntityTitle] = useState('');
   const [isPending, startTransition] = useTransition();
   const [cartCount, setCartCount] = useState(0);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -132,6 +136,20 @@ function AppContent() {
   const logoutInFlight = useRef(false);
   const cartCountRequestRef = useRef(null);
   const [loginRedirectInfo, setLoginRedirectInfo] = useState(null);
+
+  const activePage = route.pageId;
+  const pageParams = route.params;
+  const routeQuery = route.query;
+
+  // Keep ApiProvider's selectedProductId synchronized with /products/:productId routes.
+  useEffect(() => {
+    if (activePage === 'product' && pageParams?.productId) {
+      const numericId = Number(pageParams.productId);
+      if (Number.isFinite(numericId) && numericId > 0) {
+        setSelectedProductId(numericId);
+      }
+    }
+  }, [activePage, pageParams?.productId, setSelectedProductId]);
 
   // Number of items in the customer's in-progress cart, for the navbar badge.
   const refreshCartCount = useCallback(async () => {
@@ -175,60 +193,156 @@ function AppContent() {
     return () => cartCountRequestRef.current?.abort();
   }, [refreshCartCount]);
 
+  const detailKey = `${activePage}:${pageParams?.productId ?? ''}:${pageParams?.categoryId ?? ''}:${pageParams?.orderId ?? ''}`;
+
   useEffect(() => {
     window.scrollTo(0, 0);
     const mainContent = document.getElementById('main-content');
     if (mainContent) {
       mainContent.focus();
     }
-  }, [activePage]);
+  }, [detailKey]);
 
   useEffect(() => {
-    const onPopState = () => setActivePage(({ '/login': 'login', '/register': 'register', '/staff/login': 'staff-login' })[window.location.pathname] || 'home');
+    const onPopState = () => {
+      const next = parseStorefrontLocation(
+        window.location.pathname,
+        window.location.search,
+        window.history.state,
+      );
+      setEntityTitle('');
+      setMobileNavOpen(false);
+      setChatbotOpen(false);
+      setRoute(next);
+    };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
   useEffect(() => {
-    if (session.status === 'ready' && session.user && ['login', 'register'].includes(activePage)) {
-      window.history.replaceState(null, '', '/');
-    } else if (session.status === 'ready' && !session.user && AUTH_REQUIRED_PAGES.has(activePage)) {
-      window.history.replaceState(null, '', '/login');
-    }
-  }, [activePage, session.status, session.user]);
-
-  const handleNavigate = (pageId, params = null) => {
-    setPageParams(params);
-    if (AUTH_REQUIRED_PAGES.has(pageId) && session.status === 'ready' && !isLoggedIn) {
-      setLoginRedirectInfo({ intendedPage: pageId });
-      window.history.pushState(null, '', '/login');
-      startTransition(() => setActivePage('login'));
-      setMobileNavOpen(false);
+    if (session.status !== 'ready') return;
+    if (session.user && GUEST_ONLY_PAGES.has(activePage)) {
+      const destPage = loginRedirectInfo?.intendedPage ?? 'account';
+      const destParams = loginRedirectInfo?.intendedParams ?? null;
+      const targetUrl = buildStorefrontUrl(destPage, destParams);
+      if (currentBrowserUrl() !== targetUrl) {
+        window.history.replaceState(null, '', targetUrl);
+      }
+      const parsed = new URL(targetUrl, window.location.origin);
+      setLoginRedirectInfo(null);
+      setEntityTitle('');
+      setRoute(parseStorefrontLocation(parsed.pathname, parsed.search, null));
       return;
     }
-    if (pageId === 'login' || pageId === 'register') {
-      if (isLoggedIn) pageId = 'account';
-      else window.history.pushState(null, '', pageId === 'login' ? '/login' : '/register');
-    } else if (window.location.pathname === '/login' || window.location.pathname === '/register') {
-      window.history.pushState(null, '', '/');
+    if (!session.user && AUTH_REQUIRED_PAGES.has(activePage)) {
+      setLoginRedirectInfo({ intendedPage: activePage, intendedParams: pageParams });
+      const loginUrl = buildStorefrontUrl('login');
+      if (currentBrowserUrl() !== loginUrl) {
+        window.history.replaceState(null, '', loginUrl);
+      }
+      setEntityTitle('');
+      setRoute({ pageId: 'login', params: null, query: {} });
     }
-    if (pageId !== 'login' && loginRedirectInfo) {
+  }, [activePage, loginRedirectInfo, pageParams, session.status, session.user]);
+
+  const handleReplaceUrl = useCallback((nextUrl, nextState = null) => {
+    const safeUrl = nextUrl || '/';
+    if (currentBrowserUrl() !== safeUrl) {
+      window.history.replaceState(nextState, '', safeUrl);
+    }
+    const parsed = new URL(safeUrl, window.location.origin);
+    setRoute(parseStorefrontLocation(parsed.pathname, parsed.search, nextState));
+  }, []);
+
+  const handleNavigate = useCallback((pageId, params = null, options = null) => {
+    const normalizedParams = pageId === 'product' && !params?.productId && selectedProductId
+      ? { ...(params || {}), productId: String(selectedProductId) }
+      : params;
+
+    setMobileNavOpen(false);
+    setChatbotOpen(false);
+
+    if (AUTH_REQUIRED_PAGES.has(pageId) && session.status === 'ready' && !isLoggedIn) {
+      setLoginRedirectInfo({ intendedPage: pageId, intendedParams: normalizedParams });
+      const loginUrl = buildStorefrontUrl('login');
+      const action = resolveHistoryAction({
+        fromUrl: currentBrowserUrl(),
+        toUrl: loginUrl,
+        fromPage: activePage,
+        toPage: 'login',
+        replace: Boolean(options?.replace),
+      });
+      if (action === 'push') window.history.pushState(null, '', loginUrl);
+      else if (action === 'replace') window.history.replaceState(null, '', loginUrl);
+      setEntityTitle('');
+      startTransition(() => setRoute({ pageId: 'login', params: null, query: {} }));
+      return;
+    }
+
+    let targetPage = pageId;
+    let targetParams = normalizedParams;
+    let forceReplace = Boolean(options?.replace);
+
+    if (GUEST_ONLY_PAGES.has(targetPage) && isLoggedIn) {
+      targetPage = 'account';
+      targetParams = null;
+      forceReplace = true;
+    }
+
+    if (targetPage !== 'login' && loginRedirectInfo) {
       setLoginRedirectInfo(null);
     }
-    startTransition(() => setActivePage(pageId));
-    setMobileNavOpen(false);
-  };
 
-  const handleLoginSuccess = (user) => {
+    const targetUrl = buildStorefrontUrl(targetPage, targetParams);
+    const historyState = targetPage === 'confirmation' && targetParams?.order
+      ? { order: targetParams.order }
+      : targetPage === 'category' && targetParams?.categoryName
+        ? { categoryName: targetParams.categoryName }
+        : null;
+
+    const action = resolveHistoryAction({
+      fromUrl: currentBrowserUrl(),
+      toUrl: targetUrl,
+      fromPage: activePage,
+      toPage: targetPage,
+      replace: forceReplace,
+    });
+
+    if (action === 'push') {
+      window.history.pushState(historyState, '', targetUrl);
+    } else if (action === 'replace') {
+      window.history.replaceState(historyState, '', targetUrl);
+    }
+
+    const parsed = new URL(targetUrl, window.location.origin);
+    const nextRoute = parseStorefrontLocation(parsed.pathname, parsed.search, historyState);
+    if (targetPage === 'confirmation' && targetParams?.order) {
+      nextRoute.params = { ...(nextRoute.params || {}), order: targetParams.order };
+    }
+    if (targetPage === 'category' && targetParams?.categoryName) {
+      nextRoute.params = { ...(nextRoute.params || {}), categoryName: targetParams.categoryName };
+    }
+
+    setEntityTitle('');
+    startTransition(() => setRoute(nextRoute));
+  }, [activePage, isLoggedIn, loginRedirectInfo, selectedProductId, session.status]);
+
+  const handleLoginSuccess = useCallback((user) => {
+    const destPage = loginRedirectInfo?.intendedPage
+      ?? (AUTH_REQUIRED_PAGES.has(activePage) ? activePage : 'account');
+    const destParams = loginRedirectInfo?.intendedParams
+      ?? (AUTH_REQUIRED_PAGES.has(activePage) ? pageParams : null);
+    const targetUrl = buildStorefrontUrl(destPage, destParams);
+    window.history.replaceState(null, '', targetUrl);
+    const parsed = new URL(targetUrl, window.location.origin);
+    setLoginRedirectInfo(null);
+    setEntityTitle('');
+    setRoute(parseStorefrontLocation(parsed.pathname, parsed.search, null));
     confirmCustomer(user);
     notifyCustomerChange();
-    const dest = loginRedirectInfo?.intendedPage ?? (AUTH_REQUIRED_PAGES.has(activePage) ? activePage : 'account');
-    setLoginRedirectInfo(null);
-    window.history.replaceState(null, '', '/');
-    startTransition(() => setActivePage(dest));
-  };
+  }, [activePage, loginRedirectInfo, pageParams]);
 
-  const handleLogout = async () => {
+  const handleLogout = useCallback(async () => {
     if (logoutInFlight.current) return;
     logoutInFlight.current = true;
     setIsLoggingOut(true);
@@ -239,34 +353,52 @@ function AppContent() {
       disconnectCustomerEcho();
       clearCustomer();
       notifyCustomerChange();
-      setActivePage('home');
+      setLoginRedirectInfo(null);
+      setMobileNavOpen(false);
+      setChatbotOpen(false);
+      setEntityTitle('');
       window.history.replaceState(null, '', '/');
+      setRoute({ pageId: 'home', params: null, query: {} });
     } catch {
       setLogoutError('failed');
     } finally {
       logoutInFlight.current = false;
       setIsLoggingOut(false);
     }
-  };
+  }, []);
 
-  const guarded = AUTH_REQUIRED_PAGES.has(activePage) || ['login', 'register'].includes(activePage);
+  const guarded = AUTH_REQUIRED_PAGES.has(activePage) || GUEST_ONLY_PAGES.has(activePage);
   const waiting = guarded && session.status === 'checking';
   const unavailable = guarded && session.status === 'unavailable';
-  const shownPage = isLoggedIn && ['login', 'register'].includes(activePage) ? 'account'
+  const shownPage = isLoggedIn && GUEST_ONLY_PAGES.has(activePage) ? 'account'
     : !isLoggedIn && AUTH_REQUIRED_PAGES.has(activePage) ? 'login' : activePage;
   const ActivePage = pages[shownPage] ?? NotFoundPage;
   const privatePage = isLoggedIn && AUTH_REQUIRED_PAGES.has(shownPage);
   const privateContentHidden = privatePage && session.status !== 'ready';
   const customerIdentity = session.user?.id == null ? 'verified-customer' : String(session.user.id);
+  const activeNavId = getActiveNavId(shownPage);
+
+  useEffect(() => {
+    if (shownPage === 'staff-login') return;
+    document.title = formatStorefrontTitle(shownPage, {
+      language: preferences.language,
+      entityTitle,
+    });
+  }, [shownPage, preferences.language, entityTitle]);
+
+  useEffect(() => {
+    document.documentElement.lang = english ? 'en' : 'ar';
+    document.documentElement.dir = english ? 'ltr' : 'rtl';
+  }, [english]);
 
   return (
     <>
-      <div className={styles.layout}>
+      <div className={styles.layout} data-auth-theme={preferences.theme}>
         {isPending ? (
           <div className="top-progress" aria-hidden="true" />
         ) : null}
         <Navbar
-          activePage={activePage}
+          activePage={activeNavId}
           onNavigate={handleNavigate}
           cartCount={isLoggedIn ? cartCount : 0}
           isLoggedIn={isLoggedIn}
@@ -281,7 +413,7 @@ function AppContent() {
           id="main-content"
           className={styles.content}
           tabIndex={-1}
-          aria-label="محتوى الصفحة"
+          aria-label={english ? 'Page content' : 'محتوى الصفحة'}
         >
           {privatePage ? (
             <CustomerPrivateVisibilityContext.Provider value={privateContentHidden}>
@@ -295,9 +427,12 @@ function AppContent() {
                 <Suspense fallback={<PageFallback english={english} />}>
                   <ActivePage
                     onNavigate={handleNavigate}
+                    onReplaceUrl={handleReplaceUrl}
+                    onTitleChange={setEntityTitle}
                     onLogout={handleLogout}
                     onCartChange={refreshCartCount}
                     params={pageParams}
+                    routeQuery={routeQuery}
                   />
                 </Suspense>
               </div>
@@ -314,9 +449,12 @@ function AppContent() {
             <Suspense fallback={<PageFallback english={english} />}>
               <ActivePage
                 onNavigate={handleNavigate}
+                onReplaceUrl={handleReplaceUrl}
+                onTitleChange={setEntityTitle}
                 onLogout={handleLogout}
                 onCartChange={refreshCartCount}
                 params={pageParams}
+                routeQuery={routeQuery}
               />
             </Suspense>
           ) : null}

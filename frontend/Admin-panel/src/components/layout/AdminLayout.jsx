@@ -2,9 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useEchoNotification } from '@laravel/echo-react';
 import Sidebar from './Sidebar.jsx';
 import TopBar from './TopBar.jsx';
-import { fetchNotifications } from '../../api/adminApi.js';
+import {
+  fetchNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+} from '../../api/adminApi.js';
 import { fetchInternalConversations, fetchSupportConversations } from '../../../../shared/internalMessagingApi.mjs';
 import { ensureStaffEcho } from '../../utils/staffEcho.js';
+import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
+import { useStaffNotifications } from '../../../../shared/useStaffNotifications.js';
 import styles from './AdminLayout.module.css';
 
 function AdminNotificationSubscriber({ userId, broadcastChannelKey, onNotify }) {
@@ -25,46 +31,20 @@ function AdminNotificationSubscriber({ userId, broadcastChannelKey, onNotify }) 
   return null;
 }
 
-const PAGE_TITLES = {
-  dashboard: 'لوحة التحكم',
-  users: 'إدارة المستخدمين',
-  stores: 'إدارة المتاجر',
-  products: 'إدارة المنتجات',
-  'warehouse-stock': 'منح مخزون المستودع',
-  'stock-transfers': 'تحويلات البضاعة',
-  'warehouse-fulfillment': 'تجهيز حصص المستودع',
-  orders: 'إدارة الطلبات',
-  finance: 'الإدارة المالية',
-  'expenses-vendors': 'مراجعة المصروفات والتجار',
-  'branch-settlements': 'تسويات الفروع',
-  'financial-reports': 'المبيعات والخزينة',
-  analytics: 'التقارير والتحليلات',
-  messages: 'الرسائل والطلبات',
-  notifications: 'إدارة الإشعارات',
-  reviews: 'إدارة التقييمات',
-  profile: 'الملف الشخصي',
-  coupons: 'إدارة الكوبونات',
-  'marketing-scene': 'مشهد تسويقي',
-};
-
-/**
- * AdminLayout — Root layout wrapper with sidebar and top bar
- *
- * @param {React.ReactNode} children
- * @param {string} activePage
- * @param {function} setActivePage
- * @param {string} adminName — signed-in admin's name from GET /api/admin/profile
- * @param {function} onLogout
- */
 export default function AdminLayout({
   children,
   activePage,
+  pageTitle,
   setActivePage,
+  onSelectNotification,
   adminName,
   adminId,
   broadcastChannelKey,
   onLogout,
+  navigationKey = '',
 }) {
+  const { preferences } = useAuthPreferences();
+  const english = preferences.language === 'en';
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try {
       return localStorage.getItem('sidebarCollapsed') === 'true';
@@ -72,30 +52,42 @@ export default function AdminLayout({
       return false;
     }
   });
-  const [notificationCount, setNotificationCount] = useState(0);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [messagesUnreadCount, setMessagesUnreadCount] = useState(0);
   const echoReady = ensureStaffEcho(adminId && broadcastChannelKey ? `admin:${adminId}:${broadcastChannelKey}` : null);
 
-  const refreshNotifications = useCallback(async () => {
-    try {
-      const result = await fetchNotifications();
-      setNotificationCount((result?.notifications ?? []).filter((notification) => !notification.read).length);
-    } catch (error) {
-      console.error('AdminLayout.refreshNotifications: failed to load unread count', { status: error?.status, message: error?.message });
-    }
-  }, []);
+  const loadNotifications = useCallback((signal) => fetchNotifications({ signal }), []);
+  const {
+    notifications,
+    unreadCount: notificationCount,
+    loading: notificationsLoading,
+    error: notificationsError,
+    refresh: refreshNotifications,
+    markRead: handleMarkNotificationRead,
+    markAllRead: handleMarkAllNotificationsRead,
+  } = useStaffNotifications({
+    english,
+    logContext: 'AdminLayout',
+    loadNotifications,
+    markNotificationRead,
+    markAllNotificationsRead,
+  });
 
-  const refreshMessagesUnread = useCallback(async () => {
+  const refreshMessagesUnread = useCallback(async (signal) => {
     try {
       const [internalRes, supportRes] = await Promise.all([
-        fetchInternalConversations(),
-        fetchSupportConversations().catch(() => ({ total_unread_count: 0 })),
+        fetchInternalConversations({ signal }),
+        fetchSupportConversations({ signal }).catch(() => ({ total_unread_count: 0 })),
       ]);
-      setMessagesUnreadCount(
-        Number(internalRes?.total_unread_count ?? 0) + Number(supportRes?.total_unread_count ?? 0),
-      );
+      if (!signal?.aborted) {
+        setMessagesUnreadCount(
+          Number(internalRes?.total_unread_count ?? 0) + Number(supportRes?.total_unread_count ?? 0),
+        );
+      }
     } catch (error) {
-      console.error('AdminLayout.refreshMessagesUnread: failed to load unread messages count', { status: error?.status, message: error?.message });
+      if (!signal?.aborted) {
+        console.error('AdminLayout.refreshMessagesUnread: failed to load unread messages count', { status: error?.status, message: error?.message });
+      }
     }
   }, []);
 
@@ -108,21 +100,15 @@ export default function AdminLayout({
 
   useEffect(() => {
     const controller = new AbortController();
-    fetchNotifications({ signal: controller.signal })
-      .then((result) => {
+    Promise.all([
+      fetchInternalConversations({ signal: controller.signal }),
+      fetchSupportConversations({ signal: controller.signal }).catch(() => ({ total_unread_count: 0 })),
+    ])
+      .then(([internalRes, supportRes]) => {
         if (!controller.signal.aborted) {
-          setNotificationCount((result?.notifications ?? []).filter((notification) => !notification.read).length);
-        }
-      })
-      .catch((error) => {
-        if (!controller.signal.aborted) {
-          console.error('AdminLayout: failed to load unread notification count', { status: error?.status, message: error?.message });
-        }
-      });
-    fetchInternalConversations({ signal: controller.signal })
-      .then((result) => {
-        if (!controller.signal.aborted) {
-          setMessagesUnreadCount(Number(result?.total_unread_count ?? 0));
+          setMessagesUnreadCount(
+            Number(internalRes?.total_unread_count ?? 0) + Number(supportRes?.total_unread_count ?? 0),
+          );
         }
       })
       .catch(() => {});
@@ -133,27 +119,32 @@ export default function AdminLayout({
         void refreshMessagesUnread();
       }
     };
-    window.addEventListener('system-notifications-updated', refreshNotifications);
     window.addEventListener('internal-messages-unread-updated', handleUnreadUpdate);
     return () => {
       controller.abort();
-      window.removeEventListener('system-notifications-updated', refreshNotifications);
       window.removeEventListener('internal-messages-unread-updated', handleUnreadUpdate);
     };
-  }, [refreshNotifications, refreshMessagesUnread]);
+  }, [refreshMessagesUnread]);
 
   function toggleSidebar() {
     setSidebarCollapsed((prev) => {
       const next = !prev;
       try {
         localStorage.setItem('sidebarCollapsed', String(next));
-      } catch {}
+      } catch {
+        // Ignore storage errors.
+      }
       return next;
     });
   }
 
   return (
-    <div className={styles.layout}>
+    <div
+      className={styles.layout}
+      lang={english ? 'en' : 'ar'}
+      dir={english ? 'ltr' : 'rtl'}
+      data-staff-theme={preferences.theme}
+    >
       {echoReady && adminId && broadcastChannelKey ? (
         <AdminNotificationSubscriber
           userId={adminId}
@@ -164,18 +155,32 @@ export default function AdminLayout({
       <Sidebar
         collapsed={sidebarCollapsed}
         onToggle={toggleSidebar}
+        mobileOpen={mobileOpen}
+        onMobileClose={() => setMobileOpen(false)}
         activePage={activePage}
-        onNavigate={setActivePage}
-        badgeCounts={{ messages: messagesUnreadCount, notifications: notificationCount, reviews: 2 }}
+        onNavigate={(page) => {
+          setMobileOpen(false);
+          setActivePage(page);
+        }}
+        badgeCounts={{ messages: messagesUnreadCount }}
       />
       <div className={styles.main}>
         <TopBar
-          title={PAGE_TITLES[activePage] || 'لوحة التحكم'}
+          title={pageTitle}
+          notifications={notifications}
           notificationCount={notificationCount}
+          notificationsLoading={notificationsLoading}
+          notificationsError={notificationsError}
           adminName={adminName}
-          onNotificationClick={() => setActivePage('notifications')}
+          onOpenNotifications={() => refreshNotifications()}
+          onRetryNotifications={() => refreshNotifications()}
+          onMarkNotificationRead={handleMarkNotificationRead}
+          onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
+          onSelectNotification={onSelectNotification}
           onProfileClick={() => setActivePage('profile')}
           onLogout={onLogout}
+          onMobileMenuOpen={() => setMobileOpen(true)}
+          navigationKey={navigationKey}
         />
         <main id="main-content" className={styles.content}>
           {children}

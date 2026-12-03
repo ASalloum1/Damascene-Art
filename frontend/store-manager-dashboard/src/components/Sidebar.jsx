@@ -1,11 +1,26 @@
 import styles from './Sidebar.module.css';
 import { Icon } from './SvgIcons';
 import { menuItems as defaultMenuItems } from '../data/menuData';
+import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 
-export function Sidebar({ activePage, onNavigate, collapsed, onToggle, mobileOpen, onMobileClose, badgeCounts = {}, items = defaultMenuItems, subtitle = 'لوحة مدير المتجر' }) {
+export function Sidebar({
+  activePage,
+  onNavigate,
+  collapsed,
+  onToggle,
+  mobileOpen,
+  onMobileClose,
+  badgeCounts = {},
+  items = defaultMenuItems,
+  subtitle,
+}) {
+  const { preferences } = useAuthPreferences();
+  const english = preferences.language === 'en';
+  const brandName = english ? 'Damascene Art' : 'الفن الدمشقي';
+  const resolvedSubtitle = subtitle || (english ? 'Branch Dashboard' : 'لوحة مدير الفرع');
+
   return (
     <>
-      {/* Mobile backdrop */}
       {mobileOpen ? (
         <div
           className={styles.backdrop}
@@ -16,58 +31,62 @@ export function Sidebar({ activePage, onNavigate, collapsed, onToggle, mobileOpe
 
       <aside
         className={`${styles.sidebar} ${collapsed ? styles.collapsed : ''} ${mobileOpen ? styles.mobileOpen : ''}`}
-        aria-label="القائمة الجانبية"
+        aria-label={english ? 'Sidebar' : 'القائمة الجانبية'}
       >
-        {/* Logo */}
         <div className={styles.logo}>
           <div className={styles.logoMark}>
             <Icon name="box" size={25} />
           </div>
           {!collapsed ? (
             <div className={styles.logoText}>
-              <span className={styles.logoName}>الفن الدمشقي</span>
-              <span className={styles.logoSub}>{subtitle}</span>
+              <span className={styles.logoName}>{brandName}</span>
+              <span className={styles.logoSub}>{resolvedSubtitle}</span>
             </div>
           ) : null}
         </div>
 
-        {/* Navigation */}
-        <nav className={styles.nav} aria-label="القائمة الرئيسية">
+        <nav className={styles.nav} aria-label={english ? 'Main navigation' : 'القائمة الرئيسية'}>
           {items.map((item) => {
+            const label = english && item.labelEn ? item.labelEn : item.label;
             const isActive = activePage === item.id;
             const rawCount = badgeCounts ? badgeCounts[item.id] : undefined;
             const hasBadge = typeof rawCount === 'number' && rawCount > 0;
-            const displayCount = hasBadge ? (rawCount > 99 ? '99+' : rawCount) : null;
+            const displayCount = hasBadge ? (rawCount > 99 ? '99+' : String(rawCount)) : null;
             return (
               <button
                 key={item.id}
+                type="button"
                 className={`${styles.navItem} ${isActive ? styles.active : ''}`}
                 onClick={() => {
                   onNavigate(item.id);
                   if (mobileOpen) onMobileClose();
                 }}
                 aria-current={isActive ? 'page' : undefined}
-                aria-label={hasBadge ? `${item.label} — ${rawCount} جديد` : undefined}
-                title={collapsed ? item.label : undefined}
+                aria-label={hasBadge ? `${label} (${rawCount})` : label}
+                title={collapsed ? label : undefined}
               >
                 <Icon name={item.icon} size={25} className={styles.navIcon} />
                 {!collapsed ? (
-                  <span className={styles.navLabel}>{item.label}</span>
+                  <span className={styles.navLabel}>{label}</span>
                 ) : null}
                 {!collapsed && hasBadge ? (
-                  <span className={styles.badge} aria-hidden="true">{displayCount}</span>
+                  <span className={styles.badge} dir="ltr" aria-hidden="true">{displayCount}</span>
                 ) : null}
               </button>
             );
           })}
         </nav>
 
-        {/* Collapse toggle */}
         <button
+          type="button"
           className={styles.toggleBtn}
           onClick={onToggle}
-          aria-label={collapsed ? 'توسيع القائمة' : 'طي القائمة'}
-          title={collapsed ? 'توسيع القائمة' : 'طي القائمة'}
+          aria-label={collapsed
+            ? (english ? 'Expand sidebar' : 'توسيع القائمة')
+            : (english ? 'Collapse sidebar' : 'طي القائمة')}
+          title={collapsed
+            ? (english ? 'Expand sidebar' : 'توسيع القائمة')
+            : (english ? 'Collapse sidebar' : 'طي القائمة')}
         >
           {collapsed ? (
             <Icon name="chevronLeft" size={16} />

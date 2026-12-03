@@ -196,7 +196,7 @@ function SaleReceipt({ sale, onNewSale }) {
   );
 }
 
-export default function PosSalesPage() {
+export default function PosSalesPage({ onNavigate }) {
   const { request } = useStoreManager();
   const { storeName } = useAuth();
   const { showToast } = useToast();
@@ -335,9 +335,14 @@ export default function PosSalesPage() {
           <h1>البيع الحضوري</h1>
           <p>اجمع منتجات الفرع، راجع السعر، ثم ثبّت الفاتورة.</p>
         </div>
-        <div className={styles.storeBadge}>
-          <Store size={17} aria-hidden="true" />
-          <span>{storeName}</span>
+        <div className={styles.pageHeadingActions}>
+          {onNavigate ? (
+            <Button variant="outline" onClick={() => onNavigate('returns')}>الإرجاعات والتالف</Button>
+          ) : null}
+          <div className={styles.storeBadge}>
+            <Store size={17} aria-hidden="true" />
+            <span>{storeName}</span>
+          </div>
         </div>
       </header>
 

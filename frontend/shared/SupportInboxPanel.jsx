@@ -105,6 +105,7 @@ export default function SupportInboxPanel({
   broadcastChannelKey = null,
   english,
   initialConversationId = null,
+  navNonce = 0,
   useEcho,
   icons,
   onUnreadChange,
@@ -211,7 +212,7 @@ export default function SupportInboxPanel({
     if (initialConversationId) {
       setSelectedId(Number(initialConversationId));
     }
-  }, [initialConversationId]);
+  }, [initialConversationId, navNonce]);
 
   useEffect(() => {
     if (!selectedId) {

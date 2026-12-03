@@ -66,6 +66,7 @@ Applies only to customer-facing UI, marketing, and emails:
 
 ## QA
 
+- For UI tickets and PRs with an approved prototype, follow the [approved prototype workflow](docs/agents/approved-ui.md) when writing the ticket, implementing the flow, or reviewing the PR.
 - Verify every new user-facing feature or changed end-to-end flow by reusing, updating, or adding tests in the project's existing E2E framework and running them. Run relevant checks for other changes.
 - When project work needs E2E coverage and no E2E framework exists, setting up TesterArmy e2e is authorized. Preserve existing suites; ask before replacing a framework.
 - Run e2e steps that need a live model (`agent.assert`, `agent.waitFor`, `agent.extract`, new or stale `agent.act` steps) on my laptop, where the ChatGPT Plus login lives; in cloud sessions run tests that need no model and replay recorded `agent.act` steps from `.e2e/cache/`, then report the live-model steps as unverified.
@@ -90,6 +91,7 @@ Before feature work, worktree setup, graph-backed exploration, or post-merge
 verification, follow [the Graphify workflow](docs/agents/graphify.md).
 The agent owns initialization, watcher startup/shutdown, and freshness checks.
 Start watchers through the project launcher documented there.
+Confirm startup output and actual watcher exit using that workflow's managed-terminal guidance.
 
 ### Issue tracker
 

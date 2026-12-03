@@ -77,7 +77,7 @@ export default function VisualSearchPage({ onNavigate }) {
     (product, position, score) => {
       logClick(product, position, score);
       setSelectedProductId(product.id);
-      onNavigate?.('product');
+      onNavigate?.('product', { productId: product.id });
     },
     [logClick, setSelectedProductId, onNavigate]
   );

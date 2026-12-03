@@ -1,8 +1,17 @@
+.surface {
+  min-height: 60svh;
+  display: grid;
+  place-items: center;
+  padding: var(--space-8) var(--space-4);
+}
+
 .container {
-  max-width: 600px;
+  width: min(100%, 600px);
   margin-inline: auto;
   text-align: center;
-  padding: var(--space-20) var(--space-6);
+  padding: var(--space-12) var(--space-6);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
 }
 
 .code {

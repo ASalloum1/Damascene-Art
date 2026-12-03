@@ -11,7 +11,8 @@ async function signIn(app, screen, account) {
 }
 
 async function signOut(app, screen, main) {
-  await screen.getByRole('button', 'تسجيل الخروج').tap();
+  await screen.getByRole('button', 'قائمة الحساب').tap();
+  await screen.getByRole('menuitem', 'تسجيل الخروج').tap();
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
 }
 
@@ -63,8 +64,9 @@ test('online manager sends and branch manager confirms actual cash with a later 
     await route.continue();
   });
   let navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
+  await navigation.getByRole('button', 'التقارير والإحصائيات').tap();
   const initialSettlementsResponse = browser.waitForResponse(/\/api\/online-manager\/settlements(?:\?|$)/);
-  await navigation.getByRole('button', 'تسديد مستحقات الفروع').tap();
+  await screen.getByRole('tab', 'مستحقّات الفروع').tap();
   const response = await initialSettlementsResponse;
   expect(response.status).toBe(503);
   await expect(main.getByRole('heading', 'تسديد مستحقات الفروع', { level: 1 })).toBeVisible();
@@ -92,8 +94,9 @@ test('online manager sends and branch manager confirms actual cash with a later 
   await signOut(app, screen, main);
   await signIn(app, screen, branchManager);
   navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
+  await navigation.getByRole('button', 'التقارير والإحصائيات').tap();
   const branchSettlementLoadResponse = browser.waitForResponse(/\/api\/store-manager\/settlements(?:\?|$)/);
-  await navigation.getByRole('button', 'تسديد مستحقات الفروع').tap();
+  await screen.getByRole('tab', 'مستحقّات الأونلاين').tap();
   expect((await branchSettlementLoadResponse).status).toBe(503);
   await expect(main.getByRole('alert')).toContainText('تعذّر تحميل تسويات الفروع.');
   await expect(main.getByRole('heading', 'الدفعات الواردة', { level: 2 })).toHaveCount(0);
@@ -132,7 +135,8 @@ test('online manager sends and branch manager confirms actual cash with a later 
   await browser.setViewport({ width: 390, height: 844 });
   await screen.getByRole('button', 'فتح القائمة').tap();
   navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await navigation.getByRole('button', 'تسديد مستحقات الفروع').tap();
+  await navigation.getByRole('button', 'التقارير والإحصائيات').tap();
+  await screen.getByRole('tab', 'مستحقّات الأونلاين').tap();
   await expect(main.getByRole('heading', 'الدفعات الواردة', { level: 2 })).toBeVisible();
   await expectRtlViewport(browser, 390);
   await dismissToasts(screen);
@@ -143,31 +147,43 @@ test('online manager sends and branch manager confirms actual cash with a later 
   })).toBe(true);
   await screenshotFullPage(app, browser, 'branch-settlements-branch-manager-mobile');
   await browser.setViewport({ width: 1440, height: 900 });
-  navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
 
-  await navigation.getByRole('button', /الإشعارات/).tap();
-  await expect(main.getByRole('heading', 'إدارة الإشعارات', { level: 1 })).toBeVisible();
-  await expect(main.getByRole('alert')).toContainText('تعذّر تحميل الإشعارات.');
-  await expect(main.getByText('سكون في الأرجاء')).toHaveCount(0);
+  const branchNotifButton = screen.getByRole('button', /^الإشعارات/);
+  const failedBranchNotifResponse = browser.waitForResponse(/\/api\/store-manager\/notifications(?:\?|$)/);
+  await branchNotifButton.tap();
+  expect((await failedBranchNotifResponse).status).toBe(503);
+  const branchNotifDialog = screen.getByRole('dialog', 'لوحة الإشعارات');
+  await expect(branchNotifDialog).toBeVisible();
+  await expect(branchNotifDialog.getByRole('alert')).toContainText('تعذّر تحميل الإشعارات.');
+  await expect(branchNotifDialog.getByText('لا توجد إشعارات حالياً.')).toHaveCount(0);
   failures.storeNotifications = false;
-  await main.getByRole('button', 'إعادة المحاولة').tap();
-  await expect(main.getByText(/أرسل مدير الأونلاين/)).toBeVisible();
+  await branchNotifDialog.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(branchNotifDialog.getByText(/أرسل مدير الأونلاين/)).toBeVisible();
+  await branchNotifButton.tap();
+  await expect(branchNotifDialog).toHaveCount(0);
 
   await signOut(app, screen, main);
   await signIn(app, screen, onlineManager);
-  navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await navigation.getByRole('button', /الإشعارات/).tap();
-  await expect(main.getByRole('alert')).toContainText('تعذّر تحميل الإشعارات.');
-  await expect(main.getByText('سكون في الأرجاء')).toHaveCount(0);
+  const onlineNotifButton = screen.getByRole('button', /^الإشعارات/);
+  const failedOnlineNotifResponse = browser.waitForResponse(/\/api\/online-manager\/notifications(?:\?|$)/);
+  await onlineNotifButton.tap();
+  expect((await failedOnlineNotifResponse).status).toBe(503);
+  const onlineNotifDialog = screen.getByRole('dialog', 'لوحة الإشعارات');
+  await expect(onlineNotifDialog).toBeVisible();
+  await expect(onlineNotifDialog.getByRole('alert')).toContainText('تعذّر تحميل الإشعارات.');
+  await expect(onlineNotifDialog.getByText('لا توجد إشعارات حالياً.')).toHaveCount(0);
   failures.onlineNotifications = false;
-  await main.getByRole('button', 'إعادة المحاولة').tap();
-  await expect(main.getByText(/أكد Store Manager One استلام 180/)).toBeVisible();
-  await expect(main.getByText(/أكد Store Manager One استلام 20/)).toBeVisible();
+  await onlineNotifDialog.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(onlineNotifDialog.getByText(/أكد Store Manager One استلام 180/)).toBeVisible();
+  await expect(onlineNotifDialog.getByText(/أكد Store Manager One استلام 20/)).toBeVisible();
+  await onlineNotifButton.tap();
+  await expect(onlineNotifDialog).toHaveCount(0);
 
   await browser.setViewport({ width: 390, height: 844 });
   await screen.getByRole('button', 'فتح القائمة').tap();
   navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await navigation.getByRole('button', 'تسديد مستحقات الفروع').tap();
+  await navigation.getByRole('button', 'التقارير والإحصائيات').tap();
+  await screen.getByRole('tab', 'مستحقّات الفروع').tap();
   await expectRtlViewport(browser, 390);
   await dismissToasts(screen);
   await expect.poll(() => browser.evaluate(() => {

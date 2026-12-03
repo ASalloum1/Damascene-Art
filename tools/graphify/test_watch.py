@@ -34,7 +34,7 @@ class WatchTest(unittest.TestCase):
         source.write_text('def before_change():\n    return 1\n')
         env = os.environ.copy()
         env.pop('GRAPHIFY_OUT', None)
-        env['PYTHONUNBUFFERED'] = '1'
+        env.pop('PYTHONUNBUFFERED', None)
         graphify = Path(sys.executable).with_name('graphify')
         subprocess.run([str(graphify), 'update', str(root)], cwd=root,
                        env=env, check=True, capture_output=True, timeout=60)

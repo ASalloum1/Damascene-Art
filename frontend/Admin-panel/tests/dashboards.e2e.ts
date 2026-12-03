@@ -1,23 +1,71 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
-test('admin dashboard opens the settlement shortfall that needs review', { session: 'admin' }, async ({ app, browser, screen }) => {
+async function assertWesternDigitsOnly(browser) {
+  const hasArabicIndic = await browser.evaluate(() => {
+    const root = document.querySelector('[data-testid="daily-workbench"]');
+    return /[\u0660-\u0669]/.test(root?.textContent || '');
+  });
+  expect(hasArabicIndic).toBe(false);
+}
+
+test('admin dashboard renders Design B, excludes warehouse from sales sites, audits popups, and opens shortfall detail', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await app.open('/');
-  await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await assertWesternDigitsOnly(browser);
   await app.screenshot('admin-dashboard-desktop');
+
+  // Verify AR/EN and Light/Dark toggles
+  await main.getByTestId('workbench-lang-toggle').tap();
+  await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'ltr');
+  await expect(main.getByRole('heading', /Home/, { level: 1 })).toBeVisible();
+  await main.getByTestId('workbench-theme-toggle').tap();
+  await expect(main.getByTestId('daily-workbench')).toHaveAttribute('data-theme', 'dark');
+  await main.getByTestId('workbench-theme-toggle').tap();
+  await expect(main.getByTestId('daily-workbench')).toHaveAttribute('data-theme', 'light');
+  await main.getByTestId('workbench-lang-toggle').tap();
+  await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'rtl');
+
+  // Mobile 390x844 layout check
   await browser.setViewport({ width: 390, height: 844 });
+  await expect(screen.getByRole('button', 'فتح القائمة')).toBeVisible();
   await expect.poll(() => browser.evaluate(() => {
     const sidebar = document.querySelector('nav');
-    return window.innerWidth === 390 && sidebar?.getBoundingClientRect().width <= 66;
-  }), { message: 'the Admin sidebar should finish shrinking at mobile width' }).toBe(true);
+    const bounds = sidebar?.getBoundingClientRect();
+    const drawerClosed = !bounds || bounds.right <= 0 || bounds.left >= window.innerWidth;
+    return window.innerWidth === 390 && drawerClosed && document.documentElement.scrollWidth <= 390;
+  }), { message: 'the Admin sidebar drawer should be closed off-canvas with no horizontal overflow at mobile width' }).toBe(true);
   await app.screenshot('admin-dashboard-mobile');
   await browser.setViewport({ width: 1280, height: 720 });
-  const task = main.getByTestId('dashboard-task-settlements_with_shortfalls');
+
+  // Sales-site table strictly excludes Central Warehouse
+  const sitesTable = main.getByTestId('admin-sites-table');
+  await expect(sitesTable).toBeVisible();
+  await expect(sitesTable).not.toContainText('Central Warehouse');
+  await expect(sitesTable).not.toContainText('المستودع المركزي');
+
+  // Open centered Site Audit popup, verify switcher excludes warehouse and collapsed chronological movements
+  await main.getByTestId('open-treasury-popup').tap();
+  await expect(screen.getByTestId('centered-popup-dialog')).toBeVisible();
+  const switcher = screen.getByTestId('audit-site-switcher');
+  await expect(switcher).toBeVisible();
+  await expect(switcher).not.toContainText('Central Warehouse');
+  await expect(switcher).not.toContainText('المستودع المركزي');
+  const movementsToggle = screen.getByTestId('cash-movements-toggle');
+  await expect(movementsToggle).toHaveAttribute('aria-expanded', 'false');
+  await movementsToggle.tap();
+  await expect(movementsToggle).toHaveAttribute('aria-expanded', 'true');
+  await screen.getByTestId('centered-popup-dialog').getByRole('button', 'إغلاق النافذة المنبثقة').tap();
+  await expect(screen.getByTestId('centered-popup-dialog')).toHaveCount(0);
+
+  // Expand seeded settlement shortfall (BS-0002) and open full record
+  const task = main.getByTestId('dashboard-task-settlements_with_shortfalls').filter({ hasText: 'BS-0002' });
   await expect(task).toBeVisible();
-  const settlement = task.getByRole('button', /BS-0002/);
-  await expect(settlement).toBeVisible();
-  await settlement.tap();
+  const settlementTrigger = task.getByRole('button', /BS-0002/);
+  await expect(settlementTrigger).toBeVisible();
+  await settlementTrigger.tap();
+  await task.getByRole('button', 'فتح السجل الكامل').tap();
 
   await expect(main.getByRole('heading', 'متابعة تسويات الفروع', { level: 1 })).toBeVisible();
   const selectedSettlement = main.getByRole('article').filter({ hasText: 'BS-0002' });
@@ -25,12 +73,65 @@ test('admin dashboard opens the settlement shortfall that needs review', { sessi
   await expect(selectedSettlement).toContainText('فرق قيد التحقق');
   await expect(selectedSettlement).toContainText('المبلغ الذي لن يصل');
 
-  await screen.getByRole('navigation').getByRole('button', 'لوحة التحكم').tap();
-  await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible();
+  await screen.getByRole('navigation').getByRole('button', 'الرئيسية').tap();
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible();
+  const businessDate = await browser.evaluate(async () => {
+    const response = await fetch('/api/admin/dashboard', { headers: { accept: 'application/json' } });
+    if (!response.ok) throw new Error(`Dashboard date request failed: ${response.status}`);
+    return (await response.json()).data.workbench.business_date;
+  });
   await main.getByTestId('dashboard-metric-today_online_sales').tap();
   await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
-  await expect(main.getByRole('tab', 'المبيعات')).toHaveAttribute('aria-selected', 'true');
-  const businessDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Damascus' }).format(new Date());
+  await expect(main.getByRole('tablist', 'أقسام التقارير والإحصائيات').getByRole('tab', 'المبيعات')).toHaveAttribute('aria-selected', 'true');
+  expect(businessDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  expect(new URL(await browser.url()).searchParams.get('date')).toBe(businessDate);
   await expect(main.getByLabel('من تاريخ')).toHaveValue(businessDate);
   await expect(main.getByLabel('إلى تاريخ')).toHaveValue(businessDate);
+});
+
+test('open admin workbench automatically reflects external financial movement without clicking refresh', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  let externalMovementPosted = false;
+
+  await browser.route(/\/api\/admin\/dashboard$/, async (route) => {
+    const upstream = await route.fetch();
+    const payload = await upstream.json();
+    const sites = payload?.data?.workbench?.sites || [];
+    if (sites.length > 0) {
+      const balance = String(sites[0]?.treasury?.calculated_balance ?? '780.00');
+      sites[0].latest_count = {
+        id: 901,
+        actual_amount: balance,
+        calculated_amount: balance,
+        variance_amount: '0.00',
+        counted_at: '2026-11-26T12:00:00+03:00',
+        counted_by: 'Online Manager',
+      };
+      if (!externalMovementPosted) {
+        sites[0].cash_count_status = {
+          state: 'matched',
+          current_diff: '0.00',
+          balance_changed_since_count: false,
+          has_alert: false,
+        };
+      } else {
+        sites[0].cash_count_status = {
+          state: 'stale',
+          current_diff: '25.00',
+          balance_changed_since_count: true,
+          has_alert: true,
+        };
+      }
+    }
+    await route.fulfill({ status: upstream.status, json: payload });
+  });
+
+  await app.open('/');
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  const sitesTable = main.getByTestId('admin-sites-table');
+  await expect(sitesTable).toContainText('مطابق');
+
+  // External movement arrives while workbench stays open; do NOT click Refresh.
+  externalMovementPosted = true;
+  await expect(sitesTable).toContainText('تغيّر الرصيد (+25 $)', { timeout: 12_000 });
 });

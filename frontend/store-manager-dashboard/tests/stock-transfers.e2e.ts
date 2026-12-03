@@ -31,9 +31,10 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
   const transfer = main.getByRole('article').filter({ hasText: 'Stock Transfer Test Tray' });
   await expect(transfer).toContainText('بانتظار تأكيد المرسل');
   await expect(transfer).toContainText('المتجر الإلكتروني');
-  await navigation.getByRole('button', 'لوحة التحكم').tap();
+  await navigation.getByRole('button', 'الرئيسية').tap();
   const task = main.getByTestId('dashboard-task-outgoing_transfers_awaiting_dispatch');
   await task.getByRole('button', /Stock Transfer Test Tray/).tap();
+  await task.getByRole('button', 'فتح السجل', { exact: true }).tap();
   await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible();
   await expect(transfer).toBeVisible();
   await transfer.getByRole('button', 'تأكيد إرسال ٢ قطعة').tap();

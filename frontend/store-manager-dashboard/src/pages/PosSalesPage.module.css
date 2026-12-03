@@ -32,6 +32,13 @@
   color: var(--color-text-secondary);
 }
 
+.pageHeadingActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .storeBadge {
   display: inline-flex;
   align-items: center;
