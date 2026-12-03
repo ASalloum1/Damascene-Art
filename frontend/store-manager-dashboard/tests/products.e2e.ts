@@ -166,11 +166,11 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   await expect(singleDialog).toContainText(productPrice);
   await app.screenshot('single-label-modal-en-dark-desktop');
   await browser.setViewport({ width: 390, height: 844 });
-  const singleDialogFitsMobile = await browser.evaluate(() => {
+  const singleDialogFitsMobile = () => browser.evaluate(() => {
     const dialog = document.querySelector('[role="dialog"]');
     return dialog.scrollWidth <= dialog.clientWidth && document.documentElement.scrollWidth <= document.documentElement.clientWidth;
   });
-  expect(singleDialogFitsMobile).toBe(true);
+  await expect.poll(singleDialogFitsMobile).toBe(true);
   await app.screenshot('single-label-modal-en-dark-mobile');
   await browser.setViewport({ width: 1280, height: 800 });
   const singleQuantity = singleDialog.getByRole('group', 'Label quantity');
@@ -214,11 +214,11 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   await expect(batchDialog).toContainText(productPrice);
   await app.screenshot('batch-label-modal-en-dark-desktop');
   await browser.setViewport({ width: 390, height: 844 });
-  const batchDialogFitsMobile = await browser.evaluate(() => {
+  const batchDialogFitsMobile = () => browser.evaluate(() => {
     const dialog = document.querySelector('[role="dialog"]');
     return dialog.scrollWidth <= dialog.clientWidth && document.documentElement.scrollWidth <= document.documentElement.clientWidth;
   });
-  expect(batchDialogFitsMobile).toBe(true);
+  await expect.poll(batchDialogFitsMobile).toBe(true);
   await app.screenshot('batch-label-modal-en-dark-mobile');
   await browser.setViewport({ width: 1280, height: 800 });
   const batchQuantity = batchDialog.getByRole('group', 'Labels for Mosaic Mirror');
@@ -271,11 +271,11 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   await expect(arabicDialog).toContainText('QR-DA-001');
   await app.screenshot('single-label-modal-ar-light-desktop');
   await browser.setViewport({ width: 390, height: 844 });
-  const arabicDialogFitsMobile = await browser.evaluate(() => {
+  const arabicDialogFitsMobile = () => browser.evaluate(() => {
     const dialog = document.querySelector('[role="dialog"]');
     return dialog.scrollWidth <= dialog.clientWidth && document.documentElement.scrollWidth <= document.documentElement.clientWidth;
   });
-  expect(arabicDialogFitsMobile).toBe(true);
+  await expect.poll(arabicDialogFitsMobile).toBe(true);
   await app.screenshot('single-label-modal-ar-light-mobile');
   const arabicA4Download = await browser.waitForDownload(
     () => arabicDialog.getByRole('button', 'تنزيل PDF للمطبعة').tap(),
