@@ -62,7 +62,7 @@ export default function ProductsHubPage({ onNavigate, navigationOptions = {}, on
         {activeTab === 'catalog' ? (
           isOnlineManager
             ? <OnlineSalesSourcesPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
-            : <ProductsPage onNavigate={onNavigate} navigationOptions={{ ...navigationOptions, tab: 'catalog' }} />
+            : <ProductsPage key="catalog" embedded onTabChange={onTabChange} onNavigate={onNavigate} navigationOptions={{ ...navigationOptions, tab: 'catalog' }} />
         ) : activeTab === 'inventory' ? (
           <InventoryPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
         ) : activeTab === 'transfers' ? (
@@ -70,7 +70,7 @@ export default function ProductsHubPage({ onNavigate, navigationOptions = {}, on
         ) : activeTab === 'review-requests' && isOnlineManager ? (
           <ProductRequestsPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
         ) : (
-          <ProductsPage onNavigate={onNavigate} navigationOptions={{ ...navigationOptions, tab: 'requests' }} />
+          <ProductsPage key="requests" embedded onTabChange={onTabChange} onNavigate={onNavigate} navigationOptions={{ ...navigationOptions, tab: 'requests' }} />
         )}
       </Suspense>
     </div>

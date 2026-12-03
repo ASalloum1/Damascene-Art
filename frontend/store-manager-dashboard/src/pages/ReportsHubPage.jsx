@@ -37,7 +37,7 @@ export default function ReportsHubPage({ onNavigate, navigationOptions = {}, onT
     ...(incomingCountId ? { countId: incomingCountId } : {}),
   };
 
-  const activeTab = incomingCountId && navigationOptions.tab !== 'settlements'
+  const activeTab = incomingSection === 'settlements' ? 'settlements' : incomingCountId && navigationOptions.tab !== 'settlements'
     ? 'treasury'
     : (tabs.some((item) => item.id === navigationOptions.tab) ? navigationOptions.tab : 'sales');
 
@@ -78,10 +78,11 @@ export default function ReportsHubPage({ onNavigate, navigationOptions = {}, onT
       </div>
 
       <Suspense fallback={fallback}>
-        {activeTab === 'settlements' ? (
+        {activeTab === 'settlements' && incomingSection !== 'settlements' ? (
           <BranchSettlementsPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
         ) : (
           <FinancialReportsPage
+            embedded
             onNavigate={onNavigate}
             onFilterChange={onFilterChange}
             navigationOptions={{

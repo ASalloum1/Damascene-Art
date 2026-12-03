@@ -10,7 +10,7 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
   await expect(navigation.getByRole('button', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
 
   await navigation.getByRole('button', 'إدارة المنتجات').tap();
-  await main.getByRole('navigation', 'إدارة المنتجات').getByRole('button', 'تحويلات البضاعة').tap();
+  await main.getByRole('tablist', 'أقسام إدارة المنتجات').getByRole('tab', 'التحويلات', { exact: true }).tap();
   await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible();
 
   const workspace = main.getByRole('region', 'الأرصدة حسب الصلاحية');

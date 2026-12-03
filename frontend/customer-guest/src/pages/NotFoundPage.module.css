@@ -1,17 +1,24 @@
 .surface {
-  min-height: 60svh;
-  display: grid;
-  place-items: center;
-  padding: var(--space-8) var(--space-4);
+  padding-inline: 0;
+}
+
+.surface[data-auth-theme='dark'] {
+  --color-stone-dark: var(--color-cream);
+  --color-stone: var(--color-cream-deep);
+}
+
+@media (prefers-color-scheme: dark) {
+  .surface[data-auth-theme='system'] {
+    --color-stone-dark: var(--color-cream);
+    --color-stone: var(--color-cream-deep);
+  }
 }
 
 .container {
   width: min(100%, 600px);
   margin-inline: auto;
   text-align: center;
-  padding: var(--space-12) var(--space-6);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  padding: var(--space-20) var(--space-6);
 }
 
 .code {

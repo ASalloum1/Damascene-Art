@@ -232,9 +232,18 @@ test('404 route renders Western digits in Arabic/light and English/dark/mobile w
   // Arabic + Light desktop
   await app.open('/unknown-storefront-route');
   await expect(browser).toHaveURL('/unknown-storefront-route');
-  await expect(main.getByRole('heading', 'الصفحة غير موجودة')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'لم نعثر على هذا الأثر')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('404', { exact: true })).toBeVisible();
   await expect(browser).toHaveTitle('الصفحة غير موجودة (404) | متجر الزبائن: فن دمشقي');
+  await app.screenshot('spec127-404-original-composition');
+  await browser.setViewport({ width: 390, height: 844 });
+  const sameButtonRow = await browser.evaluate(() => {
+    const buttons = Array.from(document.querySelectorAll('main button'));
+    const home = buttons.find((button) => button.textContent?.includes('العودة إلى الرئيسية'));
+    const shop = buttons.find((button) => button.textContent?.includes('تصفّح المتجر'));
+    return !!home && !!shop && Math.abs(home.getBoundingClientRect().top - shop.getBoundingClientRect().top) < 2;
+  });
+  expect(sameButtonRow).toBe(true);
   await main.getByRole('button', 'العودة إلى الرئيسية').tap();
   await expect(browser).toHaveURL('/');
 
@@ -249,6 +258,25 @@ test('404 route renders Western digits in Arabic/light and English/dark/mobile w
   await expect(main.getByRole('heading', 'Page not found')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('404', { exact: true })).toBeVisible();
   await expect(browser).toHaveTitle('Page Not Found (404) | Customer Storefront: Damascene Art');
+  const headingContrast = await browser.evaluate(() => {
+    const heading = document.querySelector('main h3');
+    const surface = document.querySelector('main [data-auth-theme="dark"]');
+    if (!heading || !surface) return 0;
+    const luminance = (color: string) => {
+      const values = (color.match(/[\d.]+/g) || []).slice(0, 3).map(Number)
+        .map((value) => value / 255).map((value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+      return values[0] * 0.2126 + values[1] * 0.7152 + values[2] * 0.0722;
+    };
+    const foreground = luminance(getComputedStyle(heading).color);
+    const background = luminance(getComputedStyle(surface).backgroundColor);
+    return (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05);
+  });
+  expect(headingContrast).toBeGreaterThanOrEqual(4.5);
+  await expect.poll(() => browser.evaluate(() => {
+    const heading = document.querySelector('main h3');
+    return heading ? getComputedStyle(heading).opacity : '0';
+  })).toBe('1');
+  await app.screenshot('spec127-404-english-dark-mobile');
   expect(await browser.evaluate(() => ({
     lang: document.documentElement.lang,
     dir: document.documentElement.dir,
