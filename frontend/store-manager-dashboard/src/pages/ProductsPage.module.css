@@ -400,6 +400,47 @@
   border-block-start: 1px solid var(--color-cream-dark);
 }
 
+.restockHistoryFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.requestHistory {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--color-cream-dark);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.requestHistory h4 {
+  margin: 0;
+  color: var(--color-navy);
+  font-size: var(--font-size-sm);
+}
+
+.requestHistory ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: var(--space-4);
+}
+
+.requestHistory li {
+  display: grid;
+  gap: var(--space-1);
+  line-height: 1.5;
+}
+
+.requestHistory time {
+  font-variant-numeric: tabular-nums;
+}
+
 .requestFacts .requestImage,
 .restockLine .requestImage {
   inline-size: 52px;
@@ -569,6 +610,7 @@
 :global(body[data-auth-theme='dark']) .sectionHeader h2,
 :global(body[data-auth-theme='dark']) .cardHeading h3,
 :global(body[data-auth-theme='dark']) .requestTitle h3,
+:global(body[data-auth-theme='dark']) .requestHistory h4,
 :global(body[data-auth-theme='dark']) .cardFacts strong {
   color: var(--color-cream);
 }
@@ -580,6 +622,8 @@
 :global(body[data-auth-theme='dark']) .requestInfo p,
 :global(body[data-auth-theme='dark']) .requestCardHeader p,
 :global(body[data-auth-theme='dark']) .requestFacts,
+:global(body[data-auth-theme='dark']) .restockHistoryFacts,
+:global(body[data-auth-theme='dark']) .requestHistory,
 :global(body[data-auth-theme='dark']) .date {
   color: var(--color-cream-dark);
 }
@@ -587,6 +631,7 @@
 :global(body[data-auth-theme='dark']) .table th,
 :global(body[data-auth-theme='dark']) .table td,
 :global(body[data-auth-theme='dark']) .requestRow,
+:global(body[data-auth-theme='dark']) .requestHistory,
 :global(body[data-auth-theme='dark']) .restockLine + .restockLine {
   border-color: var(--color-navy-light);
 }
@@ -615,6 +660,7 @@
   :global(body[data-auth-theme='system']) .sectionHeader h2,
   :global(body[data-auth-theme='system']) .cardHeading h3,
   :global(body[data-auth-theme='system']) .requestTitle h3,
+  :global(body[data-auth-theme='system']) .requestHistory h4,
   :global(body[data-auth-theme='system']) .cardFacts strong {
     color: var(--color-cream);
   }
@@ -626,6 +672,8 @@
   :global(body[data-auth-theme='system']) .requestInfo p,
   :global(body[data-auth-theme='system']) .requestCardHeader p,
   :global(body[data-auth-theme='system']) .requestFacts,
+  :global(body[data-auth-theme='system']) .restockHistoryFacts,
+  :global(body[data-auth-theme='system']) .requestHistory,
   :global(body[data-auth-theme='system']) .date {
     color: var(--color-cream-dark);
   }
@@ -633,6 +681,7 @@
   :global(body[data-auth-theme='system']) .table th,
   :global(body[data-auth-theme='system']) .table td,
   :global(body[data-auth-theme='system']) .requestRow,
+  :global(body[data-auth-theme='system']) .requestHistory,
   :global(body[data-auth-theme='system']) .restockLine + .restockLine {
     border-color: var(--color-navy-light);
   }

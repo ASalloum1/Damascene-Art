@@ -5,10 +5,14 @@ namespace App\Services\backoffice;
 use App\Models\Product;
 use App\Models\ProductRequest;
 use App\Models\RestockRequest;
+use App\Models\RestockRequestAllocation;
+use App\Models\RestockRequestEvent;
+use App\Models\StockTransferEvent;
 use App\Models\Store;
 use App\Models\User;
 use App\Services\Auth\EnsurePortalGrant;
 use App\Services\shared\SceneGenerationService;
+use App\Support\ApiPresenter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -548,10 +552,57 @@ class ProductRequestService
     /** @return array<string, mixed> */
     private function mapRestock(RestockRequest $request): array
     {
-        $request->loadMissing(['store', 'lines.product', 'lines.store', 'lines.resolvedProduct', 'lines.reviewer']);
+        $request->loadMissing([
+            'store',
+            'lines.product',
+            'lines.store',
+            'lines.resolvedProduct',
+            'lines.reviewer',
+            'lines.restockAllocations.source',
+            'lines.restockAllocations.transfer.events.actor',
+            'lines.restockEvents.actor',
+        ]);
         $lines = $request->lines->map(function (ProductRequest $line): array {
             $mapped = $this->map($line);
             $mapped['current_balance'] = $line->product ? $this->balanceQuantity($line->product->id, $line->store_id) : 0;
+            $mapped['close_reason'] = $line->restock_close_reason;
+            $mapped['closed_quantity'] = $line->restock_closed_quantity === null ? null : (int) $line->restock_closed_quantity;
+            $mapped['allocations'] = $line->restockAllocations->map(function (RestockRequestAllocation $allocation): array {
+                $transfer = $allocation->transfer;
+
+                return [
+                    'id' => (int) $allocation->id,
+                    'quantity' => (int) $allocation->quantity,
+                    'source' => ['id' => (int) $allocation->source_store_id, 'name' => $allocation->source->name],
+                    'transfer' => [
+                        'id' => (int) $transfer->id,
+                        'reference' => $transfer->reference(),
+                        'status' => $transfer->status,
+                        'quantity' => (int) $transfer->quantity,
+                        'received_quantity' => (int) $transfer->received_quantity,
+                        'outstanding_quantity' => $transfer->outstandingQuantity(),
+                        'events' => $transfer->events->map(fn (StockTransferEvent $event): array => [
+                            'type' => $event->event_type,
+                            'quantity' => $event->quantity,
+                            'reason' => $event->reason,
+                            'actor_name' => ApiPresenter::fullName($event->actor?->first_name, $event->actor?->last_name),
+                            'at' => $event->created_at?->toIso8601String(),
+                        ])->values()->all(),
+                    ],
+                ];
+            })->values()->all();
+            $mapped['events'] = $line->restockEvents->map(fn (RestockRequestEvent $event): array => [
+                'action' => $event->action,
+                'actor_name' => $event->actor_name,
+                'reason' => $event->reason,
+                'at' => $event->created_at?->toIso8601String(),
+            ])->values()->all();
+            $mapped['transferred_quantity'] = $line->restockAllocations->sum('quantity');
+            $mapped['received_quantity'] = $line->restockAllocations->sum(fn (RestockRequestAllocation $allocation): int => (int) $allocation->transfer->received_quantity);
+            $mapped['outstanding_quantity'] = $line->restockAllocations->sum(fn (RestockRequestAllocation $allocation): int => $allocation->transfer->outstandingQuantity());
+            $mapped['remaining_quantity'] = $line->quantity === null
+                ? null
+                : max(0, (int) $line->quantity - $mapped['received_quantity'] - $mapped['outstanding_quantity'] - (int) ($mapped['closed_quantity'] ?? 0));
 
             return $mapped;
         })->values();

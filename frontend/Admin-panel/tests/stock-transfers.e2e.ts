@@ -21,7 +21,7 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   await expect(dialog.getByText('المتاح في المستودع المركزي: ٧ قطعة')).toBeVisible();
   await dialog.getByRole('button', 'إنشاء تحويل').tap();
 
-  const transfer = main.getByRole('article').filter({ hasText: 'Mosaic Mirror' });
+  const transfer = main.getByRole('article').filter({ hasText: 'من المستودع المركزي إلى Damascene Art Downtown' });
   await expect(transfer).toContainText('بانتظار تأكيد المرسل');
   await transfer.getByRole('button', 'تأكيد إرسال ١ قطعة').tap();
   await expect(transfer).toContainText('بالطريق');

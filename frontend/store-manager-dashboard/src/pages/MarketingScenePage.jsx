@@ -153,9 +153,12 @@ function ProductPicker({ products, productId, onChange }) {
   }, [products, query]);
 
   const selected = products.find((p) => p.id === productId);
+  const handlePickerBlur = (event) => {
+    if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+  };
 
   return (
-    <div className={styles.picker}>
+    <div className={styles.picker} onBlur={handlePickerBlur}>
       <div className={styles.pickerInputWrap}>
         <Search size={16} className={styles.pickerSearchIcon} />
         <input
@@ -163,9 +166,11 @@ function ProductPicker({ products, productId, onChange }) {
           className={styles.pickerInput}
           placeholder="ابحث عن منتج بالاسم أو الرقم..."
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setOpen(true);
+          }}
           onFocus={() => setOpen(true)}
-          onBlur={() => setTimeout(() => setOpen(false), 150)}
           aria-label="ابحث عن منتج"
         />
       </div>
@@ -196,9 +201,8 @@ function ProductPicker({ products, productId, onChange }) {
                 className={`${styles.pickerOption} ${
                   p.id === productId ? styles.pickerOptionSelected : ''
                 }`}
-                onMouseDown={(e) => {
-                  // mousedown so it fires before blur closes the list
-                  e.preventDefault();
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
                   onChange(p.id);
                   setOpen(false);
                 }}
