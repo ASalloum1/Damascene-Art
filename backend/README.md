@@ -36,6 +36,8 @@ php artisan reverb:start --host=127.0.0.1 --port=8080
 - **Local WebSocket proxy:** `frontend/dev-gateway.mjs` and `frontend/vite-backend-proxy.mjs` proxy `/app` WebSocket traffic to `REVERB_ORIGIN` (default `http://127.0.0.1:8080`). Override `REVERB_ORIGIN` if you run Reverb on a different host or port.
 - **Production:** Run `php artisan reverb:start` under a process supervisor, configure unique `REVERB_APP_ID`/`REVERB_APP_KEY`/`REVERB_APP_SECRET`, set `REVERB_SCHEME=https` when behind TLS, and configure the reverse proxy to forward `/app` WebSocket upgrades to Reverb. Without Reverb running, REST messaging still persists and loads, but live updates remain unavailable.
 
+The frontend E2E stacks use a per-database file-cache directory shared by PHP and Reverb. `CACHE_FILE_PATH` overrides both the file store's data and lock paths; without it, their existing storage paths remain unchanged. This keeps Reverb's periodic restart-cache reads independent of locked business SQLite transactions while preserving cross-process cache and login-throttle state. Queue configuration is unchanged.
+
 ## Tests
 
 PHP formatting follows Pint's default Laravel preset. Check the entire backend without changing files:

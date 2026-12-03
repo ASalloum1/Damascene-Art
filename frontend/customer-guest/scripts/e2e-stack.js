@@ -10,7 +10,7 @@
 // own backend/database/database.sqlite is never touched.
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, rmSync, writeFileSync } from 'node:fs';
+import { accessSync, constants, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,6 +18,9 @@ import { fileURLToPath } from 'node:url';
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const backendDir = path.resolve(appDir, '../../backend');
 const databasePath = process.env.E2E_DATABASE_PATH || path.join(backendDir, 'database', 'e2e.sqlite');
+const cachePath = path.resolve(`${databasePath}.cache`);
+mkdirSync(cachePath, { recursive: true });
+accessSync(cachePath, constants.W_OK);
 const BACKEND_READY_TIMEOUT_MS = 60_000;
 
 const appPort = Number(process.env.PORT);
@@ -45,6 +48,9 @@ const backendEnv = {
   SANCTUM_STATEFUL_DOMAINS: `127.0.0.1:${appPort}`,
   DB_CONNECTION: 'sqlite',
   DB_DATABASE: databasePath,
+  // Share cache across PHP/Reverb without polling the business database during writes.
+  CACHE_STORE: 'file',
+  CACHE_FILE_PATH: cachePath,
   LOG_CHANNEL: 'stderr',
   MAIL_MAILER: 'log',
   BROADCAST_CONNECTION: 'reverb',

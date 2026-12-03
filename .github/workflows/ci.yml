@@ -138,6 +138,9 @@ jobs:
 
       # No model key here: tests use exact steps, and recorded agent.act steps
       # replay from the committed .e2e/cache/ (CI never writes that cache).
+      - name: Verify Reverb survives database contention
+        run: npm run test:reverb-lifecycle
+
       - name: Run e2e tests
         run: npm run test:e2e -- --reporter list,junit
 
@@ -196,6 +199,9 @@ jobs:
 
       # No model key here: tests use exact steps, and recorded agent.act steps
       # replay from the committed .e2e/cache/ (CI never writes that cache).
+      - name: Verify Reverb survives database contention
+        run: npm run test:reverb-lifecycle
+
       - name: Run e2e tests
         run: npm run test:e2e -- --reporter list,junit
 
@@ -265,6 +271,9 @@ jobs:
       # replay from the committed .e2e/cache/ (CI never writes that cache).
       - name: Verify bodyless E2E readiness
         run: npm run test:readiness
+
+      - name: Verify Reverb survives database contention
+        run: npm run test:reverb-lifecycle
 
       - name: Run e2e tests
         run: npm run test:e2e -- --reporter list,junit
