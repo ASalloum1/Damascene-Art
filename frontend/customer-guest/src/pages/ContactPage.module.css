@@ -31,6 +31,7 @@
   --color-navy: #f5ede0;
   --color-navy-light: #ddd0be;
   --color-stone: #ddd0be;
+  --color-text-on-gold: var(--color-navy-deep);
   --color-error: #e8d5a3;
   --color-error-bg: rgba(200, 164, 90, 0.12);
   --cs-surface: #252b4a;
@@ -64,6 +65,7 @@
     --color-navy: #f5ede0;
     --color-navy-light: #ddd0be;
     --color-stone: #ddd0be;
+    --color-text-on-gold: var(--color-navy-deep);
     --color-error: #e8d5a3;
     --color-error-bg: rgba(200, 164, 90, 0.12);
     --cs-surface: #252b4a;

@@ -311,7 +311,9 @@
   background-color: var(--color-navy);
   z-index: 201;
   transform: translateX(-100%);
-  transition: transform var(--transition-base);
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform var(--transition-base), visibility var(--transition-base);
   padding: var(--space-6);
   display: flex;
   flex-direction: column;
@@ -324,6 +326,8 @@
 
 .drawerOpen {
   transform: translateX(0) !important;
+  visibility: visible;
+  pointer-events: auto;
 }
 
 .drawerClose {

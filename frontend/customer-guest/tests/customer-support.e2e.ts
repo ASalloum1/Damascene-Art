@@ -12,6 +12,101 @@ test('registered customer submits Contact Us with private image, receives live S
   const admin = credentials.user('admin');
   const adminSeedPassword = process.env.E2E_USER_ADMIN_PASSWORD || 'password123';
 
+  // 0. Guest Contact Us dark-mode primary Sign in button contrast (normal + hover across explicit dark, system dark, explicit light under dark OS) + closed drawer hidden in EN.
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/contact');
+  await expect(screen.getByRole('button', /تسجيل الدخول/)).toBeVisible({ timeout: 15_000 });
+  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
+  await expect(screen.getByRole('button', 'Sign in')).toBeVisible({ timeout: 5_000 });
+
+  const measurePrimaryBtnContrast = async (btnLabel: string) => {
+    const btn = screen.getByRole('button', btnLabel);
+    await expect(btn).toBeVisible({ timeout: 5_000 });
+    const rest = await browser.evaluate((label) => {
+      const parseRgb = (s: string) => {
+        const m = s.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+        return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : [0, 0, 0];
+      };
+      const lum = ([r, g, b]: number[]) => {
+        const a = [r, g, b].map((v) => {
+          const x = v / 255;
+          return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2];
+      };
+      const contrast = (fg: string, bg: string) => {
+        const l1 = lum(parseRgb(fg));
+        const l2 = lum(parseRgb(bg));
+        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      };
+      const el = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-support-theme] button')).find(
+        (b) => b.textContent?.trim() === label,
+      );
+      if (!el) return { found: false, ratio: 0, fg: '', bg: '' };
+      const cs = getComputedStyle(el);
+      return { found: true, ratio: contrast(cs.color, cs.backgroundColor), fg: cs.color, bg: cs.backgroundColor };
+    }, btnLabel);
+    await btn.hover();
+    await browser.evaluate(async () => {
+      document.getAnimations().forEach((anim) => anim.finish());
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    });
+    const hovered = await browser.evaluate((label) => {
+      const parseRgb = (s: string) => {
+        const m = s.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+        return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : [0, 0, 0];
+      };
+      const lum = ([r, g, b]: number[]) => {
+        const a = [r, g, b].map((v) => {
+          const x = v / 255;
+          return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2];
+      };
+      const contrast = (fg: string, bg: string) => {
+        const l1 = lum(parseRgb(fg));
+        const l2 = lum(parseRgb(bg));
+        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      };
+      const el = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-support-theme] button')).find(
+        (b) => b.textContent?.trim() === label,
+      );
+      if (!el) return { found: false, ratio: 0, fg: '', bg: '' };
+      const cs = getComputedStyle(el);
+      return { found: true, ratio: contrast(cs.color, cs.backgroundColor), fg: cs.color, bg: cs.backgroundColor };
+    }, btnLabel);
+    return { rest, hovered };
+  };
+
+  // Explicit dark on guest Sign in button + verify closed mobile drawer is hidden in EN desktop.
+  await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
+  const guestDark = await measurePrimaryBtnContrast('Sign in');
+  expect(guestDark.rest.found).toBe(true);
+  expect(guestDark.rest.ratio).toBeGreaterThanOrEqual(4.5);
+  expect(guestDark.hovered.ratio).toBeGreaterThanOrEqual(4.5);
+
+  const closedDrawerVisibility = await browser.evaluate(() => {
+    const drawer = document.querySelector<HTMLElement>('[role="dialog"][aria-label="قائمة التنقل"]');
+    return drawer ? getComputedStyle(drawer).visibility : 'missing';
+  });
+  expect(closedDrawerVisibility).toBe('hidden');
+
+  // System dark & explicit light under dark OS media emulation on guest Sign in button.
+  await browser.emulateMedia({ colorScheme: 'dark' });
+  await screen.getByLabel('Appearance').selectOption({ value: 'system' });
+  const guestSystemDark = await measurePrimaryBtnContrast('Sign in');
+  expect(guestSystemDark.rest.ratio).toBeGreaterThanOrEqual(4.5);
+  expect(guestSystemDark.hovered.ratio).toBeGreaterThanOrEqual(4.5);
+
+  await screen.getByLabel('Appearance').selectOption({ value: 'light' });
+  const guestLightUnderDarkOs = await measurePrimaryBtnContrast('Sign in');
+  expect(guestLightUnderDarkOs.rest.ratio).toBeGreaterThanOrEqual(4.5);
+  expect(guestLightUnderDarkOs.hovered.ratio).toBeGreaterThanOrEqual(4.5);
+
+  // Restore AR + light + light OS before proceeding with customer sign-in flow.
+  await browser.emulateMedia({ colorScheme: 'light' });
+  await screen.getByLabel('Language').selectOption({ value: 'ar' });
+
   // 1. Sign in as registered customer.
   await app.open('/login');
   await screen.getByLabel('البريد الإلكتروني').fill(customer.username);
@@ -21,10 +116,33 @@ test('registered customer submits Contact Us with private image, receives live S
 
   const baseOrigin = await browser.evaluate(() => window.location.origin);
 
-  // 2. Navigate to Contact Us page (with NO conversation selected yet).
+  // 2. Navigate to Contact Us page (with NO conversation selected yet -> empty inbox primary button check).
   await screen.getByRole('button', /تواصل معنا/).first().tap();
   await expect(screen.getByRole('tab', /محادثات الدعم/)).toBeVisible({ timeout: 15_000 });
   await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
+
+  // Check empty-inbox primary button ("Start a support conversation") across explicit dark, system dark, explicit light under dark OS.
+  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
+  await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
+  const emptyInboxDark = await measurePrimaryBtnContrast('Start a support conversation');
+  expect(emptyInboxDark.rest.found).toBe(true);
+  expect(emptyInboxDark.rest.ratio).toBeGreaterThanOrEqual(4.5);
+  expect(emptyInboxDark.hovered.ratio).toBeGreaterThanOrEqual(4.5);
+
+  await browser.emulateMedia({ colorScheme: 'dark' });
+  await screen.getByLabel('Appearance').selectOption({ value: 'system' });
+  const emptyInboxSystemDark = await measurePrimaryBtnContrast('Start a support conversation');
+  expect(emptyInboxSystemDark.rest.ratio).toBeGreaterThanOrEqual(4.5);
+  expect(emptyInboxSystemDark.hovered.ratio).toBeGreaterThanOrEqual(4.5);
+
+  await screen.getByLabel('Appearance').selectOption({ value: 'light' });
+  const emptyInboxLightUnderDarkOs = await measurePrimaryBtnContrast('Start a support conversation');
+  expect(emptyInboxLightUnderDarkOs.rest.ratio).toBeGreaterThanOrEqual(4.5);
+  expect(emptyInboxLightUnderDarkOs.hovered.ratio).toBeGreaterThanOrEqual(4.5);
+
+  await browser.emulateMedia({ colorScheme: 'light' });
+  await screen.getByLabel('Language').selectOption({ value: 'ar' });
+  await expect(screen.getByRole('tab', /محادثات الدعم/)).toBeVisible({ timeout: 5_000 });
 
   // 2b. Verify live proactive thread delivery when customer has NO conversation selected.
   const proactiveBrowser = await chromium.launch({ headless: true });
@@ -231,6 +349,26 @@ test('registered customer submits Contact Us with private image, receives live S
   expect(darkFormMetrics.prefContrast).toBeGreaterThanOrEqual(4.5);
   expect(darkFormMetrics.prefSelectContrast).toBeGreaterThanOrEqual(4.5);
   expect(darkFormMetrics.subjectLabelContrast).toBeGreaterThanOrEqual(4.5);
+
+  // Check enabled Send support message primary button (normal + hover) in explicit dark, system dark, and explicit light under dark OS.
+  const sendDark = await measurePrimaryBtnContrast('Send support message');
+  expect(sendDark.rest.found).toBe(true);
+  expect(sendDark.rest.ratio).toBeGreaterThanOrEqual(4.5);
+  expect(sendDark.hovered.ratio).toBeGreaterThanOrEqual(4.5);
+
+  await browser.emulateMedia({ colorScheme: 'dark' });
+  await screen.getByLabel('Appearance').selectOption({ value: 'system' });
+  const sendSystemDark = await measurePrimaryBtnContrast('Send support message');
+  expect(sendSystemDark.rest.ratio).toBeGreaterThanOrEqual(4.5);
+  expect(sendSystemDark.hovered.ratio).toBeGreaterThanOrEqual(4.5);
+
+  await screen.getByLabel('Appearance').selectOption({ value: 'light' });
+  const sendLightUnderDarkOs = await measurePrimaryBtnContrast('Send support message');
+  expect(sendLightUnderDarkOs.rest.ratio).toBeGreaterThanOrEqual(4.5);
+  expect(sendLightUnderDarkOs.hovered.ratio).toBeGreaterThanOrEqual(4.5);
+
+  await browser.emulateMedia({ colorScheme: 'light' });
+  await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
 
   await screen.getByRole('tab', /My support conversations/).tap();
   await browser.setViewport({ width: 390, height: 844 });
