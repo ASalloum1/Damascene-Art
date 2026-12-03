@@ -37,7 +37,9 @@ test('live header notification deep-links online manager to exact conversation w
 
     await branchPage.getByRole('navigation', { name: 'القائمة الرئيسية' }).getByRole('button', { name: 'الرسائل' }).click();
     await branchPage.getByRole('button', { name: 'محادثة جديدة' }).click();
-    const startResponsePromise = branchPage.waitForResponse(/\/api\/staff\/internal-conversations(?:\?|$)/);
+    const startResponsePromise = branchPage.waitForResponse(
+      (res) => res.request().method() === 'POST' && /\/api\/staff\/internal-conversations(?:\?|$)/.test(res.url()),
+    );
     await branchPage.getByRole('button', { name: /مدير الأونلاين/ }).click();
     const startResponse = await startResponsePromise;
     expect([200, 201]).toContain(startResponse.status());

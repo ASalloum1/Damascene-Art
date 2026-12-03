@@ -9,10 +9,18 @@ test('admin standalone base normalizes legacy deep links, focuses warehouse allo
   await expect(screen.getByRole('navigation')).toBeVisible({ timeout: 15_000 });
 
   const taskMeta = await browser.evaluate(async () => {
-    const res = await fetch('/api/admin/order-fulfillment-tasks', { credentials: 'include' });
-    const json = await res.json();
-    const first = json?.data?.tasks?.[0];
-    return first ? { allocationId: Number(first.id), orderId: Number(first.order_id), orderNumber: String(first.order_number || '') } : null;
+    const [tasksRes, ordersRes] = await Promise.all([
+      fetch('/api/admin/order-fulfillment-tasks', { credentials: 'include' }),
+      fetch('/api/admin/orders', { credentials: 'include' }),
+    ]);
+    const tasksJson = await tasksRes.json();
+    const ordersJson = await ordersRes.json();
+    const firstTask = tasksJson?.data?.tasks?.[0];
+    const firstOrder = ordersJson?.data?.orders?.[0];
+    const allocationId = Number(firstTask?.id);
+    const orderId = Number(firstTask?.order_id ?? firstTask?.orderId ?? firstOrder?.id);
+    if (!Number.isFinite(allocationId) || !Number.isFinite(orderId)) return null;
+    return { allocationId, orderId };
   });
   expect(taskMeta).not.toBeNull();
   const allocationId = taskMeta!.allocationId;

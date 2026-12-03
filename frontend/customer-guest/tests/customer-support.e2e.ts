@@ -17,7 +17,7 @@ test('registered customer submits Contact Us with private image, receives live S
   await screen.getByLabel('البريد الإلكتروني').fill(customer.username);
   await screen.getByLabel('كلمة المرور').fill(customer.password);
   await screen.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(browser).toHaveURL('/', { timeout: 15_000 });
+  await expect(browser).toHaveURL('/account', { timeout: 15_000 });
 
   const baseOrigin = await browser.evaluate(() => window.location.origin);
 
