@@ -275,11 +275,13 @@ jobs:
       - name: Verify Reverb survives database contention
         run: npm run test:reverb-lifecycle
 
-      - name: Run e2e tests
-        run: npm run test:e2e -- --reporter list,junit
+      - name: Run isolated manager e2e tests
+        run: npm run test:e2e:ci
 
       - name: Run standalone staff login e2e
-        run: npm run test:e2e:standalone -- --reporter list,junit
+        env:
+          E2E_DATABASE_PATH: ${{ runner.temp }}/manager-standalone-${{ github.run_id }}-${{ github.run_attempt }}.sqlite
+        run: npm run test:e2e:standalone -- --strict-cache --retries 0 --reporter list,junit
 
       - name: Upload e2e report and traces
         if: ${{ !cancelled() }}
@@ -291,6 +293,7 @@ jobs:
             frontend/store-manager-dashboard/.e2e/junit.xml
             frontend/store-manager-dashboard/.e2e/results
             frontend/store-manager-dashboard/.e2e/logs
+            frontend/store-manager-dashboard/.e2e/ci-isolated
             frontend/store-manager-dashboard/.e2e/standalone/report.json
             frontend/store-manager-dashboard/.e2e/standalone/junit.xml
             frontend/store-manager-dashboard/.e2e/standalone/results

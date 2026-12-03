@@ -1,4 +1,5 @@
 import { chromium } from 'playwright-core';
+import { randomUUID } from 'node:crypto';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 
@@ -8,6 +9,7 @@ test('online manager claims shared support thread reflected to admin, while bran
   const admin = credentials.user('admin');
   const demoSeedPassword = process.env.E2E_USER_ONLINE_PASSWORD || 'password123';
   const adminSeedPassword = process.env.E2E_USER_ADMIN_PASSWORD || 'password123';
+  const subject = `Shared Inbox Claim Test ${randomUUID()}`;
 
   // 1. Sign in as Online Manager in main browser session.
   await app.open('/staff/login');
@@ -26,7 +28,7 @@ test('online manager claims shared support thread reflected to admin, while bran
     const customerCtx = await peerBrowser.newContext();
     const customerPage = await customerCtx.newPage();
     await customerPage.goto(`${baseOrigin}/login`);
-    const created = await customerPage.evaluate(async () => {
+    const created = await customerPage.evaluate(async (subject) => {
       const getCookie = (name: string) => {
         const prefix = `${name}=`;
         const hit = document.cookie.split('; ').find((c) => c.startsWith(prefix));
@@ -46,13 +48,13 @@ test('online manager claims shared support thread reflected to admin, while bran
         credentials: 'include',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': getCookie('XSRF-CUSTOMER') },
         body: JSON.stringify({
-          subject: 'Shared Inbox Claim Test 2026',
+          subject,
           message: 'Need confirmation on mother-of-pearl inlay care.',
         }),
       });
       const data = await contactRes.json();
       return { status: contactRes.status, id: Number(data?.data?.conversation?.id ?? 0) };
-    });
+    }, subject);
     expect(created.status).toBe(201);
     conversationId = created.id;
     expect(conversationId).toBeGreaterThan(0);
@@ -69,7 +71,7 @@ test('online manager claims shared support thread reflected to admin, while bran
     await browser.reload();
     await expect(screen.getByRole('tab', /دعم الزبائن/)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
 
-    await screen.getByRole('button', /Shared Inbox Claim Test 2026/).tap();
+    await screen.getByRole('button', new RegExp(subject)).tap();
     await expect(screen.getByRole('button', 'استلام المحادثة')).toBeVisible({ timeout: 10_000 });
 
     const claimPromise = browser.waitForResponse(new RegExp(`/api/staff/support-conversations/${conversationId}/claim$`));
@@ -267,7 +269,7 @@ test('online manager claims shared support thread reflected to admin, while bran
 
     await branchApiCtx.close();
     await screen.getByRole('tab', /دعم الزبائن/).tap();
-    await screen.getByRole('button', /Shared Inbox Claim Test 2026/).tap();
+    await screen.getByRole('button', new RegExp(subject)).tap();
   } finally {
     await peerBrowser.close();
   }
