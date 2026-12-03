@@ -38,6 +38,13 @@ shared Git hook is installed by it.
    Own one watcher per active worktree. Check for an existing watcher for that
    exact root before starting another. A watcher for another worktree is separate.
 
+   The launcher line-buffers stdout so startup and rebuild messages are visible
+   even when the managed terminal captures output through a pipe. Record the
+   actual watcher PID and send SIGINT to that PID when terminal Ctrl+C does not
+   reach it; sandbox wrappers can leave children running even with a PTY.
+   Closing the wrapper session alone is insufficient. If process inspection is sandboxed,
+   use approved read-only host process inspection to check the exact root.
+
    The launcher uses Graphify's own watcher, handler, debounce and rebuild loop.
    On Linux it supplies watchdog's `event_filter` for file creation, modification,
    metadata changes, move, deletion and close-after-write. Filtering read-only events here keeps
@@ -83,6 +90,8 @@ Run a final update after the last code edit and stop only the watcher this task
 owns (Ctrl+C/SIGINT). Keep the graph and cache for the next session. Report graph
 freshness or any blocker with the normal task checks. Never remove worktrees,
 graphs, caches, or environments as automatic cleanup.
+Confirm the owned watcher has exited and reports `Stopped`; a closed terminal
+session alone is not evidence that its child process exited.
 
 ## Watcher regression check
 
