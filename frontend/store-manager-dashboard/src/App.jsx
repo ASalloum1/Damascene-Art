@@ -15,19 +15,19 @@ import { fetchInternalConversations, fetchSupportConversations } from '../../sha
 import { ensureStaffEcho } from './utils/staffEcho.js';
 import styles from './App.module.css';
 
-function StaffNotificationSubscriber({ userId, onNotify }) {
+function StaffNotificationSubscriber({ userId, broadcastChannelKey, onNotify }) {
   const onNotifyRef = useRef(onNotify);
   useEffect(() => {
     onNotifyRef.current = onNotify;
   }, [onNotify]);
 
   useEchoNotification(
-    `App.Models.User.${userId}`,
+    `App.Models.User.${userId}.${broadcastChannelKey}`,
     () => {
       onNotifyRef.current();
     },
     [],
-    [userId],
+    [userId, broadcastChannelKey],
   );
 
   return null;
@@ -91,16 +91,23 @@ function Dashboard() {
   const initialParams = new URLSearchParams(window.location.search);
   const initialPage = initialParams.get('page');
   const initialConversation = initialParams.get('conversation');
+  const initialOrder = initialParams.get('order');
+  const initialAllocation = initialParams.get('allocation');
   const [selectedPage, setSelectedPage] = useState(() => initialPage === 'stock-transfers' && !isOnlineManager ? 'products' : initialPage || 'dashboard');
   const [navigationOptions, setNavigationOptions] = useState(() => ({
     tab: initialParams.get('tab') || (initialPage === 'stock-transfers' && !isOnlineManager ? 'transfers' : undefined),
     conversationId: initialConversation && /^\d+$/.test(initialConversation) ? Number(initialConversation) : null,
+    orderId: initialOrder && /^\d+$/.test(initialOrder) ? Number(initialOrder) : null,
+    allocationId: initialAllocation && /^\d+$/.test(initialAllocation) ? Number(initialAllocation) : null,
+    navNonce: 0,
   }));
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notificationCount, setNotificationCount] = useState(0);
   const [messagesUnreadCount, setMessagesUnreadCount] = useState(0);
-  const echoReady = ensureStaffEcho(user?.id ? `${user.role}:${user.id}` : null);
+  const echoReady = ensureStaffEcho(
+    user?.id && user?.broadcastChannelKey ? `${user.role}:${user.id}:${user.broadcastChannelKey}` : null,
+  );
   const activePage = navigationItems.some((item) => item.id === selectedPage)
     ? selectedPage
     : navigationItems[0].id;
@@ -112,7 +119,7 @@ function Dashboard() {
   function navigateToPage(page, options = {}) {
     const branchTransfer = !isOnlineManager && page === 'stock-transfers';
     setSelectedPage(branchTransfer ? 'products' : page);
-    setNavigationOptions(branchTransfer ? { ...options, tab: 'transfers' } : options || {});
+    setNavigationOptions({ ...(branchTransfer ? { ...options, tab: 'transfers' } : options || {}), navNonce: Date.now() });
     setMobileOpen(false);
   }
 
@@ -192,8 +199,12 @@ function Dashboard() {
 
   return (
     <div className={styles.layout}>
-      {echoReady && user?.id ? (
-        <StaffNotificationSubscriber userId={user.id} onNotify={handleRealtimeNotification} />
+      {echoReady && user?.id && user?.broadcastChannelKey ? (
+        <StaffNotificationSubscriber
+          userId={user.id}
+          broadcastChannelKey={user.broadcastChannelKey}
+          onNotify={handleRealtimeNotification}
+        />
       ) : null}
       <Sidebar
         activePage={activePage}

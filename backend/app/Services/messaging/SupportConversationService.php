@@ -2,6 +2,7 @@
 
 namespace App\Services\messaging;
 
+use App\Events\CustomerSupportInboxUpdated;
 use App\Events\SupportConversationUpdated;
 use App\Events\SupportMessageSent;
 use App\Models\Cart;
@@ -647,6 +648,9 @@ class SupportConversationService
         DB::afterCommit(function () use ($savedConversation, $customerMessage, $inboxSummary): void {
             $this->safeBroadcastMessage($savedConversation->id, $customerMessage, $savedConversation->status);
             $this->safeBroadcastInboxUpdate($savedConversation->id, 'created', $inboxSummary);
+            if ($savedConversation->customer_user_id) {
+                $this->safeBroadcastCustomerInboxUpdate((int) $savedConversation->customer_user_id, $savedConversation->id, 'created');
+            }
         });
 
         return [
@@ -778,6 +782,9 @@ class SupportConversationService
         DB::afterCommit(function () use ($savedConversation, $customerMessage, $inboxSummary): void {
             $this->safeBroadcastMessage($savedConversation->id, $customerMessage, $savedConversation->status);
             $this->safeBroadcastInboxUpdate($savedConversation->id, 'staff_replied', $inboxSummary);
+            if ($savedConversation->customer_user_id) {
+                $this->safeBroadcastCustomerInboxUpdate((int) $savedConversation->customer_user_id, $savedConversation->id, 'staff_replied');
+            }
         });
 
         return [
@@ -961,6 +968,9 @@ class SupportConversationService
         $eventType = $status === 'closed' ? 'closed' : 'reopened';
         DB::afterCommit(function () use ($savedConversation, $eventType, $inboxSummary): void {
             $this->safeBroadcastInboxUpdate($savedConversation->id, $eventType, $inboxSummary);
+            if ($savedConversation->customer_user_id) {
+                $this->safeBroadcastCustomerInboxUpdate((int) $savedConversation->customer_user_id, $savedConversation->id, $eventType);
+            }
         });
 
         return [
@@ -1447,7 +1457,8 @@ class SupportConversationService
                 'conversation_id' => $conversationId,
                 'message_id' => $customerMessage['id'] ?? null,
                 'exception_class' => $exception::class,
-                'message' => $exception->getMessage(),
+                'file' => $exception->getFile(),
+                'line' => $exception->getLine(),
             ]);
         }
     }
@@ -1464,7 +1475,24 @@ class SupportConversationService
                 'conversation_id' => $conversationId,
                 'event_type' => $eventType,
                 'exception_class' => $exception::class,
-                'message' => $exception->getMessage(),
+                'file' => $exception->getFile(),
+                'line' => $exception->getLine(),
+            ]);
+        }
+    }
+
+    private function safeBroadcastCustomerInboxUpdate(int $customerUserId, int $conversationId, string $eventType): void
+    {
+        try {
+            broadcast(new CustomerSupportInboxUpdated($customerUserId, $conversationId, $eventType));
+        } catch (Throwable $exception) {
+            Log::error('SupportConversationService.safeBroadcastCustomerInboxUpdate: failed to broadcast customer inbox update', [
+                'customer_user_id' => $customerUserId,
+                'conversation_id' => $conversationId,
+                'event_type' => $eventType,
+                'exception_class' => $exception::class,
+                'file' => $exception->getFile(),
+                'line' => $exception->getLine(),
             ]);
         }
     }
@@ -1496,7 +1524,8 @@ class SupportConversationService
                     'message_id' => $messageId,
                     'recipient_user_id' => $recipient->id,
                     'exception_class' => $exception::class,
-                    'message' => $exception->getMessage(),
+                    'file' => $exception->getFile(),
+                    'line' => $exception->getLine(),
                 ]);
             }
         }

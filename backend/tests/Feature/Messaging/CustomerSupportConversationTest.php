@@ -203,27 +203,38 @@ class CustomerSupportConversationTest extends TestCase
         $this->putJson('/api/customers/support-conversations/'.$conversationId.'/messages/'.$messageId, ['body' => 'edit'])->assertNotFound();
         $this->deleteJson('/api/customers/support-conversations/'.$conversationId.'/messages/'.$messageId)->assertNotFound();
 
-        // Customer Reverb private channel auth succeeds for own thread and own user channel.
+        // Customer Reverb private channel auth succeeds for own thread and own inbox channel.
+        $customerChannelKey = (string) $this->getJson('/api/customers/me')->assertOk()->json('data.user.broadcast_channel_key');
+        $this->assertNotSame('', $customerChannelKey);
         $this->postJson('/api/customers/broadcasting/auth', [
             'socket_id' => '1234.5678',
-            'channel_name' => 'private-support-conversations.'.$conversationId,
+            'channel_name' => 'private-support-conversations.'.$conversationId.'.'.$customerChannelKey,
+        ])->assertOk();
+        $this->postJson('/api/customers/broadcasting/auth', [
+            'socket_id' => '1234.5678',
+            'channel_name' => 'private-customer-support-inbox.'.$customerChannelKey,
         ])->assertOk();
 
         // Customer cannot subscribe to staff-only support-inbox channel.
         $this->postJson('/api/customers/broadcasting/auth', [
             'socket_id' => '1234.5678',
-            'channel_name' => 'private-support-inbox',
+            'channel_name' => 'private-support-inbox.'.$customerChannelKey,
         ])->assertForbidden();
 
         // Another customer is denied channel auth, history, reply, read, and attachment.
         $this->signInPortal($otherCustomerUser);
+        $otherCustomerKey = (string) $this->getJson('/api/customers/me')->assertOk()->json('data.user.broadcast_channel_key');
         $this->getJson('/api/customers/support-conversations/'.$conversationId)->assertForbidden();
         $this->postJson('/api/customers/support-conversations/'.$conversationId.'/messages', ['body' => 'snoop'])->assertForbidden();
         $this->postJson('/api/customers/support-conversations/'.$conversationId.'/read')->assertForbidden();
         $this->get($attachmentUrl)->assertForbidden();
         $this->postJson('/api/customers/broadcasting/auth', [
             'socket_id' => '1234.5678',
-            'channel_name' => 'private-support-conversations.'.$conversationId,
+            'channel_name' => 'private-support-conversations.'.$conversationId.'.'.$otherCustomerKey,
+        ])->assertForbidden();
+        $this->postJson('/api/customers/broadcasting/auth', [
+            'socket_id' => '1234.5678',
+            'channel_name' => 'private-support-conversations.'.$conversationId.'.'.$customerChannelKey,
         ])->assertForbidden();
     }
 
@@ -285,9 +296,10 @@ class CustomerSupportConversationTest extends TestCase
 
         // Online Manager 1 sees the thread, authorizes private-support-inbox, and claims it.
         $this->signInPortal($online1);
+        $online1ChannelKey = (string) $this->getJson('/api/staff/me')->assertOk()->json('data.user.broadcast_channel_key');
         $this->postJson('/api/staff/broadcasting/auth', [
             'socket_id' => '1234.5678',
-            'channel_name' => 'private-support-inbox',
+            'channel_name' => 'private-support-inbox.'.$online1ChannelKey,
         ])->assertOk();
         $this->getJson('/api/staff/support-conversations')
             ->assertOk()
@@ -475,7 +487,7 @@ class CustomerSupportConversationTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1, 'data.threads')
             ->assertJsonPath('data.threads.0.allocation_id', $allocA->id)
-            ->assertJsonPath('data.threads.0.task_link', '/store/?page=order-fulfillment-tasks');
+            ->assertJsonPath('data.threads.0.task_link', "/store/?page=order-fulfillment-tasks&allocation={$allocA->id}&order={$order->id}");
         $this->assertStringNotContainsString('PrivateCust', (string) $branchARes->getContent());
         $this->assertStringNotContainsString('private-cust@example.com', (string) $branchARes->getContent());
         $this->assertStringNotContainsString('Branch B secret note', (string) $branchARes->getContent());
@@ -494,10 +506,12 @@ class CustomerSupportConversationTest extends TestCase
 
         // Online Manager sees all 3 allocations and can reply.
         $this->signInPortal($online);
-        $this->getJson('/api/staff/fulfillment-messages')
+        $onlineThreads = $this->getJson('/api/staff/fulfillment-messages')
             ->assertOk()
             ->assertJsonCount(3, 'data.threads')
-            ->assertJsonPath('data.threads.0.task_link', '/store/?page=online-orders');
+            ->json('data.threads');
+        $onlineAllocA = collect($onlineThreads)->firstWhere('allocation_id', $allocA->id);
+        $this->assertSame("/store/?page=online-orders&order={$order->id}&allocation={$allocA->id}", $onlineAllocA['task_link']);
 
         $this->postJson('/api/staff/fulfillment-messages/'.$allocB->id.'/messages', ['body' => 'Online follow-up to B'])
             ->assertCreated();
@@ -511,9 +525,9 @@ class CustomerSupportConversationTest extends TestCase
 
         $warehouseThread = collect($adminThreads)->firstWhere('allocation_id', $allocW->id);
         $branchThread = collect($adminThreads)->firstWhere('allocation_id', $allocA->id);
-        $this->assertSame('/admin/?page=warehouse-fulfillment', $warehouseThread['task_link']);
+        $this->assertSame("/admin/?page=warehouse-fulfillment&allocation={$allocW->id}&order={$order->id}", $warehouseThread['task_link']);
         $this->assertSame('warehouse', $warehouseThread['scope']);
-        $this->assertSame('/admin/?page=orders', $branchThread['task_link']);
+        $this->assertSame("/admin/?page=orders&order={$order->id}&allocation={$allocA->id}", $branchThread['task_link']);
         $this->assertSame('intervention', $branchThread['scope']);
 
         $this->postJson('/api/staff/fulfillment-messages/'.$allocA->id.'/messages', ['body' => 'Admin intervention on A'])

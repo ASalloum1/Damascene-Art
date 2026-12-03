@@ -2,6 +2,7 @@
 
 namespace App\Events;
 
+use App\Services\messaging\BroadcastChannelGrantService;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
@@ -26,9 +27,7 @@ class SupportMessageSent implements ShouldBroadcastNow
      */
     public function broadcastOn(): array
     {
-        return [
-            new PrivateChannel('support-conversations.'.$this->conversationId),
-        ];
+        return app(BroadcastChannelGrantService::class)->supportConversationChannels($this->conversationId);
     }
 
     public function broadcastAs(): string

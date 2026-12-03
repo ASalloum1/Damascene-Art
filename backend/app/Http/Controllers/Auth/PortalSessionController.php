@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Auth\PortalActorAccess;
+use App\Services\messaging\BroadcastChannelGrantService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,7 +22,7 @@ class PortalSessionController extends Controller
             $guard = Auth::guard($scope);
             if ($current = $guard->user()) {
                 if (is_string($request->input('email')) && mb_strtolower(trim($request->input('email'))) === mb_strtolower($current->email)) {
-                    return $this->identity($current, $scope);
+                    return $this->identity($request, $current, $scope);
                 }
 
                 return response()->json(['message' => 'A different account is already signed in.', 'code' => 'already_authenticated'], 409);
@@ -62,7 +63,7 @@ class PortalSessionController extends Controller
             $request->attributes->set('portal.cookie_minutes', $remember ? ($scope === 'customer' ? 43200 : 10080) : 0);
             $user->forceFill(['last_active_at' => now()])->save();
 
-            return $this->identity($user, $scope);
+            return $this->identity($request, $user, $scope);
         }, 'Unable to log in right now.', 'PortalSessionController.login', translateHttpExceptions: true);
     }
 
@@ -72,7 +73,7 @@ class PortalSessionController extends Controller
             $scope = $request->attributes->get('portal.scope');
             $user = Auth::guard($scope)->user();
 
-            return $user ? $this->identity($user, $scope) : response()->json(['message' => 'Unauthenticated.'], 401);
+            return $user ? $this->identity($request, $user, $scope) : response()->json(['message' => 'Unauthenticated.'], 401);
         }, 'Unable to retrieve session right now.', 'PortalSessionController.me', translateHttpExceptions: true);
     }
 
@@ -87,9 +88,10 @@ class PortalSessionController extends Controller
         }, 'Unable to log out right now.', 'PortalSessionController.logout', translateHttpExceptions: true);
     }
 
-    private function identity(User $user, string $scope): JsonResponse
+    private function identity(Request $request, User $user, string $scope): JsonResponse
     {
         $identity = $user->only(['id', 'type', 'first_name', 'last_name', 'email', 'phone', 'address']);
+        $identity['broadcast_channel_key'] = app(BroadcastChannelGrantService::class)->keyForRequest($request, $user, $scope);
         if ($scope === 'staff') {
             $manager = in_array($user->type, ['store-manager', 'online-manager'], true)
                 ? $user->storeManager()->with('store')->first()

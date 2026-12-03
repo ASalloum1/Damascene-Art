@@ -142,6 +142,123 @@ test('online manager claims shared support thread reflected to admin, while bran
     expect(branchDenials.s2).toBe(403);
     expect(branchDenials.s3).toBe(403);
     await branchCtx.close();
+
+    // 5b. Verify P2-1 (hidden direct conversation stays unread), P2-2 (inactive support tab badge updates live),
+    // and P2-3 (reconnect catch-up) on Online Manager's active workspace!
+    await screen.getByRole('tab', /المحادثات الداخلية/).tap();
+    await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
+    await screen.getByRole('button', 'محادثة جديدة').tap();
+    await expect(screen.getByText('اختر مديراً نشطاً')).toBeVisible({ timeout: 10_000 });
+    const directStartPromise = browser.waitForResponse(/\/api\/staff\/internal-conversations(?:\?|$)/);
+    await screen.getByRole('button', /مدير فرع/).first().tap();
+    const directStartJson = await (await directStartPromise).json();
+    const directConvId = Number(directStartJson.data.conversation.id);
+    expect(directConvId).toBeGreaterThan(0);
+
+    // Switch Online Manager to Support tab while directConvId remains selected in hidden state.
+    await screen.getByRole('tab', /دعم الزبائن/).tap();
+    await expect(screen.getByLabel('بحث في دعم الزبائن')).toBeVisible({ timeout: 10_000 });
+
+    // Branch manager sends a direct message while Online Manager is viewing the Support tab.
+    const branchApiCtx = await peerBrowser.newContext();
+    const branchApiPage = await branchApiCtx.newPage();
+    await branchApiPage.goto(`${baseOrigin}/staff/login`);
+    const hiddenDirectText = 'Hidden-Direct-Unread-2026';
+    const sendHiddenStatus = await branchApiPage.evaluate(async ({ email, password, convId, body }) => {
+      const getCookie = (name: string) => {
+        const prefix = `${name}=`;
+        const hit = document.cookie.split('; ').find((c) => c.startsWith(prefix));
+        return hit ? decodeURIComponent(hit.slice(prefix.length)) : '';
+      };
+      await fetch('/sanctum/staff/csrf-cookie', { credentials: 'include' });
+      await fetch('/api/staff/login', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': getCookie('XSRF-STAFF') },
+        body: JSON.stringify({ email, password }),
+      });
+      const res = await fetch(`/api/staff/internal-conversations/${convId}/messages`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': getCookie('XSRF-STAFF') },
+        body: JSON.stringify({ body }),
+      });
+      return res.status;
+    }, { email: manager.username, password: demoSeedPassword, convId: directConvId, body: hiddenDirectText });
+    expect(sendHiddenStatus).toBe(201);
+
+    // Internal tab badge MUST show 1 unread (NOT auto-marked read while hidden on Support tab)!
+    await expect(screen.getByRole('tab', /المحادثات الداخلية/).getByText('1')).toBeVisible({ timeout: 15_000 });
+
+    // Switch back to Internal tab -> message is now displayed and marked read!
+    await screen.getByRole('tab', /المحادثات الداخلية/).tap();
+    await expect(screen.getByText(hiddenDirectText).first()).toBeVisible({ timeout: 10_000 });
+    await expect(screen.getByRole('tab', /المحادثات الداخلية/).getByText('1')).not.toBeVisible({ timeout: 10_000 });
+
+    // P2-2: While Online Manager stays on Internal tab, Customer replies to the support thread ->
+    // Support tab unread badge MUST update live to 1 without switching tabs!
+    const customerReplyCtx = await peerBrowser.newContext();
+    const customerReplyPage = await customerReplyCtx.newPage();
+    await customerReplyPage.goto(`${baseOrigin}/login`);
+    const customerReplyStatus = await customerReplyPage.evaluate(async (convId) => {
+      const getCookie = (name: string) => {
+        const prefix = `${name}=`;
+        const hit = document.cookie.split('; ').find((c) => c.startsWith(prefix));
+        return hit ? decodeURIComponent(hit.slice(prefix.length)) : '';
+      };
+      await fetch('/sanctum/customers/csrf-cookie', { credentials: 'include' });
+      await fetch('/api/customers/login', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': getCookie('XSRF-CUSTOMER') },
+        body: JSON.stringify({ email: 'customer1@example.com', password: 'password123' }),
+      });
+      const res = await fetch(`/api/customers/support-conversations/${convId}/messages`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': getCookie('XSRF-CUSTOMER') },
+        body: JSON.stringify({ body: 'Live customer follow-up while staff is on Internal tab.' }),
+      });
+      return res.status;
+    }, conversationId);
+    expect(customerReplyStatus).toBe(201);
+    await customerReplyCtx.close();
+
+    await expect(screen.getByRole('tab', /دعم الزبائن/).getByText('1')).toBeVisible({ timeout: 15_000 });
+
+    // P2-3: Reconnect catch-up: disconnect Online Manager's Echo WebSocket, have Branch Manager send a message,
+    // then reconnect Echo WebSocket -> missed message appears automatically via REST catch-up!
+    await browser.evaluate(() => {
+      const instances = (window as unknown as { Pusher?: { instances?: Array<{ disconnect: () => void }> } }).Pusher?.instances ?? [];
+      for (const inst of instances) inst.disconnect();
+    });
+    await expect(screen.getByText('جارٍ الاتصال...')).toBeVisible({ timeout: 10_000 });
+
+    const offlineMissedText = 'Offline-Missed-Message-2026';
+    const sendOfflineStatus = await branchApiPage.evaluate(async ({ convId, body }) => {
+      const prefix = 'XSRF-STAFF=';
+      const hit = document.cookie.split('; ').find((c) => c.startsWith(prefix));
+      const xsrf = hit ? decodeURIComponent(hit.slice(prefix.length)) : '';
+      const res = await fetch(`/api/staff/internal-conversations/${convId}/messages`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': xsrf },
+        body: JSON.stringify({ body }),
+      });
+      return res.status;
+    }, { convId: directConvId, body: offlineMissedText });
+    expect(sendOfflineStatus).toBe(201);
+
+    await browser.evaluate(() => {
+      const instances = (window as unknown as { Pusher?: { instances?: Array<{ connect: () => void }> } }).Pusher?.instances ?? [];
+      for (const inst of instances) inst.connect();
+    });
+    await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
+    await expect(screen.getByText(offlineMissedText).first()).toBeVisible({ timeout: 15_000 });
+
+    await branchApiCtx.close();
+    await screen.getByRole('tab', /دعم الزبائن/).tap();
+    await screen.getByRole('button', /Shared Inbox Claim Test 2026/).tap();
   } finally {
     await peerBrowser.close();
   }

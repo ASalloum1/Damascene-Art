@@ -20,13 +20,17 @@ const ICONS = { ArrowLeft, ArrowRight, ImagePlus, Lock, MessageSquare, Plus, Sen
 export default function MessagesPage({ navigationOptions, onNavigate }) {
   const { user } = useAuth();
   const role = user?.role || 'store-manager';
-  const echoReady = ensureStaffEcho(user?.id ? `${role}:${user.id}` : null);
+  const broadcastChannelKey = user?.broadcastChannelKey ?? null;
+  const echoReady = ensureStaffEcho(
+    user?.id && broadcastChannelKey ? `${role}:${user.id}:${broadcastChannelKey}` : null,
+  );
 
   return (
     <div className="page-enter">
       <InternalMessagesWorkspace
         currentUserId={user?.id ?? null}
         currentUserRole={role}
+        broadcastChannelKey={broadcastChannelKey}
         initialConversationId={navigationOptions?.conversationId ?? null}
         initialTab={navigationOptions?.tab || 'internal'}
         useEcho={echoReady ? useEcho : null}

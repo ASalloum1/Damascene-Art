@@ -72,28 +72,115 @@ function linkedLabel(record, english) {
   return `${label} ${record.reference}`;
 }
 
-function CustomerSupportSubscriber({ conversationId, onMessage }) {
+function CustomerSupportSubscriber({ conversationId, broadcastChannelKey, onMessage, onResubscribed }) {
   const ref = useRef(onMessage);
+  const resubscribedRef = useRef(onResubscribed);
+  const hasSubscribedOnceRef = useRef(false);
+
   useEffect(() => {
     ref.current = onMessage;
   }, [onMessage]);
 
-  useEcho(
-    `support-conversations.${conversationId}`,
+  useEffect(() => {
+    resubscribedRef.current = onResubscribed;
+  }, [onResubscribed]);
+
+  const { channel } = useEcho(
+    `support-conversations.${conversationId}.${broadcastChannelKey}`,
     '.support.message.sent',
     (payload) => {
       if (payload?.message) {
         ref.current(payload);
       }
     },
-    [conversationId],
+    [conversationId, broadcastChannelKey],
   );
+
+  useEffect(() => {
+    hasSubscribedOnceRef.current = false;
+    const ch = typeof channel === 'function' ? channel() : null;
+    const sub = ch?.subscription;
+    if (!sub || typeof sub.bind !== 'function') return undefined;
+    const handleSubscribed = () => {
+      if (hasSubscribedOnceRef.current) {
+        resubscribedRef.current?.();
+      } else {
+        hasSubscribedOnceRef.current = true;
+      }
+    };
+    sub.bind('pusher:subscription_succeeded', handleSubscribed);
+    return () => {
+      if (typeof sub.unbind === 'function') {
+        sub.unbind('pusher:subscription_succeeded', handleSubscribed);
+      }
+    };
+  }, [channel, conversationId, broadcastChannelKey]);
 
   return null;
 }
 
-function CustomerConnectionBadge({ english }) {
+function CustomerSupportInboxSubscriber({ broadcastChannelKey, onInboxUpdate, onResubscribed }) {
+  const ref = useRef(onInboxUpdate);
+  const resubscribedRef = useRef(onResubscribed);
+  const hasSubscribedOnceRef = useRef(false);
+
+  useEffect(() => {
+    ref.current = onInboxUpdate;
+  }, [onInboxUpdate]);
+
+  useEffect(() => {
+    resubscribedRef.current = onResubscribed;
+  }, [onResubscribed]);
+
+  const { channel } = useEcho(
+    `customer-support-inbox.${broadcastChannelKey}`,
+    '.customer.support.inbox.updated',
+    (payload) => {
+      ref.current(payload);
+    },
+    [broadcastChannelKey],
+  );
+
+  useEffect(() => {
+    hasSubscribedOnceRef.current = false;
+    const ch = typeof channel === 'function' ? channel() : null;
+    const sub = ch?.subscription;
+    if (!sub || typeof sub.bind !== 'function') return undefined;
+    const handleSubscribed = () => {
+      if (hasSubscribedOnceRef.current) {
+        resubscribedRef.current?.();
+      } else {
+        hasSubscribedOnceRef.current = true;
+      }
+    };
+    sub.bind('pusher:subscription_succeeded', handleSubscribed);
+    return () => {
+      if (typeof sub.unbind === 'function') {
+        sub.unbind('pusher:subscription_succeeded', handleSubscribed);
+      }
+    };
+  }, [channel, broadcastChannelKey]);
+
+  return null;
+}
+
+function CustomerConnectionBadge({ english, onReconnected }) {
   const status = useConnectionStatus();
+  const prevStatusRef = useRef(status);
+  const onReconnectedRef = useRef(onReconnected);
+
+  useEffect(() => {
+    onReconnectedRef.current = onReconnected;
+  }, [onReconnected]);
+
+  useEffect(() => {
+    const prev = prevStatusRef.current;
+    prevStatusRef.current = status;
+    if (status === 'connected' && prev && prev !== 'connected') {
+      onReconnectedRef.current?.();
+    }
+  }, [status]);
+
   const connected = status === 'connected';
   return (
     <span className={styles.statusPill} data-connected={connected ? 'true' : 'false'} role="status">
@@ -113,7 +200,10 @@ export function ContactPage({ onNavigate }) {
   const english = preferences.language === 'en';
   const customerUser = session?.user ?? null;
   const isLoggedIn = Boolean(customerUser);
-  const echoReady = ensureCustomerEcho(customerUser?.id ? `customer:${customerUser.id}` : null);
+  const broadcastChannelKey = customerUser?.broadcast_channel_key ?? null;
+  const echoReady = ensureCustomerEcho(
+    customerUser?.id && broadcastChannelKey ? `customer:${customerUser.id}:${broadcastChannelKey}` : null,
+  );
 
   // New Contact Us / Support form state
   const [viewMode, setViewMode] = useState('inbox'); // 'inbox' | 'new'
@@ -145,23 +235,49 @@ export function ContactPage({ onNavigate }) {
   const newFileRef = useRef(null);
   const replyFileRef = useRef(null);
   const messagesEndRef = useRef(null);
+  const viewModeRef = useRef(viewMode);
+  const selectedIdRef = useRef(selectedId);
+  const identityTokenRef = useRef(`${customerUser?.id || ''}:${broadcastChannelKey || ''}`);
+  const catchUpListAbortRef = useRef(null);
+  const catchUpThreadAbortRef = useRef(null);
+
+  useEffect(() => {
+    viewModeRef.current = viewMode;
+  }, [viewMode]);
+
+  useEffect(() => {
+    selectedIdRef.current = selectedId;
+  }, [selectedId]);
+
+  useEffect(() => {
+    identityTokenRef.current = `${customerUser?.id || ''}:${broadcastChannelKey || ''}`;
+    catchUpListAbortRef.current?.abort();
+    catchUpThreadAbortRef.current?.abort();
+  }, [customerUser?.id, broadcastChannelKey]);
+
+  const isCustomerThreadDisplayed = useCallback((conversationId) => (
+    viewModeRef.current === 'inbox'
+    && Number(selectedIdRef.current) === Number(conversationId)
+    && (typeof document === 'undefined' || document.visibilityState === 'visible')
+  ), []);
 
   const loadConversations = useCallback(async (signal) => {
     if (!isLoggedIn) return;
+    const identityAtStart = identityTokenRef.current;
     setLoadingList(true);
     try {
       const data = await fetchCustomerSupportConversations({ signal });
-      if (signal?.aborted) return;
+      if (signal?.aborted || identityTokenRef.current !== identityAtStart) return;
       const items = data.conversations ?? [];
       setConversations(items);
       setTotalUnread(Number(data.total_unread_count ?? 0));
       setError('');
     } catch (err) {
-      if (!signal?.aborted) {
+      if (!signal?.aborted && identityTokenRef.current === identityAtStart) {
         setError(err?.message || (english ? 'Unable to load support conversations.' : 'تعذّر تحميل محادثات الدعم.'));
       }
     } finally {
-      if (!signal?.aborted) setLoadingList(false);
+      if (!signal?.aborted && identityTokenRef.current === identityAtStart) setLoadingList(false);
     }
   }, [isLoggedIn, english]);
 
@@ -170,10 +286,11 @@ export function ContactPage({ onNavigate }) {
       setMessages([]);
       return;
     }
+    const identityAtStart = identityTokenRef.current;
     setLoadingThread(true);
     try {
       const data = await fetchCustomerSupportConversation(conversationId, { signal });
-      if (signal?.aborted) return;
+      if (signal?.aborted || identityTokenRef.current !== identityAtStart) return;
       const loaded = dedupeMessages(data.messages ?? []);
       setMessages(loaded);
       if (data.conversation) {
@@ -184,22 +301,37 @@ export function ContactPage({ onNavigate }) {
             : [data.conversation, ...prev];
         });
       }
-      if ((data.conversation?.unread_count ?? 0) > 0 && loaded.length > 0) {
+      if ((data.conversation?.unread_count ?? 0) > 0 && loaded.length > 0 && isCustomerThreadDisplayed(conversationId)) {
         const lastId = loaded.at(-1)?.id ?? null;
         const readRes = await markCustomerSupportRead(conversationId, lastId);
-        if (!signal?.aborted) {
+        if (!signal?.aborted && identityTokenRef.current === identityAtStart) {
           setConversations((prev) => prev.map((c) => (c.id === conversationId ? { ...c, unread_count: 0 } : c)));
           setTotalUnread(Number(readRes.total_unread_count ?? 0));
         }
       }
     } catch (err) {
-      if (!signal?.aborted) {
+      if (!signal?.aborted && identityTokenRef.current === identityAtStart) {
         setError(err?.message || (english ? 'Unable to load conversation.' : 'تعذّر تحميل المحادثة.'));
       }
     } finally {
-      if (!signal?.aborted) setLoadingThread(false);
+      if (!signal?.aborted && identityTokenRef.current === identityAtStart) setLoadingThread(false);
     }
-  }, [isLoggedIn, english]);
+  }, [isLoggedIn, english, isCustomerThreadDisplayed]);
+
+  const triggerAuthoritativeCatchUp = useCallback(() => {
+    if (!isLoggedIn) return;
+    catchUpListAbortRef.current?.abort();
+    const listController = new AbortController();
+    catchUpListAbortRef.current = listController;
+    void loadConversations(listController.signal);
+
+    if (viewModeRef.current === 'inbox' && selectedIdRef.current) {
+      catchUpThreadAbortRef.current?.abort();
+      const threadController = new AbortController();
+      catchUpThreadAbortRef.current = threadController;
+      void loadThread(selectedIdRef.current, threadController.signal);
+    }
+  }, [isLoggedIn, loadConversations, loadThread]);
 
   useEffect(() => {
     if (!isLoggedIn) return undefined;
@@ -220,14 +352,25 @@ export function ContactPage({ onNavigate }) {
   }, [isLoggedIn, loadConversations]);
 
   useEffect(() => {
-    if (!selectedId || !isLoggedIn) {
-      setMessages([]);
+    if (!selectedId || !isLoggedIn || viewMode !== 'inbox') {
+      if (!selectedId) setMessages([]);
       return undefined;
     }
     const controller = new AbortController();
     void loadThread(selectedId, controller.signal);
     return () => controller.abort();
-  }, [selectedId, isLoggedIn, loadThread]);
+  }, [selectedId, isLoggedIn, viewMode, loadThread]);
+
+  useEffect(() => {
+    if (!isLoggedIn) return undefined;
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        triggerAuthoritativeCatchUp();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
+  }, [isLoggedIn, triggerAuthoritativeCatchUp]);
 
   useEffect(() => {
     if (!newImageFile) {
@@ -256,6 +399,8 @@ export function ContactPage({ onNavigate }) {
   const handleRealtimeSupportMessage = useCallback((payload) => {
     const incoming = payload?.message;
     if (!incoming) return;
+    const identityAtStart = identityTokenRef.current;
+    const displayedNow = isCustomerThreadDisplayed(incoming.conversation_id);
     setMessages((prev) => dedupeMessages([...prev, incoming]));
     setConversations((prev) => {
       const updated = prev.map((c) => (
@@ -275,11 +420,32 @@ export function ContactPage({ onNavigate }) {
       });
     });
     if (incoming.sender_role === 'support_team') {
-      markCustomerSupportRead(incoming.conversation_id, incoming.id)
-        .then((res) => setTotalUnread(Number(res.total_unread_count ?? 0)))
-        .catch(() => {});
+      if (displayedNow) {
+        markCustomerSupportRead(incoming.conversation_id, incoming.id)
+          .then((res) => {
+            if (identityTokenRef.current !== identityAtStart) return;
+            setConversations((prev) => prev.map((c) => (
+              c.id === incoming.conversation_id ? { ...c, unread_count: 0 } : c
+            )));
+            setTotalUnread(Number(res.total_unread_count ?? 0));
+          })
+          .catch(() => {});
+      } else {
+        void loadConversations();
+      }
     }
-  }, []);
+  }, [isCustomerThreadDisplayed, loadConversations]);
+
+  const handleCustomerInboxUpdate = useCallback((payload) => {
+    void loadConversations();
+    if (
+      payload?.conversation_id
+      && viewModeRef.current === 'inbox'
+      && Number(payload.conversation_id) === Number(selectedIdRef.current)
+    ) {
+      void loadThread(Number(payload.conversation_id));
+    }
+  }, [loadConversations, loadThread]);
 
   const handleSubmitNew = async (event) => {
     event?.preventDefault?.();
@@ -390,10 +556,20 @@ export function ContactPage({ onNavigate }) {
       dir={english ? 'ltr' : 'rtl'}
       data-support-theme={preferences.theme}
     >
-      {selectedId && echoReady ? (
+      {isLoggedIn && echoReady && broadcastChannelKey ? (
+        <CustomerSupportInboxSubscriber
+          broadcastChannelKey={broadcastChannelKey}
+          onInboxUpdate={handleCustomerInboxUpdate}
+          onResubscribed={triggerAuthoritativeCatchUp}
+        />
+      ) : null}
+
+      {selectedId && echoReady && broadcastChannelKey ? (
         <CustomerSupportSubscriber
           conversationId={selectedId}
+          broadcastChannelKey={broadcastChannelKey}
           onMessage={handleRealtimeSupportMessage}
+          onResubscribed={triggerAuthoritativeCatchUp}
         />
       ) : null}
 
@@ -405,7 +581,9 @@ export function ContactPage({ onNavigate }) {
             : 'أرسل استفسارك مع إمكانية إرفاق صورة وتابع الردود ذهاباً وإياباً مع فريق الدعم.'}
         />
         <div className={styles.topControls}>
-          {isLoggedIn && echoReady ? <CustomerConnectionBadge english={english} /> : null}
+          {isLoggedIn && echoReady ? (
+            <CustomerConnectionBadge english={english} onReconnected={triggerAuthoritativeCatchUp} />
+          ) : null}
           <AuthPreferenceControls />
         </div>
       </div>

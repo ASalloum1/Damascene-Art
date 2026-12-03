@@ -89,7 +89,7 @@ function StatusBadge({ status }) {
   return <Badge text={meta?.label || status || '—'} variant={meta?.variant || 'default'} />;
 }
 
-export default function OrdersManagementPage() {
+export default function OrdersManagementPage({ navigationOptions = {} }) {
   const { showToast } = useToast();
 
   // Data
@@ -140,6 +140,13 @@ export default function OrdersManagementPage() {
 
   // Fresh details for the open order: GET /api/admin/orders/{id}.
   const viewOrderId = viewOrder?.id;
+  useEffect(() => {
+    const requestedOrderId = Number(navigationOptions?.orderId);
+    if (!requestedOrderId) return;
+    setViewOrder((current) => (Number(current?.id) === requestedOrderId ? current : { id: requestedOrderId }));
+    setDetailsKey((key) => key + 1);
+  }, [navigationOptions?.orderId, navigationOptions?.navNonce]);
+
   useEffect(() => {
     if (!viewOrderId) return undefined;
     const controller = new AbortController();

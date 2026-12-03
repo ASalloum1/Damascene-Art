@@ -48,38 +48,53 @@ function dedupeMessages(list) {
   return next.sort((a, b) => Number(a.id) - Number(b.id));
 }
 
-function SupportInboxSubscriber({ useEcho, onInboxEvent }) {
-  const ref = useRef(onInboxEvent);
-  useEffect(() => {
-    ref.current = onInboxEvent;
-  }, [onInboxEvent]);
-
-  useEcho(
-    'support-inbox',
-    '.support.conversation.updated',
-    (payload) => {
-      ref.current(payload);
-    },
-    [],
-  );
-
-  return null;
-}
-
-function SupportThreadSubscriber({ conversationId, useEcho, onThreadMessage }) {
+function SupportThreadSubscriber({
+  conversationId,
+  broadcastChannelKey,
+  useEcho,
+  onThreadMessage,
+  onResubscribed,
+}) {
   const ref = useRef(onThreadMessage);
+  const resubscribedRef = useRef(onResubscribed);
+  const hasSubscribedOnceRef = useRef(false);
+
   useEffect(() => {
     ref.current = onThreadMessage;
   }, [onThreadMessage]);
 
-  useEcho(
-    `support-conversations.${conversationId}`,
+  useEffect(() => {
+    resubscribedRef.current = onResubscribed;
+  }, [onResubscribed]);
+
+  const { channel } = useEcho(
+    `support-conversations.${conversationId}.${broadcastChannelKey}`,
     '.support.message.sent',
     (payload) => {
       ref.current(payload);
     },
-    [conversationId],
+    [conversationId, broadcastChannelKey],
   );
+
+  useEffect(() => {
+    hasSubscribedOnceRef.current = false;
+    const ch = typeof channel === 'function' ? channel() : null;
+    const sub = ch?.subscription;
+    if (!sub || typeof sub.bind !== 'function') return undefined;
+    const handleSubscribed = () => {
+      if (hasSubscribedOnceRef.current) {
+        resubscribedRef.current?.();
+      } else {
+        hasSubscribedOnceRef.current = true;
+      }
+    };
+    sub.bind('pusher:subscription_succeeded', handleSubscribed);
+    return () => {
+      if (typeof sub.unbind === 'function') {
+        sub.unbind('pusher:subscription_succeeded', handleSubscribed);
+      }
+    };
+  }, [channel, conversationId, broadcastChannelKey]);
 
   return null;
 }
@@ -87,6 +102,7 @@ function SupportThreadSubscriber({ conversationId, useEcho, onThreadMessage }) {
 export default function SupportInboxPanel({
   currentUserId,
   currentUserRole,
+  broadcastChannelKey = null,
   english,
   initialConversationId = null,
   useEcho,
@@ -162,7 +178,12 @@ export default function SupportInboxPanel({
         });
       }
       setError(null);
-      if ((data.conversation?.unread_count ?? 0) > 0 && loadedMessages.length > 0) {
+      if (
+        (data.conversation?.unread_count ?? 0) > 0
+        && loadedMessages.length > 0
+        && Number(selectedIdRef.current) === Number(conversationId)
+        && (typeof document === 'undefined' || document.visibilityState === 'visible')
+      ) {
         const lastId = loadedMessages.at(-1)?.id ?? null;
         const readResult = await markSupportConversationRead(conversationId, lastId);
         if (!signal?.aborted) {
@@ -203,9 +224,10 @@ export default function SupportInboxPanel({
   }, [selectedId, loadThread]);
 
   useEffect(() => {
-    const handleRefresh = () => {
+    const handleRefresh = (event) => {
       void loadConversations();
-      if (selectedIdRef.current) {
+      const targetId = event?.detail?.conversation_id;
+      if (selectedIdRef.current && (!targetId || Number(targetId) === Number(selectedIdRef.current))) {
         void loadThread(selectedIdRef.current);
       }
     };
@@ -227,18 +249,18 @@ export default function SupportInboxPanel({
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages.length, selectedId]);
 
-  const handleInboxEvent = useCallback((payload) => {
-    void loadConversations();
-    if (payload?.conversation_id && Number(payload.conversation_id) === Number(selectedIdRef.current)) {
-      void loadThread(Number(payload.conversation_id));
-    }
-  }, [loadConversations, loadThread]);
-
   const handleThreadMessage = useCallback((payload) => {
     if (payload?.conversation_id && Number(payload.conversation_id) === Number(selectedIdRef.current)) {
       void loadThread(Number(payload.conversation_id));
     }
   }, [loadThread]);
+
+  const handleThreadResubscribed = useCallback(() => {
+    void loadConversations();
+    if (selectedIdRef.current) {
+      void loadThread(selectedIdRef.current);
+    }
+  }, [loadConversations, loadThread]);
 
   async function handleToggleProactive() {
     const next = !proactiveOpen;
@@ -391,14 +413,13 @@ export default function SupportInboxPanel({
 
   return (
     <>
-      {useEcho ? (
-        <SupportInboxSubscriber useEcho={useEcho} onInboxEvent={handleInboxEvent} />
-      ) : null}
-      {selectedId && useEcho ? (
+      {selectedId && useEcho && broadcastChannelKey ? (
         <SupportThreadSubscriber
           conversationId={selectedId}
+          broadcastChannelKey={broadcastChannelKey}
           useEcho={useEcho}
           onThreadMessage={handleThreadMessage}
+          onResubscribed={handleThreadResubscribed}
         />
       ) : null}
 
@@ -592,7 +613,7 @@ export default function SupportInboxPanel({
                     <div className="im-conv-role">
                       {activeConversation.customer?.full_name} ({activeConversation.customer?.email})
                     </div>
-                    <div className="im-pill-row" style={{ marginTop: 4 }}>
+                    <div className="im-pill-row im-thread-pill-row">
                       <span className="im-pill" data-tone={isClosed ? 'closed' : 'open'}>
                         {isClosed ? (english ? 'Closed' : 'مغلقة') : (english ? 'Open' : 'مفتوحة')}
                       </span>
@@ -789,7 +810,7 @@ export default function SupportInboxPanel({
                   </div>
                 </form>
               )}
-              <div style={{ padding: '0 16px 10px', display: 'flex', justifyContent: 'flex-end' }}>
+              <div className="im-thread-footer">
                 <span className="im-immutable-note">
                   <Lock size={12} />
                   <span>{english ? 'Immutable support record' : 'سجل دعم ثابت'}</span>

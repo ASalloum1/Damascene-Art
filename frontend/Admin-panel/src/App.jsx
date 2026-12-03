@@ -56,12 +56,17 @@ function AdminShell() {
   const initialParams = new URLSearchParams(window.location.search);
   const initialPage = initialParams.get('page');
   const initialConversation = initialParams.get('conversation');
+  const initialOrder = initialParams.get('order');
+  const initialAllocation = initialParams.get('allocation');
   const [activePage, setActivePage] = useState(() => (initialPage && PAGES[initialPage] ? initialPage : 'dashboard'));
   const [navigationOptions, setNavigationOptions] = useState(() => ({
     tab: initialParams.get('tab') || undefined,
     conversationId: initialConversation && /^\d+$/.test(initialConversation) ? Number(initialConversation) : null,
+    orderId: initialOrder && /^\d+$/.test(initialOrder) ? Number(initialOrder) : null,
+    allocationId: initialAllocation && /^\d+$/.test(initialAllocation) ? Number(initialAllocation) : null,
+    navNonce: 0,
   }));
-  const { profile, logout } = useAdmin();
+  const { profile, broadcastChannelKey, logout } = useAdmin();
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
 
@@ -69,7 +74,7 @@ function AdminShell() {
 
   function navigateToPage(page, options = {}) {
     setActivePage(page);
-    setNavigationOptions(options || {});
+    setNavigationOptions({ ...(options || {}), navNonce: Date.now() });
   }
 
   return (
@@ -78,6 +83,7 @@ function AdminShell() {
       setActivePage={navigateToPage}
       adminName={profile?.full_name || 'المشرف العام'}
       adminId={profile?.id ?? null}
+      broadcastChannelKey={broadcastChannelKey}
       onLogout={logout}
     >
       <Suspense fallback={(

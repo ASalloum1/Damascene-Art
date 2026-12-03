@@ -18,14 +18,17 @@ import { ensureStaffEcho } from '../../utils/staffEcho.js';
 const ICONS = { ArrowLeft, ArrowRight, ImagePlus, Lock, MessageSquare, Plus, Send, Wifi, WifiOff, X };
 
 export default function MessagesPage({ navigationOptions, onNavigate }) {
-  const { profile } = useAdmin();
-  const echoReady = ensureStaffEcho(profile?.id ? `admin:${profile.id}` : null);
+  const { profile, broadcastChannelKey } = useAdmin();
+  const echoReady = ensureStaffEcho(
+    profile?.id && broadcastChannelKey ? `admin:${profile.id}:${broadcastChannelKey}` : null,
+  );
 
   return (
     <div className="page-enter">
       <InternalMessagesWorkspace
         currentUserId={profile?.id ?? null}
         currentUserRole="admin"
+        broadcastChannelKey={broadcastChannelKey}
         initialConversationId={navigationOptions?.conversationId ?? null}
         initialTab={navigationOptions?.tab || 'internal'}
         useEcho={echoReady ? useEcho : null}

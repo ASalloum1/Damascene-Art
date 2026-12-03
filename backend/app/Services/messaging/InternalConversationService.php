@@ -303,7 +303,8 @@ class InternalConversationService
                 'conversation_id' => $savedConversation->id,
                 'message_id' => $savedMessage->id,
                 'exception_class' => $exception::class,
-                'message' => $exception->getMessage(),
+                'file' => $exception->getFile(),
+                'line' => $exception->getLine(),
             ]);
         }
 
@@ -326,7 +327,8 @@ class InternalConversationService
                     'message_id' => $savedMessage->id,
                     'recipient_user_id' => $recipient->id,
                     'exception_class' => $exception::class,
-                    'message' => $exception->getMessage(),
+                    'file' => $exception->getFile(),
+                    'line' => $exception->getLine(),
                 ]);
             }
         }

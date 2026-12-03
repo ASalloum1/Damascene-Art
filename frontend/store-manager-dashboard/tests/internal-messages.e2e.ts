@@ -167,3 +167,181 @@ test('two managers exchange text and image in real time via Reverb, persist afte
   const overflow = await browser.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 2);
   expect(overflow).toBe(true);
 });
+
+test('revoked and logged-out authenticated WebSockets receive zero future private deliveries', async ({ app, browser, screen }) => {
+  const manager = credentials.user('manager');
+  const online = credentials.user('online');
+  const admin = credentials.user('admin');
+  const demoSeedPassword = process.env.E2E_USER_ONLINE_PASSWORD || 'password123';
+  const adminSeedPassword = process.env.E2E_USER_ADMIN_PASSWORD || 'password123';
+
+  // Sign in as Branch Manager in Session A (main browser).
+  await app.open('/staff/login');
+  await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 15_000 });
+  await screen.getByLabel('البريد الإلكتروني').fill(manager.username);
+  await screen.getByLabel('كلمة المرور').fill(manager.password);
+  await screen.getByRole('button', 'تسجيل الدخول').tap();
+  await expect(browser).toHaveURL('/store/', { timeout: 15_000 });
+  const baseOrigin = await browser.evaluate(() => window.location.origin);
+
+  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'الرسائل').tap();
+  await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
+  await screen.getByRole('button', 'محادثة جديدة').tap();
+  await expect(screen.getByText('اختر مديراً نشطاً')).toBeVisible({ timeout: 10_000 });
+  const startResPromise = browser.waitForResponse(/\/api\/staff\/internal-conversations(?:\?|$)/);
+  await screen.getByRole('button', /مدير الأونلاين/).first().tap();
+  const startJson = await (await startResPromise).json();
+  const conversationId = Number(startJson.data.conversation.id);
+  expect(conversationId).toBeGreaterThan(0);
+
+  const peerBrowser = await chromium.launch({ headless: true });
+  try {
+    // Open Session B for the SAME Branch Manager and subscribe to the same live conversation.
+    const sessionBCtx = await peerBrowser.newContext();
+    const sessionBPage = await sessionBCtx.newPage();
+    const sessionBFrames: string[] = [];
+    sessionBPage.on('websocket', (ws) => {
+      ws.on('framereceived', (frame) => {
+        if (typeof frame.payload === 'string') sessionBFrames.push(frame.payload);
+      });
+    });
+
+    await sessionBPage.goto(`${baseOrigin}/staff/login`);
+    await sessionBPage.getByLabel('البريد الإلكتروني').fill(manager.username);
+    await sessionBPage.getByLabel('كلمة المرور').fill(demoSeedPassword);
+    await sessionBPage.getByRole('button', { name: 'تسجيل الدخول' }).click();
+    await sessionBPage.waitForURL('**/store/**', { timeout: 15_000 });
+    await sessionBPage.getByRole('navigation', { name: 'القائمة الرئيسية' }).getByRole('button', { name: 'الرسائل' }).click();
+    await sessionBPage.getByText('متصل لحظياً').waitFor({ state: 'visible', timeout: 15_000 });
+    await sessionBPage.locator('.im-conv-item').first().click();
+    await sessionBPage.getByText('سجل خاص ثابت').waitFor({ state: 'visible', timeout: 10_000 });
+
+    // Open Online Manager context to send messages.
+    const onlineCtx = await peerBrowser.newContext();
+    const onlinePage = await onlineCtx.newPage();
+    await onlinePage.goto(`${baseOrigin}/staff/login`);
+    const onlineLoginStatus = await onlinePage.evaluate(async ({ email, password }) => {
+      const getCookie = (name: string) => {
+        const prefix = `${name}=`;
+        const hit = document.cookie.split('; ').find((c) => c.startsWith(prefix));
+        return hit ? decodeURIComponent(hit.slice(prefix.length)) : '';
+      };
+      await fetch('/sanctum/staff/csrf-cookie', { credentials: 'include' });
+      const res = await fetch('/api/staff/login', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': getCookie('XSRF-STAFF') },
+        body: JSON.stringify({ email, password }),
+      });
+      return res.status;
+    }, { email: online.username, password: demoSeedPassword });
+    expect(onlineLoginStatus).toBe(200);
+
+    // 1. Log out Session A server-side WITHOUT disconnecting Session A's Echo WebSocket!
+    const logoutStatus = await browser.evaluate(async () => {
+      const prefix = 'XSRF-STAFF=';
+      const hit = document.cookie.split('; ').find((c) => c.startsWith(prefix));
+      const xsrf = hit ? decodeURIComponent(hit.slice(prefix.length)) : '';
+      const res = await fetch('/api/staff/logout', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf },
+      });
+      return res.status;
+    });
+    expect(logoutStatus).toBe(204);
+
+    // Online Manager sends a unique probe message.
+    const probeAfterLogout = 'Probe-After-Session-A-Logout-2026';
+    const send1Status = await onlinePage.evaluate(async ({ convId, body }) => {
+      const prefix = 'XSRF-STAFF=';
+      const hit = document.cookie.split('; ').find((c) => c.startsWith(prefix));
+      const xsrf = hit ? decodeURIComponent(hit.slice(prefix.length)) : '';
+      const res = await fetch(`/api/staff/internal-conversations/${convId}/messages`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': xsrf },
+        body: JSON.stringify({ body }),
+      });
+      return res.status;
+    }, { convId: conversationId, body: probeAfterLogout });
+    expect(send1Status).toBe(201);
+
+    // Session B (still authenticated) receives it LIVE over WebSocket!
+    await sessionBPage.locator('.im-msg-text', { hasText: probeAfterLogout }).waitFor({ state: 'visible', timeout: 15_000 });
+    // Session A (logged out, socket still open) MUST NOT receive it!
+    const sessionASawProbe = await browser.evaluate((needle) => document.body.innerText.includes(needle), probeAfterLogout);
+    expect(sessionASawProbe).toBe(false);
+
+    // 2. Full revocation: Admin resets Branch Manager's password while Session B's WebSocket stays open!
+    const adminCtx = await peerBrowser.newContext();
+    const adminPage = await adminCtx.newPage();
+    await adminPage.goto(`${baseOrigin}/staff/login`);
+    const revokeResult = await adminPage.evaluate(async ({ email, password, targetEmail }) => {
+      const getCookie = (name: string) => {
+        const prefix = `${name}=`;
+        const hit = document.cookie.split('; ').find((c) => c.startsWith(prefix));
+        return hit ? decodeURIComponent(hit.slice(prefix.length)) : '';
+      };
+      await fetch('/sanctum/staff/csrf-cookie', { credentials: 'include' });
+      const loginRes = await fetch('/api/staff/login', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': getCookie('XSRF-STAFF') },
+        body: JSON.stringify({ email, password }),
+      });
+      if (!loginRes.ok) return { step: 'login', status: loginRes.status };
+
+      const usersRes = await fetch('/api/admin/users', { credentials: 'include', headers: { Accept: 'application/json' } });
+      const usersJson = await usersRes.json();
+      const target = (usersJson.data?.users ?? []).find((u: { email: string }) => u.email === targetEmail);
+      if (!target?.id) return { step: 'find', status: 404 };
+
+      const resetRes = await fetch(`/api/admin/users/${target.id}/reset-password`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': getCookie('XSRF-STAFF') },
+        body: JSON.stringify({ password: 'newPassword123', password_confirmation: 'newPassword123' }),
+      });
+      return { step: 'reset', status: resetRes.status };
+    }, { email: admin.username, password: adminSeedPassword, targetEmail: manager.username });
+    expect(revokeResult.status).toBe(200);
+
+    // Online Manager sends a second probe after full revocation.
+    const probeAfterRevoke = 'Probe-After-Full-Revoke-2026';
+    const send2Status = await onlinePage.evaluate(async ({ convId, body }) => {
+      const prefix = 'XSRF-STAFF=';
+      const hit = document.cookie.split('; ').find((c) => c.startsWith(prefix));
+      const xsrf = hit ? decodeURIComponent(hit.slice(prefix.length)) : '';
+      const res = await fetch(`/api/staff/internal-conversations/${convId}/messages`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': xsrf },
+        body: JSON.stringify({ body }),
+      });
+      return res.status;
+    }, { convId: conversationId, body: probeAfterRevoke });
+    expect(send2Status).toBe(201);
+
+    // Confirm broadcast delivery completed on Online Manager's own session, then verify Session B received ZERO frames with probeAfterRevoke!
+    const historyConfirmed = await onlinePage.evaluate(async ({ convId, body }) => {
+      const res = await fetch(`/api/staff/internal-conversations/${convId}`, {
+        credentials: 'include',
+        headers: { Accept: 'application/json' },
+      });
+      const json = await res.json();
+      return (json.data?.messages ?? []).some((m: { body: string }) => m.body === body);
+    }, { convId: conversationId, body: probeAfterRevoke });
+    expect(historyConfirmed).toBe(true);
+
+    const sessionBSawRevokedProbe = await sessionBPage.evaluate((needle) => document.body.innerText.includes(needle), probeAfterRevoke);
+    expect(sessionBSawRevokedProbe).toBe(false);
+    expect(sessionBFrames.some((payload) => payload.includes(probeAfterRevoke))).toBe(false);
+
+    await adminCtx.close();
+    await onlineCtx.close();
+    await sessionBCtx.close();
+  } finally {
+    await peerBrowser.close();
+  }
+});
