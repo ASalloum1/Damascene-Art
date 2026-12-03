@@ -24,6 +24,35 @@ export function formatDocumentTitle(pageTitle, portalTitle, language = 'ar') {
   return `${pageTitle} | ${portalTitle} — ${brand}`;
 }
 
+export function parsePositiveIntParam(value) {
+  if (value === undefined || value === null) return null;
+  const raw = String(value).trim();
+  if (!/^[1-9]\d*$/.test(raw)) return null;
+  const parsed = Number(raw);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
+export function buildNavigationOptions(routeState, navNonce = 0) {
+  const query = { ...(routeState?.query || {}) };
+  const conversationId = parsePositiveIntParam(query.conversationId) ?? parsePositiveIntParam(query.conversation);
+  const orderId = parsePositiveIntParam(query.orderId) ?? parsePositiveIntParam(query.order);
+  const allocationId = parsePositiveIntParam(query.allocationId) ?? parsePositiveIntParam(query.allocation);
+
+  delete query.conversationId;
+  delete query.orderId;
+  delete query.allocationId;
+  delete query.navNonce;
+
+  return {
+    ...query,
+    ...(routeState?.tab ? { tab: routeState.tab } : {}),
+    ...(conversationId !== null ? { conversationId } : {}),
+    ...(orderId !== null ? { orderId } : {}),
+    ...(allocationId !== null ? { allocationId } : {}),
+    navNonce,
+  };
+}
+
 export function pushRoute(url) {
   const current = `${window.location.pathname}${window.location.search}`;
   if (current === url) return;

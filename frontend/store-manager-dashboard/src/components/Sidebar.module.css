@@ -305,7 +305,9 @@ display: flex;
     inset-inline-end: 0;
     height: 100%;
     transform: translateX(-100%);
-    transition: transform var(--transition-layout);
+    visibility: hidden;
+    pointer-events: none;
+    transition: transform var(--transition-layout), visibility var(--transition-layout);
     z-index: 200;
   }
   :global([dir="ltr"]) .sidebar,
@@ -318,13 +320,19 @@ display: flex;
   }
   .sidebar.mobileOpen {
     transform: translateX(0);
+    visibility: visible;
+    pointer-events: auto;
   }
   .collapsed {
     width: var(--sidebar-width);
     transform: translateX(-100%);
+    visibility: hidden;
+    pointer-events: none;
   }
   .collapsed.mobileOpen {
     transform: translateX(0);
+    visibility: visible;
+    pointer-events: auto;
   }
 }
 

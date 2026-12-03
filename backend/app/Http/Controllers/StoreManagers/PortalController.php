@@ -379,43 +379,36 @@ class PortalController extends Controller
 
     public function messages(Request $request): JsonResponse
     {
-        return $this->respond($request, fn (Store $store): array => [
-            'messages' => $this->backofficeService->messages($request->query(), $store),
-        ], 'Messages retrieved successfully.', 'Unable to retrieve messages right now.');
+        return response()->json([
+            'message' => 'Branch managers do not have access to customer support messages.',
+        ], 403);
     }
 
     public function updateMessageStatus(Request $request, string $kind, int $message): JsonResponse
     {
-        return $this->respond($request, function (Store $store) use ($request, $kind, $message): array {
-            $data = $this->validateApiRequest($request, [
-                'status' => ['required', 'string', 'max:255'],
-                'reply' => ['nullable', 'string'],
-            ]);
-
-            return [
-                'message_item' => $this->backofficeService->updateMessageStatus($kind, $message, $data, $store),
-            ];
-        }, 'Message updated successfully.', 'Unable to update message right now.');
+        return response()->json([
+            'message' => 'Branch managers do not have access to customer support messages.',
+        ], 403);
     }
 
     public function notifications(Request $request): JsonResponse
     {
         return $this->respond($request, fn (Store $store): array => [
-            'notifications' => $this->backofficeService->notifications($store),
+            'notifications' => $this->backofficeService->notifications($store, $request->user()),
         ], 'Notifications retrieved successfully.', 'Unable to retrieve notifications right now.');
     }
 
     public function markNotificationRead(Request $request, int $notification): JsonResponse
     {
         return $this->respond($request, fn (Store $store): array => [
-            'notification' => $this->backofficeService->markNotificationRead($notification, $store),
+            'notification' => $this->backofficeService->markNotificationRead($notification, $store, $request->user()),
         ], 'Notification marked as read successfully.', 'Unable to update notification right now.');
     }
 
     public function markAllNotificationsRead(Request $request): JsonResponse
     {
-        return $this->respond($request, function (Store $store): array {
-            $this->backofficeService->markAllNotificationsRead($store);
+        return $this->respond($request, function (Store $store) use ($request): array {
+            $this->backofficeService->markAllNotificationsRead($store, $request->user());
 
             return [];
         }, 'All notifications marked as read successfully.', 'Unable to update notifications right now.');

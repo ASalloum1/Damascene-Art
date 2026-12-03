@@ -13,6 +13,7 @@ class SystemNotification extends Model
     protected $fillable = [
         'audience',
         'store_id',
+        'user_id',
         'type',
         'title',
         'description',
@@ -27,5 +28,10 @@ class SystemNotification extends Model
     public function store(): BelongsTo
     {
         return $this->belongsTo(Store::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 }

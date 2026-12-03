@@ -4,6 +4,7 @@ import { CustomerPrivateVisibilityContext } from './context/customerPrivateVisib
 import { API_CONFIG } from './config/api.config.js';
 import { useApi } from './context/apiContext.js';
 import { checkCustomerSession, clearCustomer, confirmCustomer, customerFetch, customerSessionSnapshot, notifyCustomerChange } from './api/customerAuth.js';
+import { disconnectCustomerEcho } from './utils/customerEcho.js';
 import { AuthPreferenceControls, AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../shared/authPreferencesContext.js';
 import { Navbar } from './components/Navbar.jsx';
@@ -349,6 +350,7 @@ function AppContent() {
     try {
       const response = await customerFetch('/api/customers/logout', { method: 'POST' });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      disconnectCustomerEcho();
       clearCustomer();
       notifyCustomerChange();
       setLoginRedirectInfo(null);

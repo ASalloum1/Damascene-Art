@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildNavigationOptions,
   buildRouteUrl,
   formatDocumentTitle,
   normalizeBasePath,
+  parsePositiveIntParam,
   resolveStaffRoute,
 } from './staffRouter.mjs';
 
@@ -138,4 +140,120 @@ test('formatDocumentTitle uses unified format in Arabic and English', () => {
     formatDocumentTitle('Products', 'Branch Dashboard', 'en'),
     'Products | Branch Dashboard — Damascene Art',
   );
+});
+
+test('parsePositiveIntParam validates positive integer strings and rejects invalid values', () => {
+  assert.equal(parsePositiveIntParam('42'), 42);
+  assert.equal(parsePositiveIntParam(7), 7);
+  assert.equal(parsePositiveIntParam(' 15 '), 15);
+  assert.equal(parsePositiveIntParam('0'), null);
+  assert.equal(parsePositiveIntParam('-3'), null);
+  assert.equal(parsePositiveIntParam('abc'), null);
+  assert.equal(parsePositiveIntParam('12.5'), null);
+  assert.equal(parsePositiveIntParam(''), null);
+  assert.equal(parsePositiveIntParam(null), null);
+  assert.equal(parsePositiveIntParam(undefined), null);
+});
+
+test('buildNavigationOptions normalizes short and *Id deep-link params while preserving filters, tab, and local navNonce', () => {
+  const fromShortKeys = buildNavigationOptions({
+    tab: 'support',
+    query: {
+      conversation: '19',
+      order: '88',
+      allocation: '104',
+      store_id: '2',
+      date: '2026-12-03',
+    },
+  }, 5);
+
+  assert.equal(fromShortKeys.tab, 'support');
+  assert.equal(fromShortKeys.conversationId, 19);
+  assert.equal(fromShortKeys.orderId, 88);
+  assert.equal(fromShortKeys.allocationId, 104);
+  assert.equal(fromShortKeys.store_id, '2');
+  assert.equal(fromShortKeys.date, '2026-12-03');
+  assert.equal(fromShortKeys.navNonce, 5);
+
+  const fromLongKeys = buildNavigationOptions({
+    tab: 'fulfillment',
+    query: {
+      conversationId: '21',
+      orderId: '99',
+      allocationId: '105',
+      navNonce: '999',
+    },
+  }, 8);
+
+  assert.equal(fromLongKeys.conversationId, 21);
+  assert.equal(fromLongKeys.orderId, 99);
+  assert.equal(fromLongKeys.allocationId, 105);
+  assert.equal(fromLongKeys.navNonce, 8);
+});
+
+test('buildNavigationOptions drops invalid IDs and falls back from invalid *Id to valid short key', () => {
+  const invalidOnly = buildNavigationOptions({
+    tab: 'internal',
+    query: {
+      conversationId: 'not-a-number',
+      order: '0',
+      allocationId: '-4',
+      filter: 'open',
+    },
+  }, 3);
+
+  assert.equal('conversationId' in invalidOnly, false);
+  assert.equal('orderId' in invalidOnly, false);
+  assert.equal('allocationId' in invalidOnly, false);
+  assert.equal(invalidOnly.filter, 'open');
+  assert.equal(invalidOnly.navNonce, 3);
+
+  const fallback = buildNavigationOptions({
+    tab: 'internal',
+    query: {
+      conversationId: 'bad',
+      conversation: '33',
+    },
+  }, 4);
+  assert.equal(fallback.conversationId, 33);
+});
+
+test('resolveStaffRoute preserves query params across legacy notification aliases in standalone and prefixed bases', () => {
+  const legacyBranchTask = resolveStaffRoute({
+    pathname: '/store/',
+    search: '?page=order-fulfillment-tasks&allocation=77&order=12',
+    basePath: '/store/',
+    role: 'store-manager',
+    routes: STORE_ROUTES,
+    forbiddenSlugs: STORE_FORBIDDEN_SLUGS,
+    legacyAliases: {
+      'order-fulfillment-tasks': { routeId: 'order-fulfillment-tasks' },
+    },
+  });
+  assert.equal(legacyBranchTask.status, 'ok');
+  assert.equal(legacyBranchTask.route.id, 'order-fulfillment-tasks');
+  assert.equal(legacyBranchTask.canonicalUrl, '/store/fulfillment-tasks?allocation=77&order=12');
+  assert.equal(legacyBranchTask.needsReplace, true);
+
+  const options = buildNavigationOptions(legacyBranchTask, 2);
+  assert.equal(options.allocationId, 77);
+  assert.equal(options.orderId, 12);
+  assert.equal(options.navNonce, 2);
+
+  const standaloneReturn = resolveStaffRoute({
+    pathname: '/',
+    search: '?page=return-followups&order=55',
+    basePath: '/',
+    role: 'online-manager',
+    routes: STORE_ROUTES,
+    forbiddenSlugs: STORE_FORBIDDEN_SLUGS,
+    legacyAliases: {
+      'return-followups': { routeId: 'online-orders', tab: 'returns' },
+    },
+  });
+  assert.equal(standaloneReturn.status, 'ok');
+  assert.equal(standaloneReturn.route.id, 'online-orders');
+  assert.equal(standaloneReturn.tab, 'returns');
+  assert.equal(standaloneReturn.canonicalUrl, '/orders?order=55&tab=returns');
+  assert.equal(buildNavigationOptions(standaloneReturn, 1).orderId, 55);
 });

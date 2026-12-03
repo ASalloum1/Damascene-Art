@@ -8,9 +8,11 @@ import { AuthPreferenceControls, AuthPreferencesProvider } from '../../shared/Au
 import { useAuthPreferences } from '../../shared/authPreferencesContext.js';
 import StaffRouteStatus from '../../shared/StaffRouteStatus.jsx';
 import {
+  buildNavigationOptions,
   buildRouteUrl,
   formatDocumentTitle,
   normalizeBasePath,
+  parsePositiveIntParam,
   pushRoute,
   replaceRoute,
   resolveStaffRoute,
@@ -52,10 +54,10 @@ const PAGES = {
   profile: AdminProfilePage,
 };
 
-function resolveCurrentAdminRoute(basePath) {
+function resolveAdminLocation(pathname, search, basePath) {
   const resolved = resolveStaffRoute({
-    pathname: window.location.pathname,
-    search: window.location.search,
+    pathname,
+    search,
     basePath,
     role: 'admin',
     routes: ADMIN_ROUTES,
@@ -73,11 +75,30 @@ function resolveCurrentAdminRoute(basePath) {
       needsReplace: true,
     };
   }
+  if (
+    resolved.status === 'ok'
+    && resolved.route.id === 'orders'
+    && !resolved.query?.tab
+    && (parsePositiveIntParam(resolved.query?.orderId) ?? parsePositiveIntParam(resolved.query?.order)) !== null
+  ) {
+    const query = { ...resolved.query, tab: 'all-orders' };
+    return {
+      ...resolved,
+      tab: 'all-orders',
+      query,
+      canonicalUrl: buildRouteUrl(basePath, resolved.route.slug, query),
+      needsReplace: true,
+    };
+  }
   return resolved;
 }
 
+function resolveCurrentAdminRoute(basePath) {
+  return resolveAdminLocation(window.location.pathname, window.location.search, basePath);
+}
+
 function AdminShell() {
-  const { profile, logout } = useAdmin();
+  const { profile, broadcastChannelKey, logout } = useAdmin();
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const basePath = useMemo(() => normalizeBasePath(import.meta.env.BASE_URL || '/'), []);
@@ -122,6 +143,7 @@ function AdminShell() {
     const targetRoute = ADMIN_ROUTES.find((item) => item.id === targetId || item.slug === targetId);
     const query = {};
     for (const [key, value] of Object.entries(options || {})) {
+      if (key === 'navNonce') continue;
       if (key === 'filters' && value && typeof value === 'object' && !Array.isArray(value)) {
         for (const [filterKey, filterValue] of Object.entries(value)) {
           if (filterValue !== undefined && filterValue !== null && filterValue !== '') {
@@ -133,6 +155,13 @@ function AdminShell() {
       }
     }
     if (legacy?.tab && !query.tab) query.tab = legacy.tab;
+    if (
+      targetRoute?.id === 'orders'
+      && !query.tab
+      && (parsePositiveIntParam(query.orderId) ?? parsePositiveIntParam(query.order)) !== null
+    ) {
+      query.tab = 'all-orders';
+    }
     const nextUrl = targetRoute
       ? buildRouteUrl(basePath, targetRoute.slug, query)
       : buildRouteUrl(basePath, String(targetId || ''), query);
@@ -165,21 +194,7 @@ function AdminShell() {
       if (basePath === '/' && (pathname === '/admin' || pathname.startsWith('/admin/'))) {
         pathname = pathname.slice('/admin'.length) || '/';
       }
-      const searchParams = new URLSearchParams(parsed.search);
-      if (searchParams.has('countId') && !searchParams.has('tab')) {
-        searchParams.set('tab', 'treasury');
-      }
-      const normalizedSearch = searchParams.toString() ? `?${searchParams.toString()}` : '';
-      const resolved = resolveStaffRoute({
-        pathname,
-        search: normalizedSearch,
-        basePath,
-        role: 'admin',
-        routes: ADMIN_ROUTES,
-        forbiddenSlugs: ADMIN_FORBIDDEN_SLUGS,
-        foreignPrefixes: ['/store'],
-        legacyAliases: ADMIN_LEGACY_ALIASES,
-      });
+      const resolved = resolveAdminLocation(pathname, parsed.search, basePath);
       if (resolved.status === 'ok') {
         pushRoute(resolved.canonicalUrl);
         setLocationTick((tick) => tick + 1);
@@ -191,10 +206,10 @@ function AdminShell() {
 
   const activePageId = routeState.status === 'ok' ? routeState.route.id : null;
   const Page = activePageId ? PAGES[activePageId] : null;
-  const navigationOptions = useMemo(() => ({
-    ...(routeState.query || {}),
-    ...(routeState.tab ? { tab: routeState.tab } : {}),
-  }), [routeState]);
+  const navigationOptions = useMemo(
+    () => buildNavigationOptions(routeState, locationTick),
+    [routeState, locationTick],
+  );
   const navigationKey = `${routeState.status}:${routeState.canonicalUrl}`;
 
   return (
@@ -204,6 +219,8 @@ function AdminShell() {
       setActivePage={navigateToPage}
       onSelectNotification={handleSelectNotification}
       adminName={profile?.full_name || (english ? 'Stores Manager' : 'مدير المتاجر')}
+      adminId={profile?.id ?? null}
+      broadcastChannelKey={broadcastChannelKey}
       onLogout={logout}
       navigationKey={navigationKey}
     >

@@ -10,7 +10,7 @@
 // own backend/database/database.sqlite is never touched.
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, rmSync, writeFileSync } from 'node:fs';
+import { accessSync, constants, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,6 +18,9 @@ import { fileURLToPath } from 'node:url';
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const backendDir = path.resolve(appDir, '../../backend');
 const databasePath = process.env.E2E_DATABASE_PATH || path.join(backendDir, 'database', 'e2e.sqlite');
+const cachePath = path.resolve(`${databasePath}.cache`);
+mkdirSync(cachePath, { recursive: true });
+accessSync(cachePath, constants.W_OK);
 const BACKEND_READY_TIMEOUT_MS = 60_000;
 
 const appPort = Number(process.env.PORT);
@@ -29,7 +32,10 @@ if (!existsSync(path.join(backendDir, 'vendor', 'autoload.php'))) {
 }
 
 const backendPort = await freePort();
+const reverbPort = await freePort();
 const backendUrl = `http://127.0.0.1:${backendPort}`;
+const reverbUrl = `http://127.0.0.1:${reverbPort}`;
+const reverbAppKey = 'damascene-e2e-key';
 // Environment variables win over backend/.env (Laravel never overwrites
 // them), so a developer's own .env keeps working and is never edited.
 const backendEnv = {
@@ -42,8 +48,20 @@ const backendEnv = {
   SANCTUM_STATEFUL_DOMAINS: `127.0.0.1:${appPort}`,
   DB_CONNECTION: 'sqlite',
   DB_DATABASE: databasePath,
+  // Share cache across PHP/Reverb without polling the business database during writes.
+  CACHE_STORE: 'file',
+  CACHE_FILE_PATH: cachePath,
   LOG_CHANNEL: 'stderr',
   MAIL_MAILER: 'log',
+  BROADCAST_CONNECTION: 'reverb',
+  REVERB_APP_ID: 'damascene-e2e',
+  REVERB_APP_KEY: reverbAppKey,
+  REVERB_APP_SECRET: 'damascene-e2e-secret',
+  REVERB_HOST: '127.0.0.1',
+  REVERB_PORT: String(reverbPort),
+  REVERB_SCHEME: 'http',
+  REVERB_SERVER_HOST: '127.0.0.1',
+  REVERB_SERVER_PORT: String(reverbPort),
 };
 
 resetDatabase(backendEnv);
@@ -57,6 +75,13 @@ const backend = spawn(
 );
 backend.on('error', (error) => fail('main', `could not start "php artisan serve": ${error.message}`));
 
+const reverb = spawn(
+  'php',
+  ['artisan', 'reverb:start', '--host=127.0.0.1', `--port=${reverbPort}`],
+  { cwd: backendDir, env: backendEnv, stdio: ['ignore', 'inherit', 'inherit'] },
+);
+reverb.on('error', (error) => fail('main', `could not start "php artisan reverb:start": ${error.message}`));
+
 let vite;
 let gateway;
 let stopping = false;
@@ -65,6 +90,7 @@ async function stop(code) {
   stopping = true;
   await vite?.close().catch(() => {});
   if (gateway && gateway.exitCode === null && gateway.signalCode === null) gateway.kill('SIGTERM');
+  if (reverb.exitCode === null && reverb.signalCode === null) reverb.kill('SIGTERM');
   if (backend.exitCode === null && backend.signalCode === null) backend.kill('SIGTERM');
   process.exit(code);
 }
@@ -73,16 +99,26 @@ backend.on('exit', (code, signal) => {
   console.error(`[e2e-stack] main: backend exited (${signal ?? `code ${code}`})`);
   stop(1);
 });
+reverb.on('exit', (code, signal) => {
+  if (stopping) return;
+  console.error(`[e2e-stack] main: reverb exited (${signal ?? `code ${code}`})`);
+  stop(1);
+});
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => stop(0));
 
-await waitForBackend(`${backendUrl}/up`);
-console.log(`[e2e-stack] backend ready at ${backendUrl}`);
+await Promise.all([
+  waitForBackend(`${backendUrl}/up`),
+  waitForPort('127.0.0.1', reverbPort),
+]);
+console.log(`[e2e-stack] backend ready at ${backendUrl}, reverb ready at ${reverbUrl}`);
 
 // Vite runs in this process, so ending this process always ends Vite.
 // Browser API paths are relative; BACKEND_ORIGIN selects the server-side Vite
 // proxy target.
 process.env.VITE_API_BASE_URL = '';
+process.env.VITE_REVERB_APP_KEY = reverbAppKey;
 process.env.BACKEND_ORIGIN = backendUrl;
+process.env.REVERB_ORIGIN = reverbUrl;
 if (process.env.E2E_BUILT_DIR) {
   const customerPort = await freePort();
   const { preview } = await import('vite');
@@ -93,7 +129,7 @@ if (process.env.E2E_BUILT_DIR) {
   });
   gateway = spawn(process.execPath, [path.join(appDir, '../dev-gateway.mjs')], {
     cwd: path.join(appDir, '..'),
-    env: { ...process.env, PUBLIC_PORT: String(appPort), CUSTOMER_PORT: String(customerPort), BACKEND_ORIGIN: backendUrl },
+    env: { ...process.env, PUBLIC_PORT: String(appPort), CUSTOMER_PORT: String(customerPort), BACKEND_ORIGIN: backendUrl, REVERB_ORIGIN: reverbUrl },
     stdio: ['ignore', 'inherit', 'inherit'],
   });
   gateway.on('error', (error) => fail('main', `could not start gateway: ${error.message}`));
@@ -143,6 +179,20 @@ async function waitForBackend(url) {
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
   fail('waitForBackend', `backend did not answer ${url} within ${BACKEND_READY_TIMEOUT_MS} ms`);
+}
+
+async function waitForPort(host, port) {
+  const deadline = Date.now() + BACKEND_READY_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    const ok = await new Promise((resolve) => {
+      const socket = net.connect({ host, port });
+      socket.once('connect', () => { socket.destroy(); resolve(true); });
+      socket.once('error', () => { socket.destroy(); resolve(false); });
+    });
+    if (ok) return;
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  fail('waitForPort', `reverb did not listen on ${host}:${port} within ${BACKEND_READY_TIMEOUT_MS} ms`);
 }
 
 function freePort() {

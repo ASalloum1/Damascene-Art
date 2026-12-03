@@ -52,6 +52,11 @@ test('online coupons use the existing table and add-edit popup pattern', { sessi
   await expect(main.getByLabel('اسم الكوبون')).toHaveCount(0);
   await main.getByRole('button', 'إضافة كوبون جديد').tap();
   const dialog = screen.getByRole('dialog');
+  const expectEstablishedBackdrop = () => expect.poll(() => browser.evaluate(() => {
+    const backdrop = document.querySelector('[role="dialog"]')?.parentElement;
+    return backdrop ? getComputedStyle(backdrop).backgroundColor : '';
+  })).toBe('rgba(26, 31, 58, 0.45)');
+  await expectEstablishedBackdrop();
   const code = `DESIGN${Date.now()}`;
   await dialog.getByLabel('اسم الكوبون').fill('Design pattern coupon');
   await dialog.getByLabel('رمز الكوبون').fill(code);
@@ -72,6 +77,7 @@ test('online coupons use the existing table and add-edit popup pattern', { sessi
   await row.getByRole('button', 'خيارات', { exact: true }).tap();
   await row.getByRole('menuitem', 'تعديل', { exact: true }).tap();
   await expect.poll(() => browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await expectEstablishedBackdrop();
   await app.screenshot('spec127-coupon-popup-mobile');
   await dialog.getByRole('button', 'إلغاء', { exact: true }).tap();
   await browser.setViewport({ width: 1280, height: 720 });
@@ -84,6 +90,7 @@ test('online coupons use the existing table and add-edit popup pattern', { sessi
   await expect(dialog.getByRole('heading', 'Edit coupon')).toBeVisible();
   await expect(dialog).toHaveAttribute('dir', 'ltr');
   await expect.poll(() => browser.evaluate(() => document.documentElement.dir)).toBe('ltr');
+  await expectEstablishedBackdrop();
   await app.screenshot('spec127-coupon-popup-english-dark');
   await dialog.getByRole('button', 'Cancel', { exact: true }).tap();
   await row.getByRole('button', 'Options', { exact: true }).tap();

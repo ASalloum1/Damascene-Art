@@ -62,6 +62,25 @@ test('branch and online managers move split stock through one customer order', a
   await expect(orderDetail.getByRole('region', 'بيانات العميل والتوصيل').getByText('Rama Ali')).toBeVisible();
   await expect(orderDetail.getByText('٣٨.٥ $')).toBeVisible();
   await expect(orderDetail.getByRole('region', 'حالة التجميع')).toContainText('بانتظار استكمال: Fulfillment Test Bowl');
+  const assemblyBannerStyle = await browser.evaluate(() => {
+    const banner = document.querySelector('section[aria-label="حالة التجميع"]');
+    if (!banner) return null;
+    const heading = banner.querySelector('h3');
+    const body = banner.querySelector('p');
+    const icon = banner.querySelector('svg');
+    return {
+      background: getComputedStyle(banner).backgroundColor,
+      headingColor: heading ? getComputedStyle(heading).color : '',
+      bodyColor: body ? getComputedStyle(body).color : '',
+      iconColor: icon ? getComputedStyle(icon).color : '',
+    };
+  });
+  expect(assemblyBannerStyle).toEqual({
+    background: 'rgb(26, 31, 58)',
+    headingColor: 'rgb(255, 248, 240)',
+    bodyColor: 'rgb(237, 227, 212)',
+    iconColor: 'rgb(232, 213, 163)',
+  });
   await expectRtlViewport(browser, 1440);
   await browser.evaluate(() => document.querySelector('section[aria-label="حالة التجميع"]')?.scrollIntoView({ block: 'center' }));
   await app.screenshot('online-order-fulfillment-desktop');

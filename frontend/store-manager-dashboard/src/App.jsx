@@ -1,4 +1,5 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEchoNotification } from '@laravel/echo-react';
 import { ToastProvider } from './components/ui/Toast.jsx';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import { StoreManagerProvider, useStoreManager } from './context/StoreManagerContext.jsx';
@@ -14,9 +15,12 @@ import {
 import StaffLoginForm from '../../shared/StaffLoginForm.jsx';
 import { AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../shared/authPreferencesContext.js';
+import { fetchInternalConversations, fetchSupportConversations } from '../../shared/internalMessagingApi.mjs';
+import { ensureStaffEcho } from './utils/staffEcho.js';
 import { useStaffNotifications } from '../../shared/useStaffNotifications.js';
 import StaffRouteStatus from '../../shared/StaffRouteStatus.jsx';
 import {
+  buildNavigationOptions,
   buildRouteUrl,
   formatDocumentTitle,
   normalizeBasePath,
@@ -25,6 +29,24 @@ import {
   resolveStaffRoute,
 } from '../../shared/staffRouter.mjs';
 import styles from './App.module.css';
+
+function StaffNotificationSubscriber({ userId, broadcastChannelKey, onNotify }) {
+  const onNotifyRef = useRef(onNotify);
+  useEffect(() => {
+    onNotifyRef.current = onNotify;
+  }, [onNotify]);
+
+  useEchoNotification(
+    `App.Models.User.${userId}.${broadcastChannelKey}`,
+    () => {
+      onNotifyRef.current();
+    },
+    [],
+    [userId, broadcastChannelKey],
+  );
+
+  return null;
+}
 
 const DashboardPage = lazy(() => import('./pages/DashboardPage.jsx'));
 const ProductsHubPage = lazy(() => import('./pages/ProductsHubPage.jsx'));
@@ -81,10 +103,13 @@ function Dashboard() {
   const isOnlineManager = role === 'online-manager';
   const basePath = useMemo(() => normalizeBasePath(import.meta.env.BASE_URL || '/'), []);
   const navigationItems = isOnlineManager ? onlineManagerMenuItems : menuItems;
-
   const [locationTick, setLocationTick] = useState(0);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [messagesUnreadCount, setMessagesUnreadCount] = useState(0);
+  const echoReady = ensureStaffEcho(
+    user?.id && user?.broadcastChannelKey ? `${role}:${user.id}:${user.broadcastChannelKey}` : null,
+  );
 
   const routeState = useMemo(() => {
     void locationTick;
@@ -131,6 +156,7 @@ function Dashboard() {
     const targetRoute = STORE_ROUTES.find((item) => item.id === targetId || item.slug === targetId);
     const query = {};
     for (const [key, value] of Object.entries(options || {})) {
+      if (key === 'navNonce') continue;
       if (key === 'filters' && value && typeof value === 'object' && !Array.isArray(value)) {
         for (const [filterKey, filterValue] of Object.entries(value)) {
           if (filterValue !== undefined && filterValue !== null && filterValue !== '') {
@@ -187,6 +213,65 @@ function Dashboard() {
     markAllNotificationsRead,
   });
 
+  const refreshMessagesUnread = useCallback(async (signal) => {
+    try {
+      const [internalRes, supportRes] = await Promise.all([
+        fetchInternalConversations({ signal }),
+        isOnlineManager
+          ? fetchSupportConversations({ signal }).catch(() => ({ total_unread_count: 0 }))
+          : Promise.resolve({ total_unread_count: 0 }),
+      ]);
+      if (!signal?.aborted) {
+        setMessagesUnreadCount(
+          Number(internalRes?.total_unread_count ?? 0) + Number(supportRes?.total_unread_count ?? 0),
+        );
+      }
+    } catch (error) {
+      if (!signal?.aborted) {
+        console.error('Dashboard.refreshMessagesUnread: failed to load unread messages count', { status: error?.status, message: error?.message });
+      }
+    }
+  }, [isOnlineManager]);
+
+  const handleRealtimeNotification = useCallback(() => {
+    void refreshNotifications();
+    void refreshMessagesUnread();
+    window.dispatchEvent(new Event('internal-messages-refresh'));
+    if (isOnlineManager) {
+      window.dispatchEvent(new Event('support-messages-refresh'));
+    }
+  }, [isOnlineManager, refreshNotifications, refreshMessagesUnread]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.all([
+      fetchInternalConversations({ signal: controller.signal }),
+      isOnlineManager
+        ? fetchSupportConversations({ signal: controller.signal }).catch(() => ({ total_unread_count: 0 }))
+        : Promise.resolve({ total_unread_count: 0 }),
+    ])
+      .then(([internalRes, supportRes]) => {
+        if (!controller.signal.aborted) {
+          setMessagesUnreadCount(
+            Number(internalRes?.total_unread_count ?? 0) + Number(supportRes?.total_unread_count ?? 0),
+          );
+        }
+      })
+      .catch(() => {});
+    const handleUnreadUpdate = (event) => {
+      if (typeof event?.detail?.total === 'number') {
+        setMessagesUnreadCount(event.detail.total);
+      } else {
+        void refreshMessagesUnread();
+      }
+    };
+    window.addEventListener('internal-messages-unread-updated', handleUnreadUpdate);
+    return () => {
+      controller.abort();
+      window.removeEventListener('internal-messages-unread-updated', handleUnreadUpdate);
+    };
+  }, [isOnlineManager, refreshMessagesUnread]);
+
   const handleSelectNotification = useCallback((notification) => {
     if (!notification?.link) return;
     try {
@@ -225,10 +310,10 @@ function Dashboard() {
     ? (isOnlineManager && activePageId === 'profile' ? OnlineManagerProfilePage : PAGES[activePageId])
     : null;
 
-  const navigationOptions = useMemo(() => ({
-    ...(routeState.query || {}),
-    ...(routeState.tab ? { tab: routeState.tab } : {}),
-  }), [routeState]);
+  const navigationOptions = useMemo(
+    () => buildNavigationOptions(routeState, locationTick),
+    [routeState, locationTick],
+  );
 
   const navigationKey = `${routeState.status}:${routeState.canonicalUrl}`;
 
@@ -239,6 +324,13 @@ function Dashboard() {
       dir={english ? 'ltr' : 'rtl'}
       data-staff-theme={preferences.theme}
     >
+      {echoReady && user?.id && user?.broadcastChannelKey ? (
+        <StaffNotificationSubscriber
+          userId={user.id}
+          broadcastChannelKey={user.broadcastChannelKey}
+          onNotify={handleRealtimeNotification}
+        />
+      ) : null}
       <Sidebar
         activePage={activePageId}
         onNavigate={navigateToPage}
@@ -246,6 +338,7 @@ function Dashboard() {
         onToggle={() => setSidebarCollapsed((collapsed) => !collapsed)}
         mobileOpen={mobileOpen}
         onMobileClose={() => setMobileOpen(false)}
+        badgeCounts={{ messages: messagesUnreadCount }}
         items={navigationItems}
         subtitle={portalTitle}
       />

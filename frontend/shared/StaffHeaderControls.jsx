@@ -58,13 +58,11 @@ export default function StaffHeaderControls({
   const displayCount = notificationCount > 99 ? '99+' : String(notificationCount);
 
   function toggleNotifications() {
-    setOpenPanel((current) => {
-      const next = current === 'notifications' ? null : 'notifications';
-      if (next === 'notifications' && onOpenNotifications) {
-        onOpenNotifications();
-      }
-      return next;
-    });
+    const next = openPanel === 'notifications' ? null : 'notifications';
+    setOpenPanel(next);
+    if (next === 'notifications') {
+      onOpenNotifications?.();
+    }
   }
 
   function toggleAccountMenu() {
