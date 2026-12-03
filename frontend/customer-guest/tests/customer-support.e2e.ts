@@ -21,10 +21,59 @@ test('registered customer submits Contact Us with private image, receives live S
 
   const baseOrigin = await browser.evaluate(() => window.location.origin);
 
-  // 2. Navigate to Contact Us page.
+  // 2. Navigate to Contact Us page (with NO conversation selected yet).
   await screen.getByRole('button', /تواصل معنا/).first().tap();
   await expect(screen.getByRole('tab', /محادثات الدعم/)).toBeVisible({ timeout: 15_000 });
   await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
+
+  // 2b. Verify live proactive thread delivery when customer has NO conversation selected.
+  const proactiveBrowser = await chromium.launch({ headless: true });
+  try {
+    const proactiveCtx = await proactiveBrowser.newContext();
+    const proactivePage = await proactiveCtx.newPage();
+    await proactivePage.goto(`${baseOrigin}/staff/login`);
+    const proactiveSubject = 'Proactive Live Inbox 2026';
+    const proactiveBody = 'Hello! Proactive update from Support Team.';
+    const proactiveStatus = await proactivePage.evaluate(async ({ email, password, subject, body }) => {
+      const getCookie = (name: string) => {
+        const prefix = `${name}=`;
+        const hit = document.cookie.split('; ').find((c) => c.startsWith(prefix));
+        return hit ? decodeURIComponent(hit.slice(prefix.length)) : '';
+      };
+      await fetch('/sanctum/staff/csrf-cookie', { credentials: 'include' });
+      const loginRes = await fetch('/api/staff/login', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': getCookie('XSRF-STAFF') },
+        body: JSON.stringify({ email, password }),
+      });
+      if (!loginRes.ok) return loginRes.status;
+
+      const custRes = await fetch('/api/staff/support-conversations/customers', {
+        credentials: 'include',
+        headers: { Accept: 'application/json' },
+      });
+      const custJson = await custRes.json();
+      const target = (custJson.data?.customers ?? []).find((c: { email: string }) => c.email === 'customer1@example.com') ?? custJson.data?.customers?.[0];
+      if (!target?.id) return 404;
+
+      const createRes = await fetch('/api/staff/support-conversations', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': getCookie('XSRF-STAFF') },
+        body: JSON.stringify({ customer_user_id: target.id, subject, body }),
+      });
+      return createRes.status;
+    }, { email: admin.username, password: adminSeedPassword, subject: proactiveSubject, body: proactiveBody });
+    expect(proactiveStatus).toBe(201);
+    await proactiveCtx.close();
+
+    // Proactive conversation and unread badge appear LIVE in the customer inbox without reloading.
+    await expect(screen.getByRole('button', new RegExp(proactiveSubject))).toBeVisible({ timeout: 15_000 });
+    await expect(screen.getByRole('tab', /محادثات الدعم/).getByText('1')).toBeVisible({ timeout: 10_000 });
+  } finally {
+    await proactiveBrowser.close();
+  }
 
   // 3. Submit a new Contact Us support request with a private image.
   await screen.getByRole('tab', /مراسلة دعم جديدة/).tap();
