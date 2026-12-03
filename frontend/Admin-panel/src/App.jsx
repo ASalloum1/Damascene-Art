@@ -27,6 +27,7 @@ const CouponsManagementPage = lazy(() => import('./pages/admin/CouponsManagement
 const ExpensesVendorsManagementPage = lazy(() => import('./pages/admin/ExpensesVendorsManagement.jsx'));
 const BranchSettlementsPage = lazy(() => import('./pages/admin/BranchSettlements.jsx'));
 const FinancialReportsPage = lazy(() => import('./pages/admin/FinancialReports.jsx'));
+const TreasuryManagementPage = lazy(() => import('./pages/admin/TreasuryManagement.jsx'));
 const MarketingScenePage = lazy(() => import('./pages/MarketingScenePage.jsx'));
 
 const PAGES = {
@@ -43,6 +44,7 @@ const PAGES = {
   'expenses-vendors': ExpensesVendorsManagementPage,
   'branch-settlements': BranchSettlementsPage,
   'financial-reports': FinancialReportsPage,
+  'treasury-management': TreasuryManagementPage,
   analytics: AnalyticsPage,
   messages: MessagesPage,
   notifications: NotificationsPage,

@@ -44,6 +44,37 @@ class FinancialReportsController extends Controller
         }, 'Unable to retrieve daily treasury right now.', 'FinancialReportsController.treasury', translateHttpExceptions: true, translateModelNotFound: true);
     }
 
+    public function managementTreasury(Request $request): JsonResponse
+    {
+        return $this->handleRequestFailure(fn (): JsonResponse => response()->json([
+            'message' => 'Management treasury retrieved successfully.',
+            'data' => $this->service->managementTreasury($request->user()),
+        ]), 'Unable to retrieve management treasury right now.', 'FinancialReportsController.managementTreasury', translateHttpExceptions: true, translateModelNotFound: true);
+    }
+
+    public function storeWithdrawal(Request $request): JsonResponse
+    {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
+            $data = $this->validateApiRequest($request, [
+                'store_id' => ['required', 'integer', 'min:1'],
+                'mode' => ['required', 'in:full,partial'],
+                'amount' => ['required_if:mode,partial', 'prohibited_unless:mode,partial', 'numeric', 'gt:0', 'max:999999999999.99', 'decimal:0,2'],
+                'expected_balance' => ['required', 'numeric', 'min:-999999999999.99', 'max:999999999999.99', 'decimal:0,2'],
+                'cash_count_id' => ['sometimes', 'nullable', 'integer', 'min:1', 'exists:treasury_cash_counts,id'],
+                'actual_amount' => ['prohibited'],
+                'idempotency_key' => ['required', 'string', 'min:1', 'max:120'],
+                'note' => ['sometimes', 'nullable', 'string', 'max:500'],
+            ]);
+
+            $result = $this->service->withdraw($request->user(), $data);
+
+            return response()->json([
+                'message' => $result['replayed'] ? 'The original treasury withdrawal was returned.' : 'Treasury withdrawal recorded successfully.',
+                'data' => ['withdrawal' => $result['withdrawal']],
+            ], $result['replayed'] ? 200 : 201);
+        }, 'Unable to record treasury withdrawal right now.', 'FinancialReportsController.storeWithdrawal', translateHttpExceptions: true, translateModelNotFound: true);
+    }
+
     public function storeCount(Request $request): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request): JsonResponse {
@@ -57,6 +88,24 @@ class FinancialReportsController extends Controller
                 'data' => $this->service->recordCount($request->user(), (string) $data['actual_amount'], (string) $data['expected_balance']),
             ], 201);
         }, 'Unable to record treasury cash count right now.', 'FinancialReportsController.storeCount', translateHttpExceptions: true, translateModelNotFound: true);
+    }
+
+    public function storeManagementCount(Request $request): JsonResponse
+    {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
+            $data = $this->validateApiRequest($request, [
+                'store_id' => ['required', 'integer', 'min:1'],
+                'actual_amount' => ['required', 'numeric', 'min:0', 'max:999999999999.99', 'decimal:0,2'],
+                'expected_balance' => ['required', 'numeric', 'min:-999999999999.99', 'max:999999999999.99', 'decimal:0,2'],
+                'idempotency_key' => ['required', 'string', 'min:1', 'max:120'],
+            ]);
+            $result = $this->service->recordManagementCount($request->user(), $data);
+
+            return response()->json([
+                'message' => $result['replayed'] ? 'The original treasury cash count was returned.' : 'Treasury cash count recorded successfully.',
+                'data' => ['count' => $result['count'], 'replayed' => $result['replayed']],
+            ], $result['replayed'] ? 200 : 201);
+        }, 'Unable to record treasury cash count right now.', 'FinancialReportsController.storeManagementCount', translateHttpExceptions: true, translateModelNotFound: true);
     }
 
     public function counts(Request $request): JsonResponse

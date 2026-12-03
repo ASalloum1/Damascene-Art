@@ -9,6 +9,7 @@ class TreasuryMovement extends Model
 {
     protected $fillable = [
         'store_id',
+        'management_treasury_id',
         'movement_type',
         'source_type',
         'source_id',
@@ -33,5 +34,10 @@ class TreasuryMovement extends Model
     public function recordedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'recorded_by_user_id');
+    }
+
+    public function managementTreasury(): BelongsTo
+    {
+        return $this->belongsTo(ManagementTreasury::class);
     }
 }

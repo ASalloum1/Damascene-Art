@@ -14,6 +14,8 @@ class TreasuryCashCount extends Model
         'variance_amount',
         'counted_by_user_id',
         'counted_at',
+        'idempotency_key',
+        'request_fingerprint',
     ];
 
     protected function casts(): array

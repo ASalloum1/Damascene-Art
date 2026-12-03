@@ -29,6 +29,8 @@ export const ENDPOINTS = {
   analytics: '/api/admin/analytics',
   financialReport: '/api/admin/reports/financial',
   treasury: '/api/admin/treasury',
+  managementTreasury: '/api/admin/treasury/management',
+  treasuryWithdrawals: '/api/admin/treasury/withdrawals',
   treasuryCounts: '/api/admin/treasury/counts',
   treasuryCount: (countId) => `/api/admin/treasury/counts/${countId}`,
   users: '/api/admin/users',
@@ -172,6 +174,21 @@ export function fetchFinancialReport({ from, to, store_id, signal }) {
 /** GET /api/admin/treasury → one selected site or the active-site summaries. */
 export function fetchTreasury({ date, store_id, signal }) {
   return request(ENDPOINTS.treasury, { query: { date, store_id }, signal });
+}
+
+/** GET /api/admin/treasury/management → site cash accounts, management balance, and withdrawals. */
+export function fetchManagementTreasury(options) {
+  return request(ENDPOINTS.managementTreasury, options);
+}
+
+/** POST /api/admin/treasury/withdrawals → one atomic site-to-management cash transfer. */
+export function createTreasuryWithdrawal(body) {
+  return request(ENDPOINTS.treasuryWithdrawals, { method: 'POST', body });
+}
+
+/** POST /api/admin/treasury/counts → a durable, idempotent physical cash count. */
+export function createTreasuryCashCount(body) {
+  return request(ENDPOINTS.treasuryCounts, { method: 'POST', body });
 }
 
 /** GET /api/admin/treasury/counts → actual count history. */
