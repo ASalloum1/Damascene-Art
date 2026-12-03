@@ -19,7 +19,7 @@ Each frontend app has its own `package.json` and `package-lock.json`; there are 
 
 ## Running each part
 
-For local setup, follow [README.md](README.md) and the [backend setup](backend/README.md#setup). Copy an `.env.example` only when the target `.env` is missing. Generate a Laravel `APP_KEY` only when none is configured.
+For local setup, follow [README.md](README.md) and the [backend setup](backend/README.md#setup). Copy an `.env.example` only when the target `.env` is missing. Generate a Laravel `APP_KEY` only when none is configured. Live messaging and notifications require `php artisan reverb:start` with matching `REVERB_APP_KEY`/`VITE_REVERB_APP_KEY` and `/app` proxied via `REVERB_ORIGIN`; see [Realtime (Laravel Reverb)](backend/README.md#realtime-laravel-reverb) and [ADR 0015](decisions/0015-realtime-reverb-broadcasting.md).
 
 Start the AI gateway with `serve_all.py` on my laptop; in cloud sessions it cannot start (it hardcodes the Windows `.venv/Scripts/python.exe`), so install the service's `requirements.txt` and run it from its folder with `python3.12 -m uvicorn app.main:app --host 127.0.0.1 --port <port>` (chatbot 18001, visual-search 18002, scene-generation 18003).
 
