@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Services\messaging\BroadcastChannelGrantService;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -34,6 +35,14 @@ class User extends Authenticatable
     public function storeManager(): HasOne
     {
         return $this->hasOne(StoreManager::class);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function receivesBroadcastNotificationsOn(): array
+    {
+        return app(BroadcastChannelGrantService::class)->notificationChannelsForUser($this);
     }
 
     /**

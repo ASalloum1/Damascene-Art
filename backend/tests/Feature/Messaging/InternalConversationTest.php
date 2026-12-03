@@ -145,27 +145,29 @@ class InternalConversationTest extends TestCase
         Notification::assertNotSentTo($nonParticipantAdminC, InternalMessageReceivedNotification::class);
 
         // 4. Manager A can authorize the private conversation channel and own user channel.
+        $managerAKey = (string) $this->getJson('/api/staff/me')->assertOk()->json('data.user.broadcast_channel_key');
         $this->postJson('/api/staff/broadcasting/auth', [
             'socket_id' => '1234.5678',
-            'channel_name' => 'private-internal-conversations.'.$conversationId,
+            'channel_name' => 'private-internal-conversations.'.$conversationId.'.'.$managerAKey,
         ])->assertOk()->assertJsonStructure(['auth']);
 
         $this->postJson('/api/staff/broadcasting/auth', [
             'socket_id' => '1234.5678',
-            'channel_name' => 'private-App.Models.User.'.$managerA->id,
+            'channel_name' => 'private-App.Models.User.'.$managerA->id.'.'.$managerAKey,
         ])->assertOk()->assertJsonStructure(['auth']);
 
         // 5. Non-participant Admin C is denied channel auth, history, send, read, attachment, and private notifications.
         $this->signInPortal($nonParticipantAdminC);
+        $adminCKey = (string) $this->getJson('/api/staff/me')->assertOk()->json('data.user.broadcast_channel_key');
 
         $this->postJson('/api/staff/broadcasting/auth', [
             'socket_id' => '1234.5678',
-            'channel_name' => 'private-internal-conversations.'.$conversationId,
+            'channel_name' => 'private-internal-conversations.'.$conversationId.'.'.$adminCKey,
         ])->assertForbidden();
 
         $this->postJson('/api/staff/broadcasting/auth', [
             'socket_id' => '1234.5678',
-            'channel_name' => 'private-App.Models.User.'.$onlineManagerB->id,
+            'channel_name' => 'private-App.Models.User.'.$onlineManagerB->id.'.'.$adminCKey,
         ])->assertForbidden();
 
         $this->getJson('/api/staff/internal-conversations/'.$conversationId)->assertForbidden();
@@ -192,10 +194,11 @@ class InternalConversationTest extends TestCase
 
         // 6. Online Manager B sees unread count, notification, history, attachment, and can mark read.
         $this->signInPortal($onlineManagerB);
+        $onlineBKey = (string) $this->getJson('/api/staff/me')->assertOk()->json('data.user.broadcast_channel_key');
 
         $this->postJson('/api/staff/broadcasting/auth', [
             'socket_id' => '1234.5678',
-            'channel_name' => 'private-internal-conversations.'.$conversationId,
+            'channel_name' => 'private-internal-conversations.'.$conversationId.'.'.$onlineBKey,
         ])->assertOk()->assertJsonStructure(['auth']);
 
         $listResponse = $this->getJson('/api/staff/internal-conversations')->assertOk();

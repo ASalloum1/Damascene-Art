@@ -157,15 +157,17 @@ class FulfillmentMessageService
 
         if ($actor->type === 'admin') {
             $scope = $isWarehouse ? 'warehouse' : 'intervention';
-            $taskLink = $isWarehouse ? '/admin/?page=warehouse-fulfillment' : '/admin/?page=orders';
+            $taskLink = $isWarehouse
+                ? "/admin/?page=warehouse-fulfillment&allocation={$allocation->id}&order={$order->id}"
+                : "/admin/?page=orders&order={$order->id}&allocation={$allocation->id}";
             $targetPage = $isWarehouse ? 'warehouse-fulfillment' : 'orders';
         } elseif ($actor->type === 'online-manager') {
             $scope = 'online';
-            $taskLink = '/store/?page=online-orders';
+            $taskLink = "/store/?page=online-orders&order={$order->id}&allocation={$allocation->id}";
             $targetPage = 'online-orders';
         } else {
             $scope = 'branch';
-            $taskLink = '/store/?page=order-fulfillment-tasks';
+            $taskLink = "/store/?page=order-fulfillment-tasks&allocation={$allocation->id}&order={$order->id}";
             $targetPage = 'order-fulfillment-tasks';
         }
 
