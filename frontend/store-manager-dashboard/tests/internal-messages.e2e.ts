@@ -145,22 +145,29 @@ test('two managers exchange text and image in real time via Reverb, persist afte
     await peerBrowser.close();
   }
 
-  // 8. Verify AR/EN, Light/Dark, Western 0-9 digits, and Mobile 390x844 layout.
+  // 8. Verify AR/EN, Light/Dark, Western 0-9 digits, non-transparent subtabs, and Mobile 390x844 layout via header Account Menu.
+  const duplicatePrefCount = await browser.evaluate(() => document.querySelectorAll('.im-shell .auth-preferences').length);
+  expect(duplicatePrefCount).toBe(0);
+  await screen.getByRole('button', 'قائمة الحساب').tap();
   await screen.getByLabel('اللغة').selectOption({ value: 'en' });
   await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
+  await screen.getByRole('button', 'Account menu').tap();
   await expect(screen.getByRole('tab', 'Internal conversations')).toBeVisible({ timeout: 5_000 });
 
   const uiChecks = await browser.evaluate(() => {
     const shell = document.querySelector<HTMLElement>('.im-shell');
+    const subtabs = document.querySelector<HTMLElement>('.im-subtabs');
+    const subtabsBg = subtabs ? getComputedStyle(subtabs).backgroundColor : '';
     const metaTexts = Array.from(document.querySelectorAll('.im-msg-meta, .im-conv-time')).map((el) => el.textContent || '');
     const hasArabicIndicDigits = metaTexts.some((t) => /[\u0660-\u0669]/.test(t));
     return {
       dir: shell?.getAttribute('dir'),
       theme: shell?.getAttribute('data-im-theme'),
       hasArabicIndicDigits,
+      subtabsOpaque: subtabsBg !== '' && subtabsBg !== 'rgba(0, 0, 0, 0)' && subtabsBg !== 'transparent',
     };
   });
-  expect(uiChecks).toEqual({ dir: 'ltr', theme: 'dark', hasArabicIndicDigits: false });
+  expect(uiChecks).toEqual({ dir: 'ltr', theme: 'dark', hasArabicIndicDigits: false, subtabsOpaque: true });
 
   await browser.setViewport({ width: 390, height: 844 });
   await expect(screen.getByRole('button', 'Back to conversations')).toBeVisible({ timeout: 5_000 });

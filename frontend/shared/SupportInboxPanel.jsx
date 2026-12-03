@@ -609,7 +609,7 @@ export default function SupportInboxPanel({
                   >
                     <BackIcon size={16} />
                   </button>
-                  <div>
+                  <div className="im-thread-peer-meta">
                     <div className="im-conv-name">{activeConversation.subject}</div>
                     <div className="im-conv-role">
                       {activeConversation.customer?.full_name} ({activeConversation.customer?.email})

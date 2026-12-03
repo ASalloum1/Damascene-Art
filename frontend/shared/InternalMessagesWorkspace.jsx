@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AuthPreferenceControls } from './AuthPreferences.jsx';
 import { useAuthPreferences } from './authPreferencesContext.js';
 import {
   fetchInternalContacts,
@@ -608,7 +607,7 @@ export default function InternalMessagesWorkspace({
       <header className="im-header">
         <div className="im-header-title-wrap">
           <div className="im-header-icon" aria-hidden="true">
-            <MessageSquare size={22} />
+            <MessageSquare size={26} />
           </div>
           <div>
             <h1 className="im-title">{english ? 'Messages' : 'الرسائل'}</h1>
@@ -629,7 +628,6 @@ export default function InternalMessagesWorkspace({
                 : (english ? 'Connecting...' : 'جارٍ الاتصال...')}
             </span>
           </span>
-          <AuthPreferenceControls />
         </div>
       </header>
 
@@ -859,7 +857,7 @@ export default function InternalMessagesWorkspace({
                     >
                       <BackIcon size={16} />
                     </button>
-                    <div>
+                    <div className="im-thread-peer-meta">
                       <div className="im-conv-name">{activeConversation.peer?.full_name || activeConversation.peer?.email}</div>
                       <div className="im-conv-role">
                         {roleLabel(activeConversation.peer?.role, activeConversation.peer?.store_name, english)}

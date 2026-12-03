@@ -35,11 +35,22 @@ test('admin uses internal conversations tab with live Reverb, image attachment, 
   });
   expect(hasPrivateImage).toBe(true);
 
-  // Switch to English + Dark + Mobile 390x844
+  // Switch to English + Dark + Mobile 390x844 via approved header Account Menu (no duplicate page-local controls).
+  const duplicatePrefCount = await browser.evaluate(() => document.querySelectorAll('.im-shell .auth-preferences').length);
+  expect(duplicatePrefCount).toBe(0);
+  await screen.getByRole('button', 'قائمة الحساب').tap();
   await screen.getByLabel('اللغة').selectOption({ value: 'en' });
   await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
+  await screen.getByRole('button', 'Account menu').tap();
   await expect(screen.getByRole('tab', 'Internal conversations')).toBeVisible({ timeout: 5_000 });
   await expect(screen.getByRole('tab', 'Customer support')).toBeVisible();
+
+  const subtabsBg = await browser.evaluate(() => {
+    const el = document.querySelector('.im-subtabs');
+    return el ? getComputedStyle(el).backgroundColor : '';
+  });
+  expect(subtabsBg).not.toBe('rgba(0, 0, 0, 0)');
+  expect(subtabsBg).not.toBe('transparent');
 
   await browser.setViewport({ width: 390, height: 844 });
   await expect(screen.getByRole('button', 'Back to conversations')).toBeVisible({ timeout: 5_000 });

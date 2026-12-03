@@ -42,10 +42,23 @@ test('admin uses shared customer support inbox proactively, switches fulfillment
   expect((await closePromise).status).toBe(200);
   await expect(screen.getByRole('button', 'إعادة فتح')).toBeVisible({ timeout: 10_000 });
 
-  // Switch to English + Dark + Mobile 390x844.
+  // Switch to English + Dark + Mobile 390x844 via approved header Account Menu.
+  await screen.getByRole('button', 'قائمة الحساب').tap();
   await screen.getByLabel('اللغة').selectOption({ value: 'en' });
   await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
+  await screen.getByRole('button', 'Account menu').tap();
   await expect(screen.getByRole('tab', /Customer support/)).toBeVisible({ timeout: 5_000 });
   await browser.setViewport({ width: 390, height: 844 });
   await expect(screen.getByRole('button', 'Back to support list')).toBeVisible({ timeout: 5_000 });
+
+  // Verify customer identity text and thread actions do not overlap at 390px.
+  const headerOverlap = await browser.evaluate(() => {
+    const peer = document.querySelector('.im-thread-peer')?.getBoundingClientRect();
+    const actions = document.querySelector('.im-thread-actions')?.getBoundingClientRect();
+    if (!peer || !actions) return true;
+    const horizOverlap = Math.min(peer.right, actions.right) - Math.max(peer.left, actions.left) > 1;
+    const vertOverlap = Math.min(peer.bottom, actions.bottom) - Math.max(peer.top, actions.top) > 1;
+    return horizOverlap && vertOverlap;
+  });
+  expect(headerOverlap).toBe(false);
 });

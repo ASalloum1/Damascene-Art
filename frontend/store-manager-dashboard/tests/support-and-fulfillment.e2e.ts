@@ -263,10 +263,22 @@ test('online manager claims shared support thread reflected to admin, while bran
     await peerBrowser.close();
   }
 
-  // 6. Verify Online Manager EN + Dark + 390x844 mobile viewport.
+  // 6. Verify Online Manager EN + Dark + 390x844 mobile viewport via header Account Menu and non-overlapping support header.
+  await screen.getByRole('button', 'قائمة الحساب').tap();
   await screen.getByLabel('اللغة').selectOption({ value: 'en' });
   await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
+  await screen.getByRole('button', 'Account menu').tap();
   await expect(screen.getByRole('tab', /Customer support/)).toBeVisible({ timeout: 5_000 });
   await browser.setViewport({ width: 390, height: 844 });
   await expect(screen.getByRole('button', 'Back to support list')).toBeVisible({ timeout: 5_000 });
+
+  const headerOverlap = await browser.evaluate(() => {
+    const peer = document.querySelector('.im-thread-peer')?.getBoundingClientRect();
+    const actions = document.querySelector('.im-thread-actions')?.getBoundingClientRect();
+    if (!peer || !actions) return true;
+    const horizOverlap = Math.min(peer.right, actions.right) - Math.max(peer.left, actions.left) > 1;
+    const vertOverlap = Math.min(peer.bottom, actions.bottom) - Math.max(peer.top, actions.top) > 1;
+    return horizOverlap && vertOverlap;
+  });
+  expect(headerOverlap).toBe(false);
 });

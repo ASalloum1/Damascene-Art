@@ -195,7 +195,7 @@ export default function FulfillmentMessagesPanel({
                   >
                     <BackIcon size={16} />
                   </button>
-                  <div>
+                  <div className="im-thread-peer-meta">
                     <div className="im-conv-name">
                       {activeThread.order_number} · {activeThread.product_name} (×{activeThread.quantity})
                     </div>
