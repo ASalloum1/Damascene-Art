@@ -74,7 +74,7 @@ function TreasurySite({ site }) {
   );
 }
 
-export default function FinancialReportsPage({ navigationOptions, onFilterChange }) {
+export default function FinancialReportsPage({ navigationOptions, onFilterChange, embedded = false }) {
   const navTab = navigationOptions?.tab;
   const navSection = navigationOptions?.section;
   const navDate = navigationOptions?.filters?.date || '';
@@ -209,7 +209,9 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
         <Button variant="outline" icon={RefreshCw} onClick={() => setRevision((value) => value + 1)}>تحديث</Button>
       </header>
       <div className={styles.filtersBar}>
-        <Tabs tabs={TABS} activeTab={activeTab} onChange={handleTabChange} variant="underline" />
+        {!embedded ? <Tabs tabs={TABS} activeTab={activeTab} onChange={handleTabChange} variant="underline" /> : activeTab === 'sales' || activeTab === 'returns' ? <label>نوع السجل<select aria-label="نوع السجل" value={activeTab} onChange={(event) => handleTabChange(event.target.value)}>
+          <option value="sales">المبيعات</option><option value="returns">الإرجاعات</option>
+        </select></label> : null}
         {activeTab === 'treasury' ? <label className={styles.treasuryDate}>تاريخ الكشف<input aria-label="تاريخ كشف الخزينة" type="date" value={treasuryDate} onChange={(event) => handleTreasuryDateChange(event.target.value)} /></label> : null}
       </div>
       {activeTab !== 'treasury' ? <ReportFilters from={from} to={to} setFrom={handleFromChange} setTo={handleToChange} stores={stores} storeId={storeId} setStoreId={handleStoreIdChange} /> : (

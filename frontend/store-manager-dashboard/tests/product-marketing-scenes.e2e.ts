@@ -52,7 +52,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   const requestNumber = created.data.request.number;
 
   const otherProduct = `E2E Scene Bowl ${Date.now()}`;
-  await main.getByRole('button', 'المنتجات').tap();
+  await main.getByRole('tab', 'المنتجات', { exact: true }).tap();
   await main.getByRole('button', 'إضافة صنف جديد').tap();
   const secondIntake = screen.getByRole('dialog');
   await secondIntake.getByLabel('اسم الصنف').fill(otherProduct);

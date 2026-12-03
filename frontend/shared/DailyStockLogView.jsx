@@ -81,6 +81,10 @@ export default function DailyStockLogView({
   }
 
   const movements = data?.movements ?? [];
+  const incoming = movements.reduce((sum, row) => sum + Math.max(0, Number(row.quantity_delta || 0)), 0);
+  const outgoing = movements.reduce((sum, row) => sum + Math.max(0, -Number(row.quantity_delta || 0)), 0);
+  const sales = movements.filter((row) => row.type === 'pos_sale')
+    .reduce((sum, row) => sum + Math.abs(Number(row.quantity_delta || 0)), 0);
   const stores = data?.stores ?? [];
   const displayDate = data?.date || date || new Date().toISOString().slice(0, 10);
 
@@ -149,6 +153,10 @@ export default function DailyStockLogView({
         </div>
       </div>
 
+      <p className="daily-log-page__subtitle" aria-label={english ? 'Movement summary' : 'ملخص حركة اليوم'}>
+        {english ? `Sales: ${sales}, Incoming: ${incoming}, Outgoing: ${outgoing}` : `مبيعات: ${sales}، وارد: ${incoming}، صادر: ${outgoing}`}
+      </p>
+
       {error ? (
         <div className="daily-log-page__alert" role="alert">
           <span>{error}</span>
@@ -178,7 +186,8 @@ export default function DailyStockLogView({
                 <th>{english ? 'Time' : 'الوقت'}</th>
                 <th>{english ? 'Product' : 'الصنف'}</th>
                 <th>{english ? 'Movement' : 'نوع الحركة'}</th>
-                <th>{english ? 'Qty' : 'الكمية'}</th>
+                <th>{english ? 'Actual incoming' : 'الوارد الفعلي'}</th>
+                <th>{english ? 'Actual outgoing' : 'الصادر الفعلي'}</th>
                 {showStoreFilter ? <th>{english ? 'Location' : 'الموقع'}</th> : null}
                 <th>{english ? 'Reference' : 'المرجع'}</th>
               </tr>
@@ -187,7 +196,6 @@ export default function DailyStockLogView({
               {movements.map((row) => {
                 const label = TYPE_LABELS[row.type]?.[english ? 'en' : 'ar'] || row.type;
                 const delta = Number(row.quantity_delta || 0);
-                const formattedDelta = delta > 0 ? `+${delta}` : String(delta);
                 return (
                   <tr key={row.id}>
                     <td dir="ltr">{formatTimeWestern(row.occurred_at, english)}</td>
@@ -197,9 +205,8 @@ export default function DailyStockLogView({
                         {label}
                       </span>
                     </td>
-                    <td dir="ltr" className={delta >= 0 ? 'daily-log-page__qtyIn' : 'daily-log-page__qtyOut'}>
-                      {formattedDelta}
-                    </td>
+                    <td dir="ltr" className="daily-log-page__qtyIn">{Math.max(0, delta)}</td>
+                    <td dir="ltr" className="daily-log-page__qtyOut">{Math.max(0, -delta)}</td>
                     {showStoreFilter ? <td>{row.store_name || '-'}</td> : null}
                     <td dir="ltr">{row.reference || '-'}</td>
                   </tr>

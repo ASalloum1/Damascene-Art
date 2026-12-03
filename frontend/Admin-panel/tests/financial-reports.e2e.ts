@@ -60,7 +60,9 @@ test('admin drills from a daily treasury site into the saved cash-count detail',
 
   await screen.getByRole('navigation').getByRole('button', 'التقارير والإحصائيات').tap();
   await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
-  await main.getByRole('tab', 'الخزائن').tap();
+  await main.getByRole('tab', 'الخزينة', { exact: true }).tap();
+  await expect(main.getByRole('tab')).toHaveCount(3);
+  await app.screenshot('spec127-admin-reports-one-tab-bar');
   await expect(main.getByRole('heading', 'Damascene Art Downtown')).toBeVisible();
   await expect(main.getByRole('status')).toBeHidden();
   const loadedTreasuryRequests = [...treasuryRequests];
@@ -73,7 +75,8 @@ test('admin drills from a daily treasury site into the saved cash-count detail',
   await expect(main.getByRole('status')).toBeHidden();
   expect(treasuryRequests.slice(loadedTreasuryRequests.length).map((url) => new URL(url).searchParams.get('date'))).toEqual(['2026-11-18']);
   expect(countListRequests.slice(loadedCountListRequests.length).map((url) => new URL(url).searchParams.get('from'))).toEqual(['2026-11-18']);
-  await main.getByRole('tab', 'التسويات والمستحقات').tap();
+  // Preserve old financial-summary bookmarks after unifying the visible tabs.
+  await app.open('/reports?tab=settlements&section=settlements');
   await expect(main.getByText(/الأرصدة وحالة التسويات الحالية حتى/)).toBeVisible();
 });
 
@@ -260,7 +263,7 @@ test('admin report nested tabs, filters, and direct countId query persist across
   await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
 
   const outerTablist = main.getByRole('tablist', 'أقسام التقارير والإحصائيات');
-  await main.getByRole('tab', 'الخزائن').tap();
+  await main.getByRole('tab', 'الخزينة', { exact: true }).tap();
   await expect(browser).toHaveURL(/\/reports\?.*tab=treasury/);
   await expect(outerTablist.getByRole('tab', 'الخزينة')).toHaveAttribute('aria-selected', 'true');
 

@@ -1,17 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Plus, RefreshCw, TicketPercent, Trash2 } from 'lucide-react';
+import { Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
-import styles from './HubTabs.module.css';
+import Button from '../components/ui/Button.jsx';
+import Modal from '../components/ui/Modal.jsx';
+import InputField from '../components/ui/InputField.jsx';
+import SelectField from '../components/ui/SelectField.jsx';
+import DataTable from '../components/ui/DataTable.jsx';
+import styles from '../../../Admin-panel/src/pages/admin/CouponsManagement.module.css';
+import localeStyles from './CouponsPage.module.css';
 
-const INITIAL_FORM = {
-  name: '',
-  code: '',
-  type: 'percentage',
-  value: '10',
-  audience: 'public',
-  is_active: true,
-};
+const INITIAL_FORM = { name: '', code: '', type: 'percentage', value: '10', audience: 'public', is_active: true };
 
 export default function CouponsPage() {
   const { preferences } = useAuthPreferences();
@@ -20,7 +19,10 @@ export default function CouponsPage() {
   const [coupons, setCoupons] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [formError, setFormError] = useState('');
   const [form, setForm] = useState(INITIAL_FORM);
+  const [editing, setEditing] = useState(null);
+  const [modalOpen, setModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const loadCoupons = useCallback(async (signal) => {
@@ -28,16 +30,13 @@ export default function CouponsPage() {
     setError('');
     try {
       const data = await request('coupons', signal);
-      if (!signal?.aborted) {
-        setCoupons(data?.coupons ?? []);
-      }
+      if (!signal?.aborted) setCoupons((data?.coupons ?? []).map((coupon) => ({
+        ...coupon, resourceId: coupon.id, id: `${coupon.audience}-${coupon.id}`,
+      })));
     } catch (err) {
       if (err?.name === 'AbortError' || signal?.aborted) return;
-      console.error('CouponsPage.loadCoupons: failed to load coupons', {
-        status: err?.status,
-        message: err?.message,
-      });
-      setError(english ? 'Could not load coupons.' : 'تعذّر تحميل الكوبونات.');
+      console.error('CouponsPage.loadCoupons: failed', { status: err?.status });
+      setError(english ? 'Could not load coupons. Try again.' : 'تعذّر تحميل الكوبونات. حاول مجدداً.');
     } finally {
       if (!signal?.aborted) setLoading(false);
     }
@@ -49,27 +48,26 @@ export default function CouponsPage() {
     return () => controller.abort();
   }, [loadCoupons]);
 
-  async function handleCreate(event) {
+  function openForm(coupon = null) {
+    setEditing(coupon);
+    setForm(coupon ? { ...coupon, value: String(coupon.value) } : INITIAL_FORM);
+    setFormError('');
+    setModalOpen(true);
+  }
+
+  async function save(event) {
     event.preventDefault();
     setSaving(true);
-    setError('');
+    setFormError('');
+    const data = { name: form.name.trim(), code: form.code.trim().toUpperCase(), type: form.type, value: Number(form.value), is_active: form.is_active };
     try {
-      await request('createCoupon', {
-        name: form.name.trim(),
-        code: form.code.trim().toUpperCase(),
-        type: form.type,
-        value: Number(form.value),
-        audience: form.audience,
-        is_active: form.is_active,
-      });
-      setForm(INITIAL_FORM);
+      if (editing) await request('updateCoupon', editing.audience, editing.resourceId, data);
+      else await request('createCoupon', { ...data, audience: 'public' });
+      setModalOpen(false);
       await loadCoupons();
     } catch (err) {
-      console.error('CouponsPage.handleCreate: failed to create coupon', {
-        status: err?.status,
-        message: err?.message,
-      });
-      setError(err?.message || (english ? 'Could not create coupon.' : 'تعذّر إنشاء الكوبون.'));
+      console.error('CouponsPage.save: failed', { couponId: editing?.id, status: err?.status });
+      setFormError(err?.message || (english ? 'Could not save coupon.' : 'تعذّر حفظ الكوبون.'));
     } finally {
       setSaving(false);
     }
@@ -77,149 +75,63 @@ export default function CouponsPage() {
 
   async function toggleStatus(coupon) {
     try {
-      await request('updateCoupon', coupon.audience || 'public', coupon.id, {
-        is_active: !coupon.is_active,
-      });
+      await request('updateCoupon', coupon.audience || 'public', coupon.resourceId, { is_active: !coupon.is_active });
       await loadCoupons();
     } catch (err) {
-      console.error('CouponsPage.toggleStatus: failed to update coupon', {
-        couponId: coupon.id,
-        status: err?.status,
-        message: err?.message,
-      });
-      setError(english ? 'Could not update coupon status.' : 'تعذّر تحديث حالة الكوبون.');
+      console.error('CouponsPage.toggleStatus: failed', { couponId: coupon.id, status: err?.status });
+      setError(english ? 'Could not update coupon.' : 'تعذّر تحديث حالة الكوبون.');
     }
   }
 
-  async function handleDelete(coupon) {
+  async function remove(coupon) {
     try {
-      await request('deleteCoupon', coupon.audience || 'public', coupon.id);
+      await request('deleteCoupon', coupon.audience || 'public', coupon.resourceId);
       await loadCoupons();
     } catch (err) {
-      console.error('CouponsPage.handleDelete: failed to delete coupon', {
-        couponId: coupon.id,
-        status: err?.status,
-        message: err?.message,
-      });
+      console.error('CouponsPage.remove: failed', { couponId: coupon.id, status: err?.status });
       setError(english ? 'Could not delete coupon.' : 'تعذّر حذف الكوبون.');
     }
   }
 
+  const headers = [
+    { key: 'name', label: english ? 'Name' : 'اسم الكوبون', render: (value) => <strong className={styles.cellName}>{value}</strong> },
+    { key: 'code', label: english ? 'Code' : 'الرمز', render: (value) => <bdi className={styles.cellCode}>{value}</bdi> },
+    { key: 'value', label: english ? 'Discount' : 'الخصم', render: (value, row) => <span className={styles.cellValue}>{value}{row.type === 'percentage' ? '%' : ' $'}</span> },
+    { key: 'is_active', label: english ? 'Status' : 'الحالة', render: (value) => value ? (english ? 'Active' : 'فعّال') : (english ? 'Inactive' : 'متوقف') },
+    { key: 'actions', label: english ? 'Actions' : 'الإجراءات', render: (_, row) => <>
+      <Button size="sm" variant="ghost" icon={Pencil} onClick={() => openForm(row)}>{english ? 'Edit' : 'تعديل'}</Button>
+      <Button size="sm" variant="ghost" onClick={() => toggleStatus(row)}>{row.is_active ? (english ? 'Deactivate' : 'إيقاف') : (english ? 'Activate' : 'تفعيل')}</Button>
+      <Button size="sm" variant="ghost" icon={Trash2} onClick={() => remove(row)}>{english ? 'Delete' : 'حذف'}</Button>
+    </> },
+  ];
+
+  const field = (key) => ({ value: form[key], onChange: (event) => setForm((current) => ({ ...current, [key]: event.target.value })) });
+
   return (
-    <section className={styles.hub} aria-labelledby="online-coupons-heading">
-      <div className={`${styles.tabBar} ${styles.toolbarBetween}`}>
-        <div className={styles.titleGroup}>
-          <TicketPercent size={20} aria-hidden="true" />
-          <h2 id="online-coupons-heading" className={styles.headingTitle}>
-            {english ? `Online Coupons (${coupons.length})` : `الكوبونات (${coupons.length})`}
-          </h2>
+    <div className={styles.page} dir={english ? 'ltr' : 'rtl'}>
+      <header className={styles.pageHeader}>
+        <div className={styles.headerTitle}>
+          <h1 className={styles.pageTitle}>{english ? 'Coupons' : 'الكوبونات'}</h1>
+          <p className={styles.pageSubtitle}>{english ? 'Manage online discount coupons.' : 'أنشئ وأدر كوبونات الخصم الثابتة أو النسبية.'}</p>
         </div>
-        <button type="button" className={styles.tabBtn} onClick={() => loadCoupons()} disabled={loading}>
-          <RefreshCw size={15} aria-hidden="true" /> {english ? 'Refresh' : 'تحديث'}
-        </button>
-      </div>
-
-      {error ? <p role="alert" className={styles.errorAlert}>{error}</p> : null}
-
-      <form
-        onSubmit={handleCreate}
-        className={`${styles.tabBar} ${styles.formGrid}`}
-      >
-        <label className={styles.fieldLabel}>
-          <span>{english ? 'Coupon name' : 'اسم الكوبون'}</span>
-          <input
-            type="text"
-            required
-            value={form.name}
-            onChange={(e) => setForm((cur) => ({ ...cur, name: e.target.value }))}
-            className={styles.fieldControl}
-          />
-        </label>
-        <label className={styles.fieldLabel}>
-          <span>{english ? 'Code' : 'الرمز'}</span>
-          <input
-            type="text"
-            required
-            dir="ltr"
-            value={form.code}
-            onChange={(e) => setForm((cur) => ({ ...cur, code: e.target.value }))}
-            className={styles.fieldControl}
-          />
-        </label>
-        <label className={styles.fieldLabel}>
-          <span>{english ? 'Discount type' : 'نوع الخصم'}</span>
-          <select
-            value={form.type}
-            onChange={(e) => setForm((cur) => ({ ...cur, type: e.target.value }))}
-            className={styles.fieldControl}
-          >
-            <option value="percentage">{english ? 'Percentage (%)' : 'نسبة مئوية (%)'}</option>
-            <option value="fixed">{english ? 'Fixed ($)' : 'مبلغ ثابت ($)'}</option>
-          </select>
-        </label>
-        <label className={styles.fieldLabel}>
-          <span>{english ? 'Value' : 'القيمة'}</span>
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            required
-            dir="ltr"
-            value={form.value}
-            onChange={(e) => setForm((cur) => ({ ...cur, value: e.target.value }))}
-            className={styles.fieldControl}
-          />
-        </label>
-        <button type="submit" className={`${styles.tabBtn} ${styles.tabActive}`} disabled={saving}>
-          <Plus size={15} aria-hidden="true" /> {english ? 'Add Coupon' : 'إضافة كوبون'}
-        </button>
-      </form>
-
-      {loading && coupons.length === 0 ? (
-        <p role="status">{english ? 'Loading coupons...' : 'جارٍ تحميل الكوبونات...'}</p>
-      ) : coupons.length === 0 ? (
-        <p>{english ? 'No coupons available.' : 'لا توجد كوبونات حالياً.'}</p>
-      ) : (
-        <div className={styles.tableScroll}>
-          <table className={styles.dataTable}>
-            <thead>
-              <tr>
-                <th>{english ? 'Name' : 'الاسم'}</th>
-                <th>{english ? 'Code' : 'الرمز'}</th>
-                <th>{english ? 'Value' : 'القيمة'}</th>
-                <th>{english ? 'Status' : 'الحالة'}</th>
-                <th>{english ? 'Actions' : 'الإجراءات'}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {coupons.map((coupon) => (
-                <tr key={`${coupon.audience}-${coupon.id}`}>
-                  <td>{coupon.name}</td>
-                  <td dir="ltr">{coupon.code}</td>
-                  <td dir="ltr">
-                    {coupon.type === 'percentage' ? `${coupon.value}%` : `${coupon.value} $`}
-                  </td>
-                  <td>
-                    {coupon.is_active
-                      ? (english ? 'Active' : 'فعّال')
-                      : (english ? 'Inactive' : 'متوقف')}
-                  </td>
-                  <td className={styles.actionCell}>
-                    <button type="button" className={styles.tabBtn} onClick={() => toggleStatus(coupon)}>
-                      {coupon.is_active
-                        ? (english ? 'Deactivate' : 'إيقاف')
-                        : (english ? 'Activate' : 'تفعيل')}
-                    </button>
-                    <button type="button" className={styles.tabBtn} onClick={() => handleDelete(coupon)} aria-label={english ? 'Delete coupon' : 'حذف الكوبون'}>
-                      <Trash2 size={15} aria-hidden="true" />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
+        <Button icon={RefreshCw} variant="outline" onClick={() => loadCoupons()} disabled={loading}>{english ? 'Refresh' : 'تحديث'}</Button>
+        <Button icon={Plus} onClick={() => openForm()}>{english ? 'Add coupon' : 'إضافة كوبون جديد'}</Button>
+      </header>
+      {error ? <p role="alert">{error}<Button variant="ghost" onClick={() => loadCoupons()}>{english ? 'Try again' : 'إعادة المحاولة'}</Button></p> : null}
+      <div className={styles.tableCard}><DataTable headers={headers} rows={coupons} loading={loading} /></div>
+      <Modal isOpen={modalOpen} dir={english ? 'ltr' : 'rtl'} onClose={() => { if (!saving) setModalOpen(false); }} title={editing ? (english ? 'Edit coupon' : 'تعديل الكوبون') : (english ? 'Add coupon' : 'إضافة كوبون جديد')} footer={<>
+        <Button variant="ghost" disabled={saving} onClick={() => setModalOpen(false)}>{english ? 'Cancel' : 'إلغاء'}</Button>
+        <Button type="submit" form="coupon-form" loading={saving}>{editing ? (english ? 'Save changes' : 'حفظ التعديلات') : (english ? 'Create coupon' : 'إنشاء الكوبون')}</Button>
+      </>}>
+        <form id="coupon-form" dir={english ? 'ltr' : 'rtl'} className={`${styles.formGrid} ${localeStyles.form}`} onSubmit={save}>
+          <div className={styles.formFull}><InputField label={english ? 'Coupon name' : 'اسم الكوبون'} required {...field('name')} /></div>
+          <div className={styles.formFull}><InputField label={english ? 'Code' : 'رمز الكوبون'} required dir="ltr" {...field('code')} /></div>
+          <SelectField label={english ? 'Discount type' : 'نوع الخصم'} options={[{ value: 'percentage', label: english ? 'Percentage (%)' : 'نسبة مئوية (%)' }, { value: 'fixed', label: english ? 'Fixed ($)' : 'قيمة ثابتة ($)' }]} {...field('type')} />
+          <InputField label={english ? 'Value' : 'قيمة الخصم'} type="number" min="0.01" step="0.01" max={form.type === 'percentage' ? '100' : undefined} required {...field('value')} />
+          <label className={styles.formFull}><input type="checkbox" checked={form.is_active} onChange={(event) => setForm((current) => ({ ...current, is_active: event.target.checked }))} />{english ? 'Active' : 'فعّال'}</label>
+          {formError ? <p role="alert" className={styles.formFull}>{formError}</p> : null}
+        </form>
+      </Modal>
+    </div>
   );
 }
