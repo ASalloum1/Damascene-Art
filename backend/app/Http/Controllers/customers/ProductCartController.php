@@ -35,7 +35,7 @@ class ProductCartController extends Controller
                     'product_cart' => $result['product_cart'],
                 ],
             ]);
-        }, 'Unable to increase product cart quantity right now.', 'Product cart increment failed.');
+        }, 'Unable to increase product cart quantity right now.', 'Product cart increment failed.', translateModelNotFound: true);
     }
 
     public function destroy(IncrementProductCartRequest $request): JsonResponse
@@ -104,6 +104,6 @@ class ProductCartController extends Controller
                     'product_cart' => $result['product_cart'],
                 ],
             ], 201);
-        }, 'Unable to add product to cart right now.', 'Product cart store failed.');
+        }, 'Unable to add product to cart right now.', 'Product cart store failed.', translateModelNotFound: true);
     }
 }

@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Services\shared\ProductImageGalleryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ProductImageGalleryController extends Controller
 {
@@ -15,7 +16,17 @@ class ProductImageGalleryController extends Controller
     public function index(int $product): JsonResponse
     {
         return $this->respond(
-            fn (): array => ['images' => $this->galleryService->gallery(Product::query()->findOrFail($product))],
+            function () use ($product): array {
+                return DB::transaction(function () use ($product): array {
+                    $model = $this->galleryService->lockForGalleryChange(Product::query()->findOrFail($product));
+                    $snapshot = $this->galleryService->snapshot($model);
+
+                    return [
+                        'images' => $snapshot['images'],
+                        'fingerprint' => $snapshot['fingerprint'],
+                    ];
+                });
+            },
             'Product images retrieved successfully.',
             'Unable to retrieve product images right now.',
             'ProductImageGalleryController@index',

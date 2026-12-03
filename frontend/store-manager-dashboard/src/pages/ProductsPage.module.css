@@ -356,6 +356,27 @@
   color: var(--color-error);
 }
 
+.sceneActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+}
+
+.sceneThumb {
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+  object-fit: cover;
+  border: 1px solid var(--color-cream-dark);
+  border-radius: var(--radius-sm);
+}
+
+.sceneAdded {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
 .date {
   flex: 0 0 auto;
   color: var(--color-text-secondary);

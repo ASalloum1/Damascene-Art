@@ -20,6 +20,8 @@ class ProductImageGalleryService
 {
     public const MAX_IMAGES = 5;
 
+    public function __construct(private readonly ProductImageCleanupService $cleanupService) {}
+
     /** @param array<int, UploadedFile> $files @return array<int, array<string, mixed>> */
     public function upload(Product $product, array $files, User $actor): array
     {
@@ -65,6 +67,155 @@ class ProductImageGalleryService
     public function gallery(Product $product): array
     {
         return $this->serializeGallery($this->images($product->id));
+    }
+
+    /** @return array{fingerprint:string,images:array<int,array<string,mixed>>} */
+    public function snapshot(Product $product): array
+    {
+        return $this->snapshotImages($this->images($product->id));
+    }
+
+    /** Call inside the request transaction before capturing a proposal baseline. */
+    public function lockForGalleryChange(Product $product): Product
+    {
+        $locked = $this->lockProduct($product->id);
+        $this->seedLegacyPrimary($locked);
+
+        return $locked->fresh();
+    }
+
+    /**
+     * Apply one approved request plan after all private images have been copied
+     * to deterministic public paths. The committed request plan reserves this
+     * product until its caller marks publication complete.
+     *
+     * @param  array<string,mixed>  $plan
+     * @return array<int,array<string,mixed>>
+     */
+    public function applyRequestPlan(Product $product, array $plan, int $requestId): array
+    {
+        $deletedPaths = [];
+
+        return DB::transaction(function () use ($product, $plan, $requestId, &$deletedPaths): array {
+            $locked = $this->lockProduct($product->id, $requestId);
+            $current = $this->seedLegacyPrimary($locked);
+            $currentSnapshot = $this->snapshotImages($current);
+
+            if ($this->requestPlanAlreadyApplied($current, $plan, $requestId)) {
+                return $this->normalizedGallery($locked, $current->firstWhere('is_primary', true)?->id);
+            }
+
+            $initialGalleryRequestId = (int) ($plan['initial_gallery_request_id'] ?? 0);
+            $gateOwnerRequestId = (int) ($locked->pending_initial_gallery_request_id ?? 0);
+            if ($initialGalleryRequestId !== $gateOwnerRequestId
+                || ($initialGalleryRequestId !== 0 && $initialGalleryRequestId !== $requestId)) {
+                throw new HttpException(409, 'The approved request no longer owns the initial gallery publication gate.');
+            }
+
+            if (($plan['base_fingerprint'] ?? null) !== $currentSnapshot['fingerprint']) {
+                throw new HttpException(409, 'The product gallery changed after this request was approved.');
+            }
+
+            $mode = $plan['mode'] ?? 'replace';
+            $ordered = $mode === 'append' ? $current->values() : new Collection;
+            $existingIds = $current->keyBy('id');
+            $primaryId = $current->firstWhere('is_primary', true)?->id;
+
+            foreach ($plan['entries'] ?? [] as $entry) {
+                if (isset($entry['product_image_id'])) {
+                    $image = $existingIds->get((int) $entry['product_image_id']);
+                    if (! $image) {
+                        throw new HttpException(409, 'A proposed product image no longer exists.');
+                    }
+                } else {
+                    $path = (string) ($entry['public_path'] ?? '');
+                    if ($path === '' || ! Storage::disk('public')->exists($path)) {
+                        throw new HttpException(503, 'An approved product image is not available for publication.');
+                    }
+                    $image = ($entry['source'] ?? null) === 'marketing_scene'
+                        ? ProductImage::query()
+                            ->where('source_product_request_id', $requestId)
+                            ->where('source', 'marketing_scene')
+                            ->first()
+                        : (is_string($entry['publication_key'] ?? null)
+                            ? ProductImage::query()->where('publication_key', $entry['publication_key'])->first()
+                            : null);
+                    if ($image && (int) $image->product_id !== (int) $locked->id) {
+                        throw new HttpException(409, 'An approved image is already attached to another product.');
+                    }
+                    if ($image && $image->image_path !== $path) {
+                        throw new HttpException(409, 'An approved image publication key points to another file.');
+                    }
+                    if (! $image) {
+                        $image = ProductImage::query()->create([
+                            'product_id' => $locked->id,
+                            'image_path' => $path,
+                            'source' => $entry['source'] === 'marketing_scene' ? 'marketing_scene' : 'uploaded',
+                            'is_primary' => false,
+                            'sort_order' => $ordered->count(),
+                            'source_product_request_id' => ($entry['source'] ?? null) === 'marketing_scene' ? $requestId : null,
+                            'publication_key' => ($entry['source'] ?? null) === 'uploaded' ? ($entry['publication_key'] ?? null) : null,
+                            'created_by_user_id' => $entry['uploaded_by_user_id'] ?? null,
+                            'approved_by_user_id' => $plan['approved_by_user_id'] ?? null,
+                        ]);
+                        $this->queueIndexMutation($image->id, 'upsert');
+                    }
+                }
+
+                if (! $ordered->contains('id', $image->id)) {
+                    $ordered->push($image);
+                }
+                if ($mode === 'replace' && (bool) ($entry['is_primary'] ?? false)) {
+                    $primaryId = $image->id;
+                }
+                if ($mode === 'append' && (bool) ($entry['is_primary'] ?? false) && $current->isEmpty()) {
+                    $primaryId = $image->id;
+                }
+            }
+
+            $this->ensureCapacity($ordered->count());
+            if ($ordered->isEmpty()) {
+                throw ValidationException::withMessages(['gallery' => 'A product must keep at least one image.']);
+            }
+            if ($primaryId === null) {
+                $primaryId = $ordered->first()->id;
+            }
+
+            $keep = $ordered->keyBy('id');
+            foreach ($current as $image) {
+                if (! $keep->has($image->id)) {
+                    $deletedPaths[] = $image->image_path;
+                    $this->queueIndexMutation($image->id, 'delete');
+                    $image->delete();
+                }
+            }
+            if ($deletedPaths !== []) {
+                $this->cleanupService->queuePublicCatalog($deletedPaths);
+            }
+
+            $primary = $ordered->firstWhere('id', $primaryId);
+            $ordered = $ordered
+                ->reject(fn (ProductImage $image): bool => (int) $image->id === (int) $primary->id)
+                ->prepend($primary)
+                ->values();
+            foreach ($ordered as $index => $image) {
+                $changes = [
+                    'is_primary' => (int) $image->id === (int) $primary->id,
+                    'sort_order' => $index,
+                ];
+                if ($mode === 'replace') {
+                    $changes['approved_by_user_id'] = $plan['approved_by_user_id'] ?? null;
+                }
+                $image->forceFill($changes)->save();
+            }
+            $productChanges = ['image' => ProductImagePath::url($primary->image_path)];
+            if ($initialGalleryRequestId !== 0) {
+                $productChanges['pending_initial_gallery_request_id'] = null;
+            }
+            $locked->forceFill($productChanges)->save();
+
+            return $this->serializeGallery($ordered);
+        });
     }
 
     /** @return array<int, array<string, mixed>> */
@@ -122,9 +273,7 @@ class ProductImageGalleryService
     /** @return array<int, array<string, mixed>> */
     public function delete(Product $product, int $imageId, ?int $replacementImageId = null): array
     {
-        $deletedPath = null;
-
-        $gallery = DB::transaction(function () use ($product, $imageId, $replacementImageId, &$deletedPath): array {
+        return DB::transaction(function () use ($product, $imageId, $replacementImageId): array {
             $lockedProduct = $this->lockProduct($product->id);
             $images = $this->seedLegacyPrimary($lockedProduct);
             $selected = $images->firstWhere('id', $imageId);
@@ -151,24 +300,13 @@ class ProductImageGalleryService
             $deletedPath = $selected->image_path;
             $this->queueIndexMutation($selected->id, 'delete');
             $selected->delete();
+            $this->cleanupService->queuePublicCatalog([$deletedPath]);
 
             return $this->normalizedGallery(
                 $lockedProduct,
                 $replacement?->id ?? $images->firstWhere('is_primary', true)?->id,
             );
         });
-
-        if (is_string($deletedPath)) {
-            DB::afterCommit(function () use ($deletedPath): void {
-                $path = ProductImagePath::resolveStoragePath($deletedPath);
-                if ($path !== '' && ! preg_match('/^(?:https?:|data:|blob:)/i', $path)
-                    && ! ProductImage::query()->where('image_path', $deletedPath)->exists()) {
-                    Storage::disk('public')->delete($path);
-                }
-            });
-        }
-
-        return $gallery;
     }
 
     public function setPrimaryByPath(Product $product, string $value, ?User $actor, string $source = 'uploaded'): ProductImage
@@ -320,6 +458,7 @@ class ProductImageGalleryService
                 'image_path' => $image->image_path,
                 'image_url' => ProductImagePath::url($image->image_path),
                 'source' => $image->source,
+                'created_by_user_id' => $image->created_by_user_id,
                 'is_primary' => (bool) $image->is_primary,
                 'sort_order' => (int) $image->sort_order,
                 'created_at' => $image->created_at,
@@ -328,7 +467,7 @@ class ProductImageGalleryService
             ->all();
     }
 
-    private function lockProduct(int $productId): Product
+    private function lockProduct(int $productId, ?int $allowedRequestId = null): Product
     {
         if (DB::connection()->getDriverName() === 'sqlite') {
             // SQLite ignores SELECT ... FOR UPDATE. A no-op update obtains the
@@ -336,7 +475,83 @@ class ProductImageGalleryService
             DB::table('products')->where('id', $productId)->update(['image' => DB::raw('image')]);
         }
 
-        return Product::query()->whereKey($productId)->lockForUpdate()->firstOrFail();
+        $product = Product::query()->whereKey($productId)->lockForUpdate()->firstOrFail();
+        $reservation = ProductRequest::query()
+            ->where('resolved_product_id', $productId)
+            ->whereIn('status', ['approved', 'linked'])
+            ->get(['id', 'proposal'])
+            ->first(fn (ProductRequest $request): bool => ($request->proposal['gallery_publication']['status'] ?? null) === 'pending');
+
+        abort_if($reservation && (int) $reservation->id !== $allowedRequestId, 409, 'A product image request is still being published.');
+        if ($allowedRequestId !== null) {
+            abort_unless($reservation && (int) $reservation->id === $allowedRequestId, 409, 'The approved product image request is no longer publishable.');
+        }
+
+        return $product;
+    }
+
+    /** @param Collection<int,ProductImage> $images @return array{fingerprint:string,images:array<int,array<string,mixed>>} */
+    private function snapshotImages(Collection $images): array
+    {
+        $serialized = $this->serializeGallery($images);
+        $fingerprint = hash('sha256', json_encode(array_map(
+            fn (array $image): array => [(int) $image['id'], (int) $image['sort_order'], (bool) $image['is_primary']],
+            $serialized,
+        ), JSON_THROW_ON_ERROR));
+
+        return ['fingerprint' => $fingerprint, 'images' => $serialized];
+    }
+
+    /** @param Collection<int,ProductImage> $current @param array<string,mixed> $plan */
+    private function requestPlanAlreadyApplied(Collection $current, array $plan, int $requestId): bool
+    {
+        $entries = $plan['entries'] ?? [];
+        if ($entries === []) {
+            return false;
+        }
+        $planImages = [];
+        foreach ($entries as $entry) {
+            $image = isset($entry['product_image_id'])
+                ? $current->firstWhere('id', (int) $entry['product_image_id'])
+                : (($entry['source'] ?? null) === 'marketing_scene'
+                    ? $current->first(fn (ProductImage $image): bool => $image->source === 'marketing_scene' && (int) $image->source_product_request_id === $requestId)
+                    : (is_string($entry['publication_key'] ?? null) ? $current->firstWhere('publication_key', $entry['publication_key']) : null));
+            if (! $image) {
+                return false;
+            }
+            $planImages[] = $image;
+        }
+
+        $planIds = array_map(fn (ProductImage $image): int => (int) $image->id, $planImages);
+        $expected = ($plan['mode'] ?? 'replace') === 'append'
+            ? $current->reject(fn (ProductImage $image): bool => in_array((int) $image->id, $planIds, true))->concat($planImages)->values()
+            : collect($planImages)->values();
+        $primary = null;
+        foreach ($entries as $index => $entry) {
+            if ((bool) ($entry['is_primary'] ?? false)) {
+                $primary = $planImages[$index] ?? null;
+                break;
+            }
+        }
+        $primary ??= $expected->firstWhere('is_primary', true);
+        $primary ??= $expected->first();
+        if (! $primary) {
+            return false;
+        }
+        $expected = $expected->reject(fn (ProductImage $image): bool => $image->id === $primary->id)->prepend($primary)->values();
+        if ($expected->count() !== $current->count()) {
+            return false;
+        }
+
+        foreach ($expected as $index => $image) {
+            $actual = $current->values()->get($index);
+            if (! $actual || (int) $actual->id !== (int) $image->id || (int) $actual->sort_order !== $index
+                || (bool) $actual->is_primary !== ((int) $image->id === (int) $primary->id)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function ensureCapacity(int $count): void

@@ -53,6 +53,11 @@ Route::get('scene/marketing-requests/{productRequest}/preview', [SceneController
     ->whereNumber('productRequest')
     ->middleware('signed')
     ->name('scene.marketing-request.preview');
+Route::get('scene/product-requests/{productRequest}/images/{imageKey}/preview', [SceneController::class, 'previewProductRequestImage'])
+    ->whereNumber('productRequest')
+    ->whereUuid('imageKey')
+    ->middleware('signed')
+    ->name('scene.product-request-image.preview');
 
 Route::prefix('admin')->group(__DIR__.'/Admin.php');
 Route::prefix('customers')->group(__DIR__.'/Customers.php');

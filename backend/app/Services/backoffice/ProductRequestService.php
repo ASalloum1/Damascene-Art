@@ -7,13 +7,14 @@ use App\Models\ProductRequest;
 use App\Models\Store;
 use App\Models\User;
 use App\Services\Auth\EnsurePortalGrant;
+use App\Services\shared\ProductImageCleanupService;
 use App\Services\shared\ProductImageGalleryService;
 use App\Services\shared\SceneGenerationService;
+use App\Support\ProductImagePath;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Throwable;
@@ -23,6 +24,8 @@ class ProductRequestService
     public function __construct(
         private readonly SceneGenerationService $sceneGenerationService,
         private readonly ProductImageGalleryService $galleryService,
+        private readonly ProductRequestGalleryService $requestGalleryService,
+        private readonly ProductImageCleanupService $cleanupService,
     ) {}
 
     /** @return array<int, array{id:int,name:string,kind:string}> */
@@ -47,26 +50,68 @@ class ProductRequestService
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    public function submit(User $requester, Store $store, array $data, ?UploadedFile $image = null): array
+    public function submit(User $requester, Store $store, array $data, mixed $galleryManifest = null, array $images = []): array
     {
         $proposal = array_intersect_key($data, array_flip(['name', 'details', 'price']));
+        $storedPaths = [];
 
-        if ($image) {
-            $proposal['image'] = $image->store('product-requests', 'public');
+        try {
+            return DB::transaction(function () use ($requester, $store, $data, $galleryManifest, $images, $proposal, &$storedPaths): array {
+                $product = isset($data['product_id'])
+                    ? $this->galleryService->lockForGalleryChange(Product::query()->findOrFail((int) $data['product_id']))
+                    : null;
+                $request = ProductRequest::query()->create([
+                    'type' => $data['type'],
+                    'status' => 'pending',
+                    'requester_id' => $requester->id,
+                    'requester_name' => $this->userName($requester),
+                    'store_id' => $store->id,
+                    'product_id' => $data['product_id'] ?? null,
+                    'quantity' => (int) ($data['quantity'] ?? 0),
+                    'proposal' => $proposal,
+                ]);
+
+                if ($galleryManifest === null && $images !== []) {
+                    $snapshot = $product
+                        ? $this->galleryService->snapshot($product)
+                        : ['fingerprint' => hash('sha256', '[]'), 'images' => []];
+                    $entries = array_map(fn (array $image): array => [
+                        'product_image_id' => (int) $image['id'],
+                        'is_primary' => false,
+                        'removed' => false,
+                    ], $snapshot['images']);
+                    array_unshift($entries, ['new_image_index' => 0, 'is_primary' => true, 'removed' => false]);
+                    foreach (array_slice($images, 1, 4, true) as $fileIndex => $_file) {
+                        $entries[] = ['new_image_index' => $fileIndex, 'is_primary' => false, 'removed' => false];
+                    }
+                    $galleryManifest = ['base_fingerprint' => $snapshot['fingerprint'], 'revision' => 0, 'entries' => $entries];
+                }
+
+                if ($galleryManifest !== null) {
+                    $gallery = $this->requestGalleryService->storeProposalGallery($request, $product, $requester, $galleryManifest, $images, storedPaths: $storedPaths);
+                    $proposal['gallery'] = $gallery;
+                    foreach ($gallery['entries'] as $entry) {
+                        if (is_string($entry['private_path'] ?? null)) {
+                            $storedPaths[] = $entry['private_path'];
+                        }
+                    }
+                } elseif ($images !== []) {
+                    throw ValidationException::withMessages(['gallery' => 'Choose how the uploaded images appear in the gallery.']);
+                }
+
+                if ($data['type'] === 'addition' && ! isset($data['product_id'])
+                    && ! is_array($proposal['gallery'] ?? null)) {
+                    throw ValidationException::withMessages(['gallery' => 'Add at least one product image.']);
+                }
+
+                $request->forceFill(['proposal' => $proposal])->save();
+
+                return $this->map($request->fresh(['store', 'product', 'resolvedProduct']));
+            });
+        } catch (Throwable $exception) {
+            $this->cleanupService->queue($storedPaths);
+            throw $exception;
         }
-
-        $request = ProductRequest::query()->create([
-            'type' => $data['type'],
-            'status' => 'pending',
-            'requester_id' => $requester->id,
-            'requester_name' => $this->userName($requester),
-            'store_id' => $store->id,
-            'product_id' => $data['product_id'] ?? null,
-            'quantity' => (int) ($data['quantity'] ?? 0),
-            'proposal' => $proposal,
-        ]);
-
-        return $this->map($request->refresh());
     }
 
     /**
@@ -106,14 +151,26 @@ class ProductRequestService
         abort_unless($request->status === 'pending', 409, 'Only a pending product request can receive a marketing scene.');
         abort_if($store && (int) $request->store_id !== $store->id, 404, 'Product request not found.');
 
-        $sourcePath = $request->proposal['image'] ?? null;
-        if (! is_string($sourcePath) || ! Storage::disk('public')->exists($sourcePath)) {
+        $proposal = $request->proposal ?? [];
+        $sourceEntry = collect($proposal['gallery']['entries'] ?? [])->first(fn (array $entry): bool => ! ($entry['removed'] ?? false));
+        $sourcePath = $sourceEntry['private_path'] ?? null;
+        $sourceDisk = 'local';
+        if (! is_string($sourcePath)) {
+            $sourcePath = $proposal['image'] ?? null;
+            $sourceDisk = 'public';
+        }
+        if (! is_string($sourcePath)) {
+            $currentProductImage = ($request->product ?? $request->resolvedProduct)?->image;
+            $sourcePath = is_string($currentProductImage) ? ProductImagePath::resolveStoragePath($currentProductImage) : null;
+            $sourceDisk = 'public';
+        }
+        if (! is_string($sourcePath) || ! Storage::disk($sourceDisk)->exists($sourcePath)) {
             throw ValidationException::withMessages([
-                'image' => 'Upload a product image with the request before generating a marketing scene.',
+                'image' => 'Add a product image to the request before generating a marketing scene.',
             ]);
         }
 
-        $sourceBytes = Storage::disk('public')->get($sourcePath);
+        $sourceBytes = Storage::disk($sourceDisk)->get($sourcePath);
         $sourceMime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($sourceBytes);
         $scenePath = $this->sceneGenerationService->createMarketingDraftImage($actor, $sourceBytes, $sourceMime, $themeId);
         if ($scenePath === null) {
@@ -121,7 +178,7 @@ class ProductRequestService
         }
 
         try {
-            return DB::transaction(function () use ($requestId, $themeId, $scenePath, $store): array {
+            return DB::transaction(function () use ($actor, $requestId, $themeId, $scenePath, $store): array {
                 $locked = ProductRequest::query()
                     ->whereKey($requestId)
                     ->where('status', 'pending')
@@ -131,23 +188,65 @@ class ProductRequestService
 
                 $proposal = $locked->proposal ?? [];
                 $previousPath = $proposal['marketing_scene']['path'] ?? null;
+                $previousDraftId = $proposal['marketing_scene']['draft_image_id'] ?? null;
                 $proposal['marketing_scene'] = [
                     'path' => $scenePath,
+                    'draft_image_id' => (string) Str::uuid(),
                     'theme_id' => $themeId,
                     'status' => 'pending',
+                    'generated_by_user_id' => $actor->id,
                 ];
+                if (is_array($proposal['gallery'] ?? null) && is_string($previousDraftId)) {
+                    $removedPrimary = false;
+                    $proposal['gallery']['entries'] = array_values(array_filter(
+                        $proposal['gallery']['entries'] ?? [],
+                        function (array $entry) use ($previousDraftId, &$removedPrimary): bool {
+                            if (($entry['draft_image_id'] ?? null) !== $previousDraftId) {
+                                return true;
+                            }
+                            $removedPrimary = (bool) ($entry['is_primary'] ?? false);
+
+                            return false;
+                        },
+                    ));
+                    if ($removedPrimary) {
+                        foreach ($proposal['gallery']['entries'] as &$entry) {
+                            $entry['is_primary'] = ! ($entry['removed'] ?? false);
+                            if ($entry['is_primary']) {
+                                break;
+                            }
+                        }
+                        unset($entry);
+                    }
+                    $proposal['gallery']['changed'] = true;
+                    $proposal['gallery']['revision'] = (int) ($proposal['gallery']['revision'] ?? 0) + 1;
+                }
                 $locked->forceFill(['proposal' => $proposal])->save();
 
                 if (is_string($previousPath) && $previousPath !== $scenePath) {
-                    DB::afterCommit(fn () => $this->sceneGenerationService->deleteMarketingDraftImage($previousPath));
+                    $this->cleanupService->queue([$previousPath]);
                 }
 
                 return $this->map($locked->fresh(['store', 'product', 'resolvedProduct']));
             });
         } catch (Throwable $exception) {
-            $this->sceneGenerationService->deleteMarketingDraftImage($scenePath);
+            $this->cleanupService->queue([$scenePath]);
             throw $exception;
         }
+    }
+
+    /** @return array<string,mixed> */
+    public function addMarketingSceneToGallery(User $actor, int $requestId, ?Store $store = null): array
+    {
+        return DB::transaction(function () use ($actor, $requestId, $store): array {
+            $request = ProductRequest::query()->whereKey($requestId)->where('status', 'pending')->lockForUpdate()->first();
+            abort_unless($request && (! $store || (int) $request->store_id === $store->id), 404, 'Product request not found.');
+            $proposal = $request->proposal ?? [];
+            $proposal = $this->requestGalleryService->addMarketingScene($request, $actor, $proposal);
+            $request->forceFill(['proposal' => $proposal])->save();
+
+            return $this->map($request->fresh(['store', 'product', 'resolvedProduct']));
+        });
     }
 
     /**
@@ -158,121 +257,220 @@ class ProductRequestService
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    public function review(User $reviewer, int $requestId, array $data, ?UploadedFile $image = null): array
+    public function review(User $reviewer, int $requestId, array $data, mixed $galleryManifest = null, array $galleryFiles = []): array
     {
         $decision = (string) $data['decision'];
+        $storedPaths = [];
 
-        $result = DB::transaction(function () use ($reviewer, $requestId, $data, $image, $decision): array {
-            app(EnsurePortalGrant::class)->insideTransaction(request());
-            $claimed = ProductRequest::query()
-                ->whereKey($requestId)
-                ->where('status', 'pending')
-                ->update(['status' => 'processing']);
+        try {
+            $result = DB::transaction(function () use ($reviewer, $requestId, $data, $galleryManifest, $galleryFiles, $decision, &$storedPaths): array {
+                app(EnsurePortalGrant::class)->insideTransaction(request());
+                $claimed = ProductRequest::query()
+                    ->whereKey($requestId)
+                    ->where('status', 'pending')
+                    ->update(['status' => 'processing']);
 
-            if ($claimed === 0) {
-                $existing = ProductRequest::query()->with(['store', 'product', 'resolvedProduct'])->findOrFail($requestId);
+                if ($claimed === 0) {
+                    $existing = ProductRequest::query()->with(['store', 'product', 'resolvedProduct'])->findOrFail($requestId);
 
-                return $this->map($existing);
-            }
-
-            $request = ProductRequest::query()->with(['store', 'product'])->findOrFail($requestId);
-
-            if ($decision === 'reject') {
-                $proposal = $request->proposal ?? [];
-                $proposal = $this->resolveRejectedScene($proposal);
-                $request->forceFill([
-                    'status' => 'rejected',
-                    'decision' => 'reject',
-                    'reviewer_id' => $reviewer->id,
-                    'reviewer_name' => $this->userName($reviewer),
-                    'rejection_reason' => $data['rejection_reason'],
-                    'proposal' => $proposal,
-                ])->save();
-
-                return $this->map($request->fresh(['store', 'product', 'resolvedProduct']));
-            }
-
-            if ($decision === 'link') {
-                if ($request->type !== 'addition') {
-                    throw ValidationException::withMessages(['decision' => 'Only an intake request can be linked to an existing product.']);
+                    return $this->map($existing);
                 }
 
-                $product = Product::query()->findOrFail((int) $data['linked_product_id']);
-                $before = $this->balanceQuantity($product->id, $request->store_id);
-                $this->addBalance($product->id, $request->store_id, (int) $request->quantity);
-                $after = $this->balanceQuantity($product->id, $request->store_id);
-
+                $request = ProductRequest::query()->with(['store', 'product', 'resolvedProduct'])->findOrFail($requestId);
                 $proposal = $request->proposal ?? [];
-                if (! empty($proposal['marketing_scene'])) {
-                    $proposal['marketing_scene'] = $this->resolveRequestScene($request, (bool) ($data['approve_scene'] ?? false));
+
+                if ($decision === 'reject') {
+                    $proposal = $this->resolveRejectedScene($proposal);
+                    $proposal = $this->requestGalleryService->discardDrafts($proposal);
+                    $request->forceFill([
+                        'status' => 'rejected',
+                        'decision' => 'reject',
+                        'reviewer_id' => $reviewer->id,
+                        'reviewer_name' => $this->userName($reviewer),
+                        'rejection_reason' => $data['rejection_reason'],
+                        'proposal' => $proposal,
+                    ])->save();
+
+                    return $this->map($request->fresh(['store', 'product', 'resolvedProduct']));
                 }
 
+                if ($decision === 'link') {
+                    if ($request->type !== 'addition') {
+                        throw ValidationException::withMessages(['decision' => 'Only an intake request can be linked to an existing product.']);
+                    }
+                    if ($galleryManifest !== null || $galleryFiles !== []) {
+                        throw ValidationException::withMessages(['gallery' => 'A linked product keeps its current gallery.']);
+                    }
+
+                    $product = $this->galleryService->lockForGalleryChange(Product::query()->findOrFail((int) $data['linked_product_id']));
+                    $scene = $proposal['marketing_scene'] ?? null;
+                    $approveScene = (bool) ($data['approve_scene'] ?? false);
+                    if ($approveScene && (! is_array($scene) || ! is_string($scene['path'] ?? null))) {
+                        throw ValidationException::withMessages(['approve_scene' => 'Generate a marketing scene before approving it.']);
+                    }
+                    $publication = $approveScene
+                        ? $this->requestGalleryService->preparePublication($request, $product, $reviewer, null, [], appendScene: true)
+                        : null;
+                    if (! $approveScene && is_array($proposal['marketing_scene'] ?? null)) {
+                        $proposal['marketing_scene'] = $this->resolveRequestScene($request, false);
+                    }
+                    $proposal = $this->requestGalleryService->discardDrafts(
+                        $proposal,
+                        $publication ? ($scene['path'] ?? null) : null,
+                    );
+                    if ($publication) {
+                        $proposal['gallery_publication'] = $publication;
+                    }
+
+                    $before = $this->balanceQuantity($product->id, $request->store_id);
+                    $this->addBalance($product->id, $request->store_id, (int) $request->quantity);
+                    $after = $this->balanceQuantity($product->id, $request->store_id);
+
+                    $request->forceFill([
+                        'status' => 'linked',
+                        'decision' => 'link',
+                        'reviewer_id' => $reviewer->id,
+                        'reviewer_name' => $this->userName($reviewer),
+                        'resolved_product_id' => $product->id,
+                        'proposal' => $proposal,
+                        'impact_before' => $this->impact($request->store, $before),
+                        'impact_after' => $this->impact($request->store, $after),
+                    ])->save();
+
+                    return $this->map($request->fresh(['store', 'product', 'resolvedProduct']));
+                }
+
+                $proposal = $this->finalProposal($proposal, $data, null);
+                $product = $request->product;
+                $pendingInitialGalleryRequestId = null;
+
+                if ($request->type === 'modification') {
+                    if (! $product) {
+                        throw new HttpException(404, 'The requested product no longer exists.');
+                    }
+
+                    $this->applyProposal($product, $proposal, $reviewer);
+                } elseif (! $product) {
+                    $willPublishGallery = $galleryManifest !== null
+                        || $galleryFiles !== []
+                        || (bool) ($proposal['gallery']['changed'] ?? false);
+                    $pendingInitialGalleryRequestId = $request->type === 'addition' && $willPublishGallery
+                        ? $request->id
+                        : null;
+                    $product = $this->createProduct($proposal, $reviewer, $pendingInitialGalleryRequestId);
+                } elseif ($decision === 'edit') {
+                    $this->applyProposal($product, $proposal, $reviewer);
+                }
+
+                $reviewManifest = $galleryManifest;
+                if ($reviewManifest === null && $galleryFiles !== []) {
+                    $product = $this->galleryService->lockForGalleryChange($product);
+                    $gallery = $proposal['gallery'] ?? null;
+                    if (is_array($gallery)) {
+                        $entries = array_map(function (array $entry): array {
+                            if (! ($entry['removed'] ?? false) && ($entry['is_primary'] ?? false)) {
+                                $entry['removed'] = true;
+                                $entry['status'] = 'deleted';
+                                $entry['is_primary'] = false;
+                            }
+
+                            return [
+                                'product_image_id' => $entry['product_image_id'] ?? null,
+                                'draft_image_id' => $entry['draft_image_id'] ?? null,
+                                'removed' => $entry['removed'] ?? false,
+                                'is_primary' => $entry['is_primary'] ?? false,
+                            ];
+                        }, $gallery['entries'] ?? []);
+                        $entries = array_values(array_filter($entries, fn (array $entry): bool => $entry['product_image_id'] !== null || $entry['draft_image_id'] !== null));
+                        foreach ($galleryFiles as $index => $_file) {
+                            $entries[] = ['new_image_index' => $index, 'removed' => false, 'is_primary' => $index === 0];
+                        }
+                        $reviewManifest = [
+                            'base_fingerprint' => $gallery['base_fingerprint'],
+                            'revision' => (int) ($gallery['revision'] ?? 0),
+                            'entries' => $entries,
+                        ];
+                    } else {
+                        $snapshot = $this->galleryService->snapshot($product);
+                        $entries = array_map(fn (array $image): array => [
+                            'product_image_id' => (int) $image['id'],
+                            'removed' => false,
+                            'is_primary' => false,
+                        ], $snapshot['images']);
+                        if ($entries !== []) {
+                            foreach ($entries as &$entry) {
+                                $entry['removed'] = true;
+                            }
+                            unset($entry);
+                        }
+                        foreach ($galleryFiles as $index => $_file) {
+                            $entries[] = ['new_image_index' => $index, 'removed' => false, 'is_primary' => $index === 0];
+                        }
+                        $reviewManifest = ['base_fingerprint' => $snapshot['fingerprint'], 'revision' => 0, 'entries' => $entries];
+                    }
+                }
+
+                $publication = $this->requestGalleryService->preparePublication(
+                    $request,
+                    $product,
+                    $reviewer,
+                    $reviewManifest,
+                    $galleryFiles,
+                    storedPaths: $storedPaths,
+                );
+                if ($pendingInitialGalleryRequestId !== null && $publication === null) {
+                    throw new HttpException(409, 'The new product gallery could not be prepared for publication.');
+                }
+                if ($reviewManifest !== null) {
+                    $reviewedGallery = $request->fresh()->proposal['gallery'] ?? null;
+                    if (is_array($reviewedGallery)) {
+                        $proposal['gallery'] = $reviewedGallery;
+                    }
+                }
+                if ($publication) {
+                    $proposal['gallery_publication'] = $publication;
+                } else {
+                    if (is_array($proposal['marketing_scene'] ?? null)) {
+                        $proposal['marketing_scene'] = $this->resolveRequestScene($request, false);
+                    }
+                    $proposal = $this->requestGalleryService->discardDrafts($proposal);
+                }
+
+                $before = $request->type === 'addition'
+                    ? $this->balanceQuantity($product->id, $request->store_id)
+                    : null;
+
+                if ($request->type === 'addition') {
+                    $this->addBalance($product->id, $request->store_id, (int) $request->quantity);
+                }
+
+                $after = $request->type === 'addition'
+                    ? $this->balanceQuantity($product->id, $request->store_id)
+                    : null;
+
                 $request->forceFill([
-                    'status' => 'linked',
-                    'decision' => 'link',
+                    'status' => 'approved',
+                    'decision' => $decision,
                     'reviewer_id' => $reviewer->id,
                     'reviewer_name' => $this->userName($reviewer),
                     'resolved_product_id' => $product->id,
                     'proposal' => $proposal,
-                    'impact_before' => $this->impact($request->store, $before),
-                    'impact_after' => $this->impact($request->store, $after),
+                    'impact_before' => $before === null ? null : $this->impact($request->store, $before),
+                    'impact_after' => $after === null ? null : $this->impact($request->store, $after),
                 ])->save();
 
                 return $this->map($request->fresh(['store', 'product', 'resolvedProduct']));
-            }
+            });
+        } catch (Throwable $exception) {
+            $this->cleanupService->queue($storedPaths);
+            throw $exception;
+        }
 
-            $proposal = $this->finalProposal($request->proposal ?? [], $data, $image);
-            $product = $request->product;
-
-            if ($request->type === 'modification') {
-                if (! $product) {
-                    throw new HttpException(404, 'The requested product no longer exists.');
-                }
-
-                $this->applyProposal($product, $proposal, $reviewer);
-            } elseif (! $product) {
-                $product = $this->createProduct($proposal, $reviewer);
-            } elseif ($decision === 'edit') {
-                $this->applyProposal($product, $proposal, $reviewer);
-            }
-
-            $before = $request->type === 'addition'
-                ? $this->balanceQuantity($product->id, $request->store_id)
-                : null;
-
-            if ($request->type === 'addition') {
-                $this->addBalance($product->id, $request->store_id, (int) $request->quantity);
-            }
-
-            $after = $request->type === 'addition'
-                ? $this->balanceQuantity($product->id, $request->store_id)
-                : null;
-
-            if (! empty($proposal['marketing_scene'])) {
-                $proposal['marketing_scene'] = $this->resolveRequestScene($request, (bool) ($data['approve_scene'] ?? false));
-            }
-
-            $request->forceFill([
-                'status' => 'approved',
-                'decision' => $decision,
-                'reviewer_id' => $reviewer->id,
-                'reviewer_name' => $this->userName($reviewer),
-                'resolved_product_id' => $product->id,
-                'proposal' => $proposal,
-                'impact_before' => $before === null ? null : $this->impact($request->store, $before),
-                'impact_after' => $after === null ? null : $this->impact($request->store, $after),
-            ])->save();
-
-            return $this->map($request->fresh(['store', 'product', 'resolvedProduct']));
-        });
-
-        if (
-            (bool) ($data['approve_scene'] ?? false)
-            && in_array($result['status'] ?? null, ['approved', 'linked'], true)
-        ) {
+        if (in_array($result['status'] ?? null, ['approved', 'linked'], true)) {
             $existing = ProductRequest::query()->findOrFail($requestId);
-            if ($existing->decision === $decision) {
-                return $this->publishApprovedRequestScene($requestId, $reviewer);
+            if ($existing->decision === $decision
+                && ($existing->proposal['gallery_publication']['status'] ?? null) === 'pending') {
+                return $this->map($this->requestGalleryService->publish($requestId, $reviewer));
             }
         }
 
@@ -338,7 +536,7 @@ class ProductRequestService
     }
 
     /** @param array<string, mixed> $proposal */
-    private function createProduct(array $proposal, User $actor): Product
+    private function createProduct(array $proposal, User $actor, ?int $pendingInitialGalleryRequestId = null): Product
     {
         $price = (float) ($proposal['price'] ?? 0);
         $image = $proposal['image'] ?? null;
@@ -356,6 +554,7 @@ class ProductRequestService
             'amount' => 0,
             'image' => null,
             'status' => 'active',
+            'pending_initial_gallery_request_id' => $pendingInitialGalleryRequestId,
             'average_rate' => 0,
         ]);
 
@@ -441,22 +640,7 @@ class ProductRequestService
         if (! empty($proposal['image'])) {
             $proposal['image'] = $this->publicImageUrl((string) $proposal['image']);
         }
-        if (is_array($proposal['marketing_scene'] ?? null)) {
-            $scene = $proposal['marketing_scene'];
-            $path = $scene['path'] ?? null;
-            $status = $scene['status'] ?? 'pending';
-            if ($status === 'approved' && empty($scene['published_at'])) {
-                $status = 'approved_pending_publication';
-            }
-            $proposal['marketing_scene'] = [
-                'theme_id' => $scene['theme_id'] ?? null,
-                'status' => $status,
-                'image_url' => $scene['image_url'] ?? null,
-                'preview_url' => is_string($path) && in_array($status, ['pending', 'approved_pending_publication'], true)
-                    ? URL::temporarySignedRoute('scene.marketing-request.preview', now()->addMinutes(30), ['productRequest' => $request->id])
-                    : null,
-            ];
-        }
+        $proposal = $this->requestGalleryService->serializeProposal($request, $proposal);
 
         return [
             'id' => $request->id,
@@ -522,7 +706,7 @@ class ProductRequestService
             'preview_url' => null,
         ];
         if (is_string($path)) {
-            DB::afterCommit(fn () => $this->sceneGenerationService->deleteMarketingDraftImage($path));
+            $this->cleanupService->queue([$path]);
         }
 
         return $proposal;
@@ -535,7 +719,7 @@ class ProductRequestService
         $scene = $request->proposal['marketing_scene'];
 
         if (! $approve || ! is_string($path)) {
-            DB::afterCommit(fn () => $this->sceneGenerationService->deleteMarketingDraftImage(is_string($path) ? $path : null));
+            $this->cleanupService->queue(is_string($path) ? [$path] : []);
 
             return [
                 'theme_id' => $scene['theme_id'] ?? null,
@@ -552,58 +736,5 @@ class ProductRequestService
             'published_at' => null,
             'image_url' => null,
         ];
-    }
-
-    /**
-     * Publish only after the request and its approval decision have committed.
-     * If storage is unavailable, keep the approved scene private and let a
-     * repeat approval action resume publication without changing stock again.
-     *
-     * @return array<string, mixed>
-     */
-    private function publishApprovedRequestScene(int $requestId, User $reviewer): array
-    {
-        $request = ProductRequest::query()->with(['store', 'product', 'resolvedProduct'])->findOrFail($requestId);
-        $proposal = $request->proposal ?? [];
-        $scene = $proposal['marketing_scene'] ?? null;
-        if (! is_array($scene) || ($scene['status'] ?? null) !== 'approved') {
-            return $this->map($request);
-        }
-
-        $path = $scene['path'] ?? null;
-        if (! is_string($path)) {
-            return $this->map($request);
-        }
-
-        $product = $request->resolvedProduct ?? $request->product;
-        if (! $product) {
-            return $this->map($request);
-        }
-
-        try {
-            $image = $this->sceneGenerationService->publishMarketingDraftImage(
-                $path,
-                $product->id,
-                $reviewer,
-                productRequestId: $request->id,
-            );
-        } catch (Throwable $exception) {
-            Log::warning('ProductRequestService::publishApprovedRequestScene could not publish the approved scene.', [
-                'product_request_id' => $request->id,
-                'user_id' => $reviewer->id,
-                'exception' => $exception::class,
-            ]);
-
-            return $this->map($request);
-        }
-
-        $scene['path'] = null;
-        $scene['published_at'] = now()->toISOString();
-        $scene['image_url'] = Storage::disk('public')->url($image->image_path);
-        $proposal['marketing_scene'] = $scene;
-        $request->forceFill(['proposal' => $proposal])->save();
-        DB::afterCommit(fn () => $this->sceneGenerationService->deleteMarketingDraftImage($path));
-
-        return $this->map($request->fresh(['store', 'product', 'resolvedProduct']));
     }
 }

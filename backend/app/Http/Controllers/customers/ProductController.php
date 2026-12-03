@@ -35,7 +35,7 @@ class ProductController extends Controller
                     'product' => $this->productService->findProductOrFail($request->validated('product_id')),
                 ],
             ]);
-        }, 'Unable to retrieve product right now.', 'Single product retrieval failed.');
+        }, 'Unable to retrieve product right now.', 'Single product retrieval failed.', translateModelNotFound: true);
     }
 
     public function indexByCategory(GetProductsByCategoryRequest $request): JsonResponse

@@ -2,12 +2,17 @@
 
 namespace Tests\Feature\reviews;
 
+use App\Models\Category;
 use App\Models\MarketingSceneDraft;
+use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\ProductRequest;
 use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
+use App\Services\backoffice\ProductRequestGalleryService;
+use App\Services\shared\ProductImageCleanupService;
+use App\Services\shared\ProductImageGalleryService;
 use App\Services\shared\SceneGenerationService;
 use App\Support\ProductImagePath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -81,6 +86,7 @@ class ProductRequestMarketingSceneTest extends TestCase
         $this->postJson('/api/store-manager/product-requests/'.$request->id.'/scene', [
             'theme_id' => 'damascus',
         ])->assertOk();
+        $this->postJson('/api/store-manager/product-requests/'.$request->id.'/gallery/scene')->assertOk();
 
         $this->signInPortal($admin);
         $this->postJson('/api/admin/product-requests/'.$request->id.'/review', [
@@ -116,34 +122,30 @@ class ProductRequestMarketingSceneTest extends TestCase
         $request = $this->submitNewProductRequest();
         $this->postJson('/api/store-manager/product-requests/'.$request->id.'/scene', ['theme_id' => 'damascus'])
             ->assertOk();
+        $this->postJson('/api/store-manager/product-requests/'.$request->id.'/gallery/scene')->assertOk();
         $this->assertCount(1, Storage::disk('local')->allFiles('scenes/marketing-drafts'));
 
-        $sceneService = app(SceneGenerationService::class);
-        $failedPublisher = \Mockery::mock(SceneGenerationService::class)->makePartial();
+        $galleryService = app(ProductRequestGalleryService::class);
+        $failedPublisher = \Mockery::mock(ProductRequestGalleryService::class, [
+            app(ProductImageGalleryService::class),
+            app(ProductImageCleanupService::class),
+        ])->makePartial();
         $publishAttempts = 0;
         $testTransactionLevel = DB::transactionLevel();
-        $failedPublisher->shouldReceive('publishMarketingDraftImage')->twice()->andReturnUsing(function (
-            string $path,
-            int $productId,
+        $failedPublisher->shouldReceive('publish')->twice()->andReturnUsing(function (
+            int $requestId,
             User $actor,
-            ?int $productRequestId = null,
-            ?string $marketingDraftId = null,
-        ) use ($request, $sceneService, &$publishAttempts, $testTransactionLevel) {
+        ) use ($request, $galleryService, &$publishAttempts, $testTransactionLevel) {
             $this->assertSame($testTransactionLevel, DB::transactionLevel());
             if ($publishAttempts++ === 0) {
                 $this->assertSame('approved', $request->fresh()->status, 'The approval must commit before public publication starts.');
-                throw new \RuntimeException('Simulated public storage failure.');
+
+                return $request->fresh();
             }
 
-            return $sceneService->publishMarketingDraftImage(
-                $path,
-                $productId,
-                $actor,
-                productRequestId: $productRequestId,
-                marketingDraftId: $marketingDraftId,
-            );
+            return $galleryService->publish($requestId, $actor);
         });
-        $this->app->instance(SceneGenerationService::class, $failedPublisher);
+        $this->app->instance(ProductRequestGalleryService::class, $failedPublisher);
 
         $this->signInPortal($onlineManager);
         $this->postJson('/api/online-manager/product-requests/'.$request->id.'/review', [
@@ -151,20 +153,47 @@ class ProductRequestMarketingSceneTest extends TestCase
             'approve_scene' => true,
         ])->assertOk()
             ->assertJsonPath('data.request.status', 'approved')
-            ->assertJsonPath('data.request.proposal.marketing_scene.status', 'approved_pending_publication');
+            ->assertJsonPath('data.request.proposal.gallery_publication.status', 'approved_pending_publication');
 
-        $this->assertDatabaseCount('product_images', 1);
+        $this->assertDatabaseCount('product_images', 0);
         $this->assertCount(1, Storage::disk('local')->allFiles('scenes/marketing-drafts'));
-        $this->assertCount(0, Storage::disk('public')->allFiles('product-marketing-scenes'));
+        $this->assertCount(0, Storage::disk('public')->allFiles('product-images'));
+        $product = Product::query()->findOrFail($request->fresh()->resolved_product_id);
+        $this->assertSame((int) $request->id, (int) $product->pending_initial_gallery_request_id);
+        $category = Category::query()->firstOrCreate(['store_id' => $request->store_id, 'name' => 'Publication tests']);
+        $product->forceFill(['category_id' => $category->id])->save();
+
+        [$customerUser] = $this->createCustomer();
+        $this->signInPortal($customerUser);
+        $this->getJson('/api/customers/products')->assertOk()->assertJsonMissing(['id' => $product->id]);
+        $this->getJson('/api/customers/search?q=Damascus%20Vase')->assertOk()->assertJsonMissing(['id' => $product->id]);
+        $this->postJson('/api/customers/products/details', ['id' => $product->id])->assertNotFound();
+        $this->postJson('/api/customers/product-carts', ['product_id' => $product->id, 'count' => 1])->assertNotFound();
+        $this->assertDatabaseCount('carts', 0);
+
+        $admin = $this->createAdmin('publication-status@example.com');
+        $this->signInPortal($admin);
+        $this->postJson('/api/admin/products/'.$product->id.'/status', ['status' => 'hidden'])->assertOk();
+
+        $this->signInPortal($onlineManager);
+        $this->post('/api/online-manager/products/'.$request->fresh()->resolved_product_id.'/images', [
+            'images' => [UploadedFile::fake()->createWithContent('racing-upload.png', base64_decode(self::PNG_BASE64))],
+        ], ['Accept' => 'application/json'])->assertStatus(409);
+        $this->assertDatabaseCount('product_images', 0);
 
         $retry = $this->postJson('/api/online-manager/product-requests/'.$request->id.'/review', [
             'decision' => 'approve',
             'approve_scene' => true,
         ])->assertOk();
-        $retry->assertJsonPath('data.request.proposal.marketing_scene.status', 'approved');
+        $retry->assertJsonPath('data.request.proposal.gallery_publication', null);
 
         $this->assertDatabaseCount('product_images', 2);
         $this->assertCount(0, Storage::disk('local')->allFiles('scenes/marketing-drafts'));
+        $this->assertNull($product->fresh()->pending_initial_gallery_request_id);
+        $this->assertSame('hidden', $product->fresh()->status, 'Publication must preserve a staff status change made while the gallery was pending.');
+        $this->signInPortal($customerUser);
+        $this->getJson('/api/customers/products')->assertOk()->assertJsonMissing(['id' => $product->id]);
+        $this->postJson('/api/customers/products/details', ['id' => $product->id])->assertNotFound();
     }
 
     public function test_central_roles_can_generate_and_approve_directly_but_branch_managers_cannot(): void

@@ -227,7 +227,10 @@ class PortalController extends Controller
                 'name' => ['nullable', 'required_without:product_id', 'string', 'max:255'],
                 'details' => ['nullable', 'required_without:product_id', 'string', 'max:10000'],
                 'price' => ['nullable', 'required_without:product_id', 'numeric', 'min:0'],
-                'image' => ['nullable', 'required_without:product_id', 'image', 'mimes:jpeg,jpg,png,webp', 'max:10240'],
+                'gallery' => ['nullable', 'string'],
+                'images' => ['sometimes', 'array', 'max:5'],
+                'images.*' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
+                'image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
             ]);
 
             if ($data['type'] === 'modification' && ! isset($data['product_id'])) {
@@ -238,10 +241,25 @@ class PortalController extends Controller
                 abort(422, 'A positive quantity is required for an intake request.');
             }
 
+            $images = $request->file('images', []);
+            if (! is_array($images)) {
+                $images = [];
+            }
+            if ($request->file('image')) {
+                $images[] = $request->file('image');
+            }
+
             return [
-                'request' => $this->productRequestService->submit($request->user(), $store, $data, $request->file('image')),
+                'request' => $this->productRequestService->submit($request->user(), $store, $data, $data['gallery'] ?? null, $images),
             ];
         }, 'Product request submitted successfully.', 'Unable to submit product request right now.', 201);
+    }
+
+    public function addProductRequestSceneToGallery(Request $request, int $productRequest): JsonResponse
+    {
+        return $this->respond($request, fn (Store $store): array => [
+            'request' => $this->productRequestService->addMarketingSceneToGallery($request->user(), $productRequest, $store),
+        ], 'Marketing scene added to the proposed gallery.', 'Unable to add the marketing scene right now.');
     }
 
     public function generateProductRequestScene(Request $request, int $productRequest): JsonResponse

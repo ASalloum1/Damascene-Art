@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\FinancialReportsController;
+use App\Http\Controllers\shared\ProductImageGalleryController;
 use App\Http\Controllers\StockTransfers\StockTransferController;
 use App\Http\Controllers\StoreManagers\ExpensesVendorsController;
 use App\Http\Controllers\StoreManagers\PortalController;
@@ -36,9 +37,11 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::post('treasury/counts', [FinancialReportsController::class, 'storeCount']);
     Route::get('products', [PortalController::class, 'products']);
     Route::get('products/{product}', [PortalController::class, 'showProduct']);
+    Route::get('products/{product}/images', [ProductImageGalleryController::class, 'index'])->whereNumber('product');
     Route::post('product-requests', [PortalController::class, 'storeProductRequest']);
     Route::get('product-requests', [PortalController::class, 'productRequests']);
     Route::post('product-requests/{productRequest}/scene', [PortalController::class, 'generateProductRequestScene'])->whereNumber('productRequest');
+    Route::post('product-requests/{productRequest}/gallery/scene', [PortalController::class, 'addProductRequestSceneToGallery'])->whereNumber('productRequest');
     Route::get('orders', [PortalController::class, 'orders']);
     Route::get('orders/{order}', [PortalController::class, 'showOrder']);
     Route::post('orders/{order}/status', [PortalController::class, 'updateOrderStatus']);

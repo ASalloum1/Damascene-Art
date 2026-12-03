@@ -99,7 +99,11 @@ class ProductCartService
             }
 
             [$cart, $productCart] = $locked;
-            $product = Product::query()->whereKey($productCart->product_id)->lockForUpdate()->firstOrFail();
+            $product = Product::query()
+                ->customerVisible()
+                ->whereKey($productCart->product_id)
+                ->lockForUpdate()
+                ->firstOrFail();
             $productCart->setRelation('product', $product);
             $unitPrice = (float) ($product->new_price ?? $product->old_price ?? 0);
 
@@ -124,7 +128,11 @@ class ProductCartService
     public function store(Customer $customer, int $productId, int $count = 1): array
     {
         return DB::transaction(function () use ($customer, $productId, $count): array {
-            $product = Product::query()->findOrFail($productId);
+            $product = Product::query()
+                ->customerVisible()
+                ->whereKey($productId)
+                ->lockForUpdate()
+                ->firstOrFail();
             $unitPrice = (float) ($product->new_price ?? $product->old_price ?? 0);
             $count = max(1, $count);
             $rowTotal = $unitPrice * $count;

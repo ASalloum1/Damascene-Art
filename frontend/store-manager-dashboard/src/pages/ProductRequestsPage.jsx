@@ -1,9 +1,11 @@
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { BadgeCheck, ClipboardList, ImagePlus, Package, Plus, RefreshCw, XCircle } from 'lucide-react';
 import Badge from '../components/ui/Badge.jsx';
 import Button from '../components/ui/Button.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import Modal from '../components/ui/Modal.jsx';
+import ProposalGalleryEditor from '../../../shared/ProposalGalleryEditor.jsx';
+import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { useToast } from '../components/ui/toastContext.js';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { formatCurrency, toArabicNum } from '../utils/formatters.js';
@@ -22,6 +24,8 @@ function StatusBadge({ status }) {
 }
 
 export default function ProductRequestsPage() {
+  const { preferences } = useAuthPreferences();
+  const english = preferences.language === 'en';
   const { request } = useStoreManager();
   const { showToast } = useToast();
   const requestsResource = useStoreResource('productRequests');
@@ -30,6 +34,7 @@ export default function ProductRequestsPage() {
   const products = useMemo(() => productsResource.data?.products ?? [], [productsResource.data]);
   const [section, setSection] = useState('addition');
   const [drafts, setDrafts] = useState({});
+  const [galleryDrafts, setGalleryDrafts] = useState({});
   const [sceneApprovals, setSceneApprovals] = useState({});
   const [linkTargets, setLinkTargets] = useState({});
   const [linkPreviews, setLinkPreviews] = useState({});
@@ -57,6 +62,10 @@ export default function ProductRequestsPage() {
     setDrafts((current) => ({ ...current, [item.id]: { ...draftFor(item), [key]: value } }));
   }
 
+  const updateGalleryDraft = useCallback((requestId, value) => {
+    setGalleryDrafts((current) => ({ ...current, [requestId]: value }));
+  }, []);
+
   async function selectLink(item, productId) {
     setLinkTargets((current) => ({ ...current, [item.id]: productId }));
     const sequence = (previewSequence.current[item.id] || 0) + 1;
@@ -80,7 +89,7 @@ export default function ProductRequestsPage() {
     setBusyId(item.id);
     setActionError('');
     const payload = { decision };
-    payload.approve_scene = Boolean(sceneApprovals[item.id]);
+    if (decision === 'link') payload.approve_scene = Boolean(sceneApprovals[item.id]);
     if (decision === 'link') payload.linked_product_id = Number(linkTargets[item.id]);
     if (decision === 'reject') payload.rejection_reason = rejectTargets[item.id]?.trim();
     if (decision === 'edit' || item.type === 'modification' || (item.type === 'addition' && !item.product)) {
@@ -90,9 +99,19 @@ export default function ProductRequestsPage() {
       payload.price = Number(draft.price);
     }
 
+    let body = payload;
+    const galleryDraft = galleryDrafts[item.id];
+    if (['approve', 'edit'].includes(decision) && galleryDraft) {
+      body = new FormData();
+      Object.entries(payload).forEach(([key, value]) => body.append(key, String(value)));
+      body.append('gallery', JSON.stringify(galleryDraft.manifest));
+      galleryDraft.files.forEach((file) => body.append('images[]', file));
+    }
+
     try {
-      await request('reviewProductRequest', item.id, payload);
+      await request('reviewProductRequest', item.id, body);
       showToast({ message: decision === 'reject' ? 'رُفض الطلب مع حفظ السبب' : 'حُسم الطلب وسُجّل أثره مرة واحدة', type: 'success' });
+      setGalleryDrafts((current) => { const next = { ...current }; delete next[item.id]; return next; });
       requestsResource.refresh();
       productsResource.refresh();
     } catch (error) {
@@ -116,7 +135,7 @@ export default function ProductRequestsPage() {
 
     try {
       const result = await request('reviewProductRequest', item.id, payload);
-      const stillPending = result?.request?.proposal?.marketing_scene?.status === 'approved_pending_publication';
+      const stillPending = result?.request?.proposal?.gallery_publication?.status === 'approved_pending_publication';
       showToast({
         message: stillPending ? 'تم اعتماد المنتج، لكن تعذّر نشر المشهد. أعد المحاولة عند عودة التخزين.' : 'اكتمل نشر المشهد التسويقي.',
         type: stillPending ? 'warning' : 'success',
@@ -129,6 +148,22 @@ export default function ProductRequestsPage() {
         status: error?.status,
       });
       setActionError('تعذّر إكمال نشر المشهد. بقيت صورته محفوظة للمحاولة مجدداً.');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function addSceneToGallery(item) {
+    setBusyId(item.id);
+    setActionError('');
+    try {
+      await request('addProductRequestSceneToGallery', item.id);
+      showToast({ message: english ? 'Scene added to the proposed gallery.' : 'أُضيف المشهد إلى المعرض المقترح.', type: 'success' });
+      requestsResource.refresh();
+      setGalleryDrafts((current) => { const next = { ...current }; delete next[item.id]; return next; });
+    } catch (error) {
+      console.error('ProductRequestsPage.addSceneToGallery: gallery update failed', { requestId: item.id, status: error?.status });
+      setActionError(error?.status === 422 ? (english ? 'There is no room in the gallery. Remove an image first.' : 'لا توجد مساحة في المعرض. احذف صورة أولًا.') : (english ? 'Could not add the scene. Refresh and try again.' : 'تعذّر إضافة المشهد. حدّث القائمة وحاول مجددًا.'));
     } finally {
       setBusyId(null);
     }
@@ -220,12 +255,26 @@ export default function ProductRequestsPage() {
                     {item.proposal?.marketing_scene?.preview_url ? (
                       <div className={styles.sceneReview}>
                         <img src={resolveImageUrl(item.proposal.marketing_scene.preview_url)} alt={`المشهد التسويقي للطلب ${item.number}`} />
-                        <label><input type="checkbox" aria-label={`اعتماد المشهد التسويقي ${item.number}`} checked={item.proposal.marketing_scene.status === 'approved_pending_publication' || Boolean(sceneApprovals[item.id])} disabled={item.proposal.marketing_scene.status !== 'pending'} onChange={(event) => setSceneApprovals((current) => ({ ...current, [item.id]: event.target.checked }))} />اعتماد المشهد وإضافته إلى معرض المنتج</label>
+                        {item.type === 'addition' && linkTargets[item.id] ? (
+                          <label><input type="checkbox" aria-label={`اعتماد المشهد التسويقي ${item.number}`} checked={Boolean(sceneApprovals[item.id])} disabled={item.proposal.marketing_scene.status !== 'pending'} onChange={(event) => setSceneApprovals((current) => ({ ...current, [item.id]: event.target.checked }))} />{english ? 'Append the scene to the linked product if space is available' : 'إضافة المشهد إلى البطاقة المرتبطة إذا توفرت مساحة'}</label>
+                        ) : item.status === 'pending' && !item.proposal?.gallery?.entries?.some((entry) => entry.source === 'marketing_scene') ? (
+                          <Button size="sm" variant="outline" icon={ImagePlus} loading={busyId === item.id} disabled={busyId !== null} onClick={() => addSceneToGallery(item)}>{english ? 'Add scene to proposed gallery' : 'إضافة المشهد إلى المعرض المقترح'}</Button>
+                        ) : null}
                       </div>
                     ) : null}
-                    {item.proposal?.marketing_scene?.status === 'approved' ? <p className={styles.sceneStatus}>أُضيف المشهد التسويقي إلى معرض المنتج.</p> : null}
-                    {item.proposal?.marketing_scene?.status === 'approved_pending_publication' ? <p className={styles.sceneStatus}>اعتمد الطلب، لكن المشهد ينتظر النشر. بقيت صورته محفوظة للمحاولة مجدداً.</p> : null}
+                    {item.proposal?.gallery_publication?.status === 'approved_pending_publication' ? <p className={styles.sceneStatus}>{english ? 'The approval is saved, but gallery publication is waiting to finish. Retry publication later.' : 'اعتمد الطلب، لكن نشر المعرض ما زال معلقًا. أعد المحاولة لاحقًا.'}</p> : null}
                     {item.proposal?.marketing_scene?.status === 'not_approved' ? <p className={styles.sceneStatus}>لم يُعتمد المشهد التسويقي.</p> : null}
+                    {item.type === 'addition' && linkTargets[item.id] ? <p className={styles.sceneStatus}>{english ? 'Linking preserves the selected product gallery. The submitted gallery proposal is discarded.' : 'يحافظ الربط على معرض البطاقة المختارة، ويُهمل المعرض المقترح للطلب.'}</p> : null}
+                    {item.status === 'pending' && item.proposal?.gallery && !(item.type === 'addition' && linkTargets[item.id]) ? (
+                      <ProposalGalleryEditor
+                        baseFingerprint={item.proposal.gallery.base_fingerprint}
+                        baseRevision={item.proposal.gallery.revision}
+                        initialEntries={item.proposal.gallery.entries}
+                        onChange={(value) => updateGalleryDraft(item.id, value)}
+                        heading={english ? 'Review the proposed gallery' : 'مراجعة المعرض المقترح'}
+                        description={english ? 'Restore requested removals, adjust order or primary image, and approve the final gallery.' : 'استعد الصور المطلوبة للحذف، وعدّل الترتيب أو الصورة الأساسية، ثم اعتمد المعرض النهائي.'}
+                      />
+                    ) : null}
                     {item.status === 'pending' ? (
                       <div className={styles.reviewFields}>
                         {(item.type === 'modification' || !item.product) ? <>
@@ -263,7 +312,7 @@ export default function ProductRequestsPage() {
                     {rejectOpen ? <div className={styles.rejectAction}><input aria-label={`سبب رفض ${item.number}`} value={rejectTargets[item.id] || ''} onChange={(event) => setRejectTargets((current) => ({ ...current, [item.id]: event.target.value }))} placeholder="سبب الرفض" /><Button size="sm" variant="danger" loading={busyId === item.id} disabled={busyId !== null || !rejectTargets[item.id]?.trim()} onClick={() => decide(item, 'reject')}>تأكيد الرفض</Button></div> : null}
                   </div>
                 ) : null}
-                {item.proposal?.marketing_scene?.status === 'approved_pending_publication' ? <div className={styles.actions}><Button size="sm" variant="outline" icon={RefreshCw} loading={busyId === item.id} disabled={busyId !== null} onClick={() => retryScenePublication(item)}>إكمال نشر المشهد</Button></div> : null}
+                {item.proposal?.gallery_publication?.status === 'approved_pending_publication' ? <div className={styles.actions}><Button size="sm" variant="outline" icon={RefreshCw} loading={busyId === item.id} disabled={busyId !== null} onClick={() => retryScenePublication(item)}>{english ? 'Finish gallery publication' : 'إكمال نشر المعرض'}</Button></div> : null}
               </article>
             );
           })}

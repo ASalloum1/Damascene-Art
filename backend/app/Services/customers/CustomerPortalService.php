@@ -199,6 +199,7 @@ class CustomerPortalService
     public function searchProducts(?string $query, ?int $categoryId = null, ?int $storeId = null): array
     {
         $products = Product::query()
+            ->customerVisible()
             ->with(['category.store', 'productImages'])
             ->when($query, function ($builder, string $query): void {
                 $builder->where(function ($nested) use ($query): void {
@@ -230,6 +231,7 @@ class CustomerPortalService
     public function categoryProducts(Category $category): array
     {
         $products = $category->products()
+            ->customerVisible()
             ->with(['category.store', 'productImages'])
             ->orderBy('id')
             ->get();

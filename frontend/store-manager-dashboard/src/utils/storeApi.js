@@ -77,11 +77,14 @@ export const storeApi = {
   treasuryReport: (token, query, signal) => apiFetch(`${BASE}/treasury`, { query, token, signal }),
   recordTreasuryCount: (token, body) => apiFetch(`${BASE}/treasury/counts`, { method: 'POST', body, token }),
   products: (token, signal) => apiFetch(`${BASE}/products`, { token, signal }),
+  productImages: (token, productId, signal) => apiFetch(`${BASE}/products/${productId}/images`, { token, signal }),
   productRequests: (token, signal) => apiFetch(`${BASE}/product-requests`, { token, signal }),
   submitProductRequest: (token, body) =>
     apiFetch(`${BASE}/product-requests`, { method: 'POST', body, token }),
   generateProductRequestScene: (token, requestId, body) =>
     apiFetch(`${BASE}/product-requests/${requestId}/scene`, { method: 'POST', body, token }),
+  addProductRequestSceneToGallery: (token, requestId) =>
+    apiFetch(`${BASE}/product-requests/${requestId}/gallery/scene`, { method: 'POST', token }),
   posProducts: (token, search, signal) => apiFetch(`${BASE}/pos/products${search ? `?${new URLSearchParams({ search })}` : ''}`, { token, signal }),
   createPosSale: (token, body) => apiFetch(`${BASE}/pos/sales`, { method: 'POST', body, token }),
   returnVisits: (token, signal) => apiFetch(`${BASE}/return-visits`, { token, signal }),
@@ -145,6 +148,7 @@ export const onlineManagerApi = {
   cancelOrder: (token, orderId) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/cancel`, { method: 'POST', token }),
   shipOrder: (token, orderId) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/ship`, { method: 'POST', token }),
   products: (token, signal) => apiFetch(`${ONLINE_BASE}/products`, { token, signal }),
+  productImages: (token, productId, signal) => apiFetch(`${ONLINE_BASE}/products/${productId}/images`, { token, signal }),
   productRequests: (token, signal) => apiFetch(`${ONLINE_BASE}/product-requests`, { token, signal }),
   reviews: (token, signal) => apiFetch(`${ONLINE_BASE}/reviews`, { token, signal }),
   updateReviewStatus: (token, source, reviewId, status) =>
@@ -155,6 +159,8 @@ export const onlineManagerApi = {
     apiFetch(`${ONLINE_BASE}/product-requests/${requestId}/link-preview/${productId}`, { token }),
   reviewProductRequest: (token, requestId, body) =>
     apiFetch(`${ONLINE_BASE}/product-requests/${requestId}/review`, { method: 'POST', body, token }),
+  addProductRequestSceneToGallery: (token, requestId) =>
+    apiFetch(`${ONLINE_BASE}/product-requests/${requestId}/gallery/scene`, { method: 'POST', token }),
   directAddProductRequest: (token, body) =>
     apiFetch(`${ONLINE_BASE}/product-requests/direct-add`, { method: 'POST', body, token }),
   updateSourceOrder: (token, storeIds) =>

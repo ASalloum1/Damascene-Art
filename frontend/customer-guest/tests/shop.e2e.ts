@@ -13,6 +13,8 @@ test('a signed-in customer opens a product from the shop', { session: 'customer'
   await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
 
   await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
+  await expect(main.getByRole('button', 'الصفحة ٢')).toBeVisible();
+  await main.getByRole('button', 'الصفحة ٢').tap();
   await expect(main.getByRole('button', PRODUCT.name)).toBeVisible();
   await agent.act('Open the product details for {product}', { params: { product: PRODUCT.name } });
 

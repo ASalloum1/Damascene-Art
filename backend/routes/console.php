@@ -10,3 +10,6 @@ Artisan::command('inspire', function () {
 
 Schedule::command('product-images:sync-visual-search')
     ->everyMinute();
+
+Schedule::command('product-images:cleanup')
+    ->everyMinute();

@@ -15,7 +15,9 @@ class ProductImage extends Model
         'sort_order',
         'source_product_request_id',
         'source_marketing_scene_draft_id',
+        'publication_key',
         'created_by_user_id',
+        'approved_by_user_id',
     ];
 
     protected function casts(): array
