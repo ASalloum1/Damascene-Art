@@ -707,3 +707,14 @@
   color: var(--im-text);
   font-size: 13px;
 }
+
+.im-thread-pill-row {
+  margin-block-start: 4px;
+}
+
+.im-thread-footer {
+  padding-block: 0 10px;
+  padding-inline: 16px;
+  display: flex;
+  justify-content: flex-end;
+}

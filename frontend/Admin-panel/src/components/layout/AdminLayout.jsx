@@ -7,19 +7,19 @@ import { fetchInternalConversations, fetchSupportConversations } from '../../../
 import { ensureStaffEcho } from '../../utils/staffEcho.js';
 import styles from './AdminLayout.module.css';
 
-function AdminNotificationSubscriber({ userId, onNotify }) {
+function AdminNotificationSubscriber({ userId, broadcastChannelKey, onNotify }) {
   const onNotifyRef = useRef(onNotify);
   useEffect(() => {
     onNotifyRef.current = onNotify;
   }, [onNotify]);
 
   useEchoNotification(
-    `App.Models.User.${userId}`,
+    `App.Models.User.${userId}.${broadcastChannelKey}`,
     () => {
       onNotifyRef.current();
     },
     [],
-    [userId],
+    [userId, broadcastChannelKey],
   );
 
   return null;
@@ -56,7 +56,15 @@ const PAGE_TITLES = {
  * @param {string} adminName — signed-in admin's name from GET /api/admin/profile
  * @param {function} onLogout
  */
-export default function AdminLayout({ children, activePage, setActivePage, adminName, adminId, onLogout }) {
+export default function AdminLayout({
+  children,
+  activePage,
+  setActivePage,
+  adminName,
+  adminId,
+  broadcastChannelKey,
+  onLogout,
+}) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try {
       return localStorage.getItem('sidebarCollapsed') === 'true';
@@ -66,7 +74,7 @@ export default function AdminLayout({ children, activePage, setActivePage, admin
   });
   const [notificationCount, setNotificationCount] = useState(0);
   const [messagesUnreadCount, setMessagesUnreadCount] = useState(0);
-  const echoReady = ensureStaffEcho(adminId ? `admin:${adminId}` : null);
+  const echoReady = ensureStaffEcho(adminId && broadcastChannelKey ? `admin:${adminId}:${broadcastChannelKey}` : null);
 
   const refreshNotifications = useCallback(async () => {
     try {
@@ -146,8 +154,12 @@ export default function AdminLayout({ children, activePage, setActivePage, admin
 
   return (
     <div className={styles.layout}>
-      {echoReady && adminId ? (
-        <AdminNotificationSubscriber userId={adminId} onNotify={handleRealtimeNotification} />
+      {echoReady && adminId && broadcastChannelKey ? (
+        <AdminNotificationSubscriber
+          userId={adminId}
+          broadcastChannelKey={broadcastChannelKey}
+          onNotify={handleRealtimeNotification}
+        />
       ) : null}
       <Sidebar
         collapsed={sidebarCollapsed}

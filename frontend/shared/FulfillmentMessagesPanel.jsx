@@ -207,7 +207,10 @@ export default function FulfillmentMessagesPanel({
                     <button
                       type="button"
                       className="im-secondary-btn"
-                      onClick={() => onNavigate(activeThread.target_page)}
+                      onClick={() => onNavigate(activeThread.target_page, {
+                        orderId: activeThread.order_id,
+                        allocationId: activeThread.allocation_id,
+                      })}
                     >
                       {english ? 'Open task card' : 'فتح بطاقة المهمة'}
                     </button>

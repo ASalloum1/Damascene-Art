@@ -51,22 +51,105 @@ function dedupeMessages(list) {
   return next.sort((a, b) => Number(a.id) - Number(b.id));
 }
 
-function ActiveConversationSubscriber({ conversationId, useEcho, onIncomingMessage }) {
+function ActiveConversationSubscriber({
+  conversationId,
+  broadcastChannelKey,
+  useEcho,
+  onIncomingMessage,
+  onResubscribed,
+}) {
   const callbackRef = useRef(onIncomingMessage);
+  const resubscribedRef = useRef(onResubscribed);
+  const hasSubscribedOnceRef = useRef(false);
+
   useEffect(() => {
     callbackRef.current = onIncomingMessage;
   }, [onIncomingMessage]);
 
-  useEcho(
-    `internal-conversations.${conversationId}`,
+  useEffect(() => {
+    resubscribedRef.current = onResubscribed;
+  }, [onResubscribed]);
+
+  const { channel } = useEcho(
+    `internal-conversations.${conversationId}.${broadcastChannelKey}`,
     '.internal.message.sent',
     (payload) => {
       if (payload?.message) {
         callbackRef.current(payload.message);
       }
     },
-    [conversationId],
+    [conversationId, broadcastChannelKey],
   );
+
+  useEffect(() => {
+    hasSubscribedOnceRef.current = false;
+    const ch = typeof channel === 'function' ? channel() : null;
+    const sub = ch?.subscription;
+    if (!sub || typeof sub.bind !== 'function') return undefined;
+    const handleSubscribed = () => {
+      if (hasSubscribedOnceRef.current) {
+        resubscribedRef.current?.();
+      } else {
+        hasSubscribedOnceRef.current = true;
+      }
+    };
+    sub.bind('pusher:subscription_succeeded', handleSubscribed);
+    return () => {
+      if (typeof sub.unbind === 'function') {
+        sub.unbind('pusher:subscription_succeeded', handleSubscribed);
+      }
+    };
+  }, [channel, conversationId, broadcastChannelKey]);
+
+  return null;
+}
+
+function WorkspaceSupportInboxSubscriber({
+  broadcastChannelKey,
+  useEcho,
+  onInboxEvent,
+  onResubscribed,
+}) {
+  const callbackRef = useRef(onInboxEvent);
+  const resubscribedRef = useRef(onResubscribed);
+  const hasSubscribedOnceRef = useRef(false);
+
+  useEffect(() => {
+    callbackRef.current = onInboxEvent;
+  }, [onInboxEvent]);
+
+  useEffect(() => {
+    resubscribedRef.current = onResubscribed;
+  }, [onResubscribed]);
+
+  const { channel } = useEcho(
+    `support-inbox.${broadcastChannelKey}`,
+    '.support.conversation.updated',
+    (payload) => {
+      callbackRef.current(payload);
+    },
+    [broadcastChannelKey],
+  );
+
+  useEffect(() => {
+    hasSubscribedOnceRef.current = false;
+    const ch = typeof channel === 'function' ? channel() : null;
+    const sub = ch?.subscription;
+    if (!sub || typeof sub.bind !== 'function') return undefined;
+    const handleSubscribed = () => {
+      if (hasSubscribedOnceRef.current) {
+        resubscribedRef.current?.();
+      } else {
+        hasSubscribedOnceRef.current = true;
+      }
+    };
+    sub.bind('pusher:subscription_succeeded', handleSubscribed);
+    return () => {
+      if (typeof sub.unbind === 'function') {
+        sub.unbind('pusher:subscription_succeeded', handleSubscribed);
+      }
+    };
+  }, [channel, broadcastChannelKey]);
 
   return null;
 }
@@ -74,6 +157,7 @@ function ActiveConversationSubscriber({ conversationId, useEcho, onIncomingMessa
 export default function InternalMessagesWorkspace({
   currentUserId,
   currentUserRole,
+  broadcastChannelKey = null,
   initialConversationId = null,
   initialTab = 'internal',
   useEcho,
@@ -132,6 +216,38 @@ export default function InternalMessagesWorkspace({
 
   const totalUnreadRef = useRef(0);
   const supportUnreadRef = useRef(0);
+  const activeTabRef = useRef(activeTab);
+  const internalSectionRef = useRef(internalSection);
+  const selectedIdRef = useRef(selectedId);
+  const identityTokenRef = useRef(`${currentUserId || ''}:${broadcastChannelKey || ''}`);
+  const listAbortRef = useRef(null);
+  const threadAbortRef = useRef(null);
+  const prevConnectionStatusRef = useRef(connectionStatus);
+
+  useEffect(() => {
+    activeTabRef.current = activeTab;
+  }, [activeTab]);
+
+  useEffect(() => {
+    internalSectionRef.current = internalSection;
+  }, [internalSection]);
+
+  useEffect(() => {
+    selectedIdRef.current = selectedId;
+  }, [selectedId]);
+
+  useEffect(() => {
+    identityTokenRef.current = `${currentUserId || ''}:${broadcastChannelKey || ''}`;
+    listAbortRef.current?.abort();
+    threadAbortRef.current?.abort();
+  }, [currentUserId, broadcastChannelKey]);
+
+  const isDirectThreadDisplayed = useCallback((conversationId) => (
+    activeTabRef.current === 'internal'
+    && internalSectionRef.current === 'direct'
+    && Number(selectedIdRef.current) === Number(conversationId)
+    && (typeof document === 'undefined' || document.visibilityState === 'visible')
+  ), []);
 
   const publishCombinedUnread = useCallback((nextInternal, nextSupport) => {
     totalUnreadRef.current = nextInternal;
@@ -151,20 +267,33 @@ export default function InternalMessagesWorkspace({
     publishCombinedUnread(totalUnreadRef.current, nextSupport);
   }, [publishCombinedUnread]);
 
+  const refreshSupportUnreadCount = useCallback(async (signal) => {
+    if (!showSupportTab) return;
+    const identityAtStart = identityTokenRef.current;
+    try {
+      const data = await fetchSupportConversations({ signal });
+      if (signal?.aborted || identityTokenRef.current !== identityAtStart) return;
+      handleSupportUnreadChange(Number(data?.total_unread_count ?? 0));
+    } catch {
+      // Ignore transient badge refresh errors; active SupportInboxPanel surfaces full errors.
+    }
+  }, [showSupportTab, handleSupportUnreadChange]);
+
   const loadConversations = useCallback(async (signal) => {
+    const identityAtStart = identityTokenRef.current;
     try {
       const data = await fetchInternalConversations({ signal });
-      if (signal?.aborted) return;
+      if (signal?.aborted || identityTokenRef.current !== identityAtStart) return;
       const items = data.conversations ?? [];
       setConversations(items);
       notifyUnreadChanged(Number(data.total_unread_count ?? 0));
       setError(null);
     } catch (err) {
-      if (!signal?.aborted) {
+      if (!signal?.aborted && identityTokenRef.current === identityAtStart) {
         setError(err?.message || (english ? 'Failed to load conversations.' : 'تعذّر تحميل المحادثات.'));
       }
     } finally {
-      if (!signal?.aborted) setLoadingList(false);
+      if (!signal?.aborted && identityTokenRef.current === identityAtStart) setLoadingList(false);
     }
   }, [english, notifyUnreadChanged]);
 
@@ -173,10 +302,11 @@ export default function InternalMessagesWorkspace({
       setMessages([]);
       return;
     }
+    const identityAtStart = identityTokenRef.current;
     setLoadingThread(true);
     try {
       const data = await fetchInternalConversation(conversationId, { signal });
-      if (signal?.aborted) return;
+      if (signal?.aborted || identityTokenRef.current !== identityAtStart) return;
       const loadedMessages = dedupeMessages(data.messages ?? []);
       setMessages(loadedMessages);
       if (data.conversation) {
@@ -188,38 +318,52 @@ export default function InternalMessagesWorkspace({
         });
       }
       setError(null);
-      if ((data.conversation?.unread_count ?? 0) > 0) {
+      if ((data.conversation?.unread_count ?? 0) > 0 && isDirectThreadDisplayed(conversationId)) {
         const lastId = loadedMessages.at(-1)?.id ?? null;
         const readResult = await markInternalConversationRead(conversationId, lastId);
-        if (!signal?.aborted) {
+        if (!signal?.aborted && identityTokenRef.current === identityAtStart) {
           setConversations((prev) => prev.map((c) => (c.id === conversationId ? { ...c, unread_count: 0 } : c)));
           notifyUnreadChanged(Number(readResult.total_unread_count ?? 0));
           window.dispatchEvent(new Event('system-notifications-updated'));
         }
       }
     } catch (err) {
-      if (!signal?.aborted) {
+      if (!signal?.aborted && identityTokenRef.current === identityAtStart) {
         setError(err?.message || (english ? 'Failed to load messages.' : 'تعذّر تحميل الرسائل.'));
       }
     } finally {
-      if (!signal?.aborted) setLoadingThread(false);
+      if (!signal?.aborted && identityTokenRef.current === identityAtStart) setLoadingThread(false);
     }
-  }, [english, notifyUnreadChanged]);
+  }, [english, isDirectThreadDisplayed, notifyUnreadChanged]);
+
+  const triggerAuthoritativeCatchUp = useCallback(() => {
+    listAbortRef.current?.abort();
+    const listController = new AbortController();
+    listAbortRef.current = listController;
+    void loadConversations(listController.signal);
+    if (showSupportTab) {
+      if (activeTabRef.current === 'support') {
+        window.dispatchEvent(new Event('support-messages-refresh'));
+      } else {
+        void refreshSupportUnreadCount(listController.signal);
+      }
+    }
+    if (activeTabRef.current === 'internal' && internalSectionRef.current === 'direct' && selectedIdRef.current) {
+      threadAbortRef.current?.abort();
+      const threadController = new AbortController();
+      threadAbortRef.current = threadController;
+      void loadThread(selectedIdRef.current, threadController.signal);
+    }
+  }, [loadConversations, loadThread, refreshSupportUnreadCount, showSupportTab]);
 
   useEffect(() => {
     const controller = new AbortController();
     loadConversations(controller.signal);
     if (showSupportTab) {
-      fetchSupportConversations({ signal: controller.signal })
-        .then((data) => {
-          if (!controller.signal.aborted) {
-            handleSupportUnreadChange(Number(data?.total_unread_count ?? 0));
-          }
-        })
-        .catch(() => {});
+      void refreshSupportUnreadCount(controller.signal);
     }
     return () => controller.abort();
-  }, [loadConversations, showSupportTab, handleSupportUnreadChange]);
+  }, [loadConversations, showSupportTab, refreshSupportUnreadCount]);
 
   useEffect(() => {
     if (showSupportTab && initialTab === 'support') {
@@ -235,23 +379,53 @@ export default function InternalMessagesWorkspace({
   }, [initialConversationId, initialTab, showSupportTab]);
 
   useEffect(() => {
-    if (!selectedId) {
-      setMessages([]);
+    if (!selectedId || activeTab !== 'internal' || internalSection !== 'direct') {
+      if (!selectedId) setMessages([]);
       return undefined;
     }
     const controller = new AbortController();
     loadThread(selectedId, controller.signal);
     return () => controller.abort();
-  }, [selectedId, loadThread]);
+  }, [selectedId, activeTab, internalSection, loadThread]);
+
+  // Catch up via authoritative REST after transport reconnect or returning to a visible document.
+  useEffect(() => {
+    const prev = prevConnectionStatusRef.current;
+    prevConnectionStatusRef.current = connectionStatus;
+    if (connectionStatus === 'connected' && prev && prev !== 'connected') {
+      triggerAuthoritativeCatchUp();
+    }
+  }, [connectionStatus, triggerAuthoritativeCatchUp]);
+
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        triggerAuthoritativeCatchUp();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
+  }, [triggerAuthoritativeCatchUp]);
 
   // Refresh conversations when a real-time notification arrives for this user.
   useEffect(() => {
     const handleRefresh = () => {
       void loadConversations();
+      if (showSupportTab && activeTabRef.current !== 'support') {
+        void refreshSupportUnreadCount();
+      }
     };
     window.addEventListener('internal-messages-refresh', handleRefresh);
     return () => window.removeEventListener('internal-messages-refresh', handleRefresh);
-  }, [loadConversations]);
+  }, [loadConversations, refreshSupportUnreadCount, showSupportTab]);
+
+  const handleWorkspaceSupportInboxEvent = useCallback((payload) => {
+    if (activeTabRef.current === 'support') {
+      window.dispatchEvent(new CustomEvent('support-messages-refresh', { detail: payload }));
+    } else {
+      void refreshSupportUnreadCount();
+    }
+  }, [refreshSupportUnreadCount]);
 
   useEffect(() => {
     if (!imageFile) {
@@ -268,11 +442,20 @@ export default function InternalMessagesWorkspace({
   }, [messages.length, selectedId]);
 
   const handleIncomingRealtimeMessage = useCallback((incomingMessage) => {
+    const identityAtStart = identityTokenRef.current;
     setMessages((prev) => dedupeMessages([...prev, incomingMessage]));
+    const isFromOther = Number(incomingMessage.sender_user_id) !== Number(currentUserId);
+    const displayedNow = isDirectThreadDisplayed(incomingMessage.conversation_id);
+
     setConversations((prev) => {
       const updated = prev.map((c) => (
         c.id === incomingMessage.conversation_id
-          ? { ...c, last_message: incomingMessage, last_message_at: incomingMessage.created_at }
+          ? {
+            ...c,
+            last_message: incomingMessage,
+            last_message_at: incomingMessage.created_at,
+            unread_count: isFromOther && !displayedNow ? Number(c.unread_count ?? 0) + 1 : c.unread_count,
+          }
           : c
       ));
       return updated.sort((a, b) => {
@@ -282,18 +465,23 @@ export default function InternalMessagesWorkspace({
       });
     });
 
-    if (Number(incomingMessage.sender_user_id) !== Number(currentUserId)) {
-      markInternalConversationRead(incomingMessage.conversation_id, incomingMessage.id)
-        .then((readResult) => {
-          setConversations((prev) => prev.map((c) => (
-            c.id === incomingMessage.conversation_id ? { ...c, unread_count: 0 } : c
-          )));
-          notifyUnreadChanged(Number(readResult.total_unread_count ?? 0));
-          window.dispatchEvent(new Event('system-notifications-updated'));
-        })
-        .catch(() => {});
+    if (isFromOther) {
+      if (displayedNow) {
+        markInternalConversationRead(incomingMessage.conversation_id, incomingMessage.id)
+          .then((readResult) => {
+            if (identityTokenRef.current !== identityAtStart) return;
+            setConversations((prev) => prev.map((c) => (
+              c.id === incomingMessage.conversation_id ? { ...c, unread_count: 0 } : c
+            )));
+            notifyUnreadChanged(Number(readResult.total_unread_count ?? 0));
+            window.dispatchEvent(new Event('system-notifications-updated'));
+          })
+          .catch(() => {});
+      } else {
+        void loadConversations();
+      }
     }
-  }, [currentUserId, notifyUnreadChanged]);
+  }, [currentUserId, isDirectThreadDisplayed, loadConversations, notifyUnreadChanged]);
 
   async function handleTogglePicker() {
     const nextOpen = !pickerOpen;
@@ -397,11 +585,22 @@ export default function InternalMessagesWorkspace({
       data-im-theme={preferences.theme}
       aria-label={english ? 'Messages' : 'الرسائل'}
     >
-      {selectedId && useEcho ? (
+      {selectedId && useEcho && broadcastChannelKey ? (
         <ActiveConversationSubscriber
           conversationId={selectedId}
+          broadcastChannelKey={broadcastChannelKey}
           useEcho={useEcho}
           onIncomingMessage={handleIncomingRealtimeMessage}
+          onResubscribed={triggerAuthoritativeCatchUp}
+        />
+      ) : null}
+
+      {showSupportTab && useEcho && broadcastChannelKey ? (
+        <WorkspaceSupportInboxSubscriber
+          broadcastChannelKey={broadcastChannelKey}
+          useEcho={useEcho}
+          onInboxEvent={handleWorkspaceSupportInboxEvent}
+          onResubscribed={triggerAuthoritativeCatchUp}
         />
       ) : null}
 
@@ -471,6 +670,7 @@ export default function InternalMessagesWorkspace({
         <SupportInboxPanel
           currentUserId={currentUserId}
           currentUserRole={currentUserRole}
+          broadcastChannelKey={broadcastChannelKey}
           english={english}
           initialConversationId={initialSupportConvId}
           useEcho={useEcho}

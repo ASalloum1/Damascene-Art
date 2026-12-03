@@ -35,7 +35,11 @@ function CookieAdminProvider({ children }) {
     if (response.ok || response.status === 401) window.location.replace('/staff/login');
   }, []);
   const retry = useCallback(() => staffSession.check(), []);
-  const value = useMemo(() => ({ status, profile: profileState.profile, logout, retry }), [status, profileState.profile, logout, retry]);
+  const broadcastChannelKey = identity.user?.broadcast_channel_key ?? null;
+  const value = useMemo(
+    () => ({ status, profile: profileState.profile, broadcastChannelKey, logout, retry }),
+    [status, profileState.profile, broadcastChannelKey, logout, retry],
+  );
   return <AdminContext.Provider value={value}>{children}</AdminContext.Provider>;
 }
 
