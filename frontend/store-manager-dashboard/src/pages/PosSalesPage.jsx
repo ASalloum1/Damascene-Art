@@ -575,6 +575,7 @@ export default function PosSalesPage({ onNavigate }) {
           onClose={() => setCameraOpen(false)}
           onCode={handleScannedCode}
           total={subtotal}
+          totalUnits={itemCount}
           english={english}
           theme={preferences.theme}
         />

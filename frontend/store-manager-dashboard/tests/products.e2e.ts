@@ -157,13 +157,14 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
 
   const productRow = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   const productPrice = (await productRow.getByRole('cell').nth(2).textContent()).trim();
+  const labelPrice = `$${Number(productPrice.replace(/[^\d.]/g, '')).toLocaleString('en-US')}`;
   await productRow.getByRole('button', 'Options').tap();
   await productRow.getByRole('menuitem', 'Print QR labels').tap();
   const singleDialog = screen.getByRole('dialog', 'Print Single-Product QR Labels');
   await expect(singleDialog.getByRole('img', 'QR code for Mosaic Mirror')).toBeVisible();
   await expect(singleDialog).toContainText('Mosaic Mirror');
   await expect(singleDialog).toContainText('QR-DA-001');
-  await expect(singleDialog).toContainText(productPrice);
+  await expect(singleDialog).toContainText(labelPrice);
   await app.screenshot('single-label-modal-en-dark-desktop');
   await browser.setViewport({ width: 390, height: 844 });
   const singleDialogFitsMobile = () => browser.evaluate(() => {
@@ -211,7 +212,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   await expect(batchDialog.getByRole('combobox', 'Label format')).toHaveCount(0);
   await expect(batchDialog).toContainText('Mosaic Mirror');
   await expect(batchDialog).toContainText('QR-DA-001');
-  await expect(batchDialog).toContainText(productPrice);
+  await expect(batchDialog).toContainText(labelPrice);
   await app.screenshot('batch-label-modal-en-dark-desktop');
   await browser.setViewport({ width: 390, height: 844 });
   const batchDialogFitsMobile = () => browser.evaluate(() => {

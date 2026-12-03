@@ -32,6 +32,7 @@ export default function Modal({
   closeLabel = 'إغلاق',
   theme,
   dir,
+  variant,
 }) {
   const titleId = useId();
   const dialogRef = useRef(null);
@@ -102,6 +103,7 @@ export default function Modal({
       <div
         ref={dialogRef}
         className={styles.dialog}
+        data-variant={variant}
         style={{ maxWidth: SIZE_MAP[size] || SIZE_MAP.md }}
         onClick={(e) => e.stopPropagation()}
         role="dialog"

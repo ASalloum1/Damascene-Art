@@ -30,6 +30,33 @@
   border-block-start: 2px solid var(--color-gold);
 }
 
+.dialog[data-variant='approved-qr'] {
+  border-block-start-width: 6px;
+}
+
+.dialog[data-variant='approved-qr'] .header {
+  background: var(--color-navy-deepest);
+  border-block-end-color: var(--color-navy-mid);
+}
+
+.dialog[data-variant='approved-qr'][dir='ltr'] .header {
+  flex-direction: row-reverse;
+}
+
+.dialog[data-variant='approved-qr'] .title {
+  color: var(--color-white-alpha-85);
+  text-align: end;
+}
+
+.dialog[data-variant='approved-qr'] .closeBtn {
+  color: var(--color-white-alpha-85);
+}
+
+.dialog[data-variant='approved-qr'] .closeBtn:hover {
+  color: var(--color-white);
+  background: var(--color-white-alpha-15);
+}
+
 @keyframes dialogIn {
   from {
     opacity: 0;

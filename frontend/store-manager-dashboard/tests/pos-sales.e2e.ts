@@ -197,14 +197,14 @@ test('a store manager scans shared QR labels and keeps the phone invoice total l
   const camera = screen.getByRole('dialog', 'Scan products with your camera');
   const runningTotalInFooter = await browser.evaluate(() => {
     const footer = document.querySelector('[role="dialog"] footer');
-    return footer?.textContent.includes('Current invoice total') ?? false;
+    return footer?.textContent.includes('Invoice:') ?? false;
   });
   expect(runningTotalInFooter).toBe(true);
-  await expect(camera.getByText('Current invoice total')).toBeVisible();
   await expect(camera.getByRole('button', 'Finish scanning and return to invoice')).toBeVisible();
   const englishTotal = `${(Number(product.price) * 3).toLocaleString('en-US')} $`;
   await expect(camera.getByText(englishTotal, { exact: true })).toBeVisible();
   await expect(camera.getByText(`Scanned ${product.qr_code}`, { exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(camera.getByText('Invoice: 3 units', { exact: true })).toBeVisible();
   await app.screenshot('pos-camera-footer-en-dark-mobile');
   await browser.setViewport({ width: 1280, height: 800 });
   await app.screenshot('pos-camera-footer-en-dark-desktop');

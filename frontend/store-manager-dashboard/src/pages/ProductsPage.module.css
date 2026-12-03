@@ -583,8 +583,8 @@
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-md);
   border-inline-start: 4px solid var(--color-gold);
-  background: var(--color-navy);
-  color: var(--color-white);
+  background: var(--color-navy-deepest);
+  color: var(--color-white-alpha-85);
   white-space: nowrap;
 }
 
@@ -594,7 +594,7 @@
   gap: var(--space-2);
   min-width: 0;
   overflow: hidden;
-  color: var(--color-white);
+  color: var(--color-white-alpha-85);
   text-overflow: ellipsis;
 }
 
@@ -615,13 +615,13 @@
   width: 32px;
   height: 32px;
   border-radius: var(--radius-sm);
-  color: var(--color-white);
+  color: var(--color-white-alpha-85);
 }
 
 .clearQrSelection:hover,
 .clearQrSelection:focus-visible {
-  background: var(--color-navy-mid);
-  color: var(--color-white);
+  background: var(--color-white-alpha-15);
+  color: var(--color-white-alpha-85);
   outline: 2px solid var(--color-gold-dark);
   outline-offset: 2px;
 }
@@ -666,17 +666,18 @@
 .quickQrIconBtnActive {
   border-color: var(--color-gold-dark);
   background: var(--color-gold);
-  color: var(--color-navy);
+  color: var(--color-navy-deepest);
   box-shadow: var(--shadow-sm);
 }
 
 .qrOptionCard {
   display: grid;
-  gap: var(--space-3);
-  padding: var(--space-4);
+  gap: 0;
+  padding: 0;
   border: 1px solid var(--color-cream-deep);
   border-radius: var(--radius-md);
   background: var(--color-white);
+  overflow: hidden;
 }
 
 .qrOptionHeader {
@@ -684,6 +685,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+  padding: 12px 16px;
 }
 
 .qrOptionTitle {
@@ -716,7 +718,7 @@
   min-height: 34px;
   padding-inline: var(--space-3);
   border: 1px solid var(--color-cream-deep);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-full);
   background: var(--color-cream);
   color: var(--color-text-primary);
   font: inherit;
@@ -728,16 +730,17 @@
 
 .qrOptionToggle[aria-pressed='true'] {
   border-color: var(--color-gold-dark);
-  background: var(--color-gold-bg);
-  color: var(--color-navy);
+  background: var(--color-gold);
+  color: var(--color-navy-deepest);
 }
 
 .qrOptionPreview {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding-block-start: var(--space-3);
+  padding: 12px 16px;
   border-block-start: 1px solid var(--color-cream-deep);
+  background: var(--color-cream);
 }
 
 .qrPreviewImage,
@@ -776,20 +779,37 @@
 }
 
 .singleQrPreviewCard {
-  display: flex;
+  display: grid;
+  direction: ltr;
+  grid-template-columns: minmax(0, 1fr) 86px;
+  grid-template-areas: 'meta qr';
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3);
-  border: 1px solid var(--color-cream-deep);
+  border: 1px dashed var(--color-gold);
   border-radius: var(--radius-md);
   background: var(--color-cream);
 }
 
+.singleQrPreviewCard[dir='rtl'] {
+  grid-template-areas: 'qr meta';
+}
+
 .singleQrMeta {
+  grid-area: meta;
   display: grid;
   justify-items: start;
   gap: var(--space-2);
   min-width: 0;
+}
+
+.singleQrMeta[dir='ltr'] {
+  justify-items: end;
+  text-align: right;
+}
+
+.singleQrPreview {
+  grid-area: qr;
 }
 
 .qrLabelTitleRow {
@@ -821,8 +841,26 @@
 .qrQuantityBlock {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-3);
+}
+
+.qrSheetToolbar {
+  display: grid;
+  direction: ltr;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'format quantity';
+}
+
+.qrSheetToolbar > .qrFormatPills {
+  grid-area: format;
+  justify-self: start;
+}
+
+.qrQuantityBlock {
+  grid-area: quantity;
+  justify-self: end;
+  width: max-content;
+  direction: inherit;
 }
 
 .qrQuantityBlock > span {
@@ -910,7 +948,9 @@
 
 .qrLabelRow {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) auto;
+  direction: ltr;
+  grid-template-columns: auto minmax(0, 1fr) 48px;
+  grid-template-areas: 'stepper meta qr';
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-3);
@@ -919,10 +959,33 @@
   background: var(--color-cream);
 }
 
+.qrLabelRow[dir='rtl'] {
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  grid-template-areas: 'qr meta stepper';
+}
+
+.qrLabelPreview {
+  grid-area: qr;
+}
+
 .qrLabelInfo {
+  grid-area: meta;
   display: grid;
   gap: var(--space-1);
   min-width: 0;
+}
+
+.qrLabelInfo[dir='ltr'] {
+  justify-items: end;
+  text-align: right;
+}
+
+.qrLabelInfo[dir='ltr'] .qrLabelTitleRow {
+  justify-content: flex-end;
+}
+
+.qrLabelRow > .qrStepper {
+  grid-area: stepper;
 }
 
 .qrLabelInfo .qrLabelTitleRow strong {
@@ -935,15 +998,20 @@
 .qrModalFooter {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: var(--space-3);
   width: 100%;
+}
+
+.qrBatchModalFooter {
+  justify-content: space-between;
 }
 
 .qrModalFooterActions {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  flex: 0 0 auto;
 }
 
 @media (max-width: 520px) {
@@ -970,31 +1038,46 @@
 
   .qrSheetToolbar,
   .qrQuantityBlock {
-    flex-direction: column;
-    align-items: stretch;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'quantity' 'format';
   }
 
   .qrQuantityBlock {
     flex-direction: row;
     align-items: center;
+    justify-self: end;
   }
 
   .qrSheetToolbar > .qrFormatPills {
-    align-self: flex-start;
+    justify-self: end;
   }
 
   .qrLabelRow {
-    grid-template-columns: 40px minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) 48px;
     gap: var(--space-2);
     padding: var(--space-2);
   }
 
-  .qrModalFooter {
-    flex-wrap: wrap;
+  .qrLabelRow[dir='rtl'] {
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    grid-template-areas: 'qr meta stepper';
+  }
+
+  .qrBatchModalFooter {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'format' 'actions';
+    gap: var(--space-3);
+  }
+
+  .qrBatchModalFooter > .qrFormatPills {
+    grid-area: format;
+    justify-self: end;
   }
 
   .qrModalFooterActions {
     flex: 1 1 100%;
+    grid-area: actions;
   }
 
   .qrModalFooterActions > button {
