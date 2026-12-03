@@ -104,11 +104,19 @@ The shared count of damaged goods across stores, excluded from available stock u
 
 **Treasury movement**
 
-A cash record tied to the site and event that received or paid it. Receipts increase the recorded cash; payments reduce it.
+A signed cash record tied to one treasury account and the event that received or paid it. Receipts increase that account's recorded cash; payments reduce it.
 
 **Treasury balance**
 
-The site's net recorded cash after its treasury movements.
+An account's net recorded cash after its treasury movements.
+
+**Management treasury**
+
+The central Admin-owned cash account, separate from Store records. It receives only cash actually handed over in a treasury withdrawal.
+
+**Treasury withdrawal**
+
+A transfer of received cash from a physical store treasury or the online store's cash-on-delivery balance to the management treasury. The source debit and management receipt are paired signed movements; a cash count remains a separate audit record and does not reconcile a difference.
 
 **Treasury cash count**
 

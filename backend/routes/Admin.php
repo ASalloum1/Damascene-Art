@@ -30,6 +30,9 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::get('financials', [PortalController::class, 'financials']);
     Route::get('reports/financial', [FinancialReportsController::class, 'report']);
     Route::get('treasury', [FinancialReportsController::class, 'treasury']);
+    Route::get('treasury/management', [FinancialReportsController::class, 'managementTreasury']);
+    Route::post('treasury/withdrawals', [FinancialReportsController::class, 'storeWithdrawal']);
+    Route::post('treasury/counts', [FinancialReportsController::class, 'storeManagementCount']);
     Route::get('treasury/counts', [FinancialReportsController::class, 'counts']);
     Route::get('treasury/counts/{count}', [FinancialReportsController::class, 'count'])->whereNumber('count');
     Route::get('users', [PortalController::class, 'users']);

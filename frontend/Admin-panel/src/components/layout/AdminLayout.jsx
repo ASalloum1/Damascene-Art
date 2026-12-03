@@ -17,6 +17,7 @@ const PAGE_TITLES = {
   'expenses-vendors': 'مراجعة المصروفات والتجار',
   'branch-settlements': 'تسويات الفروع',
   'financial-reports': 'المبيعات والخزينة',
+  'treasury-management': 'إدارة الخزائن',
   analytics: 'التقارير والتحليلات',
   messages: 'الرسائل والطلبات',
   notifications: 'إدارة الإشعارات',

@@ -5,6 +5,7 @@ import Tabs from '../components/ui/Tabs.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
 import { useToast } from '../components/ui/toastContext.js';
+import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { formatCurrency, formatDate, formatTime } from '../utils/formatters.js';
 import styles from './FinancialReportsPage.module.css';
 
@@ -32,6 +33,17 @@ function moneyCents(value) {
 function formatCents(cents) {
   if (cents === null) return '—';
   return formatCurrency(`${Math.abs(cents) / 100 * (cents < 0 ? -1 : 1)}`);
+}
+
+function formatWithdrawalCurrency(value) {
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) return '—';
+  return `${new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount)} $`;
+}
+
+function movementTypeLabel(type, english) {
+  if (type === 'treasury_withdrawal') return english ? 'Transfer to management treasury' : 'سحب إلى خزينة الإدارة';
+  return type;
 }
 
 function MoneyTable({ label, rows, columns, emptyText = 'لا توجد حركات ضمن الفترة المحددة.' }) {
@@ -82,9 +94,11 @@ function ChannelSummary({ totals }) {
 
 export default function FinancialReportsPage({ navigationOptions }) {
   const { user } = useAuth();
+  const { preferences } = useAuthPreferences();
   const { request } = useStoreManager();
   const { showToast } = useToast();
   const isOnlineManager = user?.role === 'online-manager';
+  const english = preferences.language === 'en';
   const initialDate = navigationOptions?.filters?.date || localDay();
   const [activeTab, setActiveTab] = useState(VALID_TABS.has(navigationOptions?.tab) ? navigationOptions.tab : 'sales');
   const [from, setFrom] = useState(initialDate);
@@ -211,10 +225,10 @@ export default function FinancialReportsPage({ navigationOptions }) {
             </form>
             <div className={styles.sectionHeader}><div><h3>حركات الموقع</h3><p>{treasury.store?.name} · {treasury.date} · {treasury.timezone}</p></div></div>
             <MoneyTable label="حركات الخزينة" rows={treasury.movements} columns={[
-              { key: 'type', label: 'نوع الحركة' },
-              { key: 'direction', label: 'الاتجاه', render: (value) => value === 'incoming' ? 'داخل' : 'خارج' },
-              { key: 'amount', label: 'المبلغ', render: formatCurrency },
-              { key: 'source_type', label: 'المصدر' },
+              { key: 'type', label: 'نوع الحركة', render: (value) => movementTypeLabel(value, english) },
+              { key: 'direction', label: 'الاتجاه', render: (value, row) => row.type === 'treasury_withdrawal' ? (english ? 'Outgoing' : 'خارج') : (value === 'incoming' ? 'داخل' : 'خارج') },
+              { key: 'amount', label: 'المبلغ', render: (value, row) => row.type === 'treasury_withdrawal' ? formatWithdrawalCurrency(value) : formatCurrency(value) },
+              { key: 'source_type', label: 'المصدر', render: (value, row) => row.type === 'treasury_withdrawal' ? (english ? 'Management treasury' : 'خزينة الإدارة') : value },
               { key: 'posted_at', label: 'الوقت', render: (value) => `${formatDate(value)} · ${formatTime(value)}` },
               { key: 'recorded_by', label: 'سجّله' },
             ]} />

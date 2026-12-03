@@ -25,6 +25,8 @@ export default function Modal({
   isOpen,
   onClose,
   title,
+  closeLabel = 'إغلاق',
+  theme,
   size = 'md',
   children,
   footer,
@@ -103,6 +105,7 @@ export default function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        data-theme={theme}
         tabIndex={-1}
       >
         {/* Header */}
@@ -114,7 +117,7 @@ export default function Modal({
             type="button"
             onClick={onClose}
             className={styles.closeBtn}
-            aria-label="إغلاق"
+            aria-label={closeLabel}
           >
             <X size={18} strokeWidth={1.8} />
           </button>
