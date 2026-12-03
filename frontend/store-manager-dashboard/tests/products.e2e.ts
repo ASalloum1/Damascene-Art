@@ -95,13 +95,13 @@ test('a branch chooses an existing photo card and requests a stock addition', as
     .getEntriesByType('resource')
     .some((entry) => entry.name.includes('/src/pages/StockTransfersPage.jsx')));
   await expect.poll(transferModuleRequested).toBe(false);
-  const transferTab = main.getByRole('button', 'تحويلات البضاعة');
+  const transferTab = main.getByRole('tab', 'التحويلات', { exact: true });
   await transferTab.tap();
   await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible();
   await expect.poll(transferModuleRequested).toBe(true);
-  await expect.poll(() => browser.evaluate(() => document.activeElement?.getAttribute('aria-current') === 'page'
-    && document.activeElement?.textContent?.includes('تحويلات البضاعة'))).toBe(true);
-  await main.getByRole('button', 'المنتجات').tap();
+  await expect.poll(() => browser.evaluate(() => document.activeElement?.getAttribute('aria-selected') === 'true'
+    && document.activeElement?.textContent?.includes('التحويلات'))).toBe(true);
+  await main.getByRole('tab', 'المنتجات', { exact: true }).tap();
   await main.getByRole('button', 'إضافة بضاعة لصنف موجود').tap();
   await main.getByLabel('البحث عن صنف').fill('Mosaic Mirror');
   const card = main.getByRole('button', 'إضافة دفعة Mosaic Mirror');

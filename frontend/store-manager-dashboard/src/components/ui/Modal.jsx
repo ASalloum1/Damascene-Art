@@ -29,6 +29,7 @@ export default function Modal({
   children,
   footer,
   closeOnBackdrop = true,
+  dir,
 }) {
   const titleId = useId();
   const dialogRef = useRef(null);
@@ -101,6 +102,7 @@ export default function Modal({
         style={{ maxWidth: SIZE_MAP[size] || SIZE_MAP.md }}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
+        dir={dir}
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}

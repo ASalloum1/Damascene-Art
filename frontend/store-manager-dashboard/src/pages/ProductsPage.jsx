@@ -37,7 +37,7 @@ function ProductImage({ image, name, className }) {
     : <div className={className} aria-label={`لا توجد صورة لـ ${name}`}><Package size={22} aria-hidden="true" /></div>;
 }
 
-export default function ProductsPage({ navigationOptions = {} }) {
+export default function ProductsPage({ navigationOptions = {}, embedded = false, onTabChange }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const { showToast } = useToast();
@@ -48,7 +48,7 @@ export default function ProductsPage({ navigationOptions = {} }) {
   const products = useMemo(() => productsResource.data?.products ?? [], [productsResource.data]);
   const requests = useMemo(() => requestsResource.data?.requests ?? [], [requestsResource.data]);
 
-  const [tab, setTab] = useState(() => navigationOptions.tab === 'transfers' ? 'transfers' : 'catalog');
+  const [tab, setTab] = useState(() => ['transfers', 'requests'].includes(navigationOptions.tab) ? navigationOptions.tab : 'catalog');
   useEffect(() => {
     if (navigationOptions.tab === 'transfers') setTab('transfers');
   }, [navigationOptions]);
@@ -144,7 +144,8 @@ export default function ProductsPage({ navigationOptions = {} }) {
       setImage(null);
       productsResource.refresh();
       requestsResource.refresh();
-      setTab('requests');
+      if (onTabChange) onTabChange('requests');
+      else setTab('requests');
     } catch (error) {
       console.error('ProductsPage.submitRequest: intake request failed', {
         productId: selectedProduct?.id ?? null,
@@ -185,12 +186,12 @@ export default function ProductsPage({ navigationOptions = {} }) {
         ) : null}
       </header>
 
-      <nav className={styles.tabs} aria-label="إدارة المنتجات">
+      {!embedded ? <nav className={styles.tabs} aria-label="إدارة المنتجات">
         <button type="button" aria-current={tab === 'catalog' ? 'page' : undefined} onClick={() => setTab('catalog')}><Package size={17} />المنتجات</button>
         <button type="button" aria-current={tab === 'intake' ? 'page' : undefined} onClick={() => setTab('intake')}><Boxes size={17} />إضافة البضاعة</button>
         <button type="button" aria-current={tab === 'requests' ? 'page' : undefined} onClick={() => setTab('requests')}><ClipboardList size={17} />طلباتي<span>{toArabicNum(requests.length)}</span></button>
         <button type="button" aria-current={tab === 'transfers' ? 'page' : undefined} onClick={() => setTab('transfers')}><Truck size={17} />تحويلات البضاعة</button>
-      </nav>
+      </nav> : null}
 
       {tab === 'catalog' ? (
         <section className={styles.section} aria-labelledby="catalog-heading">
@@ -250,6 +251,7 @@ export default function ProductsPage({ navigationOptions = {} }) {
               <input aria-label="البحث عن صنف" placeholder="ابحث بالاسم أو رقم البطاقة أو المواصفات" value={search} onChange={(event) => setSearch(event.target.value)} />
             </label>
             <Button icon={Plus} onClick={() => openIntake()}>اقتراح صنف جديد</Button>
+            {embedded ? <Button variant="outline" onClick={() => setTab('catalog')}>رجوع للمنتجات</Button> : null}
           </div>
           {productsResource.error ? <p className={styles.error} role="alert">تعذّر تحميل المنتجات. حدّث الصفحة أو تحقق من الاتصال.</p> : null}
           {productsResource.isLoading ? <div className={styles.loading} role="status">جاري تحميل بطاقات الأصناف...</div> : null}
