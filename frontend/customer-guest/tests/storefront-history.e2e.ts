@@ -236,6 +236,14 @@ test('404 route renders Western digits in Arabic/light and English/dark/mobile w
   await expect(main.getByText('404', { exact: true })).toBeVisible();
   await expect(browser).toHaveTitle('الصفحة غير موجودة (404) | متجر الزبائن: فن دمشقي');
   await app.screenshot('spec127-404-original-composition');
+  await browser.setViewport({ width: 390, height: 844 });
+  const sameButtonRow = await browser.evaluate(() => {
+    const buttons = Array.from(document.querySelectorAll('main button'));
+    const home = buttons.find((button) => button.textContent?.includes('العودة إلى الرئيسية'));
+    const shop = buttons.find((button) => button.textContent?.includes('تصفّح المتجر'));
+    return !!home && !!shop && Math.abs(home.getBoundingClientRect().top - shop.getBoundingClientRect().top) < 2;
+  });
+  expect(sameButtonRow).toBe(true);
   await main.getByRole('button', 'العودة إلى الرئيسية').tap();
   await expect(browser).toHaveURL('/');
 

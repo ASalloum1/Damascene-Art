@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Power, RefreshCw, Trash2, Users } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
 import Button from '../components/ui/Button.jsx';
@@ -8,6 +8,8 @@ import InputField from '../components/ui/InputField.jsx';
 import SelectField from '../components/ui/SelectField.jsx';
 import DataTable from '../components/ui/DataTable.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
+import ActionMenu from '../components/ui/ActionMenu.jsx';
+import Badge from '../components/ui/Badge.jsx';
 import styles from '../../../Admin-panel/src/pages/admin/CouponsManagement.module.css';
 import localeStyles from './CouponsPage.module.css';
 
@@ -97,13 +99,15 @@ export default function CouponsPage() {
   const headers = [
     { key: 'name', label: english ? 'Name' : 'اسم الكوبون', render: (value) => <strong className={styles.cellName}>{value}</strong> },
     { key: 'code', label: english ? 'Code' : 'الرمز', render: (value) => <bdi className={styles.cellCode}>{value}</bdi> },
+    { key: 'type', label: english ? 'Type' : 'النوع', render: (value) => <Badge text={value === 'percentage' ? (english ? 'Percentage' : 'نسبة مئوية') : (english ? 'Fixed' : 'قيمة ثابتة')} variant={value === 'percentage' ? 'info' : 'warning'} /> },
     { key: 'value', label: english ? 'Discount' : 'الخصم', render: (value, row) => <span className={styles.cellValue}>{value}{row.type === 'percentage' ? '%' : ' $'}</span> },
+    { key: 'audience', label: english ? 'Customers' : 'العملاء', render: (value, row) => <span className={styles.cellCustomers}><Users size={14} aria-hidden="true" />{value === 'vip' ? (english ? `${row.customer_ids?.length || 0} VIP customers` : `${row.customer_ids?.length || 0} عميل VIP`) : (english ? 'All customers' : 'كل العملاء')}</span> },
     { key: 'is_active', label: english ? 'Status' : 'الحالة', render: (value) => value ? (english ? 'Active' : 'فعّال') : (english ? 'Inactive' : 'متوقف') },
-    { key: 'actions', label: english ? 'Actions' : 'الإجراءات', render: (_, row) => <>
-      <Button size="sm" variant="ghost" icon={Pencil} onClick={() => openForm(row)}>{english ? 'Edit' : 'تعديل'}</Button>
-      <Button size="sm" variant="ghost" onClick={() => toggleStatus(row)}>{row.is_active ? (english ? 'Deactivate' : 'إيقاف') : (english ? 'Activate' : 'تفعيل')}</Button>
-      <Button size="sm" variant="ghost" icon={Trash2} onClick={() => remove(row)}>{english ? 'Delete' : 'حذف'}</Button>
-    </> },
+    { key: 'actions', label: english ? 'Actions' : 'الإجراءات', render: (_, row) => <ActionMenu label={english ? 'Options' : 'خيارات'} actions={[
+      { label: english ? 'Edit' : 'تعديل', icon: Pencil, onClick: () => openForm(row) },
+      { label: row.is_active ? (english ? 'Deactivate' : 'إيقاف') : (english ? 'Activate' : 'تفعيل'), icon: Power, onClick: () => toggleStatus(row) },
+      { label: english ? 'Delete' : 'حذف', icon: Trash2, danger: true, onClick: () => remove(row) },
+    ]} /> },
   ];
 
   const field = (key) => ({ value: form[key], onChange: (event) => setForm((current) => ({ ...current, [key]: event.target.value })) });

@@ -60,14 +60,17 @@ test('online coupons use the existing table and add-edit popup pattern', { sessi
   await expect(dialog).toHaveCount(0);
   const row = main.getByRole('row').filter({ hasText: code });
   await expect(row).toContainText('10%');
-  await row.getByRole('button', 'تعديل', { exact: true }).tap();
+  await row.getByRole('button', 'خيارات', { exact: true }).tap();
+  await row.getByRole('menuitem', 'تعديل', { exact: true }).tap();
   await dialog.getByLabel('قيمة الخصم').fill('15');
   await dialog.getByRole('button', 'حفظ التعديلات').tap();
   await expect(row).toContainText('15%');
-  await row.getByRole('button', 'إيقاف', { exact: true }).tap();
+  await row.getByRole('button', 'خيارات', { exact: true }).tap();
+  await row.getByRole('menuitem', 'إيقاف', { exact: true }).tap();
   await expect(row).toContainText('متوقف');
   await browser.setViewport({ width: 390, height: 844 });
-  await row.getByRole('button', 'تعديل', { exact: true }).tap();
+  await row.getByRole('button', 'خيارات', { exact: true }).tap();
+  await row.getByRole('menuitem', 'تعديل', { exact: true }).tap();
   await expect.poll(() => browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await app.screenshot('spec127-coupon-popup-mobile');
   await dialog.getByRole('button', 'إلغاء', { exact: true }).tap();
@@ -76,13 +79,15 @@ test('online coupons use the existing table and add-edit popup pattern', { sessi
   await screen.getByLabel('اللغة').selectOption({ value: 'en' });
   await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
   await screen.getByRole('button', 'Account menu').tap();
-  await row.getByRole('button', 'Edit', { exact: true }).tap();
+  await row.getByRole('button', 'Options', { exact: true }).tap();
+  await row.getByRole('menuitem', 'Edit', { exact: true }).tap();
   await expect(dialog.getByRole('heading', 'Edit coupon')).toBeVisible();
   await expect(dialog).toHaveAttribute('dir', 'ltr');
   await expect.poll(() => browser.evaluate(() => document.documentElement.dir)).toBe('ltr');
   await app.screenshot('spec127-coupon-popup-english-dark');
   await dialog.getByRole('button', 'Cancel', { exact: true }).tap();
-  await row.getByRole('button', 'Delete', { exact: true }).tap();
+  await row.getByRole('button', 'Options', { exact: true }).tap();
+  await row.getByRole('menuitem', 'Delete', { exact: true }).tap();
   await expect(row).toHaveCount(0);
   await browser.route('**/api/online-manager/coupons', async (route) => {
     await route.fulfill({ status: 200, json: { data: { coupons: [] } } });

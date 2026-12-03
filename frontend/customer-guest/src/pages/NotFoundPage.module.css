@@ -1,5 +1,5 @@
 .surface {
-  padding-inline: var(--space-4);
+  padding-inline: 0;
 }
 
 .surface[data-auth-theme='dark'] {
