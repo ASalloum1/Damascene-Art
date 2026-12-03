@@ -56,15 +56,17 @@ test('a branch submits new stock and the Online Manager approves it once', async
 
   // The account page owns logout; signing in as the next role replaces the
   // current browser session without resetting the shared E2E database.
-  await screen.getByRole('button', 'تسجيل الخروج').tap();
+  await screen.getByRole('button', 'قائمة الحساب').tap();
+  await screen.getByRole('menuitem', 'تسجيل الخروج').tap();
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
   await main.getByLabel('البريد الإلكتروني').fill(onlineManager.username);
   await main.getByLabel('كلمة المرور').fill(onlineManager.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();
 
   const onlineNavigation = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await expect(onlineNavigation.getByRole('button', 'مراجعة طلبات المنتجات')).toBeVisible({ timeout: 15_000 });
-  await onlineNavigation.getByRole('button', 'مراجعة طلبات المنتجات').tap();
+  await expect(onlineNavigation.getByRole('button', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
+  await onlineNavigation.getByRole('button', 'إدارة المنتجات').tap();
+  await screen.getByRole('tab', 'مراجعة الطلبات').tap();
   await expect(main.getByRole('heading', 'مراجعة طلبات المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
   const reviewCard = () => main.getByRole('article').filter({ has: screen.getByRole('heading', product, { exact: true }) });
   await expect(reviewCard().getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
@@ -109,13 +111,13 @@ test('a branch chooses an existing photo card and requests a stock addition', as
     .getEntriesByType('resource')
     .some((entry) => entry.name.includes('/src/pages/StockTransfersPage.jsx')));
   await expect.poll(transferModuleRequested).toBe(false);
-  const transferTab = main.getByRole('button', 'تحويلات البضاعة');
+  const transferTab = main.getByRole('tab', 'التحويلات', { exact: true });
   await transferTab.tap();
   await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible();
   await expect.poll(transferModuleRequested).toBe(true);
-  await expect.poll(() => browser.evaluate(() => document.activeElement?.getAttribute('aria-current') === 'page'
-    && document.activeElement?.textContent?.includes('تحويلات البضاعة'))).toBe(true);
-  await main.getByRole('button', 'المنتجات').tap();
+  await expect.poll(() => browser.evaluate(() => document.activeElement?.getAttribute('aria-selected') === 'true'
+    && document.activeElement?.textContent?.includes('التحويلات'))).toBe(true);
+  await main.getByRole('tab', 'المنتجات', { exact: true }).tap();
   await main.getByRole('button', 'إضافة بضاعة لصنف موجود').tap();
   await main.getByLabel('البحث عن صنف').fill('Mosaic Mirror');
   const card = main.getByRole('button', 'إضافة دفعة Mosaic Mirror');

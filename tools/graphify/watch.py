@@ -38,6 +38,8 @@ def watch_project(root: Path) -> None:
 
 
 if __name__ == '__main__':
+    # Managed terminals may pipe stdout; publish startup and rebuild lines immediately.
+    sys.stdout.reconfigure(line_buffering=True)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', nargs='?', default='.', type=Path)
     watch_project(parser.parse_args().root.resolve())

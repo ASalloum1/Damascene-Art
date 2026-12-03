@@ -89,7 +89,7 @@ function QrFormatPills({ format, onChange, english, showDimensions = false }) {
   );
 }
 
-export default function ProductsPage({ navigationOptions = {} }) {
+export default function ProductsPage({ navigationOptions = {}, embedded = false, onTabChange }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const { showToast } = useToast();
@@ -100,7 +100,7 @@ export default function ProductsPage({ navigationOptions = {} }) {
   const products = useMemo(() => productsResource.data?.products ?? [], [productsResource.data]);
   const requests = useMemo(() => requestsResource.data?.requests ?? [], [requestsResource.data]);
 
-  const [tab, setTab] = useState(() => navigationOptions.tab === 'transfers' ? 'transfers' : 'catalog');
+  const [tab, setTab] = useState(() => ['transfers', 'requests'].includes(navigationOptions.tab) ? navigationOptions.tab : 'catalog');
   useEffect(() => {
     if (navigationOptions.tab === 'transfers') setTab('transfers');
   }, [navigationOptions]);
@@ -208,7 +208,8 @@ export default function ProductsPage({ navigationOptions = {} }) {
       setQrEnabled(true);
       productsResource.refresh();
       requestsResource.refresh();
-      setTab('requests');
+      if (onTabChange) onTabChange('requests');
+      else setTab('requests');
     } catch (error) {
       console.error('ProductsPage.submitRequest: intake request failed', {
         productId: selectedProduct?.id ?? null,
@@ -332,12 +333,12 @@ export default function ProductsPage({ navigationOptions = {} }) {
         ) : null}
       </header>
 
-      <nav className={styles.tabs} aria-label={english ? 'Product management' : 'إدارة المنتجات'}>
+      {!embedded ? <nav className={styles.tabs} aria-label={english ? 'Product management' : 'إدارة المنتجات'}>
         <button type="button" aria-current={tab === 'catalog' ? 'page' : undefined} onClick={() => setTab('catalog')}><Package size={17} />{english ? 'Products' : 'المنتجات'}</button>
         <button type="button" aria-current={tab === 'intake' ? 'page' : undefined} onClick={() => setTab('intake')}><Boxes size={17} />{english ? 'Add stock' : 'إضافة البضاعة'}</button>
         <button type="button" aria-current={tab === 'requests' ? 'page' : undefined} onClick={() => setTab('requests')}><ClipboardList size={17} />{english ? 'My requests' : 'طلباتي'}<span>{displayNumber(requests.length, english)}</span></button>
         <button type="button" aria-current={tab === 'transfers' ? 'page' : undefined} onClick={() => setTab('transfers')}><Truck size={17} />{english ? 'Stock transfers' : 'تحويلات البضاعة'}</button>
-      </nav>
+      </nav> : null}
 
       {tab === 'catalog' ? (
         <section className={styles.section} aria-labelledby="catalog-heading">
@@ -409,6 +410,7 @@ export default function ProductsPage({ navigationOptions = {} }) {
               <input aria-label={english ? 'Search products' : 'البحث عن صنف'} placeholder={english ? 'Search by name, card number, or details' : 'ابحث بالاسم أو رقم البطاقة أو المواصفات'} value={search} onChange={(event) => setSearch(event.target.value)} />
             </label>
             <Button icon={Plus} onClick={() => openIntake()}>{english ? 'Suggest a new product' : 'اقتراح صنف جديد'}</Button>
+            {embedded ? <Button variant="outline" onClick={() => setTab('catalog')}>{english ? 'Back to products' : 'رجوع للمنتجات'}</Button> : null}
           </div>
           {productsResource.error ? <p className={styles.error} role="alert">{english ? 'Could not load products. Refresh the page or check the connection.' : 'تعذّر تحميل المنتجات. حدّث الصفحة أو تحقق من الاتصال.'}</p> : null}
           {productsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading product cards...' : 'جاري تحميل بطاقات الأصناف...'}</div> : null}

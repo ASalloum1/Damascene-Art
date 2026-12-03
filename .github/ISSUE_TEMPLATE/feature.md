@@ -17,6 +17,9 @@ Describe the feature clearly.
 - [ ] AC1
 - [ ] AC2
 
+<!-- For approved UI prototypes, pin the exact reference and approval, variant,
+role, and scenario using docs/agents/approved-ui.md. -->
+
 ## Dependencies
 - Issues:
 - External:

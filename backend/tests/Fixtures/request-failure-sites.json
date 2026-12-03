@@ -232,12 +232,12 @@
   {
     "action": "App\\Http\\Controllers\\customers\\ContactUsController@store",
     "service": "App\\Services\\customers\\ContactUsService",
-    "method": "store",
+    "method": "storeWithConversation",
     "verb": "POST",
     "uri": "api/customers/contact-us",
     "fallback": "Unable to send contact message right now.",
     "label": "Contact us store failed.",
-    "translate": false
+    "translate": true
   },
   {
     "action": "App\\Http\\Controllers\\customers\\SpecialOrderController@store",

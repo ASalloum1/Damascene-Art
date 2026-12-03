@@ -24,6 +24,20 @@ php artisan serve            # http://127.0.0.1:8000
 
 The AI gateway in `ai-services/serve_all.py` also defaults to port 8000. If you run both, start this API on another port (`php artisan serve --port=8001`) and set the Vite server's `BACKEND_ORIGIN=http://127.0.0.1:8001`. Browser requests remain relative to the app origin through the Vite proxy.
 
+### Realtime (Laravel Reverb)
+
+Live internal messaging, customer support inbox updates, and header notifications default to `BROADCAST_CONNECTION=reverb` ([ADR 0015](../decisions/0015-realtime-reverb-broadcasting.md)). For real-time delivery in local development, start Reverb alongside `php artisan serve`:
+
+```bash
+php artisan reverb:start --host=127.0.0.1 --port=8080
+```
+
+- **Matching keys:** `REVERB_APP_KEY` in `backend/.env` (default `damascene-local-key` in `.env.example`) must match `VITE_REVERB_APP_KEY` in the frontend apps (defaults to `damascene-local-key`).
+- **Local WebSocket proxy:** `frontend/dev-gateway.mjs` and `frontend/vite-backend-proxy.mjs` proxy `/app` WebSocket traffic to `REVERB_ORIGIN` (default `http://127.0.0.1:8080`). Override `REVERB_ORIGIN` if you run Reverb on a different host or port.
+- **Production:** Run `php artisan reverb:start` under a process supervisor, configure unique `REVERB_APP_ID`/`REVERB_APP_KEY`/`REVERB_APP_SECRET`, set `REVERB_SCHEME=https` when behind TLS, and configure the reverse proxy to forward `/app` WebSocket upgrades to Reverb. Without Reverb running, REST messaging still persists and loads, but live updates remain unavailable.
+
+The frontend E2E stacks use a per-database file-cache directory shared by PHP and Reverb. `CACHE_FILE_PATH` overrides both the file store's data and lock paths; without it, their existing storage paths remain unchanged. This keeps Reverb's periodic restart-cache reads independent of locked business SQLite transactions while preserving cross-process cache and login-throttle state. Queue configuration is unchanged.
+
 ## Tests
 
 PHP formatting follows Pint's default Laravel preset. Check the entire backend without changing files:

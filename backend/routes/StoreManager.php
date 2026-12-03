@@ -29,6 +29,7 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::post('damaged-inventory', [PortalController::class, 'classifyDamagedInventory']);
     Route::post('damaged-inventory/{unit}/repair-receipt', [PortalController::class, 'receiveDamagedInventoryRepair']);
     Route::get('dashboard', [PortalController::class, 'dashboard']);
+    Route::get('daily-log', [PortalController::class, 'dailyLog']);
     Route::get('inventory', [PortalController::class, 'inventory']);
     Route::get('reports', [PortalController::class, 'reports']);
     Route::get('reports/financial', [FinancialReportsController::class, 'report']);

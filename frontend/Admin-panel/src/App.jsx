@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import AdminLayout from './components/layout/AdminLayout.jsx';
 import SessionScreen from './pages/SessionScreen.jsx';
 import { AdminProvider } from './context/AdminContext.jsx';
@@ -6,80 +6,244 @@ import { useAdmin } from './context/adminContext.js';
 import StaffLoginForm from '../../shared/StaffLoginForm.jsx';
 import { AuthPreferenceControls, AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../shared/authPreferencesContext.js';
+import StaffRouteStatus from '../../shared/StaffRouteStatus.jsx';
+import {
+  buildNavigationOptions,
+  buildRouteUrl,
+  formatDocumentTitle,
+  normalizeBasePath,
+  parsePositiveIntParam,
+  pushRoute,
+  replaceRoute,
+  resolveStaffRoute,
+} from '../../shared/staffRouter.mjs';
+import {
+  ADMIN_FORBIDDEN_SLUGS,
+  ADMIN_LEGACY_ALIASES,
+  ADMIN_ROUTES,
+} from './constants/navigation.js';
 import { adminStoreHome } from './utils/session.js';
 
 const DashboardPage = lazy(() => import('./pages/admin/Dashboard.jsx'));
 const UserManagementPage = lazy(() => import('./pages/admin/UserManagement.jsx'));
 const StoresManagementPage = lazy(() => import('./pages/admin/StoresManagement.jsx'));
-const ProductsManagementPage = lazy(() => import('./pages/admin/ProductsManagement.jsx'));
-const ProductRequestsManagementPage = lazy(() => import('./pages/admin/ProductRequestsManagement.jsx'));
-const WarehouseAllowancesPage = lazy(() => import('./pages/admin/WarehouseAllowances.jsx'));
-const StockTransfersPage = lazy(() => import('./pages/admin/StockTransfers.jsx'));
-const WarehouseFulfillmentPage = lazy(() => import('./pages/admin/WarehouseFulfillment.jsx'));
-const OrdersManagementPage = lazy(() => import('./pages/admin/OrdersManagement.jsx'));
-const FinancialManagementPage = lazy(() => import('./pages/admin/FinancialManagement.jsx'));
-const AnalyticsPage = lazy(() => import('./pages/admin/Analytics.jsx'));
-const MessagesPage = lazy(() => import('./pages/admin/Messages.jsx'));
-const NotificationsPage = lazy(() => import('./pages/admin/Notifications.jsx'));
-const ReviewsManagementPage = lazy(() => import('./pages/admin/ReviewsManagement.jsx'));
-const AdminProfilePage = lazy(() => import('./pages/admin/AdminProfile.jsx'));
-const CouponsManagementPage = lazy(() => import('./pages/admin/CouponsManagement.jsx'));
+const AdminProductsHub = lazy(() => import('./pages/admin/AdminProductsHub.jsx'));
+const AdminOrdersHub = lazy(() => import('./pages/admin/AdminOrdersHub.jsx'));
+const DailyLogPage = lazy(() => import('./pages/admin/DailyLog.jsx'));
 const ExpensesVendorsManagementPage = lazy(() => import('./pages/admin/ExpensesVendorsManagement.jsx'));
-const BranchSettlementsPage = lazy(() => import('./pages/admin/BranchSettlements.jsx'));
-const FinancialReportsPage = lazy(() => import('./pages/admin/FinancialReports.jsx'));
+const AdminReportsHub = lazy(() => import('./pages/admin/AdminReportsHub.jsx'));
 const MarketingScenePage = lazy(() => import('./pages/MarketingScenePage.jsx'));
+const ReviewsManagementPage = lazy(() => import('./pages/admin/ReviewsManagement.jsx'));
+const CouponsManagementPage = lazy(() => import('./pages/admin/CouponsManagement.jsx'));
+const MessagesPage = lazy(() => import('./pages/admin/Messages.jsx'));
+const AdminProfilePage = lazy(() => import('./pages/admin/AdminProfile.jsx'));
 
 const PAGES = {
   dashboard: DashboardPage,
   users: UserManagementPage,
   stores: StoresManagementPage,
-  products: ProductsManagementPage,
-  'product-requests': ProductRequestsManagementPage,
-  'warehouse-stock': WarehouseAllowancesPage,
-  'stock-transfers': StockTransfersPage,
-  'warehouse-fulfillment': WarehouseFulfillmentPage,
-  orders: OrdersManagementPage,
-  finance: FinancialManagementPage,
+  products: AdminProductsHub,
+  orders: AdminOrdersHub,
+  'daily-log': DailyLogPage,
   'expenses-vendors': ExpensesVendorsManagementPage,
-  'branch-settlements': BranchSettlementsPage,
-  'financial-reports': FinancialReportsPage,
-  analytics: AnalyticsPage,
-  messages: MessagesPage,
-  notifications: NotificationsPage,
-  reviews: ReviewsManagementPage,
-  profile: AdminProfilePage,
-  coupons: CouponsManagementPage,
+  reports: AdminReportsHub,
   'marketing-scene': MarketingScenePage,
+  reviews: ReviewsManagementPage,
+  coupons: CouponsManagementPage,
+  messages: MessagesPage,
+  profile: AdminProfilePage,
 };
 
+function resolveAdminLocation(pathname, search, basePath) {
+  const resolved = resolveStaffRoute({
+    pathname,
+    search,
+    basePath,
+    role: 'admin',
+    routes: ADMIN_ROUTES,
+    forbiddenSlugs: ADMIN_FORBIDDEN_SLUGS,
+    foreignPrefixes: ['/store'],
+    legacyAliases: ADMIN_LEGACY_ALIASES,
+  });
+  if (resolved.status === 'ok' && resolved.route.id === 'reports' && resolved.query?.countId && !resolved.query?.tab) {
+    const query = { ...resolved.query, tab: 'treasury' };
+    return {
+      ...resolved,
+      tab: 'treasury',
+      query,
+      canonicalUrl: buildRouteUrl(basePath, resolved.route.slug, query),
+      needsReplace: true,
+    };
+  }
+  if (
+    resolved.status === 'ok'
+    && resolved.route.id === 'orders'
+    && !resolved.query?.tab
+    && (parsePositiveIntParam(resolved.query?.orderId) ?? parsePositiveIntParam(resolved.query?.order)) !== null
+  ) {
+    const query = { ...resolved.query, tab: 'all-orders' };
+    return {
+      ...resolved,
+      tab: 'all-orders',
+      query,
+      canonicalUrl: buildRouteUrl(basePath, resolved.route.slug, query),
+      needsReplace: true,
+    };
+  }
+  return resolved;
+}
+
+function resolveCurrentAdminRoute(basePath) {
+  return resolveAdminLocation(window.location.pathname, window.location.search, basePath);
+}
+
 function AdminShell() {
-  const [activePage, setActivePage] = useState('dashboard');
-  const [navigationOptions, setNavigationOptions] = useState({});
-  const { profile, logout } = useAdmin();
+  const { profile, broadcastChannelKey, logout } = useAdmin();
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
+  const basePath = useMemo(() => normalizeBasePath(import.meta.env.BASE_URL || '/'), []);
+  const [locationTick, setLocationTick] = useState(0);
 
-  const Page = PAGES[activePage] || DashboardPage;
+  const routeState = useMemo(() => {
+    void locationTick;
+    return resolveCurrentAdminRoute(basePath);
+  }, [basePath, locationTick]);
 
-  function navigateToPage(page, options = {}) {
-    setActivePage(page);
-    setNavigationOptions(options || {});
-  }
+  // Normalize legacy ?page= or legacy paths once with replaceState.
+  useEffect(() => {
+    if (routeState.status === 'ok' && routeState.needsReplace) {
+      replaceRoute(routeState.canonicalUrl);
+    }
+  }, [routeState]);
+
+  useEffect(() => {
+    function handlePopState() {
+      setLocationTick((tick) => tick + 1);
+    }
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const portalTitle = english ? 'Stores Manager' : 'لوحة مدير المتاجر';
+  const pageTitle = routeState.status === 'ok'
+    ? (english ? routeState.route.labels.en : routeState.route.labels.ar)
+    : routeState.status === 'forbidden'
+      ? (english ? 'Access Denied' : 'لا تملك صلاحية الوصول لهذه الصفحة')
+      : (english ? 'Page Not Found' : 'الصفحة غير موجودة');
+
+  useEffect(() => {
+    document.documentElement.lang = english ? 'en' : 'ar';
+    document.documentElement.dir = english ? 'ltr' : 'rtl';
+    document.title = formatDocumentTitle(pageTitle, portalTitle, preferences.language);
+  }, [english, preferences.language, pageTitle, portalTitle]);
+
+  const navigateToPage = useCallback((pageId, options = {}) => {
+    const legacy = ADMIN_LEGACY_ALIASES[pageId];
+    const targetId = legacy ? legacy.routeId : pageId;
+    const targetRoute = ADMIN_ROUTES.find((item) => item.id === targetId || item.slug === targetId);
+    const query = {};
+    for (const [key, value] of Object.entries(options || {})) {
+      if (key === 'navNonce') continue;
+      if (key === 'filters' && value && typeof value === 'object' && !Array.isArray(value)) {
+        for (const [filterKey, filterValue] of Object.entries(value)) {
+          if (filterValue !== undefined && filterValue !== null && filterValue !== '') {
+            query[filterKey] = String(filterValue);
+          }
+        }
+      } else if (value !== undefined && value !== null && value !== '') {
+        query[key] = String(value);
+      }
+    }
+    if (legacy?.tab && !query.tab) query.tab = legacy.tab;
+    if (
+      targetRoute?.id === 'orders'
+      && !query.tab
+      && (parsePositiveIntParam(query.orderId) ?? parsePositiveIntParam(query.order)) !== null
+    ) {
+      query.tab = 'all-orders';
+    }
+    const nextUrl = targetRoute
+      ? buildRouteUrl(basePath, targetRoute.slug, query)
+      : buildRouteUrl(basePath, String(targetId || ''), query);
+    pushRoute(nextUrl);
+    setLocationTick((tick) => tick + 1);
+  }, [basePath]);
+
+  const replaceQuery = useCallback((nextQuery = {}) => {
+    if (routeState.status !== 'ok') return;
+    const merged = { ...routeState.query, ...nextQuery };
+    for (const key of Object.keys(merged)) {
+      if (merged[key] === undefined || merged[key] === null || merged[key] === '') {
+        delete merged[key];
+      }
+    }
+    const nextUrl = buildRouteUrl(basePath, routeState.route.slug, merged);
+    replaceRoute(nextUrl);
+    setLocationTick((tick) => tick + 1);
+  }, [basePath, routeState]);
+
+  const handleTabChange = useCallback((tabId) => {
+    replaceQuery({ tab: tabId });
+  }, [replaceQuery]);
+
+  const handleSelectNotification = useCallback((notification) => {
+    if (!notification?.link) return;
+    try {
+      const parsed = new URL(notification.link, window.location.origin);
+      let pathname = parsed.pathname;
+      if (basePath === '/' && (pathname === '/admin' || pathname.startsWith('/admin/'))) {
+        pathname = pathname.slice('/admin'.length) || '/';
+      }
+      const resolved = resolveAdminLocation(pathname, parsed.search, basePath);
+      if (resolved.status === 'ok') {
+        pushRoute(resolved.canonicalUrl);
+        setLocationTick((tick) => tick + 1);
+      }
+    } catch {
+      // Ignore malformed notification link.
+    }
+  }, [basePath]);
+
+  const activePageId = routeState.status === 'ok' ? routeState.route.id : null;
+  const Page = activePageId ? PAGES[activePageId] : null;
+  const navigationOptions = useMemo(
+    () => buildNavigationOptions(routeState, locationTick),
+    [routeState, locationTick],
+  );
+  const navigationKey = `${routeState.status}:${routeState.canonicalUrl}`;
 
   return (
     <AdminLayout
-      activePage={activePage}
+      activePage={activePageId}
+      pageTitle={pageTitle}
       setActivePage={navigateToPage}
-      adminName={profile?.full_name || 'المشرف العام'}
+      onSelectNotification={handleSelectNotification}
+      adminName={profile?.full_name || (english ? 'Stores Manager' : 'مدير المتاجر')}
+      adminId={profile?.id ?? null}
+      broadcastChannelKey={broadcastChannelKey}
       onLogout={logout}
+      navigationKey={navigationKey}
     >
-      <Suspense fallback={(
-        <div role="status" aria-live="polite" lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
-          {english ? 'Loading page…' : 'جارٍ تحميل الصفحة…'}
-        </div>
-      )}>
-        <Page onNavigate={navigateToPage} navigationOptions={navigationOptions} />
-      </Suspense>
+      {routeState.status === 'ok' && Page ? (
+        <Suspense fallback={(
+          <div role="status" aria-live="polite" lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
+            {english ? 'Loading page...' : 'جارٍ تحميل الصفحة...'}
+          </div>
+        )}>
+          <Page
+            onNavigate={navigateToPage}
+            navigationOptions={navigationOptions}
+            onTabChange={handleTabChange}
+            onFilterChange={replaceQuery}
+          />
+        </Suspense>
+      ) : (
+        <StaffRouteStatus
+          status={routeState.status === 'forbidden' ? 'forbidden' : 'not-found'}
+          language={preferences.language}
+          onGoHome={() => navigateToPage('dashboard')}
+        />
+      )}
     </AdminLayout>
   );
 }

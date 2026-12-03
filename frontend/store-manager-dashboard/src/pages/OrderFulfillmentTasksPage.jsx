@@ -22,7 +22,7 @@ export default function OrderFulfillmentTasksPage({ navigationOptions = {} }) {
     if (!isLoading && data && navigationOptions.allocationId) {
       focusDashboardRecord(`dashboard-allocation-${navigationOptions.allocationId}`);
     }
-  }, [data, isLoading, navigationOptions.allocationId]);
+  }, [data, isLoading, navigationOptions.allocationId, navigationOptions.navNonce]);
 
   async function perform(task, endpoint, ...args) {
     setSavingId(task.id);

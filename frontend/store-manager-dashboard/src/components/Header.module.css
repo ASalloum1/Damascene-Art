@@ -15,7 +15,34 @@
   gap: var(--space-4);
   min-height: 60px;
   position: relative;
-  z-index: 10;
+  z-index: 20;
+}
+
+:global([data-staff-theme="dark"]) .header {
+  background: var(--color-navy, #1A1F3A);
+}
+
+:global([data-staff-theme="dark"]) .pageTitle,
+:global([data-staff-theme="dark"]) .mobileMenuBtn {
+  color: var(--color-cream, #FFF8F0);
+}
+
+@media (prefers-color-scheme: dark) {
+  :global([data-staff-theme="system"]) .header {
+    background: var(--color-navy, #1A1F3A);
+  }
+
+  :global([data-staff-theme="system"]) .pageTitle,
+  :global([data-staff-theme="system"]) .mobileMenuBtn {
+    color: var(--color-cream, #FFF8F0);
+  }
+}
+
+@media (max-width: 768px) {
+  .header {
+    padding-inline: var(--space-3);
+    gap: var(--space-2);
+  }
 }
 
 /* Gold gradient bottom border (admin parity) */

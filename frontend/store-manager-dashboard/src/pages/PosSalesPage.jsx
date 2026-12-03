@@ -212,7 +212,7 @@ function SaleReceipt({ sale, onNewSale, english }) {
   );
 }
 
-export default function PosSalesPage() {
+export default function PosSalesPage({ onNavigate }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const { request } = useStoreManager();
@@ -435,9 +435,14 @@ export default function PosSalesPage() {
           <h1>{english ? 'In-store sale' : 'البيع الحضوري'}</h1>
           <p>{english ? 'Add branch products, review prices, then confirm the invoice.' : 'اجمع منتجات الفرع، راجع السعر، ثم ثبّت الفاتورة.'}</p>
         </div>
-        <div className={styles.storeBadge}>
-          <Store size={17} aria-hidden="true" />
-          <span>{storeName}</span>
+        <div className={styles.pageHeadingActions}>
+          {onNavigate ? (
+            <Button variant="outline" onClick={() => onNavigate('returns')}>الإرجاعات والتالف</Button>
+          ) : null}
+          <div className={styles.storeBadge}>
+            <Store size={17} aria-hidden="true" />
+            <span>{storeName}</span>
+          </div>
         </div>
       </header>
 

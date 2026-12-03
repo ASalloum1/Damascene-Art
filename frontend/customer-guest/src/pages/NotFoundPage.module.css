@@ -1,5 +1,21 @@
+.surface {
+  padding-inline: 0;
+}
+
+.surface[data-auth-theme='dark'] {
+  --color-stone-dark: var(--color-cream);
+  --color-stone: var(--color-cream-deep);
+}
+
+@media (prefers-color-scheme: dark) {
+  .surface[data-auth-theme='system'] {
+    --color-stone-dark: var(--color-cream);
+    --color-stone: var(--color-cream-deep);
+  }
+}
+
 .container {
-  max-width: 600px;
+  width: min(100%, 600px);
   margin-inline: auto;
   text-align: center;
   padding: var(--space-20) var(--space-6);

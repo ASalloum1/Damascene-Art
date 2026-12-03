@@ -52,7 +52,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   const requestNumber = created.data.request.number;
 
   const otherProduct = `E2E Scene Bowl ${Date.now()}`;
-  await main.getByRole('button', 'المنتجات').tap();
+  await main.getByRole('tab', 'المنتجات', { exact: true }).tap();
   await main.getByRole('button', 'إضافة صنف جديد').tap();
   const secondIntake = screen.getByRole('dialog');
   await secondIntake.getByLabel('اسم الصنف').fill(otherProduct);
@@ -100,7 +100,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   };
   await expect(requestCard().getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
 
-  await navigation.getByRole('button', 'مشهد تسويقي').tap();
+  await navigation.getByRole('button', 'توليد المشهد التسويقي').tap();
   await expect(main.getByRole('heading', 'إرفاق مشهد تسويقي بطلب المنتج', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await screen.getByLabel('طلب المنتج').selectOption({ value: String(requestId) });
   const sourceImageAlt = 'صورة المنتج المرفقة بالطلب';
@@ -161,16 +161,18 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await expectImageLoaded(previewImageAlt);
   await expect(main.getByText('المشهد مرفق بالطلب وينتظر قرار المراجع المركزي.')).toBeVisible();
 
-  await screen.getByRole('button', 'تسجيل الخروج').tap();
+  await screen.getByRole('button', 'قائمة الحساب').tap();
+  await screen.getByRole('menuitem', 'تسجيل الخروج').tap();
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
   await main.getByLabel('البريد الإلكتروني').fill(onlineManager.username);
   await main.getByLabel('كلمة المرور').fill(onlineManager.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();
 
   const onlineNavigation = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await expect(onlineNavigation.getByRole('button', 'مراجعة طلبات المنتجات')).toBeVisible({ timeout: 15_000 });
+  await expect(onlineNavigation.getByRole('button', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
 
-  await onlineNavigation.getByRole('button', 'مراجعة طلبات المنتجات').tap();
+  await onlineNavigation.getByRole('button', 'إدارة المنتجات').tap();
+  await screen.getByRole('tab', 'مراجعة الطلبات').tap();
   await expect(main.getByRole('heading', 'مراجعة طلبات المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
 
   const reviewCard = () => main.getByRole('article').filter({ hasText: product });
@@ -213,7 +215,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
     await route.continue();
   });
 
-  await onlineNavigation.getByRole('button', 'مشهد تسويقي').tap();
+  await onlineNavigation.getByRole('button', 'توليد المشهد التسويقي').tap();
   await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
   const chooseProduct = async (name: string) => {
     await main.getByLabel('ابحث عن منتج').fill(name);
@@ -233,9 +235,10 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await expect(directTheme).toHaveAttribute('aria-pressed', 'true');
   await expect(main.getByRole('alert')).toHaveCount(0);
 
-  await onlineNavigation.getByRole('button', 'مراجعة طلبات المنتجات').tap();
+  await onlineNavigation.getByRole('button', 'إدارة المنتجات').tap();
+  await screen.getByRole('tab', 'مراجعة الطلبات').tap();
   await expect(main.getByRole('heading', 'مراجعة طلبات المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await onlineNavigation.getByRole('button', 'مشهد تسويقي').tap();
+  await onlineNavigation.getByRole('button', 'توليد المشهد التسويقي').tap();
   await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles('tests/fixtures/product-request.png');
   await chooseProduct('Mosaic Mirror');
@@ -249,9 +252,10 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await expect(directTheme).toHaveAttribute('aria-pressed', 'true');
   await expect(main.getByRole('img', 'المشهد التسويقي المُولَّد')).toHaveCount(0);
 
-  await onlineNavigation.getByRole('button', 'مراجعة طلبات المنتجات').tap();
+  await onlineNavigation.getByRole('button', 'إدارة المنتجات').tap();
+  await screen.getByRole('tab', 'مراجعة الطلبات').tap();
   await expect(main.getByRole('heading', 'مراجعة طلبات المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await onlineNavigation.getByRole('button', 'مشهد تسويقي').tap();
+  await onlineNavigation.getByRole('button', 'توليد المشهد التسويقي').tap();
   await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles('tests/fixtures/product-request.png');
   await chooseProduct('Mosaic Mirror');

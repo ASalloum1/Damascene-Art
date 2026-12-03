@@ -188,6 +188,7 @@
 
   /* ── Backdrop ── */
   --backdrop-blur: blur(12px);
+  --overlay-bg: rgba(26, 31, 58, 0.45);
 
   /* ── Text Colors (Synchronized with Admin Panel) ── */
   --color-text-primary:   var(--color-stone-dark);
