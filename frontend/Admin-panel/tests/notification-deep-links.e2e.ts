@@ -36,6 +36,7 @@ test('admin standalone base normalizes legacy deep links, focuses warehouse allo
 
   const main = screen.getByRole('main');
   await expect(main.getByRole('heading', 'تجهيز حصص المستودع', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('article').first()).toBeVisible({ timeout: 15_000 });
   const focusedId = await browser.evaluate(() => document.activeElement?.id || '');
   expect(focusedId).toBe(`dashboard-allocation-${allocationId}`);
 
