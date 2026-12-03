@@ -203,6 +203,21 @@ class SceneController extends Controller
         return $this->privateImageResponse('local', $path);
     }
 
+    public function previewProductRequestImage(int $productRequest, string $imageKey): BinaryFileResponse
+    {
+        $request = ProductRequest::query()->findOrFail($productRequest);
+        $entry = collect($request->proposal['gallery']['entries'] ?? [])->first(
+            fn (array $candidate): bool => ($candidate['draft_image_id'] ?? null) === $imageKey,
+        );
+        $path = $entry['private_path'] ?? null;
+        if (! is_string($path) && ($request->proposal['marketing_scene']['draft_image_id'] ?? null) === $imageKey) {
+            $path = $request->proposal['marketing_scene']['path'] ?? null;
+        }
+        abort_unless(is_string($path), 404);
+
+        return $this->privateImageResponse('local', $path);
+    }
+
     /**
      * Idempotent: marking an already-used scene again still answers {ok: true}.
      */

@@ -232,6 +232,10 @@ export function fetchProductRequestLinkPreview(requestId, productId) {
   return request(`${ENDPOINTS.productRequests}/${requestId}/link-preview/${productId}`);
 }
 
+export function addProductRequestSceneToGallery(requestId) {
+  return request(`${ENDPOINTS.productRequests}/${requestId}/gallery/scene`, { method: 'POST' });
+}
+
 /** POST /api/admin/product-requests/{id}/review → { request } */
 export function reviewProductRequest(requestId, fields) {
   return request(`${ENDPOINTS.productRequests}/${requestId}/review`, { method: 'POST', body: fields });

@@ -39,6 +39,7 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::get('product-requests', [PortalController::class, 'productRequests']);
     Route::post('product-requests/direct-add', [PortalController::class, 'directAddProductRequest']);
     Route::get('product-requests/{productRequest}/link-preview/{product}', [PortalController::class, 'productRequestLinkPreview'])->whereNumber(['productRequest', 'product']);
+    Route::post('product-requests/{productRequest}/gallery/scene', [PortalController::class, 'addProductRequestSceneToGallery'])->whereNumber('productRequest');
     Route::post('product-requests/{productRequest}/review', [PortalController::class, 'reviewProductRequest']);
     Route::get('reviews', [PortalController::class, 'reviews']);
     Route::post('reviews/{source}/{review}/status', [PortalController::class, 'updateReviewStatus']);

@@ -14,6 +14,7 @@ use App\Models\Store;
 use App\Models\StoreStockBalance;
 use App\Support\ApiPresenter;
 use Illuminate\Support\Collection;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class OrderStockAllocator
 {
@@ -31,7 +32,18 @@ class OrderStockAllocator
             ->groupBy('product_id')
             ->map(fn (Collection $productLines): int => (int) $productLines->sum('count'));
         $productIds = $demands->keys()->map(fn ($id): int => (int) $id)->sort()->values();
-        $products = $lines->pluck('product')->filter()->keyBy('id');
+        $products = $productIds->isEmpty()
+            ? collect()
+            : Product::query()
+                ->with('category.store')
+                ->whereIn('id', $productIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+        foreach ($lines as $line) {
+            $line->setRelation('product', $line->product_id === null ? null : $products->get($line->product_id));
+        }
 
         $missingLines = $lines->filter(fn (ProductCart $line): bool => $line->product_id === null || ! $line->product);
         if ($missingLines->isNotEmpty()) {
@@ -41,6 +53,13 @@ class OrderStockAllocator
                 'requested_quantity' => (int) $line->count,
                 'available_quantity' => 0,
             ])->values()->all());
+        }
+
+        foreach ($demands as $productId => $_requested) {
+            $product = $products->get((int) $productId);
+            if (! $product?->isCustomerVisible()) {
+                throw new HttpException(409, 'A product in the cart is no longer available.');
+            }
         }
 
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();

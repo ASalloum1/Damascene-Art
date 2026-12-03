@@ -452,39 +452,44 @@ class BackofficeService
 
         $price = (float) ($data['price'] ?? $data['new_price'] ?? $product->new_price ?? 0);
         $quantity = (int) ($data['quantity'] ?? $data['amount'] ?? $product->amount);
-        $status = $data['status'] ?? ($quantity > 0 ? $product->status : 'out_of_stock');
+        $requestedStatus = $data['status'] ?? null;
 
         $hasLegacyImage = array_key_exists('image', $data);
         $legacyImage = $data['image'] ?? null;
         unset($data['image']);
 
-        DB::transaction(function () use ($product, $data, $categoryId, $price, $quantity, $status, $hasLegacyImage, $legacyImage, $images, $actor): void {
-            $product->forceFill([
+        DB::transaction(function () use ($productId, $data, $categoryId, $price, $quantity, $requestedStatus, $hasLegacyImage, $legacyImage, $images, $actor): void {
+            if (DB::connection()->getDriverName() === 'sqlite') {
+                DB::table('products')->where('id', $productId)->update(['image' => DB::raw('image')]);
+            }
+            $lockedProduct = Product::query()->whereKey($productId)->lockForUpdate()->firstOrFail();
+            $lockedProduct->forceFill([
                 'category_id' => $categoryId,
-                'name' => $data['name'] ?? $product->name,
-                'old_price' => $data['old_price'] ?? $product->old_price ?? $price,
+                'name' => $data['name'] ?? $lockedProduct->name,
+                'old_price' => $data['old_price'] ?? $lockedProduct->old_price ?? $price,
                 'new_price' => $data['new_price'] ?? $price,
                 'amount' => $quantity,
-                'status' => ApiPresenter::normalizeProductStatus((string) $status),
-                'average_rate' => $data['average_rate'] ?? $product->average_rate,
+                'status' => ApiPresenter::normalizeProductStatus((string) ($requestedStatus ?? ($quantity > 0 ? $lockedProduct->status : 'out_of_stock'))),
+                'average_rate' => $data['average_rate'] ?? $lockedProduct->average_rate,
             ])->save();
 
             if ($hasLegacyImage) {
                 if (! is_string($legacyImage) || trim($legacyImage) === '') {
                     throw ValidationException::withMessages(['image' => 'Choose a replacement image instead of clearing the product image.']);
                 }
-                $this->galleryService->setPrimaryByPath($product, $legacyImage, $actor);
+                $this->galleryService->setPrimaryByPath($lockedProduct, $legacyImage, $actor);
             }
 
             if ($images !== []) {
                 if (! $actor) {
                     throw new HttpException(401, 'A staff session is required to upload product images.');
                 }
-                $this->galleryService->upload($product, $images, $actor);
+                $this->galleryService->upload($lockedProduct, $images, $actor);
             }
         });
 
         unset($resolvedStore);
+        $product = $product->fresh();
 
         $this->notificationService->notifyLowStock($product->fresh('category.store'));
 
@@ -495,13 +500,22 @@ class BackofficeService
     {
         $product = $this->resolveProduct($productId, $store);
 
-        if (StockTransfer::query()->where('product_id', $product->id)->whereNull('completed_at')->exists()) {
-            throw ValidationException::withMessages([
-                'product' => 'This product cannot be deleted while a transfer is still open.',
-            ]);
-        }
+        DB::transaction(function () use ($product): void {
+            if (DB::connection()->getDriverName() === 'sqlite') {
+                DB::table('products')->where('id', $product->id)->update(['image' => DB::raw('image')]);
+            }
+            $lockedProduct = Product::query()->whereKey($product->id)->lockForUpdate()->firstOrFail();
+            abort_if($lockedProduct->pending_initial_gallery_request_id !== null, 409, 'A product with an unpublished initial gallery cannot be deleted.');
+            $this->galleryService->lockForGalleryChange($lockedProduct);
 
-        $product->delete();
+            if (StockTransfer::query()->where('product_id', $lockedProduct->id)->whereNull('completed_at')->exists()) {
+                throw ValidationException::withMessages([
+                    'product' => 'This product cannot be deleted while a transfer is still open.',
+                ]);
+            }
+
+            $lockedProduct->delete();
+        });
     }
 
     /**

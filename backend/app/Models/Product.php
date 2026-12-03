@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Support\ApiPresenter;
 use App\Support\ProductImagePath;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,6 +17,8 @@ class Product extends Model
 
     protected $appends = ['images'];
 
+    protected $hidden = ['pending_initial_gallery_request_id'];
+
     protected $fillable = [
         'category_id',
         'name',
@@ -24,8 +28,26 @@ class Product extends Model
         'amount',
         'image',
         'status',
+        'pending_initial_gallery_request_id',
         'average_rate',
     ];
+
+    public function scopeCustomerVisible(Builder $query): Builder
+    {
+        return $query
+            ->whereNull('pending_initial_gallery_request_id')
+            ->where(function (Builder $statusQuery): void {
+                $statusQuery
+                    ->whereNull('status')
+                    ->orWhereRaw('LOWER(TRIM(status)) NOT IN (?, ?)', ['hidden', 'مخفي']);
+            });
+    }
+
+    public function isCustomerVisible(): bool
+    {
+        return $this->pending_initial_gallery_request_id === null
+            && ApiPresenter::normalizeProductStatus($this->status) !== 'hidden';
+    }
 
     public function category(): BelongsTo
     {

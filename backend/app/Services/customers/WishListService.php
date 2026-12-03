@@ -3,6 +3,7 @@
 namespace App\Services\customers;
 
 use App\Models\Customer;
+use App\Models\Product;
 use App\Models\WishList;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -15,6 +16,7 @@ class WishListService
     {
         return WishList::query()
             ->where('customer_id', $customer->id)
+            ->whereHas('product', fn ($query) => $query->customerVisible())
             ->with('product')
             ->latest('id')
             ->get();
@@ -25,6 +27,7 @@ class WishListService
      */
     public function store(Customer $customer, int $productId): array
     {
+        Product::query()->customerVisible()->whereKey($productId)->firstOrFail();
         $wishList = WishList::query()->firstOrCreate([
             'customer_id' => $customer->id,
             'products_id' => $productId,

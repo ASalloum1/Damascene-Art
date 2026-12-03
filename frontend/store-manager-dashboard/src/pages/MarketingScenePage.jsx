@@ -141,6 +141,20 @@ function Toast({ kind, message, onDismiss }) {
 function ProductPicker({ products, productId, onChange }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
+  const closeTimerRef = useRef(null);
+
+  const cancelCloseTimer = () => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => () => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+    }
+  }, []);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -155,7 +169,18 @@ function ProductPicker({ products, productId, onChange }) {
   const selected = products.find((p) => p.id === productId);
 
   return (
-    <div className={styles.picker}>
+    <div
+      className={styles.picker}
+      onFocus={cancelCloseTimer}
+      onBlur={(event) => {
+        if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
+        cancelCloseTimer();
+        closeTimerRef.current = window.setTimeout(() => {
+          closeTimerRef.current = null;
+          setOpen(false);
+        }, 150);
+      }}
+    >
       <div className={styles.pickerInputWrap}>
         <Search size={16} className={styles.pickerSearchIcon} />
         <input
@@ -165,7 +190,6 @@ function ProductPicker({ products, productId, onChange }) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => setOpen(true)}
-          onBlur={() => setTimeout(() => setOpen(false), 150)}
           aria-label="ابحث عن منتج"
         />
       </div>
@@ -197,8 +221,10 @@ function ProductPicker({ products, productId, onChange }) {
                   p.id === productId ? styles.pickerOptionSelected : ''
                 }`}
                 onMouseDown={(e) => {
-                  // mousedown so it fires before blur closes the list
                   e.preventDefault();
+                }}
+                onClick={() => {
+                  cancelCloseTimer();
                   onChange(p.id);
                   setOpen(false);
                 }}

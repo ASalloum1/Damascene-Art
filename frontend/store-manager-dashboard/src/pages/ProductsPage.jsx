@@ -5,6 +5,7 @@ import Badge from '../components/ui/Badge.jsx';
 import Button from '../components/ui/Button.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import Modal from '../components/ui/Modal.jsx';
+import ProposalGalleryEditor from '../../../shared/ProposalGalleryEditor.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
@@ -59,14 +60,12 @@ export default function ProductsPage({ navigationOptions = {} }) {
   const [requestType, setRequestType] = useState('addition');
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [form, setForm] = useState(INITIAL_FORM);
-  const [image, setImage] = useState(null);
-  const imagePreview = useMemo(() => image ? URL.createObjectURL(image) : '', [image]);
+  const [gallerySnapshot, setGallerySnapshot] = useState(null);
+  const [galleryDraft, setGalleryDraft] = useState(null);
+  const [galleryLoading, setGalleryLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [sceneBusyId, setSceneBusyId] = useState(null);
   const [actionError, setActionError] = useState('');
-
-  useEffect(() => () => {
-    if (imagePreview) URL.revokeObjectURL(imagePreview);
-  }, [imagePreview]);
 
   const filteredProducts = useMemo(() => {
     const normalizedSearch = search.trim().toLocaleLowerCase('ar');
@@ -83,7 +82,9 @@ export default function ProductsPage({ navigationOptions = {} }) {
     setModalOpen(false);
     setSelectedProduct(null);
     setForm(INITIAL_FORM);
-    setImage(null);
+    setGallerySnapshot(null);
+    setGalleryDraft(null);
+    setGalleryLoading(false);
     setActionError('');
   }
 
@@ -92,7 +93,9 @@ export default function ProductsPage({ navigationOptions = {} }) {
     setRequestType('addition');
     setSelectedProduct(product);
     setForm(INITIAL_FORM);
-    setImage(null);
+    setGallerySnapshot(null);
+    setGalleryDraft(null);
+    setGalleryLoading(false);
     setActionError('');
     setModalOpen(true);
   }
@@ -107,17 +110,26 @@ export default function ProductsPage({ navigationOptions = {} }) {
       price: String(product.price ?? ''),
       quantity: '',
     });
-    setImage(null);
+    setGallerySnapshot(null);
+    setGalleryDraft(null);
+    setGalleryLoading(true);
     setActionError('');
     setModalOpen(true);
+    request('productImages', product.id)
+      .then((result) => setGallerySnapshot({
+        fingerprint: result.fingerprint,
+        images: (result.images ?? []).map((image) => ({ ...image, product_image_id: image.id })),
+      }))
+      .catch((error) => {
+        console.error('ProductsPage.openModification: gallery load failed', { productId: product.id, status: error?.status });
+        setGallerySnapshot(null);
+        setActionError(english ? 'Could not load the current product gallery. Close and reopen the request.' : 'تعذّر تحميل معرض الصنف الحالي. أغلق الطلب ثم افتحه مجددًا.');
+      })
+      .finally(() => setGalleryLoading(false));
   }
 
   function updateField(field, value) {
     setForm((current) => ({ ...current, [field]: value }));
-  }
-
-  function chooseImage(file) {
-    setImage(file || null);
   }
 
   async function submitRequest(event) {
@@ -132,7 +144,16 @@ export default function ProductsPage({ navigationOptions = {} }) {
       body.append('name', form.name.trim());
       body.append('details', form.details.trim());
       body.append('price', form.price);
-      if (image) body.append('image', image);
+      if (galleryDraft) {
+        body.append('gallery', JSON.stringify(galleryDraft.manifest));
+        galleryDraft.files.forEach((file) => body.append('images[]', file));
+      }
+    }
+
+    if (kind === 'new' && requestType === 'addition' && !galleryDraft?.manifest.entries.some((entry) => !entry.removed)) {
+      setActionError(english ? 'Add at least one active product image.' : 'أضف صورة نشطة واحدة على الأقل للصنف.');
+      setSubmitting(false);
+      return;
     }
 
     try {
@@ -141,7 +162,8 @@ export default function ProductsPage({ navigationOptions = {} }) {
       setModalOpen(false);
       setSelectedProduct(null);
       setForm(INITIAL_FORM);
-      setImage(null);
+      setGallerySnapshot(null);
+      setGalleryDraft(null);
       productsResource.refresh();
       requestsResource.refresh();
       setTab('requests');
@@ -154,6 +176,34 @@ export default function ProductsPage({ navigationOptions = {} }) {
       setActionError(error?.status === 422 ? 'راجع الحقول المطلوبة والكمية، ثم أعد الإرسال.' : 'تعذّر إرسال الطلب. تحقق من الاتصال ثم أعد المحاولة.');
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function generateRequestScene(requestItem) {
+    setSceneBusyId(requestItem.id);
+    try {
+      await request('generateProductRequestScene', requestItem.id, { theme_id: 'damascus' });
+      showToast({ message: english ? 'Marketing scene generated.' : 'تم إنشاء المشهد التسويقي.', type: 'success' });
+      requestsResource.refresh();
+    } catch (error) {
+      console.error('ProductsPage.generateRequestScene: generation failed', { requestId: requestItem.id, status: error?.status });
+      showToast({ message: error?.status === 422 ? (english ? 'Add a product image before generating a scene.' : 'أضف صورة للصنف قبل إنشاء المشهد.') : (english ? 'Could not generate the scene. Try again.' : 'تعذّر إنشاء المشهد. حاول مجددًا.'), type: 'error' });
+    } finally {
+      setSceneBusyId(null);
+    }
+  }
+
+  async function addRequestSceneToGallery(requestItem) {
+    setSceneBusyId(requestItem.id);
+    try {
+      await request('addProductRequestSceneToGallery', requestItem.id);
+      showToast({ message: english ? 'Scene added to the proposed gallery.' : 'أُضيف المشهد إلى المعرض المقترح.', type: 'success' });
+      requestsResource.refresh();
+    } catch (error) {
+      console.error('ProductsPage.addRequestSceneToGallery: gallery update failed', { requestId: requestItem.id, status: error?.status });
+      showToast({ message: error?.status === 422 ? (english ? 'There is no room in this gallery. Remove an image first.' : 'لا توجد مساحة في المعرض. احذف صورة أولًا.') : (english ? 'Could not add the scene. Refresh and try again.' : 'تعذّر إضافة المشهد. حدّث القائمة وحاول مجددًا.'), type: 'error' });
+    } finally {
+      setSceneBusyId(null);
     }
   }
 
@@ -283,6 +333,18 @@ export default function ProductsPage({ navigationOptions = {} }) {
                 <p>{requestItem.number} · {requestItem.type === 'modification' ? 'طلب تعديل بطاقة' : `كمية واردة: ${toArabicNum(requestItem.quantity)}`}</p>
                 {requestItem.reviewer ? <p>حسمه {requestItem.reviewer.name}{requestItem.decision === 'link' ? ` بالربط إلى ${requestItem.resolved_product?.name || 'بطاقة قائمة'}` : ''}</p> : <p>بانتظار مراجعة مدير المتاجر أو مدير الأونلاين</p>}
                 {requestItem.rejection_reason ? <p className={styles.rejection}>سبب الرفض: {requestItem.rejection_reason}</p> : null}
+                {requestItem.status === 'pending' ? (
+                  <div className={styles.sceneActions}>
+                    {!requestItem.proposal?.marketing_scene?.preview_url ? (
+                      <Button size="sm" variant="outline" icon={ImagePlus} loading={sceneBusyId === requestItem.id} disabled={sceneBusyId !== null} onClick={() => generateRequestScene(requestItem)}>{english ? 'Generate marketing scene' : 'إنشاء مشهد تسويقي'}</Button>
+                    ) : <>
+                      <img className={styles.sceneThumb} src={resolveImageUrl(requestItem.proposal.marketing_scene.preview_url)} alt={english ? 'Marketing scene proposal' : 'المشهد التسويقي المقترح'} />
+                      {!requestItem.proposal?.gallery?.entries?.some((entry) => entry.draft_image_id && entry.source === 'marketing_scene') ? (
+                        <Button size="sm" variant="outline" icon={ImagePlus} loading={sceneBusyId === requestItem.id} disabled={sceneBusyId !== null} onClick={() => addRequestSceneToGallery(requestItem)}>{english ? 'Add scene to gallery' : 'إضافة المشهد إلى المعرض'}</Button>
+                      ) : <span className={styles.sceneAdded}>{english ? 'Included in proposed gallery' : 'موجود في المعرض المقترح'}</span>}
+                    </>}
+                  </div>
+                ) : null}
               </div>
               <span className={styles.date}>{requestItem.created_at ? new Intl.DateTimeFormat('ar-SY', { dateStyle: 'medium' }).format(new Date(requestItem.created_at)) : ''}</span>
             </article>
@@ -302,8 +364,8 @@ export default function ProductsPage({ navigationOptions = {} }) {
             <label className={styles.field}>اسم الصنف<input required maxLength={255} value={form.name} onChange={(event) => updateField('name', event.target.value)} /></label>
             <label className={styles.field}>المادة والمواصفات<textarea required maxLength={10000} rows={3} value={form.details} onChange={(event) => updateField('details', event.target.value)} /></label>
             <label className={styles.field}>السعر المقترح<input required type="number" min="0" step="0.01" value={form.price} onChange={(event) => updateField('price', event.target.value)} /></label>
-            <label className={styles.upload}><ImagePlus size={20} aria-hidden="true" /><span>{image?.name || (kind === 'new' ? 'صورة الصنف' : 'تحديث الصورة، اختياري')}</span><input required={kind === 'new' && !imagePreview} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => chooseImage(event.target.files?.[0])} /></label>
-            {imagePreview ? <img className={styles.imagePreview} src={imagePreview} alt="معاينة صورة الصنف" /> : null}
+            {kind === 'new' ? <ProposalGalleryEditor key="new-product-gallery" required baseFingerprint={null} baseRevision={0} initialEntries={[]} onChange={setGalleryDraft} /> : null}
+            {requestType === 'modification' ? (galleryLoading ? <p role="status">{english ? 'Loading current gallery…' : 'جارٍ تحميل المعرض الحالي…'}</p> : gallerySnapshot ? <ProposalGalleryEditor key={`product-gallery-${selectedProduct?.id}`} baseFingerprint={gallerySnapshot.fingerprint} baseRevision={0} initialEntries={gallerySnapshot.images} onChange={setGalleryDraft} /> : null) : null}
           </> : null}
           {requestType === 'addition' ? <label className={styles.field}>الكمية الواردة<input required type="number" min="1" step="1" inputMode="numeric" value={form.quantity} onChange={(event) => updateField('quantity', event.target.value)} /></label> : null}
           <label className={styles.field}>موقع الكمية<input readOnly value={storeName} /></label>

@@ -41,7 +41,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await intake.getByLabel('المادة والمواصفات').fill('مزهرية خزفية بزخرفة شامية');
   await intake.getByLabel('السعر المقترح').fill('180');
   await intake.getByLabel('الكمية الواردة').fill('2');
-  await intake.getByLabel('صورة الصنف').setInputFiles('tests/fixtures/product-request.png');
+  await intake.getByLabel('اختيار صور المعرض').setInputFiles('tests/fixtures/product-request.png');
   const [createdResponse] = await Promise.all([
     browser.waitForResponse('**/api/store-manager/product-requests'),
     intake.getByRole('button', 'إرسال للمراجعة').tap(),
@@ -50,6 +50,12 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   const created = await createdResponse.json();
   const requestId = created.data.request.id;
   const requestNumber = created.data.request.number;
+  const pendingCustomerProduct = await browser.evaluate(async (name: string) => {
+    const response = await fetch('/api/customers/products', { headers: { Accept: 'application/json' } });
+    const payload = await response.json();
+    return payload.data.products.find((item: { name: string }) => item.name === name) ?? null;
+  }, product);
+  expect(pendingCustomerProduct).toBeNull();
 
   const otherProduct = `E2E Scene Bowl ${Date.now()}`;
   await main.getByRole('button', 'المنتجات').tap();
@@ -59,7 +65,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await secondIntake.getByLabel('المادة والمواصفات').fill('وعاء خزفي بزخرفة شامية');
   await secondIntake.getByLabel('السعر المقترح').fill('140');
   await secondIntake.getByLabel('الكمية الواردة').fill('2');
-  await secondIntake.getByLabel('صورة الصنف').setInputFiles('tests/fixtures/product-request.png');
+  await secondIntake.getByLabel('اختيار صور المعرض').setInputFiles('tests/fixtures/product-request.png');
   const [secondCreatedResponse] = await Promise.all([
     browser.waitForResponse('**/api/store-manager/product-requests'),
     secondIntake.getByRole('button', 'إرسال للمراجعة').tap(),
@@ -152,14 +158,37 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   const reviewImageAlt = `المشهد التسويقي للطلب ${requestNumber}`;
   await expect(reviewCard().getByRole('img', reviewImageAlt)).toBeVisible();
   await expect.poll(() => imageIsLoaded(reviewImageAlt)).toBe(true);
-  await reviewCard().getByLabel(`اعتماد المشهد التسويقي ${requestNumber}`).check();
+  const [galleryResponse, refreshedRequestsResponse] = await Promise.all([
+    browser.waitForResponse(`**/api/online-manager/product-requests/${requestId}/gallery/scene`),
+    browser.waitForResponse('**/api/online-manager/product-requests'),
+    reviewCard().getByRole('button', 'إضافة المشهد إلى المعرض المقترح').tap(),
+  ]);
+  expect(galleryResponse.status).toBe(200);
+  const galleryUpdate = await galleryResponse.json();
+  expect(galleryUpdate.data.request.proposal.gallery.entries.filter((entry: { removed: boolean }) => !entry.removed)).toHaveLength(2);
+  expect(refreshedRequestsResponse.status).toBe(200);
+  const refreshedRequests = await refreshedRequestsResponse.json();
+  expect(refreshedRequests.data.requests.find((entry: { id: number }) => entry.id === requestId)?.proposal.gallery.entries.filter((entry: { removed: boolean }) => !entry.removed)).toHaveLength(2);
+  await expect(reviewCard().getByRole('region', 'مراجعة المعرض المقترح').getByRole('listitem')).toHaveCount(2);
   const [reviewResponse] = await Promise.all([
     browser.waitForResponse(`**/api/online-manager/product-requests/${requestId}/review`),
     reviewCard().getByRole('button', 'اعتماد الإضافة').tap(),
   ]);
   expect(reviewResponse.status).toBe(200);
+  const reviewedRequest = (await reviewResponse.json()).data.request;
+  expect(reviewedRequest.proposal.marketing_scene.status).toBe('approved');
+  expect(reviewedRequest.proposal.gallery.entries.filter((entry: { source: string }) => entry.source === 'marketing_scene')).toHaveLength(1);
+  expect(reviewedRequest.proposal.gallery.entries.find((entry: { source: string }) => entry.source === 'marketing_scene').is_primary).toBe(false);
   await expect(reviewCard().getByText('تم الاعتماد')).toBeVisible({ timeout: 10_000 });
-  await expect(reviewCard().getByText('أُضيف المشهد التسويقي إلى معرض المنتج.')).toBeVisible({ timeout: 10_000 });
+  const customerProduct = await browser.evaluate(async (name: string) => {
+    const response = await fetch('/api/customers/products', { headers: { Accept: 'application/json' } });
+    const payload = await response.json();
+    return payload.data.products.find((item: { name: string }) => item.name === name) ?? null;
+  }, product);
+  expect(customerProduct).not.toBeNull();
+  expect(customerProduct.images).toHaveLength(2);
+  expect(customerProduct.image).toBe(customerProduct.images[0]);
+  expect(customerProduct.images.some((image: string) => image.includes('/api/scene/product-requests/'))).toBe(false);
 
   const directErrorStarted = deferred();
   const releaseDirectError = deferred();
@@ -200,8 +229,11 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await main.getByRole('button', 'توليد المشهد').tap();
   await waitForDeferred(directErrorStarted, 'manager direct scene request');
   await chooseProduct('Wooden Box');
+  await expect(main.getByText('Wooden Box', { exact: true })).toBeVisible();
+  await expect(main.getByRole('listbox')).toHaveCount(0);
   releaseDirectError.resolve();
   await waitForDeferred(directErrorHandled, 'manager direct stale-error response release');
+  await expect(main.getByText('Wooden Box', { exact: true })).toBeVisible();
   const directTheme = main.getByRole('button', 'اختيار النمط: دمشق القديمة');
   await directTheme.tap();
   await expect(directTheme).toHaveAttribute('aria-pressed', 'true');
