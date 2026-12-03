@@ -18,4 +18,19 @@ class ManagementTreasury extends Model
     {
         return $this->hasMany(TreasuryWithdrawal::class);
     }
+
+    public function spendings(): HasMany
+    {
+        return $this->hasMany(ManagementTreasurySpending::class);
+    }
+
+    public function deposits(): HasMany
+    {
+        return $this->hasMany(ManagementTreasuryDeposit::class);
+    }
+
+    public function fundings(): HasMany
+    {
+        return $this->hasMany(TreasuryFunding::class);
+    }
 }

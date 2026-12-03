@@ -31,6 +31,9 @@ export const ENDPOINTS = {
   treasury: '/api/admin/treasury',
   managementTreasury: '/api/admin/treasury/management',
   treasuryWithdrawals: '/api/admin/treasury/withdrawals',
+  treasurySpending: '/api/admin/treasury/spending',
+  managementDeposits: '/api/admin/treasury/deposits',
+  treasuryFunding: '/api/admin/treasury/funding',
   treasuryCounts: '/api/admin/treasury/counts',
   treasuryCount: (countId) => `/api/admin/treasury/counts/${countId}`,
   users: '/api/admin/users',
@@ -184,6 +187,21 @@ export function fetchManagementTreasury(options) {
 /** POST /api/admin/treasury/withdrawals → one atomic site-to-management cash transfer. */
 export function createTreasuryWithdrawal(body) {
   return request(ENDPOINTS.treasuryWithdrawals, { method: 'POST', body });
+}
+
+/** POST /api/admin/treasury/spending → an idempotent management cash disbursement. */
+export function createManagementSpending(body) {
+  return request(ENDPOINTS.treasurySpending, { method: 'POST', body });
+}
+
+/** POST /api/admin/treasury/deposits → an idempotent, noted management cash deposit. */
+export function createManagementDeposit(body) {
+  return request(ENDPOINTS.managementDeposits, { method: 'POST', body });
+}
+
+/** POST /api/admin/treasury/funding → an atomic management-to-site cash transfer. */
+export function createStoreTreasuryFunding(body) {
+  return request(ENDPOINTS.treasuryFunding, { method: 'POST', body });
 }
 
 /** POST /api/admin/treasury/counts → a durable, idempotent physical cash count. */

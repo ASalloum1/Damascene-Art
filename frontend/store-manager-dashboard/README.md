@@ -25,6 +25,17 @@ E2E_DATABASE_PATH="/tmp/damascene-manager-${MANAGER_RUN_ID}-d.sqlite" npm exec -
 
 The four batches cover all 21 unique manager business tests; the shared staff-session setup runs once in each fresh stack. The default action timeout is intentional because screenshot actions can exceed a reduced timeout after page assertions have passed.
 
+### Cross-panel treasury persistence
+
+The Admin-to-store funding browser check starts the Admin Vite server only for this opt-in run. It uses the manager stack's same seeded Laravel process and SQLite database, performs a direct deposit and funding through the real Admin UI, then signs in as the funded branch manager and verifies the persisted statement, reload, and notification.
+
+```sh
+TREASURY_RUN_ID="$(date +%Y%m%d%H%M%S)-$$"
+E2E_TREASURY_CROSS_PANEL=true \
+E2E_DATABASE_PATH="/tmp/damascene-manager-${TREASURY_RUN_ID}-treasury.sqlite" \
+npm exec -- e2e run tests/treasury-cross-panel.e2e.ts --strict-cache --retries 0 --reporter list,junit --output ".e2e/manager-${TREASURY_RUN_ID}-treasury"
+```
+
 ### Standalone staff-login test
 
 Run the separately configured standalone test with its own database and app-local report directory:

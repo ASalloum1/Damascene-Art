@@ -17,6 +17,7 @@
   padding: var(--space-6);
   background: var(--tm-page);
   color: var(--tm-text);
+  caret-color: var(--tm-text);
 }
 
 :global(body[data-admin-theme='dark']) {
@@ -43,6 +44,19 @@
 .header {
   justify-content: space-between;
   gap: var(--space-4);
+}
+
+.headerActions,
+.rowActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.headerActions {
+  justify-content: flex-end;
+  flex: 0 1 auto;
 }
 
 .titleGroup {
@@ -78,14 +92,8 @@
 
 .summary {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
   gap: var(--space-4);
-}
-
-.managementBalance,
-.siteBalance {
-  display: grid;
-  gap: var(--space-2);
   min-inline-size: 0;
   padding: var(--space-5);
   border: 1px solid var(--tm-border);
@@ -94,8 +102,36 @@
   box-shadow: var(--shadow-card);
 }
 
+.summaryBalances {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.summaryActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--tm-border);
+}
+
+.managementBalance,
+.siteBalance {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  padding: var(--space-1) 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
 .managementBalance {
-  border-block-start: 3px solid var(--color-gold);
+  padding-inline-end: var(--space-4);
+  border-inline-end: 1px solid var(--tm-border);
 }
 
 .managementBalance span,
@@ -111,7 +147,16 @@
   color: var(--tm-text);
   font-size: clamp(1.35rem, 3vw, 2rem);
   font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
   line-height: 1.25;
+}
+
+.managementBalance small,
+.siteBalance small {
+  color: var(--tm-muted);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
 }
 
 .tabs {
@@ -167,6 +212,7 @@
   border: 1px solid var(--tm-border);
   border-radius: var(--radius-md);
   scrollbar-color: var(--color-gold-light) var(--tm-soft);
+  scrollbar-width: thin;
 }
 
 .table {
@@ -289,6 +335,10 @@
   border: 0;
 }
 
+.modeOptions legend {
+  grid-column: 1 / -1;
+}
+
 .modeOptions legend,
 .field > span {
   margin-block-end: var(--space-2);
@@ -344,7 +394,8 @@
 }
 
 .field input,
-.field textarea {
+.field textarea,
+.field select {
   inline-size: 100%;
   min-inline-size: 0;
   min-block-size: 2.75rem;
@@ -359,6 +410,10 @@
 
 .field textarea {
   resize: vertical;
+}
+
+.field select {
+  cursor: pointer;
 }
 
 .field input:disabled {
@@ -431,6 +486,41 @@
   font-size: var(--font-size-sm);
 }
 
+.operationForm {
+  display: grid;
+  gap: var(--space-3);
+  color: var(--tm-text);
+}
+
+.operationForm .currentBalance + .currentBalance {
+  margin-block-start: calc(-1 * var(--space-2));
+}
+
+.noteHint,
+.summaryHint {
+  margin: 0;
+  color: var(--tm-muted);
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+}
+
+.totalRow th,
+.totalRow td {
+  border-block-start: 2px solid var(--tm-border);
+  color: var(--tm-text) !important;
+  font-weight: var(--font-weight-bold);
+}
+
+.page :where(button, input, textarea, select, summary):focus-visible {
+  outline: 2px solid var(--color-gold-dark);
+  outline-offset: 2px;
+}
+
+.page ::selection {
+  background: var(--color-gold-bg);
+  color: var(--color-navy);
+}
+
 @media (max-width: 720px) {
   .page {
     margin: calc(-1 * var(--space-4));
@@ -442,13 +532,27 @@
     flex-direction: column;
   }
 
+  .headerActions {
+    justify-content: flex-start;
+    inline-size: 100%;
+  }
+
   .summary {
+    padding: var(--space-4);
+  }
+
+  .summaryBalances {
     grid-template-columns: 1fr;
     gap: var(--space-3);
   }
 
-  .managementBalance,
-  .siteBalance,
+  .managementBalance {
+    padding-inline-end: 0;
+    padding-block-end: var(--space-3);
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--tm-border);
+  }
+
   .tableSection {
     padding: var(--space-4);
   }
@@ -480,10 +584,24 @@
     block-size: 2.75rem;
   }
 
+  .headerActions > button {
+    flex: 1 1 auto;
+  }
+
+  .summaryActions > button {
+    flex: 1 1 100%;
+  }
+
   .currentBalance,
   .preview > div {
     align-items: flex-start;
     flex-direction: column;
+  }
+}
+
+@media (min-width: 681px) {
+  .modeOptions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

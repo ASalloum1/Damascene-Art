@@ -22,6 +22,19 @@ test('store manager previews a cash-count variance and keeps the count in the tr
       id: 2, type: 'treasury_withdrawal', source_type: 'treasury_withdrawal', source_id: 7,
       signed_amount: '-10.00', direction: 'outgoing', amount: '10.00',
       posted_at: '2026-11-18T11:30:00+03:00', recorded_by: 'Admin User',
+    }, {
+      id: 3, type: 'site_cash_funding', source_type: 'site_cash_funding', source_id: 8,
+      signed_amount: '25.00', direction: 'incoming', amount: '25.00',
+      posted_at: '2026-11-18T11:45:00+03:00', recorded_by: 'Admin User',
+    }],
+    management_movements: [{
+      id: 'treasury_withdrawal-7', type: 'treasury_withdrawal', reference: 'TW-00000007',
+      signed_amount: '-10.00', direction: 'outgoing', amount: '10.00',
+      posted_at: '2026-11-18T11:30:00+03:00', recorded_by: 'Admin User', note: 'Cash collected',
+    }, {
+      id: 'site_cash_funding-8', type: 'site_cash_funding', reference: 'SF-00000008',
+      signed_amount: '25.00', direction: 'incoming', amount: '25.00',
+      posted_at: '2026-11-18T11:45:00+03:00', recorded_by: 'Admin User', note: 'Change float',
     }],
     counts: [],
   };
@@ -29,7 +42,11 @@ test('store manager previews a cash-count variance and keeps the count in the tr
   await browser.route(/\/api\/store-manager\/treasury/, async (route) => {
     const { pathname } = new URL(route.request.url);
     if (pathname === '/api/store-manager/treasury' && route.request.method === 'GET') {
-      await route.fulfill({ status: 200, json: { message: 'Treasury fixture', data: treasuryFixture } });
+      const requestedDate = new URL(route.request.url).searchParams.get('date');
+      const data = requestedDate === '2026-11-18'
+        ? treasuryFixture
+        : { ...treasuryFixture, date: requestedDate, management_movements: [] };
+      await route.fulfill({ status: 200, json: { message: 'Treasury fixture', data } });
       return;
     }
     if (pathname === '/api/store-manager/treasury/counts' && route.request.method === 'POST') {
@@ -50,17 +67,51 @@ test('store manager previews a cash-count variance and keeps the count in the tr
   await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'المبيعات والخزينة').tap();
   await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
   await main.getByRole('tab', 'كشف الخزينة').tap();
-  await expect(main.getByText('١٣٠ $', { exact: true })).toBeVisible();
+  await main.getByLabel('تاريخ كشف الخزينة').fill('2026-11-18');
+  await expect(main.getByText('130 $', { exact: true })).toBeVisible();
   const movementRegion = main.getByRole('region', 'حركات الخزينة');
   await expect(movementRegion.getByText('pos_sale')).toBeVisible();
-  await expect(movementRegion.getByText('سحب إلى خزينة الإدارة')).toBeVisible();
-  await expect(movementRegion.getByText('10.00 $', { exact: true })).toBeVisible();
+  await expect(movementRegion.getByText('سحب إلى خزينة الإدارة')).toHaveCount(0);
+  await expect(movementRegion.getByText('تمويل من خزينة الإدارة')).toHaveCount(0);
+  const managementMovementRegion = main.getByRole('region', 'حركات إدارية على الخزينة');
+  await expect(managementMovementRegion.getByText('سحب إلى خزينة الإدارة')).toBeVisible();
+  await expect(managementMovementRegion.getByText('تمويل من خزينة الإدارة')).toBeVisible();
+  const withdrawalRow = managementMovementRegion.getByRole('row').filter({ hasText: 'TW-00000007' });
+  const fundingRow = managementMovementRegion.getByRole('row').filter({ hasText: 'SF-00000008' });
+  await expect(withdrawalRow.getByText('-10.00 $', { exact: true })).toBeVisible();
+  await expect(fundingRow.getByText('25.00 $', { exact: true })).toBeVisible();
+  await expect(withdrawalRow.getByText('Admin User')).toBeVisible();
+  await expect(fundingRow.getByText('Admin User')).toBeVisible();
+  await expect(withdrawalRow.getByText(/2026/)).toBeVisible();
+  await expect(fundingRow.getByText(/2026/)).toBeVisible();
 
   await main.getByLabel('المبلغ الفعلي').fill('128.75');
-  await expect(main.getByText(/الفرق المتوقع: -١\.٢٥ \$/)).toBeVisible();
+  await expect(main.getByText(/الفرق المتوقع: -1\.25 \$/)).toBeVisible();
   await main.getByRole('button', 'حفظ العدّ').tap();
-  await expect(main.getByRole('region', 'سجل العدّ الفعلي')).toContainText('١٢٨.٧٥ $');
+  await expect(main.getByRole('region', 'سجل العدّ الفعلي')).toContainText('128.75 $');
   await expect(screen.getByRole('alert')).toContainText('تم حفظ العدّ وإشعار مدير المتاجر بالفرق.');
   expect(countRequestBodies).toHaveLength(1);
   expect(countRequestBodies[0]).toEqual({ actual_amount: '128.75', expected_balance: '130.00' });
+
+  await main.getByLabel('تاريخ كشف الخزينة').fill('2026-11-19');
+  await expect(main.getByRole('region', 'حركات إدارية على الخزينة')).toHaveCount(0);
+
+  await browser.evaluate(() => {
+    localStorage.setItem('damascene.auth.staff.language.v1', 'en');
+    localStorage.setItem('damascene.auth.staff.theme.v1', 'dark');
+  });
+  await expect.poll(() => browser.evaluate(() => localStorage.getItem('damascene.auth.staff.language.v1'))).toBe('en');
+  await browser.reload();
+  await expect.poll(() => browser.evaluate(() => localStorage.getItem('damascene.auth.staff.language.v1'))).toBe('en');
+  await browser.setViewport({ width: 390, height: 844 });
+  await screen.getByRole('button', 'فتح القائمة').tap();
+  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'المبيعات والخزينة').tap();
+  await main.getByRole('tab', 'كشف الخزينة').tap();
+  await main.getByLabel('تاريخ كشف الخزينة').fill('2026-11-18');
+  const englishManagementMovementRegion = main.getByRole('region', 'Administration treasury movements').first();
+  await expect(englishManagementMovementRegion).toBeVisible();
+  await expect(englishManagementMovementRegion.getByText('-10.00 $', { exact: true })).toBeVisible();
+  await expect.poll(() => englishManagementMovementRegion.getAttribute('dir')).toBe('ltr');
+  await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[data-treasury-theme="dark"]')).backgroundColor)).toBe('rgb(37, 43, 74)');
+  await expect.poll(() => browser.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });
