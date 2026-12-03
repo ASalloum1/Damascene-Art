@@ -75,6 +75,63 @@ class FinancialReportsController extends Controller
         }, 'Unable to record treasury withdrawal right now.', 'FinancialReportsController.storeWithdrawal', translateHttpExceptions: true, translateModelNotFound: true);
     }
 
+    public function storeManagementSpending(Request $request): JsonResponse
+    {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
+            $data = $this->validateApiRequest($request, [
+                'amount' => ['required', 'numeric', 'gt:0', 'max:999999999999.99', 'decimal:0,2'],
+                'category' => ['required', 'in:salaries,owner_draw,general_admin,other'],
+                'expected_balance' => ['required', 'numeric', 'min:0', 'max:999999999999.99', 'decimal:0,2'],
+                'idempotency_key' => ['required', 'string', 'min:1', 'max:120'],
+                'note' => ['sometimes', 'nullable', 'string', 'max:500', 'required_if:category,other'],
+            ]);
+            $result = $this->service->spendManagementTreasury($request->user(), $data);
+
+            return response()->json([
+                'message' => $result['replayed'] ? 'The original management treasury spending was returned.' : 'Management treasury spending recorded successfully.',
+                'data' => $result,
+            ], $result['replayed'] ? 200 : 201);
+        }, 'Unable to record management treasury spending right now.', 'FinancialReportsController.storeManagementSpending', translateHttpExceptions: true, translateModelNotFound: true);
+    }
+
+    public function storeManagementDeposit(Request $request): JsonResponse
+    {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
+            $data = $this->validateApiRequest($request, [
+                'amount' => ['required', 'numeric', 'gt:0', 'max:999999999999.99', 'decimal:0,2'],
+                'expected_balance' => ['required', 'numeric', 'min:0', 'max:999999999999.99', 'decimal:0,2'],
+                'idempotency_key' => ['required', 'string', 'min:1', 'max:120'],
+                'note' => ['required', 'string', 'min:1', 'max:500'],
+            ]);
+            $result = $this->service->depositManagementTreasury($request->user(), $data);
+
+            return response()->json([
+                'message' => $result['replayed'] ? 'The original management treasury deposit was returned.' : 'Management treasury deposit recorded successfully.',
+                'data' => $result,
+            ], $result['replayed'] ? 200 : 201);
+        }, 'Unable to record management treasury deposit right now.', 'FinancialReportsController.storeManagementDeposit', translateHttpExceptions: true, translateModelNotFound: true);
+    }
+
+    public function storeSiteFunding(Request $request): JsonResponse
+    {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
+            $data = $this->validateApiRequest($request, [
+                'store_id' => ['required', 'integer', 'min:1', 'exists:stores,id'],
+                'amount' => ['required', 'numeric', 'gt:0', 'max:999999999999.99', 'decimal:0,2'],
+                'management_expected_balance' => ['required', 'numeric', 'min:0', 'max:999999999999.99', 'decimal:0,2'],
+                'store_expected_balance' => ['required', 'numeric', 'min:-999999999999.99', 'max:999999999999.99', 'decimal:0,2'],
+                'idempotency_key' => ['required', 'string', 'min:1', 'max:120'],
+                'note' => ['sometimes', 'nullable', 'string', 'max:500'],
+            ]);
+            $result = $this->service->fundStoreTreasury($request->user(), $data);
+
+            return response()->json([
+                'message' => $result['replayed'] ? 'The original store funding was returned.' : 'Store treasury funded successfully.',
+                'data' => $result,
+            ], $result['replayed'] ? 200 : 201);
+        }, 'Unable to fund the store treasury right now.', 'FinancialReportsController.storeSiteFunding', translateHttpExceptions: true, translateModelNotFound: true);
+    }
+
     public function storeCount(Request $request): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request): JsonResponse {

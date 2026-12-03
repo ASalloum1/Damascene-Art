@@ -20,17 +20,19 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { createServer as createHttpServer } from 'node:http';
-import { existsSync, lstatSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const customerDir = path.resolve(appDir, '../customer-guest');
+const adminDir = path.resolve(appDir, '../Admin-panel');
 const backendDir = path.resolve(appDir, '../../backend');
 const databasePath = process.env.E2E_DATABASE_PATH || path.join(backendDir, 'database', 'e2e-store.sqlite');
 const BACKEND_READY_TIMEOUT_MS = 60_000;
 const standalone = process.env.E2E_STANDALONE === 'true';
+const crossPanelTreasury = process.env.E2E_TREASURY_CROSS_PANEL === 'true';
 const APP_BASE = standalone ? '/' : '/store/';
 
 const appPort = Number(process.env.PORT);
@@ -43,13 +45,22 @@ if (!existsSync(path.join(backendDir, 'vendor', 'autoload.php'))) {
 if (!existsSync(path.join(customerDir, 'node_modules', 'vite'))) {
   fail('main', `the customer site serves the login page; run "npm ci" in ${customerDir}`);
 }
+if (crossPanelTreasury && !existsSync(path.join(adminDir, 'node_modules', 'vite'))) {
+  fail('main', `the cross-panel treasury check needs Admin Vite; run "npm ci" in ${adminDir}`);
+}
 
 const backendPort = await freePort();
 const customerPort = await freePort();
 const sceneServicePort = await freePort();
+let adminPort;
+if (crossPanelTreasury) {
+  const occupiedPorts = new Set([appPort, backendPort, customerPort, sceneServicePort]);
+  do { adminPort = await freePort(); } while (occupiedPorts.has(adminPort));
+}
 const backendUrl = `http://127.0.0.1:${backendPort}`;
 const customerUrl = `http://127.0.0.1:${customerPort}`;
 const sceneServiceUrl = `http://127.0.0.1:${sceneServicePort}`;
+const adminUrl = crossPanelTreasury ? `http://127.0.0.1:${adminPort}` : null;
 const sceneImageBase64 = readFileSync(path.join(appDir, 'tests/fixtures/product-request.png')).toString('base64');
 const sceneService = createHttpServer(async (request, response) => {
   const url = new URL(request.url, sceneServiceUrl);
@@ -94,8 +105,16 @@ const backendEnv = {
   APP_DEBUG: 'true',
   APP_KEY: `base64:${randomBytes(32).toString('base64')}`,
   APP_URL: backendUrl,
-  CORS_ALLOWED_ORIGINS: `http://127.0.0.1:${appPort},${customerUrl}`,
-  SANCTUM_STATEFUL_DOMAINS: `127.0.0.1:${appPort},127.0.0.1:${customerPort}`,
+  CORS_ALLOWED_ORIGINS: [
+    `http://127.0.0.1:${appPort}`,
+    customerUrl,
+    ...(adminUrl ? [adminUrl] : []),
+  ].join(','),
+  SANCTUM_STATEFUL_DOMAINS: [
+    `127.0.0.1:${appPort}`,
+    `127.0.0.1:${customerPort}`,
+    ...(adminPort ? [`127.0.0.1:${adminPort}`] : []),
+  ].join(','),
   DB_CONNECTION: 'sqlite',
   DB_DATABASE: databasePath,
   LOG_CHANNEL: 'stderr',
@@ -184,6 +203,25 @@ viteServers.push(store);
 await store.listen();
 store.printUrls();
 
+if (crossPanelTreasury) {
+  const admin = await createServer({
+    root: adminDir,
+    base: '/',
+    server: { host: '127.0.0.1', port: adminPort, strictPort: true, hmr: false },
+  });
+  viteServers.push(admin);
+  await admin.listen();
+  console.log(`[e2e-stack] Admin panel ready at ${adminUrl}`);
+
+  const runtimeConfigDir = path.join(appDir, '.e2e');
+  mkdirSync(runtimeConfigDir, { recursive: true });
+  writeFileSync(path.join(runtimeConfigDir, 'treasury-cross-panel.json'), `${JSON.stringify({ adminUrl })}\n`);
+}
+
+await waitForReady(`${customerUrl}/`, 'customer site');
+await waitForReady(`http://127.0.0.1:${appPort}${APP_BASE}`, 'store manager app');
+if (adminUrl) await waitForReady(`${adminUrl}/`, 'Admin panel');
+
 // Deletes the e2e database and rebuilds it from the migrations and seeders,
 // so every run starts from the same data (both manager logins, the catalog and
 // the isolated location-stock fixtures).
@@ -270,6 +308,23 @@ async function waitForBackend(url) {
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
   fail('waitForBackend', `backend did not answer ${url} within ${BACKEND_READY_TIMEOUT_MS} ms`);
+}
+
+async function waitForReady(url, name) {
+  const deadline = Date.now() + BACKEND_READY_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(2000) });
+      if (response.ok) {
+        console.log(`[e2e-stack] ${name} ready at ${url}`);
+        return;
+      }
+    } catch {
+      // The Vite server may still be finishing its first request.
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  fail('waitForReady', `${name} did not answer ${url} within ${BACKEND_READY_TIMEOUT_MS} ms`);
 }
 
 function freePort() {

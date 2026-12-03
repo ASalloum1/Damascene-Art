@@ -112,11 +112,23 @@ An account's net recorded cash after its treasury movements.
 
 **Management treasury**
 
-The central Admin-owned cash account, separate from Store records. It receives only cash actually handed over in a treasury withdrawal.
+The central Admin-owned cash account, separate from Store records. Its recorded cash comes from received store cash and direct cash deposits, less management spending and cash funded to stores.
 
 **Treasury withdrawal**
 
 A transfer of received cash from a physical store treasury or the online store's cash-on-delivery balance to the management treasury. The source debit and management receipt are paired signed movements; a cash count remains a separate audit record and does not reconcile a difference.
+
+**Management treasury spending**
+
+Cash paid directly from the management treasury for salaries, owner withdrawals, administration expenses, or another stated purpose.
+
+**Management treasury deposit**
+
+Cash received directly into the management treasury with a note describing the deposit.
+
+**Store treasury funding**
+
+A transfer of cash from the management treasury to a physical store or the online store's cash-on-delivery treasury. The management debit and store credit are paired movements.
 
 **Treasury cash count**
 

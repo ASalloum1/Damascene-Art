@@ -127,6 +127,10 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/admin/financials` | Admin finance page with transaction list, revenue totals, refunds, and payment overview. |
 | `GET` | `/admin/reports/financial?from=YYYY-MM-DD&to=YYYY-MM-DD&store_id=...` | Financial report with sales by channel, actual refund dates, receivables, settlements, and paid expenses. |
 | `GET` | `/admin/treasury?date=YYYY-MM-DD&store_id=...` | Daily cash statement for one site, or all active sites when `store_id` is omitted. |
+| `GET` | `/admin/treasury/management` | Four active store cash treasuries, management balance, management ledger, and spending totals. |
+| `POST` | `/admin/treasury/spending` | Record a categorized management treasury payment with an expected balance and idempotency key. |
+| `POST` | `/admin/treasury/deposits` | Record a noted direct cash deposit into the management treasury. |
+| `POST` | `/admin/treasury/funding` | Atomically move management cash to an active physical-store or online COD treasury and notify its manager. |
 | `GET` | `/admin/treasury/counts?from=YYYY-MM-DD&to=YYYY-MM-DD&store_id=...` | Cash-count audit history with optional date and site filters. |
 | `GET` | `/admin/treasury/counts/{count}` | Detail for a saved cash count, including the counted and calculated amounts, actor, site, and variance. |
 | `GET` | `/admin/expenses-vendors` | Admin cross-store ledger review and branch filter for expenses, vendor invoices, payments, notes, discounts, and treasury movements. |
@@ -3679,7 +3683,29 @@ Money values are decimal strings with two fractional digits. The response includ
 
 `GET /admin/treasury?date=YYYY-MM-DD[&store_id=...]`, `GET /store-manager/treasury?date=YYYY-MM-DD`, and `GET /online-manager/treasury?date=YYYY-MM-DD` return `opening_balance`, `incoming_amount`, `outgoing_amount`, `calculated_balance`, posted movement details, and cash counts for the site and date. An administrator without `store_id` receives a `sites` array with one statement per active site.
 
-The opening balance sums signed movements before the local day's start. A current-day statement includes movements through its `as_of` timestamp; a past-day statement includes the full local day. A statement is calculated from treasury movements and does not write a movement.
+The opening balance sums signed movements before the local day's start. A current-day statement includes movements through its `as_of` timestamp; a past-day statement includes the full local day. A statement is calculated from treasury movements and does not write a movement. Store-manager and online-manager statements also include `management_movements` for same-day management withdrawals and funding to that site; these rows remain separate from sales, expenses, and the generic site movement list.
+
+### GET management treasury and POST management operations
+
+`GET /admin/treasury/management` is limited to Admin users. It returns the management balance, active physical stores and the online COD store (never the warehouse), the combined management ledger, and spending totals by category (`salaries`, `owner_draw`, `general_admin`, `other`).
+
+Spending is recorded with `POST /admin/treasury/spending`:
+
+```json
+{
+  "amount": "25.00",
+  "category": "general_admin",
+  "expected_balance": "600.00",
+  "idempotency_key": "<uuid>",
+  "note": "Office supplies"
+}
+```
+
+The note is optional for each category and required for `other`. `POST /admin/treasury/deposits` accepts `amount`, `expected_balance`, `idempotency_key`, and a required `note`. Both operations create one management treasury movement and an immutable operation record.
+
+`POST /admin/treasury/funding` accepts `store_id`, `amount`, `management_expected_balance`, `store_expected_balance`, `idempotency_key`, and an optional `note`. It transfers cash atomically from the management account to an active physical store or the online COD account, creates a manager notification in the transaction, and records paired signed movements against one funding record. The warehouse and inactive/noncash stores are rejected.
+
+For all three POST operations, the first request returns `201`; an identical retry returns `200` with `data.replayed: true` and creates no extra movement or notification. A changed request under the same key or stale expected balance returns `409`; invalid categories, missing required notes, nonpositive amounts, or management overspending return `422`. Funding includes both submitted balances in its request fingerprint. These operations affect only their treasury movements; they do not create sales, store expenses, vendor payments, receivables, or wallet entries.
 
 ### POST daily treasury cash count
 
