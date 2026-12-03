@@ -188,12 +188,48 @@ test('registered customer submits Contact Us with private image, receives live S
   expect(reopenJson.data.reopened).toBe(true);
   await expect(screen.getByText('مفتوحة').first()).toBeVisible({ timeout: 10_000 });
 
-  // 8. Verify EN + Dark mode + 390x844 mobile viewport + Western digits (no Eastern Arabic digits).
+  // 8. Verify EN + Dark mode + 390x844 mobile viewport + Western digits + dark-mode label contrast (B1) + baseline proportions (A2).
   await screen.getByLabel('اللغة').selectOption({ value: 'en' });
   await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
   await expect(screen.getByRole('tab', /My support conversations/)).toBeVisible({ timeout: 5_000 });
   await expect(screen.getByText(/Support Team/).first()).toBeVisible();
 
+  // Check New Support Message form dark-mode contrast for InputField and AuthPreferenceControls labels.
+  await screen.getByRole('tab', /New support message/).tap();
+  const darkFormMetrics = await browser.evaluate(() => {
+    const parseRgb = (s: string) => {
+      const m = s.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+      return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : [0, 0, 0];
+    };
+    const lum = ([r, g, b]: number[]) => {
+      const a = [r, g, b].map((v) => {
+        const x = v / 255;
+        return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+      });
+      return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2];
+    };
+    const contrast = (fg: string, bg: string) => {
+      const l1 = lum(parseRgb(fg));
+      const l2 = lum(parseRgb(bg));
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    };
+    const container = document.querySelector<HTMLElement>('[data-support-theme="dark"]');
+    const form = container?.querySelector('form');
+    const subjectLabel = Array.from(form?.querySelectorAll('label') ?? []).find((l) => l.textContent?.includes('Subject'));
+    const prefLabel = container?.querySelector<HTMLElement>('.auth-preferences__field');
+    const containerBg = container ? getComputedStyle(container).backgroundColor : '';
+    const formBg = form ? getComputedStyle(form).backgroundColor : '';
+    return {
+      containerMaxWidth: container ? getComputedStyle(container).maxWidth : '',
+      prefContrast: prefLabel && container ? contrast(getComputedStyle(prefLabel).color, containerBg) : 0,
+      subjectLabelContrast: subjectLabel && form ? contrast(getComputedStyle(subjectLabel).color, formBg) : 0,
+    };
+  });
+  expect(darkFormMetrics.containerMaxWidth).toBe('900px');
+  expect(darkFormMetrics.prefContrast).toBeGreaterThanOrEqual(4.5);
+  expect(darkFormMetrics.subjectLabelContrast).toBeGreaterThanOrEqual(4.5);
+
+  await screen.getByRole('tab', /My support conversations/).tap();
   await browser.setViewport({ width: 390, height: 844 });
   await expect(screen.getByRole('button', 'Back to list')).toBeVisible({ timeout: 5_000 });
   const metrics = await browser.evaluate(() => {

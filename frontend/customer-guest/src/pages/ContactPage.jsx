@@ -551,10 +551,11 @@ export function ContactPage({ onNavigate }) {
 
   return (
     <div
-      className={styles.container}
+      className={`${styles.container} auth-theme-surface`}
       lang={english ? 'en' : 'ar'}
       dir={english ? 'ltr' : 'rtl'}
       data-support-theme={preferences.theme}
+      data-auth-theme={preferences.theme}
     >
       {isLoggedIn && echoReady && broadcastChannelKey ? (
         <CustomerSupportInboxSubscriber
