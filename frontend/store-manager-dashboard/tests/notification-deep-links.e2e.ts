@@ -61,10 +61,57 @@ test('live header notification deep-links online manager to exact conversation w
   await expect(screen.getByRole('button', /^الإشعارات \([1-9]\d*/)).toBeVisible({ timeout: 15_000 });
   await expect(screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', /^الرسائل \([1-9]\d*\)$/)).toBeVisible({ timeout: 10_000 });
 
-  // 4. Open popover, click the notification -> canonical URL & exact conversation selected.
+  // 4. Open popover, verify close does not re-fetch, reopen cleanly, click notification -> canonical URL & exact conversation selected (zero React render-phase console errors).
+  await browser.evaluate(() => {
+    const win = window as typeof window & { __reactRenderErrors?: string[]; __notifFetchCount?: number };
+    win.__reactRenderErrors = [];
+    win.__notifFetchCount = 0;
+    const origError = console.error.bind(console);
+    console.error = (...args: unknown[]) => {
+      const joined = args.map((a) => String(a)).join(' ');
+      if (joined.includes('Cannot update a component') || joined.includes('while rendering a different component')) {
+        win.__reactRenderErrors?.push(joined);
+      }
+      origError(...args);
+    };
+    const origFetch = window.fetch.bind(window);
+    window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url.includes('/notifications') && (!init?.method || init.method.toUpperCase() === 'GET')) {
+        win.__notifFetchCount = (win.__notifFetchCount ?? 0) + 1;
+      }
+      return origFetch(input, init);
+    }) as typeof window.fetch;
+  });
   await screen.getByRole('button', /^الإشعارات/).tap();
   const popover = screen.getByRole('dialog', 'لوحة الإشعارات');
   await expect(popover).toBeVisible({ timeout: 10_000 });
+  const afterFirstOpen = await browser.evaluate(() => {
+    const win = window as typeof window & { __reactRenderErrors?: string[]; __notifFetchCount?: number };
+    return { errors: win.__reactRenderErrors ?? [], fetches: win.__notifFetchCount ?? 0 };
+  });
+  expect(afterFirstOpen.errors).toEqual([]);
+  expect(afterFirstOpen.fetches).toBe(1);
+
+  // Closing the bell popover must NOT trigger another notifications refresh.
+  await screen.getByRole('button', /^الإشعارات/).tap();
+  await expect(popover).toHaveCount(0);
+  const afterClose = await browser.evaluate(() => {
+    const win = window as typeof window & { __reactRenderErrors?: string[]; __notifFetchCount?: number };
+    return { errors: win.__reactRenderErrors ?? [], fetches: win.__notifFetchCount ?? 0 };
+  });
+  expect(afterClose.errors).toEqual([]);
+  expect(afterClose.fetches).toBe(1);
+
+  // Reopening triggers one fresh fetch with zero render-phase errors.
+  await screen.getByRole('button', /^الإشعارات/).tap();
+  await expect(popover).toBeVisible({ timeout: 10_000 });
+  const afterReopen = await browser.evaluate(() => {
+    const win = window as typeof window & { __reactRenderErrors?: string[]; __notifFetchCount?: number };
+    return { errors: win.__reactRenderErrors ?? [], fetches: win.__notifFetchCount ?? 0 };
+  });
+  expect(afterReopen.errors).toEqual([]);
+  expect(afterReopen.fetches).toBe(2);
   await popover.getByText(uniqueMessage).first().tap();
 
   await expect(browser).toHaveURL(new RegExp(`/store/messages\\?.*conversation=${conversationId}`), { timeout: 15_000 });

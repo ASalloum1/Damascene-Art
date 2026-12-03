@@ -4,9 +4,45 @@ import { expect } from 'e2e';
 test('admin standalone base normalizes legacy deep links, focuses warehouse allocation, preserves history, and guards 403', { session: 'admin' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
 
-  // 1. Open Admin Home and locate a real warehouse allocation ID from the API.
+  // 1. Open Admin Home, verify bell open/close/reopen produces 1 refresh per open, 0 on close, and zero React render-phase errors.
   await app.open('/');
   await expect(screen.getByRole('navigation')).toBeVisible({ timeout: 15_000 });
+  await browser.evaluate(() => {
+    const win = window as typeof window & { __reactRenderErrors?: string[]; __notifFetchCount?: number };
+    win.__reactRenderErrors = [];
+    win.__notifFetchCount = 0;
+    const origError = console.error.bind(console);
+    console.error = (...args: unknown[]) => {
+      const joined = args.map((a) => String(a)).join(' ');
+      if (joined.includes('Cannot update a component') || joined.includes('while rendering a different component')) {
+        win.__reactRenderErrors?.push(joined);
+      }
+      origError(...args);
+    };
+    const origFetch = window.fetch.bind(window);
+    window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url.includes('/notifications') && (!init?.method || init.method.toUpperCase() === 'GET')) {
+        win.__notifFetchCount = (win.__notifFetchCount ?? 0) + 1;
+      }
+      return origFetch(input, init);
+    }) as typeof window.fetch;
+  });
+  await screen.getByRole('button', /^الإشعارات/).tap();
+  const adminPopover = screen.getByRole('dialog', 'لوحة الإشعارات');
+  await expect(adminPopover).toBeVisible({ timeout: 10_000 });
+  const adminOpenStats = await browser.evaluate(() => {
+    const win = window as typeof window & { __reactRenderErrors?: string[]; __notifFetchCount?: number };
+    return { errors: win.__reactRenderErrors ?? [], fetches: win.__notifFetchCount ?? 0 };
+  });
+  expect(adminOpenStats).toEqual({ errors: [], fetches: 1 });
+  await screen.getByRole('button', /^الإشعارات/).tap();
+  await expect(adminPopover).toHaveCount(0);
+  const adminCloseStats = await browser.evaluate(() => {
+    const win = window as typeof window & { __reactRenderErrors?: string[]; __notifFetchCount?: number };
+    return { errors: win.__reactRenderErrors ?? [], fetches: win.__notifFetchCount ?? 0 };
+  });
+  expect(adminCloseStats).toEqual({ errors: [], fetches: 1 });
 
   const taskMeta = await browser.evaluate(async () => {
     const [tasksRes, ordersRes] = await Promise.all([
