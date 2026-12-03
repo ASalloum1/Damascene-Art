@@ -709,13 +709,21 @@ export default function SupportInboxPanel({
                         <div className="im-bubble">
                           {msg.body ? <p className="im-msg-text">{msg.body}</p> : null}
                           {(msg.attachments ?? []).map((att) => (
-                            <img
+                            <button
                               key={att.id}
-                              src={att.url}
-                              alt={att.original_name || (english ? 'Support attachment' : 'مرفق دعم')}
-                              className="im-msg-image"
-                              onClick={() => onOpenLightbox?.(att.url)}
-                            />
+                              type="button"
+                              className="im-msg-image-btn"
+                              aria-label={english
+                                ? `Open image preview: ${att.original_name || 'Support attachment'}`
+                                : `فتح معاينة الصورة: ${att.original_name || 'مرفق دعم'}`}
+                              onClick={(e) => onOpenLightbox?.(att.url, e.currentTarget)}
+                            >
+                              <img
+                                src={att.url}
+                                alt={att.original_name || (english ? 'Support attachment' : 'مرفق دعم')}
+                                className="im-msg-image"
+                              />
+                            </button>
                           ))}
                         </div>
                         <span className="im-msg-meta">

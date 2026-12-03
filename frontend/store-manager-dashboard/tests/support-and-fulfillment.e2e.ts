@@ -58,11 +58,16 @@ test('online manager claims shared support thread reflected to admin, while bran
     expect(conversationId).toBeGreaterThan(0);
     await customerCtx.close();
 
-    // 3. Online Manager opens Messages -> Customer support tab -> sees thread -> claims & replies!
+    // 3. Online Manager opens Messages -> verifies tab URL/replaceState persistence across reload -> opens Customer support tab -> claims & replies!
     await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', /الرسائل/).tap();
     await expect(screen.getByRole('tab', /المحادثات الداخلية/)).toBeVisible({ timeout: 15_000 });
     await expect(screen.getByRole('tab', /دعم الزبائن/)).toBeVisible();
+    const onlineHistoryBeforeTab = await browser.evaluate(() => window.history.length);
     await screen.getByRole('tab', /دعم الزبائن/).tap();
+    await expect(browser).toHaveURL(/\/store\/messages\?.*tab=support/, { timeout: 5_000 });
+    expect(await browser.evaluate(() => window.history.length)).toBe(onlineHistoryBeforeTab);
+    await browser.reload();
+    await expect(screen.getByRole('tab', /دعم الزبائن/)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
 
     await screen.getByRole('button', /Shared Inbox Claim Test 2026/).tap();
     await expect(screen.getByRole('button', 'استلام المحادثة')).toBeVisible({ timeout: 10_000 });
@@ -128,6 +133,10 @@ test('online manager claims shared support thread reflected to admin, while bran
 
     await branchPage.getByRole('navigation', { name: 'القائمة الرئيسية' }).getByRole('button', { name: 'الرسائل' }).click();
     await branchPage.getByRole('tab', { name: /المحادثات الداخلية/ }).waitFor({ state: 'visible', timeout: 15_000 });
+    // Verify Branch Manager ?tab=support URL is clamped to allowed internal tab without exposing Support.
+    await branchPage.goto(`${baseOrigin}/store/messages?tab=support`);
+    await branchPage.getByRole('tab', { name: /المحادثات الداخلية/ }).waitFor({ state: 'visible', timeout: 15_000 });
+    expect(branchPage.url()).toMatch(/\/store\/messages\?.*tab=internal/);
     expect(await branchPage.getByRole('tab', { name: /دعم الزبائن/ }).count()).toBe(0);
     await branchPage.getByRole('button', { name: 'رسائل مهام التجهيز' }).click();
     await branchPage.getByLabel('بحث في مهام التجهيز').waitFor({ state: 'visible', timeout: 10_000 });

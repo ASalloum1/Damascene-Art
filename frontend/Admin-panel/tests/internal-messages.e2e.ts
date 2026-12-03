@@ -35,6 +35,39 @@ test('admin uses internal conversations tab with live Reverb, image attachment, 
   });
   expect(hasPrivateImage).toBe(true);
 
+  // Verify keyboard-accessible image preview: Enter opens lightbox with focus on close button, Escape closes & returns focus.
+  const imgBtn = screen.getByRole('button', /فتح معاينة الصورة/).first();
+  await expect(imgBtn).toBeVisible({ timeout: 5_000 });
+  await browser.evaluate(() => {
+    const btn = document.querySelector<HTMLButtonElement>('.im-msg-image-btn');
+    btn?.focus();
+    btn?.click();
+  });
+  const lightbox = screen.getByRole('dialog', 'معاينة الصورة');
+  await expect(lightbox).toBeVisible({ timeout: 5_000 });
+  const closeBtnFocused = await browser.evaluate(async () => {
+    const start = Date.now();
+    while (Date.now() - start < 3_000) {
+      if (document.activeElement?.getAttribute('aria-label') === 'إغلاق معاينة الصورة') return true;
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    return false;
+  });
+  expect(closeBtnFocused).toBe(true);
+  await browser.evaluate(() => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  });
+  await expect(lightbox).toHaveCount(0);
+  const focusReturned = await browser.evaluate(async () => {
+    const start = Date.now();
+    while (Date.now() - start < 3_000) {
+      if (document.activeElement?.classList.contains('im-msg-image-btn')) return true;
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    return false;
+  });
+  expect(focusReturned).toBe(true);
+
   // Switch to English + Dark + Mobile 390x844 via approved header Account Menu (no duplicate page-local controls).
   const duplicatePrefCount = await browser.evaluate(() => document.querySelectorAll('.im-shell .auth-preferences').length);
   expect(duplicatePrefCount).toBe(0);

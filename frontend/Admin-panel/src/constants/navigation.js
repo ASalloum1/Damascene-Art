@@ -63,7 +63,14 @@ export const ADMIN_ROUTES = [
   { id: 'marketing-scene', slug: 'marketing-scene', roles: ['admin'], labels: { ar: 'توليد المشهد التسويقي', en: 'Marketing Scene' } },
   { id: 'reviews', slug: 'reviews', roles: ['admin'], labels: { ar: 'التقييمات والمراجعات', en: 'Reviews & Ratings' } },
   { id: 'coupons', slug: 'coupons', roles: ['admin'], labels: { ar: 'الكوبونات', en: 'Coupons' } },
-  { id: 'messages', slug: 'messages', roles: ['admin'], labels: { ar: 'الرسائل', en: 'Messages' } },
+  {
+    id: 'messages',
+    slug: 'messages',
+    roles: ['admin'],
+    tabs: ['internal', 'support'],
+    defaultTab: 'internal',
+    labels: { ar: 'الرسائل', en: 'Messages' },
+  },
   { id: 'profile', slug: 'profile', roles: ['admin'], labels: { ar: 'الملف الشخصي', en: 'Profile' } },
 ];
 

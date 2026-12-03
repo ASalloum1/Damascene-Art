@@ -96,6 +96,25 @@ test('two managers exchange text and image in real time via Reverb, persist afte
     const loadedWidth = await receivedImg.evaluate((img: HTMLImageElement) => img.naturalWidth);
     expect(loadedWidth).toBeGreaterThan(0);
 
+    // 4b. Verify keyboard-accessible image preview on Online Manager (Enter opens, close button receives focus, Escape closes & returns focus).
+    const imgTrigger = onlinePage.locator('.im-msg-image-btn').first();
+    await imgTrigger.focus();
+    await onlinePage.keyboard.press('Enter');
+    const onlineLb = onlinePage.getByRole('dialog', { name: 'معاينة الصورة', exact: true });
+    await onlineLb.waitFor({ state: 'visible', timeout: 5_000 });
+    await onlinePage.waitForFunction(
+      () => document.activeElement?.getAttribute('aria-label') === 'إغلاق معاينة الصورة',
+      undefined,
+      { timeout: 3_000 },
+    );
+    await onlinePage.keyboard.press('Escape');
+    await onlineLb.waitFor({ state: 'hidden', timeout: 5_000 });
+    await onlinePage.waitForFunction(
+      () => Boolean(document.activeElement?.classList.contains('im-msg-image-btn')),
+      undefined,
+      { timeout: 3_000 },
+    );
+
     // 5. Session 2 replies live -> Session 1 receives WITHOUT reloading!
     const replyText = 'Received, dispatching courier at 14:30';
     await onlinePage.getByLabel('نص الرسالة').fill(replyText);

@@ -17,11 +17,18 @@ import { ensureStaffEcho } from '../../utils/staffEcho.js';
 
 const ICONS = { ArrowLeft, ArrowRight, ImagePlus, Lock, MessageSquare, Plus, Send, Wifi, WifiOff, X };
 
-export default function MessagesPage({ navigationOptions, onNavigate }) {
+export default function MessagesPage({ navigationOptions, onNavigate, onTabChange, onFilterChange }) {
   const { profile, broadcastChannelKey } = useAdmin();
   const echoReady = ensureStaffEcho(
     profile?.id && broadcastChannelKey ? `admin:${profile.id}:${broadcastChannelKey}` : null,
   );
+  const handleMessagesTabChange = (nextTab) => {
+    if (onFilterChange && navigationOptions?.tab !== nextTab) {
+      onFilterChange({ tab: nextTab, conversation: null, conversationId: null });
+      return;
+    }
+    onTabChange?.(nextTab);
+  };
 
   return (
     <div className="page-enter">
@@ -36,6 +43,7 @@ export default function MessagesPage({ navigationOptions, onNavigate }) {
         useConnectionStatus={echoReady ? useConnectionStatus : null}
         icons={ICONS}
         onNavigate={onNavigate}
+        onTabChange={handleMessagesTabChange}
       />
     </div>
   );

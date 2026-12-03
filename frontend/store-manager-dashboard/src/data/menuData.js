@@ -118,6 +118,11 @@ export const STORE_ROUTES = [
     id: 'messages',
     slug: 'messages',
     roles: ['store-manager', 'online-manager'],
+    tabsByRole: {
+      'store-manager': ['internal'],
+      'online-manager': ['internal', 'support'],
+    },
+    defaultTab: 'internal',
     labels: { ar: 'الرسائل', en: 'Messages' },
   },
   {

@@ -165,6 +165,7 @@ export default function InternalMessagesWorkspace({
   icons,
   onTotalUnreadChange,
   onNavigate,
+  onTabChange,
 }) {
   const {
     ArrowLeft,
@@ -211,7 +212,51 @@ export default function InternalMessagesWorkspace({
 
   const fileInputRef = useRef(null);
   const messagesEndRef = useRef(null);
+  const lightboxTriggerRef = useRef(null);
+  const lightboxCloseBtnRef = useRef(null);
   const connectionStatus = useConnectionStatus ? useConnectionStatus() : 'disconnected';
+
+  const handleSelectTab = useCallback((nextTab) => {
+    const normalized = nextTab === 'support' && showSupportTab ? 'support' : 'internal';
+    setActiveTab(normalized);
+    onTabChange?.(normalized);
+  }, [onTabChange, showSupportTab]);
+
+  const openLightbox = useCallback((url, triggerEl = null) => {
+    lightboxTriggerRef.current = triggerEl || (typeof document !== 'undefined' ? document.activeElement : null);
+    setLightboxUrl(url);
+  }, []);
+
+  const closeLightbox = useCallback(() => {
+    setLightboxUrl(null);
+    const trigger = lightboxTriggerRef.current;
+    if (trigger && typeof trigger.focus === 'function') {
+      requestAnimationFrame(() => {
+        if (trigger.isConnected) trigger.focus();
+      });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!lightboxUrl) return undefined;
+    const rafId = requestAnimationFrame(() => {
+      lightboxCloseBtnRef.current?.focus();
+    });
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeLightbox();
+      } else if (event.key === 'Tab') {
+        event.preventDefault();
+        lightboxCloseBtnRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [lightboxUrl, closeLightbox]);
   const isConnected = connectionStatus === 'connected';
 
   const totalUnreadRef = useRef(0);
@@ -371,10 +416,12 @@ export default function InternalMessagesWorkspace({
       if (initialConversationId) {
         setInitialSupportConvId(Number(initialConversationId));
       }
-    } else if (initialConversationId) {
+    } else {
       setActiveTab('internal');
-      setInternalSection('direct');
-      setSelectedId(Number(initialConversationId));
+      if (initialConversationId) {
+        setInternalSection('direct');
+        setSelectedId(Number(initialConversationId));
+      }
     }
   }, [initialConversationId, initialTab, navNonce, showSupportTab]);
 
@@ -637,7 +684,7 @@ export default function InternalMessagesWorkspace({
           role="tab"
           aria-selected={activeTab === 'internal'}
           className="im-tab-btn"
-          onClick={() => setActiveTab('internal')}
+          onClick={() => handleSelectTab('internal')}
         >
           <span>{english ? 'Internal conversations' : 'المحادثات الداخلية'}</span>
           {totalUnread > 0 ? (
@@ -653,7 +700,7 @@ export default function InternalMessagesWorkspace({
             role="tab"
             aria-selected={activeTab === 'support'}
             className="im-tab-btn"
-            onClick={() => setActiveTab('support')}
+            onClick={() => handleSelectTab('support')}
           >
             <span>{english ? 'Customer support' : 'دعم الزبائن'}</span>
             {supportUnread > 0 ? (
@@ -676,7 +723,7 @@ export default function InternalMessagesWorkspace({
           useEcho={useEcho}
           icons={icons}
           onUnreadChange={handleSupportUnreadChange}
-          onOpenLightbox={setLightboxUrl}
+          onOpenLightbox={openLightbox}
         />
       ) : (
         <>
@@ -889,13 +936,21 @@ export default function InternalMessagesWorkspace({
                           <div className="im-bubble">
                             {msg.body ? <p className="im-msg-text">{msg.body}</p> : null}
                             {(msg.attachments ?? []).map((att) => (
-                              <img
+                              <button
                                 key={att.id}
-                                src={att.url}
-                                alt={att.original_name || (english ? 'Message attachment' : 'مرفق صورة')}
-                                className="im-msg-image"
-                                onClick={() => setLightboxUrl(att.url)}
-                              />
+                                type="button"
+                                className="im-msg-image-btn"
+                                aria-label={english
+                                  ? `Open image preview: ${att.original_name || 'Message attachment'}`
+                                  : `فتح معاينة الصورة: ${att.original_name || 'مرفق صورة'}`}
+                                onClick={(e) => openLightbox(att.url, e.currentTarget)}
+                              >
+                                <img
+                                  src={att.url}
+                                  alt={att.original_name || (english ? 'Message attachment' : 'مرفق صورة')}
+                                  className="im-msg-image"
+                                />
+                              </button>
                             ))}
                           </div>
                           <span className="im-msg-meta">
@@ -986,9 +1041,26 @@ export default function InternalMessagesWorkspace({
           role="dialog"
           aria-modal="true"
           aria-label={english ? 'Image preview' : 'معاينة الصورة'}
-          onClick={() => setLightboxUrl(null)}
+          onClick={closeLightbox}
         >
-          <img src={lightboxUrl} alt={english ? 'Full attachment preview' : 'معاينة المرفق'} className="im-lightbox-img" />
+          <button
+            ref={lightboxCloseBtnRef}
+            type="button"
+            className="im-lightbox-close"
+            aria-label={english ? 'Close image preview' : 'إغلاق معاينة الصورة'}
+            onClick={(e) => {
+              e.stopPropagation();
+              closeLightbox();
+            }}
+          >
+            <X size={20} aria-hidden="true" />
+          </button>
+          <img
+            src={lightboxUrl}
+            alt={english ? 'Full attachment preview' : 'معاينة المرفق'}
+            className="im-lightbox-img"
+            onClick={(e) => e.stopPropagation()}
+          />
         </div>
       ) : null}
     </section>
