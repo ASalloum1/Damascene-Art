@@ -43,6 +43,15 @@ test('admin standalone base normalizes legacy deep links, focuses warehouse allo
     return { errors: win.__reactRenderErrors ?? [], fetches: win.__notifFetchCount ?? 0 };
   });
   expect(adminCloseStats).toEqual({ errors: [], fetches: 1 });
+  await screen.getByRole('button', /^الإشعارات/).tap();
+  await expect(adminPopover).toBeVisible({ timeout: 10_000 });
+  const adminReopenStats = await browser.evaluate(() => {
+    const win = window as typeof window & { __reactRenderErrors?: string[]; __notifFetchCount?: number };
+    return { errors: win.__reactRenderErrors ?? [], fetches: win.__notifFetchCount ?? 0 };
+  });
+  expect(adminReopenStats).toEqual({ errors: [], fetches: 2 });
+  await screen.getByRole('button', /^الإشعارات/).tap();
+  await expect(adminPopover).toHaveCount(0);
 
   const taskMeta = await browser.evaluate(async () => {
     const [tasksRes, ordersRes] = await Promise.all([

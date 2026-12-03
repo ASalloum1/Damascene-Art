@@ -215,10 +215,27 @@
   min-height: 600px;
   background: var(--im-surface);
   border: 1px solid var(--im-border);
-  border-block-start: 3px solid var(--color-gold, #c8a45a);
+  border-block-start: 3px solid transparent;
   border-radius: var(--radius-lg, 14px);
   box-shadow: var(--shadow-card, 0 2px 12px rgba(0, 0, 0, 0.06));
   overflow: hidden;
+  transition: box-shadow var(--transition-base, 250ms ease), transform var(--transition-base, 250ms ease), border-color var(--transition-base, 250ms ease);
+}
+
+.im-layout:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-card-hover, 0 8px 32px rgba(26, 31, 58, 0.14));
+  border-block-start-color: var(--color-gold, #c8a45a);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .im-layout {
+    transition: none;
+  }
+
+  .im-layout:hover {
+    transform: none;
+  }
 }
 
 .im-sidebar,
