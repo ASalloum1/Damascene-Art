@@ -1,7 +1,8 @@
 .employeePhoneViewport { width: 100%; height: 100dvh; max-height: none; min-height: 0; border: 0; border-radius: 0; }
 .employeePhoneBody { display: flex; flex-direction: column; }
+body[data-theme='dark'] .employeePhoneBody > p { color: var(--color-gold-light); }
 .employeeCameraStage { flex: 1; min-height: 260px; grid-template-rows: auto 1fr auto; }
 .employeeCameraView { position: relative; min-height: 180px; overflow: hidden; }
 .employeeCameraView video { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
-.employeeCameraView .employeeReticle { position: absolute; inset-block-start: 50%; inset-inline-start: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+.employeeCameraView .employeeReticle { position: absolute; z-index: 1; inset-block-start: 50%; inset-inline-start: 50%; transform: translate(-50%, -50%); pointer-events: none; }
 .employeePhoneViewport[dir='rtl'] .employeeCameraView .employeeReticle { transform: translate(50%, -50%); }

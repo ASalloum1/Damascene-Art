@@ -78,6 +78,10 @@ test('a paired phone scan reaches the ready POS and stops during review', { sess
   await browser.evaluate(() => localStorage.setItem('damascene.auth.staff.theme.v1', 'dark'));
   await browser.reload();
   await expect(screen.getByRole('button', 'إنهاء الربط')).toBeVisible();
+  await expect.poll(() => browser.evaluate(() => {
+    const message = document.querySelector('.employeePhoneBody > p[role="alert"]');
+    return message ? getComputedStyle(message).color : '';
+  })).toBe('rgb(232, 213, 163)');
   await app.screenshot('phone-ar-dark');
   await browser.evaluate(() => {
     localStorage.setItem('damascene.auth.staff.language.v1', 'en');
