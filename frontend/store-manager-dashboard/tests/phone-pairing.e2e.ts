@@ -53,6 +53,7 @@ test('a paired phone scan reaches the ready POS and stops during review', { sess
     body: JSON.stringify({ request_id: crypto.randomUUID(), code: 'QR-DA-001' }),
   });
   expect(rejected.status).toBe(409);
+  await screen.getByRole('dialog', 'Review invoice prices').getByRole('button', 'Back to editing').tap();
   await browser.evaluate((phoneToken) => localStorage.setItem('damascene-phone-scanner-token', phoneToken), token);
   await browser.setViewport({ width: 390, height: 844 });
   await app.open('/store/phone-scanner');
@@ -74,9 +75,20 @@ test('a paired phone scan reaches the ready POS and stops during review', { sess
   await browser.reload();
   await expect(screen.getByRole('button', 'إنهاء الربط')).toBeVisible();
   await app.screenshot('phone-ar-light');
-  await screen.getByRole('button', 'إنهاء الربط').tap();
-  await screen.getByRole('button', 'تأكيد').tap();
-  await expect(screen.getByText('امسح رمز الاقتران من اللابتوب للبدء.')).toBeVisible();
+  await browser.evaluate(() => localStorage.setItem('damascene.auth.staff.theme.v1', 'dark'));
+  await browser.reload();
+  await expect(screen.getByRole('button', 'إنهاء الربط')).toBeVisible();
+  await app.screenshot('phone-ar-dark');
+  await browser.evaluate(() => {
+    localStorage.setItem('damascene.auth.staff.language.v1', 'en');
+    localStorage.setItem('damascene.auth.staff.theme.v1', 'light');
+  });
+  await browser.reload();
+  await expect(screen.getByRole('button', 'End pairing')).toBeVisible();
+  await app.screenshot('phone-en-light');
+  await screen.getByRole('button', 'End pairing').tap();
+  await screen.getByRole('button', 'Confirm').tap();
+  await expect(screen.getByText('Scan a pairing QR from the laptop to begin.')).toBeVisible();
 });
 
 test('phone opens the issued QR and redeems it without a staff login', { session: 'store-manager', requires: ['browser'] }, async ({ app, screen, browser }) => {
