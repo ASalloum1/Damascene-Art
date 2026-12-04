@@ -5,6 +5,7 @@ import Button from '../components/ui/Button.jsx';
 import styles from './PhonePairing.module.css';
 import './EmployeePhoneScannerPage.css';
 import { usePairingTheme } from './usePairingTheme.js';
+import { playScanTone } from '../utils/scanSound.js';
 
 const TOKEN_KEY = 'damascene-phone-scanner-token';
 const retryable = new Set(['NotFoundException', 'ChecksumException', 'FormatException']);
@@ -39,7 +40,28 @@ export default function EmployeePhoneScannerPage() {
   const videoRef = useRef(null);
   const lastScanRef = useRef(new Map());
   const soundRef = useRef(sound);
+  const audioRef = useRef(null);
   soundRef.current = sound;
+
+  const unlockAudio = useCallback(() => {
+    if (!soundRef.current || !window.AudioContext) return;
+    try {
+      const audio = audioRef.current || new window.AudioContext();
+      audioRef.current = audio;
+      if (audio.state === 'suspended') audio.resume().catch(() => {});
+    } catch { /* Audio is optional when unavailable. */ }
+  }, []);
+
+  useEffect(() => {
+    document.addEventListener('pointerdown', unlockAudio);
+    document.addEventListener('keydown', unlockAudio);
+    return () => {
+      document.removeEventListener('pointerdown', unlockAudio);
+      document.removeEventListener('keydown', unlockAudio);
+      audioRef.current?.close().catch(() => {});
+      audioRef.current = null;
+    };
+  }, [unlockAudio]);
 
   useEffect(() => {
     const code = window.location.hash.slice(1);
@@ -94,13 +116,8 @@ export default function EmployeePhoneScannerPage() {
         navigator.vibrate?.(40);
         if (soundRef.current && window.AudioContext) {
           try {
-          const audio = new AudioContext();
-          const oscillator = audio.createOscillator();
-          const gain = audio.createGain();
-          gain.gain.value = 0.04;
-          oscillator.connect(gain).connect(audio.destination);
-          oscillator.start(); oscillator.stop(audio.currentTime + 0.08);
-          oscillator.onended = () => audio.close();
+            unlockAudio();
+            if (audioRef.current?.state === 'running') playScanTone(audioRef.current);
           } catch { /* Sound is optional when the browser blocks audio. */ }
         }
       } else if (result?.result?.outcome === 'stock_limit') {
@@ -114,7 +131,7 @@ export default function EmployeePhoneScannerPage() {
       if (error.status === 401) { localStorage.removeItem(TOKEN_KEY); setToken(null); setDevice(null); }
       setFeedback(english ? 'Scan could not be accepted. Check the laptop POS.' : 'تعذّر قبول المسح، تحقق من شاشة البيع على اللابتوب.');
     }
-  }, [english, token]);
+  }, [english, token, unlockAudio]);
 
   const paired = Boolean(device);
   useEffect(() => {
@@ -144,8 +161,14 @@ export default function EmployeePhoneScannerPage() {
     localStorage.removeItem(TOKEN_KEY); setToken(null); setDevice(null); setConfirm(false);
   }
 
+  function toggleSound() {
+    soundRef.current = !soundRef.current;
+    setSound(soundRef.current);
+    if (soundRef.current) unlockAudio();
+  }
+
   return <section className={`${styles.phoneViewport} ${styles.phoneViewportStandalone} employeePhoneViewport`} dir={english ? 'ltr' : 'rtl'} data-staff-theme={preferences.theme}>
-    <header className={styles.phoneHeader}><div className={styles.phoneHeaderPrimary}><h1 className={styles.phoneTitle}>{device?.label || (english ? 'Employee QR Scanner' : 'قارئ QR على هاتف الموظف')}</h1><span className={styles.phoneBranchSub}><Store size={12} />{device?.store_name}</span></div>{device ? <div className={styles.phoneHeaderTools}><span className={`${styles.phoneHeaderStatus} ${!device.ready ? styles.phoneHeaderStatusWarn : paused ? styles.phoneHeaderStatusPaused : ''}`}><span className={styles.phoneHeaderStatusDot} />{!device.ready ? (english ? 'Waiting' : 'بانتظار اللابتوب') : paused ? (english ? 'Paused' : 'متوقف') : (english ? 'Connected' : 'متصل')}</span><button type="button" className={styles.phoneIconBtn} onClick={() => setSound(!sound)} aria-label={sound ? (english ? 'Mute scan sound' : 'كتم صوت المسح') : (english ? 'Enable scan sound' : 'تفعيل صوت المسح')}>{sound ? <Volume2 size={16} /> : <VolumeX size={16} />}</button></div> : null}</header>
+    <header className={styles.phoneHeader}><div className={styles.phoneHeaderPrimary}><h1 className={styles.phoneTitle}>{device?.label || (english ? 'Employee QR Scanner' : 'قارئ QR على هاتف الموظف')}</h1><span className={styles.phoneBranchSub}><Store size={12} />{device?.store_name}</span></div>{device ? <div className={styles.phoneHeaderTools}><span className={`${styles.phoneHeaderStatus} ${!device.ready ? styles.phoneHeaderStatusWarn : paused ? styles.phoneHeaderStatusPaused : ''}`}><span className={styles.phoneHeaderStatusDot} />{!device.ready ? (english ? 'Waiting' : 'بانتظار اللابتوب') : paused ? (english ? 'Paused' : 'متوقف') : (english ? 'Connected' : 'متصل')}</span><button type="button" className={styles.phoneIconBtn} onClick={toggleSound} aria-label={sound ? (english ? 'Mute scan sound' : 'كتم صوت المسح') : (english ? 'Enable scan sound' : 'تفعيل صوت المسح')}>{sound ? <Volume2 size={16} /> : <VolumeX size={16} />}</button></div> : null}</header>
     <div className={`${styles.phoneBody} employeePhoneBody`}>{device ? <><div className={`${styles.cameraStage} employeeCameraStage`}><div className={styles.cameraStageTop}><span className={styles.cameraLivePill}><span className={styles.liveDot} />{paused ? (english ? 'Camera released' : 'الكاميرا متوقفة') : (english ? 'Continuous scan' : 'مسح متتالي')}</span></div><div className="employeeCameraView"><video ref={videoRef} muted playsInline aria-label={english ? 'Live camera view' : 'عرض الكاميرا المباشر'} /><div className={`${styles.reticleCorners} employeeReticle`} aria-hidden="true"><span className={styles.scanLaser} /></div></div><div className={styles.viewfinderCaption}><Camera size={16} />{english ? 'Aim at a product QR label' : 'وجّه الكاميرا لملصق الصنف'}</div></div>{cameraError ? <p role="alert">{cameraError}</p> : null}</> : <p>{english ? 'Scan a pairing QR from the laptop to begin.' : 'امسح رمز الاقتران من اللابتوب للبدء.'}</p>}{feedback ? <div className={styles.phoneFeedbackBanner} role="status">{feedback}</div> : null}</div>
     {device ? <footer className={styles.phoneFooter}>{confirm ? <div className={styles.phoneConfirmUnpair} role="alert"><span>{english ? 'End pairing for this phone?' : 'إنهاء الربط لهذا الهاتف؟'}</span><Button size="sm" variant="danger" onClick={endPairing}>{english ? 'Confirm' : 'تأكيد'}</Button><Button size="sm" variant="outline" onClick={() => setConfirm(false)}>{english ? 'Cancel' : 'تراجع'}</Button></div> : <div className={styles.phoneFooterButtons}><Button className={styles.phonePrimaryControl} size="sm" variant="outline" icon={paused ? Play : Pause} onClick={() => { setCameraError(''); setPaused(!paused); }}>{paused ? (english ? 'Resume scanning' : 'استئناف المسح') : (english ? 'Pause camera' : 'إيقاف الكاميرا مؤقتاً')}</Button><Button className={styles.disconnectBtn} size="sm" variant="outline" icon={Unlink} onClick={() => setConfirm(true)}>{english ? 'End pairing' : 'إنهاء الربط'}</Button></div>}</footer> : null}
   </section>;

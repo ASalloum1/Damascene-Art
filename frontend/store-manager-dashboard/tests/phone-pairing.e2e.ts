@@ -61,6 +61,20 @@ test('a paired phone scan reaches the ready POS and stops during review', { sess
   await expect(screen.getByRole('heading', 'Counter phone')).toBeVisible();
   await expect(screen.getByRole('button', 'Pause camera')).toBeVisible();
   await expect(screen.getByRole('button', 'End pairing')).toBeVisible();
+  await screen.getByRole('button', 'Mute scan sound').tap();
+  await expect(screen.getByRole('button', 'Enable scan sound')).toBeVisible();
+  await screen.getByRole('button', 'Enable scan sound').tap();
+  await expect(screen.getByRole('button', 'Mute scan sound')).toBeVisible();
+  const tone = await browser.evaluate(async () => {
+    const { playScanTone } = await import(new URL('src/utils/scanSound.js', document.baseURI).href);
+    const audio = new OfflineAudioContext(1, 9600, 48000);
+    playScanTone(audio);
+    const samples = (await audio.startRendering()).getChannelData(0);
+    return { peak: Math.max(...samples.map(Math.abs)), tail: Math.max(...samples.slice(8000).map(Math.abs)) };
+  });
+  expect(tone.peak).toBeGreaterThan(0.18);
+  expect(tone.peak).toBeLessThanOrEqual(0.21);
+  expect(tone.tail).toBe(0);
   await expect.poll(() => browser.evaluate(() => {
     const view = document.querySelector('.employeeCameraView')?.getBoundingClientRect();
     const reticle = document.querySelector('.employeeReticle')?.getBoundingClientRect();
