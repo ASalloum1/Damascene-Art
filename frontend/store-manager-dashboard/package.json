@@ -4,6 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "postinstall": "node scripts/apply-zxing-patch.mjs",
+    "patch:dependencies": "node scripts/apply-zxing-patch.mjs",
+    "verify:zxing-patch": "node scripts/apply-zxing-patch.mjs --verify",
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
