@@ -142,6 +142,24 @@ test('a branch chooses an existing photo card and requests a stock addition', as
 
 test('a manager selects approved product QR labels and downloads a print PDF', { session: 'store-manager' }, async ({ app, screen, browser }) => {
   const main = screen.getByRole('main');
+  const mobileSidebarIsClosed = () => browser.evaluate(() => {
+    if (window.innerWidth > 768) return true;
+    const sidebar = document.querySelector('aside[aria-label="Sidebar"], aside[aria-label="القائمة الجانبية"]');
+    if (!sidebar) return true;
+    const bounds = sidebar.getBoundingClientRect();
+    const hidden = getComputedStyle(sidebar).visibility === 'hidden';
+    const closed = !Array.from(sidebar.classList).some((name) => name.includes('mobileOpen'));
+    return hidden && closed && (bounds.right <= 0 || bounds.left >= window.innerWidth);
+  });
+  const dialogTransitionsAreSettled = () => browser.evaluate(() => {
+    const dialog = document.querySelector('[role="dialog"]');
+    if (!dialog) return true;
+    const backdrop = dialog.parentElement;
+    const animations = [...dialog.getAnimations({ subtree: true }), ...backdrop.getAnimations({ subtree: true })];
+    return Number.parseFloat(getComputedStyle(dialog).opacity) >= 0.99
+      && Number.parseFloat(getComputedStyle(backdrop).opacity) >= 0.99
+      && animations.every((animation) => animation.playState === 'finished' || animation.playState === 'idle');
+  });
   await browser.setViewport({ width: 1280, height: 800 });
   await app.open('/store/');
   await browser.evaluate(() => {
@@ -165,6 +183,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   await expect(singleDialog).toContainText('Mosaic Mirror');
   await expect(singleDialog).toContainText('QR-DA-001');
   await expect(singleDialog).toContainText(labelPrice);
+  await expect.poll(dialogTransitionsAreSettled).toBe(true);
   await app.screenshot('single-label-modal-en-dark-desktop');
   await browser.setViewport({ width: 390, height: 844 });
   const singleDialogFitsMobile = () => browser.evaluate(() => {
@@ -172,6 +191,8 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
     return dialog.scrollWidth <= dialog.clientWidth && document.documentElement.scrollWidth <= document.documentElement.clientWidth;
   });
   await expect.poll(singleDialogFitsMobile).toBe(true);
+  await expect.poll(mobileSidebarIsClosed).toBe(true);
+  await expect.poll(dialogTransitionsAreSettled).toBe(true);
   await app.screenshot('single-label-modal-en-dark-mobile');
   await browser.setViewport({ width: 1280, height: 800 });
   const singleQuantity = singleDialog.getByRole('group', 'Label quantity');
@@ -191,6 +212,8 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   expect(singleThermalDownload.suggestedFilename).toBe('damascene-art-qr-labels-thermal.pdf');
   await singleDialog.getByRole('button', 'Close').tap();
 
+  await main.getByLabel('Search products').fill('Mosaic Mirror');
+  await expect(main.getByRole('row')).toHaveCount(2);
   const selectLabel = main.getByRole('button', 'Select QR label for Mosaic Mirror');
   await expect(selectLabel).toBeVisible();
   await selectLabel.tap();
@@ -198,15 +221,38 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   await expect(selectedLabel).toHaveAttribute('aria-pressed', 'true');
   const selection = main.getByRole('region', 'QR label selection');
   await expect(selection).toContainText('1 selected');
+  const reviewAndPrint = selection.getByRole('button', 'Review and print (1)');
+  await expect.poll(() => browser.evaluate(() => getComputedStyle(
+    document.querySelector('[aria-label="QR label selection"] button'),
+  ).backgroundColor)).toBe('rgb(200, 164, 90)');
   await expect(screen.getByRole('alert').last()).toBeHidden();
   await browser.evaluate(() => document.querySelector('[aria-label="QR label selection"]')?.scrollIntoView({ block: 'center' }));
   await expect(selection).toBeVisible();
   await app.screenshot('qr-selection-bar-en-dark-desktop');
-  await selection.getByRole('button', 'Review and print (1)').tap();
+  await browser.setViewport({ width: 390, height: 844 });
+  await expect.poll(mobileSidebarIsClosed).toBe(true);
+  await browser.evaluate(() => document.querySelector('[aria-label="QR label selection"]')?.scrollIntoView({ block: 'center' }));
+  await expect(selection).toBeVisible();
+  await app.screenshot('qr-selection-bar-en-dark-mobile');
+  await browser.evaluate(() => document.querySelector('button[aria-label="Remove QR label for Mosaic Mirror"]')?.scrollIntoView({ block: 'center', inline: 'center' }));
+  await expect.poll(() => browser.evaluate(() => {
+    const action = document.querySelector('button[aria-label="Remove QR label for Mosaic Mirror"]');
+    const table = action?.closest('table');
+    const wrapper = table?.parentElement;
+    const bounds = action?.getBoundingClientRect();
+    return Boolean(action?.getAttribute('aria-pressed') === 'true'
+      && wrapper && Math.abs(wrapper.scrollLeft) > 0
+      && bounds && bounds.left >= 0 && bounds.right <= window.innerWidth);
+  })).toBe(true);
+  await expect.poll(mobileSidebarIsClosed).toBe(true);
+  await app.screenshot('qr-selection-row-action-en-dark-mobile-scrolled');
+  await browser.setViewport({ width: 1280, height: 800 });
+  await reviewAndPrint.tap();
 
   const dialog = screen.getByRole('dialog', 'Print Batch QR Labels (1)');
   await expect(dialog).toBeVisible();
   const batchDialog = screen.getByRole('dialog');
+  await expect.poll(dialogTransitionsAreSettled).toBe(true);
   const dialogTheme = await browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).backgroundColor);
   expect(dialogTheme).toBe('rgb(37, 43, 74)');
   await expect(batchDialog.getByRole('combobox', 'Label format')).toHaveCount(0);
@@ -220,6 +266,8 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
     return dialog.scrollWidth <= dialog.clientWidth && document.documentElement.scrollWidth <= document.documentElement.clientWidth;
   });
   await expect.poll(batchDialogFitsMobile).toBe(true);
+  await expect.poll(mobileSidebarIsClosed).toBe(true);
+  await expect.poll(dialogTransitionsAreSettled).toBe(true);
   await app.screenshot('batch-label-modal-en-dark-mobile');
   await browser.setViewport({ width: 1280, height: 800 });
   const batchQuantity = batchDialog.getByRole('group', 'Labels for Mosaic Mirror');
@@ -272,6 +320,22 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   await expect(arabicDialog.getByRole('button', 'A4')).toHaveAttribute('aria-pressed', 'true');
   await expect(arabicDialog).toContainText('QR-DA-001');
   await expect(arabicDialog.getByText(arabicQrPrice, { exact: true })).toBeVisible();
+  await expect.poll(dialogTransitionsAreSettled).toBe(true);
+  const arabicFooterActionsAreLeftAligned = () => browser.evaluate(() => {
+    const dialogElement = document.querySelector('[role="dialog"]');
+    const footer = dialogElement?.querySelector('[class*="qrModalFooter"]:not([class*="qrBatchModalFooter"])');
+    if (!footer) return false;
+    const footerLeft = footer.getBoundingClientRect().left;
+    const actionLeft = Math.min(...Array.from(footer.children).map((child) => child.getBoundingClientRect().left));
+    return Math.abs(actionLeft - footerLeft) <= 1.5;
+  });
+  const arabicFormatIsAtToolbarLeft = () => browser.evaluate(() => {
+    const toolbar = document.querySelector('[role="dialog"] [class*="qrSheetToolbar"]');
+    const format = toolbar?.querySelector('[class*="qrFormatPills"]');
+    return Boolean(toolbar && format && Math.abs(format.getBoundingClientRect().left - toolbar.getBoundingClientRect().left) <= 1.5);
+  });
+  await expect.poll(arabicFooterActionsAreLeftAligned).toBe(true);
+  await expect.poll(arabicFormatIsAtToolbarLeft).toBe(true);
   await app.screenshot('single-label-modal-ar-light-desktop');
   await browser.setViewport({ width: 390, height: 844 });
   const arabicDialogFitsMobile = () => browser.evaluate(() => {
@@ -279,6 +343,9 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
     return dialog.scrollWidth <= dialog.clientWidth && document.documentElement.scrollWidth <= document.documentElement.clientWidth;
   });
   await expect.poll(arabicDialogFitsMobile).toBe(true);
+  await expect.poll(mobileSidebarIsClosed).toBe(true);
+  await expect.poll(dialogTransitionsAreSettled).toBe(true);
+  await expect.poll(arabicFooterActionsAreLeftAligned).toBe(true);
   await app.screenshot('single-label-modal-ar-light-mobile');
   const arabicA4Download = await browser.waitForDownload(
     () => arabicDialog.getByRole('button', 'تنزيل PDF للمطبعة').tap(),
@@ -290,8 +357,58 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   );
   expect(arabicThermalDownload.suggestedFilename).toBe('damascene-art-qr-labels-thermal.pdf');
 
-  async function downloadLongIdentityPdf(format, language) {
-    return browser.waitForDownload(() => browser.evaluate(async ({ labelFormat, labelLanguage }) => {
+  await browser.setViewport({ width: 1280, height: 800 });
+  await arabicDialog.getByRole('button', 'إغلاق').tap();
+
+  async function captureSelectionBar(language, theme, suffix) {
+    const english = language === 'en';
+    await browser.setViewport({ width: 1280, height: 800 });
+    await browser.evaluate(({ selectedLanguage, selectedTheme }) => {
+      localStorage.setItem('damascene.auth.staff.language.v1', selectedLanguage);
+      localStorage.setItem('damascene.auth.staff.theme.v1', selectedTheme);
+    }, { selectedLanguage: language, selectedTheme: theme });
+    await browser.reload();
+    await expect(main.getByRole('heading', english ? 'Product management' : 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
+    const row = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
+    await row.getByRole('button', english ? 'Select QR label for Mosaic Mirror' : 'تحديد ملصق QR للصنف Mosaic Mirror').tap();
+    const selectionBar = main.getByRole('region', english ? 'QR label selection' : 'تحديد ملصقات QR');
+    await expect(selectionBar).toBeVisible();
+    await expect.poll(() => browser.evaluate(() => getComputedStyle(
+      document.querySelector('[class*="qrSelectionBar"] button'),
+    ).backgroundColor)).toBe('rgb(200, 164, 90)');
+    await browser.evaluate(() => document.querySelector('[class*="qrSelectionBar"]')?.scrollIntoView({ block: 'center' }));
+    await app.screenshot(`qr-selection-${suffix}-desktop`);
+    await browser.setViewport({ width: 390, height: 844 });
+    await expect.poll(mobileSidebarIsClosed).toBe(true);
+    await browser.evaluate(() => document.querySelector('[class*="qrSelectionBar"]')?.scrollIntoView({ block: 'center' }));
+    await expect(selectionBar).toBeVisible();
+    await app.screenshot(`qr-selection-${suffix}-mobile`);
+  }
+
+  await captureSelectionBar('ar', 'light', 'ar-light');
+  await captureSelectionBar('ar', 'dark', 'ar-dark');
+
+  await browser.setViewport({ width: 1280, height: 800 });
+  const arabicDarkRow = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
+  await arabicDarkRow.getByRole('button', 'خيارات').tap();
+  await arabicDarkRow.getByRole('menuitem', 'طباعة ملصقات QR').tap();
+  const arabicDarkDialog = screen.getByRole('dialog', 'طباعة ملصقات QR لصنف واحد');
+  await expect.poll(dialogTransitionsAreSettled).toBe(true);
+  await expect.poll(arabicFooterActionsAreLeftAligned).toBe(true);
+  await expect.poll(arabicFormatIsAtToolbarLeft).toBe(true);
+  await app.screenshot('single-label-modal-ar-dark-desktop');
+  await browser.setViewport({ width: 390, height: 844 });
+  await expect.poll(arabicDialogFitsMobile).toBe(true);
+  await expect.poll(mobileSidebarIsClosed).toBe(true);
+  await expect.poll(dialogTransitionsAreSettled).toBe(true);
+  await expect.poll(arabicFooterActionsAreLeftAligned).toBe(true);
+  await app.screenshot('single-label-modal-ar-dark-mobile');
+  await arabicDarkDialog.getByRole('button', 'إغلاق').tap();
+
+  await captureSelectionBar('en', 'light', 'en-light');
+
+  async function downloadLongIdentityPdf(format, language, fixture = 'full') {
+    return browser.waitForDownload(() => browser.evaluate(async ({ labelFormat, labelLanguage, labelFixture }) => {
       const metadata = await fetch(new URL('node_modules/.vite/deps/_metadata.json', document.baseURI)).then((response) => response.json());
       const moduleUrl = (packageName) => new URL(`node_modules/.vite/deps/${metadata.optimized[packageName].file}?v=${metadata.browserHash}`, document.baseURI).href;
       const [reactModule, renderer, documentModule, qrModule] = await Promise.all([
@@ -306,7 +423,9 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
       const label = {
         id: 'long-qr-regression',
         qr_code: qrCode,
-        name: 'Damascus Mosaic Mirror — زخارف نحاسية طويلة للاختبار',
+        name: labelFixture === 'overflow'
+          ? 'Damascus Mosaic Mirror — زخارف نحاسية طويلة للاختبار مع تفاصيل إضافية Damascus Mosaic Mirror زخارف نحاسية طويلة للاختبار مع تفاصيل إضافية'
+          : 'Damascus Mosaic Mirror — زخارف نحاسية طويلة للاختبار',
         category: { name: 'Handmade Decor / ديكور دمشقي يدوي طويل' },
         price: 999999999.99,
         qrImage: qrImage.dataUrl,
@@ -320,16 +439,18 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `long-qr-${labelLanguage}-${labelFormat}.pdf`;
+      link.download = `long-qr-${labelLanguage}-${labelFormat}${labelFixture === 'overflow' ? '-overflow' : ''}.pdf`;
       document.body.appendChild(link);
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }, { labelFormat: format, labelLanguage: language }));
+    }, { labelFormat: format, labelLanguage: language, labelFixture: fixture }));
   }
 
   const longEnglishA4 = await downloadLongIdentityPdf('a4', 'en');
   expect(longEnglishA4.suggestedFilename).toBe('long-qr-en-a4.pdf');
   const longArabicThermal = await downloadLongIdentityPdf('thermal', 'ar');
   expect(longArabicThermal.suggestedFilename).toBe('long-qr-ar-thermal.pdf');
+  const overflowingArabicThermal = await downloadLongIdentityPdf('thermal', 'ar', 'overflow');
+  expect(overflowingArabicThermal.suggestedFilename).toBe('long-qr-ar-thermal-overflow.pdf');
 });

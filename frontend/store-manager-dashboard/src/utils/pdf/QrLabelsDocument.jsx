@@ -214,7 +214,7 @@ function Label({ item, scaleX, scaleY, x, y, width, height, isThermal, language 
         Damascene Art
       </Text>
       <View style={{ ...styles.labelText, left: textLeft, top: textTop, width: maxTextWidth, maxHeight: height - textTop - priceHeight - innerPad }}>
-        <Text style={{ ...styles.productName, fontSize: nameFontSize, maxLines: 2, ...directions }}>
+        <Text style={{ ...styles.productName, fontSize: nameFontSize, maxLines: isThermal ? 3 : 2, textOverflow: isThermal ? 'ellipsis' : undefined, ...directions }}>
           {item.name}
         </Text>
         {item.category?.name ? (

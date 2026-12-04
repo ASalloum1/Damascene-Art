@@ -857,6 +857,10 @@
   grid-template-areas: 'quantity format';
 }
 
+.qrSheetToolbar[dir='rtl'] > .qrFormatPills {
+  justify-self: end;
+}
+
 .qrSheetToolbar > .qrFormatPills {
   grid-area: format;
   justify-self: start;
@@ -1007,6 +1011,10 @@
   justify-content: flex-start;
   gap: var(--space-3);
   width: 100%;
+}
+
+.qrModalFooter[dir='rtl']:not(.qrBatchModalFooter) {
+  justify-content: flex-end;
 }
 
 .qrBatchModalFooter {
