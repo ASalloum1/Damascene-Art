@@ -4,7 +4,7 @@ body[data-theme='dark'] .employeePhoneBody > p { color: var(--color-gold-light);
 .employeeCameraStage { flex: 1; min-height: 260px; grid-template-rows: auto 1fr auto; }
 .employeeCameraView { position: relative; min-height: 180px; overflow: hidden; container-type: size; }
 .employeeCameraView video { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
-.employeeCameraView .employeeReticle { position: absolute; z-index: 1; inset-block-start: 50%; inset-inline-start: 50%; width: min(48cqw, 60cqh, 170px); height: auto; aspect-ratio: 1; border: 0; border-radius: 0; background: radial-gradient(circle, rgba(212, 176, 98, 0.18), transparent 75%); transform: translate(-50%, -50%); pointer-events: none; }
+.employeeCameraView .employeeReticle { position: absolute; z-index: 1; inset-block-start: 50%; inset-inline-start: 50%; width: min(56cqw, 70cqh, 200px); height: auto; aspect-ratio: 1; border: 0; border-radius: 0; background: radial-gradient(circle, rgba(212, 176, 98, 0.18), transparent 75%); transform: translate(-50%, -50%); pointer-events: none; }
 .employeePhoneViewport[dir='rtl'] .employeeCameraView .employeeReticle { transform: translate(50%, -50%); }
 .employeeReticle > span { position: absolute; width: 22%; height: 22%; border-color: var(--color-gold-light); border-style: solid; border-width: 0; }
 .employeeReticle > span:nth-child(1) { inset-block-start: 0; inset-inline-start: 0; border-block-start-width: 2px; border-inline-start-width: 2px; border-start-start-radius: 8px; }
@@ -12,5 +12,5 @@ body[data-theme='dark'] .employeePhoneBody > p { color: var(--color-gold-light);
 .employeeReticle > span:nth-child(3) { inset-block-end: 0; inset-inline-start: 0; border-block-end-width: 2px; border-inline-start-width: 2px; border-end-start-radius: 8px; }
 .employeeReticle > span:nth-child(4) { inset-block-end: 0; inset-inline-end: 0; border-block-end-width: 2px; border-inline-end-width: 2px; border-end-end-radius: 8px; }
 .employeeReticle::after { content: ''; position: absolute; inset-inline: 8%; inset-block-start: 10%; height: 2px; background: linear-gradient(90deg, transparent, var(--color-gold-light), transparent); animation: employeeScanSweep 2.2s ease-in-out infinite alternate; }
-@keyframes employeeScanSweep { to { transform: translateY(min(38.4cqw, 48cqh, 136px)); } }
+@keyframes employeeScanSweep { to { transform: translateY(min(44.8cqw, 56cqh, 160px)); } }
 @media (prefers-reduced-motion: reduce) { .employeeReticle::after { animation: none; } }

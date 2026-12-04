@@ -86,7 +86,7 @@ test('a paired phone scan reaches the ready POS and stops during review', { sess
     await expect.poll(() => browser.evaluate(() => {
       const view = document.querySelector('.employeeCameraView')?.getBoundingClientRect();
       const guide = document.querySelector('.employeeReticle')?.getBoundingClientRect();
-      return Boolean(view && guide && Math.abs(guide.width - guide.height) < 1 && guide.width <= view.width * 0.49 && guide.height <= view.height * 0.61 && guide.width > 0);
+      return Boolean(view && guide && Math.abs(guide.width - guide.height) < 1 && guide.width <= view.width * 0.57 && guide.height <= view.height * 0.71 && guide.width > 0);
     })).toBe(true);
   }
   await browser.setViewport({ width: 390, height: 844 });
