@@ -6,7 +6,8 @@ test('real video decoding rearms after absence and switches codes while pending'
     localStorage.setItem('damascene-phone-scanner-token', 'test-token');
     localStorage.setItem('damascene.auth.staff.language.v1', 'en');
     navigator.vibrate = () => { document.documentElement.dataset.pulses = String(Number(document.documentElement.dataset.pulses || 0) + 1); return true; };
-    navigator.mediaDevices.getUserMedia = async () => {
+    navigator.mediaDevices.getUserMedia = async (constraints) => {
+      document.documentElement.dataset.cameraConstraints = JSON.stringify(constraints);
       const { generateQrCodeImage } = await import('/store/src/utils/qrCodeImage.js');
       const images = await Promise.all(['QR-DA-001', 'QR-DA-009'].map(async (code) => {
         const image = new Image(); image.src = (await generateQrCodeImage(code)).dataUrl; await image.decode(); return image;
@@ -39,6 +40,11 @@ test('real video decoding rearms after absence and switches codes while pending'
   await app.open('/store/phone-scanner');
   await expect(screen.getByRole('heading', 'Phone')).toBeVisible();
   await expect.poll(() => requests.length, { timeout: 15000 }).toBe(1);
+  expect(await browser.evaluate(() => JSON.parse(document.documentElement.dataset.cameraConstraints || '{}'))).toEqual({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 960 } } });
+  await screen.getByRole('button', 'Pause camera').tap();
+  await screen.getByRole('button', 'Resume scanning').tap();
+  await new Promise((resolve) => setTimeout(resolve, 1200));
+  expect(requests.length).toBe(1);
   await new Promise((resolve) => setTimeout(resolve, 2500)); expect(requests.length).toBe(1);
   await browser.evaluate(() => { document.documentElement.dataset.feed = 'blank'; });
   await new Promise((resolve) => setTimeout(resolve, 600));
@@ -67,4 +73,30 @@ test('real video decoding rearms after absence and switches codes while pending'
   await browser.evaluate(() => { document.documentElement.dataset.feed = 'b'; });
   await expect.poll(() => requests.length, { timeout: 10000 }).toBe(7);
   await expect(screen.getByRole('alert')).toBeHidden();
+});
+
+test('late camera acquisition is released after backgrounding or unpairing', async ({ app, browser, screen }) => {
+  await browser.addInitScript(() => {
+    localStorage.setItem('damascene-phone-scanner-token', 'test-token');
+    localStorage.setItem('damascene.auth.staff.language.v1', 'en');
+    navigator.mediaDevices.getUserMedia = () => new Promise((resolve) => {
+      const canvas = document.createElement('canvas');
+      const stream = canvas.captureStream(20);
+      Object.assign(window, { resolveCamera: () => resolve(stream), pendingTrack: stream.getVideoTracks()[0] });
+      document.documentElement.dataset.cameraPending = 'yes';
+    });
+  });
+  await browser.route('**/api/pos/phone/heartbeat', async (route) => route.fulfill({ status: 200, json: { label: 'Phone', store_name: 'Branch', ready: true } }));
+  await browser.route('**/api/pos/phone', async (route) => route.fulfill({ status: 204 }));
+  await app.open('/store/phone-scanner');
+  await expect.poll(() => browser.evaluate(() => document.documentElement.dataset.cameraPending)).toBe('yes');
+  await browser.evaluate(() => { window.dispatchEvent(new Event('pagehide')); (window as any).resolveCamera(); });
+  await expect.poll(() => browser.evaluate(() => (window as any).pendingTrack.readyState)).toBe('ended');
+  await browser.evaluate(() => { document.documentElement.dataset.cameraPending = ''; });
+  await screen.getByRole('button', 'Resume scanning').tap();
+  await expect.poll(() => browser.evaluate(() => document.documentElement.dataset.cameraPending)).toBe('yes');
+  await screen.getByRole('button', 'End pairing').tap();
+  await screen.getByRole('button', 'Confirm').tap();
+  await browser.evaluate(() => { (window as any).resolveCamera(); });
+  await expect.poll(() => browser.evaluate(() => (window as any).pendingTrack.readyState)).toBe('ended');
 });

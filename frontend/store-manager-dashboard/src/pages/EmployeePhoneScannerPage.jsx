@@ -7,6 +7,7 @@ import './EmployeePhoneScannerPage.css';
 import { usePairingTheme } from './usePairingTheme.js';
 import { playScanTone } from '../utils/scanSound.js';
 import { createScanPresentation } from '../utils/scanPresentation.js';
+import { openScannerCamera } from '../utils/scannerCamera.js';
 
 const TOKEN_KEY = 'damascene-phone-scanner-token';
 const retryable = new Set(['NotFoundException', 'ChecksumException', 'FormatException']);
@@ -158,11 +159,16 @@ export default function EmployeePhoneScannerPage() {
     }
     import('@zxing/browser').then(({ BrowserQRCodeReader }) => {
       if (disposed) return null;
-      return new BrowserQRCodeReader().decodeFromVideoDevice(undefined, video, (result, error) => {
-        if (disposed || generation !== readerGenerationRef.current) return;
-        const code = presentationRef.current.observe(result?.getText(), error?.name, performance.now());
-        if (code) scan(code);
-        else if (error && !retryable.has(error.name)) setCameraError(english ? 'Camera scan failed.' : 'تعذّر المسح بالكاميرا.');
+      return openScannerCamera(navigator.mediaDevices).then(async (stream) => {
+        if (disposed) { stream.getTracks().forEach((track) => track.stop()); return null; }
+        try {
+          return await new BrowserQRCodeReader().decodeFromStream(stream, video, (result, error) => {
+            if (disposed || generation !== readerGenerationRef.current) return;
+            const code = presentationRef.current.observe(result?.getText(), error?.name, performance.now());
+            if (code) scan(code);
+            else if (error && !retryable.has(error.name)) setCameraError(english ? 'Camera scan failed.' : 'تعذّر المسح بالكاميرا.');
+          });
+        } catch (error) { stream.getTracks().forEach((track) => track.stop()); throw error; }
       });
     }).then((value) => { if (disposed) value?.stop(); else controls = value; }).catch(() => {
       if (!disposed) setCameraError(english ? 'Allow camera access and try again.' : 'اسمح بالوصول للكاميرا ثم حاول مجدداً.');
