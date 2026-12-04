@@ -55,7 +55,7 @@ export default function PhonePairingControls({ request, english, storeName, them
       const data = await request('posPairingCode');
       const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       const url = `${window.location.origin}${base}/phone-scanner#${data.code}`;
-      const image = await generateQrCodeImage(url);
+      const image = await generateQrCodeImage(url, { pixelsPerModule: 2 });
       setPairing({ id: data.id, status: 'pending', image: image.dataUrl, expires: Date.now() + data.expires_in * 1000 });
       setNow(Date.now());
     } catch (failure) {

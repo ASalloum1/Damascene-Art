@@ -108,8 +108,9 @@ test('phone opens the issued QR and redeems it without a staff login', { session
     const img = document.querySelector('img[alt="Single-use phone pairing QR code"]') as HTMLImageElement;
     await img.decode();
     const canvas = document.createElement('canvas');
-    canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
-    canvas.getContext('2d')!.drawImage(img, 0, 0);
+    const bounds = img.getBoundingClientRect();
+    canvas.width = Math.round(bounds.width * devicePixelRatio); canvas.height = Math.round(bounds.height * devicePixelRatio);
+    canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
     return new BrowserQRCodeReader().decodeFromCanvas(canvas).getText();
   });
   await browser.clearCookies();
@@ -119,6 +120,26 @@ test('phone opens the issued QR and redeems it without a staff login', { session
   await screen.getByRole('button', 'End pairing').tap();
   await screen.getByRole('button', 'Confirm').tap();
   await expect(screen.getByText('Scan a pairing QR from the laptop to begin.')).toBeVisible();
+});
+
+test('displayed pairing QR images decode across varied payloads', { session: 'store-manager', requires: ['browser'] }, async ({ app, browser }) => {
+  await app.open('/store/');
+  const failures = await browser.evaluate(async () => {
+    const { generateQrCodeImage } = await import(new URL('src/utils/qrCodeImage.js', document.baseURI).href);
+    const { BrowserQRCodeReader } = await import(new URL('tests/browser-modules.js', document.baseURI).href);
+    const reader = new BrowserQRCodeReader();
+    let failures = 0;
+    for (let i = 0; i < 40; i++) {
+      const secret = Array.from({ length: 64 }, (_, j) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'[(i * 17 + j * j * 7 + j * 13) % 62]).join('');
+      const value = `${location.origin}/store/phone-scanner#${secret}`;
+      const image = new Image(); image.src = (await generateQrCodeImage(value, { pixelsPerModule: 2 })).dataUrl; await image.decode();
+      const canvas = document.createElement('canvas'); canvas.width = canvas.height = 176;
+      canvas.getContext('2d')!.drawImage(image, 0, 0, 176, 176);
+      try { if (reader.decodeFromCanvas(canvas).getText() !== value) failures++; } catch { failures++; }
+    }
+    return failures;
+  });
+  expect(failures).toBe(0);
 });
 
 test('concurrent redemption cannot exceed five paired phones', { session: 'store-manager', requires: ['browser'] }, async ({ app, browser }) => {

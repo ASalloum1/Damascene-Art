@@ -2,11 +2,11 @@ const QUIET_ZONE_MODULES = 4;
 const PIXELS_PER_MODULE = 12;
 const ERROR_CORRECTION_LEVEL = 'Q';
 
-export async function generateQrCodeImage(value) {
+export async function generateQrCodeImage(value, { pixelsPerModule = PIXELS_PER_MODULE } = {}) {
   const module = await import('qrcode');
   const qr = module.default || module;
   const moduleCount = qr.create(value, { errorCorrectionLevel: ERROR_CORRECTION_LEVEL }).modules.size;
-  const width = (moduleCount + QUIET_ZONE_MODULES * 2) * PIXELS_PER_MODULE;
+  const width = (moduleCount + QUIET_ZONE_MODULES * 2) * pixelsPerModule;
   const dataUrl = await qr.toDataURL(value, {
     width,
     margin: QUIET_ZONE_MODULES,
@@ -18,7 +18,7 @@ export async function generateQrCodeImage(value) {
     dataUrl,
     width,
     moduleCount,
-    pixelsPerModule: PIXELS_PER_MODULE,
+    pixelsPerModule,
     quietZoneModules: QUIET_ZONE_MODULES,
   };
 }
