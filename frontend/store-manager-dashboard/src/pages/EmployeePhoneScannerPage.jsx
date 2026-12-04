@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Camera, Pause, Play, Store, Unlink, Volume2, VolumeX } from 'lucide-react';
+import { AlertTriangle, Camera, Pause, Play, Store, Unlink, Volume2, VolumeX } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import Button from '../components/ui/Button.jsx';
 import styles from './PhonePairing.module.css';
@@ -37,6 +37,7 @@ export default function EmployeePhoneScannerPage() {
   const [sound, setSound] = useState(true);
   const [confirm, setConfirm] = useState(false);
   const [feedback, setFeedback] = useState('');
+  const [stockAlert, setStockAlert] = useState('');
   const [cameraError, setCameraError] = useState('');
   const videoRef = useRef(null);
   const presentationRef = useRef(null);
@@ -105,6 +106,7 @@ export default function EmployeePhoneScannerPage() {
     if (!/^QR-DA-\d{3,}$/.test(normalized)) return;
     const generation = readerGenerationRef.current;
     const sequence = ++feedbackSequenceRef.current;
+    setStockAlert('');
     const requestId = crypto.randomUUID();
     try {
       await phoneRequest('phone/scans', token, { method: 'POST', body: { request_id: requestId, code: normalized } });
@@ -126,6 +128,7 @@ export default function EmployeePhoneScannerPage() {
         }
       } else if (sequence !== feedbackSequenceRef.current) return;
       else if (result?.result?.outcome === 'stock_limit') {
+        setStockAlert(result.result.name || '');
         setFeedback(english ? 'The available stock limit has been reached.' : 'وصلت إلى الكمية المتاحة في الفرع.');
       } else if (result?.result?.outcome === 'not_found') {
         setFeedback(english ? 'No branch product matches this code.' : 'لا يوجد صنف مطابق لهذا الرمز في الفرع.');
@@ -181,7 +184,7 @@ export default function EmployeePhoneScannerPage() {
 
   return <section className={`${styles.phoneViewport} ${styles.phoneViewportStandalone} employeePhoneViewport`} dir={english ? 'ltr' : 'rtl'} data-staff-theme={preferences.theme}>
     <header className={styles.phoneHeader}><div className={styles.phoneHeaderPrimary}><h1 className={styles.phoneTitle}>{device?.label || (english ? 'Employee QR Scanner' : 'قارئ QR على هاتف الموظف')}</h1><span className={styles.phoneBranchSub}><Store size={12} />{device?.store_name}</span></div>{device ? <div className={styles.phoneHeaderTools}><span className={`${styles.phoneHeaderStatus} ${!device.ready ? styles.phoneHeaderStatusWarn : paused ? styles.phoneHeaderStatusPaused : ''}`}><span className={styles.phoneHeaderStatusDot} />{!device.ready ? (english ? 'Waiting' : 'بانتظار اللابتوب') : paused ? (english ? 'Paused' : 'متوقف') : (english ? 'Connected' : 'متصل')}</span><button type="button" className={styles.phoneIconBtn} onClick={toggleSound} aria-label={sound ? (english ? 'Mute scan sound' : 'كتم صوت المسح') : (english ? 'Enable scan sound' : 'تفعيل صوت المسح')}>{sound ? <Volume2 size={16} /> : <VolumeX size={16} />}</button></div> : null}</header>
-    <div className={`${styles.phoneBody} employeePhoneBody`}>{device ? <><div className={`${styles.cameraStage} employeeCameraStage`}><div className={styles.cameraStageTop}><span className={styles.cameraLivePill}><span className={styles.liveDot} />{paused ? (english ? 'Camera released' : 'الكاميرا متوقفة') : (english ? 'Continuous scan' : 'مسح متتالي')}</span></div><div className="employeeCameraView"><video ref={videoRef} muted playsInline aria-label={english ? 'Live camera view' : 'عرض الكاميرا المباشر'} /><div className={`${styles.reticleCorners} employeeReticle`} aria-hidden="true"><span /><span /><span /><span /></div></div><div className={styles.viewfinderCaption}><Camera size={16} />{english ? 'Aim at a product QR label' : 'وجّه الكاميرا لملصق الصنف'}</div></div>{cameraError ? <p role="alert">{cameraError}</p> : null}</> : <p>{english ? 'Scan a pairing QR from the laptop to begin.' : 'امسح رمز الاقتران من اللابتوب للبدء.'}</p>}{feedback ? <div className={styles.phoneFeedbackBanner} role="status">{feedback}</div> : null}</div>
+    <div className={`${styles.phoneBody} employeePhoneBody`}>{device ? <><div className={`${styles.cameraStage} employeeCameraStage`}><div className={styles.cameraStageTop}><span className={styles.cameraLivePill}><span className={styles.liveDot} />{paused ? (english ? 'Camera released' : 'الكاميرا متوقفة') : (english ? 'Continuous scan' : 'مسح متتالي')}</span></div><div className="employeeCameraView">{stockAlert ? <div className="employeeStockAlert" role="alert"><AlertTriangle size={21} aria-hidden="true" /><div><strong>{stockAlert}</strong><span>{english ? 'Reached available quantity at this branch' : 'وصلت إلى الكمية المتاحة في هذا الفرع'}</span></div></div> : null}<video ref={videoRef} muted playsInline aria-label={english ? 'Live camera view' : 'عرض الكاميرا المباشر'} /><div className={`${styles.reticleCorners} employeeReticle`} aria-hidden="true"><span /><span /><span /><span /></div></div><div className={styles.viewfinderCaption}><Camera size={16} />{english ? 'Aim at a product QR label' : 'وجّه الكاميرا لملصق الصنف'}</div></div>{cameraError ? <p role="alert">{cameraError}</p> : null}</> : <p>{english ? 'Scan a pairing QR from the laptop to begin.' : 'امسح رمز الاقتران من اللابتوب للبدء.'}</p>}{feedback ? <div className={styles.phoneFeedbackBanner} role="status">{feedback}</div> : null}</div>
     {device ? <footer className={styles.phoneFooter}>{confirm ? <div className={styles.phoneConfirmUnpair} role="alert"><span>{english ? 'End pairing for this phone?' : 'إنهاء الربط لهذا الهاتف؟'}</span><Button size="sm" variant="danger" onClick={endPairing}>{english ? 'Confirm' : 'تأكيد'}</Button><Button size="sm" variant="outline" onClick={() => setConfirm(false)}>{english ? 'Cancel' : 'تراجع'}</Button></div> : <div className={styles.phoneFooterButtons}><Button className={styles.phonePrimaryControl} size="sm" variant="outline" icon={paused ? Play : Pause} onClick={() => { setCameraError(''); setPaused(!paused); }}>{paused ? (english ? 'Resume scanning' : 'استئناف المسح') : (english ? 'Pause camera' : 'إيقاف الكاميرا مؤقتاً')}</Button><Button className={styles.disconnectBtn} size="sm" variant="outline" icon={Unlink} onClick={() => setConfirm(true)}>{english ? 'End pairing' : 'إنهاء الربط'}</Button></div>}</footer> : null}
   </section>;
 }

@@ -14,3 +14,8 @@ body[data-theme='dark'] .employeePhoneBody > p { color: var(--color-gold-light);
 .employeeReticle::after { content: ''; position: absolute; inset-inline: 8%; inset-block-start: 10%; height: 2px; background: linear-gradient(90deg, transparent, var(--color-gold-light), transparent); animation: employeeScanSweep 2.2s ease-in-out infinite alternate; }
 @keyframes employeeScanSweep { to { transform: translateY(min(44.8cqw, 56cqh, 160px)); } }
 @media (prefers-reduced-motion: reduce) { .employeeReticle::after { animation: none; } }
+.employeeStockAlert { position: absolute; z-index: 2; inset-block-start: 12px; inset-inline: 12px; display: flex; align-items: flex-start; gap: 10px; padding: 12px; border-radius: var(--radius-md); background: var(--color-red); color: white; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3); }
+.employeeStockAlert > svg { flex: none; }
+.employeeStockAlert > div { display: grid; gap: 3px; }
+.employeeStockAlert strong { font-size: 14px; }
+.employeeStockAlert span { font-size: 12px; line-height: 1.4; }

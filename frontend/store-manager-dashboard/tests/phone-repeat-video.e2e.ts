@@ -32,9 +32,10 @@ test('real video decoding rearms after absence and switches codes while pending'
     } else {
       const id = route.request.url.split('/').pop();
       const index = requests.findIndex((item) => item.request_id === id);
-      await route.fulfill({ status: 200, json: index === 5 ? { status: 'completed', result: { outcome: 'stock_limit' } } : { status: 'pending' } });
+      await route.fulfill({ status: 200, json: index === 5 ? { status: 'completed', result: { outcome: 'stock_limit', name: 'Mosaic Mirror' } } : { status: 'pending' } });
     }
   });
+  await browser.setViewport({ width: 390, height: 844 });
   await app.open('/store/phone-scanner');
   await expect(screen.getByRole('heading', 'Phone')).toBeVisible();
   await expect.poll(() => requests.length, { timeout: 15000 }).toBe(1);
@@ -59,6 +60,11 @@ test('real video decoding rearms after absence and switches codes while pending'
   await browser.evaluate(() => { document.documentElement.dataset.feed = 'a'; });
   await expect.poll(() => requests.length, { timeout: 10000 }).toBe(6);
   await expect(screen.getByText('The available stock limit has been reached.')).toBeVisible({ timeout: 10000 });
+  await app.screenshot('stock-limit-proposal');
   await new Promise((resolve) => setTimeout(resolve, 1800)); expect(requests.length).toBe(6);
   expect(await browser.evaluate(() => Number(document.documentElement.dataset.pulses || 0))).toBe(0);
+  await expect(screen.getByRole('alert')).toContainText('Mosaic Mirror');
+  await browser.evaluate(() => { document.documentElement.dataset.feed = 'b'; });
+  await expect.poll(() => requests.length, { timeout: 10000 }).toBe(7);
+  await expect(screen.getByRole('alert')).toBeHidden();
 });
