@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { Boxes, Check, ClipboardList, Grid2X2, ImagePlus, List, Package, Pencil, Plus, RefreshCw, Search, Truck } from 'lucide-react';
+import { ArrowUpDown, Boxes, Check, ClipboardList, ExternalLink, Grid2X2, ImagePlus, List, Package, Pencil, Plus, RefreshCw, Search, Store, Truck } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import ProductRequestQueue from '../../../shared/ProductRequestQueue.jsx';
 import Badge from '../components/ui/Badge.jsx';
 import Button from '../components/ui/Button.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
@@ -59,6 +60,7 @@ export default function ProductsPage({ navigationOptions = {}, onNavigate }) {
   const [requestFilter, setRequestFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('open');
   const [requestSort, setRequestSort] = useState('newest');
+  const [requestDetailId, setRequestDetailId] = useState(null);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [form, setForm] = useState(INITIAL_FORM);
   const [image, setImage] = useState(null);
@@ -84,16 +86,7 @@ export default function ProductsPage({ navigationOptions = {}, onNavigate }) {
     .filter((item) => requestFilter === 'all' || item.type === requestFilter)
     .filter((item) => statusFilter === 'all' || (item.type === 'restock'
       ? item.lines?.some((line) => ['pending', 'processing', 'partially_fulfilled', 'awaiting_purchase'].includes(line.status))
-      : ['pending', 'processing'].includes(item.status)))
-    .toSorted((left, right) => {
-      if (requestSort === 'name') {
-        const nameFor = (item) => item.type === 'restock'
-          ? item.lines?.[0]?.product?.name || ''
-          : item.proposal?.name || item.product?.name || item.resolved_product?.name || '';
-        return nameFor(left).localeCompare(nameFor(right), english ? 'en' : 'ar') || String(right.created_at).localeCompare(String(left.created_at));
-      }
-      return String(right.created_at).localeCompare(String(left.created_at));
-    }), [english, requestFilter, requestSort, requests, statusFilter]);
+      : ['pending', 'processing'].includes(item.status))), [requestFilter, requests, statusFilter]);
 
   const copy = english ? {
     products: 'Products', subtitle: 'Shared product cards and this location’s stock.', catalog: 'Catalog', intake: 'Add stock', myRequests: 'My Requests',
@@ -103,9 +96,9 @@ export default function ProductsPage({ navigationOptions = {}, onNavigate }) {
     proposeProduct: 'Suggest a new product', noResults: 'No matching products', noProducts: 'No product cards yet', trySearch: 'Try another search.',
     approveCards: 'Approved cards appear here when added to the catalog.', requestRestock: 'Request restock', requestEdit: 'Request edit', addBatch: 'Add a batch',
     findProduct: 'Search for a product', findPlaceholder: 'Search by name, card number, or details', chooseProduct: 'Choose an existing product',
-    noRestockRequests: 'No requests', noRequestDescription: 'Requests you submit will appear here.', requestSubtitle: 'Track requests sent by this account.',
-    type: 'Request type', allTypes: 'All types', restock: 'Restock', addition: 'Addition', modification: 'Modification', status: 'Status', openOnly: 'Open', allStatuses: 'All statuses',
-    sort: 'Order', newest: 'Newest first', alphabetical: 'Product name A–Z', pending: 'Awaiting review', approvedStatus: 'Approved', linked: 'Linked', rejected: 'Rejected', processing: 'In review',
+    noRestockRequests: 'No requests', noRequestDescription: 'Requests you submit will appear here.', requestSubtitle: 'Track requests sent by this account.', requestDetails: 'Request details',
+    type: 'Request type', allTypes: 'All types', restock: 'Restock', addition: 'Addition', modification: 'Modification', status: 'Status', openOnly: 'Open requests', allStatuses: 'All statuses', openOriginal: 'Open original request',
+    sort: 'Order', newest: 'Newest first', alphabetical: 'Product name (A–Z)', requestCount: 'requests', openLines: 'open lines', pending: 'Awaiting review', approvedStatus: 'Approved', linked: 'Linked', rejected: 'Rejected', processing: 'In review',
     partiallyFulfilled: 'Partially fulfilled', awaitingPurchase: 'Awaiting purchase', fulfilled: 'Fulfilled', closed: 'Closed', allocated: 'Allocated', received: 'Received', outstanding: 'In progress', remaining: 'Remaining', closedUnmet: 'Closed unmet', closeReason: 'Close reason', transferHistory: 'Linked transfers', reviewHistory: 'Review history',
     transferAwaitingSender: 'Awaiting sender', transferInTransit: 'In transit', transferShortageStatus: 'Shortage reported', transferReceivedStatus: 'Received', transferResolved: 'Resolved', transferCancelled: 'Cancelled',
     transferCreated: 'Transfer created', transferShortage: 'Shortage reported', transferReceipt: 'Receipt confirmed', transferFoundReported: 'Additional quantity reported', transferFoundReleased: 'Additional quantity released', transferLost: 'Quantity confirmed missing',
@@ -121,9 +114,9 @@ export default function ProductsPage({ navigationOptions = {}, onNavigate }) {
     proposeProduct: 'اقتراح صنف جديد', noResults: 'لا توجد نتائج مطابقة', noProducts: 'لا توجد بطاقات أصناف بعد', trySearch: 'جرّب كلمة بحث أخرى.',
     approveCards: 'تظهر البطاقات المعتمدة هنا عند إضافتها إلى الكتالوج.', requestRestock: 'طلب تعبئة', requestEdit: 'طلب تعديل', addBatch: 'إضافة دفعة',
     findProduct: 'البحث عن صنف', findPlaceholder: 'ابحث بالاسم أو رقم البطاقة أو المواصفات', chooseProduct: 'اختر الصنف الموجود',
-    noRestockRequests: 'لا توجد طلبات', noRequestDescription: 'ستظهر هنا الطلبات التي ترسلها.', requestSubtitle: 'تابع الطلبات المرسلة من هذا الحساب.',
-    type: 'نوع الطلب', allTypes: 'كل الأنواع', restock: 'طلب تعبئة', addition: 'إضافة', modification: 'تعديل', status: 'الحالة', openOnly: 'المفتوحة', allStatuses: 'كل الحالات',
-    sort: 'الترتيب', newest: 'الأحدث أولاً', alphabetical: 'اسم الصنف أ–ي', pending: 'بانتظار المراجعة', approvedStatus: 'معتمد', linked: 'تم الربط', rejected: 'مرفوض', processing: 'قيد المراجعة',
+    noRestockRequests: 'لا توجد طلبات', noRequestDescription: 'ستظهر هنا الطلبات التي ترسلها.', requestSubtitle: 'تابع الطلبات المرسلة من هذا الحساب.', requestDetails: 'تفاصيل الطلب',
+    type: 'نوع الطلب', allTypes: 'كل الأنواع', restock: 'طلب تعبئة', addition: 'إضافة', modification: 'تعديل', status: 'الحالة', openOnly: 'الطلبات المفتوحة', allStatuses: 'كل الحالات', openOriginal: 'فتح الطلب الأصلي',
+    sort: 'الترتيب', newest: 'الأحدث أولاً', alphabetical: 'اسم المنتج (أبجدي)', requestCount: 'طلبات', openLines: 'بنود مفتوحة', pending: 'بانتظار المراجعة', approvedStatus: 'معتمد', linked: 'تم الربط', rejected: 'مرفوض', processing: 'قيد المراجعة',
     partiallyFulfilled: 'تلبية جزئية', awaitingPurchase: 'بانتظار الشراء', fulfilled: 'تمت التلبية', closed: 'مغلق', allocated: 'المحوّل', received: 'المستلم فعلياً', outstanding: 'قيد التنفيذ', remaining: 'المتبقي', closedUnmet: 'المتبقي المغلق', closeReason: 'سبب الإغلاق', transferHistory: 'التحويلات المرتبطة', reviewHistory: 'سجل المراجعة',
     transferAwaitingSender: 'بانتظار المرسل', transferInTransit: 'قيد النقل', transferShortageStatus: 'نقص مسجّل', transferReceivedStatus: 'مستلم', transferResolved: 'تمت التسوية', transferCancelled: 'ملغى',
     transferCreated: 'إنشاء تحويل', transferShortage: 'نقص مسجّل', transferReceipt: 'تأكيد الاستلام', transferFoundReported: 'تسجيل كمية إضافية', transferFoundReleased: 'إتاحة الكمية الإضافية', transferLost: 'تأكيد فقد الكمية',
@@ -439,26 +432,86 @@ export default function ProductsPage({ navigationOptions = {}, onNavigate }) {
         <section className={styles.section} aria-labelledby="requests-heading">
           <div className={styles.sectionHeader}>
             <div><h2 id="requests-heading">{copy.myRequests}</h2><p>{copy.requestSubtitle}</p></div>
-            <div className={styles.requestFilters}>
-              <label>{copy.type}<select aria-label={copy.type} value={requestFilter} onChange={(event) => setRequestFilter(event.target.value)}><option value="all">{copy.allTypes}</option><option value="restock">{copy.restock}</option><option value="addition">{copy.addition}</option><option value="modification">{copy.modification}</option></select></label>
-              <label>{copy.status}<select aria-label={copy.status} value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="open">{copy.openOnly}</option><option value="all">{copy.allStatuses}</option></select></label>
-              <label>{copy.sort}<select aria-label={copy.sort} value={requestSort} onChange={(event) => setRequestSort(event.target.value)}><option value="newest">{copy.newest}</option><option value="name">{copy.alphabetical}</option></select></label>
-            </div>
           </div>
+          <nav className={styles.tabs} role="tablist" aria-label={copy.type}>
+            {[
+              ['all', copy.allTypes],
+              ['restock', copy.restock],
+              ['addition', copy.addition],
+              ['modification', copy.modification],
+            ].map(([type, label]) => (
+              <button key={type} type="button" role="tab" aria-selected={requestFilter === type} aria-current={requestFilter === type ? 'page' : undefined} onClick={() => setRequestFilter(type)}>
+                {label}<span>{formatDigits(type === 'all' ? requests.length : requests.filter((item) => item.type === type).length)}</span>
+              </button>
+            ))}
+          </nav>
           {requestsResource.error ? <p className={styles.error} role="alert">{english ? 'Requests could not be loaded. Refresh and try again.' : 'تعذّر تحميل الطلبات. حدّث القائمة ثم أعد المحاولة.'}</p> : null}
           {requestsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading requests...' : 'جاري تحميل الطلبات...'}</div> : null}
-          {!requestsResource.isLoading && visibleRequests.length === 0 ? <EmptyState icon={ClipboardList} title={copy.noRestockRequests} description={copy.noRequestDescription} /> : null}
-          {!requestsResource.isLoading && visibleRequests.length > 0 ? <div className={styles.requestList}>{visibleRequests.map((requestItem) => (
-            <article className={styles.requestRow} key={requestItem.id}>
-              <div className={styles.requestCardHeader}>
-                <div className={styles.requestTitle}><h3>{requestItem.type === 'restock' ? requestItem.number : requestName(requestItem)}</h3><Badge text={statusText(requestItem.status)} variant={statusVariant(requestItem.status)} /></div>
-                <p>{requestItem.number} · {requestTypeText(requestItem.type)}{requestItem.created_at ? ` · ${new Intl.DateTimeFormat(english ? 'en' : 'ar-SY-u-nu-latn', { dateStyle: 'medium' }).format(new Date(requestItem.created_at))}` : ''}</p>
-              </div>
-              {requestDetails(requestItem)}
-            </article>
-          ))}</div> : null}
+          {!requestsResource.isLoading ? <ProductRequestQueue
+            requests={visibleRequests}
+            lang={english ? 'en' : 'ar'}
+            sortBy={requestSort}
+            onSortByChange={setRequestSort}
+            statusFilter={statusFilter}
+            onStatusFilterChange={setStatusFilter}
+            openRequest={(requestItem) => setRequestDetailId(requestItem.id)}
+            imageFor={resolveImageUrl}
+            titleFor={(item) => item.type === 'restock'
+              ? item.lines?.map((line) => line.product?.name || '').filter(Boolean).join(' · ')
+              : item.type === 'modification'
+                ? item.product?.name || item.resolved_product?.name || requestName(item)
+                : requestName(item)}
+            storeFor={(item) => item.store?.name || item.requester?.store?.name || storeName}
+            numberFor={(item) => item.number}
+            dateFor={(item) => historyDate(item.created_at)}
+            statusFor={(status, item) => item?.type === 'restock'
+              ? item.lines?.some((line) => ['pending', 'processing', 'partially_fulfilled', 'awaiting_purchase'].includes(line.status))
+                ? copy.openOnly
+                : copy.closed
+              : statusText(status)}
+            typeFor={(type) => requestTypeText(type)}
+            summaryFor={(item) => item.type === 'restock'
+              ? `${formatDigits(item.lines?.filter((line) => ['pending', 'processing', 'partially_fulfilled', 'awaiting_purchase'].includes(line.status)).length ?? 0)} ${copy.openLines}`
+              : item.type === 'addition'
+                ? `${copy.requested}: ${formatDigits(item.quantity)} ${copy.piece}`
+                : copy.typeModification}
+            quantityForRow={(row) => row.type === 'modification'
+              ? copy.typeModification
+              : row.quantity == null
+                ? copy.managerEstimate
+                : `${copy.requested}: ${formatDigits(row.quantity)} ${copy.piece}`}
+            groupCountFor={(count) => formatDigits(count)}
+            openRequestLabel={copy.requestDetails}
+            viewDetailsLabel={english ? 'View Details' : 'عرض التفاصيل'}
+            openOriginalLabel={copy.openOriginal}
+            requestedLabel={copy.requested}
+            managerEstimateLabel={copy.managerEstimate}
+            icons={{ ArrowUpDown, ExternalLink, Package, Store }}
+            openStatusLabel={copy.openOnly}
+            allStatusesLabel={copy.allStatuses}
+            newestLabel={copy.newest}
+            alphabeticalLabel={copy.alphabetical}
+            sortLabel={copy.sort}
+            statusLabel={copy.status}
+            emptyTitle={copy.noRestockRequests}
+            emptyDescription={copy.noRequestDescription}
+          /> : null}
         </section>
       )}
+
+      <Modal isOpen={Boolean(requestDetailId)} onClose={() => setRequestDetailId(null)} title={`${copy.requestDetails} ${requests.find((item) => item.id === requestDetailId)?.number || ''}`} size="xl">
+        {requestDetailId ? (() => {
+          const item = requests.find((requestItem) => requestItem.id === requestDetailId);
+          if (!item) return null;
+          return <div className={styles.requestDetail}>
+            <div className={styles.requestDetailMeta}>
+              <div><p>{item.number} · {requestTypeText(item.type)}{item.created_at ? ` · ${historyDate(item.created_at)}` : ''}</p><h2>{item.type === 'modification' ? item.product?.name || item.resolved_product?.name || requestName(item) : requestName(item)}</h2><span>{item.store?.name || item.requester?.store?.name || storeName}</span></div>
+              <Badge text={statusText(item.status)} variant={statusVariant(item.status)} />
+            </div>
+            {requestDetails(item)}
+          </div>;
+        })() : null}
+      </Modal>
 
       <Modal isOpen={modalOpen} onClose={closeModal} title={modalTitle} size="lg" closeOnBackdrop={!submitting} footer={(
         <div className={styles.modalFooter}>

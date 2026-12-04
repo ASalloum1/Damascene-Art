@@ -58,7 +58,7 @@ function eventDate(value, english) {
   return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
 }
 
-export default function RestockReviewLine({ line, english, onReload, onNavigate }) {
+export default function RestockReviewLine({ line, requestNumber, english, onReload, onNavigate }) {
   const [panel, setPanel] = useState(null);
   const [period, setPeriod] = useState(30);
   const [comparison, setComparison] = useState(null);
@@ -187,7 +187,7 @@ export default function RestockReviewLine({ line, english, onReload, onNavigate 
   const image = resolveImageUrl(line.product?.image);
 
   return (
-    <div className={styles.restockReviewLine}>
+    <div className={styles.restockReviewLine} role="group" aria-label={english ? `Restock line: ${itemName}` : `بند التعبئة: ${itemName}`}>
       <div className={styles.restockLine}>
         {image ? <img className={styles.productImage} src={image} alt={itemName} /> : <div className={styles.productImage} aria-hidden="true"><ArrowLeftRight size={24} /></div>}
         <div className={styles.requestContent}>
@@ -263,7 +263,6 @@ export default function RestockReviewLine({ line, english, onReload, onNavigate 
             </Button>)}
           </div>
         </div>
-        <p className={styles.comparisonNote}>{english ? 'Available excludes transfers awaiting sender. In-transit and shortage quantities are already reserved.' : 'الرصيد المتاح يخصم التحويلات بانتظار المرسل. والكميات قيد النقل أو النقص محسوبة ضمن المحجوز.'}</p>
         {comparisonLoading ? <p className={styles.loading} role="status">{english ? 'Loading comparison…' : 'جاري تحميل المقارنة…'}</p> : null}
         {comparisonError ? <p className={styles.error} role="alert">{comparisonError}</p> : null}
         {comparison && !comparisonLoading ? <div className={styles.comparisonTableWrap} role="region" aria-label={english ? 'Location balances and sales' : 'أرصدة المواقع ومبيعاتها'} tabIndex={0}>
@@ -291,17 +290,18 @@ export default function RestockReviewLine({ line, english, onReload, onNavigate 
             })}</tbody>
           </table>
         </div> : null}
-        {sourceId != null ? <form className={styles.restockTransferForm} onSubmit={submitTransfer}>
-          <h4>{english ? `Create transfer for ${line.product?.name || 'this item'}` : `إنشاء تحويل للصنف ${line.product?.name || ''}`}</h4>
-          <p>{english ? 'From' : 'من'}: <strong>{comparison?.locations?.find((location) => location.id === sourceId)?.name}</strong> · {english ? 'To' : 'إلى'}: <strong>{comparison?.locations?.find((location) => location.is_requester)?.name}</strong></p>
-          <label>{english ? 'Transfer quantity' : 'كمية التحويل'}
-            <input type="number" min="1" max={Math.min(
+        {sourceId != null ? <form className={styles.inlinePanelForm} onSubmit={submitTransfer}>
+          <strong>{english ? `Confirm Transfer for ${requestNumber}` : `تأكيد تحويل مرتبط بالطلب ${requestNumber}`}</strong>
+          <div className={styles.inlineFormRow}>
+            <span>{english ? 'From' : 'من'}: <strong>{comparison?.locations?.find((location) => location.id === sourceId)?.name}</strong></span>
+            <span>{english ? 'To' : 'إلى'}: <strong>{comparison?.locations?.find((location) => location.is_requester)?.name}</strong></span>
+            <label className={styles.inlineQtyLabel}>{english ? 'Qty' : 'الكمية'}:
+              <input className={styles.inlineQtyInput} type="number" min="1" max={Math.min(
               comparison?.locations?.find((location) => location.id === sourceId)?.available_quantity ?? 0,
               line.remaining_quantity == null ? (comparison?.locations?.find((location) => location.id === sourceId)?.available_quantity ?? 0) : line.remaining_quantity,
             )} step="1" inputMode="numeric" required value={quantity} disabled={Boolean(allocationKey || busyAction)} aria-label={english ? 'Transfer quantity' : 'كمية التحويل'} onChange={(event) => setQuantity(event.target.value)} />
-          </label>
-          <div className={styles.restockActions}>
-            <Button type="submit" size="sm" icon={ArrowLeftRight} loading={busyAction === 'allocate'} disabled={Boolean(busyAction) || Number(quantity) < 1}>
+            </label>
+            <Button type="submit" size="sm" icon={ArrowLeftRight} loading={busyAction === 'allocate'} disabled={Boolean(busyAction) || Number(quantity) < 1} className={styles.restockBtnPrimary}>
               {english ? 'Create linked transfer' : 'إنشاء تحويل مرتبط بالطلب'}
             </Button>
             <Button type="button" size="sm" variant="ghost" disabled={Boolean(busyAction || allocationKey)} onClick={() => { setSourceId(null); setQuantity(''); setAllocationKey(''); }}>

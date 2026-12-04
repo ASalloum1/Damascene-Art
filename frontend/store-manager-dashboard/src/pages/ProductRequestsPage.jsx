@@ -1,11 +1,11 @@
 import { useMemo, useRef, useState } from 'react';
-import { BadgeCheck, ClipboardList, ImagePlus, Package, Plus, RefreshCw, XCircle } from 'lucide-react';
+import { ArrowUpDown, BadgeCheck, ClipboardList, ExternalLink, ImagePlus, Package, Plus, RefreshCw, Store, XCircle } from 'lucide-react';
 import Badge from '../components/ui/Badge.jsx';
 import Button from '../components/ui/Button.jsx';
-import EmptyState from '../components/ui/EmptyState.jsx';
 import Modal from '../components/ui/Modal.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import ProductRequestQueue from '../../../shared/ProductRequestQueue.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { formatCurrency, toLatinNum } from '../utils/formatters.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
@@ -35,8 +35,8 @@ export default function ProductRequestsPage() {
   const productsResource = useStoreResource('products');
   const requests = useMemo(() => requestsResource.data?.requests ?? [], [requestsResource.data]);
   const products = useMemo(() => productsResource.data?.products ?? [], [productsResource.data]);
-  const [section, setSection] = useState('addition');
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [section, setSection] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('open');
   const [requestSort, setRequestSort] = useState('newest');
   const [drafts, setDrafts] = useState({});
   const [sceneApprovals, setSceneApprovals] = useState({});
@@ -51,13 +51,45 @@ export default function ProductRequestsPage() {
   const [directForm, setDirectForm] = useState(INITIAL_DIRECT);
   const [directImage, setDirectImage] = useState(null);
   const [directBusy, setDirectBusy] = useState(false);
+  const [selectedRequestId, setSelectedRequestId] = useState(null);
 
   const visibleRequests = useMemo(() => requests
-    .filter((item) => item.type === section)
+    .filter((item) => item.type !== 'restock')
+    .filter((item) => section === 'all' || item.type === section)
     .filter((item) => statusFilter === 'all' || ['pending', 'processing'].includes(item.status))
-    .toSorted((left, right) => requestSort === 'name'
-      ? (left.proposal?.name || left.product?.name || left.resolved_product?.name || '').localeCompare(right.proposal?.name || right.product?.name || right.resolved_product?.name || '', english ? 'en' : 'ar') || String(right.created_at).localeCompare(String(left.created_at))
-      : String(right.created_at).localeCompare(String(left.created_at))), [english, requestSort, requests, section, statusFilter]);
+    , [requests, section, statusFilter]);
+
+  function openRequest(item) {
+    setSelectedRequestId(item.id);
+  }
+
+  const reviewTypeText = (type) => ({
+    addition: english ? 'Addition' : 'إضافة',
+    modification: english ? 'Card edit' : 'تعديل البطاقة',
+    restock: english ? 'Restock' : 'تعبئة',
+  }[type] || type);
+  const openOriginalLabel = english ? 'Open original request' : 'فتح الطلب الأصلي';
+  const reviewCopy = english ? {
+    name: 'Name', price: 'Approved price', details: 'Specifications', link: 'Link to an existing card', chooseLink: 'Choose a card if this request is a duplicate',
+    impact: 'Decision impact', impactTitle: 'Impact on location stock', modificationImpact: 'Editing the shared card does not change this location’s stock.',
+    approvalImpact: 'Preview after approval. The balance may change before the decision is saved.', linkImpact: 'Preview when linked to the selected card. The balance may change before the decision is saved.',
+    loadingBalance: 'Loading balance...', previewError: 'The balance preview failed. Choose the card again to retry.',
+    linkButton: 'Link to selected card', approveEdit: 'Approve edit', approveAddition: 'Approve addition', reject: 'Reject request',
+    rejectionReason: 'Rejection reason', confirmReject: 'Confirm rejection', location: 'Location', before: 'Before', after: 'After',
+    approveScene: 'Approve the scene and add it to the product gallery', sceneAdded: 'The marketing scene was added to the product gallery.',
+    sceneWaiting: 'The request was approved, but the scene is waiting to publish. Its image is saved for a retry.',
+    sceneNotApproved: 'The marketing scene was not approved.', retryScene: 'Retry scene publishing',
+  } : {
+    name: 'اسم البطاقة', price: 'السعر المعتمد', details: 'المواصفات', link: 'ربط ببطاقة موجودة', chooseLink: 'اختر بطاقة عند وجود تكرار',
+    impact: 'أثر القرار', impactTitle: 'أثر القرار على رصيد الموقع', modificationImpact: 'تعديل البطاقة لا يغيّر رصيد الموقع.',
+    approvalImpact: 'معاينة بعد الاعتماد، قد يتغير الرصيد قبل تثبيت القرار.', linkImpact: 'معاينة عند الربط بالبطاقة المختارة، قد يتغير الرصيد قبل تثبيت القرار.',
+    loadingBalance: 'جاري تحميل الرصيد...', previewError: 'تعذّرت معاينة الرصيد. أعد اختيار البطاقة للمحاولة مجدداً.',
+    linkButton: 'ربط بالبطاقة المختارة', approveEdit: 'اعتماد التعديل', approveAddition: 'اعتماد الإضافة', reject: 'رفض الطلب',
+    rejectionReason: 'سبب الرفض', confirmReject: 'تأكيد الرفض', location: 'الموقع', before: 'قبل القرار', after: 'بعد القرار',
+    approveScene: 'اعتماد المشهد وإضافته إلى معرض المنتج', sceneAdded: 'أُضيف المشهد التسويقي إلى معرض المنتج.',
+    sceneWaiting: 'اعتمد الطلب، لكن المشهد ينتظر النشر. بقيت صورته محفوظة للمحاولة مجدداً.',
+    sceneNotApproved: 'لم يُعتمد المشهد التسويقي.', retryScene: 'إكمال نشر المشهد',
+  };
 
   function draftFor(item) {
     return drafts[item.id] || {
@@ -107,6 +139,7 @@ export default function ProductRequestsPage() {
     try {
       await request('reviewProductRequest', item.id, payload);
       showToast({ message: decision === 'reject' ? 'رُفض الطلب مع حفظ السبب' : 'حُسم الطلب وسُجّل أثره مرة واحدة', type: 'success' });
+      setSelectedRequestId(null);
       requestsResource.refresh();
       productsResource.refresh();
     } catch (error) {
@@ -135,6 +168,7 @@ export default function ProductRequestsPage() {
         message: stillPending ? 'تم اعتماد المنتج، لكن تعذّر نشر المشهد. أعد المحاولة عند عودة التخزين.' : 'اكتمل نشر المشهد التسويقي.',
         type: stillPending ? 'warning' : 'success',
       });
+      setSelectedRequestId(null);
       requestsResource.refresh();
       productsResource.refresh();
     } catch (error) {
@@ -202,92 +236,107 @@ export default function ProductRequestsPage() {
         </div>
       </header>
 
-      <nav className={styles.sections} aria-label={english ? 'Product requests' : 'طلبات المنتجات'}>
-        <button type="button" aria-current={section === 'addition' ? 'page' : undefined} onClick={() => setSection('addition')}><Package size={18} />{english ? 'Additions' : 'طلبات الإضافة'}<span>{formatDigits(requests.filter((item) => item.type === 'addition' && item.status === 'pending').length)}</span></button>
-        <button type="button" aria-current={section === 'modification' ? 'page' : undefined} onClick={() => setSection('modification')}><ClipboardList size={18} />{english ? 'Card edits' : 'طلبات تعديل البطاقة'}<span>{formatDigits(requests.filter((item) => item.type === 'modification' && item.status === 'pending').length)}</span></button>
+      <nav className={styles.sections} role="tablist" aria-label={english ? 'Product requests' : 'طلبات المنتجات'}>
+        <button type="button" role="tab" aria-selected={section === 'all'} aria-current={section === 'all' ? 'page' : undefined} onClick={() => setSection('all')}><ClipboardList size={18} />{english ? 'All' : 'الكل'}<span>{formatDigits(requests.filter((item) => ['addition', 'modification'].includes(item.type) && item.status === 'pending').length)}</span></button>
+        <button type="button" role="tab" aria-selected={section === 'addition'} aria-current={section === 'addition' ? 'page' : undefined} onClick={() => setSection('addition')}><Package size={18} />{english ? 'Additions' : 'طلبات الإضافة'}<span>{formatDigits(requests.filter((item) => item.type === 'addition' && item.status === 'pending').length)}</span></button>
+        <button type="button" role="tab" aria-selected={section === 'modification'} aria-current={section === 'modification' ? 'page' : undefined} onClick={() => setSection('modification')}><ClipboardList size={18} />{english ? 'Card edits' : 'طلبات تعديل البطاقة'}<span>{formatDigits(requests.filter((item) => item.type === 'modification' && item.status === 'pending').length)}</span></button>
       </nav>
 
-      <div className={styles.requestFilters}>
-        <label>{english ? 'Status' : 'الحالة'}<select aria-label={english ? 'Status' : 'الحالة'} value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="open">{english ? 'Open requests' : 'المفتوحة'}</option><option value="all">{english ? 'All statuses' : 'كل الحالات'}</option></select></label>
-        <label>{english ? 'Order' : 'الترتيب'}<select aria-label={english ? 'Order' : 'الترتيب'} value={requestSort} onChange={(event) => setRequestSort(event.target.value)}><option value="newest">{english ? 'Newest first' : 'الأحدث أولاً'}</option><option value="name">{english ? 'Product name A–Z' : 'اسم الصنف أبجدياً'}</option></select></label>
-      </div>
 
       {requestsResource.error ? <p className={styles.error} role="alert">{english ? 'Requests could not be loaded. Check the connection and refresh.' : 'تعذّر تحميل الطلبات. تحقق من الاتصال ثم حدّث القائمة.'}</p> : null}
       {productsResource.error ? <p className={styles.error} role="alert">{english ? 'Product cards could not be loaded. Refresh and try again.' : 'تعذّر تحميل بطاقات الأصناف، جرب تحديث الصفحة.'}</p> : null}
       {actionError ? <p className={styles.error} role="alert">{actionError}</p> : null}
       {requestsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading requests...' : 'جاري تحميل الطلبات...'}</div> : null}
-      {!requestsResource.isLoading && visibleRequests.length === 0 ? <EmptyState icon={ClipboardList} title={english ? 'No requests in this section' : 'لا توجد طلبات في هذا القسم'} description={english ? 'New requests will appear here.' : 'ستظهر الطلبات الجديدة هنا بعد إرسالها من المواقع.'} /> : null}
+      {!requestsResource.isLoading ? <ProductRequestQueue
+        requests={visibleRequests}
+        lang={english ? 'en' : 'ar'}
+        sortBy={requestSort}
+        onSortByChange={setRequestSort}
+        statusFilter={statusFilter}
+        onStatusFilterChange={setStatusFilter}
+        openRequest={openRequest}
+        imageFor={resolveImageUrl}
+        titleFor={(item) => item.type === 'modification'
+          ? item.product?.name || item.resolved_product?.name || requestTitle(item)
+          : requestTitle(item)}
+        storeFor={(item) => item.store?.name || item.requester?.store?.name || ''}
+        numberFor={(item) => item.number}
+        dateFor={(item) => item.created_at ? new Intl.DateTimeFormat(english ? 'en' : 'ar-SY-u-nu-latn', { dateStyle: 'medium' }).format(new Date(item.created_at)) : ''}
+        statusFor={(status) => statusLabel(status, english)}
+        typeFor={reviewTypeText}
+        summaryFor={(item) => item.type === 'addition'
+          ? `${english ? 'Requested quantity' : 'الكمية المطلوبة'}: ${formatDigits(item.quantity)}`
+          : (english ? 'Shared card edit request' : 'تعديل بيانات البطاقة المشتركة')}
+        quantityForRow={(row) => row.type === 'modification'
+          ? (english ? 'Shared card edit request' : 'تعديل بيانات البطاقة المشتركة')
+          : row.quantity == null
+            ? (english ? 'Manager estimate' : 'تقدير المدير')
+            : `${english ? 'Requested quantity' : 'الكمية المطلوبة'}: ${formatDigits(row.quantity)}`}
+        groupCountFor={(count) => formatDigits(count)}
+        openRequestLabel={english ? 'Review Request' : 'مراجعة الطلب'}
+        viewDetailsLabel={english ? 'Review Request' : 'مراجعة الطلب'}
+        openOriginalLabel={openOriginalLabel}
+        requestedLabel={english ? 'Requested quantity' : 'الكمية المطلوبة'}
+        managerEstimateLabel={english ? 'Manager estimate' : 'تقدير المدير'}
+        icons={{ ArrowUpDown, ExternalLink, Package, Store }}
+        openStatusLabel={english ? 'Open requests' : 'الطلبات المفتوحة'}
+        allStatusesLabel={english ? 'All statuses' : 'كل الحالات'}
+        newestLabel={english ? 'Newest first' : 'الأحدث أولاً'}
+        alphabeticalLabel={english ? 'Product Name (A–Z)' : 'اسم المنتج (أبجدي)'}
+        sortLabel={english ? 'Sort requests' : 'ترتيب الطلبات'}
+        statusLabel={english ? 'Request status' : 'حالة الطلبات'}
+        emptyTitle={english ? 'No requests in this section' : 'لا توجد طلبات في هذا القسم'}
+        emptyDescription={english ? 'New requests will appear here.' : 'ستظهر الطلبات الجديدة هنا بعد إرسالها من المواقع.'}
+      /> : null}
 
-      {!requestsResource.isLoading && visibleRequests.length > 0 ? (
-        <div className={styles.requestList}>
-          {visibleRequests.map((item) => {
-            const draft = draftFor(item);
-            const imageUrl = resolveImageUrl(item.proposal?.image || item.product?.image);
-            const rejectOpen = Boolean(rejectTargets[`${item.id}:open`]);
-            return (
-              <article className={styles.requestCard} key={item.id}>
-                <div className={styles.cardHeader}>
-                  <div><h2>{requestTitle(item)}</h2><p>{item.number} · {item.store.name} · {item.requester.name}</p></div>
-                  <StatusBadge status={item.status} english={english} />
-                </div>
-                <div className={styles.cardBody}>
-                  {imageUrl ? <img className={styles.productImage} src={imageUrl} alt={requestTitle(item)} /> : <div className={styles.productImage} aria-hidden="true"><Package size={25} /></div>}
-                  <div className={styles.requestContent}>
-                    <div className={styles.requestFacts}>
-                      <span>{item.type === 'addition' ? `${english ? 'Requested quantity' : 'الكمية المطلوبة'}: ${formatDigits(item.quantity)}` : english ? 'Shared card edit request' : 'تعديل بيانات البطاقة المشتركة'}</span>
-                    </div>
-                    {item.proposal?.marketing_scene?.preview_url ? (
-                      <div className={styles.sceneReview}>
-                        <img src={resolveImageUrl(item.proposal.marketing_scene.preview_url)} alt={`المشهد التسويقي للطلب ${item.number}`} />
-                        <label><input type="checkbox" aria-label={`اعتماد المشهد التسويقي ${item.number}`} checked={item.proposal.marketing_scene.status === 'approved_pending_publication' || Boolean(sceneApprovals[item.id])} disabled={item.proposal.marketing_scene.status !== 'pending'} onChange={(event) => setSceneApprovals((current) => ({ ...current, [item.id]: event.target.checked }))} />اعتماد المشهد وإضافته إلى معرض المنتج</label>
-                      </div>
-                    ) : null}
-                    {item.proposal?.marketing_scene?.status === 'approved' ? <p className={styles.sceneStatus}>أُضيف المشهد التسويقي إلى معرض المنتج.</p> : null}
-                    {item.proposal?.marketing_scene?.status === 'approved_pending_publication' ? <p className={styles.sceneStatus}>اعتمد الطلب، لكن المشهد ينتظر النشر. بقيت صورته محفوظة للمحاولة مجدداً.</p> : null}
-                    {item.proposal?.marketing_scene?.status === 'not_approved' ? <p className={styles.sceneStatus}>لم يُعتمد المشهد التسويقي.</p> : null}
-                    {item.status === 'pending' ? (
-                      <div className={styles.reviewFields}>
-                        {(item.type === 'modification' || !item.product) ? <>
-                          <label>اسم البطاقة<input aria-label={`اسم البطاقة ${item.number}`} value={draft.name} onChange={(event) => updateDraft(item, 'name', event.target.value)} /></label>
-                          <label>السعر المعتمد<input aria-label={`السعر المعتمد ${item.number}`} type="number" min="0" step="0.01" value={draft.price} onChange={(event) => updateDraft(item, 'price', event.target.value)} /></label>
-                          <label className={styles.wideField}>المواصفات<textarea aria-label={`المواصفات ${item.number}`} rows={2} value={draft.details} onChange={(event) => updateDraft(item, 'details', event.target.value)} /></label>
-                        </> : null}
-                        {item.type === 'addition' ? <label className={styles.wideField}>ربط ببطاقة موجودة<select aria-label={`بطاقة الربط ${item.number}`} value={linkTargets[item.id] || ''} onChange={(event) => selectLink(item, event.target.value)}><option value="">اختر بطاقة عند وجود تكرار</option>{products.map((product) => <option key={product.id} value={product.id}>{product.name} · {formatCurrency(product.price)}</option>)}</select></label> : null}
-                      </div>
-                    ) : null}
-                    {item.status !== 'pending' ? (
-                      <div className={styles.resolution} role="status">
-                        {item.status === 'rejected' ? <XCircle size={18} /> : <BadgeCheck size={18} />}
-                        <span>حسمه {item.reviewer?.name || 'مراجع'}{item.resolved_product ? ` · البطاقة: ${item.resolved_product.name}` : ''}{item.rejection_reason ? ` · السبب: ${item.rejection_reason}` : ''}</span>
-                      </div>
-                    ) : null}
-                    {item.status === 'pending' ? <section className={styles.impactPreview} aria-label={english ? `Decision impact ${item.number}` : `أثر القرار ${item.number}`}>
-                <h3>{english ? 'Impact on location stock' : 'أثر القرار على رصيد الموقع'}</h3>
-                {item.type === 'modification' ? <p>{english ? 'Editing the shared card does not change this location’s stock.' : 'تعديل البطاقة لا يغيّر رصيد الموقع.'}</p> : <>
-                  <p>معاينة {linkTargets[item.id] ? 'عند الربط بالبطاقة المختارة' : 'عند اعتماد الإضافة'}، قد يتغير الرصيد قبل تثبيت القرار.</p>
-                  {linkTargets[item.id] && linkPreviews[item.id]?.loading ? <p role="status">جاري تحميل الرصيد...</p> : linkTargets[item.id] && (!linkPreviews[item.id] || linkPreviews[item.id].error) ? <p role="alert">تعذّرت معاينة الرصيد. أعد اختيار البطاقة للمحاولة مجددًا.</p> :
-                    <table><thead><tr><th scope="col">{english ? 'Location' : 'الموقع'}</th><th scope="col">{english ? 'Before' : 'قبل القرار'}</th><th scope="col">{english ? 'After' : 'بعد القرار'}</th></tr></thead>
-                      <tbody><tr><th scope="row">{item.store.name}</th><td>{formatDigits(linkTargets[item.id] ? linkPreviews[item.id].before : item.preview_quantity)}</td><td>{formatDigits(linkTargets[item.id] ? linkPreviews[item.id].after : item.preview_quantity + item.quantity)}</td></tr></tbody>
-                    </table>}
-                </>}
-              </section> : null}
-              {item.impact ? <p className={styles.impact}>{english ? `Balance at ${item.store.name}:` : `الرصيد في ${item.store.name}:`} {formatDigits(item.impact.before?.quantity ?? 0)} ← {formatDigits(item.impact.after?.quantity ?? 0)}</p> : null}
-                  </div>
-                </div>
-                {item.status === 'pending' ? (
-                  <div className={styles.actions}>
-                    {item.type === 'addition' && !item.linked_product_id ? <Button size="sm" variant="outline" icon={Package} loading={busyId === item.id} disabled={busyId !== null || !linkTargets[item.id]} onClick={() => decide(item, 'link')}>ربط بالبطاقة المختارة</Button> : null}
-                    <Button size="sm" icon={CheckIcon} loading={busyId === item.id} disabled={busyId !== null} onClick={() => decide(item, 'approve')}>{item.type === 'modification' ? 'اعتماد التعديل' : 'اعتماد الإضافة'}</Button>
-                    {!rejectOpen ? <Button size="sm" variant="ghost" icon={XCircle} disabled={busyId !== null} onClick={() => setRejectTargets((current) => ({ ...current, [`${item.id}:open`]: true }))}>رفض الطلب</Button> : null}
-                    {rejectOpen ? <div className={styles.rejectAction}><input aria-label={`سبب رفض ${item.number}`} value={rejectTargets[item.id] || ''} onChange={(event) => setRejectTargets((current) => ({ ...current, [item.id]: event.target.value }))} placeholder="سبب الرفض" /><Button size="sm" variant="danger" loading={busyId === item.id} disabled={busyId !== null || !rejectTargets[item.id]?.trim()} onClick={() => decide(item, 'reject')}>تأكيد الرفض</Button></div> : null}
-                  </div>
-                ) : null}
-                {item.proposal?.marketing_scene?.status === 'approved_pending_publication' ? <div className={styles.actions}><Button size="sm" variant="outline" icon={RefreshCw} loading={busyId === item.id} disabled={busyId !== null} onClick={() => retryScenePublication(item)}>إكمال نشر المشهد</Button></div> : null}
-              </article>
-            );
-          })}
-        </div>
-      ) : null}
+      {(() => {
+        const item = requests.find((requestItem) => requestItem.id === selectedRequestId);
+        if (!item || item.type === 'restock') return null;
+        const rejectOpen = Boolean(rejectTargets[`${item.id}:open`]);
+        return <Modal isOpen onClose={() => setSelectedRequestId(null)} title={`${english ? 'Review Request' : 'مراجعة الطلب'} ${item.number}`} size="xl">
+          <article className={styles.requestCard}>
+            <header className={styles.cardHeader}>
+              <div><h2>{requestTitle(item)}</h2><p>{item.number} · {item.store?.name} · {item.requester?.name}</p></div>
+              <StatusBadge status={item.status} english={english} />
+            </header>
+            <div className={styles.cardBody}>
+              {resolveImageUrl(item.proposal?.image || item.product?.image) ? <img className={styles.productImage} src={resolveImageUrl(item.proposal?.image || item.product?.image)} alt={requestTitle(item)} /> : <div className={styles.productImage} aria-hidden="true"><Package size={25} /></div>}
+              <div className={styles.requestContent}>
+                <div className={styles.requestFacts}><span>{item.type === 'addition' ? `${english ? 'Requested quantity' : 'الكمية المطلوبة'}: ${formatDigits(item.quantity)}` : (english ? 'Shared card edit request' : 'تعديل بيانات البطاقة المشتركة')}</span></div>
+                {item.proposal?.marketing_scene?.preview_url ? <div className={styles.sceneReview}><img src={resolveImageUrl(item.proposal.marketing_scene.preview_url)} alt={`${english ? 'Marketing scene for request' : 'المشهد التسويقي للطلب'} ${item.number}`} /><label><input type="checkbox" aria-label={`${reviewCopy.approveScene} ${item.number}`} checked={item.proposal.marketing_scene.status === 'approved_pending_publication' || Boolean(sceneApprovals[item.id])} disabled={item.proposal.marketing_scene.status !== 'pending'} onChange={(event) => setSceneApprovals((current) => ({ ...current, [item.id]: event.target.checked }))} />{reviewCopy.approveScene}</label></div> : null}
+                {item.proposal?.marketing_scene?.status === 'approved' ? <p className={styles.sceneStatus}>{reviewCopy.sceneAdded}</p> : null}
+                {item.proposal?.marketing_scene?.status === 'approved_pending_publication' ? <p className={styles.sceneStatus}>{reviewCopy.sceneWaiting}</p> : null}
+                {item.proposal?.marketing_scene?.status === 'not_approved' ? <p className={styles.sceneStatus}>{reviewCopy.sceneNotApproved}</p> : null}
+                {item.status === 'pending' ? <div className={styles.reviewFields}>
+                  {(item.type === 'modification' || !item.product) ? <>
+                    <label>{reviewCopy.name}<input aria-label={`${reviewCopy.name} ${item.number}`} value={draftFor(item).name} onChange={(event) => updateDraft(item, 'name', event.target.value)} /></label>
+                    <label>{reviewCopy.price}<input aria-label={`${reviewCopy.price} ${item.number}`} type="number" min="0" step="0.01" value={draftFor(item).price} onChange={(event) => updateDraft(item, 'price', event.target.value)} /></label>
+                    <label className={styles.wideField}>{reviewCopy.details}<textarea aria-label={`${reviewCopy.details} ${item.number}`} rows={2} value={draftFor(item).details} onChange={(event) => updateDraft(item, 'details', event.target.value)} /></label>
+                  </> : null}
+                  {item.type === 'addition' ? <label className={styles.wideField}>{reviewCopy.link}<select aria-label={`${reviewCopy.link} ${item.number}`} value={linkTargets[item.id] || ''} onChange={(event) => selectLink(item, event.target.value)}><option value="">{reviewCopy.chooseLink}</option>{products.map((product) => <option key={product.id} value={product.id}>{product.name} · {formatCurrency(product.price)}</option>)}</select></label> : null}
+                </div> : null}
+                {item.status !== 'pending' ? <div className={styles.resolution} role="status">{item.status === 'rejected' ? <XCircle size={18} /> : <BadgeCheck size={18} />}<span>{english ? 'Resolved by' : 'حسمه'} {item.reviewer?.name || (english ? 'Reviewer' : 'مراجع')}{item.resolved_product ? ` · ${english ? 'Product' : 'البطاقة'}: ${item.resolved_product.name}` : ''}{item.rejection_reason ? ` · ${reviewCopy.rejectionReason}: ${item.rejection_reason}` : ''}</span></div> : null}
+                {item.status === 'pending' ? <section className={styles.impactPreview} aria-label={`${reviewCopy.impact} ${item.number}`}>
+                  <h3>{english ? 'Impact on location stock' : 'أثر القرار على رصيد الموقع'}</h3>
+                  {item.type === 'modification' ? <p>{english ? 'Editing the shared card does not change this location’s stock.' : 'تعديل البطاقة لا يغيّر رصيد الموقع.'}</p> : <>
+                    <p>{linkTargets[item.id] ? reviewCopy.linkImpact : reviewCopy.approvalImpact}</p>
+                    {linkTargets[item.id] && linkPreviews[item.id]?.loading ? <p role="status">{reviewCopy.loadingBalance}</p> : linkTargets[item.id] && (!linkPreviews[item.id] || linkPreviews[item.id].error) ? <p role="alert">{reviewCopy.previewError}</p> : <table><thead><tr><th scope="col">{english ? 'Location' : 'الموقع'}</th><th scope="col">{english ? 'Before' : 'قبل القرار'}</th><th scope="col">{english ? 'After' : 'بعد القرار'}</th></tr></thead><tbody><tr><th scope="row">{item.store.name}</th><td>{formatDigits(linkTargets[item.id] ? linkPreviews[item.id].before : item.preview_quantity)}</td><td>{formatDigits(linkTargets[item.id] ? linkPreviews[item.id].after : item.preview_quantity + item.quantity)}</td></tr></tbody></table>}
+                  </>}
+                </section> : null}
+                {item.impact ? <p className={styles.impact}>{english ? `Balance at ${item.store.name}:` : `رصيد ${item.store.name}:`} {formatDigits(item.impact.before?.quantity ?? 0)} ← {formatDigits(item.impact.after?.quantity ?? 0)}</p> : null}
+              </div>
+            </div>
+            {actionError ? <p className={styles.error} role="alert">{actionError}</p> : null}
+            {item.status === 'pending' ? <div className={styles.actions}>
+              {item.type === 'addition' && !item.linked_product_id ? <Button size="sm" variant="outline" icon={Package} loading={busyId === item.id} disabled={busyId !== null || !linkTargets[item.id]} onClick={() => decide(item, 'link')}>{reviewCopy.linkButton}</Button> : null}
+              <Button size="sm" icon={CheckIcon} loading={busyId === item.id} disabled={busyId !== null} onClick={() => decide(item, 'approve')}>{item.type === 'modification' ? reviewCopy.approveEdit : reviewCopy.approveAddition}</Button>
+              {!rejectOpen ? <Button size="sm" variant="ghost" icon={XCircle} disabled={busyId !== null} onClick={() => setRejectTargets((current) => ({ ...current, [`${item.id}:open`]: true }))}>{reviewCopy.reject}</Button> : null}
+              {rejectOpen ? <div className={styles.rejectAction}><input aria-label={`${reviewCopy.rejectionReason} ${item.number}`} value={rejectTargets[item.id] || ''} onChange={(event) => setRejectTargets((current) => ({ ...current, [item.id]: event.target.value }))} placeholder={reviewCopy.rejectionReason} /><Button size="sm" variant="danger" loading={busyId === item.id} disabled={busyId !== null || !rejectTargets[item.id]?.trim()} onClick={() => decide(item, 'reject')}>{reviewCopy.confirmReject}</Button></div> : null}
+            </div> : null}
+            {item.proposal?.marketing_scene?.status === 'approved_pending_publication' ? <div className={styles.actions}><Button size="sm" variant="outline" icon={RefreshCw} loading={busyId === item.id} disabled={busyId !== null} onClick={() => retryScenePublication(item)}>{reviewCopy.retryScene}</Button></div> : null}
+          </article>
+        </Modal>;
+      })()}
 
       <Modal isOpen={directOpen} onClose={closeDirect} title="إضافة بضاعة مباشرة إلى متجر الأونلاين" size="lg" closeOnBackdrop={!directBusy} footer={<div className={styles.modalFooter}><span>سيسجل القرار فورًا في رصيد متجر الأونلاين.</span><div><Button variant="ghost" onClick={closeDirect} disabled={directBusy}>إلغاء</Button><Button type="submit" form="online-direct-add" icon={CheckIcon} loading={directBusy}>إضافة واعتماد</Button></div></div>}>
         <form id="online-direct-add" className={styles.directForm} onSubmit={addDirectly}>

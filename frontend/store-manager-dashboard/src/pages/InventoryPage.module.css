@@ -38,6 +38,26 @@
   border-block-end: 1px solid var(--color-cream-dark);
 }
 
+.indicators {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-6);
+  border-block-end: 1px solid var(--color-cream-dark);
+}
+
+.indicator {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-cream);
+}
+
+.indicator span { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+.indicator strong { color: var(--color-navy); font-size: var(--font-size-xl); font-variant-numeric: tabular-nums; }
+
 .search {
   display: flex;
   align-items: center;
@@ -102,23 +122,19 @@
 
 .modalForm { display: grid; gap: var(--space-3); min-inline-size: 0; }
 .modalHint { color: var(--color-text-secondary); }
-.modalProduct {
-  display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) minmax(150px, 220px) auto;
-  align-items: center;
-  gap: var(--space-3);
-  min-inline-size: 0;
-  padding: var(--space-3);
-  border-block-end: 1px solid var(--color-cream-dark);
-}
-.modalProduct .image,
-.modalProduct .imagePlaceholder { inline-size: 52px; block-size: 52px; }
-.modalProductInfo { min-inline-size: 0; }
-.modalProductInfo h3 { margin: 0; color: var(--color-navy); font-size: var(--font-size-base); }
-.modalProductInfo p { margin-block-start: var(--space-1); color: var(--color-text-secondary); font-size: var(--font-size-sm); }
-.quantityField { display: grid; gap: var(--space-1); color: var(--color-navy); font-size: var(--font-size-sm); }
-.quantityField input { inline-size: 100%; min-block-size: 42px; padding-inline: var(--space-3); border: 1px solid var(--color-cream-deep); border-radius: var(--radius-md); background: var(--color-white); color: var(--color-text-primary); font: inherit; }
-.quantityField input:focus-visible { outline: 2px solid var(--color-gold-dark); outline-offset: 2px; }
+.modalItemRow { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); padding: 10px var(--space-3); border: 1px solid var(--color-cream-deep); border-radius: var(--radius-md); background: var(--color-cream); }
+.modalProductCell { display: flex; align-items: center; gap: var(--space-3); min-inline-size: 0; text-align: start; flex: 1 1 240px; }
+.modalProductCell > img,
+.modalProductCell > span { inline-size: 44px; block-size: 44px; flex: 0 0 auto; border-radius: var(--radius-sm); object-fit: cover; }
+.modalProductCell > div { min-inline-size: 0; }
+.modalProductCell strong { color: var(--color-navy); font-weight: var(--font-weight-semibold); }
+.modalProductMeta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-block-start: 4px; }
+.modalProductMeta small { color: var(--color-text-secondary); font-size: var(--font-size-xs); }
+.modalItemControls { display: flex; align-items: center; gap: 10px; }
+.modalQtyLabel { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-text-primary); font-size: var(--font-size-sm); }
+.modalQtyInput { inline-size: 185px; min-block-size: 38px; padding: 6px 10px; border: 1px solid var(--color-cream-deep); border-radius: var(--radius-sm); background: var(--color-white); color: var(--color-text-primary); font: inherit; }
+.modalQtyInput:focus-visible { outline: 2px solid var(--color-gold-dark); outline-offset: 2px; }
+.modalQtyInput[aria-invalid='true'] { border-color: var(--color-red); }
 .remove { display: grid; place-items: center; inline-size: 38px; block-size: 38px; border-radius: var(--radius-md); color: var(--color-text-secondary); }
 .remove:hover { background: var(--color-cream-dark); color: var(--color-navy); }
 .modalFooter { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); inline-size: 100%; }
@@ -133,21 +149,25 @@
 :global(body[data-auth-theme='dark']) .productInfo h2,
 :global(body[data-auth-theme='dark']) .balance strong,
 :global(body[data-auth-theme='dark']) .selectProduct,
-:global(body[data-auth-theme='dark']) .modalProductInfo h3 { color: var(--color-cream); }
+:global(body[data-auth-theme='dark']) .modalProductCell strong { color: var(--color-cream); }
 :global(body[data-auth-theme='dark']) .heading p,
 :global(body[data-auth-theme='dark']) .productInfo p,
 :global(body[data-auth-theme='dark']) .productId,
 :global(body[data-auth-theme='dark']) .balance span,
 :global(body[data-auth-theme='dark']) .count,
-:global(body[data-auth-theme='dark']) .modalProductInfo p,
-:global(body[data-auth-theme='dark']) .quantityField,
+:global(body[data-auth-theme='dark']) .modalProductMeta small,
+:global(body[data-auth-theme='dark']) .modalQtyLabel,
 :global(body[data-auth-theme='dark']) .modalHint,
 :global(body[data-auth-theme='dark']) .modalFooter p { color: var(--color-cream-dark); }
 :global(body[data-auth-theme='dark']) .toolbar,
+:global(body[data-auth-theme='dark']) .indicators,
 :global(body[data-auth-theme='dark']) .product,
-:global(body[data-auth-theme='dark']) .modalProduct { border-color: var(--color-navy-light); }
+:global(body[data-auth-theme='dark']) .modalItemRow { border-color: var(--color-navy-light); background: var(--color-navy-mid); }
+:global(body[data-auth-theme='dark']) .indicator { background: var(--color-navy); }
+:global(body[data-auth-theme='dark']) .indicator span { color: var(--color-cream-dark); }
+:global(body[data-auth-theme='dark']) .indicator strong { color: var(--color-cream); }
 :global(body[data-auth-theme='dark']) .search,
-:global(body[data-auth-theme='dark']) .quantityField input { border-color: var(--color-navy-light); background: var(--color-navy); color: var(--color-cream); }
+:global(body[data-auth-theme='dark']) .modalQtyInput { border-color: var(--color-navy-light); background: var(--color-navy); color: var(--color-cream); }
 :global(body[data-auth-theme='dark']) .selectionBar { border-color: var(--color-gold); background: var(--color-navy); color: var(--color-cream); }
 :global(body[data-auth-theme='dark']) .productSelected { background: var(--color-gold-alpha-08); }
 :global(body[data-auth-theme='dark']) :global([role='dialog']) { border-color: var(--color-navy-light); background: var(--color-navy-mid); color: var(--color-cream); color-scheme: dark; }
@@ -163,21 +183,25 @@
   :global(body[data-auth-theme='system']) .productInfo h2,
   :global(body[data-auth-theme='system']) .balance strong,
   :global(body[data-auth-theme='system']) .selectProduct,
-  :global(body[data-auth-theme='system']) .modalProductInfo h3 { color: var(--color-cream); }
+  :global(body[data-auth-theme='system']) .modalProductCell strong { color: var(--color-cream); }
   :global(body[data-auth-theme='system']) .heading p,
   :global(body[data-auth-theme='system']) .productInfo p,
   :global(body[data-auth-theme='system']) .productId,
   :global(body[data-auth-theme='system']) .balance span,
   :global(body[data-auth-theme='system']) .count,
-  :global(body[data-auth-theme='system']) .modalProductInfo p,
-  :global(body[data-auth-theme='system']) .quantityField,
+  :global(body[data-auth-theme='system']) .modalProductMeta small,
+  :global(body[data-auth-theme='system']) .modalQtyLabel,
   :global(body[data-auth-theme='system']) .modalHint,
   :global(body[data-auth-theme='system']) .modalFooter p { color: var(--color-cream-dark); }
   :global(body[data-auth-theme='system']) .toolbar,
+  :global(body[data-auth-theme='system']) .indicators,
   :global(body[data-auth-theme='system']) .product,
-  :global(body[data-auth-theme='system']) .modalProduct { border-color: var(--color-navy-light); }
+  :global(body[data-auth-theme='system']) .modalItemRow { border-color: var(--color-navy-light); background: var(--color-navy-mid); }
+  :global(body[data-auth-theme='system']) .indicator { background: var(--color-navy); }
+  :global(body[data-auth-theme='system']) .indicator span { color: var(--color-cream-dark); }
+  :global(body[data-auth-theme='system']) .indicator strong { color: var(--color-cream); }
   :global(body[data-auth-theme='system']) .search,
-  :global(body[data-auth-theme='system']) .quantityField input { border-color: var(--color-navy-light); background: var(--color-navy); color: var(--color-cream); }
+  :global(body[data-auth-theme='system']) .modalQtyInput { border-color: var(--color-navy-light); background: var(--color-navy); color: var(--color-cream); }
   :global(body[data-auth-theme='system']) .selectionBar { border-color: var(--color-gold); background: var(--color-navy); color: var(--color-cream); }
   :global(body[data-auth-theme='system']) .productSelected { background: var(--color-gold-alpha-08); }
   :global(body[data-auth-theme='system']) :global([role='dialog']) { border-color: var(--color-navy-light); background: var(--color-navy-mid); color: var(--color-cream); color-scheme: dark; }
@@ -188,6 +212,10 @@
 @media (max-width: 680px) {
   .header { align-items: flex-start; padding: var(--space-4); }
   .toolbar { padding: var(--space-4); }
+  .indicators { gap: var(--space-2); padding: var(--space-3) var(--space-4); }
+  .indicator { padding: var(--space-2); }
+  .indicator span { font-size: var(--font-size-xs); }
+  .indicator strong { font-size: var(--font-size-lg); }
   .product { grid-template-columns: 52px minmax(0, 1fr) auto; gap: var(--space-3); padding: var(--space-4); }
   .product .image,
   .product .imagePlaceholder { inline-size: 52px; block-size: 52px; }
@@ -195,11 +223,104 @@
   .selectProduct { grid-column: 3; grid-row: 1 / span 2; }
   .selectionBar { inset-block-end: var(--space-2); flex-wrap: wrap; }
   .selectionBar button { inline-size: 100%; }
-  .modalProduct { grid-template-columns: 44px minmax(0, 1fr) auto; gap: var(--space-2); padding-inline: 0; }
-  .modalProduct .image,
-  .modalProduct .imagePlaceholder { inline-size: 44px; block-size: 44px; }
-  .quantityField { grid-column: 2 / -1; }
-  .remove { grid-column: 3; grid-row: 1; }
+  .modalItemRow { align-items: stretch; padding: 10px var(--space-3); }
+  .modalProductCell { flex-basis: 100%; }
+  .modalItemControls { width: 100%; justify-content: space-between; }
+  .modalQtyLabel { flex: 1; }
+  .modalQtyInput { width: 100%; flex: 1; }
+  .modalFooter { align-items: stretch; }
+  .modalFooter > div { inline-size: 100%; }
+  .modalFooter > div button { flex: 1; }
+}
+
+.metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-5); }
+.metricButton { min-width: 0; padding: 0; border: 0; background: transparent; text-align: start; cursor: pointer; }
+.metricButton > div { height: 100%; min-height: 92px; padding: var(--space-4) var(--space-5); flex-direction: row; align-items: center; gap: var(--space-4); box-shadow: none; border: 1px solid var(--color-cream-deep); }
+.metricButton > div > div:last-child { flex: 1; }
+.metricButton > div > div:first-child > div { width: 40px; height: 40px; border-radius: var(--radius-md); background-image: none; }
+.metricButton:hover > div { transform: none; border-color: var(--color-gold); }
+.metricButton[aria-pressed='true'] > div { background: var(--color-cream-dark); border-color: transparent; }
+.metricButton:focus-visible { outline: 2px solid var(--color-gold-dark); outline-offset: 3px; border-radius: var(--radius-md); }
+
+.panel { min-width: 0; overflow: hidden; border: 1px solid var(--color-cream-deep); border-radius: var(--radius-lg); background: var(--color-white); }
+.tableHeading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-4); padding: var(--space-5); }
+.tableHeading h2 { margin: 0; color: var(--color-navy); font-size: var(--font-size-lg); }
+.tableHeading p { margin-block: var(--space-2) 0; color: var(--color-text-secondary); font-size: var(--font-size-sm); line-height: 1.7; }
+.tableTools { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); }
+.searchField { position: relative; display: inline-flex; align-items: center; max-width: 100%; }
+.searchIcon { position: absolute; inset-inline-start: 12px; color: var(--color-text-secondary); pointer-events: none; }
+.searchInput { width: 240px; max-width: 100%; min-height: 38px; padding-inline: 36px 32px; border: 1px solid var(--color-cream-deep); border-radius: var(--radius-sm); background: var(--color-white); color: var(--color-text-primary); font: inherit; font-size: var(--font-size-sm); }
+.searchInput:focus-visible { outline: 2px solid var(--color-gold-dark); outline-offset: 2px; }
+.searchClearBtn { position: absolute; inset-inline-end: 8px; display: grid; place-items: center; padding: 2px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-secondary); cursor: pointer; }
+.searchClearBtn:hover { color: var(--color-text-primary); }
+.searchClearBtn:focus-visible { outline: 2px solid var(--color-gold-dark); outline-offset: 2px; }
+.count { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+.table { min-width: 0; }
+.stockTable :global(th), .stockTable :global(td) { text-align: center; }
+.stockTable :global(th > span) { justify-content: center; }
+.stockTable :global(td) { padding-block: var(--space-4); }
+.stockTable :global(th:first-child) { width: 44%; text-align: start; }
+.stockTable :global(td:first-child) { padding-inline: var(--space-5); }
+.stockTable :global(td:last-child button) { min-height: 38px; }
+.productCell { display: flex; align-items: center; gap: var(--space-3); min-width: 0; text-align: start; }
+.productCell > span { display: grid; min-width: 0; gap: var(--space-1); }
+.productCell strong { color: var(--color-navy); font-weight: var(--font-weight-semibold); }
+.productCell small { color: var(--color-text-secondary); font-size: var(--font-size-xs); }
+.balance { color: var(--color-navy); font-size: var(--font-size-lg); font-variant-numeric: tabular-nums; }
+.mobileStatus { display: none; }
+.selectionBar { position: static; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); padding: 10px var(--space-4); border: 1px solid var(--color-gold); border-radius: var(--radius-md); background: var(--color-navy); color: var(--color-white); box-shadow: none; }
+.selectionSummary { color: var(--color-white); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
+.selectionActions { display: flex; align-items: center; gap: var(--space-2); }
+.selectionClearBtn { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid var(--color-white-alpha-25); border-radius: var(--radius-sm); background: var(--color-white-alpha-07); color: var(--color-white); cursor: pointer; }
+.selectionClearBtn:hover { background: var(--color-white-alpha-15); }
+.selectionClearBtn:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
+.emptyState { padding: var(--space-5); }
+
+:global(body[data-auth-theme='dark']) .panel { border-color: var(--color-navy-light); background: var(--color-navy-mid); }
+:global(body[data-auth-theme='dark']) .metricButton[aria-pressed='true'] > div { background: var(--color-navy); border-color: var(--color-navy-light); }
+:global(body[data-auth-theme='dark']) .tableHeading h2,
+:global(body[data-auth-theme='dark']) .productCell strong,
+:global(body[data-auth-theme='dark']) .balance { color: var(--color-cream); }
+:global(body[data-auth-theme='dark']) .tableHeading p,
+:global(body[data-auth-theme='dark']) .productCell small,
+:global(body[data-auth-theme='dark']) .count { color: var(--color-cream-dark); }
+:global(body[data-auth-theme='dark']) .stockTable :global(th),
+:global(body[data-auth-theme='dark']) .stockTable :global(td) { border-color: var(--color-navy-light); }
+:global(body[data-auth-theme='dark']) .searchInput { border-color: var(--color-navy-light); background: var(--color-navy); color: var(--color-cream); }
+:global(body[data-auth-theme='dark']) .selectionBar { background: var(--color-navy-light); color: var(--color-cream); }
+:global(body[data-auth-theme='dark']) .selectionSummary,
+:global(body[data-auth-theme='dark']) .selectionClearBtn { color: var(--color-cream); }
+
+@media (max-width: 900px) {
+  .metrics { gap: var(--space-3); }
+  .metricButton > div { padding: var(--space-4); }
+}
+
+@media (max-width: 600px) {
+  .metrics { gap: var(--space-2); }
+  .metricButton > div { min-height: 118px; flex-direction: column; align-items: flex-start; gap: var(--space-2); padding: var(--space-3); }
+  .metricButton > div > div:first-child > div { width: 30px; height: 30px; border-radius: var(--radius-sm); }
+  .metricButton > div > div:first-child svg { width: 18px; height: 18px; }
+  .metricButton > div > div:last-child { gap: var(--space-1); }
+  .tableHeading { align-items: flex-start; flex-wrap: wrap; padding: var(--space-4); }
+  .tableHeading h2 { font-size: var(--font-size-md); }
+  .tableTools, .searchField, .searchInput { width: 100%; }
+  .stockTable :global(th), .stockTable :global(td) { padding-inline: var(--space-2); }
+  .stockTable :global(th:nth-child(3)), .stockTable :global(td:nth-child(3)) { display: none; }
+  .stockTable :global(th:first-child) { width: 49%; }
+  .stockTable :global(td:first-child) { padding-inline: var(--space-3); }
+  .stockTable :global(td:last-child button) { min-height: 44px; padding-inline: var(--space-2); }
+  .productCell .image, .productCell .imagePlaceholder, .productCell small { display: none; }
+  .productCell strong { line-height: 1.7; }
+  .mobileStatus { display: block; margin-block-start: var(--space-1); }
+  .selectionBar { inset-block-end: var(--space-2); }
+  .selectionActions { width: 100%; }
+  .selectionActions > button:first-child { flex: 1; }
+  .modalItemRow { align-items: stretch; padding: 10px var(--space-3); }
+  .modalProductCell { flex-basis: 100%; }
+  .modalItemControls { width: 100%; justify-content: space-between; }
+  .modalQtyLabel { flex: 1; }
+  .modalQtyInput { width: 100%; flex: 1; }
   .modalFooter { align-items: stretch; }
   .modalFooter > div { inline-size: 100%; }
   .modalFooter > div button { flex: 1; }
