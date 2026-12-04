@@ -6,6 +6,7 @@ import styles from './PhonePairing.module.css';
 import './EmployeePhoneScannerPage.css';
 import { usePairingTheme } from './usePairingTheme.js';
 import { playScanTone } from '../utils/scanSound.js';
+import { createScanPresentation } from '../utils/scanPresentation.js';
 
 const TOKEN_KEY = 'damascene-phone-scanner-token';
 const retryable = new Set(['NotFoundException', 'ChecksumException', 'FormatException']);
@@ -38,7 +39,10 @@ export default function EmployeePhoneScannerPage() {
   const [feedback, setFeedback] = useState('');
   const [cameraError, setCameraError] = useState('');
   const videoRef = useRef(null);
-  const lastScanRef = useRef(new Map());
+  const presentationRef = useRef(null);
+  if (!presentationRef.current) presentationRef.current = createScanPresentation();
+  const readerGenerationRef = useRef(0);
+  const feedbackSequenceRef = useRef(0);
   const soundRef = useRef(sound);
   const audioRef = useRef(null);
   soundRef.current = sound;
@@ -99,9 +103,8 @@ export default function EmployeePhoneScannerPage() {
   const scan = useCallback(async (code) => {
     const normalized = code.trim().toUpperCase();
     if (!/^QR-DA-\d{3,}$/.test(normalized)) return;
-    const now = Date.now();
-    if (now - (lastScanRef.current.get(normalized) || 0) < 1500) return;
-    lastScanRef.current.set(normalized, now);
+    const generation = readerGenerationRef.current;
+    const sequence = ++feedbackSequenceRef.current;
     const requestId = crypto.randomUUID();
     try {
       await phoneRequest('phone/scans', token, { method: 'POST', body: { request_id: requestId, code: normalized } });
@@ -111,16 +114,18 @@ export default function EmployeePhoneScannerPage() {
         result = await phoneRequest(`phone/scans/${requestId}`, token);
         if (result.status !== 'pending') break;
       }
+      if (generation !== readerGenerationRef.current) return;
       if (result?.result?.outcome === 'added') {
-        setFeedback(`${result.result.name}: ${result.result.quantity}`);
-        navigator.vibrate?.(40);
+        if (sequence === feedbackSequenceRef.current) setFeedback(`${result.result.name}: ${result.result.quantity}`);
+        navigator.vibrate?.(100);
         if (soundRef.current && window.AudioContext) {
           try {
             unlockAudio();
             if (audioRef.current?.state === 'running') playScanTone(audioRef.current);
           } catch { /* Sound is optional when the browser blocks audio. */ }
         }
-      } else if (result?.result?.outcome === 'stock_limit') {
+      } else if (sequence !== feedbackSequenceRef.current) return;
+      else if (result?.result?.outcome === 'stock_limit') {
         setFeedback(english ? 'The available stock limit has been reached.' : 'وصلت إلى الكمية المتاحة في الفرع.');
       } else if (result?.result?.outcome === 'not_found') {
         setFeedback(english ? 'No branch product matches this code.' : 'لا يوجد صنف مطابق لهذا الرمز في الفرع.');
@@ -128,6 +133,7 @@ export default function EmployeePhoneScannerPage() {
         setFeedback(english ? 'Waiting for the laptop POS.' : 'بانتظار شاشة البيع على اللابتوب.');
       }
     } catch (error) {
+      if (generation !== readerGenerationRef.current || sequence !== feedbackSequenceRef.current) return;
       if (error.status === 401) { localStorage.removeItem(TOKEN_KEY); setToken(null); setDevice(null); }
       setFeedback(english ? 'Scan could not be accepted. Check the laptop POS.' : 'تعذّر قبول المسح، تحقق من شاشة البيع على اللابتوب.');
     }
@@ -136,6 +142,10 @@ export default function EmployeePhoneScannerPage() {
   const paired = Boolean(device);
   useEffect(() => {
     if (!paired || !token || paused || !visible) return undefined;
+    const readerGeneration = readerGenerationRef;
+    const presentation = presentationRef.current;
+    const generation = ++readerGeneration.current;
+    presentationRef.current.resetAbsence();
     let disposed = false;
     let controls;
     const video = videoRef.current;
@@ -146,13 +156,15 @@ export default function EmployeePhoneScannerPage() {
     import('@zxing/browser').then(({ BrowserQRCodeReader }) => {
       if (disposed) return null;
       return new BrowserQRCodeReader().decodeFromVideoDevice(undefined, video, (result, error) => {
-        if (result) scan(result.getText());
+        if (disposed || generation !== readerGenerationRef.current) return;
+        const code = presentationRef.current.observe(result?.getText(), error?.name, performance.now());
+        if (code) scan(code);
         else if (error && !retryable.has(error.name)) setCameraError(english ? 'Camera scan failed.' : 'تعذّر المسح بالكاميرا.');
       });
     }).then((value) => { if (disposed) value?.stop(); else controls = value; }).catch(() => {
       if (!disposed) setCameraError(english ? 'Allow camera access and try again.' : 'اسمح بالوصول للكاميرا ثم حاول مجدداً.');
     });
-    return () => { disposed = true; controls?.stop(); video?.srcObject?.getTracks().forEach((track) => track.stop()); };
+    return () => { disposed = true; readerGeneration.current++; presentation.resetAbsence(); controls?.stop(); video?.srcObject?.getTracks().forEach((track) => track.stop()); };
   }, [paired, token, paused, visible, english, scan]);
 
   async function endPairing() {

@@ -241,6 +241,7 @@ class PhonePairingTest extends TestCase
         $token = $this->postJson('/api/pos/phone-pairings', ['code' => $code, 'label' => 'Phone'])->assertCreated()->json('token');
         $requestId = '2e00d9da-7a1a-4c9e-ab29-e35b79d6db33';
         $scanId = $this->withToken($token)->postJson('/api/pos/phone/scans', ['request_id' => $requestId, 'code' => $product->qr_code])->assertAccepted()->json('scan_id');
+        $this->withToken($token)->postJson('/api/pos/phone/scans', ['request_id' => $requestId, 'code' => $product->qr_code])->assertAccepted()->assertJsonPath('scan_id', $scanId);
         $this->unencryptedCookies = $cookies;
         $this->defaultHeaders = $headers;
         auth()->forgetGuards();
