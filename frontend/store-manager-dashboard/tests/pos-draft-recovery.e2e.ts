@@ -43,4 +43,31 @@ test('a hidden product can be removed after reopening and a new sale can be comp
   expect(stockAfter).toBe(stockBefore - 1);
   await main.getByRole('button', 'New sale').tap();
   await expect(main.getByText('Invoice is empty')).toBeVisible();
+
+  // Keep the real draft line and removal endpoint, but simulate a product that
+  // no longer hydrates from the catalog in lease responses.
+  const tray = await browser.evaluate(async () => (await (await fetch('/api/store-manager/pos/products?search=Stock%20Transfer%20Test%20Tray')).json()).data.products.find((item) => item.name === 'Stock Transfer Test Tray'));
+  await main.getByRole('button', 'Add Stock Transfer Test Tray').tap();
+  await expect(main.getByRole('button', 'Remove Stock Transfer Test Tray from invoice')).toBeVisible();
+  let omitProduct = true;
+  await browser.route('**/api/store-manager/pos/draft/lease', async (route) => {
+    if (route.request.method !== 'POST') return route.continue();
+    const response = await route.fetch();
+    const body = await response.json();
+    if (response.status === 200 && omitProduct) body.products = body.products.filter((item) => item.id !== tray.id);
+    await route.fulfill({ status: response.status, json: body });
+  });
+  await browser.reload();
+  await screen.getByRole('navigation', 'Main navigation').getByRole('button', 'Point of Sale').tap();
+  const missingName = `Unavailable product #${tray.id}`;
+  await expect(browser.locator('[class*="desktopCart"] strong').first()).toHaveText(missingName, { timeout: 15000 });
+  await expect(browser.locator('[class*="desktopCart"]').getByText('Remove this item to continue')).toBeVisible();
+  await expect(main.getByRole('button', 'Review invoice')).toBeDisabled();
+  await browser.locator('[class*="desktopCart"]').getByRole('button', `Remove ${missingName} from invoice`).tap();
+  await expect(main.getByText('Invoice is empty')).toBeVisible();
+  omitProduct = false;
+  await main.getByRole('button', 'Add Stock Transfer Test Tray').tap();
+  await expect(main.getByRole('button', 'Remove Stock Transfer Test Tray from invoice')).toBeVisible();
+  await main.getByRole('button', 'Review invoice').tap();
+  await expect(screen.getByRole('button', 'Confirm sale')).toBeVisible();
 });
