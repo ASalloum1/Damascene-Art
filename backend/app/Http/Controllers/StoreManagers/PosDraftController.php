@@ -113,12 +113,16 @@ class PosDraftController extends Controller
             $draft = DB::table('pos_drafts')->where('store_id', $store->id)->first();
             abort_unless($draft && $draft->session_id === $request->session()->getId() && $draft->tab_id === $data['tab_id']
                 && $draft->state === 'editing' && now()->lt($draft->lease_expires_at) && (int) $draft->revision === (int) $data['revision'], 409);
-            $product = Product::query()->with(['stockBalances' => fn ($query) => $query->where('store_id', $store->id)])
-                ->whereKey($data['product_id'])->whereHas('category', fn ($query) => $query->where('store_id', $store->id))
-                ->where(fn ($query) => $query->whereNull('status')->orWhereNotIn('status', ['hidden', 'مخفي']))->first();
-            abort_unless($product, 404);
-            abort_if($data['quantity'] > ($product->stockBalances->first()?->availableQuantity() ?? 0), 409, 'Available stock changed.');
             $lines = json_decode($draft->lines, true);
+            if ($data['quantity'] === 0) {
+                abort_unless(collect($lines)->contains(fn ($line) => (int) $line['product_id'] === (int) $data['product_id']), 404);
+            } else {
+                $product = Product::query()->with(['stockBalances' => fn ($query) => $query->where('store_id', $store->id)])
+                    ->whereKey($data['product_id'])->whereHas('category', fn ($query) => $query->where('store_id', $store->id))
+                    ->where(fn ($query) => $query->whereNull('status')->orWhereNotIn('status', ['hidden', 'مخفي']))->first();
+                abort_unless($product, 404);
+                abort_if($data['quantity'] > ($product->stockBalances->first()?->availableQuantity() ?? 0), 409, 'Available stock changed.');
+            }
             $lines = array_values(array_filter($lines, fn ($line) => (int) $line['product_id'] !== (int) $data['product_id']));
             if ($data['quantity'] > 0) {
                 $lines[] = ['product_id' => (int) $data['product_id'], 'quantity' => (int) $data['quantity']];

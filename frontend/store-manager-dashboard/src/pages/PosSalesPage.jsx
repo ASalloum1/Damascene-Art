@@ -148,7 +148,7 @@ function QuantityControl({ line, onChange, english }) {
         type="button"
         aria-label={english ? `Decrease ${line.product.name} quantity` : `إنقاص كمية ${line.product.name}`}
         onClick={() => onChange(line.quantity - 1)}
-        disabled={line.quantity <= 1}
+        disabled={line.product.unavailable || line.quantity <= 1}
       >
         <Minus size={14} aria-hidden="true" />
       </button>
@@ -264,15 +264,17 @@ export default function PosSalesPage({ onNavigate }) {
     setSale(snapshot.sale || null);
     const productsById = new Map(snapshot.products.map((product) => [product.id, product]));
     const nextCart = snapshot.lines.map((line) => {
-      const product = productsById.get(line.product_id);
-      if (!product) return null;
+      const product = productsById.get(line.product_id) ?? {
+        id: line.product_id, name: english ? `Unavailable product #${line.product_id}` : `منتج غير متاح #${line.product_id}`,
+        price: 0, available_quantity: 0, unavailable: true,
+      };
       const old = cartRef.current.find((item) => item.product.id === line.product_id);
       return { product, quantity: line.quantity, unitPrice: old?.unitPrice ?? '' };
-    }).filter(Boolean);
+    });
     cartRef.current = nextCart;
     setCart(nextCart);
     return snapshot;
-  }, [request]);
+  }, [english, request]);
 
   useEffect(() => {
     activeRef.current = true;
@@ -543,10 +545,10 @@ export default function PosSalesPage({ onNavigate }) {
   const cartList = <ul className={styles.cartLines} aria-label={english ? 'Products in invoice' : 'المنتجات المضافة للفاتورة'}>
     {cart.map((line) => (
       <li className={styles.cartLine} key={line.product.id}>
-        <div className={styles.cartLineInfo}><strong>{line.product.name}</strong><span>{displayCurrency(line.product.price)} {english ? 'each' : 'للوحدة'}</span></div>
+        <div className={styles.cartLineInfo}><strong>{line.product.name}</strong><span>{line.product.unavailable ? (english ? 'Remove this item to continue' : 'احذف هذا الصنف للمتابعة') : `${displayCurrency(line.product.price)} ${english ? 'each' : 'للوحدة'}`}</span></div>
         <div className={styles.cartLineActions}>
           <QuantityControl line={line} english={english} onChange={(quantity) => changeQuantity(line.product.id, quantity)} />
-          <strong>{displayCurrency(lineSubtotal(line))}</strong>
+          <strong>{line.product.unavailable ? '—' : displayCurrency(lineSubtotal(line))}</strong>
           <button type="button" className={styles.removeButton} aria-label={english ? `Remove ${line.product.name} from invoice` : `حذف ${line.product.name} من الفاتورة`} onClick={() => removeProduct(line.product.id)}><Trash2 size={16} aria-hidden="true" /></button>
         </div>
       </li>
@@ -672,7 +674,7 @@ export default function PosSalesPage({ onNavigate }) {
                 <span>{english ? 'Current total' : 'الإجمالي الحالي'}</span>
                 <strong>{displayCurrency(subtotal)}</strong>
               </div>
-              <Button fullWidth onClick={openReview} disabled={!draftReady || !cart.length}>
+              <Button fullWidth onClick={openReview} disabled={!draftReady || !cart.length || cart.some((line) => line.product.unavailable)}>
                 {english ? 'Review invoice' : 'مراجعة الفاتورة'}
               </Button>
             </div>

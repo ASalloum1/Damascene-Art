@@ -5,6 +5,7 @@ namespace Tests\Feature\Pos;
 use App\Models\StoreStockBalance;
 use App\Services\Auth\RevokeUserCredentials;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -264,6 +265,40 @@ class PhonePairingTest extends TestCase
         $payload = ['tab_id' => $tab, 'revision' => 0, 'product_id' => $product->id, 'quantity' => 2];
         $this->putJson('/api/store-manager/pos/draft/line', $payload)->assertOk()->assertJsonPath('revision', 1)->assertJsonPath('lines.0.quantity', 2);
         $this->putJson('/api/store-manager/pos/draft/line', $payload)->assertStatus(409);
+    }
+
+    public function test_unavailable_draft_lines_can_be_removed_after_takeover(): void
+    {
+        [$manager, , $store] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($store);
+        StoreStockBalance::query()->create(['store_id' => $store->id, 'product_id' => $product->id, 'quantity' => 3]);
+        $this->signInPortal($manager);
+        $tab = '14ce5794-26bc-431b-a1f2-c222e22260d7';
+        $other = 'a7112a9d-85f7-469f-94a8-dd453736d090';
+        $this->postJson('/api/store-manager/pos/draft/lease', ['tab_id' => $tab])->assertOk();
+        $this->putJson('/api/store-manager/pos/draft/line', ['tab_id' => $tab, 'revision' => 0, 'product_id' => $product->id, 'quantity' => 1])->assertOk();
+        $product->update(['status' => 'hidden']);
+        $this->deleteJson('/api/store-manager/pos/draft/lease', ['tab_id' => $tab])->assertNoContent();
+        $this->postJson('/api/store-manager/pos/draft/lease', ['tab_id' => $other])->assertOk()->assertJsonPath('lines.0.product_id', $product->id);
+        $payload = ['tab_id' => $other, 'revision' => 1, 'product_id' => $product->id, 'quantity' => 0];
+        $this->putJson('/api/store-manager/pos/draft/line', [...$payload, 'tab_id' => $tab])->assertStatus(409);
+        $this->putJson('/api/store-manager/pos/draft/line', [...$payload, 'revision' => 0])->assertStatus(409);
+        $this->putJson('/api/store-manager/pos/draft/line', $payload)->assertOk()->assertJsonPath('lines', [])->assertJsonPath('revision', 2);
+        $this->putJson('/api/store-manager/pos/draft/line', [...$payload, 'revision' => 2])->assertNotFound();
+        $this->postJson('/api/store-manager/pos/draft/lease', ['tab_id' => $other])->assertOk()->assertJsonPath('lines', []);
+    }
+
+    public function test_missing_draft_product_remains_in_snapshot_and_can_be_removed(): void
+    {
+        [$manager, , $store] = $this->createStoreManagerWithStore();
+        $this->signInPortal($manager);
+        $tab = '14ce5794-26bc-431b-a1f2-c222e22260d7';
+        $this->postJson('/api/store-manager/pos/draft/lease', ['tab_id' => $tab])->assertOk();
+        DB::table('pos_drafts')->where('store_id', $store->id)->update(['lines' => json_encode([['product_id' => 999999, 'quantity' => 1]])]);
+        $this->postJson('/api/store-manager/pos/draft/lease', ['tab_id' => $tab])->assertOk()
+            ->assertJsonPath('lines.0.product_id', 999999)->assertJsonPath('products', []);
+        $this->putJson('/api/store-manager/pos/draft/line', ['tab_id' => $tab, 'revision' => 0, 'product_id' => 999999, 'quantity' => 0])
+            ->assertOk()->assertJsonPath('lines', []);
     }
 
     public function test_reconnection_cannot_apply_a_scan_from_an_earlier_generation(): void
