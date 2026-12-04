@@ -795,6 +795,10 @@
   background: #D97706;
 }
 
+.dotOffline {
+  background: var(--color-stone);
+}
+
 .phoneIdentity {
   display: grid;
   gap: 4px;

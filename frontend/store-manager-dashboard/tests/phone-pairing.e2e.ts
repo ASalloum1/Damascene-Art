@@ -32,6 +32,7 @@ test('a paired phone scan reaches the ready POS and stops during review', { sess
   await expect(main.getByRole('button', '1 phone connected')).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', '1 phone connected').tap();
   await expect(screen.getByRole('dialog', 'Manage paired phones').getByText('Counter phone')).toBeVisible();
+  await expect(screen.getByRole('dialog', 'Manage paired phones').getByText('Connected · Ready')).toBeVisible();
   await expect.poll(() => browser.evaluate(() => document.querySelector('[role="dialog"]')?.getAnimations().every((animation) => animation.playState === 'finished'))).toBe(true);
   await app.screenshot('manage-desktop-en-dark');
   await screen.getByRole('dialog', 'Manage paired phones').getByRole('button', 'Close').last().tap();

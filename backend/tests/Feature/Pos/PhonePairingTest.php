@@ -209,6 +209,18 @@ class PhonePairingTest extends TestCase
         $this->postJson('/api/store-manager/pos/draft/lease', ['tab_id' => $other])->assertOk();
     }
 
+    public function test_manager_phone_list_reports_pos_readiness(): void
+    {
+        [$manager] = $this->createStoreManagerWithStore();
+        $this->signInPortal($manager);
+        $this->getJson('/api/store-manager/pos/phones')->assertOk()->assertJsonPath('pos_ready', false);
+        $tab = '14ce5794-26bc-431b-a1f2-c222e22260d7';
+        $this->postJson('/api/store-manager/pos/draft/lease', ['tab_id' => $tab, 'realtime_ready' => true])->assertOk();
+        $this->getJson('/api/store-manager/pos/phones')->assertOk()->assertJsonPath('pos_ready', true);
+        $this->postJson('/api/store-manager/pos/draft/review', ['tab_id' => $tab, 'revision' => 0])->assertOk();
+        $this->getJson('/api/store-manager/pos/phones')->assertOk()->assertJsonPath('pos_ready', false);
+    }
+
     public function test_ready_desktop_acknowledges_a_scan_once_and_phone_receives_no_price(): void
     {
         [$manager, , $store] = $this->createStoreManagerWithStore();

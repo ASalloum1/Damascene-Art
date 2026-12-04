@@ -22,7 +22,7 @@ class PhonePairingController extends Controller
             ->where('expires_at', '>', now())->orderBy('id')
             ->get(['id', 'label', 'expires_at', 'last_scanned_at', 'last_seen_at', 'scan_count']);
 
-        return response()->json(['devices' => $devices])->header('Cache-Control', 'no-store');
+        return response()->json(['devices' => $devices, 'pos_ready' => $this->posReady($storeId)])->header('Cache-Control', 'no-store');
     }
 
     public function rename(Request $request, int $id): JsonResponse
@@ -70,15 +70,21 @@ class PhonePairingController extends Controller
     {
         $device = $request->attributes->get('phone.device');
         $store = DB::table('stores')->where('id', $device->store_id)->value('name');
-        $draft = DB::table('pos_drafts')->where('store_id', $device->store_id)->where('state', 'editing')->where('phone_ready', true)->where('lease_expires_at', '>', now())->first();
+
+        return response()->json(['label' => $device->label, 'store_name' => $store, 'expires_at' => $device->expires_at, 'ready' => $this->posReady($device->store_id)])
+            ->header('Cache-Control', 'no-store');
+    }
+
+    private function posReady(int $storeId): bool
+    {
+        $draft = DB::table('pos_drafts')->where('store_id', $storeId)->where('state', 'editing')->where('phone_ready', true)->where('lease_expires_at', '>', now())->first();
         $ready = $draft && DB::table(config('session.table'))->where('id', $draft->session_id)->where('scope', 'staff')
             ->where('user_id', $draft->user_id)->where('auth_version', $draft->auth_version)->where('expires_at', '>', now())
             ->where(fn ($query) => $query->whereNull('absolute_expires_at')->orWhere('absolute_expires_at', '>', now()))->exists()
             && DB::table('users')->where('id', $draft->user_id)->where('session_version', $draft->auth_version)
                 ->where('type', 'store-manager')->whereRaw('LOWER(TRIM(status)) IN (?, ?, ?, ?)', PortalActorAccess::ACTIVE_STATUSES)->exists();
 
-        return response()->json(['label' => $device->label, 'store_name' => $store, 'expires_at' => $device->expires_at, 'ready' => (bool) $ready])
-            ->header('Cache-Control', 'no-store');
+        return (bool) $ready;
     }
 
     public function heartbeat(Request $request): JsonResponse

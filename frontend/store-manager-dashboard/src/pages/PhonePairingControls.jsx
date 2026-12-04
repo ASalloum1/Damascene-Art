@@ -13,6 +13,7 @@ function timestamp(value) {
 export default function PhonePairingControls({ request, english, storeName, theme }) {
   usePairingTheme(theme);
   const [devices, setDevices] = useState([]);
+  const [posReady, setPosReady] = useState(false);
   const [modal, setModal] = useState(null);
   const [pairing, setPairing] = useState(null);
   const [now, setNow] = useState(() => Date.now());
@@ -20,7 +21,11 @@ export default function PhonePairingControls({ request, english, storeName, them
   const [label, setLabel] = useState('');
   const [confirm, setConfirm] = useState(null);
   const [error, setError] = useState('');
-  const refresh = useCallback(() => request('posPhones').then((data) => { setDevices(data.devices); setNow(Date.now()); }), [request]);
+  const refresh = useCallback(() => request('posPhones').then((data) => { setDevices(data.devices); setPosReady(data.pos_ready); setNow(Date.now()); }).catch((failure) => {
+    setPosReady(false);
+    setNow(Date.now());
+    throw failure;
+  }), [request]);
 
   useEffect(() => {
     refresh().catch(() => {});
@@ -75,9 +80,10 @@ export default function PhonePairingControls({ request, english, storeName, them
   const connected = devices.filter((device) => device.last_seen_at && now - timestamp(device.last_seen_at) < 15000).length;
   return (
     <>
-      <Button size="sm" variant="outline" icon={Smartphone} onClick={() => devices.length ? setModal('manage') : pair()}>
+      <button type="button" className={connected ? styles.connectedBadgeBtn : styles.pairTriggerBtn} onClick={() => devices.length ? setModal('manage') : pair()}>
+        {connected ? <span className={styles.connectedPulseDot} aria-hidden="true" /> : <Smartphone size={16} aria-hidden="true" />}
         {devices.length ? (english ? `${connected} ${connected === 1 ? 'phone' : 'phones'} connected` : `${connected} ${connected >= 3 && connected <= 10 ? 'هواتف متصلة' : 'هاتف متصل'}`) : (english ? 'Pair phone scanner' : 'ربط الهاتف كقارئ')}
-      </Button>
+      </button>
       <Modal isOpen={modal === 'pair'} onClose={() => setModal(null)} title={english ? 'Pair Employee Phone as QR Scanner' : 'ربط هاتف موظف كقارئ QR'} size="md" theme={theme} dir={english ? 'ltr' : 'rtl'} variant="phone-pairing" closeLabel={english ? 'Close' : 'إغلاق'}
         footer={<div className={styles.modalFooterSpread}><span className={styles.footerCapacityHint}>{english ? 'Capacity' : 'السعة المتاحة'}: {devices.length} / 5</span><Button variant="outline" size="sm" onClick={() => setModal(null)}>{english ? 'Close' : 'إغلاق'}</Button></div>}>
         <div className={styles.pairingModalBody} dir={english ? 'ltr' : 'rtl'}>
@@ -104,7 +110,11 @@ export default function PhonePairingControls({ request, english, storeName, them
           <div className={styles.manageSummaryStrip}><div className={styles.manageSummaryText}><strong>{devices.length} / 5 {english ? `phones paired for ${storeName}` : `هواتف مقترنة بفرع ${storeName}`}</strong><span>{english ? 'Scan-only access for 7 days.' : 'صلاحية مسح فقط لمدة 7 أيام.'}</span></div><span className={styles.capacityBadge} dir="ltr">{devices.length} / 5</span></div>
           {error ? <p role="alert">{error}</p> : null}
           {confirm ? <div className={styles.confirmDangerBar} role="alert"><span>{english ? 'Disconnect selected phone(s)?' : 'فصل الهواتف المحددة؟'}</span><div className={styles.confirmDangerActions}><Button size="sm" variant="danger" onClick={() => mutate(() => confirm === 'all' ? request('posRevokePhones') : request('posRevokePhone', confirm))}>{english ? 'Confirm' : 'تأكيد'}</Button><Button size="sm" variant="outline" onClick={() => setConfirm(null)}>{english ? 'Cancel' : 'إلغاء'}</Button></div></div> : null}
-          <ul className={styles.phoneList}>{devices.map((device) => <li className={styles.phoneRow} key={device.id}><div className={styles.phoneRowMain}><div className={styles.phoneIconWrap}><Smartphone size={18} /></div><div className={styles.phoneIdentity}>{editing === device.id ? <form className={styles.inlineRenameForm} onSubmit={(event) => { event.preventDefault(); mutate(() => request('posRenamePhone', device.id, { label })); }}><input aria-label={english ? 'Short phone label' : 'تسمية قصيرة للهاتف'} maxLength={80} value={label} onChange={(event) => setLabel(event.target.value)} /><Button size="sm" type="submit">{english ? 'Save' : 'حفظ'}</Button></form> : <div className={styles.phoneTitleRow}><strong>{device.label}</strong><button className={styles.renameTriggerBtn} onClick={() => { setEditing(device.id); setLabel(device.label); }}><Pencil size={13} />{english ? 'Rename' : 'تسمية'}</button></div>}<div className={styles.phoneStatsRow}><span>{english ? 'Last scan' : 'آخر مسح'}: {device.last_scanned_at ? new Date(timestamp(device.last_scanned_at)).toLocaleString('en-US') : '—'}</span><span>{english ? 'Scans' : 'المسوحات'}: {device.scan_count}</span><span>{Math.max(0, Math.ceil((timestamp(device.expires_at) - now) / 86400000))} {english ? 'days left' : 'أيام متبقية'}</span></div></div></div><Button size="sm" variant="outline" icon={Unlink} onClick={() => setConfirm(device.id)}>{english ? 'Disconnect' : 'فصل'}</Button></li>)}</ul>
+          <ul className={styles.phoneList}>{devices.map((device) => {
+            const online = Boolean(device.last_seen_at && now - timestamp(device.last_seen_at) < 15000);
+            const status = !online ? (english ? 'Offline' : 'غير متصل') : posReady ? (english ? 'Connected · Ready' : 'متصل · جاهز للمسح') : (english ? 'Connected · Waiting for POS' : 'متصل · بانتظار شاشة البيع');
+            return <li className={styles.phoneRow} key={device.id}><div className={styles.phoneRowMain}><div className={styles.phoneIconWrap}><Smartphone size={18} /><span className={`${styles.phoneStatusDot} ${online ? (posReady ? styles.dotLive : styles.dotPaused) : styles.dotOffline}`} aria-hidden="true" /></div><div className={styles.phoneIdentity}>{editing === device.id ? <form className={styles.inlineRenameForm} onSubmit={(event) => { event.preventDefault(); mutate(() => request('posRenamePhone', device.id, { label })); }}><input aria-label={english ? 'Short phone label' : 'تسمية قصيرة للهاتف'} maxLength={80} value={label} onChange={(event) => setLabel(event.target.value)} /><Button size="sm" type="submit">{english ? 'Save' : 'حفظ'}</Button></form> : <div className={styles.phoneTitleRow}><strong>{device.label}</strong><button className={styles.renameTriggerBtn} onClick={() => { setEditing(device.id); setLabel(device.label); }}><Pencil size={13} />{english ? 'Rename' : 'تسمية'}</button></div>}<div className={styles.phoneAutoMeta}>{status}</div><div className={styles.phoneStatsRow}><span>{english ? 'Last scan' : 'آخر مسح'}: {device.last_scanned_at ? new Date(timestamp(device.last_scanned_at)).toLocaleString('en-US') : '—'}</span><span>{english ? 'Scans' : 'المسوحات'}: {device.scan_count}</span><span>{Math.max(0, Math.ceil((timestamp(device.expires_at) - now) / 86400000))} {english ? 'days left' : 'أيام متبقية'}</span></div></div></div><Button size="sm" variant="outline" className={styles.disconnectBtn} icon={Unlink} onClick={() => setConfirm(device.id)}>{english ? 'Disconnect' : 'فصل'}</Button></li>;
+          })}</ul>
         </div>
       </Modal>
     </>
