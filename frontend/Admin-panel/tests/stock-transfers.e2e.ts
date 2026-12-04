@@ -6,10 +6,11 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
 
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/');
-  await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
 
   const navigation = screen.getByRole('navigation');
-  await navigation.getByRole('button', 'تحويلات البضاعة').tap();
+  await navigation.getByRole('button', 'إدارة المنتجات').tap();
+  await screen.getByRole('tab', 'التحويلات').tap();
   await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 1 })).toBeVisible();
 
   await main.getByRole('button', 'نقل بضاعة').tap();

@@ -1,175 +1,385 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEchoNotification } from '@laravel/echo-react';
 import { ToastProvider } from './components/ui/Toast.jsx';
-import { AuthProvider } from './context/AuthContext.jsx';
+import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import { StoreManagerProvider, useStoreManager } from './context/StoreManagerContext.jsx';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
-import { mockOrders } from './data/mockData.js';
-import { menuItems, onlineManagerMenuItems } from './data/menuData.js';
-import { useAuth } from './context/AuthContext.jsx';
+import {
+  getStoreLegacyAliases,
+  menuItems,
+  onlineManagerMenuItems,
+  STORE_FORBIDDEN_SLUGS,
+  STORE_ROUTES,
+} from './data/menuData.js';
 import StaffLoginForm from '../../shared/StaffLoginForm.jsx';
 import { AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../shared/authPreferencesContext.js';
+import { fetchInternalConversations, fetchSupportConversations } from '../../shared/internalMessagingApi.mjs';
+import { ensureStaffEcho } from './utils/staffEcho.js';
+import { useStaffNotifications } from '../../shared/useStaffNotifications.js';
+import StaffRouteStatus from '../../shared/StaffRouteStatus.jsx';
+import {
+  buildNavigationOptions,
+  buildRouteUrl,
+  formatDocumentTitle,
+  normalizeBasePath,
+  pushRoute,
+  replaceRoute,
+  resolveStaffRoute,
+} from '../../shared/staffRouter.mjs';
 import styles from './App.module.css';
 
-const DashboardPage = lazy(() => import('./pages/DashboardPage.jsx'));
-const ProductsPage = lazy(() => import('./pages/ProductsPage.jsx'));
-const PosSalesPage = lazy(() => import('./pages/PosSalesPage.jsx'));
-const InventoryPage = lazy(() => import('./pages/InventoryPage.jsx'));
-const OrdersPage = lazy(() => import('./pages/OrdersPage.jsx'));
-const ReportsPage = lazy(() => import('./pages/ReportsPage.jsx'));
-const ReviewsPage = lazy(() => import('./pages/ReviewsPage.jsx'));
-const NotificationsPage = lazy(() => import('./pages/NotificationsPage.jsx'));
-const ProfilePage = lazy(() => import('./pages/ProfilePage.jsx'));
-const MessagesPage = lazy(() => import('./pages/MessagesPage.jsx'));
-const MarketingScenePage = lazy(() => import('./pages/MarketingScenePage.jsx'));
-const OnlineSalesSourcesPage = lazy(() => import('./pages/OnlineSalesSourcesPage.jsx'));
-const OnlineManagerProfilePage = lazy(() => import('./pages/OnlineManagerProfilePage.jsx'));
-const StockTransfersPage = lazy(() => import('./pages/StockTransfersPage.jsx'));
-const ProductRequestsPage = lazy(() => import('./pages/ProductRequestsPage.jsx'));
-const ExpensesVendorsPage = lazy(() => import('./pages/ExpensesVendorsPage.jsx'));
-const OrderFulfillmentTasksPage = lazy(() => import('./pages/OrderFulfillmentTasksPage.jsx'));
-const OnlineOrdersPage = lazy(() => import('./pages/OnlineOrdersPage.jsx'));
-const ReturnsPage = lazy(() => import('./pages/ReturnsPage.jsx'));
-const ReturnFollowupsPage = lazy(() => import('./pages/ReturnFollowupsPage.jsx'));
-const BranchSettlementsPage = lazy(() => import('./pages/BranchSettlementsPage.jsx'));
-const FinancialReportsPage = lazy(() => import('./pages/FinancialReportsPage.jsx'));
+function StaffNotificationSubscriber({ userId, broadcastChannelKey, onNotify }) {
+  const onNotifyRef = useRef(onNotify);
+  useEffect(() => {
+    onNotifyRef.current = onNotify;
+  }, [onNotify]);
 
-const pages = {
+  useEchoNotification(
+    `App.Models.User.${userId}.${broadcastChannelKey}`,
+    () => {
+      onNotifyRef.current();
+    },
+    [],
+    [userId, broadcastChannelKey],
+  );
+
+  return null;
+}
+
+const DashboardPage = lazy(() => import('./pages/DashboardPage.jsx'));
+const ProductsHubPage = lazy(() => import('./pages/ProductsHubPage.jsx'));
+const PosSalesPage = lazy(() => import('./pages/PosSalesPage.jsx'));
+const EmployeePhoneScannerPage = lazy(() => import('./pages/EmployeePhoneScannerPage.jsx'));
+const ReturnsPage = lazy(() => import('./pages/ReturnsPage.jsx'));
+const OrderFulfillmentTasksPage = lazy(() => import('./pages/OrderFulfillmentTasksPage.jsx'));
+const CustomerOrdersHubPage = lazy(() => import('./pages/CustomerOrdersHubPage.jsx'));
+const DailyLogPage = lazy(() => import('./pages/DailyLogPage.jsx'));
+const ExpensesVendorsPage = lazy(() => import('./pages/ExpensesVendorsPage.jsx'));
+const ReportsHubPage = lazy(() => import('./pages/ReportsHubPage.jsx'));
+const MarketingScenePage = lazy(() => import('./pages/MarketingScenePage.jsx'));
+const ReviewsPage = lazy(() => import('./pages/ReviewsPage.jsx'));
+const CouponsPage = lazy(() => import('./pages/CouponsPage.jsx'));
+const MessagesPage = lazy(() => import('./pages/MessagesPage.jsx'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage.jsx'));
+const OnlineManagerProfilePage = lazy(() => import('./pages/OnlineManagerProfilePage.jsx'));
+
+const PAGES = {
   dashboard: DashboardPage,
-  products: ProductsPage,
-  pos: PosSalesPage,
-  inventory: InventoryPage,
-  orders: OrdersPage,
-  reports: ReportsPage,
-  reviews: ReviewsPage,
-  'marketing-scene': MarketingScenePage,
-  notifications: NotificationsPage,
-  profile: ProfilePage,
-  messages: MessagesPage,
-  'online-sources': OnlineSalesSourcesPage,
-  'stock-transfers': StockTransfersPage,
-  'online-transfers': StockTransfersPage,
-  'product-requests': ProductRequestsPage,
-  'my-requests': ProductsPage,
-  'expenses-vendors': ExpensesVendorsPage,
+  products: ProductsHubPage,
   'order-fulfillment-tasks': OrderFulfillmentTasksPage,
-  'online-orders': OnlineOrdersPage,
+  pos: PosSalesPage,
   returns: ReturnsPage,
-  'return-followups': ReturnFollowupsPage,
-  settlements: BranchSettlementsPage,
-  'financial-reports': FinancialReportsPage,
+  'online-orders': CustomerOrdersHubPage,
+  'daily-log': DailyLogPage,
+  'expenses-vendors': ExpensesVendorsPage,
+  reports: ReportsHubPage,
+  'marketing-scene': MarketingScenePage,
+  reviews: ReviewsPage,
+  coupons: CouponsPage,
+  messages: MessagesPage,
+  profile: ProfilePage,
 };
+
+function resolveCurrentLocation(basePath, role, isOnlineManager) {
+  return resolveStaffRoute({
+    pathname: window.location.pathname,
+    search: window.location.search,
+    basePath,
+    role,
+    routes: STORE_ROUTES,
+    forbiddenSlugs: STORE_FORBIDDEN_SLUGS,
+    foreignPrefixes: ['/admin'],
+    legacyAliases: getStoreLegacyAliases(isOnlineManager),
+  });
+}
 
 function Dashboard() {
   const { user } = useAuth();
   const { preferences } = useAuthPreferences();
   const { request } = useStoreManager();
   const english = preferences.language === 'en';
-  const isOnlineManager = user?.role === 'online-manager';
-  const navigationLabels = english ? {
-    products: 'Products',
-    inventory: 'Inventory',
-    'my-requests': 'My Requests',
-    'product-requests': 'Review Requests',
-    'online-transfers': 'Online Transfers',
-  } : {};
-  const navigationItems = (isOnlineManager ? onlineManagerMenuItems : menuItems)
-    .map((item) => ({ ...item, label: navigationLabels[item.id] || item.label }));
-  const initialParams = new URLSearchParams(window.location.search);
-  const initialPage = initialParams.get('page');
-  const [selectedPage, setSelectedPage] = useState(() => initialPage === 'stock-transfers' && !isOnlineManager ? 'products' : initialPage || 'dashboard');
-  const [navigationOptions, setNavigationOptions] = useState(() => ({ tab: initialParams.get('tab') || (initialPage === 'stock-transfers' && !isOnlineManager ? 'transfers' : undefined) }));
+  const role = user?.role || 'store-manager';
+  const isOnlineManager = role === 'online-manager';
+  const basePath = useMemo(() => normalizeBasePath(import.meta.env.BASE_URL || '/'), []);
+  const navigationItems = isOnlineManager ? onlineManagerMenuItems : menuItems;
+  const [locationTick, setLocationTick] = useState(0);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [notificationCount, setNotificationCount] = useState(0);
+  const [messagesUnreadCount, setMessagesUnreadCount] = useState(0);
+  const echoReady = ensureStaffEcho(
+    user?.id && user?.broadcastChannelKey ? `${role}:${user.id}:${user.broadcastChannelKey}` : null,
+  );
+
+  const routeState = useMemo(() => {
+    void locationTick;
+    return resolveCurrentLocation(basePath, role, isOnlineManager);
+  }, [basePath, role, isOnlineManager, locationTick]);
+
+  // Normalize legacy ?page=... or invalid tab query params once with replaceState.
   useEffect(() => {
-    document.documentElement.lang = preferences.language;
+    if (routeState.status === 'ok' && routeState.needsReplace) {
+      replaceRoute(routeState.canonicalUrl);
+    }
+  }, [routeState]);
+
+  // Subscribe to browser Back/Forward navigation.
+  useEffect(() => {
+    function handlePopState() {
+      setMobileOpen(false);
+      setLocationTick((tick) => tick + 1);
+    }
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  // Sync document language, direction, and title on every route/preference change.
+  const portalTitle = isOnlineManager
+    ? (english ? 'Online Store Dashboard' : 'لوحة الأونلاين')
+    : (english ? 'Branch Dashboard' : 'لوحة الفرع');
+
+  const pageTitle = routeState.status === 'ok'
+    ? (english ? routeState.route.labels.en : routeState.route.labels.ar)
+    : routeState.status === 'forbidden'
+      ? (english ? 'Access Denied' : 'لا تملك صلاحية الوصول لهذه الصفحة')
+      : (english ? 'Page Not Found' : 'الصفحة غير موجودة');
+
+  useEffect(() => {
+    document.documentElement.lang = english ? 'en' : 'ar';
     document.documentElement.dir = english ? 'ltr' : 'rtl';
     document.body.dataset.authTheme = preferences.theme;
-  }, [english, preferences.language, preferences.theme]);
-  const activePage = navigationItems.some((item) => item.id === selectedPage)
-    ? selectedPage
-    : navigationItems[0].id;
+    document.title = formatDocumentTitle(pageTitle, portalTitle, preferences.language);
+  }, [english, preferences.language, preferences.theme, pageTitle, portalTitle]);
 
-  const ActivePage = isOnlineManager && activePage === 'profile'
-    ? OnlineManagerProfilePage
-    : pages[activePage];
-
-  function navigateToPage(page, options = {}) {
-    const branchTransfer = !isOnlineManager && page === 'stock-transfers';
-    setSelectedPage(branchTransfer ? 'products' : page);
-    setNavigationOptions(branchTransfer
-      ? { ...options, tab: 'transfers' }
-      : page === 'my-requests' ? { ...options, tab: 'requests' } : options || {});
-    setMobileOpen(false);
-  }
-
-  const refreshNotifications = useCallback(async () => {
-    try {
-      const result = await request('notifications');
-      setNotificationCount((result?.notifications ?? []).filter((notification) => !notification.read).length);
-    } catch (error) {
-      console.error('Dashboard.refreshNotifications: failed to load unread count', { status: error?.status, message: error?.message });
+  const navigateToPage = useCallback((pageId, options = {}) => {
+    const legacy = getStoreLegacyAliases(isOnlineManager)[pageId];
+    const targetId = legacy ? legacy.routeId : pageId;
+    const targetRoute = STORE_ROUTES.find((item) => item.id === targetId || item.slug === targetId);
+    const query = {};
+    for (const [key, value] of Object.entries(options || {})) {
+      if (key === 'navNonce') continue;
+      if (key === 'filters' && value && typeof value === 'object' && !Array.isArray(value)) {
+        for (const [filterKey, filterValue] of Object.entries(value)) {
+          if (filterValue !== undefined && filterValue !== null && filterValue !== '') {
+            query[filterKey] = String(filterValue);
+          }
+        }
+      } else if (value !== undefined && value !== null && value !== '') {
+        query[key] = String(value);
+      }
     }
-  }, [request, setNotificationCount]);
+    if (legacy?.tab && !query.tab) query.tab = legacy.tab;
+    const nextUrl = targetRoute
+      ? buildRouteUrl(basePath, targetRoute.slug, query)
+      : buildRouteUrl(basePath, String(targetId || ''), query);
+    pushRoute(nextUrl);
+    setMobileOpen(false);
+    setLocationTick((tick) => tick + 1);
+  }, [basePath, isOnlineManager]);
+
+  const replaceQuery = useCallback((nextQuery = {}) => {
+    if (routeState.status !== 'ok') return;
+    const merged = { ...routeState.query, ...nextQuery };
+    for (const key of Object.keys(merged)) {
+      if (merged[key] === undefined || merged[key] === null || merged[key] === '') {
+        delete merged[key];
+      }
+    }
+    const nextUrl = buildRouteUrl(basePath, routeState.route.slug, merged);
+    replaceRoute(nextUrl);
+    setLocationTick((tick) => tick + 1);
+  }, [basePath, routeState]);
+
+  const handleTabChange = useCallback((tabId) => {
+    replaceQuery({ tab: tabId });
+  }, [replaceQuery]);
+
+  const loadNotifications = useCallback((signal) => request('notifications', signal), [request]);
+  const markNotificationRead = useCallback((id) => request('markNotificationRead', id), [request]);
+  const markAllNotificationsRead = useCallback(() => request('markAllNotificationsRead'), [request]);
+
+  const {
+    notifications,
+    unreadCount,
+    loading: notificationsLoading,
+    error: notificationsError,
+    refresh: refreshNotifications,
+    markRead: handleMarkNotificationRead,
+    markAllRead: handleMarkAllNotificationsRead,
+  } = useStaffNotifications({
+    english,
+    logContext: 'Dashboard',
+    loadNotifications,
+    markNotificationRead,
+    markAllNotificationsRead,
+  });
+
+  const refreshMessagesUnread = useCallback(async (signal) => {
+    try {
+      const [internalRes, supportRes] = await Promise.all([
+        fetchInternalConversations({ signal }),
+        isOnlineManager
+          ? fetchSupportConversations({ signal }).catch(() => ({ total_unread_count: 0 }))
+          : Promise.resolve({ total_unread_count: 0 }),
+      ]);
+      if (!signal?.aborted) {
+        setMessagesUnreadCount(
+          Number(internalRes?.total_unread_count ?? 0) + Number(supportRes?.total_unread_count ?? 0),
+        );
+      }
+    } catch (error) {
+      if (!signal?.aborted) {
+        console.error('Dashboard.refreshMessagesUnread: failed to load unread messages count', { status: error?.status, message: error?.message });
+      }
+    }
+  }, [isOnlineManager]);
+
+  const handleRealtimeNotification = useCallback(() => {
+    void refreshNotifications();
+    void refreshMessagesUnread();
+    window.dispatchEvent(new Event('internal-messages-refresh'));
+    if (isOnlineManager) {
+      window.dispatchEvent(new Event('support-messages-refresh'));
+    }
+  }, [isOnlineManager, refreshNotifications, refreshMessagesUnread]);
 
   useEffect(() => {
     const controller = new AbortController();
-    request('notifications', controller.signal)
-      .then((result) => {
+    Promise.all([
+      fetchInternalConversations({ signal: controller.signal }),
+      isOnlineManager
+        ? fetchSupportConversations({ signal: controller.signal }).catch(() => ({ total_unread_count: 0 }))
+        : Promise.resolve({ total_unread_count: 0 }),
+    ])
+      .then(([internalRes, supportRes]) => {
         if (!controller.signal.aborted) {
-          setNotificationCount((result?.notifications ?? []).filter((notification) => !notification.read).length);
+          setMessagesUnreadCount(
+            Number(internalRes?.total_unread_count ?? 0) + Number(supportRes?.total_unread_count ?? 0),
+          );
         }
       })
-      .catch((error) => {
-        if (!controller.signal.aborted) {
-          console.error('Dashboard: failed to load unread notification count', { status: error?.status, message: error?.message });
-        }
-      });
-    window.addEventListener('system-notifications-updated', refreshNotifications);
+      .catch(() => {});
+    const handleUnreadUpdate = (event) => {
+      if (typeof event?.detail?.total === 'number') {
+        setMessagesUnreadCount(event.detail.total);
+      } else {
+        void refreshMessagesUnread();
+      }
+    };
+    window.addEventListener('internal-messages-unread-updated', handleUnreadUpdate);
     return () => {
       controller.abort();
-      window.removeEventListener('system-notifications-updated', refreshNotifications);
+      window.removeEventListener('internal-messages-unread-updated', handleUnreadUpdate);
     };
-  }, [request, refreshNotifications]);
+  }, [isOnlineManager, refreshMessagesUnread]);
 
-  // Derive sidebar nav badge counts from local mock data.
-  // TODO: lift Messages mock to data/mockData.js and wire `messages` here.
-  const badgeCounts = useMemo(() => ({
-    notifications: notificationCount,
-    orders: isOnlineManager ? 0 : mockOrders.filter((o) => o.status === 'جديد').length,
-    messages: 0,
-  }), [isOnlineManager, notificationCount]);
+  const handleSelectNotification = useCallback((notification) => {
+    if (!notification?.link) return;
+    try {
+      const parsed = new URL(notification.link, window.location.origin);
+      let pathname = parsed.pathname;
+      if (basePath === '/' && (pathname === '/store' || pathname.startsWith('/store/'))) {
+        pathname = pathname.slice('/store'.length) || '/';
+      }
+      const searchParams = new URLSearchParams(parsed.search);
+      if (searchParams.has('countId') && !searchParams.has('tab')) {
+        searchParams.set('tab', 'treasury');
+      }
+      const normalizedSearch = searchParams.toString() ? `?${searchParams.toString()}` : '';
+      const resolved = resolveStaffRoute({
+        pathname,
+        search: normalizedSearch,
+        basePath,
+        role,
+        routes: STORE_ROUTES,
+        forbiddenSlugs: STORE_FORBIDDEN_SLUGS,
+        foreignPrefixes: ['/admin'],
+        legacyAliases: getStoreLegacyAliases(isOnlineManager),
+      });
+      if (resolved.status === 'ok') {
+        pushRoute(resolved.canonicalUrl);
+        setLocationTick((tick) => tick + 1);
+      }
+    } catch {
+      // Ignore malformed notification link.
+    }
+  }, [basePath, role, isOnlineManager]);
+
+  const activePageId = routeState.status === 'ok' ? routeState.route.id : null;
+  const activeNavItem = navigationItems.find((item) => item.id === activePageId);
+  const ActivePage = activePageId
+    ? (isOnlineManager && activePageId === 'profile' ? OnlineManagerProfilePage : PAGES[activePageId])
+    : null;
+
+  const navigationOptions = useMemo(
+    () => buildNavigationOptions(routeState, locationTick),
+    [routeState, locationTick],
+  );
+
+  const navigationKey = `${routeState.status}:${routeState.canonicalUrl}`;
 
   return (
-    <div className={styles.layout}>
+    <div
+      className={styles.layout}
+      lang={english ? 'en' : 'ar'}
+      dir={english ? 'ltr' : 'rtl'}
+      data-staff-theme={preferences.theme}
+    >
+      {echoReady && user?.id && user?.broadcastChannelKey ? (
+        <StaffNotificationSubscriber
+          userId={user.id}
+          broadcastChannelKey={user.broadcastChannelKey}
+          onNotify={handleRealtimeNotification}
+        />
+      ) : null}
       <Sidebar
-        activePage={activePage}
+        activePage={activePageId}
         onNavigate={navigateToPage}
         collapsed={sidebarCollapsed}
         onToggle={() => setSidebarCollapsed((collapsed) => !collapsed)}
         mobileOpen={mobileOpen}
         onMobileClose={() => setMobileOpen(false)}
-        badgeCounts={badgeCounts}
+        badgeCounts={{ messages: messagesUnreadCount }}
         items={navigationItems}
-        subtitle={isOnlineManager ? 'إدارة المتجر الإلكتروني' : undefined}
+        subtitle={portalTitle}
       />
       <div className={styles.body}>
         <Header
-          activePage={activePage}
+          pageTitle={pageTitle}
+          pageIcon={activeNavItem?.icon}
           onNavigate={navigateToPage}
           onMobileMenuOpen={() => setMobileOpen(true)}
-          notificationCount={badgeCounts.notifications}
-          items={navigationItems}
-          showNotifications
+          notifications={notifications}
+          notificationCount={unreadCount}
+          notificationsLoading={notificationsLoading}
+          notificationsError={notificationsError}
+          onOpenNotifications={() => refreshNotifications()}
+          onRetryNotifications={() => refreshNotifications()}
+          onMarkNotificationRead={handleMarkNotificationRead}
+          onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
+          onSelectNotification={handleSelectNotification}
+          navigationKey={navigationKey}
         />
-        <main id="main-content" className={styles.content} aria-label="محتوى الصفحة">
-          <div key={activePage} className={styles.pageWrapper}>
-            <Suspense fallback={<div className={styles.pageLoading} role="status">{english ? 'Loading page...' : 'جارٍ تحميل الصفحة...'}</div>}>
-              <ActivePage onNavigate={navigateToPage} navigationOptions={navigationOptions} />
-            </Suspense>
-          </div>
+        <main id="main-content" className={styles.content} aria-label={english ? 'Page content' : 'محتوى الصفحة'}>
+          {routeState.status === 'ok' && ActivePage ? (
+            <div key={activePageId} className={styles.pageWrapper}>
+              <Suspense fallback={<div className={styles.pageLoading} role="status">{english ? 'Loading page...' : 'جارٍ تحميل الصفحة...'}</div>}>
+                <ActivePage
+                  onNavigate={navigateToPage}
+                  navigationOptions={navigationOptions}
+                  onTabChange={handleTabChange}
+                  onFilterChange={replaceQuery}
+                />
+              </Suspense>
+            </div>
+          ) : (
+            <StaffRouteStatus
+              status={routeState.status === 'forbidden' ? 'forbidden' : 'not-found'}
+              language={preferences.language}
+              onGoHome={() => navigateToPage('dashboard')}
+            />
+          )}
         </main>
       </div>
     </div>
@@ -177,9 +387,12 @@ function Dashboard() {
 }
 
 export default function App() {
+  const phonePath = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/phone-scanner`;
   return (
     <AuthPreferencesProvider scope="staff">
-      {import.meta.env.BASE_URL === '/' && window.location.pathname === '/staff/login' ? (
+      {window.location.pathname === phonePath ? (
+        <Suspense fallback={null}><EmployeePhoneScannerPage /></Suspense>
+      ) : import.meta.env.BASE_URL === '/' && window.location.pathname === '/staff/login' ? (
         <StaffLoginForm standaloneRole="store" />
       ) : (
         <AuthProvider>

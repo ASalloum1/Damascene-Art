@@ -3,12 +3,27 @@
 use App\Http\Controllers\FinancialReportsController;
 use App\Http\Controllers\OnlineManagers\PortalController;
 use App\Http\Controllers\StockTransfers\StockTransferController;
+use App\Http\Controllers\StoreManagers\ExpensesVendorsController;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'portal-protected:staff', 'auth:sanctum', 'reject-personal-access-token', 'portal-csrf:staff', 'actor:online-manager'])->group(function (): void {
     Route::get('dashboard', [PortalController::class, 'dashboard']);
+    Route::get('daily-log', [PortalController::class, 'dailyLog']);
+    Route::get('expenses-vendors', [ExpensesVendorsController::class, 'index']);
+    Route::post('expenses', [ExpensesVendorsController::class, 'storeExpense']);
+    Route::post('vendor-invoices', [ExpensesVendorsController::class, 'storeInvoice']);
+    Route::post('vendor-invoices/{invoice}/payments', [ExpensesVendorsController::class, 'storePayment']);
+    Route::post('vendor-invoices/{invoice}/notes', [ExpensesVendorsController::class, 'storeNote']);
+    Route::post('vendor-invoices/{invoice}/discounts', [ExpensesVendorsController::class, 'storeDiscount']);
+    Route::patch('vendor-invoices/{invoice}/status', [ExpensesVendorsController::class, 'updateInvoiceStatus']);
+    Route::get('coupons', [PortalController::class, 'coupons']);
+    Route::post('coupons', [PortalController::class, 'storeCoupon']);
+    Route::put('coupons/{audience}/{coupon}', [PortalController::class, 'updateCoupon']);
+    Route::delete('coupons/{audience}/{coupon}', [PortalController::class, 'destroyCoupon']);
+    Route::get('messages', [PortalController::class, 'messages']);
+    Route::post('messages/{kind}/{message}/status', [PortalController::class, 'updateMessageStatus']);
     Route::get('settlements', [PortalController::class, 'settlements']);
     Route::get('reports/financial', [FinancialReportsController::class, 'report']);
     Route::get('treasury', [FinancialReportsController::class, 'treasury']);

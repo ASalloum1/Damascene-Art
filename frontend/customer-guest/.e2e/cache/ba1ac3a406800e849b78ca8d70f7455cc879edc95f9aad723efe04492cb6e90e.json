@@ -1,6 +1,6 @@
 {
   "schemaVersion": "trace-1",
-  "createdAt": "2026-11-08T16:51:28.643Z",
+  "createdAt": "2026-12-02T14:32:16.668Z",
   "payload": {
     "actions": [
       {
@@ -29,9 +29,9 @@
       "provider": "chatgpt.responses",
       "model": "gpt-6-luna"
     },
-    "summary": "Opened the Mosaic Mirror product details. The details page shows Mosaic Mirror, its price of $95, availability, rating, and add-to-cart controls.",
-    "startPath": "/",
-    "endPath": "/",
+    "summary": "Opened Mosaic Mirror from the shop. The product details page is displayed at /products/1 with the Mosaic Mirror title and product details.",
+    "startPath": "/shop",
+    "endPath": "/products/1",
     "endAnchors": [
       {
         "role": "button",
@@ -39,10 +39,6 @@
       },
       {
         "text": "Mosaic Mirror"
-      },
-      {
-        "role": "image",
-        "name": "Mosaic Mirror"
       },
       {
         "text": "متوفر"
@@ -60,12 +56,15 @@
       },
       {
         "text": "أضف للسلة"
+      },
+      {
+        "text": "أضف للمفضلة"
       }
     ],
     "goneAnchors": [
       {
         "role": "status",
-        "name": "عرض ١–٨ من ٨ منتج"
+        "name": "عرض ١–٩ من ٩ منتج"
       },
       {
         "role": "heading",
@@ -96,7 +95,7 @@
         "name": "Damascene Art Downtown"
       }
     ],
-    "endWaitMs": 12739,
+    "endWaitMs": 17010,
     "keyedBy": {
       "cacheSchema": "trace-1",
       "policyVersion": "conservative/6",

@@ -7,10 +7,11 @@ test('an admin reviews a branch request and directly adds a product into the war
   const main = screen.getByRole('main');
 
   await app.open('/');
-  await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
 
   const navigation = screen.getByRole('navigation');
-  await navigation.getByRole('button', 'طلبات المنتجات').tap();
+  await navigation.getByRole('button', 'إدارة المنتجات').tap();
+  await screen.getByRole('tab', 'مراجعة الطلبات').tap();
   await expect(main.getByRole('heading', 'طلبات المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', /^طلبات تعديل البطاقة/).tap();
   await expect(main.getByText('لا توجد طلبات في هذا القسم')).toBeVisible();
@@ -30,7 +31,10 @@ test('an admin reviews a branch request and directly adds a product into the war
   await browser.evaluate(() => document.querySelector('section[aria-label^="أثر القرار"]')?.scrollIntoView({ block: 'center' }));
   await app.screenshot('pendingRequest-desktop');
   await browser.setViewport({ width: 390, height: 844 });
-  await expect.poll(() => browser.evaluate(() => document.querySelector('nav[class*="sidebar"]')?.getBoundingClientRect().width ?? 0)).toBeLessThanOrEqual(80);
+  await expect.poll(() => browser.evaluate(() => {
+    const bounds = document.querySelector('nav[class*="sidebar"]')?.getBoundingClientRect();
+    return !bounds || bounds.right <= 0 || bounds.left >= window.innerWidth;
+  })).toBe(true);
   await browser.evaluate(() => document.querySelector('section[aria-label^="أثر القرار"]')?.scrollIntoView({ block: 'center' }));
   const viewport = await browser.evaluate(() => ({ width: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth }));
   expect(viewport.scrollWidth).toBeLessThanOrEqual(viewport.width);
@@ -83,8 +87,8 @@ test('an admin reviews a branch request and directly adds a product into the war
     localStorage.setItem('damascene.auth.staff.theme.v1', 'dark');
     window.location.reload();
   });
-  await expect(screen.getByRole('navigation').getByRole('button', 'طلبات المنتجات')).toBeVisible({ timeout: 10_000 });
-  await screen.getByRole('navigation').getByRole('button', 'طلبات المنتجات').tap();
+  await expect(screen.getByRole('tab', 'Review Requests', { exact: true })).toBeVisible({ timeout: 10_000 });
+  await screen.getByRole('tab', 'Review Requests', { exact: true }).tap();
   await expect(main.getByRole('heading', 'Product requests', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', /^Restock requests/).tap();
   await expect.poll(() => browser.evaluate(() => document.body.dataset.authTheme)).toBe('dark');

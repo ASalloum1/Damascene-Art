@@ -24,7 +24,8 @@ async function signOut(app, screen, main, customer = false) {
     await screen.getByRole('banner').getByRole('button', 'حسابي').tap();
     await main.getByRole('button', 'تسجيل الخروج').tap();
   } else {
-    await screen.getByRole('button', 'تسجيل الخروج').tap();
+    await screen.getByRole('button', 'قائمة الحساب').tap();
+    await screen.getByRole('menuitem', 'تسجيل الخروج').tap();
     await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
   }
 }
@@ -68,7 +69,8 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await signOut(app, screen, main, true);
   await signIn(app, screen, branchManager);
   const branchNavigation = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await branchNavigation.getByRole('button', 'الإرجاعات والتالف').tap();
+  await branchNavigation.getByRole('button', 'بيع حضوري').tap();
+  await main.getByRole('button', 'الإرجاعات والتالف').tap();
   await expect(main.getByRole('heading', 'الإرجاعات والتالف', { level: 1 })).toBeVisible();
   await main.getByLabel('رقم الطلب').fill(orderNumber);
   await main.getByRole('button', 'فتح الطلب').tap();
@@ -132,7 +134,8 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await signOut(app, screen, main);
   await signIn(app, screen, onlineManager);
   const onlineNavigation = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await onlineNavigation.getByRole('button', 'متابعة الإرجاع والمستحقات').tap();
+  await onlineNavigation.getByRole('button', 'طلبات الزبائن').tap();
+  await screen.getByRole('tab', 'المرتجعات').tap();
   await expect(main.getByRole('heading', 'متابعة الإرجاع والمستحقات', { level: 1 })).toBeVisible();
   await main.getByLabel('بحث عن طلب إرجاع').fill(orderNumber);
   await main.getByRole('button', 'بحث').tap();
@@ -147,7 +150,8 @@ test('customer request, branch inspection and repair, and online follow-up stay 
 
   await browser.setViewport({ width: 390, height: 844 });
   await screen.getByRole('button', 'فتح القائمة').tap();
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'متابعة الإرجاع والمستحقات').tap();
+  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'طلبات الزبائن').tap();
+  await screen.getByRole('tab', 'المرتجعات').tap();
   await expectRtlViewport(browser, 390);
   await expect.poll(() => browser.evaluate(() => {
     const sidebar = document.querySelector('[aria-label="القائمة الجانبية"]');

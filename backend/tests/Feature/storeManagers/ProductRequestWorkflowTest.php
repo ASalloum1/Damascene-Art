@@ -143,8 +143,11 @@ class ProductRequestWorkflowTest extends TestCase
             'details' => 'Hand-cut Damascus pattern',
             'price' => 200,
             'quantity' => 4,
+            'qr_enabled' => true,
             'image' => UploadedFile::fake()->createWithContent('lantern.png', base64_decode(self::PNG_BASE64)),
-        ], ['Accept' => 'application/json'])->assertCreated()->json('data.request');
+        ], ['Accept' => 'application/json'])->assertCreated()
+            ->assertJsonPath('data.request.proposal.qr_enabled', true)
+            ->json('data.request');
 
         $this->signInPortal($admin);
         $this->postJson('/api/admin/product-requests/'.$request['id'].'/review', [
@@ -161,11 +164,59 @@ class ProductRequestWorkflowTest extends TestCase
         $this->assertNull($product->category_id);
         $this->assertSame('Hand-cut Damascus pattern', $product->details);
         $this->assertSame(235.0, (float) $product->new_price);
+        $this->assertTrue((bool) $product->qr_enabled);
+        $this->assertSame('QR-DA-'.str_pad((string) $product->id, 3, '0', STR_PAD_LEFT), $product->qr_code);
         $this->assertSame(0, (int) $product->amount);
         $this->assertStringStartsWith('/storage/product-requests/', $product->image);
         $this->assertTrue(Storage::disk('public')->exists(substr($product->image, strlen('/storage/'))));
         $this->assertSame(4, (int) StoreStockBalance::query()->where('store_id', $branch->id)->where('product_id', $product->id)->value('quantity'));
         $this->assertCount(1, Storage::disk('public')->allFiles('product-requests'));
+
+        $this->signInPortal($branchManager);
+        $this->getJson('/api/store-manager/products')
+            ->assertOk()
+            ->assertJsonPath('data.products.0.qr_code', $product->qr_code);
+    }
+
+    public function test_admin_approval_preserves_a_new_product_qr_opt_out(): void
+    {
+        Storage::fake('public');
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore();
+        $admin = $this->createAdmin();
+
+        $this->signInPortal($branchManager);
+        $request = $this->post('/api/store-manager/product-requests', [
+            'type' => 'addition',
+            'name' => 'Unlabelled brass lamp',
+            'details' => 'Hand-cut Damascus pattern',
+            'price' => 200,
+            'quantity' => 2,
+            'qr_enabled' => false,
+            'image' => UploadedFile::fake()->createWithContent('lamp.png', base64_decode(self::PNG_BASE64)),
+        ], ['Accept' => 'application/json'])->assertCreated()
+            ->assertJsonPath('data.request.proposal.qr_enabled', false)
+            ->json('data.request');
+
+        $this->assertDatabaseCount('products', 0);
+        $this->signInPortal($admin);
+        $this->postJson('/api/admin/product-requests/'.$request['id'].'/review', [
+            'decision' => 'approve',
+        ])->assertOk()->assertJsonPath('data.request.status', 'approved');
+
+        $product = Product::query()->firstOrFail();
+        $this->assertFalse((bool) $product->qr_enabled);
+        $this->assertNull($product->qr_code);
+        $this->assertSame(2, (int) StoreStockBalance::query()
+            ->where('store_id', $branch->id)
+            ->where('product_id', $product->id)
+            ->value('quantity'));
+
+        $this->signInPortal($branchManager);
+        $this->getJson('/api/store-manager/products')->assertOk()
+            ->assertJsonPath('data.products.0.qr_enabled', false)
+            ->assertJsonPath('data.products.0.qr_code', null);
+        $this->getJson('/api/store-manager/pos/products?search='.Product::qrCodeForId($product->id))
+            ->assertOk()->assertJsonCount(0, 'data.products');
     }
 
     public function test_card_modification_waits_for_review_and_does_not_change_location_stock(): void

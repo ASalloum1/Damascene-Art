@@ -66,5 +66,7 @@ class AppServiceProvider extends ServiceProvider
                     ->response($tooMany),
             ];
         });
+
+        require base_path('routes/channels.php');
     }
 }

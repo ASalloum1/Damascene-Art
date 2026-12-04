@@ -11,7 +11,8 @@ test('a branch manager submits a multi-item restock with an optional manager est
   await main.getByRole('button', 'تسجيل الدخول').tap();
 
   const navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await navigation.getByRole('button', 'إدارة المخزون').tap();
+  await navigation.getByRole('button', 'إدارة المنتجات').tap();
+  await main.getByRole('tab', 'المخزون', { exact: true }).tap();
   await expect(main.getByRole('heading', 'إدارة المخزون', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await main.getByLabel('البحث في المخزون').fill('Mosaic Mirror');
   const mirror = main.getByRole('article').filter({ hasText: 'Mosaic Mirror' });
@@ -41,7 +42,7 @@ test('a branch manager submits a multi-item restock with an optional manager est
   await browser.setViewport({ width: 1440, height: 900 });
   await dialog.getByRole('button', 'إرسال طلب التعبئة').tap();
 
-  await navigation.getByRole('button', 'طلباتي').tap();
+  await main.getByRole('tab', 'طلباتي', { exact: true }).tap();
   const request = main.getByRole('article').filter({ hasText: 'Mosaic Mirror' }).filter({ hasText: 'Copper Tray' });
   await expect(request).toContainText('طلب تعبئة');
   await expect(request).toContainText('3');
@@ -64,8 +65,9 @@ test('an Online Manager submits a restock request in English dark mode and canno
   await main.getByLabel('Password').fill(online.password);
   await main.getByRole('button', 'Sign in').tap();
 
-  const navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await navigation.getByRole('button', 'Inventory').tap();
+  const navigation = screen.getByRole('navigation', 'Main navigation');
+  await navigation.getByRole('button', 'Products').tap();
+  await main.getByRole('tab', 'Inventory', { exact: true }).tap();
   await expect(main.getByRole('heading', 'Inventory', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await main.getByLabel('Search inventory').fill('Mosaic Mirror');
   const mirror = main.getByRole('article').filter({ hasText: 'Mosaic Mirror' });
@@ -75,13 +77,13 @@ test('an Online Manager submits a restock request in English dark mode and canno
   await expect(dialog).toContainText('Leave quantity blank for the manager to estimate');
   await dialog.getByRole('button', 'Submit restock request').tap();
 
-  await navigation.getByRole('button', 'My Requests').tap();
+  await main.getByRole('tab', 'My Requests', { exact: true }).tap();
   const request = main.getByRole('article').filter({ hasText: 'Mosaic Mirror' }).filter({ hasText: 'Manager estimate' });
   const requestNumber = await request.getByRole('heading').first().textContent();
   await expect(request).toContainText('Restock');
   await expect(request).toContainText('Manager estimate');
   await expect(request.getByRole('button')).toHaveCount(0);
-  await navigation.getByRole('button', 'Review Requests').tap();
+  await main.getByRole('tab', 'Review Requests', { exact: true }).tap();
   await expect(main.getByRole('heading', 'Review Requests', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('article').filter({ hasText: requestNumber })).toHaveCount(0);
   await expect.poll(() => browser.evaluate(() => document.body.dataset.authTheme)).toBe('dark');

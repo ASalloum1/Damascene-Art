@@ -15,18 +15,33 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class PointOfSaleService
 {
+    public function savedSale(Store $store, string $confirmationKey): ?array
+    {
+        $sale = $this->findSale($store, $confirmationKey);
+
+        return $sale ? $this->mapSale($sale) : null;
+    }
+
     /**
      * @return array<int, array{id:int,name:string,image:?string,price:float,available_quantity:int}>
      */
     public function searchProducts(Store $store, ?string $search): array
     {
+        $qrProductId = $search === null ? null : Product::idFromQrCode($search);
+
         return Product::query()
             ->with(['stockBalances' => fn ($query) => $query->where('store_id', $store->id)])
             ->whereHas('category', fn ($query) => $query->where('store_id', $store->id))
             ->where(function ($query): void {
                 $query->whereNull('status')->orWhereNotIn('status', ['hidden', 'مخفي']);
             })
-            ->when($search !== null, fn ($query) => $query->where('name', 'like', '%'.$search.'%'))
+            ->when($search !== null, function ($query) use ($search, $qrProductId): void {
+                if ($qrProductId !== null) {
+                    $query->whereKey($qrProductId)->where('qr_enabled', true);
+                } else {
+                    $query->where('name', 'like', '%'.$search.'%');
+                }
+            })
             ->when($search === null, fn ($query) => $query->whereHas('stockBalances', fn ($balance) => $balance
                 ->where('store_id', $store->id)
                 ->whereColumn('quantity', '>', 'reserved_quantity')))
@@ -37,6 +52,8 @@ class PointOfSaleService
             ->map(fn (Product $product): array => [
                 'id' => $product->id,
                 'name' => $product->name,
+                'qr_enabled' => (bool) $product->qr_enabled,
+                'qr_code' => $product->qr_code,
                 'image' => $product->image,
                 'price' => (float) ($product->new_price ?? $product->old_price ?? 0),
                 'available_quantity' => $product->stockBalances->first()?->availableQuantity() ?? 0,
