@@ -14,7 +14,9 @@ test('a store manager scans shared QR labels and keeps the phone invoice total l
 
   const main = screen.getByRole('main');
   await expect(main.getByRole('heading', 'In-store sale', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('button', 'Scan with camera')).toBeHidden();
   await browser.setViewport({ width: 390, height: 844 });
+  await expect(main.getByRole('button', 'Scan with camera')).toBeVisible();
   await expect(browser.locator('[data-auth-theme="dark"][lang="en"][dir="ltr"]')).toBeVisible();
   const product = await browser.evaluate(async () => {
     const response = await fetch('/api/store-manager/pos/products?search=Mosaic%20Mirror');
@@ -349,7 +351,9 @@ test('the Arabic phone-camera invoice uses Western digits and has no desktop tri
 
   const main = screen.getByRole('main');
   await expect(main.getByRole('heading', 'البيع الحضوري', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('button', 'مسح بالكاميرا')).toBeHidden();
   await browser.setViewport({ width: 390, height: 844 });
+  await expect(main.getByRole('button', 'مسح بالكاميرا')).toBeVisible();
   const product = await browser.evaluate(async () => {
     const response = await fetch('/api/store-manager/pos/products?search=Mosaic%20Mirror');
     const payload = await response.json();
