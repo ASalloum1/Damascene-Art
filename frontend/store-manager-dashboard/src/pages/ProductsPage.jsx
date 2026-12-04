@@ -303,11 +303,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
         const frame = window.document.createElement('iframe');
         frame.title = english ? 'QR label print preview' : 'معاينة طباعة ملصقات QR';
         frame.setAttribute('aria-hidden', 'true');
-        frame.style.position = 'fixed';
-        frame.style.width = '1px';
-        frame.style.height = '1px';
-        frame.style.border = '0';
-        frame.style.opacity = '0';
+        frame.className = styles.printFrame;
         frame.onload = () => {
           frame.contentWindow?.focus();
           frame.contentWindow?.print();

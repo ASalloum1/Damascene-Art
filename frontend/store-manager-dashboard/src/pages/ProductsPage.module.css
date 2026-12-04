@@ -1112,3 +1112,10 @@
     justify-self: start;
   }
 }
+.printFrame {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  border: 0;
+  opacity: 0;
+}
