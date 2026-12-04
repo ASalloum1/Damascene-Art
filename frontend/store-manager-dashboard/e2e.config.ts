@@ -37,6 +37,7 @@ export default {
     // who runs "Damascene Art Downtown". Its password is public seed data;
     // E2E_USER_MANAGER_PASSWORD overrides it.
     manager: { username: 'manager1@example.com', password: 'password123' },
+    manager2: { username: 'manager2@example.com', password: 'password123' },
     online: { username: 'online.manager@example.com', password: 'password123' },
   },
 } satisfies E2EConfig;

@@ -146,20 +146,32 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
 
   await onlineNavigation.getByRole('button', 'مراجعة طلبات المنتجات').tap();
   await expect(main.getByRole('heading', 'مراجعة طلبات المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await app.screenshot('online-review-queue-ar-light-desktop');
+  await browser.setViewport({ width: 390, height: 844 });
+  expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await app.screenshot('online-review-queue-ar-light-mobile');
+  await browser.setViewport({ width: 1280, height: 800 });
 
   const reviewCard = () => main.getByRole('article').filter({ hasText: product });
   await expect(reviewCard().getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
+  await reviewCard().getByRole('button', /مراجعة الطلب/).tap();
+  const reviewDialog = screen.getByRole('dialog', /مراجعة الطلب/);
+  await app.screenshot('online-review-detail-ar-light-desktop');
   const reviewImageAlt = `المشهد التسويقي للطلب ${requestNumber}`;
-  await expect(reviewCard().getByRole('img', reviewImageAlt)).toBeVisible();
+  await expect(reviewDialog.getByRole('img', reviewImageAlt)).toBeVisible();
   await expect.poll(() => imageIsLoaded(reviewImageAlt)).toBe(true);
-  await reviewCard().getByLabel(`اعتماد المشهد التسويقي ${requestNumber}`).check();
+  await reviewDialog.getByLabel(`اعتماد المشهد وإضافته إلى معرض المنتج ${requestNumber}`).check();
   const [reviewResponse] = await Promise.all([
     browser.waitForResponse(`**/api/online-manager/product-requests/${requestId}/review`),
-    reviewCard().getByRole('button', 'اعتماد الإضافة').tap(),
+    reviewDialog.getByRole('button', 'اعتماد الإضافة').tap(),
   ]);
   expect(reviewResponse.status).toBe(200);
+  await main.getByRole('group', 'حالة الطلبات').getByRole('button', 'كل الحالات').tap();
   await expect(reviewCard().getByText('تم الاعتماد')).toBeVisible({ timeout: 10_000 });
-  await expect(reviewCard().getByText('أُضيف المشهد التسويقي إلى معرض المنتج.')).toBeVisible({ timeout: 10_000 });
+  await reviewCard().getByRole('button', /مراجعة الطلب/).tap();
+  const approvedDialog = screen.getByRole('dialog', /مراجعة الطلب/);
+  await expect(approvedDialog.getByText('أُضيف المشهد التسويقي إلى معرض المنتج.')).toBeVisible({ timeout: 10_000 });
+  await approvedDialog.getByRole('button', 'إغلاق').tap();
 
   const directErrorStarted = deferred();
   const releaseDirectError = deferred();

@@ -35,6 +35,20 @@ class E2EProductRequestSeeder extends Seeder
         ]);
 
         $product = Product::query()->where('name', 'Mosaic Mirror')->firstOrFail();
+        ProductRequest::query()->create([
+            'type' => 'modification',
+            'status' => 'pending',
+            'requester_id' => $requester->id,
+            'requester_name' => trim($requester->first_name.' '.$requester->last_name),
+            'store_id' => $store->id,
+            'product_id' => $product->id,
+            'proposal' => [
+                'name' => $product->name,
+                'details' => $product->details,
+                'price' => $product->price,
+            ],
+        ]);
+
         $restock = RestockRequest::query()->create([
             'requester_id' => $requester->id,
             'requester_name' => trim($requester->first_name.' '.$requester->last_name),
