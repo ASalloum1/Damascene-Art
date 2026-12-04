@@ -423,7 +423,10 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', { 
 
   const addMirror = quickAdd.getByRole('button', 'إضافة Mosaic Mirror');
   await expect(addMirror).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText('المتاح في الفرع 3')).toBeVisible();
+  const catalogResults = main.getByRole('list', 'نتائج البحث عن المنتجات');
+  const mosaicResult = catalogResults.getByRole('listitem').filter({ hasText: 'Mosaic Mirror' });
+  await expect(mosaicResult).toHaveCount(1);
+  await expect(mosaicResult.getByText('المتاح في الفرع 3', { exact: true })).toBeVisible();
   await addMirror.tap();
   await addMirror.tap();
   await expect(main.getByText('2 قطعة')).toBeVisible();
@@ -458,5 +461,6 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', { 
   await main.getByRole('button', 'طباعة الفاتورة').tap();
   await main.getByRole('button', 'بيع جديد').tap();
   await main.getByRole('region', 'إضافة سريعة من الكتالوج').getByLabel('البحث عن منتج بالاسم').fill('Mosaic Mirror');
-  await expect(main.getByText('المتاح في الفرع 1')).toBeVisible();
+  await expect(mosaicResult).toHaveCount(1);
+  await expect(mosaicResult.getByText('المتاح في الفرع 1', { exact: true })).toBeVisible();
 });
