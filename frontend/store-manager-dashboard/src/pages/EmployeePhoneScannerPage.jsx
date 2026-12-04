@@ -7,7 +7,7 @@ import './EmployeePhoneScannerPage.css';
 import { usePairingTheme } from './usePairingTheme.js';
 import { playScanTone } from '../utils/scanSound.js';
 import { createScanPresentation } from '../utils/scanPresentation.js';
-import { openScannerCamera } from '../utils/scannerCamera.js';
+import { getCameraSource, openScannerCamera, rememberSuccessfulCamera } from '../utils/scannerCamera.js';
 
 const TOKEN_KEY = 'damascene-phone-scanner-token';
 const retryable = new Set(['NotFoundException', 'ChecksumException', 'FormatException']);
@@ -46,8 +46,10 @@ export default function EmployeePhoneScannerPage() {
   const readerGenerationRef = useRef(0);
   const feedbackSequenceRef = useRef(0);
   const soundRef = useRef(sound);
+  const englishRef = useRef(english);
   const audioRef = useRef(null);
   soundRef.current = sound;
+  englishRef.current = english;
 
   const unlockAudio = useCallback(() => {
     if (!soundRef.current || !window.AudioContext) return;
@@ -143,6 +145,8 @@ export default function EmployeePhoneScannerPage() {
     }
   }, [english, token, unlockAudio]);
 
+  const scanRef = useRef(scan);
+  scanRef.current = scan;
   const paired = Boolean(device);
   useEffect(() => {
     if (!paired || !token || paused || !visible) return undefined;
@@ -154,27 +158,30 @@ export default function EmployeePhoneScannerPage() {
     let controls;
     const video = videoRef.current;
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-      setCameraError(english ? 'Camera access requires HTTPS.' : 'تتطلب الكاميرا اتصال HTTPS.');
+      setCameraError(englishRef.current ? 'Camera access requires HTTPS.' : 'تتطلب الكاميرا اتصال HTTPS.');
       return undefined;
     }
     import('@zxing/browser').then(({ BrowserQRCodeReader }) => {
       if (disposed) return null;
-      return openScannerCamera(navigator.mediaDevices).then(async (stream) => {
-        if (disposed) { stream.getTracks().forEach((track) => track.stop()); return null; }
+      return openScannerCamera(navigator.mediaDevices, localStorage, () => !disposed && generation === readerGenerationRef.current).then(async (stream) => {
+        if (!stream || disposed || generation !== readerGenerationRef.current) { stream?.getTracks().forEach((track) => track.stop()); return null; }
+        const cameraSource = getCameraSource(stream);
         try {
           return await new BrowserQRCodeReader().decodeFromStream(stream, video, (result, error) => {
             if (disposed || generation !== readerGenerationRef.current) return;
             const code = presentationRef.current.observe(result?.getText(), error?.name, performance.now());
-            if (code) scan(code);
-            else if (error && !retryable.has(error.name)) setCameraError(english ? 'Camera scan failed.' : 'تعذّر المسح بالكاميرا.');
+            if (code) {
+              rememberSuccessfulCamera(localStorage, cameraSource);
+              scanRef.current(code);
+            } else if (error && !retryable.has(error.name)) setCameraError(englishRef.current ? 'Camera scan failed.' : 'تعذّر المسح بالكاميرا.');
           });
         } catch (error) { stream.getTracks().forEach((track) => track.stop()); throw error; }
       });
-    }).then((value) => { if (disposed) value?.stop(); else controls = value; }).catch(() => {
-      if (!disposed) setCameraError(english ? 'Allow camera access and try again.' : 'اسمح بالوصول للكاميرا ثم حاول مجدداً.');
+    }).then((value) => { if (disposed || generation !== readerGenerationRef.current) value?.stop(); else controls = value; }).catch(() => {
+      if (!disposed && generation === readerGenerationRef.current) setCameraError(englishRef.current ? 'Allow camera access and try again.' : 'اسمح بالوصول للكاميرا ثم حاول مجدداً.');
     });
     return () => { disposed = true; readerGeneration.current++; presentation.resetAbsence(); controls?.stop(); video?.srcObject?.getTracks().forEach((track) => track.stop()); };
-  }, [paired, token, paused, visible, english, scan]);
+  }, [paired, token, paused, visible]);
 
   async function endPairing() {
     try { await phoneRequest('phone', token, { method: 'DELETE' }); }

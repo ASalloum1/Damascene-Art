@@ -7,7 +7,9 @@ test('real video decoding rearms after absence and switches codes while pending'
     localStorage.setItem('damascene.auth.staff.language.v1', 'en');
     navigator.vibrate = () => { document.documentElement.dataset.pulses = String(Number(document.documentElement.dataset.pulses || 0) + 1); return true; };
     navigator.mediaDevices.getUserMedia = async (constraints) => {
-      document.documentElement.dataset.cameraConstraints = JSON.stringify(constraints);
+      const cameraRequests = JSON.parse(document.documentElement.dataset.cameraRequests || '[]');
+      cameraRequests.push(constraints);
+      document.documentElement.dataset.cameraRequests = JSON.stringify(cameraRequests);
       const { generateQrCodeImage } = await import('/store/src/utils/qrCodeImage.js');
       const images = await Promise.all(['QR-DA-001', 'QR-DA-009'].map(async (code) => {
         const image = new Image(); image.src = (await generateQrCodeImage(code)).dataUrl; await image.decode(); return image;
@@ -20,7 +22,12 @@ test('real video decoding rearms after absence and switches codes while pending'
         if (mode !== 'blank') ctx.drawImage(images[mode === 'b' ? 1 : 0], 140, 60);
         requestAnimationFrame(draw);
       };
-      draw(); return canvas.captureStream(20);
+      draw();
+      const stream = canvas.captureStream(20);
+      const track = stream.getVideoTracks()[0];
+      const getSettings = track.getSettings.bind(track);
+      track.getSettings = () => ({ ...getSettings(), deviceId: 'test-rear-camera', facingMode: 'environment' });
+      return stream;
     };
   });
   const requests: { request_id: string; code: string }[] = [];
@@ -40,9 +47,12 @@ test('real video decoding rearms after absence and switches codes while pending'
   await app.open('/store/phone-scanner');
   await expect(screen.getByRole('heading', 'Phone')).toBeVisible();
   await expect.poll(() => requests.length, { timeout: 15000 }).toBe(1);
-  expect(await browser.evaluate(() => JSON.parse(document.documentElement.dataset.cameraConstraints || '{}'))).toEqual({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 960 } } });
+  expect(await browser.evaluate(() => JSON.parse(document.documentElement.dataset.cameraRequests || '[]')[0])).toEqual({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 960 } } });
+  expect(await browser.evaluate(() => JSON.parse(localStorage.getItem('damascene.phone-camera.v1') || 'null'))).toEqual({ version: 1, deviceId: 'test-rear-camera' });
   await screen.getByRole('button', 'Pause camera').tap();
   await screen.getByRole('button', 'Resume scanning').tap();
+  await expect.poll(() => browser.evaluate(() => JSON.parse(document.documentElement.dataset.cameraRequests || '[]').length)).toBe(2);
+  expect(await browser.evaluate(() => JSON.parse(document.documentElement.dataset.cameraRequests || '[]')[1])).toEqual({ video: { deviceId: { exact: 'test-rear-camera' }, width: { ideal: 1280 }, height: { ideal: 960 } } });
   await new Promise((resolve) => setTimeout(resolve, 1200));
   expect(requests.length).toBe(1);
   await new Promise((resolve) => setTimeout(resolve, 2500)); expect(requests.length).toBe(1);
@@ -73,6 +83,7 @@ test('real video decoding rearms after absence and switches codes while pending'
   await browser.evaluate(() => { document.documentElement.dataset.feed = 'b'; });
   await expect.poll(() => requests.length, { timeout: 10000 }).toBe(7);
   await expect(screen.getByRole('alert')).toBeHidden();
+  expect(await browser.evaluate(() => JSON.parse(document.documentElement.dataset.cameraRequests || '[]').length)).toBe(2);
 });
 
 test('late camera acquisition is released after backgrounding or unpairing', async ({ app, browser, screen }) => {
