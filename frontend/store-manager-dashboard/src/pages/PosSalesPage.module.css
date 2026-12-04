@@ -3,6 +3,43 @@
   flex-direction: column;
   gap: var(--space-5);
   color: var(--color-text-primary);
+  background: var(--color-cream);
+}
+
+.page[data-auth-theme='dark'] {
+  color-scheme: dark;
+  --color-white: #252b4a;
+  --color-cream: #1a1f3a;
+  --color-cream-dark: #2d3460;
+  --color-cream-mid: #252b4a;
+  --color-cream-deep: #515878;
+  --color-navy: #fff8f0;
+  --color-navy-light: #e8d5a3;
+  --color-navy-mid: #2d3460;
+  --color-stone-light: #d8d4cf;
+  --color-stone-mid: #d8d4cf;
+  --color-stone-dark: #fff8f0;
+  --color-text-primary: #fff8f0;
+  --color-text-secondary: #d8d4cf;
+}
+
+@media (prefers-color-scheme: dark) {
+  .page[data-auth-theme='system'] {
+    color-scheme: dark;
+    --color-white: #252b4a;
+    --color-cream: #1a1f3a;
+    --color-cream-dark: #2d3460;
+    --color-cream-mid: #252b4a;
+    --color-cream-deep: #515878;
+    --color-navy: #fff8f0;
+    --color-navy-light: #e8d5a3;
+    --color-navy-mid: #2d3460;
+    --color-stone-light: #d8d4cf;
+    --color-stone-mid: #d8d4cf;
+    --color-stone-dark: #fff8f0;
+    --color-text-primary: #fff8f0;
+    --color-text-secondary: #d8d4cf;
+  }
 }
 
 .pageHeading,
@@ -649,4 +686,13 @@
   .mobileCartLine { display: flex; justify-content: space-between; gap: var(--space-2); }
   .mobileCart summary { cursor: pointer; color: var(--color-navy); font-weight: var(--font-weight-semibold); }
   .productRow { grid-template-columns: auto minmax(0, 1fr) auto; }
+}
+.phonePairingControl {
+  display: flex;
+}
+
+@media (max-width: 760px) {
+  .phonePairingControl {
+    display: none;
+  }
 }

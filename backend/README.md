@@ -26,7 +26,7 @@ The AI gateway in `ai-services/serve_all.py` also defaults to port 8000. If you 
 
 ### Realtime (Laravel Reverb)
 
-Live internal messaging, customer support inbox updates, and header notifications default to `BROADCAST_CONNECTION=reverb` ([ADR 0015](../decisions/0015-realtime-reverb-broadcasting.md)). For real-time delivery in local development, start Reverb alongside `php artisan serve`:
+Live internal messaging, customer support inbox updates, header notifications, and paired-phone POS scans use `BROADCAST_CONNECTION=reverb` ([ADR 0015](../decisions/0015-realtime-reverb-broadcasting.md), [ADR 0016](../decisions/0016-phone-scanner-draft-and-readiness.md)). For real-time delivery in local development, start Reverb alongside `php artisan serve`:
 
 ```bash
 php artisan reverb:start --host=127.0.0.1 --port=8080

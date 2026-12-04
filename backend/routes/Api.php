@@ -8,6 +8,9 @@ use App\Http\Controllers\Messaging\InternalConversationController;
 use App\Http\Controllers\Messaging\StaffBroadcastAuthController;
 use App\Http\Controllers\Messaging\StaffSupportConversationController;
 use App\Http\Controllers\SceneController;
+use App\Http\Controllers\StoreManagers\PhonePairingController;
+use App\Http\Controllers\StoreManagers\PhoneScanController;
+use App\Http\Middleware\AuthenticatePhoneScanner;
 use App\Http\Middleware\BootstrapPortalSession;
 use App\Http\Middleware\CustomerRegistrationGate;
 use App\Http\Middleware\PortalCsrf;
@@ -65,6 +68,14 @@ Route::prefix('staff')->middleware([EncryptCookies::class, AddQueuedCookiesToRes
 });
 
 // Shared API routes go here.
+Route::post('pos/phone-pairings', [PhonePairingController::class, 'redeem'])->middleware('throttle:30,1');
+Route::middleware(AuthenticatePhoneScanner::class)->group(function (): void {
+    Route::get('pos/phone', [PhonePairingController::class, 'phone']);
+    Route::post('pos/phone/heartbeat', [PhonePairingController::class, 'heartbeat']);
+    Route::delete('pos/phone', [PhonePairingController::class, 'end']);
+    Route::post('pos/phone/scans', [PhoneScanController::class, 'store']);
+    Route::get('pos/phone/scans/{requestId}', [PhoneScanController::class, 'show'])->whereUuid('requestId');
+});
 
 // Customer chat widget: open to guests (the widget sends no token).
 // The chatbot service has no rate limit of its own (INTEGRATION.md section 7).

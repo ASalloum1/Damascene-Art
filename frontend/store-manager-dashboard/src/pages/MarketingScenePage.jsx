@@ -141,11 +141,23 @@ function Toast({ kind, message, onDismiss }) {
 function ProductPicker({ products, productId, onChange }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
-  const blurTimerRef = useRef(null);
+  const pickerRef = useRef(null);
+  const closeTimerRef = useRef(null);
 
-  useEffect(() => () => {
-    if (blurTimerRef.current) clearTimeout(blurTimerRef.current);
-  }, []);
+  useEffect(() => () => clearTimeout(closeTimerRef.current), []);
+
+  function openPicker() {
+    clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = null;
+    setOpen(true);
+  }
+
+  function scheduleClose() {
+    clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = setTimeout(() => {
+      if (!pickerRef.current?.contains(document.activeElement)) setOpen(false);
+    }, 150);
+  }
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -160,7 +172,7 @@ function ProductPicker({ products, productId, onChange }) {
   const selected = products.find((p) => p.id === productId);
 
   return (
-    <div className={styles.picker}>
+    <div ref={pickerRef} className={styles.picker}>
       <div className={styles.pickerInputWrap}>
         <Search size={16} className={styles.pickerSearchIcon} />
         <input
@@ -169,18 +181,11 @@ function ProductPicker({ products, productId, onChange }) {
           placeholder="ابحث عن منتج بالاسم أو الرقم..."
           value={query}
           onChange={(e) => {
-            if (blurTimerRef.current) clearTimeout(blurTimerRef.current);
             setQuery(e.target.value);
-            setOpen(true);
+            openPicker();
           }}
-          onFocus={() => {
-            if (blurTimerRef.current) clearTimeout(blurTimerRef.current);
-            setOpen(true);
-          }}
-          onBlur={() => {
-            if (blurTimerRef.current) clearTimeout(blurTimerRef.current);
-            blurTimerRef.current = setTimeout(() => setOpen(false), 150);
-          }}
+          onFocus={openPicker}
+          onBlur={scheduleClose}
           aria-label="ابحث عن منتج"
         />
       </div>

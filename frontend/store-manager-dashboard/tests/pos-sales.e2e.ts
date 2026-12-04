@@ -1,6 +1,407 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
+test('a store manager scans shared QR labels and keeps the phone invoice total live', { session: 'store-manager' }, async ({ app, screen, browser }) => {
+  await app.open('/store/');
+  await browser.evaluate(() => {
+    localStorage.setItem('damascene.auth.staff.language.v1', 'en');
+    localStorage.setItem('damascene.auth.staff.theme.v1', 'dark');
+  });
+  await browser.reload();
+  const navigation = screen.getByRole('navigation', 'Main navigation');
+  await expect(navigation.getByRole('button', 'Point of Sale')).toBeVisible({ timeout: 15_000 });
+  await navigation.getByRole('button', 'Point of Sale').tap();
+
+  const main = screen.getByRole('main');
+  await expect(main.getByRole('heading', 'In-store sale', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('button', 'Scan with camera')).toBeHidden();
+  await browser.setViewport({ width: 390, height: 844 });
+  await expect(main.getByRole('button', 'Scan with camera')).toBeVisible();
+  await expect(browser.locator('[data-auth-theme="dark"][lang="en"][dir="ltr"]')).toBeVisible();
+  const product = await browser.evaluate(async () => {
+    const response = await fetch('/api/store-manager/pos/products?search=Mosaic%20Mirror');
+    const payload = await response.json();
+    return payload.data.products.find((item) => item.name === 'Mosaic Mirror');
+  });
+  expect(product.qr_code).toMatch(/^QR-DA-\d{3,}$/);
+  expect(product.qr_code).toBe('QR-DA-001');
+  const secondProduct = await browser.evaluate(async () => {
+    const response = await fetch('/api/store-manager/pos/products?search=Stock%20Transfer%20Test%20Tray');
+    const payload = await response.json();
+    return payload.data.products.find((item) => item.name === 'Stock Transfer Test Tray');
+  });
+  expect(secondProduct.qr_code).toMatch(/^QR-DA-\d{3,}$/);
+  expect(secondProduct.qr_code).toBe('QR-DA-009');
+
+  async function scanSharedCode() {
+    await browser.evaluate((code) => {
+      for (const key of [...code, 'Enter']) {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      }
+    }, product.qr_code);
+  }
+
+  await scanSharedCode();
+  await scanSharedCode();
+  await expect(main.getByText('Mosaic Mirror × 2')).toBeVisible();
+
+  const zxingModuleUrl = await browser.evaluate(async () => {
+    const moduleUrl = new URL('tests/browser-modules.js', document.baseURI).href;
+    const { BrowserQRCodeReader } = await import(moduleUrl);
+    const originalDecodeFromVideoDevice = BrowserQRCodeReader.prototype.decodeFromVideoDevice;
+    const retryableErrors = new Set(['NotFoundException', 'ChecksumException', 'FormatException']);
+    document.documentElement.dataset.e2eDecodeSuccesses = '0';
+    document.documentElement.dataset.e2eRetryableErrors = '0';
+    document.documentElement.dataset.e2eFatalErrors = '0';
+    document.documentElement.dataset.e2eCallbackErrors = '0';
+    document.documentElement.dataset.e2eScanEvents = '[]';
+    const recordScanEvent = (kind, code = '') => {
+      const events = JSON.parse(document.documentElement.dataset.e2eScanEvents);
+      events.push({ kind, at: performance.now(), code });
+      document.documentElement.dataset.e2eScanEvents = JSON.stringify(events.slice(-300));
+    };
+    window.addEventListener('unhandledrejection', (event) => {
+      document.documentElement.dataset.e2eCallbackErrors = String(Number(document.documentElement.dataset.e2eCallbackErrors) + 1);
+    });
+    BrowserQRCodeReader.prototype.decodeFromVideoDevice = function (deviceId, video, callback) {
+      return originalDecodeFromVideoDevice.call(this, deviceId, video, (result, error, controls) => {
+        if (result) {
+          document.documentElement.dataset.e2eDecodeSuccesses = String(Number(document.documentElement.dataset.e2eDecodeSuccesses) + 1);
+          document.documentElement.dataset.e2eLastDecodedCode = result.getText();
+          recordScanEvent('success', result.getText());
+        } else if (error && retryableErrors.has(error.name)) {
+          document.documentElement.dataset.e2eRetryableErrors = String(Number(document.documentElement.dataset.e2eRetryableErrors) + 1);
+          recordScanEvent(error.name === 'NotFoundException' ? 'absence' : 'retryable', error.name);
+        } else if (error) {
+          document.documentElement.dataset.e2eFatalErrors = String(Number(document.documentElement.dataset.e2eFatalErrors) + 1);
+          recordScanEvent('fatal', error.name);
+        } else {
+          recordScanEvent('absence');
+        }
+
+        try {
+          return callback(result, error, controls);
+        } catch (callbackError) {
+          document.documentElement.dataset.e2eCallbackErrors = String(Number(document.documentElement.dataset.e2eCallbackErrors) + 1);
+          recordScanEvent('callback-error', callbackError?.name || 'unknown');
+          throw callbackError;
+        }
+      });
+    };
+    return moduleUrl;
+  });
+  const imageModuleUrl = await browser.evaluate(() => new URL('src/utils/qrCodeImage.js', document.baseURI).href);
+  const qrRegressionCases = await browser.evaluate(async ({ decoderUrl, imageUrl, firstCode, secondCode }) => {
+    const { BrowserQRCodeReader } = await import(decoderUrl);
+    const { generateQrCodeImage } = await import(imageUrl);
+    const values = [firstCode, 'QR-DA-008', secondCode, 'QR-DA-1234567890123456789'];
+    const reader = new BrowserQRCodeReader();
+    const cases = [];
+
+    for (const value of values) {
+      const imageData = await generateQrCodeImage(value);
+      const image = new Image();
+      image.src = imageData.dataUrl;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      canvas.getContext('2d').drawImage(image, 0, 0);
+      cases.push({
+        expected: value,
+        decoded: reader.decodeFromCanvas(canvas).getText(),
+        width: image.naturalWidth,
+        moduleCount: imageData.moduleCount,
+        pixelsPerModule: imageData.pixelsPerModule,
+        quietZoneModules: imageData.quietZoneModules,
+      });
+    }
+
+    return cases;
+  }, {
+    decoderUrl: zxingModuleUrl,
+    imageUrl: imageModuleUrl,
+    firstCode: product.qr_code,
+    secondCode: secondProduct.qr_code,
+  });
+  expect(qrRegressionCases.map(({ decoded }) => decoded)).toEqual([
+    'QR-DA-001',
+    'QR-DA-008',
+    'QR-DA-009',
+    'QR-DA-1234567890123456789',
+  ]);
+  expect(qrRegressionCases.every((item) => item.width === (item.moduleCount + item.quietZoneModules * 2) * item.pixelsPerModule)).toBe(true);
+  expect(qrRegressionCases.every((item) => item.pixelsPerModule === 12 && item.quietZoneModules === 4)).toBe(true);
+
+  const cameraQrImage = (await browser.evaluate(async ({ imageUrl, code }) => {
+    const { generateQrCodeImage } = await import(imageUrl);
+    return (await generateQrCodeImage(code)).dataUrl;
+  }, { imageUrl: imageModuleUrl, code: product.qr_code }));
+  const secondCameraQrImage = (await browser.evaluate(async ({ imageUrl, code }) => {
+    const { generateQrCodeImage } = await import(imageUrl);
+    return (await generateQrCodeImage(code)).dataUrl;
+  }, { imageUrl: imageModuleUrl, code: secondProduct.qr_code }));
+
+  const secondAssetDecode = await browser.evaluate(async ({ moduleUrl, dataUrl }) => {
+    const { BrowserQRCodeReader } = await import(moduleUrl);
+    const image = new Image();
+    image.src = dataUrl;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    canvas.getContext('2d').drawImage(image, 0, 0);
+    const result = new BrowserQRCodeReader().decodeFromCanvas(canvas);
+    return result.getText();
+  }, { moduleUrl: zxingModuleUrl, dataUrl: secondCameraQrImage });
+  expect(secondAssetDecode).toBe(secondProduct.qr_code);
+
+  await browser.evaluate(async ({ firstUrl, secondUrl }) => {
+    async function loadImage(source) {
+      const image = new Image();
+      image.src = source;
+      await image.decode();
+      return image;
+    }
+    const [firstImage, secondImage] = await Promise.all([loadImage(firstUrl), loadImage(secondUrl)]);
+    const canvas = document.createElement('canvas');
+    canvas.width = 640;
+    canvas.height = 480;
+    canvas.dataset.e2eCameraFeed = 'true';
+    canvas.style.position = 'fixed';
+    canvas.style.left = '-10000px';
+    document.body.append(canvas);
+    const context = canvas.getContext('2d');
+    document.documentElement.dataset.e2eQrImage = 'first';
+    const drawFrame = () => {
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      const selection = document.documentElement.dataset.e2eQrImage;
+      const image = selection === 'blank' ? null : selection === 'second' ? secondImage : firstImage;
+      if (image) context.drawImage(image, 140, 60, image.naturalWidth, image.naturalHeight);
+      requestAnimationFrame(drawFrame);
+    };
+    drawFrame();
+    document.documentElement.dataset.e2eCameraAcquisitions = '0';
+
+    const mediaDevices = navigator.mediaDevices;
+    const originalGetUserMedia = mediaDevices.getUserMedia.bind(mediaDevices);
+    mediaDevices.getUserMedia = async (constraints) => {
+      if (!constraints?.video) return originalGetUserMedia(constraints);
+      document.documentElement.dataset.e2eCameraAcquisitions = String(Number(document.documentElement.dataset.e2eCameraAcquisitions) + 1);
+      return canvas.captureStream(20);
+    };
+  }, { firstUrl: cameraQrImage, secondUrl: secondCameraQrImage });
+
+  await main.getByRole('button', 'Scan with camera').tap();
+  const camera = screen.getByRole('dialog', 'Scan products with your camera');
+  const runningTotalInFooter = await browser.evaluate(() => {
+    const footer = document.querySelector('[role="dialog"] footer');
+    return footer?.textContent.includes('Invoice:') ?? false;
+  });
+  expect(runningTotalInFooter).toBe(true);
+  await expect(camera.getByRole('button', 'Finish scanning and return to invoice')).toBeVisible();
+  const englishTotal = `$${(Number(product.price) * 3).toLocaleString('en-US')}`;
+  await expect(camera.getByText(englishTotal, { exact: true })).toBeVisible();
+  await expect(camera.getByText(`Scanned ${product.qr_code}`, { exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(camera.getByText('Invoice: 3 units', { exact: true })).toBeVisible();
+  await app.screenshot('pos-camera-footer-en-dark-mobile');
+  await browser.setViewport({ width: 1280, height: 800 });
+  await expect(main.getByRole('button', 'Scan with camera')).toBeHidden();
+  await expect(camera).toBeVisible();
+  await browser.setViewport({ width: 390, height: 844 });
+  const firstDecodeSuccesses = await browser.evaluate(() => Number(document.documentElement.dataset.e2eDecodeSuccesses));
+  expect(firstDecodeSuccesses).toBeGreaterThan(0);
+  const cameraFeed = await browser.evaluate(() => new Promise((resolve) => {
+    const video = document.querySelector('[role="dialog"] video');
+    video.requestVideoFrameCallback((_, metadata) => resolve({
+      width: video.videoWidth,
+      height: video.videoHeight,
+      paused: video.paused,
+      trackStates: video.srcObject?.getVideoTracks().map((track) => track.readyState) || [],
+      presentedFrames: metadata.presentedFrames,
+      acquisitions: Number(document.documentElement.dataset.e2eCameraAcquisitions),
+    }));
+  }));
+  expect(cameraFeed.width).toBe(640);
+  expect(cameraFeed.height).toBe(480);
+  expect(cameraFeed.paused).toBe(false);
+  expect(cameraFeed.trackStates).toContain('live');
+  expect(cameraFeed.presentedFrames).toBeGreaterThan(0);
+  expect(cameraFeed.acquisitions).toBeGreaterThan(0);
+  const cameraTheme = await browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).backgroundColor);
+  expect(cameraTheme).toBe('rgb(37, 43, 74)');
+
+  await browser.evaluate(() => new Promise((resolve) => setTimeout(resolve, 1000)));
+  await expect(main.getByText('Mosaic Mirror × 3')).toBeVisible();
+  const heldCodeSuccesses = await browser.evaluate(() => Number(document.documentElement.dataset.e2eDecodeSuccesses));
+  expect(heldCodeSuccesses).toBeGreaterThan(firstDecodeSuccesses);
+  const firstVideoFrameHash = await browser.evaluate(() => {
+    const video = document.querySelector('[role="dialog"] video');
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const context = canvas.getContext('2d');
+    context.drawImage(video, 0, 0);
+    return Array.from(context.getImageData(0, 0, canvas.width, canvas.height).data).reduce((hash, value) => ((hash * 31) + value) >>> 0, 0);
+  });
+  await browser.evaluate(() => {
+    document.documentElement.dataset.e2eQrImage = 'second';
+  });
+  const changedVideoFrame = () => browser.evaluate(() => {
+    const video = document.querySelector('[role="dialog"] video');
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const context = canvas.getContext('2d');
+    context.drawImage(video, 0, 0);
+    return Array.from(context.getImageData(0, 0, canvas.width, canvas.height).data).reduce((hash, value) => ((hash * 31) + value) >>> 0, 0);
+  });
+  await expect.poll(changedVideoFrame).not.toBe(firstVideoFrameHash);
+  const secondVideoDecode = await browser.evaluate(async (moduleUrl) => {
+    const { BrowserQRCodeReader } = await import(moduleUrl);
+    const video = document.querySelector('[role="dialog"] video');
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    try {
+      return { text: new BrowserQRCodeReader().decodeFromCanvas(canvas).getText() };
+    } catch (error) {
+      return { error: error.name };
+    }
+  }, zxingModuleUrl);
+  expect(secondVideoDecode.text).toBe(secondProduct.qr_code);
+  const secondScanSuccesses = await browser.evaluate(() => Number(document.documentElement.dataset.e2eDecodeSuccesses));
+  await expect.poll(() => browser.evaluate(() => document.documentElement.dataset.e2eLastDecodedCode)).toBe(secondProduct.qr_code);
+  const cameraErrors = await browser.evaluate(() => ({
+    fatal: Number(document.documentElement.dataset.e2eFatalErrors),
+    callback: Number(document.documentElement.dataset.e2eCallbackErrors),
+  }));
+  expect(cameraErrors).toEqual({ fatal: 0, callback: 0 });
+  const updatedEnglishTotal = `$${(Number(product.price) * 3 + Number(secondProduct.price)).toLocaleString('en-US')}`;
+  await expect(camera.getByText(updatedEnglishTotal, { exact: true })).toBeVisible();
+  await expect(camera.getByText(`Scanned ${secondProduct.qr_code}`, { exact: true })).toBeVisible({ timeout: 10_000 });
+
+  await browser.evaluate(() => {
+    document.documentElement.dataset.e2eBlankStartedAt = String(performance.now());
+    document.documentElement.dataset.e2eQrImage = 'blank';
+  });
+  const absenceProof = await browser.evaluate(() => new Promise((resolve) => {
+    const startedAt = performance.now();
+    const inspect = () => {
+      const blankStartedAt = Number(document.documentElement.dataset.e2eBlankStartedAt);
+      const events = JSON.parse(document.documentElement.dataset.e2eScanEvents)
+        .filter((event) => event.at >= blankStartedAt);
+      let absenceRun = [];
+      for (const event of events) {
+        if (event.kind === 'success') absenceRun = [];
+        else if (event.kind === 'absence') absenceRun.push(event);
+        if (absenceRun.length >= 2 && absenceRun.at(-1).at - absenceRun[0].at >= 700) {
+          resolve({
+            proven: true,
+            durationMs: Math.round(absenceRun.at(-1).at - absenceRun[0].at),
+            events: absenceRun.slice(-4),
+          });
+          return;
+        }
+      }
+      if (performance.now() - startedAt >= 10_000) {
+        resolve({ proven: false, events: events.slice(-20) });
+        return;
+      }
+      setTimeout(inspect, 100);
+    };
+    inspect();
+  }));
+  expect(absenceProof.proven).toBe(true);
+  expect(absenceProof.durationMs).toBeGreaterThanOrEqual(700);
+  await browser.evaluate(() => { document.documentElement.dataset.e2eQrImage = 'second'; });
+  await expect.poll(() => browser.evaluate(() => Number(document.documentElement.dataset.e2eDecodeSuccesses)), { timeout: 10_000 }).toBeGreaterThan(secondScanSuccesses);
+  const rearmedCode = await browser.evaluate(() => JSON.parse(document.documentElement.dataset.e2eScanEvents)
+    .filter((event) => event.kind === 'success')
+    .at(-1)?.code);
+  expect(rearmedCode).toBe(secondProduct.qr_code);
+  const rearmedEnglishTotal = `$${(Number(product.price) * 3 + Number(secondProduct.price) * 2).toLocaleString('en-US')}`;
+  await expect(camera.getByText(rearmedEnglishTotal, { exact: true })).toBeVisible();
+  await expect(camera.getByText(`Scanned ${secondProduct.qr_code}`, { exact: true })).toBeVisible();
+  const finalCameraErrors = await browser.evaluate(() => ({
+    fatal: Number(document.documentElement.dataset.e2eFatalErrors),
+    callback: Number(document.documentElement.dataset.e2eCallbackErrors),
+  }));
+  expect(finalCameraErrors).toEqual({ fatal: 0, callback: 0 });
+  await camera.getByRole('button', 'Finish scanning and return to invoice').tap();
+  await expect(camera).toBeHidden();
+  await expect(main.getByText('Mosaic Mirror × 3')).toBeVisible();
+  await expect(main.getByText('Stock Transfer Test Tray × 2')).toBeVisible();
+  await main.getByText('Edit quantities or remove products').tap();
+  await main.getByRole('button', 'Remove Mosaic Mirror from invoice').tap();
+  await main.getByRole('button', 'Remove Stock Transfer Test Tray from invoice').tap();
+  await expect(main.getByText('Invoice is empty')).toBeVisible();
+  await browser.setViewport({ width: 1280, height: 800 });
+  const released = browser.waitForResponse('**/api/store-manager/pos/draft/lease');
+  await navigation.getByRole('button', 'Home').tap();
+  expect((await released).status).toBe(204);
+});
+
+test('the Arabic phone-camera invoice uses Western digits and has no desktop trigger', { session: 'store-manager' }, async ({ app, screen, browser }) => {
+  await app.open('/store/');
+  await browser.evaluate(() => {
+    localStorage.setItem('damascene.auth.staff.language.v1', 'ar');
+    localStorage.setItem('damascene.auth.staff.theme.v1', 'light');
+  });
+  await browser.reload();
+  const navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
+  await expect(navigation.getByRole('button', 'بيع حضوري')).toBeVisible({ timeout: 15_000 });
+  await navigation.getByRole('button', 'بيع حضوري').tap();
+
+  const main = screen.getByRole('main');
+  await expect(main.getByRole('heading', 'البيع الحضوري', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('button', 'مسح بالكاميرا')).toBeHidden();
+  await browser.setViewport({ width: 390, height: 844 });
+  await expect(main.getByRole('button', 'مسح بالكاميرا')).toBeVisible();
+  const product = await browser.evaluate(async () => {
+    const response = await fetch('/api/store-manager/pos/products?search=Mosaic%20Mirror');
+    const payload = await response.json();
+    return payload.data.products.find((item) => item.name === 'Mosaic Mirror');
+  });
+  expect(product).toMatchObject({ name: 'Mosaic Mirror', qr_code: 'QR-DA-001', price: 95 });
+  await browser.evaluate((code) => {
+    for (const key of [...code, 'Enter']) {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    }
+  }, product.qr_code);
+  await expect(main.getByText('Mosaic Mirror × 1')).toBeVisible();
+  await browser.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 640;
+    canvas.height = 480;
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    navigator.mediaDevices.getUserMedia = async () => canvas.captureStream(10);
+  });
+
+  await main.getByRole('button', 'مسح بالكاميرا').tap();
+  const camera = screen.getByRole('dialog', 'مسح الأصناف بكاميرا الهاتف');
+  await expect(camera.getByText('الفاتورة الحالية: 1 قطعة', { exact: true })).toBeVisible();
+  await expect(camera.getByText('95 $', { exact: true })).toBeVisible();
+  await app.screenshot('pos-camera-footer-ar-light-mobile-western-digits');
+  await browser.setViewport({ width: 1280, height: 800 });
+  await expect(main.getByRole('button', 'مسح بالكاميرا')).toBeHidden();
+  await expect(camera).toBeVisible();
+  await browser.setViewport({ width: 390, height: 844 });
+  await camera.getByRole('button', 'إنهاء المسح والعودة للفاتورة').tap();
+  await expect(camera).toBeHidden();
+  await main.getByText('تعديل الكميات أو حذف صنف').tap();
+  await main.getByRole('button', 'حذف Mosaic Mirror من الفاتورة').tap();
+  await expect(main.getByText('الفاتورة فارغة')).toBeVisible();
+  await browser.setViewport({ width: 1280, height: 800 });
+  const released = browser.waitForResponse('**/api/store-manager/pos/draft/lease');
+  await navigation.getByRole('button', 'الرئيسية').tap();
+  expect((await released).status).toBe(204);
+});
+
 test('a store manager confirms a negotiated POS sale and prints its receipt', { session: 'store-manager' }, async ({ app, screen, browser }) => {
   const main = screen.getByRole('main');
 
@@ -22,16 +423,19 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', { 
 
   const addMirror = quickAdd.getByRole('button', 'إضافة Mosaic Mirror');
   await expect(addMirror).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText('المتاح في الفرع ٣')).toBeVisible();
+  const catalogResults = main.getByRole('list', 'نتائج البحث عن المنتجات');
+  const mosaicResult = catalogResults.getByRole('listitem').filter({ hasText: 'Mosaic Mirror' });
+  await expect(mosaicResult).toHaveCount(1);
+  await expect(mosaicResult.getByText('المتاح في الفرع 3', { exact: true })).toBeVisible();
   await addMirror.tap();
   await addMirror.tap();
-  await expect(main.getByText('٢ قطعة')).toBeVisible();
-  await expect(main.getByText('Mosaic Mirror × ٢')).toBeVisible();
+  await expect(main.getByText('2 قطعة')).toBeVisible();
+  await expect(main.getByText('Mosaic Mirror × 2')).toBeVisible();
   await app.screenshot('pos-mobile-cart');
   await main.getByText('تعديل الكميات أو حذف صنف').tap();
   const cartEditor = main.getByRole('group', 'تعديل بنود الفاتورة');
   await cartEditor.getByRole('button', 'إنقاص كمية Mosaic Mirror').tap();
-  await expect(main.getByText('Mosaic Mirror × ١')).toBeVisible();
+  await expect(main.getByText('Mosaic Mirror × 1')).toBeVisible();
   await cartEditor.getByRole('button', 'زيادة كمية Mosaic Mirror').tap();
   await main.getByRole('button', 'مراجعة الفاتورة').tap();
 
@@ -39,7 +443,7 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', { 
   await expect(dialog.getByLabel('سعر البيع المتفق عليه لـ Mosaic Mirror')).toBeVisible();
   await dialog.getByLabel('سعر البيع المتفق عليه لـ Mosaic Mirror').fill('80');
   await dialog.getByLabel('الإجمالي المتفق عليه').fill('150');
-  await expect(dialog.getByText('١٥٠ $', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('150 $', { exact: true })).toBeVisible();
   let catalogRequestsAfterConfirm = 0;
   await browser.route('**/api/store-manager/pos/products**', async (route) => {
     catalogRequestsAfterConfirm += 1;
@@ -50,12 +454,13 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', { 
   await expect(main.getByText('تم تثبيت البيع', { exact: false })).toBeVisible({ timeout: 10_000 });
   expect(catalogRequestsAfterConfirm).toBe(0);
   await expect(main.getByText('Mosaic Mirror', { exact: true })).toBeVisible();
-  await expect(main.getByText('٢ × ٨٠ $', { exact: true })).toBeVisible();
-  await expect(main.getByText('١٥٠ $', { exact: true })).toBeVisible();
+  await expect(main.getByText('2 × 80 $', { exact: true })).toBeVisible();
+  await expect(main.getByText('150 $', { exact: true })).toBeVisible();
   await expect(main.getByText('فاتورة بيع حضوري', { exact: true })).toBeVisible();
   await app.screenshot('pos-mobile-receipt');
   await main.getByRole('button', 'طباعة الفاتورة').tap();
   await main.getByRole('button', 'بيع جديد').tap();
   await main.getByRole('region', 'إضافة سريعة من الكتالوج').getByLabel('البحث عن منتج بالاسم').fill('Mosaic Mirror');
-  await expect(main.getByText('المتاح في الفرع ١')).toBeVisible();
+  await expect(mosaicResult).toHaveCount(1);
+  await expect(mosaicResult.getByText('المتاح في الفرع 1', { exact: true })).toBeVisible();
 });

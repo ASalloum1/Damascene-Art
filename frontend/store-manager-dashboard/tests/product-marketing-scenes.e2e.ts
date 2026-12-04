@@ -72,6 +72,32 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
     const image = Array.from(document.images).find((item) => item.alt === label);
     return Boolean(image?.complete && image.naturalWidth > 0);
   }, alt);
+  const expectImageLoaded = async (alt: string) => {
+    try {
+      await expect.poll(() => imageIsLoaded(alt)).toBe(true);
+    } catch (error) {
+      const imageState = await browser.evaluate(async (label: string) => {
+        const image = Array.from(document.images).find((item) => item.alt === label);
+        if (!image) return { found: false };
+        const state: Record<string, unknown> = {
+          found: true,
+          complete: image.complete,
+          naturalWidth: image.naturalWidth,
+          path: new URL(image.currentSrc).pathname,
+        };
+        try {
+          const response = await fetch(image.currentSrc, { cache: 'no-store' });
+          state.status = response.status;
+          state.contentType = response.headers.get('content-type');
+          state.bytes = (await response.blob()).size;
+        } catch (fetchError) {
+          state.fetchError = fetchError instanceof Error ? fetchError.message : String(fetchError);
+        }
+        return state;
+      }, alt);
+      throw new Error(`Image failed to load: ${JSON.stringify(imageState)}; ${error instanceof Error ? error.message : String(error)}`);
+    }
+  };
   await expect(requestCard().getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
 
   await navigation.getByRole('button', 'توليد المشهد التسويقي').tap();
@@ -79,7 +105,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await screen.getByLabel('طلب المنتج').selectOption({ value: String(requestId) });
   const sourceImageAlt = 'صورة المنتج المرفقة بالطلب';
   await expect(screen.getByRole('img', sourceImageAlt)).toBeVisible();
-  await expect.poll(() => imageIsLoaded(sourceImageAlt)).toBe(true);
+  await expectImageLoaded(sourceImageAlt);
 
   const staleErrorStarted = deferred();
   const releaseStaleError = deferred();
@@ -132,7 +158,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   expect(sceneResponse.status).toBe(200);
   const previewImageAlt = 'معاينة المشهد التسويقي';
   await expect(screen.getByRole('img', previewImageAlt)).toBeVisible({ timeout: 10_000 });
-  await expect.poll(() => imageIsLoaded(previewImageAlt)).toBe(true);
+  await expectImageLoaded(previewImageAlt);
   await expect(main.getByText('المشهد مرفق بالطلب وينتظر قرار المراجع المركزي.')).toBeVisible();
 
   await screen.getByRole('button', 'قائمة الحساب').tap();
@@ -153,7 +179,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await expect(reviewCard().getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
   const reviewImageAlt = `المشهد التسويقي للطلب ${requestNumber}`;
   await expect(reviewCard().getByRole('img', reviewImageAlt)).toBeVisible();
-  await expect.poll(() => imageIsLoaded(reviewImageAlt)).toBe(true);
+  await expectImageLoaded(reviewImageAlt);
   await reviewCard().getByLabel(`اعتماد المشهد التسويقي ${requestNumber}`).check();
   const [reviewResponse] = await Promise.all([
     browser.waitForResponse(`**/api/online-manager/product-requests/${requestId}/review`),

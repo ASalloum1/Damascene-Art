@@ -30,6 +30,46 @@
   border-block-start: 2px solid var(--color-gold);
 }
 
+.dialog[data-variant='approved-qr'] {
+  border-block-start-width: 6px;
+}
+
+.dialog[data-variant='approved-qr'] .header {
+  background: var(--color-navy-deepest);
+  border-block-end-color: var(--color-navy-mid);
+}
+
+.dialog[data-variant='approved-qr'][dir='ltr'] .header {
+  flex-direction: row-reverse;
+}
+
+.dialog[data-variant='phone-pairing'] {
+  border-block-start-width: 6px;
+}
+
+.dialog[data-variant='phone-pairing'] .header {
+  background: var(--color-navy-deepest);
+  border-block-end-color: var(--color-navy-mid);
+}
+
+.dialog[data-variant='phone-pairing'] :is(.title, .closeBtn) {
+  color: var(--color-white-alpha-85);
+}
+
+.dialog[data-variant='approved-qr'] .title {
+  color: var(--color-white-alpha-85);
+  text-align: end;
+}
+
+.dialog[data-variant='approved-qr'] .closeBtn {
+  color: var(--color-white-alpha-85);
+}
+
+.dialog[data-variant='approved-qr'] .closeBtn:hover {
+  color: var(--color-white);
+  background: var(--color-white-alpha-15);
+}
+
 @keyframes dialogIn {
   from {
     opacity: 0;
@@ -100,4 +140,42 @@
   height: 1px;
   background: var(--gradient-gold);
   opacity: 0.4;
+}
+
+.backdrop[data-auth-theme='dark'] {
+  color-scheme: dark;
+  --color-white: #252b4a;
+  --color-cream: #1a1f3a;
+  --color-cream-dark: #2d3460;
+  --color-cream-mid: #252b4a;
+  --color-cream-deep: #515878;
+  --color-navy: #fff8f0;
+  --color-navy-light: #e8d5a3;
+  --color-navy-mid: #2d3460;
+  --color-stone-light: #d8d4cf;
+  --color-stone-mid: #d8d4cf;
+  --color-stone-dark: #fff8f0;
+  --color-text-primary: #fff8f0;
+  --color-text-secondary: #d8d4cf;
+  --overlay-bg: rgb(8 11 27 / 78%);
+}
+
+@media (prefers-color-scheme: dark) {
+  .backdrop[data-auth-theme='system'] {
+    color-scheme: dark;
+    --color-white: #252b4a;
+    --color-cream: #1a1f3a;
+    --color-cream-dark: #2d3460;
+    --color-cream-mid: #252b4a;
+    --color-cream-deep: #515878;
+    --color-navy: #fff8f0;
+    --color-navy-light: #e8d5a3;
+    --color-navy-mid: #2d3460;
+    --color-stone-light: #d8d4cf;
+    --color-stone-mid: #d8d4cf;
+    --color-stone-dark: #fff8f0;
+    --color-text-primary: #fff8f0;
+    --color-text-secondary: #d8d4cf;
+    --overlay-bg: rgb(8 11 27 / 78%);
+  }
 }

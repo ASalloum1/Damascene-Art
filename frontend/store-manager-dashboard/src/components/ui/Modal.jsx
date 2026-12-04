@@ -29,7 +29,10 @@ export default function Modal({
   children,
   footer,
   closeOnBackdrop = true,
+  closeLabel = 'إغلاق',
+  theme,
   dir,
+  variant,
 }) {
   const titleId = useId();
   const dialogRef = useRef(null);
@@ -94,11 +97,13 @@ export default function Modal({
   const content = (
     <div
       className={styles.backdrop}
+      data-auth-theme={theme}
       onClick={closeOnBackdrop ? () => onClose?.() : undefined}
     >
       <div
         ref={dialogRef}
         className={styles.dialog}
+        data-variant={variant}
         style={{ maxWidth: SIZE_MAP[size] || SIZE_MAP.md }}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
@@ -116,7 +121,7 @@ export default function Modal({
             type="button"
             onClick={onClose}
             className={styles.closeBtn}
-            aria-label="إغلاق"
+            aria-label={closeLabel}
           >
             <X size={18} strokeWidth={1.8} />
           </button>

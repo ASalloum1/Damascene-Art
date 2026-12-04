@@ -38,6 +38,10 @@ jobs:
         id: install
         run: npm ci --no-audit --no-fund
 
+      - name: Verify ZXing patch
+        if: matrix.app == 'store-manager-dashboard'
+        run: npm run verify:zxing-patch
+
       - name: Lint
         run: npm run lint
 
@@ -262,6 +266,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
+
+      - name: Verify ZXing patch
+        run: npm run verify:zxing-patch
 
       # Its own step, so the browser download stays out of the test run's clock.
       - name: Install Chromium
