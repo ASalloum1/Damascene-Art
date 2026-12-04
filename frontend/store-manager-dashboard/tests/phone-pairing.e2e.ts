@@ -81,6 +81,15 @@ test('a paired phone scan reaches the ready POS and stops during review', { sess
     return view && reticle ? Math.abs((view.left + view.right) / 2 - (reticle.left + reticle.right) / 2) < 2 : false;
   })).toBe(true);
   await app.screenshot('phone-en-dark');
+  for (const [width, height] of [[320, 568], [568, 320], [390, 844], [844, 390], [430, 932], [932, 430], [768, 1024], [1024, 768]]) {
+    await browser.setViewport({ width, height });
+    await expect.poll(() => browser.evaluate(() => {
+      const view = document.querySelector('.employeeCameraView')?.getBoundingClientRect();
+      const guide = document.querySelector('.employeeReticle')?.getBoundingClientRect();
+      return Boolean(view && guide && Math.abs(guide.width - guide.height) < 1 && guide.width <= view.width * 0.49 && guide.height <= view.height * 0.61 && guide.width > 0);
+    })).toBe(true);
+  }
+  await browser.setViewport({ width: 390, height: 844 });
   await screen.getByRole('button', 'Pause camera').tap();
   await expect(screen.getByRole('button', 'Resume scanning')).toBeVisible();
   await browser.evaluate(() => {
