@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\Auth\EnsurePortalGrant;
 use App\Services\shared\SceneGenerationService;
 use App\Support\ApiPresenter;
+use App\Support\RestockProgress;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -598,8 +599,9 @@ class ProductRequestService
                 'at' => $event->created_at?->toIso8601String(),
             ])->values()->all();
             $mapped['transferred_quantity'] = $line->restockAllocations->sum('quantity');
-            $mapped['received_quantity'] = $line->restockAllocations->sum(fn (RestockRequestAllocation $allocation): int => (int) $allocation->transfer->received_quantity);
-            $mapped['outstanding_quantity'] = $line->restockAllocations->sum(fn (RestockRequestAllocation $allocation): int => $allocation->transfer->outstandingQuantity());
+            $progress = RestockProgress::fromAllocations($line->restockAllocations);
+            $mapped['received_quantity'] = $progress['received'];
+            $mapped['outstanding_quantity'] = $progress['outstanding'];
             $mapped['remaining_quantity'] = $line->quantity === null
                 ? null
                 : max(0, (int) $line->quantity - $mapped['received_quantity'] - $mapped['outstanding_quantity'] - (int) ($mapped['closed_quantity'] ?? 0));

@@ -12,7 +12,11 @@ The point at which the customer secures all the requested quantities together an
 
 **Available stock**
 
-The quantity that can still be sold or reserved for another outgoing transfer. For location-managed stock, this is physical stock minus quantity held for confirmed outgoing transfers.
+The quantity that can still be sold or held for a confirmed outgoing shipment. For location-managed stock, this is physical stock minus reserved stock. A transfer awaiting shipment does not reduce available stock.
+
+**Transfer planning capacity**
+
+The available stock at a location minus quantities on outgoing transfers awaiting shipment. It prevents planning the same stock for multiple transfers, but it is not a reservation: sales may consume that stock until shipment confirmation rechecks availability and reserves it.
 
 **Cancellation**
 

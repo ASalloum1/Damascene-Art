@@ -11,6 +11,7 @@ A sender's shipment confirmation must prevent sales and other transfers from con
 ## Decision
 
 - Add `reserved_quantity` to each product/location balance. `quantity` remains the physical count; available stock is `max(0, quantity - reserved_quantity)`. Existing balances migrate with a zero hold.
+- A transfer in `awaiting_sender` is planned, not reserved. It may reduce capacity for planning another transfer, but it remains sellable until shipment is confirmed; see [0016](0016-planned-transfer-capacity.md).
 - On shipment confirmation, lock the source balance and conditionally add the transfer quantity to `reserved_quantity` only when `quantity - reserved_quantity` covers it. Record the action in the transfer event history in the same transaction.
 - On receipt, lock both location balances in product/location order, then decrement the sender's physical and reserved quantities by the actual received count and increment the destination's physical quantity in one transaction.
 - On admin approval of stock found at the sender, release the corresponding hold without changing physical stock. For stock recorded as lost, decrement physical and reserved quantities together and retain the admin's reason in the event history.

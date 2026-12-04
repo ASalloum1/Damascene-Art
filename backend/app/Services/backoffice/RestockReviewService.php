@@ -13,6 +13,7 @@ use App\Models\StoreStockBalance;
 use App\Models\User;
 use App\Services\inventory\StockTransferService;
 use App\Support\ApiPresenter;
+use App\Support\RestockProgress;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -121,10 +122,11 @@ class RestockReviewService
             }
 
             if ($line->quantity !== null) {
-                $used = $line->restockAllocations()
+                $allocations = $line->restockAllocations()
                     ->with('transfer')
-                    ->get()
-                    ->sum(fn (RestockRequestAllocation $allocation): int => (int) $allocation->transfer->received_quantity + $allocation->transfer->outstandingQuantity());
+                    ->get();
+                $progress = RestockProgress::fromAllocations($allocations);
+                $used = $progress['received'] + $progress['outstanding'];
                 $remaining = max(0, (int) $line->quantity - $used);
 
                 if ((int) $data['quantity'] > $remaining) {
@@ -308,10 +310,9 @@ class RestockReviewService
     {
         $allocations = $line->restockAllocations()->with('transfer')->get();
 
-        return [
-            $allocations->sum(fn (RestockRequestAllocation $allocation): int => (int) $allocation->transfer->received_quantity),
-            $allocations->sum(fn (RestockRequestAllocation $allocation): int => $allocation->transfer->outstandingQuantity()),
-        ];
+        $progress = RestockProgress::fromAllocations($allocations);
+
+        return [$progress['received'], $progress['outstanding']];
     }
 
     /** @return array<string, mixed> */
