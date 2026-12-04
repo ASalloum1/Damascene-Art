@@ -46,9 +46,7 @@ test('a store manager scans shared QR labels and keeps the phone invoice total l
   await expect(main.getByText('Mosaic Mirror × 2')).toBeVisible();
 
   const zxingModuleUrl = await browser.evaluate(async () => {
-    const metadataUrl = new URL('node_modules/.vite/deps/_metadata.json', document.baseURI);
-    const metadata = await fetch(metadataUrl).then((response) => response.json());
-    const moduleUrl = new URL(`node_modules/.vite/deps/${metadata.optimized['@zxing/browser'].file}?v=${metadata.browserHash}`, document.baseURI).href;
+    const moduleUrl = new URL('tests/browser-modules.js', document.baseURI).href;
     const { BrowserQRCodeReader } = await import(moduleUrl);
     const originalDecodeFromVideoDevice = BrowserQRCodeReader.prototype.decodeFromVideoDevice;
     const retryableErrors = new Set(['NotFoundException', 'ChecksumException', 'FormatException']);
@@ -336,6 +334,14 @@ test('a store manager scans shared QR labels and keeps the phone invoice total l
   await expect(camera).toBeHidden();
   await expect(main.getByText('Mosaic Mirror × 3')).toBeVisible();
   await expect(main.getByText('Stock Transfer Test Tray × 2')).toBeVisible();
+  await main.getByText('Edit quantities or remove products').tap();
+  await main.getByRole('button', 'Remove Mosaic Mirror from invoice').tap();
+  await main.getByRole('button', 'Remove Stock Transfer Test Tray from invoice').tap();
+  await expect(main.getByText('Invoice is empty')).toBeVisible();
+  await browser.setViewport({ width: 1280, height: 800 });
+  const released = browser.waitForResponse('**/api/store-manager/pos/draft/lease');
+  await navigation.getByRole('button', 'Home').tap();
+  expect((await released).status).toBe(204);
 });
 
 test('the Arabic phone-camera invoice uses Western digits and has no desktop trigger', { session: 'store-manager' }, async ({ app, screen, browser }) => {
@@ -387,6 +393,13 @@ test('the Arabic phone-camera invoice uses Western digits and has no desktop tri
   await browser.setViewport({ width: 390, height: 844 });
   await camera.getByRole('button', 'إنهاء المسح والعودة للفاتورة').tap();
   await expect(camera).toBeHidden();
+  await main.getByText('تعديل الكميات أو حذف صنف').tap();
+  await main.getByRole('button', 'حذف Mosaic Mirror من الفاتورة').tap();
+  await expect(main.getByText('الفاتورة فارغة')).toBeVisible();
+  await browser.setViewport({ width: 1280, height: 800 });
+  const released = browser.waitForResponse('**/api/store-manager/pos/draft/lease');
+  await navigation.getByRole('button', 'الرئيسية').tap();
+  expect((await released).status).toBe(204);
 });
 
 test('a store manager confirms a negotiated POS sale and prints its receipt', { session: 'store-manager' }, async ({ app, screen, browser }) => {

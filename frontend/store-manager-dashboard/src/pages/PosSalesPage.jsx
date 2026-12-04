@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { echo } from '@laravel/echo-react';
+import { staffSession } from '../../../shared/browserStaffSession.mjs';
 import { Camera, Check, Minus, Package, Plus, Printer, Search, Store, Trash2 } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import Button from '../components/ui/Button.jsx';
@@ -9,6 +11,7 @@ import { useStoreManager } from '../context/StoreManagerContext.jsx';
 import { formatDate, formatTime } from '../utils/formatters.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import PosCameraScannerModal from './PosCameraScannerModal.jsx';
+import PhonePairingControls from './PhonePairingControls.jsx';
 import styles from './PosSalesPage.module.css';
 
 function confirmationKey() {
@@ -219,7 +222,7 @@ export default function PosSalesPage({ onNavigate }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const { request } = useStoreManager();
-  const { storeName } = useAuth();
+  const { storeName, user } = useAuth();
   const { showToast } = useToast();
   const [search, setSearch] = useState('');
   const [products, setProducts] = useState([]);
@@ -237,8 +240,93 @@ export default function PosSalesPage({ onNavigate }) {
   const scannerActionRef = useRef(null);
   const searchValueRef = useRef(search);
   const cartRef = useRef(cart);
+  const tabIdRef = useRef(window.crypto.randomUUID());
+  const revisionRef = useRef(0);
+  const queueRef = useRef(Promise.resolve());
+  const activeRef = useRef(false);
+  const realtimeRef = useRef(false);
+  const [draftReady, setDraftReady] = useState(false);
   searchValueRef.current = search;
   cartRef.current = cart;
+
+  const enqueueDraft = useCallback((action) => {
+    const next = queueRef.current.then(action);
+    queueRef.current = next.catch(() => {});
+    return next;
+  }, []);
+
+  const syncDraft = useCallback(async () => {
+    const snapshot = await request('posLease', { tab_id: tabIdRef.current, realtime_ready: realtimeRef.current && !document.hidden });
+    if (!activeRef.current) return snapshot;
+    revisionRef.current = snapshot.revision;
+    setDraftReady(snapshot.state === 'editing');
+    setReviewOpen(snapshot.state === 'review');
+    setSale(snapshot.sale || null);
+    const productsById = new Map(snapshot.products.map((product) => [product.id, product]));
+    const nextCart = snapshot.lines.map((line) => {
+      const product = productsById.get(line.product_id);
+      if (!product) return null;
+      const old = cartRef.current.find((item) => item.product.id === line.product_id);
+      return { product, quantity: line.quantity, unitPrice: old?.unitPrice ?? '' };
+    }).filter(Boolean);
+    cartRef.current = nextCart;
+    setCart(nextCart);
+    return snapshot;
+  }, [request]);
+
+  useEffect(() => {
+    activeRef.current = true;
+    const tabId = tabIdRef.current;
+    const refresh = () => enqueueDraft(syncDraft).catch((error) => {
+      if (!activeRef.current) return;
+      setDraftReady(false);
+      console.error('PosSalesPage.syncDraft: failed', { status: error?.status });
+    });
+    refresh();
+    const timer = window.setInterval(refresh, 5000);
+    const onPageHide = () => {
+      staffSession.request('/api/store-manager/pos/draft/lease', {
+        method: 'DELETE', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tab_id: tabId }),
+      }).catch(() => {});
+    };
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      activeRef.current = false;
+      window.clearInterval(timer);
+      window.removeEventListener('pagehide', onPageHide);
+      enqueueDraft(() => request('posRelease', { tab_id: tabId })).catch(() => {});
+    };
+  }, [enqueueDraft, request, syncDraft]);
+
+  useEffect(() => {
+    if (!user?.id || !user?.broadcastChannelKey) return undefined;
+    const instance = echo();
+    const channel = instance.private(`App.Models.User.${user.id}.${user.broadcastChannelKey}`);
+    const subscription = channel.subscription;
+    const connection = instance.connector?.pusher?.connection;
+    const updateRealtime = () => {
+      realtimeRef.current = Boolean(subscription?.subscribed && connection?.state === 'connected' && !document.hidden);
+      enqueueDraft(syncDraft).catch(() => {});
+    };
+    subscription?.bind('pusher:subscription_succeeded', updateRealtime);
+    connection?.bind('state_change', updateRealtime);
+    document.addEventListener('visibilitychange', updateRealtime);
+    updateRealtime();
+    const onScan = ({ scan_id: scanId }) => {
+      enqueueDraft(async () => {
+        await request('posAcknowledge', scanId, { tab_id: tabIdRef.current });
+        await syncDraft();
+      }).catch((error) => console.error('PosSalesPage.acknowledgePhoneScan: failed', { status: error?.status }));
+    };
+    channel.listen('.pos.phone.scan.requested', onScan);
+    return () => {
+      realtimeRef.current = false;
+      subscription?.unbind('pusher:subscription_succeeded', updateRealtime);
+      connection?.unbind('state_change', updateRealtime);
+      document.removeEventListener('visibilitychange', updateRealtime);
+      channel.stopListening('.pos.phone.scan.requested', onScan);
+    };
+  }, [enqueueDraft, request, syncDraft, user?.id, user?.broadcastChannelKey]);
 
   useEffect(() => {
     const media = window.matchMedia('(max-width: 760px)');
@@ -277,23 +365,27 @@ export default function PosSalesPage({ onNavigate }) {
   const total = manualTotal === '' ? subtotal : Number(manualTotal);
   const itemCount = cart.reduce((sum, line) => sum + line.quantity, 0);
 
-  function addProduct(product) {
-    setCart((current) => {
-      const existing = current.find((line) => line.product.id === product.id);
-      if (existing) {
-        if (existing.quantity >= product.available_quantity) return current;
-        return current.map((line) => line.product.id === product.id
-          ? { ...line, product, quantity: line.quantity + 1 }
-          : line);
-      }
-
-      if (product.available_quantity < 1) return current;
-      return [...current, { product, quantity: 1, unitPrice: '' }];
+  function setDraftQuantity(productId, quantity) {
+    return enqueueDraft(async () => {
+      const current = cartRef.current.find((line) => line.product.id === productId)?.quantity ?? 0;
+      const nextQuantity = typeof quantity === 'function' ? quantity(current) : quantity;
+      await request('posDraftLine', { tab_id: tabIdRef.current, revision: revisionRef.current, product_id: productId, quantity: nextQuantity });
+      await syncDraft();
+    }).catch((error) => {
+      console.error('PosSalesPage.setDraftQuantity: failed', { status: error?.status });
+      showToast({ message: english ? 'Invoice changed. Please try again.' : 'تغيرت الفاتورة، حاول مرة أخرى.', type: 'warning' });
+      return enqueueDraft(syncDraft).catch(() => {});
     });
   }
 
+  function addProduct(product) {
+    const existing = cartRef.current.find((line) => line.product.id === product.id);
+    if (!draftReady || (existing?.quantity ?? 0) >= product.available_quantity) return;
+    return setDraftQuantity(product.id, (quantity) => quantity + 1);
+  }
+
   async function handleScannedCode(rawCode) {
-    if (sale) return;
+    if (sale || reviewOpen || !draftReady) return;
     const code = String(rawCode).trim().toUpperCase();
     if (!/^QR-DA-\d{3,}$/.test(code)) return;
 
@@ -309,7 +401,7 @@ export default function PosSalesPage({ onNavigate }) {
         showToast({ message: english ? 'The available branch quantity has been reached.' : 'وصلت إلى الكمية المتاحة في الفرع.', type: 'warning' });
         return;
       }
-      addProduct(product);
+      await addProduct(product);
     } catch (error) {
       console.error('PosSalesPage.handleScannedCode: product lookup failed', { status: error?.status });
       showToast({ message: english ? 'Could not read this product code. Try again.' : 'تعذّر العثور على الصنف بهذا الرمز، حاول مرة أخرى.', type: 'error' });
@@ -360,9 +452,8 @@ export default function PosSalesPage({ onNavigate }) {
   }, []);
 
   function changeQuantity(productId, quantity) {
-    setCart((current) => current.map((line) => line.product.id === productId
-      ? { ...line, quantity: Math.min(line.product.available_quantity, Math.max(1, quantity)) }
-      : line));
+    const line = cartRef.current.find((item) => item.product.id === productId);
+    if (line) setDraftQuantity(productId, Math.min(line.product.available_quantity, Math.max(1, quantity)));
   }
 
   function updateLinePrice(productId, unitPrice) {
@@ -372,7 +463,7 @@ export default function PosSalesPage({ onNavigate }) {
   }
 
   function removeProduct(productId) {
-    setCart((current) => current.filter((line) => line.product.id !== productId));
+    setDraftQuantity(productId, 0);
   }
 
   async function confirmSale() {
@@ -381,17 +472,18 @@ export default function PosSalesPage({ onNavigate }) {
     setConfirmationError('');
 
     const payload = {
+      tab_id: tabIdRef.current,
+      revision: revisionRef.current,
       confirmation_key: currentConfirmationKey,
-      items: cart.map((line) => ({
+      prices: cart.filter((line) => line.unitPrice !== '').map((line) => ({
         product_id: line.product.id,
-        quantity: line.quantity,
-        ...(line.unitPrice === '' ? {} : { unit_price: Number(line.unitPrice) }),
+        unit_price: Number(line.unitPrice),
       })),
       ...(manualTotal === '' ? {} : { final_total: Number(manualTotal) }),
     };
 
     try {
-      const data = await request('createPosSale', payload);
+      const data = await enqueueDraft(() => request('posDraftSale', payload));
       setSale(data.sale);
       setReviewOpen(false);
       showToast({ message: english ? `Sale ${data.sale.sale_number} confirmed.` : `تم تثبيت البيع ${data.sale.sale_number}`, type: 'success' });
@@ -408,7 +500,14 @@ export default function PosSalesPage({ onNavigate }) {
     }
   }
 
-  function startNewSale() {
+  async function startNewSale() {
+    try {
+      await enqueueDraft(() => request('posEdit', { tab_id: tabIdRef.current, revision: revisionRef.current }));
+      await enqueueDraft(syncDraft);
+    } catch (error) {
+      console.error('PosSalesPage.startNewSale: failed', { status: error?.status });
+      return;
+    }
     setSale(null);
     setCart([]);
     setSearch('');
@@ -416,6 +515,29 @@ export default function PosSalesPage({ onNavigate }) {
     setReviewOpen(false);
     setConfirmationError('');
     setCurrentConfirmationKey(confirmationKey());
+  }
+
+  async function openReview() {
+    try {
+      await enqueueDraft(() => request('posReview', { tab_id: tabIdRef.current, revision: revisionRef.current }));
+      setDraftReady(false);
+      setConfirmationError('');
+      setReviewOpen(true);
+    } catch (error) {
+      console.error('PosSalesPage.openReview: failed', { status: error?.status });
+      await enqueueDraft(syncDraft).catch(() => {});
+      showToast({ message: english ? 'Invoice changed. Please review it again.' : 'تغيرت الفاتورة، راجعها مجدداً.', type: 'warning' });
+    }
+  }
+
+  async function closeReview() {
+    try {
+      await enqueueDraft(() => request('posEdit', { tab_id: tabIdRef.current, revision: revisionRef.current }));
+      await enqueueDraft(syncDraft);
+      setReviewOpen(false);
+    } catch (error) {
+      console.error('PosSalesPage.closeReview: failed', { status: error?.status });
+    }
   }
 
   const cartList = <ul className={styles.cartLines} aria-label={english ? 'Products in invoice' : 'المنتجات المضافة للفاتورة'}>
@@ -442,6 +564,7 @@ export default function PosSalesPage({ onNavigate }) {
           {onNavigate ? (
             <Button variant="outline" onClick={() => onNavigate('returns')}>الإرجاعات والتالف</Button>
           ) : null}
+          <div className={styles.phonePairingControl}><PhonePairingControls request={request} english={english} storeName={storeName} theme={preferences.theme} /></div>
           <div className={styles.storeBadge}>
             <Store size={17} aria-hidden="true" />
             <span>{storeName}</span>
@@ -501,7 +624,7 @@ export default function PosSalesPage({ onNavigate }) {
                       icon={Plus}
                       aria-label={english ? `Add ${product.name}` : `إضافة ${product.name}`}
                       onClick={() => addProduct(product)}
-                      disabled={unavailable || maxReached}
+                      disabled={!draftReady || unavailable || maxReached}
                     >
                       {english ? (inCart ? 'Add another' : 'Add') : (inCart ? 'إضافة أخرى' : 'إضافة')}
                     </Button>
@@ -517,7 +640,7 @@ export default function PosSalesPage({ onNavigate }) {
               <label className={styles.searchField}><Search size={17} aria-hidden="true" /><span className="visually-hidden">{english ? 'Search products by name' : 'البحث عن منتج بالاسم'}</span><input aria-label={english ? 'Search products by name' : 'البحث عن منتج بالاسم'} type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={english ? 'Search product name' : 'ابحث باسم الصنف'} autoComplete="off" /></label>
               {products.slice(0, 2).map((product) => {
                 const inCart = cart.find((line) => line.product.id === product.id);
-                return <button type="button" key={product.id} aria-label={english ? `Add ${product.name}` : `إضافة ${product.name}`} disabled={product.available_quantity < 1 || inCart?.quantity >= product.available_quantity} onClick={() => addProduct(product)}><span>{product.name}</span><strong>{displayCurrency(product.price)}</strong><Plus size={15} aria-hidden="true" /></button>;
+                return <button type="button" key={product.id} aria-label={english ? `Add ${product.name}` : `إضافة ${product.name}`} disabled={!draftReady || product.available_quantity < 1 || inCart?.quantity >= product.available_quantity} onClick={() => addProduct(product)}><span>{product.name}</span><strong>{displayCurrency(product.price)}</strong><Plus size={15} aria-hidden="true" /></button>;
               })}
             </section>
             <div className={styles.sectionHeading}>
@@ -549,7 +672,7 @@ export default function PosSalesPage({ onNavigate }) {
                 <span>{english ? 'Current total' : 'الإجمالي الحالي'}</span>
                 <strong>{displayCurrency(subtotal)}</strong>
               </div>
-              <Button fullWidth onClick={() => { setConfirmationError(''); setReviewOpen(true); }} disabled={!cart.length}>
+              <Button fullWidth onClick={openReview} disabled={!draftReady || !cart.length}>
                 {english ? 'Review invoice' : 'مراجعة الفاتورة'}
               </Button>
             </div>
@@ -559,7 +682,7 @@ export default function PosSalesPage({ onNavigate }) {
 
       <ReviewDialog
         isOpen={reviewOpen}
-        onClose={() => setReviewOpen(false)}
+        onClose={closeReview}
         lines={cart}
         updateLinePrice={updateLinePrice}
         manualTotal={manualTotal}

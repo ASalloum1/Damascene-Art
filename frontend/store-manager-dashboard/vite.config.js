@@ -21,6 +21,6 @@ export default defineConfig({
   optimizeDeps: {
     // Pre-bundle barrel-imported icon library to eliminate
     // 200-800ms cold-start cost from lucide-react's barrel index.
-    include: ['lucide-react'],
+    include: ['lucide-react', '@zxing/browser'],
   },
 });

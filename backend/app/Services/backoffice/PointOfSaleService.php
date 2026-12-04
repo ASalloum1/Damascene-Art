@@ -15,6 +15,13 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class PointOfSaleService
 {
+    public function savedSale(Store $store, string $confirmationKey): ?array
+    {
+        $sale = $this->findSale($store, $confirmationKey);
+
+        return $sale ? $this->mapSale($sale) : null;
+    }
+
     /**
      * @return array<int, array{id:int,name:string,image:?string,price:float,available_quantity:int}>
      */

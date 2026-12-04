@@ -43,6 +43,19 @@
   flex-direction: row-reverse;
 }
 
+.dialog[data-variant='phone-pairing'] {
+  border-block-start-width: 6px;
+}
+
+.dialog[data-variant='phone-pairing'] .header {
+  background: var(--color-navy-deepest);
+  border-block-end-color: var(--color-navy-mid);
+}
+
+.dialog[data-variant='phone-pairing'] :is(.title, .closeBtn) {
+  color: var(--color-white-alpha-85);
+}
+
 .dialog[data-variant='approved-qr'] .title {
   color: var(--color-white-alpha-85);
   text-align: end;

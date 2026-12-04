@@ -409,15 +409,12 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
 
   async function downloadLongIdentityPdf(format, language, fixture = 'full') {
     return browser.waitForDownload(() => browser.evaluate(async ({ labelFormat, labelLanguage, labelFixture }) => {
-      const metadata = await fetch(new URL('node_modules/.vite/deps/_metadata.json', document.baseURI)).then((response) => response.json());
-      const moduleUrl = (packageName) => new URL(`node_modules/.vite/deps/${metadata.optimized[packageName].file}?v=${metadata.browserHash}`, document.baseURI).href;
-      const [reactModule, renderer, documentModule, qrModule] = await Promise.all([
-        import(moduleUrl('react')),
-        import(moduleUrl('@react-pdf/renderer')),
+      const [browserModules, documentModule, qrModule] = await Promise.all([
+        import(new URL('tests/browser-modules.js', document.baseURI)),
         import(new URL('src/utils/pdf/QrLabelsDocument.jsx', document.baseURI)),
         import(new URL('src/utils/qrCodeImage.js', document.baseURI)),
       ]);
-      const React = reactModule.default ?? reactModule;
+      const { React, pdf } = browserModules;
       const qrCode = 'QR-DA-1234567890123456789';
       const qrImage = await qrModule.generateQrCodeImage(qrCode);
       const label = {
@@ -435,7 +432,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
         format: labelFormat,
         language: labelLanguage,
       });
-      const blob = await renderer.pdf(pdfDocument).toBlob();
+      const blob = await pdf(pdfDocument).toBlob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;

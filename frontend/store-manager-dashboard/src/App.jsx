@@ -51,6 +51,7 @@ function StaffNotificationSubscriber({ userId, broadcastChannelKey, onNotify }) 
 const DashboardPage = lazy(() => import('./pages/DashboardPage.jsx'));
 const ProductsHubPage = lazy(() => import('./pages/ProductsHubPage.jsx'));
 const PosSalesPage = lazy(() => import('./pages/PosSalesPage.jsx'));
+const EmployeePhoneScannerPage = lazy(() => import('./pages/EmployeePhoneScannerPage.jsx'));
 const ReturnsPage = lazy(() => import('./pages/ReturnsPage.jsx'));
 const OrderFulfillmentTasksPage = lazy(() => import('./pages/OrderFulfillmentTasksPage.jsx'));
 const CustomerOrdersHubPage = lazy(() => import('./pages/CustomerOrdersHubPage.jsx'));
@@ -385,9 +386,12 @@ function Dashboard() {
 }
 
 export default function App() {
+  const phonePath = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/phone-scanner`;
   return (
     <AuthPreferencesProvider scope="staff">
-      {import.meta.env.BASE_URL === '/' && window.location.pathname === '/staff/login' ? (
+      {window.location.pathname === phonePath ? (
+        <Suspense fallback={null}><EmployeePhoneScannerPage /></Suspense>
+      ) : import.meta.env.BASE_URL === '/' && window.location.pathname === '/staff/login' ? (
         <StaffLoginForm standaloneRole="store" />
       ) : (
         <AuthProvider>

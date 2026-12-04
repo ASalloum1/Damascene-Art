@@ -1,0 +1,131 @@
+import { test } from '@e2e-dev/web';
+import { expect } from 'e2e';
+
+test('a paired phone scan reaches the ready POS and stops during review', { session: 'store-manager', requires: ['browser'] }, async ({ app, screen, browser }) => {
+  await app.open('/store/');
+  await browser.evaluate(() => {
+    localStorage.setItem('damascene.auth.staff.language.v1', 'en');
+    localStorage.setItem('damascene.auth.staff.theme.v1', 'dark');
+  });
+  await browser.reload();
+  await screen.getByRole('navigation', 'Main navigation').getByRole('button', 'Point of Sale').tap();
+  const main = screen.getByRole('main');
+  await expect(main.getByRole('heading', 'In-store sale')).toBeVisible();
+  const pairingResponse = browser.waitForResponse('**/api/store-manager/pos/pairing-codes');
+  await main.getByRole('button', 'Pair phone scanner').tap();
+  const pairing = await (await pairingResponse).json();
+  await expect(screen.getByRole('dialog').getByRole('img', 'Single-use phone pairing QR code')).toBeVisible();
+  await app.screenshot('pairing-desktop-en-dark');
+
+  const redeem = () => fetch(new URL('/api/pos/phone-pairings', app.baseUrl), {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ code: pairing.code, label: 'Counter phone' }),
+  });
+  const pairResults = await Promise.all([redeem(), redeem()]);
+  expect(pairResults.map((response) => response.status).sort()).toEqual([201, 422]);
+  const pairResponse = pairResults.find((response) => response.status === 201)!;
+  expect(pairResponse.status).toBe(201);
+  const { token } = await pairResponse.json();
+  await expect.poll(async () => (await (await fetch(new URL('/api/pos/phone', app.baseUrl), { headers: { authorization: `Bearer ${token}` } })).json()).ready, { timeout: 15_000 }).toBe(true);
+  await fetch(new URL('/api/pos/phone/heartbeat', app.baseUrl), { method: 'POST', headers: { authorization: `Bearer ${token}` } });
+  await screen.getByRole('dialog').getByRole('button', 'Close').last().tap();
+  await expect(main.getByRole('button', '1 phone connected')).toBeVisible({ timeout: 10_000 });
+  await main.getByRole('button', '1 phone connected').tap();
+  await expect(screen.getByRole('dialog', 'Manage paired phones').getByText('Counter phone')).toBeVisible();
+  await expect.poll(() => browser.evaluate(() => document.querySelector('[role="dialog"]')?.getAnimations().every((animation) => animation.playState === 'finished'))).toBe(true);
+  await app.screenshot('manage-desktop-en-dark');
+  await screen.getByRole('dialog', 'Manage paired phones').getByRole('button', 'Close').last().tap();
+  const requestId = crypto.randomUUID();
+  const scanResponse = await fetch(new URL('/api/pos/phone/scans', app.baseUrl), {
+    method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify({ request_id: requestId, code: 'QR-DA-001' }),
+  });
+  expect(scanResponse.status).toBe(202);
+  await expect(main.getByRole('list', 'Products in invoice').getByText('Mosaic Mirror')).toBeVisible();
+  const resultUrl = new URL(`/api/pos/phone/scans/${requestId}`, app.baseUrl);
+  await expect.poll(async () => (await (await fetch(resultUrl, { headers: { authorization: `Bearer ${token}` } })).json()).status).toBe('completed');
+  const result = await (await fetch(resultUrl, { headers: { authorization: `Bearer ${token}` } })).json();
+  expect(result.result.quantity).toBe(1);
+  expect(result.result.price).toBeUndefined();
+  await main.getByRole('button', 'Review invoice').tap();
+  const rejected = await fetch(new URL('/api/pos/phone/scans', app.baseUrl), {
+    method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify({ request_id: crypto.randomUUID(), code: 'QR-DA-001' }),
+  });
+  expect(rejected.status).toBe(409);
+  await browser.evaluate((phoneToken) => localStorage.setItem('damascene-phone-scanner-token', phoneToken), token);
+  await browser.setViewport({ width: 390, height: 844 });
+  await app.open('/store/phone-scanner');
+  await expect(screen.getByRole('heading', 'Counter phone')).toBeVisible();
+  await expect(screen.getByRole('button', 'Pause camera')).toBeVisible();
+  await expect(screen.getByRole('button', 'End pairing')).toBeVisible();
+  await expect.poll(() => browser.evaluate(() => {
+    const view = document.querySelector('.employeeCameraView')?.getBoundingClientRect();
+    const reticle = document.querySelector('.employeeReticle')?.getBoundingClientRect();
+    return view && reticle ? Math.abs((view.left + view.right) / 2 - (reticle.left + reticle.right) / 2) < 2 : false;
+  })).toBe(true);
+  await app.screenshot('phone-en-dark');
+  await screen.getByRole('button', 'Pause camera').tap();
+  await expect(screen.getByRole('button', 'Resume scanning')).toBeVisible();
+  await browser.evaluate(() => {
+    localStorage.setItem('damascene.auth.staff.language.v1', 'ar');
+    localStorage.setItem('damascene.auth.staff.theme.v1', 'light');
+  });
+  await browser.reload();
+  await expect(screen.getByRole('button', 'إنهاء الربط')).toBeVisible();
+  await app.screenshot('phone-ar-light');
+  await screen.getByRole('button', 'إنهاء الربط').tap();
+  await screen.getByRole('button', 'تأكيد').tap();
+  await expect(screen.getByText('امسح رمز الاقتران من اللابتوب للبدء.')).toBeVisible();
+});
+
+test('phone opens the issued QR and redeems it without a staff login', { session: 'store-manager', requires: ['browser'] }, async ({ app, screen, browser }) => {
+  await app.open('/store/');
+  await browser.evaluate(() => localStorage.setItem('damascene.auth.staff.language.v1', 'en'));
+  await browser.reload();
+  await screen.getByRole('navigation', 'Main navigation').getByRole('button', 'Point of Sale').tap();
+  await screen.getByRole('main').getByRole('button', 'Pair phone scanner').tap();
+  await expect(screen.getByRole('img', 'Single-use phone pairing QR code')).toBeVisible();
+  const scannerUrl = await browser.evaluate(async () => {
+    const { BrowserQRCodeReader } = await import(new URL('tests/browser-modules.js', document.baseURI).href);
+    const img = document.querySelector('img[alt="Single-use phone pairing QR code"]') as HTMLImageElement;
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+    canvas.getContext('2d')!.drawImage(img, 0, 0);
+    return new BrowserQRCodeReader().decodeFromCanvas(canvas).getText();
+  });
+  await browser.clearCookies();
+  await browser.goto(scannerUrl);
+  await expect(screen.getByRole('heading', 'Employee phone')).toBeVisible();
+  await expect(screen.getByRole('button', 'End pairing')).toBeVisible();
+  await screen.getByRole('button', 'End pairing').tap();
+  await screen.getByRole('button', 'Confirm').tap();
+  await expect(screen.getByText('Scan a pairing QR from the laptop to begin.')).toBeVisible();
+});
+
+test('concurrent redemption cannot exceed five paired phones', { session: 'store-manager', requires: ['browser'] }, async ({ app, browser }) => {
+  await app.open('/store/');
+  const outcomes = await browser.evaluate(async () => {
+    const csrf = decodeURIComponent(document.cookie.split('; ').find((entry) => entry.startsWith('XSRF-STAFF='))!.slice('XSRF-STAFF='.length));
+    const issue = async () => {
+      const response = await fetch('/api/store-manager/pos/pairing-codes', { method: 'POST', headers: { accept: 'application/json', 'X-XSRF-TOKEN': csrf } });
+      if (!response.ok) throw new Error(`Issue failed: ${response.status}`);
+      return (await response.json()).code;
+    };
+    const redeem = (code: string) => fetch('/api/pos/phone-pairings', {
+      method: 'POST', credentials: 'omit', headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ code, label: 'Counter phone' }),
+    });
+    for (let i = 0; i < 4; i++) {
+      const response = await redeem(await issue());
+      if (response.status !== 201) throw new Error(`Initial pairing failed: ${response.status}`);
+    }
+    const code = await issue();
+    const responses = await Promise.all([redeem(code), redeem(code)]);
+    const phones = await (await fetch('/api/store-manager/pos/phones')).json();
+    return { statuses: responses.map((response) => response.status).sort(), count: phones.devices.length };
+  });
+  expect(outcomes.statuses).toEqual([201, 422]);
+  expect(outcomes.count).toBe(5);
+});

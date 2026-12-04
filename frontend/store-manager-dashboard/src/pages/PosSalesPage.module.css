@@ -687,3 +687,12 @@
   .mobileCart summary { cursor: pointer; color: var(--color-navy); font-weight: var(--font-weight-semibold); }
   .productRow { grid-template-columns: auto minmax(0, 1fr) auto; }
 }
+.phonePairingControl {
+  display: flex;
+}
+
+@media (max-width: 760px) {
+  .phonePairingControl {
+    display: none;
+  }
+}
