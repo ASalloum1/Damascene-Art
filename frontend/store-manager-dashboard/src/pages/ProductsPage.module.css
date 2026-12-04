@@ -780,7 +780,7 @@
 
 .singleQrPreviewCard {
   display: grid;
-  direction: ltr;
+  direction: inherit;
   grid-template-columns: minmax(0, 1fr) 86px;
   grid-template-areas: 'meta qr';
   align-items: center;
@@ -792,6 +792,7 @@
 }
 
 .singleQrPreviewCard[dir='rtl'] {
+  grid-template-columns: 86px minmax(0, 1fr);
   grid-template-areas: 'qr meta';
 }
 
@@ -846,9 +847,14 @@
 
 .qrSheetToolbar {
   display: grid;
-  direction: ltr;
+  direction: inherit;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas: 'format quantity';
+}
+
+.qrSheetToolbar[dir='rtl'] {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: 'quantity format';
 }
 
 .qrSheetToolbar > .qrFormatPills {
@@ -948,7 +954,7 @@
 
 .qrLabelRow {
   display: grid;
-  direction: ltr;
+  direction: inherit;
   grid-template-columns: auto minmax(0, 1fr) 48px;
   grid-template-areas: 'stepper meta qr';
   align-items: center;
@@ -1042,10 +1048,19 @@
     grid-template-areas: 'quantity' 'format';
   }
 
+  .qrSheetToolbar[dir='rtl'] {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: 'quantity format';
+  }
+
   .qrQuantityBlock {
     flex-direction: row;
     align-items: center;
     justify-self: end;
+  }
+
+  .qrSheetToolbar[dir='rtl'] .qrQuantityBlock {
+    justify-self: start;
   }
 
   .qrSheetToolbar > .qrFormatPills {
@@ -1075,9 +1090,17 @@
     justify-self: end;
   }
 
+  .qrBatchModalFooter[dir='rtl'] > .qrFormatPills {
+    justify-self: start;
+  }
+
   .qrModalFooterActions {
     flex: 0 0 auto;
     grid-area: actions;
     justify-self: end;
+  }
+
+  .qrBatchModalFooter[dir='rtl'] .qrModalFooterActions {
+    justify-self: start;
   }
 }

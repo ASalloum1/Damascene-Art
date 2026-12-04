@@ -265,11 +265,13 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   await expect(arabicNavigation.getByRole('button', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
   await arabicNavigation.getByRole('button', 'إدارة المنتجات').tap();
   const arabicRow = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
+  const arabicQrPrice = `${Number(productPrice.replace(/[^\d.]/g, '')).toLocaleString('en-US')} $`;
   await arabicRow.getByRole('button', 'خيارات').tap();
   await arabicRow.getByRole('menuitem', 'طباعة ملصقات QR').tap();
   const arabicDialog = screen.getByRole('dialog', 'طباعة ملصقات QR لصنف واحد');
   await expect(arabicDialog.getByRole('button', 'A4')).toHaveAttribute('aria-pressed', 'true');
   await expect(arabicDialog).toContainText('QR-DA-001');
+  await expect(arabicDialog.getByText(arabicQrPrice, { exact: true })).toBeVisible();
   await app.screenshot('single-label-modal-ar-light-desktop');
   await browser.setViewport({ width: 390, height: 844 });
   const arabicDialogFitsMobile = () => browser.evaluate(() => {

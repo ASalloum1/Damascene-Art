@@ -2,10 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { Camera, CircleAlert, ScanLine } from 'lucide-react';
 import Button from '../components/ui/Button.jsx';
 import Modal from '../components/ui/Modal.jsx';
-import { formatCurrency, toArabicNum } from '../utils/formatters.js';
 import styles from './PosCameraScannerModal.module.css';
 
 const RETRYABLE_SCAN_ERRORS = new Set(['NotFoundException', 'ChecksumException', 'FormatException']);
+
+function formatCameraCurrency(amount, english) {
+  if (amount === null || amount === undefined || Number.isNaN(Number(amount))) return '—';
+  const formatted = Number(amount).toLocaleString('en-US');
+  return english ? `$${formatted}` : `${formatted} $`;
+}
 
 export default function PosCameraScannerModal({ isOpen, onClose, onCode, total, totalUnits, english, theme }) {
   const videoRef = useRef(null);
@@ -101,8 +106,8 @@ export default function PosCameraScannerModal({ isOpen, onClose, onCode, total, 
           <div className={styles.cameraRunningBar} aria-live="polite">
             <span>{english
               ? `Invoice: ${Number(totalUnits).toLocaleString('en-US')} ${Number(totalUnits) === 1 ? 'unit' : 'units'}`
-              : `الفاتورة الحالية: ${toArabicNum(totalUnits)} قطعة`}</span>
-            <strong>{english ? `${Number(total).toLocaleString('en-US')} $` : formatCurrency(total)}</strong>
+              : `الفاتورة الحالية: ${Number(totalUnits).toLocaleString('en-US')} قطعة`}</span>
+            <strong>{formatCameraCurrency(total, english)}</strong>
           </div>
           <Button fullWidth onClick={onClose}>{english ? 'Finish scanning and return to invoice' : 'إنهاء المسح والعودة للفاتورة'}</Button>
         </footer>

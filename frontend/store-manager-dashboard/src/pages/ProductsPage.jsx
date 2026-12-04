@@ -41,9 +41,9 @@ function displayCurrency(value, english) {
 }
 
 function displayQrCurrency(value, english) {
-  if (!english) return displayCurrency(value, english);
   if (value === null || value === undefined || Number.isNaN(Number(value))) return '—';
-  return `$${Number(value).toLocaleString('en-US')}`;
+  const formatted = Number(value).toLocaleString('en-US');
+  return english ? `$${formatted}` : `${formatted} $`;
 }
 
 function statusLabel(status, english) {

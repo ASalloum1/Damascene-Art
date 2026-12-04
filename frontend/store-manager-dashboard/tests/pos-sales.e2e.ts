@@ -201,13 +201,14 @@ test('a store manager scans shared QR labels and keeps the phone invoice total l
   });
   expect(runningTotalInFooter).toBe(true);
   await expect(camera.getByRole('button', 'Finish scanning and return to invoice')).toBeVisible();
-  const englishTotal = `${(Number(product.price) * 3).toLocaleString('en-US')} $`;
+  const englishTotal = `$${(Number(product.price) * 3).toLocaleString('en-US')}`;
   await expect(camera.getByText(englishTotal, { exact: true })).toBeVisible();
   await expect(camera.getByText(`Scanned ${product.qr_code}`, { exact: true })).toBeVisible({ timeout: 10_000 });
   await expect(camera.getByText('Invoice: 3 units', { exact: true })).toBeVisible();
   await app.screenshot('pos-camera-footer-en-dark-mobile');
   await browser.setViewport({ width: 1280, height: 800 });
-  await app.screenshot('pos-camera-footer-en-dark-desktop');
+  await expect(main.getByRole('button', 'Scan with camera')).toBeHidden();
+  await expect(camera).toBeVisible();
   await browser.setViewport({ width: 390, height: 844 });
   const firstDecodeSuccesses = await browser.evaluate(() => Number(document.documentElement.dataset.e2eDecodeSuccesses));
   expect(firstDecodeSuccesses).toBeGreaterThan(0);
@@ -278,7 +279,7 @@ test('a store manager scans shared QR labels and keeps the phone invoice total l
     callback: Number(document.documentElement.dataset.e2eCallbackErrors),
   }));
   expect(cameraErrors).toEqual({ fatal: 0, callback: 0 });
-  const updatedEnglishTotal = `${(Number(product.price) * 3 + Number(secondProduct.price)).toLocaleString('en-US')} $`;
+  const updatedEnglishTotal = `$${(Number(product.price) * 3 + Number(secondProduct.price)).toLocaleString('en-US')}`;
   await expect(camera.getByText(updatedEnglishTotal, { exact: true })).toBeVisible();
   await expect(camera.getByText(`Scanned ${secondProduct.qr_code}`, { exact: true })).toBeVisible({ timeout: 10_000 });
 
@@ -321,7 +322,7 @@ test('a store manager scans shared QR labels and keeps the phone invoice total l
     .filter((event) => event.kind === 'success')
     .at(-1)?.code);
   expect(rearmedCode).toBe(secondProduct.qr_code);
-  const rearmedEnglishTotal = `${(Number(product.price) * 3 + Number(secondProduct.price) * 2).toLocaleString('en-US')} $`;
+  const rearmedEnglishTotal = `$${(Number(product.price) * 3 + Number(secondProduct.price) * 2).toLocaleString('en-US')}`;
   await expect(camera.getByText(rearmedEnglishTotal, { exact: true })).toBeVisible();
   await expect(camera.getByText(`Scanned ${secondProduct.qr_code}`, { exact: true })).toBeVisible();
   const finalCameraErrors = await browser.evaluate(() => ({
@@ -333,6 +334,55 @@ test('a store manager scans shared QR labels and keeps the phone invoice total l
   await expect(camera).toBeHidden();
   await expect(main.getByText('Mosaic Mirror × 3')).toBeVisible();
   await expect(main.getByText('Stock Transfer Test Tray × 2')).toBeVisible();
+});
+
+test('the Arabic phone-camera invoice uses Western digits and has no desktop trigger', { session: 'store-manager' }, async ({ app, screen, browser }) => {
+  await app.open('/store/');
+  await browser.evaluate(() => {
+    localStorage.setItem('damascene.auth.staff.language.v1', 'ar');
+    localStorage.setItem('damascene.auth.staff.theme.v1', 'light');
+  });
+  await browser.reload();
+  const navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
+  await expect(navigation.getByRole('button', 'بيع حضوري')).toBeVisible({ timeout: 15_000 });
+  await navigation.getByRole('button', 'بيع حضوري').tap();
+
+  const main = screen.getByRole('main');
+  await expect(main.getByRole('heading', 'البيع الحضوري', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await browser.setViewport({ width: 390, height: 844 });
+  const product = await browser.evaluate(async () => {
+    const response = await fetch('/api/store-manager/pos/products?search=Mosaic%20Mirror');
+    const payload = await response.json();
+    return payload.data.products.find((item) => item.name === 'Mosaic Mirror');
+  });
+  expect(product).toMatchObject({ name: 'Mosaic Mirror', qr_code: 'QR-DA-001', price: 95 });
+  await browser.evaluate((code) => {
+    for (const key of [...code, 'Enter']) {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    }
+  }, product.qr_code);
+  await expect(main.getByText('Mosaic Mirror × 1')).toBeVisible();
+  await browser.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 640;
+    canvas.height = 480;
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    navigator.mediaDevices.getUserMedia = async () => canvas.captureStream(10);
+  });
+
+  await main.getByRole('button', 'مسح بالكاميرا').tap();
+  const camera = screen.getByRole('dialog', 'مسح الأصناف بكاميرا الهاتف');
+  await expect(camera.getByText('الفاتورة الحالية: 1 قطعة', { exact: true })).toBeVisible();
+  await expect(camera.getByText('95 $', { exact: true })).toBeVisible();
+  await app.screenshot('pos-camera-footer-ar-light-mobile-western-digits');
+  await browser.setViewport({ width: 1280, height: 800 });
+  await expect(main.getByRole('button', 'مسح بالكاميرا')).toBeHidden();
+  await expect(camera).toBeVisible();
+  await browser.setViewport({ width: 390, height: 844 });
+  await camera.getByRole('button', 'إنهاء المسح والعودة للفاتورة').tap();
+  await expect(camera).toBeHidden();
 });
 
 test('a store manager confirms a negotiated POS sale and prints its receipt', { session: 'store-manager' }, async ({ app, screen, browser }) => {
@@ -356,16 +406,16 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', { 
 
   const addMirror = quickAdd.getByRole('button', 'إضافة Mosaic Mirror');
   await expect(addMirror).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText('المتاح في الفرع ٣')).toBeVisible();
+  await expect(main.getByText('المتاح في الفرع 3')).toBeVisible();
   await addMirror.tap();
   await addMirror.tap();
-  await expect(main.getByText('٢ قطعة')).toBeVisible();
-  await expect(main.getByText('Mosaic Mirror × ٢')).toBeVisible();
+  await expect(main.getByText('2 قطعة')).toBeVisible();
+  await expect(main.getByText('Mosaic Mirror × 2')).toBeVisible();
   await app.screenshot('pos-mobile-cart');
   await main.getByText('تعديل الكميات أو حذف صنف').tap();
   const cartEditor = main.getByRole('group', 'تعديل بنود الفاتورة');
   await cartEditor.getByRole('button', 'إنقاص كمية Mosaic Mirror').tap();
-  await expect(main.getByText('Mosaic Mirror × ١')).toBeVisible();
+  await expect(main.getByText('Mosaic Mirror × 1')).toBeVisible();
   await cartEditor.getByRole('button', 'زيادة كمية Mosaic Mirror').tap();
   await main.getByRole('button', 'مراجعة الفاتورة').tap();
 
@@ -373,7 +423,7 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', { 
   await expect(dialog.getByLabel('سعر البيع المتفق عليه لـ Mosaic Mirror')).toBeVisible();
   await dialog.getByLabel('سعر البيع المتفق عليه لـ Mosaic Mirror').fill('80');
   await dialog.getByLabel('الإجمالي المتفق عليه').fill('150');
-  await expect(dialog.getByText('١٥٠ $', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('150 $', { exact: true })).toBeVisible();
   let catalogRequestsAfterConfirm = 0;
   await browser.route('**/api/store-manager/pos/products**', async (route) => {
     catalogRequestsAfterConfirm += 1;
@@ -384,12 +434,12 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', { 
   await expect(main.getByText('تم تثبيت البيع', { exact: false })).toBeVisible({ timeout: 10_000 });
   expect(catalogRequestsAfterConfirm).toBe(0);
   await expect(main.getByText('Mosaic Mirror', { exact: true })).toBeVisible();
-  await expect(main.getByText('٢ × ٨٠ $', { exact: true })).toBeVisible();
-  await expect(main.getByText('١٥٠ $', { exact: true })).toBeVisible();
+  await expect(main.getByText('2 × 80 $', { exact: true })).toBeVisible();
+  await expect(main.getByText('150 $', { exact: true })).toBeVisible();
   await expect(main.getByText('فاتورة بيع حضوري', { exact: true })).toBeVisible();
   await app.screenshot('pos-mobile-receipt');
   await main.getByRole('button', 'طباعة الفاتورة').tap();
   await main.getByRole('button', 'بيع جديد').tap();
   await main.getByRole('region', 'إضافة سريعة من الكتالوج').getByLabel('البحث عن منتج بالاسم').fill('Mosaic Mirror');
-  await expect(main.getByText('المتاح في الفرع ١')).toBeVisible();
+  await expect(main.getByText('المتاح في الفرع 1')).toBeVisible();
 });

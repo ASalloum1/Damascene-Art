@@ -6,7 +6,7 @@ import Modal from '../components/ui/Modal.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
-import { formatCurrency, formatDate, formatTime, toArabicNum } from '../utils/formatters.js';
+import { formatDate, formatTime } from '../utils/formatters.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import PosCameraScannerModal from './PosCameraScannerModal.jsx';
 import styles from './PosSalesPage.module.css';
@@ -20,14 +20,17 @@ function lineSubtotal(line) {
   return Math.round(unitPrice * line.quantity * 100) / 100;
 }
 
-function displayCurrency(amount, english) {
-  if (!english) return formatCurrency(amount);
-  if (amount === null || amount === undefined || Number.isNaN(Number(amount))) return '—';
-  return `${Number(amount).toLocaleString('en-US')} $`;
+function westernDigits(value) {
+  return String(value).replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
 }
 
-function displayNumber(value, english) {
-  return english ? String(value) : toArabicNum(value);
+function displayCurrency(amount) {
+  if (amount === null || amount === undefined || Number.isNaN(Number(amount))) return '—';
+  return `${westernDigits(Number(amount).toLocaleString('en-US'))} $`;
+}
+
+function displayNumber(value) {
+  return westernDigits(value);
 }
 
 function ProductPhoto({ product }) {
@@ -76,7 +79,7 @@ function ReviewDialog({
             <div className={styles.reviewLine} key={line.product.id}>
               <div className={styles.reviewProduct}>
                 <h3>{line.product.name}</h3>
-                <span>{english ? `Catalog price ${displayCurrency(line.product.price, english)}` : `سعر الكتالوج ${displayCurrency(line.product.price, english)}`}</span>
+                <span>{english ? `Catalog price ${displayCurrency(line.product.price)}` : `سعر الكتالوج ${displayCurrency(line.product.price)}`}</span>
               </div>
               <label className={styles.moneyField}>
                 <span>{english ? 'Agreed unit price' : 'سعر الوحدة المتفق عليه'} <small>({english ? 'optional' : 'اختياري'})</small></span>
@@ -95,8 +98,8 @@ function ReviewDialog({
                 </span>
               </label>
               <div className={styles.reviewLineTotal}>
-                <span>{english ? `Quantity ${displayNumber(line.quantity, english)}` : `الكمية ${displayNumber(line.quantity, english)}`}</span>
-                <strong>{displayCurrency(lineSubtotal(line), english)}</strong>
+                <span>{english ? `Quantity ${displayNumber(line.quantity)}` : `الكمية ${displayNumber(line.quantity)}`}</span>
+                <strong>{displayCurrency(lineSubtotal(line))}</strong>
               </div>
             </div>
           ))}
@@ -105,7 +108,7 @@ function ReviewDialog({
         <section className={styles.reviewTotals} aria-label={english ? 'Invoice total' : 'إجمالي الفاتورة'}>
           <div>
             <span>{english ? 'Items after price review' : 'مجموع البنود بعد مراجعة الأسعار'}</span>
-            <strong>{displayCurrency(subtotal, english)}</strong>
+            <strong>{displayCurrency(subtotal)}</strong>
           </div>
           <label className={styles.moneyField} htmlFor="agreed-invoice-total">
             <span>{english ? 'Agreed invoice total' : 'الإجمالي المتفق عليه'} <small>({english ? 'optional' : 'اختياري'})</small></span>
@@ -126,7 +129,7 @@ function ReviewDialog({
           </label>
           <div className={styles.finalTotal}>
             <span>{english ? 'Final total' : 'الإجمالي النهائي'}</span>
-            <strong>{displayCurrency(total, english)}</strong>
+            <strong>{displayCurrency(total)}</strong>
           </div>
         </section>
         {error ? <p className={styles.errorMessage} role="alert">{error}</p> : null}
@@ -146,7 +149,7 @@ function QuantityControl({ line, onChange, english }) {
       >
         <Minus size={14} aria-hidden="true" />
       </button>
-      <span aria-live="polite">{displayNumber(line.quantity, english)}</span>
+      <span aria-live="polite">{displayNumber(line.quantity)}</span>
       <button
         type="button"
         aria-label={english ? `Increase ${line.product.name} quantity` : `زيادة كمية ${line.product.name}`}
@@ -182,7 +185,7 @@ function SaleReceipt({ sale, onNewSale, english }) {
           <div className={styles.receiptMeta}>
             <strong>{english ? 'In-store sale receipt' : 'فاتورة بيع حضوري'}</strong>
             <span>{english ? `Number ${sale.sale_number}` : `رقم ${sale.sale_number}`}</span>
-            <span>{english ? new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(sale.confirmed_at)) : `${formatDate(sale.confirmed_at)} · ${formatTime(sale.confirmed_at)}`}</span>
+            <span>{english ? new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(sale.confirmed_at)) : westernDigits(`${formatDate(sale.confirmed_at)} · ${formatTime(sale.confirmed_at)}`)}</span>
           </div>
         </header>
 
@@ -191,20 +194,20 @@ function SaleReceipt({ sale, onNewSale, english }) {
             <div className={styles.receiptLine} key={`${line.product_id}-${line.product_name}`}>
               <div>
                 <strong>{line.product_name}</strong>
-                <span>{displayNumber(line.quantity, english)} × {displayCurrency(line.unit_price, english)}</span>
+                <span>{displayNumber(line.quantity)} × {displayCurrency(line.unit_price)}</span>
               </div>
-              <strong>{displayCurrency(line.line_total, english)}</strong>
+              <strong>{displayCurrency(line.line_total)}</strong>
             </div>
           ))}
         </div>
 
         <div className={styles.receiptSubtotal}>
           <span>{english ? 'Subtotal' : 'مجموع البنود'}</span>
-          <strong>{displayCurrency(sale.subtotal, english)}</strong>
+          <strong>{displayCurrency(sale.subtotal)}</strong>
         </div>
         <div className={styles.receiptTotal}>
           <span>{english ? 'Collected total' : 'المبلغ المقبوض'}</span>
-          <strong>{displayCurrency(sale.total, english)}</strong>
+          <strong>{displayCurrency(sale.total)}</strong>
         </div>
         <p className={styles.receiptThanks}>{english ? 'Thank you for visiting' : 'شكراً لزيارتكم'}</p>
       </article>
@@ -418,10 +421,10 @@ export default function PosSalesPage({ onNavigate }) {
   const cartList = <ul className={styles.cartLines} aria-label={english ? 'Products in invoice' : 'المنتجات المضافة للفاتورة'}>
     {cart.map((line) => (
       <li className={styles.cartLine} key={line.product.id}>
-        <div className={styles.cartLineInfo}><strong>{line.product.name}</strong><span>{displayCurrency(line.product.price, english)} {english ? 'each' : 'للوحدة'}</span></div>
+        <div className={styles.cartLineInfo}><strong>{line.product.name}</strong><span>{displayCurrency(line.product.price)} {english ? 'each' : 'للوحدة'}</span></div>
         <div className={styles.cartLineActions}>
           <QuantityControl line={line} english={english} onChange={(quantity) => changeQuantity(line.product.id, quantity)} />
-          <strong>{displayCurrency(lineSubtotal(line), english)}</strong>
+          <strong>{displayCurrency(lineSubtotal(line))}</strong>
           <button type="button" className={styles.removeButton} aria-label={english ? `Remove ${line.product.name} from invoice` : `حذف ${line.product.name} من الفاتورة`} onClick={() => removeProduct(line.product.id)}><Trash2 size={16} aria-hidden="true" /></button>
         </div>
       </li>
@@ -456,7 +459,7 @@ export default function PosSalesPage({ onNavigate }) {
                 <h2 id="pos-catalog-title">{english ? 'Branch products' : 'منتجات الفرع'}</h2>
                 <p>{english ? 'Search by product name, then add the available quantity.' : 'ابحث باسم الصنف، واختر الكمية المتاحة.'}</p>
               </div>
-              <span className={styles.countLabel}>{english ? `${displayNumber(products.length, english)} products` : `${displayNumber(products.length, english)} صنف`}</span>
+              <span className={styles.countLabel}>{english ? `${displayNumber(products.length)} products` : `${displayNumber(products.length)} صنف`}</span>
             </div>
 
             <label className={`${styles.searchField} ${styles.catalogSearch}`}>
@@ -489,9 +492,9 @@ export default function PosSalesPage({ onNavigate }) {
                     <ProductPhoto product={product} />
                     <div className={styles.productInfo}>
                       <strong>{product.name}</strong>
-                      <span>{english ? `Available ${displayNumber(product.available_quantity, english)}` : `المتاح في الفرع ${displayNumber(product.available_quantity, english)}`}</span>
+                      <span>{english ? `Available ${displayNumber(product.available_quantity)}` : `المتاح في الفرع ${displayNumber(product.available_quantity)}`}</span>
                     </div>
-                    <strong className={styles.productPrice}>{displayCurrency(product.price, english)}</strong>
+                    <strong className={styles.productPrice}>{displayCurrency(product.price)}</strong>
                     <Button
                       variant="outline"
                       size="sm"
@@ -514,23 +517,23 @@ export default function PosSalesPage({ onNavigate }) {
               <label className={styles.searchField}><Search size={17} aria-hidden="true" /><span className="visually-hidden">{english ? 'Search products by name' : 'البحث عن منتج بالاسم'}</span><input aria-label={english ? 'Search products by name' : 'البحث عن منتج بالاسم'} type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={english ? 'Search product name' : 'ابحث باسم الصنف'} autoComplete="off" /></label>
               {products.slice(0, 2).map((product) => {
                 const inCart = cart.find((line) => line.product.id === product.id);
-                return <button type="button" key={product.id} aria-label={english ? `Add ${product.name}` : `إضافة ${product.name}`} disabled={product.available_quantity < 1 || inCart?.quantity >= product.available_quantity} onClick={() => addProduct(product)}><span>{product.name}</span><strong>{displayCurrency(product.price, english)}</strong><Plus size={15} aria-hidden="true" /></button>;
+                return <button type="button" key={product.id} aria-label={english ? `Add ${product.name}` : `إضافة ${product.name}`} disabled={product.available_quantity < 1 || inCart?.quantity >= product.available_quantity} onClick={() => addProduct(product)}><span>{product.name}</span><strong>{displayCurrency(product.price)}</strong><Plus size={15} aria-hidden="true" /></button>;
               })}
             </section>
             <div className={styles.sectionHeading}>
               <div>
                 <h2 id="pos-ticket-title">{english ? 'Current invoice' : 'الفاتورة الحالية'}</h2>
-                <p>{english ? `${displayNumber(itemCount, english)} items` : `${displayNumber(itemCount, english)} قطعة`}</p>
+                <p>{english ? `${displayNumber(itemCount)} items` : `${displayNumber(itemCount)} قطعة`}</p>
               </div>
               {showCameraButton ? <Button size="sm" variant="outline" icon={Camera} onClick={() => setCameraOpen(true)}>{english ? 'Scan with camera' : 'مسح بالكاميرا'}</Button> : null}
-              <strong className={styles.invoiceSubtotal}>{displayCurrency(subtotal, english)}</strong>
+              <strong className={styles.invoiceSubtotal}>{displayCurrency(subtotal)}</strong>
             </div>
 
             {cart.length ? (
               <>
                 <div className={styles.desktopCart}>{cartList}</div>
                 <div className={styles.mobileCart}>
-                  {cart.map((line) => <div className={styles.mobileCartLine} key={line.product.id}><span>{line.product.name} × {displayNumber(line.quantity, english)}</span><strong>{displayCurrency(lineSubtotal(line), english)}</strong></div>)}
+                  {cart.map((line) => <div className={styles.mobileCartLine} key={line.product.id}><span>{line.product.name} × {displayNumber(line.quantity)}</span><strong>{displayCurrency(lineSubtotal(line))}</strong></div>)}
                   <details aria-label={english ? 'Edit invoice items' : 'تعديل بنود الفاتورة'}><summary>{english ? 'Edit quantities or remove products' : 'تعديل الكميات أو حذف صنف'}</summary>{cartList}</details>
                 </div>
               </>
@@ -544,7 +547,7 @@ export default function PosSalesPage({ onNavigate }) {
             <div className={styles.ticketFooter}>
               <div>
                 <span>{english ? 'Current total' : 'الإجمالي الحالي'}</span>
-                <strong>{displayCurrency(subtotal, english)}</strong>
+                <strong>{displayCurrency(subtotal)}</strong>
               </div>
               <Button fullWidth onClick={() => { setConfirmationError(''); setReviewOpen(true); }} disabled={!cart.length}>
                 {english ? 'Review invoice' : 'مراجعة الفاتورة'}
