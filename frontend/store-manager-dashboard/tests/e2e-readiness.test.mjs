@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import net from 'node:net';
+import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -75,5 +76,40 @@ test('failed database prerequisite never exposes a ready manager port', { timeou
     await assert.rejects(request(url), { code: 'ECONNREFUSED' });
   } finally {
     await managed.stop();
+  }
+});
+
+test('a manager port that is already taken stops the whole stack', { timeout: 120_000 }, async () => {
+  const occupant = net.createServer((socket) => socket.end());
+  occupant.listen(0, '127.0.0.1');
+  await once(occupant, 'listening');
+  const port = occupant.address().port;
+  const stack = spawn(process.execPath, ['scripts/e2e-stack.js'], {
+    cwd: root,
+    detached: true,
+    env: { ...process.env, PORT: String(port), E2E_DATABASE_PATH: join(tmpdir(), `ci-port-taken-${randomUUID()}.sqlite`) },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let output = '';
+  stack.stdout.on('data', (chunk) => { output += chunk; });
+  stack.stderr.on('data', (chunk) => { output += chunk; });
+  try {
+    const [code] = await once(stack, 'exit');
+    assert.equal(code, 1, output);
+    assert.match(output, /Port \d+ is already in use/);
+    const backendPort = Number(output.match(/backend ready at http:\/\/127\.0\.0\.1:(\d+)/)?.[1]);
+    assert.ok(backendPort, output);
+    assert.notEqual(backendPort, port);
+    // The PHP servers must not outlive the stack and keep answering requests.
+    const deadline = Date.now() + 10_000;
+    let backendClosed = false;
+    while (!backendClosed && Date.now() < deadline) {
+      backendClosed = await request(`http://127.0.0.1:${backendPort}/up`).then(() => false, (error) => error.code === 'ECONNREFUSED');
+      if (!backendClosed) await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    assert.ok(backendClosed, `backend on ${backendPort} still answers after the stack exited`);
+  } finally {
+    try { process.kill(-stack.pid, 'SIGKILL'); } catch { /* Already gone. */ }
+    await new Promise((resolve) => occupant.close(resolve));
   }
 });
