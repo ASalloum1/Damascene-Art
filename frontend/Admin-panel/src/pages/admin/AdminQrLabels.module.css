@@ -39,8 +39,10 @@
 .qrBatchModalFooter { justify-content: space-between; }
 .qrModalFooterActions { display: flex; align-items: center; gap: var(--space-2); flex: 0 0 auto; }
 @media (max-width: 520px) {
-  .qrSelectionBar { gap: var(--space-2); padding-inline: var(--space-2); }
-  .qrSelectionSummary { font-size: var(--font-size-xs); }
+  /* Prototype: the bar wraps, full summary on the first line and the buttons on the second. */
+  .qrSelectionBar { flex-wrap: wrap; gap: var(--space-2); padding-inline: var(--space-2); white-space: normal; }
+  .qrSelectionSummary { flex: 1 1 100%; overflow: visible; font-size: var(--font-size-xs); }
+  .qrSelectionSummary > span { overflow: visible; }
   .qrSelectionActions { gap: var(--space-1); }
   .qrLabelRow { grid-template-columns: auto minmax(0, 1fr) 48px; gap: var(--space-2); padding: var(--space-2); }
   .qrLabelRow[dir='rtl'] { grid-template-columns: 48px minmax(0, 1fr) auto; grid-template-areas: 'qr meta stepper'; }
