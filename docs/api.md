@@ -3445,6 +3445,8 @@ All endpoints in this section require the staff cookie session for a user with a
 
 The online manager can configure physical branches and warehouse as sales sources. Its product response lists branch location quantity and, for the warehouse, `offered_quantity` (what the warehouse offers online now) beside the grant's stored totals, but omits the raw physical warehouse quantity. Customer availability is the online store's own stock plus enabled sources selected for that product; a warehouse source contributes no more than the allowance remaining after consumption. Disabling a source globally does not change the product-specific `visible` setting.
 
+`PUT /online-manager/products/{product}/online-visibility` with `{ "visible": false }` hides a product from the online store only (#86 «إخفاء/إظهار المنتج»): it leaves the customer catalog, its online availability reads 0 and checkout refuses it, while branches keep selling it in person. `online_visible` in the product response reports the setting. Only the Online Manager can change it.
+
 ### GET `/online-manager/dashboard`
 
 Return role-scoped incoming order allocations, orders ready to ship, today's online sales/refunds, the Online store's current treasury balance, and physical-branch receivables. The manager's store is derived from authentication. In-transit allocations may originate from any branch or warehouse because the Online manager receives the handed-off allocation.
@@ -3531,6 +3533,7 @@ Success `200` contains `sources` for global source status and `products` with a 
         "id": 11,
         "name": "Copper Tray",
         "qr_code": "QR-DA-011",
+        "online_visible": true,
         "own_stock": 0,
         "available_quantity": 8,
         "sources": [

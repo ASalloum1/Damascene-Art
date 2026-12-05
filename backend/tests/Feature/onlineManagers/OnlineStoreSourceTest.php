@@ -298,6 +298,8 @@ class OnlineStoreSourceTest extends TestCase
         // 5 of the grant are unsold but only 3 are available in the warehouse.
         $this->assertSame(3, $warehouseSource()['offered_quantity']);
         $this->assertArrayNotHasKey('location_quantity', $warehouseSource());
+        // The physical warehouse balance (4) never reaches the online manager's catalog (ADR 0006).
+        $this->assertNotContains(4, array_values(array_filter($warehouseSource(), 'is_int')));
 
         $allowance->update(['consumed_quantity' => 9]);
         $this->assertSame(0, $warehouseSource()['offered_quantity']);

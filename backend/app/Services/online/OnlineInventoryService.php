@@ -49,6 +49,7 @@ class OnlineInventoryService
                 'price' => (float) ($product->new_price ?? $product->old_price ?? 0),
                 'category' => $product->category?->name,
                 'qr_code' => $product->qr_code,
+                'online_visible' => ! $product->online_hidden,
                 'own_stock' => $snapshot['own_stock'],
                 'available_quantity' => $snapshot['available_quantity'],
                 'sources' => $snapshot['sources'],
@@ -140,9 +141,9 @@ class OnlineInventoryService
         $snapshots = $this->snapshots($products, $this->onlineStore(), $this->sources());
 
         return $products->mapWithKeys(fn (Product $product): array => [
-            $product->id => $snapshots[$product->id]['has_location_stock']
+            $product->id => $product->online_hidden ? 0 : ($snapshots[$product->id]['has_location_stock']
                 ? $snapshots[$product->id]['available_quantity']
-                : (int) $product->amount,
+                : (int) $product->amount),
         ])->all();
     }
 
@@ -159,6 +160,15 @@ class OnlineInventoryService
             'store_id' => $store->id,
             'enabled' => (bool) $preference->enabled,
         ];
+    }
+
+    /** @return array{id:int,online_visible:bool} */
+    public function setProductOnlineVisible(int $productId, bool $visible): array
+    {
+        $product = Product::query()->findOrFail($productId);
+        $product->forceFill(['online_hidden' => ! $visible])->save();
+
+        return ['id' => $product->id, 'online_visible' => $visible];
     }
 
     public function setProductSourceVisible(int $productId, int $storeId, bool $visible): array

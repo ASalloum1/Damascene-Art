@@ -25,6 +25,7 @@ class Product extends Model
         'image',
         'qr_enabled',
         'status',
+        'online_hidden',
         'average_rate',
     ];
 
@@ -32,6 +33,7 @@ class Product extends Model
     {
         return [
             'qr_enabled' => 'boolean',
+            'online_hidden' => 'boolean',
         ];
     }
 

@@ -41,3 +41,5 @@ The project lead confirmed a fresh production start in [#64](https://github.com/
 - [#66: location stock and online sales sources](https://github.com/ASalloum1/Damascene-Art/issues/66)
 - [#67: historical balances and orders, closed as not required](https://github.com/ASalloum1/Damascene-Art/issues/67)
 - [Approved operating policy and implementation plan](https://github.com/ASalloum1/Damascene-Art/blob/e48ed35b460de36f703e5ba33a60bc4e33bb460e/docs/status/online-store-planning-handoff.md)
+
+- Amended 2026-12-05 (#86 approved «إخفاء/إظهار المنتج», #130 round 3): the Online Manager can hide a whole product from the online store with `products.online_hidden`. It removes the product from the customer catalog and checkout only; `status = hidden` stays the all-channel switch that also removes it from POS. Per-source visibility and the warehouse grant are unchanged.
