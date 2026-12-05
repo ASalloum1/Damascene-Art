@@ -165,11 +165,20 @@ test('an admin previews several grants, saves what the server accepts and fixes 
     const previous = document.body.dataset.authTheme;
     document.body.dataset.authTheme = 'dark';
     const color = (selector) => getComputedStyle(document.querySelector(selector)).borderTopColor;
-    const result = [color('[role="dialog"] input[aria-invalid="true"]'), color('[role="dialog"] input[aria-invalid="false"]')];
+    const box = (theme) => {
+      document.body.dataset.authTheme = theme;
+      const style = getComputedStyle(document.querySelector('[role="dialog"] article [role="alert"]'));
+      return [style.backgroundColor, style.paddingTop, style.paddingLeft, style.borderTopWidth, style.fontSize, style.fontWeight].join(' ');
+    };
+    const [light, dark] = [box('light'), box('dark')];
+    const result = { invalid: color('[role="dialog"] input[aria-invalid="true"]'), valid: color('[role="dialog"] input[aria-invalid="false"]'), light, dark };
     document.body.dataset.authTheme = previous;
     return result;
   });
-  expect(borders[0]).not.toBe(borders[1]);
+  expect(borders.invalid).not.toBe(borders.valid);
+  // The inline error is built the same way in both themes: plain field-error text, no box.
+  expect(borders.dark).toBe(borders.light);
+  expect(borders.light).toContain('rgba(0, 0, 0, 0) 0px 0px 0px');
   await quantity(list, 'Grant Tray').fill('2');
   await quantity(list, 'Grant Lamp').fill('1');
   await quantity(list, 'Mosaic Mirror').fill(String(mirrorNow + 1));

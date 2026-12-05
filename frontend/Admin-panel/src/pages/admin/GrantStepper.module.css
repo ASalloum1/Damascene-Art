@@ -17,7 +17,12 @@
 .stepper .input { flex: none; width: 52px; min-height: 30px; height: 30px; padding: 2px 6px; font-size: var(--font-size-sm); text-align: center; font-variant-numeric: tabular-nums; }
 /* Outranks the approved dark input border, which would hide the invalid state. */
 :global(body) .stepper label input.input[aria-invalid='true'] { border-color: var(--color-red); }
-.rowProblem { composes: qtyError from '../../../../store-manager-dashboard/src/pages/InventoryPage.module.css'; flex-basis: 100%; }
+.rowProblem { flex-basis: 100%; margin: 0; color: var(--color-red); font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); }
+/* Same plain field error in both themes; dark only takes the app's lighter error red for contrast. */
+:global(body[data-auth-theme='dark']) .rowProblem { color: #FF8A7A; }
+@media (prefers-color-scheme: dark) {
+  :global(body[data-auth-theme='system']) .rowProblem { color: #FF8A7A; }
+}
 .search { composes: searchField from '../../../../store-manager-dashboard/src/pages/InventoryPage.module.css'; width: 100%; }
 .search input { width: 100%; }
 .note { margin: 0; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--color-cream); color: var(--color-text-primary); font-size: var(--font-size-xs); font-weight: 600; }
