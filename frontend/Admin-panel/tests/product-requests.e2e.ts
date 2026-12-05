@@ -335,9 +335,9 @@ test('an admin reviews a branch request and directly adds a product into the war
   await englishRestockDialog.getByRole('button', 'Cancel').tap();
   await banner.getByRole('button', 'View in Transfers').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
-  // The transfers page is Arabic-only today; the card proves the linked transfer was persisted.
-  const transfer = main.getByRole('article', `التحويل ${reference}`);
-  await expect(transfer).toContainText('بانتظار تأكيد المرسل', { timeout: 10_000 });
+  // The transfers page follows the English preference (#157); the card proves the linked transfer was persisted.
+  const transfer = main.getByRole('article', `Transfer ${reference}`);
+  await expect(transfer).toContainText('Awaiting Sender', { timeout: 10_000 });
   // The approved card names the restock request it fulfils (#130).
-  await expect(transfer).toContainText(/طلب RR-\d{6}/);
+  await expect(transfer).toContainText(/Req RR-\d{6}/);
 });
