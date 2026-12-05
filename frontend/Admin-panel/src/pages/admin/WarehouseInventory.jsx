@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Package, Search, X, XCircle } from 'lucide-react';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { productCode } from '../../../../shared/productCode.mjs';
+import { canBeGranted } from '../../../../shared/warehouseGrant.mjs';
 import { HubActions } from '../../../../shared/ProductsHubChrome.jsx';
 import '../../../../shared/approvedRestockTheme.css';
 import Badge from '../../components/ui/Badge.jsx';
@@ -162,7 +163,7 @@ export default function WarehouseInventory() {
                 { key: 'grant', label: label.grant, render: (_, product) => {
                   const row = allowances.get(product.id);
                   return (
-                    <Button size="sm" variant="outline" disabled={!row || (row.warehouse_quantity === 0 && row.remaining_quantity === 0)} aria-label={`${label.editGrant}: ${product.name}`} onClick={() => setGrantId(product.id)}>
+                    <Button size="sm" variant="outline" disabled={!canBeGranted(row)} aria-label={`${label.editGrant}: ${product.name}`} onClick={() => setGrantId(product.id)}>
                       {label.editGrant}
                     </Button>
                   );

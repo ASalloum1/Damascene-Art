@@ -41,6 +41,14 @@ test('an admin updates the online warehouse grant within physical stock', { sess
   await expect(levels.getByRole('row')).toHaveCount(2);
   await main.getByLabel('بحث في أرصدة الأصناف').fill('');
 
+  // Nothing in stock and nothing left of its grant: no row action, and not offered in the batch list.
+  await expect(levels.getByRole('button', 'تعديل المنحة: Fulfillment Test Bowl')).toBeDisabled();
+  await screen.getByRole('button', 'منح المتجر الإلكتروني').tap();
+  const offered = screen.getByRole('dialog', 'منح المتجر الإلكتروني من المستودع');
+  await expect(offered.getByRole('article').filter({ hasText: 'Mosaic Mirror' })).toHaveCount(1);
+  await expect(offered.getByRole('article').filter({ hasText: 'Fulfillment Test Bowl' })).toHaveCount(0);
+  await offered.getByRole('button', 'إغلاق').last().tap();
+
   // Owner-approved placement A: the row action opens a one-product window with live validation.
   const row = levels.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   const edit = row.getByRole('button', 'تعديل المنحة: Mosaic Mirror');
@@ -50,7 +58,8 @@ test('an admin updates the online warehouse grant within physical stock', { sess
   // The cap is the available stock: other tests in this database may hold some for a transfer.
   const mirrorAvailable = await browser.evaluate(async () => (await (await fetch('/api/admin/warehouse-allowances', { credentials: 'include', headers: { Accept: 'application/json' } })).json()).data.products.find((row) => row.name === 'Mosaic Mirror').available_quantity);
   await edit.tap();
-  await expect(dialog).toContainText('رصيد المستودع: 7');
+  await expect(dialog).toContainText(`المتاح في المستودع: ${mirrorAvailable}`);
+  await expect(dialog).toContainText('من 0 حتى المتاح في المستودع');
   await grant.fill(String(mirrorAvailable + 1));
   await expect(dialog.getByRole('alert')).toContainText(`تجاوزت الكمية المتاحة (المتاح: ${mirrorAvailable})`);
   await expect(save).toBeDisabled();
@@ -245,8 +254,25 @@ test('an admin previews several grants, saves what the server accepts and fixes 
   expect(await hasArabicDigits(browser)).toBe(false);
   await app.screenshot('grant-batch-preview-ar-light-desktop');
 
-  // One row is made too large on its way out: the real server rejects it and saves the other two.
   const batch = /\/api\/admin\/warehouse-allowances$/;
+  // A refusal that reports less than what is typed also stops the + button at once.
+  await browser.route(batch, async (route) => {
+    if (route.request.method !== 'PUT') return route.continue();
+    const results = JSON.parse(route.request.postData).grants.map(({ product_id }) => ({ product_id, saved: false, error_code: 'stock', warehouse_quantity: 1, available_quantity: 1, error: 'The grant cannot exceed warehouse stock.' }));
+    return route.fulfill({ status: 200, json: { data: { results } } });
+  });
+  await previewDialog.getByRole('button', /^تأكيد المنح/).tap();
+  await expect(previewDialog.getByRole('button', 'زيادة منحة Grant Tray')).toBeDisabled();
+  await browser.unroute(batch);
+  // Typing again drops the refusal; the figures come from the reloaded allowances.
+  for (const [name, value] of [['Grant Tray', 2], ['Grant Lamp', 1], ['Mosaic Mirror', mirrorNow + 1]]) {
+    // (A value equal to the current offer would drop the row from the preview.)
+    await quantity(previewDialog, name).fill(String(value + 1));
+    await quantity(previewDialog, name).fill(String(value));
+  }
+  await expect(previewDialog.getByRole('button', 'زيادة منحة Grant Tray')).toBeEnabled();
+
+  // One row is made too large on its way out: the real server rejects it and saves the other two.
   await browser.route(batch, async (route) => {
     if (route.request.method !== 'PUT') return route.continue();
     const body = JSON.parse(route.request.postData);

@@ -18,8 +18,8 @@ export default function GrantModal({ allowance, english, onClose, onSaved }) {
   const [saving, setSaving] = useState(false);
   const problem = grantProblem(value, allowance) ?? (serverRejected ? 'server' : null);
   const label = english
-    ? { title: 'Online store grant', stock: 'Warehouse stock', current: 'Current grant', hint: 'From 0 up to warehouse stock. No physical stock moves.', close: 'Close', save: 'Save grant' }
-    : { title: 'منحة المتجر الإلكتروني', stock: 'رصيد المستودع', current: 'المنحة الحالية', hint: 'من 0 حتى رصيد المستودع. لا ينقل مخزوناً فعلياً.', close: 'إغلاق', save: 'حفظ المنحة' };
+    ? { title: 'Online store grant', stock: 'Available in warehouse', current: 'Current grant', hint: 'From 0 up to what is available in the warehouse. No physical stock moves.', close: 'Close', save: 'Save grant' }
+    : { title: 'منحة المتجر الإلكتروني', stock: 'المتاح في المستودع', current: 'المنحة الحالية', hint: 'من 0 حتى المتاح في المستودع. لا ينقل مخزوناً فعلياً.', close: 'إغلاق', save: 'حفظ المنحة' };
 
   async function save(event) {
     event.preventDefault();
@@ -70,7 +70,7 @@ export default function GrantModal({ allowance, english, onClose, onSaved }) {
           caption
           meta={(
             <>
-              <small>{label.stock}: {toLatinNum(allowance.warehouse_quantity)}</small>
+              <small>{label.stock}: {toLatinNum(allowance.available_quantity)}</small>
               <small>{label.current}: {toLatinNum(allowance.offered_quantity)}</small>
             </>
           )}

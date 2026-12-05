@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Search, Trash2, X } from 'lucide-react';
 import { productCode } from '../../../../shared/productCode.mjs';
-import { grantProblem, grantProblemText } from '../../../../shared/warehouseGrant.mjs';
+import { canBeGranted, grantProblem, grantProblemText } from '../../../../shared/warehouseGrant.mjs';
 import Button from '../../components/ui/Button.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
@@ -34,7 +34,10 @@ export default function GrantBatchModal({ allowances, english, onClose, onSaved 
     wasPreview.current = preview;
   }, [preview]);
 
-  const items = allowances.filter((row) => row.warehouse_quantity > 0 || row.remaining_quantity > 0 || typed[row.id] !== undefined);
+  // After a refusal the server's available figure is the limit, for the message and the stepper alike.
+  const items = allowances
+    .filter((row) => canBeGranted(row) || typed[row.id] !== undefined)
+    .map((row) => (refused[row.id]?.available === undefined ? row : { ...row, available_quantity: refused[row.id].available }));
   const valueOf = (row) => typed[row.id] ?? String(row.offered_quantity);
   const pending = items.filter((row) => typed[row.id] !== undefined && differs(typed[row.id], row.offered_quantity));
   const problemOf = (row) => grantProblem(valueOf(row), row) ?? refused[row.id]?.code ?? null;
@@ -42,8 +45,7 @@ export default function GrantBatchModal({ allowances, english, onClose, onSaved 
   const blocked = pending.some((row) => ![null, 'failed'].includes(problemOf(row)));
   const errorOf = (row) => {
     const problem = pending.includes(row) ? problemOf(row) : null;
-    const available = grantProblem(valueOf(row), row) ? row.available_quantity : refused[row.id]?.available ?? row.available_quantity;
-    return problem ? grantProblemText(problem, { ...row, available_quantity: available }, english) : null;
+    return problem ? grantProblemText(problem, row, english) : null;
   };
   const needle = query.trim().toLocaleLowerCase();
   const visible = needle
@@ -51,8 +53,8 @@ export default function GrantBatchModal({ allowances, english, onClose, onSaved 
     : items;
 
   const label = english
-    ? { title: 'Grant warehouse stock to the online store', previewTitle: 'Online grant preview', search: 'Search grant products', placeholder: 'Search by name or code...', clearSearch: 'Clear search', noMatch: 'No products match your search', stock: 'Warehouse stock', close: 'Close', preview: 'Preview', confirm: 'Confirm grants', change: 'Change at least one product quantity', fix: 'Fix the marked quantities before previewing.', changedOnly: 'Only changed quantities are previewed.', separate: 'Each product is saved on its own. No physical stock moves.' }
-    : { title: 'منح المتجر الإلكتروني من المستودع', previewTitle: 'معاينة منح المتجر الإلكتروني', search: 'بحث في منتجات المنحة', placeholder: 'بحث بالاسم أو الكود...', clearSearch: 'مسح البحث', noMatch: 'لا توجد أصناف مطابقة للبحث', stock: 'رصيد المستودع', close: 'إغلاق', preview: 'معاينة', confirm: 'تأكيد المنح', change: 'عدّل كمية منتج واحد على الأقل', fix: 'صحّح الكميات المعلّمة قبل المعاينة.', changedOnly: 'تدخل المعاينة الكميات المتغيّرة فقط.', separate: 'يُحفظ كل منتج على حدة. لا ينقل مخزوناً فعلياً.' };
+    ? { title: 'Grant warehouse stock to the online store', previewTitle: 'Online grant preview', search: 'Search grant products', placeholder: 'Search by name or code...', clearSearch: 'Clear search', noMatch: 'No products match your search', stock: 'Available in warehouse', close: 'Close', preview: 'Preview', confirm: 'Confirm grants', change: 'Change at least one product quantity', fix: 'Fix the marked quantities before previewing.', changedOnly: 'Only changed quantities are previewed.', separate: 'Each product is saved on its own. No physical stock moves.' }
+    : { title: 'منح المتجر الإلكتروني من المستودع', previewTitle: 'معاينة منح المتجر الإلكتروني', search: 'بحث في منتجات المنحة', placeholder: 'بحث بالاسم أو الكود...', clearSearch: 'مسح البحث', noMatch: 'لا توجد أصناف مطابقة للبحث', stock: 'المتاح في المستودع', close: 'إغلاق', preview: 'معاينة', confirm: 'تأكيد المنح', change: 'عدّل كمية منتج واحد على الأقل', fix: 'صحّح الكميات المعلّمة قبل المعاينة.', changedOnly: 'تدخل المعاينة الكميات المتغيّرة فقط.', separate: 'يُحفظ كل منتج على حدة. لا ينقل مخزوناً فعلياً.' };
 
   const edit = (id, next) => {
     setTyped((current) => ({ ...current, [id]: next }));
@@ -160,7 +162,7 @@ export default function GrantBatchModal({ allowances, english, onClose, onSaved 
               <input type="text" className={`${styles.searchInput} ${query ? styles.searchInputHasValue : ''}`} aria-label={label.search} placeholder={label.placeholder} value={query} onChange={(event) => setQuery(event.target.value)} />
               {query ? <button type="button" aria-label={label.clearSearch} onClick={() => setQuery('')} className={styles.searchClearBtn}><X size={14} aria-hidden="true" /></button> : null}
             </div>
-            {visible.map((product) => row(product, { meta: <small>{label.stock}: {toLatinNum(product.warehouse_quantity)}</small> }))}
+            {visible.map((product) => row(product, { meta: <small>{label.stock}: {toLatinNum(product.available_quantity)}</small> }))}
             {visible.length ? null : <p className={stepperStyles.note} role="status">{label.noMatch}</p>}
           </>
         )}

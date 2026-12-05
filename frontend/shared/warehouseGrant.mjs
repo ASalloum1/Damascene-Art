@@ -1,3 +1,6 @@
+// Shown for granting: something in the warehouse, or part of an earlier grant still unsold.
+export const canBeGranted = (row) => Boolean(row) && (row.warehouse_quantity > 0 || row.remaining_quantity > 0);
+
 // Live check of a new online grant; mirrors the server rules (ADR 0006).
 export function grantProblem(value, { available_quantity: available }) {
   if (!/^\d+$/.test(String(value).trim())) return 'whole';
