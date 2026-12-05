@@ -160,8 +160,11 @@
 :global(body[data-auth-theme='dark']) :is(.choices button, .results button, .photoPreview, .footer .secondary) { background: #1D2440; color: #F3EDE2; border-color: #344068; }
 :global(body[data-auth-theme='dark']) .footer .reject { background: #1D2440; color: #FF8A7A; border-color: rgba(255, 138, 122, 0.38); }
 :global(body[data-auth-theme='dark']) .footer .primary { background: #C8A45A; color: #121628; }
+/* #86 approval §5: dark danger text is #FF8A7A for WCAG AA. The filled danger button keeps --danger. */
+:global(body[data-auth-theme='dark']) :is(.error, .rejectedResolution) { color: #FF8A7A; }
 
 @media (prefers-color-scheme: dark) {
+  :global(body[data-auth-theme='system']) :is(.error, .rejectedResolution) { color: #FF8A7A; }
   :global(body[data-auth-theme='system']) :is(.review, .footer) { --accent-strong: #E8D5A3; --good: #7BE3A5; color: #F3EDE2; }
   :global(body[data-auth-theme='system']) :is(.choices button, .results button, .photoPreview, .footer .secondary) { background: #1D2440; color: #F3EDE2; border-color: #344068; }
   :global(body[data-auth-theme='system']) .footer .reject { background: #1D2440; color: #FF8A7A; border-color: rgba(255, 138, 122, 0.38); }
