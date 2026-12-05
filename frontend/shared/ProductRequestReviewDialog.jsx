@@ -115,7 +115,8 @@ function ResolutionPanel({ item, english }) {
   }
   const reviewer = item.reviewer?.name || (english ? 'Reviewer' : 'مراجع');
   const parts = [english ? `Resolved by ${reviewer}` : `حسمه ${reviewer}`];
-  if (item.resolved_product) parts.push(english ? `product: ${item.resolved_product.name}` : `البطاقة: ${item.resolved_product.name}`);
+  const resolution = resolutionText(item, english);
+  if (resolution) parts.push(resolution);
   if (item.rejection_reason) parts.push(`${english ? 'reason' : 'السبب'}: ${reasonText(item.rejection_reason, english)}`);
   return (
     <section className={`${styles.resolutionPanel} ${rejected ? styles.rejectedResolution : ''}`} role="status">
@@ -126,6 +127,21 @@ function ResolutionPanel({ item, english }) {
       </div>
     </section>
   );
+}
+
+/** How the request was settled, worded as the approved prototype's resolved panel (#130 gap audit row 47). */
+function resolutionText(item, english) {
+  switch (item.decision) {
+    case 'approve':
+      return item.type === 'modification'
+        ? (english ? 'Proposed edit approved' : 'اعتماد التعديل المقترح')
+        : (english ? 'Approved as submitted' : 'اعتماد كما ورد');
+    case 'edit': return english ? 'Edited & approved' : 'تعديل واعتماد';
+    case 'link': return item.resolved_product ? `${english ? 'Linked to' : 'ربط بـ'} ${productCode(item.resolved_product.id)}` : null;
+    case 'reject': return english ? 'Rejected with reason' : 'رفض مع السبب';
+    case 'direct_add': return english ? 'Direct addition' : 'إضافة مباشرة';
+    default: return null;
+  }
 }
 
 function RejectionPanel({ english, reason, note, onReason, onNote, onConfirm, onBack, busy }) {

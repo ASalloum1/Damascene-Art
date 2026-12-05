@@ -178,6 +178,8 @@ test('an admin reviews a branch request and directly adds a product into the war
   await linkedCard().getByRole('button', /مراجعة الطلب/).tap();
   const linkedRequest = screen.getByRole('dialog', /مراجعة الطلب/);
   await expect(linkedRequest).toContainText('حسمه Admin User');
+  // The approved resolved panel names how it was settled (#130).
+  await expect(linkedRequest).toContainText(/ربط بـ DA-\d{3}/);
   const savedCells = linkedRequest.getByRole('region', 'أثر القرار على كل رصيد').getByRole('row').filter({ hasText: requestingStore }).getByRole('cell');
   await expect(savedCells.nth(0)).toHaveText('3');
   await expect(savedCells.nth(1)).toHaveText('6');
@@ -206,6 +208,7 @@ test('an admin reviews a branch request and directly adds a product into the war
   await directRequest().getByRole('button', /مراجعة الطلب/).tap();
   const directDetails = screen.getByRole('dialog', /مراجعة الطلب/);
   await expect(directDetails).toContainText('حسمه Admin User');
+  await expect(directDetails).toContainText('إضافة مباشرة');
   await directDetails.getByRole('button', 'إغلاق').tap();
 
   await main.getByRole('tab', /^طلبات تعبئة/).tap();
