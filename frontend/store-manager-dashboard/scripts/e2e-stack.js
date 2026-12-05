@@ -1,6 +1,6 @@
-// Starts everything the store-manager dashboard's e2e tests need: the Laravel
-// backend on a freshly seeded SQLite database, the customer site (which owns
-// the shared login page), and this app, all pointed at that backend.
+// Starts the shared reviewer-to-requester E2E environment: a fresh Laravel
+// database, the customer login at `/`, manager app at `/store/`, and Admin at
+// `/admin/`, all on one origin and pointed at the same backend.
 // Adapted from frontend/Admin-panel/scripts/e2e-stack.js. The difference: this
 // app has no login screen of its own, so the browser signs in on the customer
 // site at "/" and is sent to "/store/", as in `npm run dev` in frontend/.
@@ -10,8 +10,8 @@
 //
 //   PORT  the port the browser uses (the runner passes the free port it picked)
 //
-// On PORT, this app's Vite server answers /store/ and proxies every other path
-// to the customer site's Vite server on a free port of its own. Both share the
+// On PORT, this app's Vite server answers /store/, routes /admin/ to Admin
+// Vite, and proxies remaining paths to the customer site on its own free port. Both share the
 // origin, so the separate customer and staff cookie sessions work through the
 // same browser origin.
 //
@@ -27,6 +27,7 @@ import { fileURLToPath } from 'node:url';
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const customerDir = path.resolve(appDir, '../customer-guest');
+const adminDir = path.resolve(appDir, '../Admin-panel');
 const backendDir = path.resolve(appDir, '../../backend');
 const databasePath = process.env.E2E_DATABASE_PATH || path.join(backendDir, 'database', 'e2e-store.sqlite');
 const cachePath = path.resolve(`${databasePath}.cache`);
@@ -46,15 +47,20 @@ if (!existsSync(path.join(backendDir, 'vendor', 'autoload.php'))) {
 if (!existsSync(path.join(customerDir, 'node_modules', 'vite'))) {
   fail('main', `the customer site serves the login page; run "npm ci" in ${customerDir}`);
 }
+if (!standalone && !existsSync(path.join(adminDir, 'node_modules', 'vite'))) {
+  fail('main', `the admin reviewer portal serves /admin/ in this stack; run "npm ci" in ${adminDir}`);
+}
 
 const backendPort = await freePort();
 const reverbPort = await freePort();
 const customerPort = await freePort();
+const adminPort = standalone ? null : await freePort();
 const sceneServicePort = await freePort();
 const backendUrl = `http://127.0.0.1:${backendPort}`;
 const reverbUrl = `http://127.0.0.1:${reverbPort}`;
 const reverbAppKey = 'damascene-e2e-key';
 const customerUrl = `http://127.0.0.1:${customerPort}`;
+const adminUrl = adminPort ? `http://127.0.0.1:${adminPort}` : null;
 const sceneServiceUrl = `http://127.0.0.1:${sceneServicePort}`;
 const sceneImageBase64 = readFileSync(path.join(appDir, 'tests/fixtures/product-request.png')).toString('base64');
 const sceneService = createHttpServer(async (request, response) => {
@@ -196,6 +202,17 @@ viteServers.push(customer);
 await customer.listen();
 console.log(`[e2e-stack] customer site ready at ${customerUrl}`);
 
+if (adminUrl) {
+  const admin = await createServer({
+    root: adminDir,
+    base: '/admin/',
+    server: { host: '127.0.0.1', port: adminPort, strictPort: true, hmr: false },
+  });
+  viteServers.push(admin);
+  await admin.listen();
+  console.log(`[e2e-stack] admin reviewer ready at ${adminUrl}/admin/`);
+}
+
 if (standalone) {
   let offlineAdminPort;
   do { offlineAdminPort = await freePort(); } while (offlineAdminPort === appPort);
@@ -228,6 +245,7 @@ const store = await createServer({
       ? {}
       : {
           '^/app(?:/|$)': { target: reverbUrl, changeOrigin: false, ws: true },
+          '^/admin(?:/|$)': { target: adminUrl, changeOrigin: false },
           '^/(?!store(/|$))': { target: customerUrl },
         },
   },
