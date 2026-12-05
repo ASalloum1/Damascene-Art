@@ -6,6 +6,7 @@ import { grantProblem, grantProblemText } from '../../../../shared/warehouseGran
 import Button from '../../components/ui/Button.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import GrantStepper from './GrantStepper.jsx';
+import stepperStyles from './GrantStepper.module.css';
 import { useToast } from '../../components/ui/Toast.jsx';
 import { describeApiError, updateWarehouseAllowance } from '../../api/adminApi.js';
 import { toLatinNum } from '../../utils/formatters.js';
@@ -67,7 +68,6 @@ export default function GrantModal({ allowance, english, onClose, onSaved }) {
       )}
     >
       <form id="grant-form" noValidate onSubmit={save} className={styles.modalForm} data-approved-theme="" data-approved-type-scale="">
-        {problem ? <p id="grant-problem" className={styles.qtyError} role="alert">{grantProblemText(problem, allowance, english)}</p> : null}
         <article className={styles.modalItemRow}>
           <div className={styles.productCell}>
             {image
@@ -97,6 +97,7 @@ export default function GrantModal({ allowance, english, onClose, onSaved }) {
               />
             </span>
           </div>
+          {problem ? <p id="grant-problem" className={stepperStyles.rowProblem} role="alert">{grantProblemText(problem, allowance, english)}</p> : null}
         </article>
       </form>
     </Modal>

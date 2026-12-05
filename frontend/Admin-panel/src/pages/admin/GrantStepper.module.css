@@ -1,3 +1,12 @@
-.stepper { composes: quantityControl from '../../../../store-manager-dashboard/src/pages/PosSalesPage.module.css'; }
+/* Buttons match the POS quantity control. Not composed from it: that stylesheet's print rule hides the whole page. */
+.stepper { display: inline-flex; align-items: center; gap: var(--space-2); }
+.stepper button { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border: 1px solid var(--color-cream-deep); border-radius: var(--radius-sm); background: var(--color-white); color: var(--color-navy); cursor: pointer; }
+.stepper button:disabled { cursor: not-allowed; color: var(--color-stone-mid); opacity: 0.55; }
+.stepper button:focus-visible { outline: 2px solid var(--color-gold-dark); outline-offset: 2px; }
+:global(body[data-auth-theme='dark']) .stepper button { color: var(--color-text-primary); }
+@media (prefers-color-scheme: dark) {
+  :global(body[data-auth-theme='system']) .stepper button { color: var(--color-text-primary); }
+}
 .input { composes: modalQtyInput from '../../../../store-manager-dashboard/src/pages/InventoryPage.module.css'; }
 .stepper .input { width: 72px; text-align: center; font-variant-numeric: tabular-nums; }
+.rowProblem { composes: qtyError from '../../../../store-manager-dashboard/src/pages/InventoryPage.module.css'; flex-basis: 100%; }
