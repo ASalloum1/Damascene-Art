@@ -170,6 +170,39 @@ class OnlineInventoryService
     }
 
     /**
+     * Stock per location for the review impact table. ADR 0006: the warehouse row carries
+     * the admin's grant to the online store, never the physical warehouse quantity.
+     *
+     * @return list<array{store_id:int,name:string,kind:string,quantity:int}>
+     */
+    public function locationStock(?int $productId): array
+    {
+        if ($productId !== null && ! Product::query()->whereKey($productId)->exists()) {
+            throw new NotFoundHttpException('Product not found.');
+        }
+
+        $warehouse = $this->warehouse();
+        $branches = $this->sources()->reject(fn (Store $store): bool => $store->id === $warehouse->id);
+        $stocked = $branches->concat([$this->onlineStore()]);
+        $balances = StoreStockBalance::query()
+            ->where('product_id', $productId)
+            ->whereIn('store_id', $stocked->pluck('id'))
+            ->pluck('quantity', 'store_id');
+        $row = fn (Store $store, string $kind, int $quantity): array => [
+            'store_id' => $store->id, 'name' => $store->name, 'kind' => $kind, 'quantity' => $quantity,
+        ];
+
+        return [
+            ...$stocked->map(fn (Store $store): array => $row(
+                $store,
+                $store->system_key === 'online-store' ? 'online' : 'branch',
+                (int) $balances->get($store->id, 0),
+            ))->values()->all(),
+            $row($warehouse, 'warehouse_grant', (int) OnlineWarehouseAllowance::query()->where('product_id', $productId)->value('granted_quantity')),
+        ];
+    }
+
+    /**
      * @return array<int, array<string, mixed>>
      */
     public function warehouseAllowances(): array

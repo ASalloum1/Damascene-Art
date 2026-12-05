@@ -137,6 +137,21 @@ class ProductRequestService
         return $requests->sortByDesc('created_at')->values()->all();
     }
 
+    /**
+     * ADR 0006: stock snapshots of the central warehouse are for the Stores Manager only.
+     *
+     * @param  array<int, array<string, mixed>>  $requests
+     * @return array<int, array<string, mixed>>
+     */
+    public function withoutWarehouseStock(array $requests): array
+    {
+        $warehouseId = Store::query()->where('system_key', 'central-warehouse')->value('id');
+
+        return array_map(fn (array $request): array => ($request['store']['id'] ?? null) === $warehouseId
+            ? ['impact' => null, 'preview_quantity' => null] + $request
+            : $request, $requests);
+    }
+
     /** @return array{before:int,after:int} */
     public function linkPreview(int $requestId, int $productId): array
     {

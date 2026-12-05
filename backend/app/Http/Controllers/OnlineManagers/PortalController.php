@@ -242,7 +242,9 @@ class PortalController extends Controller
     public function productRequests(Request $request): JsonResponse
     {
         return $this->respond(fn (): array => [
-            'requests' => $this->productRequestService->requests($request->query(), includeRestock: false),
+            'requests' => $this->productRequestService->withoutWarehouseStock(
+                $this->productRequestService->requests($request->query(), includeRestock: false),
+            ),
         ], 'Product requests retrieved successfully.', 'Unable to retrieve product requests right now.');
     }
 
@@ -269,6 +271,13 @@ class PortalController extends Controller
         }, 'Restock request submitted successfully.', 'Unable to submit restock request right now.', 201);
     }
 
+    public function locationStock(?int $product = null): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'locations' => $this->onlineInventoryService->locationStock($product),
+        ], 'Location stock retrieved successfully.', 'Unable to retrieve location stock right now.');
+    }
+
     public function productRequestLinkPreview(int $productRequest, int $product): JsonResponse
     {
         return $this->respond(fn (): array => [
@@ -291,7 +300,9 @@ class PortalController extends Controller
             ]);
 
             return [
-                'request' => $this->productRequestService->review($request->user(), $productRequest, $data, $request->file('image')),
+                'request' => $this->productRequestService->withoutWarehouseStock([
+                    $this->productRequestService->review($request->user(), $productRequest, $data, $request->file('image')),
+                ])[0],
             ];
         }, 'Product request reviewed successfully.', 'Unable to review product request right now.');
     }

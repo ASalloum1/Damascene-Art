@@ -3669,6 +3669,24 @@ Body:
 
 Settlement endpoints require the staff cookie session for the stated actor. They are separate from sales and return confirmation. The branch receivable is derived from confirmed `CustomerReturnVisit.actual_paid` values; a send reserves an amount in transit, and only a counted receipt credits branch treasury and reduces the receivable.
 
+### GET `/online-manager/location-stock/{product?}`
+
+Stock per location for the product-request review impact table. `{product}` is a product id; omit it for a card that does not exist yet (every quantity is `0`). Read-only. Rows are the active physical branches, then the Online store, then one warehouse row. The warehouse row has `kind: "warehouse_grant"` and its `quantity` is the admin's granted quantity for that product, never the physical warehouse stock ([ADR 0006](../decisions/0006-location-stock-and-online-manager.md)). Unknown products return `404`; guests `401`; other staff actors `403`.
+
+```json
+{
+  "data": {
+    "locations": [
+      { "store_id": 3, "name": "Damascus branch", "kind": "branch", "quantity": 3 },
+      { "store_id": 2, "name": "Online store", "kind": "online", "quantity": 5 },
+      { "store_id": 1, "name": "Central warehouse", "kind": "warehouse_grant", "quantity": 4 }
+    ]
+  }
+}
+```
+
+For the same reason, `GET /online-manager/product-requests` and the review response return `impact` and `preview_quantity` as `null` for requests that belong to the central warehouse.
+
 ### GET `/online-manager/settlements`
 
 Returns active branches with `accrued_amount`, `received_amount`, `receivable_amount`, `in_transit_amount`, `shortage_amount`, and `available_amount`, plus the online manager's settlement history.
