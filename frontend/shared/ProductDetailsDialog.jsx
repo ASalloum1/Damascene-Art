@@ -22,7 +22,7 @@ export default function ProductDetailsDialog({ Modal, Badge, product, imageSrc, 
 
   return (
     <Modal isOpen onClose={onClose} title={product.name} size={size} variant="approved-restock" dir={english ? 'ltr' : 'rtl'} closeLabel={english ? 'Close' : 'إغلاق'}>
-      <div className={styles.detail} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'} data-approved-dialog-scale="">
+      <div className={styles.detail} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}>
         <div className={styles.detailPhoto}>
           <Photo src={imageSrc} alt={product.name} />
           <span dir="ltr">{code}</span>

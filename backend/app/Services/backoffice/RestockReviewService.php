@@ -39,7 +39,6 @@ class RestockReviewService
             ->orderBy('name')
             ->get()
             ->filter(fn (Store $store): bool => ApiPresenter::normalizeStoreStatus($store->status) === 'active')
-            ->sortBy(fn (Store $store): int => ['warehouse' => 0, 'online' => 2][$store->kind] ?? 1)
             ->values();
         $storeIds = $stores->modelKeys();
         $balances = StoreStockBalance::query()

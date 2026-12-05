@@ -18,7 +18,7 @@ export default function ProductsHubChrome({ english, subtitle, tabs, activeTab, 
 
   return (
     <div className={styles.hub} dir={english ? 'ltr' : 'rtl'}>
-      <div className={styles.chrome} data-approved-theme="" data-approved-type-scale="">
+      <div className={styles.chrome} data-approved-theme="">
         <header className={styles.pageHeader}>
           <div className={styles.headerTitleBlock}>
             <div className={styles.headerIcon}><Package size={32} aria-hidden="true" /></div>

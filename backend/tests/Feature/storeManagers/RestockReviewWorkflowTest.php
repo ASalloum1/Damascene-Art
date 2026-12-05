@@ -97,8 +97,6 @@ class RestockReviewWorkflowTest extends TestCase
                 ->assertOk()
                 ->assertJsonPath('data.comparison.days', $days)
                 ->json('data.comparison.locations');
-            // The approved comparison lists the warehouse, then branches, then the online store.
-            $this->assertSame(['warehouse', 'physical', 'online'], array_values(array_unique(array_column($comparison, 'kind'))));
 
             $sourceRow = collect($comparison)->firstWhere('id', $source->id);
             $this->assertSame(11, $sourceRow['available_quantity']);

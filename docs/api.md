@@ -3194,7 +3194,7 @@ Submit a multi-item restock with `POST /store-manager/product-requests`:
 
 Only Admin sessions can read comparisons or make restock review decisions. Branch and Online Managers can read their own restock history but receive `403` for these Admin routes.
 
-`GET /admin/product-requests/restock/{productRequest}/comparison?days=30` accepts `days=7`, `30`, or `90` (default `30`) and returns the requested product's balances and sales at each active location. `available_quantity` is the balance's current available quantity minus outgoing transfers still in `awaiting_sender`. Transfers in transit or with a shortage are already represented by reserved stock and are not subtracted again. Sales include confirmed point-of-sale quantities and received Online allocations within the selected window. Locations are listed warehouse first, then branches, then the Online store. The response identifies the requesting location and the recommended source; each comparison is specific to the line's product.
+`GET /admin/product-requests/restock/{productRequest}/comparison?days=30` accepts `days=7`, `30`, or `90` (default `30`) and returns the requested product's balances and sales at each active location. `available_quantity` is the balance's current available quantity minus outgoing transfers still in `awaiting_sender`. Transfers in transit or with a shortage are already represented by reserved stock and are not subtracted again. Sales include confirmed point-of-sale quantities and received Online allocations within the selected window. The response identifies the requesting location and the recommended source; each comparison is specific to the line's product.
 
 Create a split allocation with `POST /admin/product-requests/restock/{productRequest}/allocations`:
 

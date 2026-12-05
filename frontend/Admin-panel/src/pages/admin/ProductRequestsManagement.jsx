@@ -127,7 +127,7 @@ export default function ProductRequestsManagementPage({ onNavigate }) {
   }
 
   return (
-      <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme} data-approved-type-scale="">
+      <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
       {loadError ? <p className={styles.error} role="alert">{describeApiError(loadError, english ? 'Product requests could not be loaded.' : 'تعذّر تحميل طلبات المنتجات')}</p> : null}
       {actionError && !selectedRequestId ? <p className={styles.error} role="alert">{actionError}</p> : null}
       {isLoading ? <div className={styles.loading} role="status">{english ? 'Loading requests...' : 'جاري تحميل الطلبات...'}</div> : null}
@@ -152,7 +152,7 @@ export default function ProductRequestsManagementPage({ onNavigate }) {
         const closeLabel = english ? 'Close' : 'إغلاق';
         if (item.type === 'restock') {
           return <Modal isOpen onClose={closeRequest} title={title} size="xl" variant="approved-restock" dir={english ? 'ltr' : 'rtl'} closeLabel={closeLabel} footer={<RestockRequestFooter english={english} onBack={closeRequest} />}>
-            <div className={restockStyles.review} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'} data-approved-dialog-scale="">
+            <div className={restockStyles.review} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}>
               <RestockRequestHead request={item} english={english} />
               {restockFeedback ? <div ref={feedbackRef} role="status" aria-live="polite" className={restockStyles.feedbackBanner}>
                 <div className={restockStyles.feedbackBody}>
