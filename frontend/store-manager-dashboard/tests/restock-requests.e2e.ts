@@ -518,7 +518,7 @@ test('an Online Manager submits a restock request in English dark mode and canno
   expect(await headerButtons()).toBe(0);
   await main.getByRole('tab', 'Products', { exact: true }).tap();
   // The approved add window (#86) adds and approves straight into the Online store.
-  await main.getByRole('button', 'Add new product').tap();
+  await main.getByRole('button', 'Add Product', { exact: true }).tap();
   const directDialog = screen.getByRole('dialog', 'Add New Product');
   await expect(directDialog.getByLabel('Incoming quantity')).toBeVisible();
   await expect(directDialog.getByRole('button', 'Add & Approve Now')).toBeVisible();

@@ -34,7 +34,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await expect(navigation.getByRole('button', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
   await navigation.getByRole('button', 'إدارة المنتجات').tap();
   await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await main.getByRole('button', 'إضافة صنف جديد').tap();
+  await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
 
   const intake = screen.getByRole('dialog');
   await intake.getByLabel('اسم الصنف').fill(product);
@@ -53,7 +53,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
 
   const otherProduct = `E2E Scene Bowl ${Date.now()}`;
   await main.getByRole('tab', 'المنتجات', { exact: true }).tap();
-  await main.getByRole('button', 'إضافة صنف جديد').tap();
+  await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
   const secondIntake = screen.getByRole('dialog');
   await secondIntake.getByLabel('اسم الصنف').fill(otherProduct);
   await secondIntake.getByLabel('المادة والمواصفات').fill('وعاء خزفي بزخرفة شامية');

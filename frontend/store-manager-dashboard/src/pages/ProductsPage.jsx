@@ -430,7 +430,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
               <button type="button" aria-label={english ? 'Table view' : 'عرض الجدول'} aria-pressed={view === 'table'} onClick={() => setView('table')}><List size={18} /></button>
               <button type="button" aria-label={english ? 'Grid view' : 'عرض الشبكة'} aria-pressed={view === 'grid'} onClick={() => setView('grid')}><Grid2X2 size={18} /></button>
             </div>
-            <Button icon={Plus} onClick={() => openIntake()}>{english ? 'Add new product' : 'إضافة صنف جديد'}</Button>
+            <Button icon={Plus} onClick={() => openIntake()}>{english ? 'Add Product' : 'إضافة منتج'}</Button>
           </>
         ) : null}
       </HubActions>
@@ -572,7 +572,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
         </div>
       )}>
         <form id="intake-form" className={`${styles.form} ${intakeFrame.intakeWindow}`} onSubmit={submitRequest}>
-          {selectedProduct ? <div className={styles.selectedProduct}><ProductImage image={selectedProduct.image} name={selectedProduct.name} className={styles.selectedImage} english={english} /><div><strong>{selectedProduct.name}</strong><p>{selectedProduct.details || (english ? 'No details recorded' : 'لا توجد مواصفات مسجلة')}</p><span>{displayCurrency(selectedProduct.price, english)}</span></div></div> : null}
+          {selectedProduct ? <div className={styles.selectedProduct}><ProductImage image={selectedProduct.image} name={selectedProduct.name} className={styles.selectedImage} english={english} /><div><strong>{selectedProduct.name}</strong><p>{selectedProduct.details || (english ? 'No details recorded' : 'لا توجد مواصفات مسجلة')}</p><span>{displayCurrency(selectedProduct.price, true) /* 0–9 digits in both languages, as the reference window */}</span></div></div> : null}
           {kind === 'new' || requestType === 'modification' ? <>
             {/* The approved windows (#86) open with the photo card; the online card edit has no upload API. */}
             {onlineManager && requestType === 'modification' ? null : (

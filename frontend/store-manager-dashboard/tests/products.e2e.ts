@@ -44,7 +44,7 @@ test('a branch submits new stock and the Online Manager approves it once', async
   expect(balanceBefore).toMatch(/^[0-9]+$/);
   const balance = Number(balanceBefore);
   const balanceAfter = String(balance + 4);
-  await main.getByRole('button', 'إضافة صنف جديد').tap();
+  await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
   const intake = screen.getByRole('dialog');
   const qrOption = intake.getByRole('region', 'رمز QR مشترك للصنف (اختياري)');
   await expect(qrOption).toBeVisible();
