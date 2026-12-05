@@ -15,11 +15,14 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
 
   await main.getByRole('button', 'نقل بضاعة').tap();
   const dialog = screen.getByRole('dialog', 'نقل بضاعة');
-  await dialog.getByLabel('مصدر التحويل').selectOption({ label: 'المستودع المركزي' });
-  await dialog.getByLabel('وجهة التحويل').selectOption({ label: 'Damascene Art Downtown' });
-  await dialog.getByLabel('المنتج').selectOption({ label: 'Mosaic Mirror' });
-  await dialog.getByLabel('كمية التحويل').fill('1');
-  await expect(dialog.getByText('المتاح في المستودع المركزي: ٧ قطعة')).toBeVisible();
+  // The approved window (#130): product search with photos, from/to, quantity and every location's balance.
+  await dialog.getByLabel('ابحث عن الصنف بالاسم أو الرقم').fill('Mosaic Mirror');
+  await dialog.getByRole('option', /Mosaic Mirror/).tap();
+  await dialog.getByLabel('من موقع').selectOption({ label: 'المستودع المركزي' });
+  await dialog.getByLabel('إلى موقع').selectOption({ label: 'Damascene Art Downtown' });
+  await dialog.getByLabel('الكمية').fill('1');
+  await expect(dialog.getByText(/المتاح من المستودع المركزي: ٧ قطعة/)).toBeVisible();
+  await expect(dialog.getByRole('region', 'أرصدة الصنف المختار')).toContainText('Damascene Art Downtown');
   await dialog.getByRole('button', 'إنشاء تحويل').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
 
@@ -27,7 +30,8 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   const reference = await browser.evaluate(async () => (await (await fetch('/api/admin/transfers', { credentials: 'include', headers: { Accept: 'application/json' } })).json())
     .data.transfers.reduce((latest, item) => (item.id > latest.id ? item : latest)).reference);
   const transfer = main.getByRole('article', `التحويل ${reference}`);
-  await expect(transfer).toContainText('من المستودع المركزي إلى Damascene Art Downtown');
+  await expect(transfer).toContainText('من المستودع المركزي');
+  await expect(transfer.getByLabel('مسار Mosaic Mirror')).toContainText('Damascene Art Downtown');
   await expect(transfer).toContainText('بانتظار تأكيد المرسل');
   await transfer.getByRole('button', 'تأكيد إرسال ١ قطعة').tap();
   await expect(transfer).toContainText('بالطريق');

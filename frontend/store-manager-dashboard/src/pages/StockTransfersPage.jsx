@@ -1,22 +1,16 @@
+// Transfers tab ported from the approved #130 prototype (StockTransfersPrototype, commit 24c50983) over the real
+// transfer API. Notifications, movement history, found-stock reports and the balance table stay as working extras.
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, Check, Clock3, Package, Plus, Truck } from 'lucide-react';
+import { ArrowLeft, Check, CheckCircle2, CircleAlert, Clock3, Package, Plus, Search, Truck } from 'lucide-react';
+import { TransferBalances, TransferRoute, TransferSummary, actualActor, transferStyles as t, waitingText } from '../../../shared/StockTransferParts.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { toArabicNum } from '../utils/formatters.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { focusDashboardRecord } from '../utils/dashboardNavigation.js';
-import Button from '../components/ui/Button.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import Modal from '../components/ui/Modal.jsx';
 import styles from './StockTransfersPage.module.css';
-
-const STATUS = {
-  awaiting_sender: { label: 'بانتظار تأكيد المرسل', tone: 'waiting' },
-  in_transit: { label: 'بالطريق', tone: 'moving' },
-  shortage: { label: 'نقص قيد التحقق', tone: 'attention' },
-  received: { label: 'اكتمل الاستلام', tone: 'complete' },
-  resolved: { label: 'أُغلقت المتابعة', tone: 'complete' },
-};
 
 function actionKey() {
   return window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -110,7 +104,7 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
         product_id: selectedProduct.id,
         quantity: count,
       });
-      setNotice(`أُنشئ التحويل ${result.transfer.reference}. المرسل الفعلي يؤكد الإرسال قبل حجز الكمية.`);
+      setNotice({ text: `أُنشئ التحويل ${result.transfer.reference}. المرسل الفعلي يؤكد الإرسال قبل حجز الكمية.`, transferId: result.transfer.id });
       setCreateOpen(false);
       setProductSearch('');
       refresh();
@@ -134,7 +128,7 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
     try {
       if (action === 'ship') {
         await request('shipTransfer', transfer.id, actionKey());
-        setNotice(`تأكد إرسال ${transfer.reference}. الكمية بقيت محجوزة خارج المتاح للبيع.`);
+        setNotice({ text: `تأكد إرسال ${transfer.reference}. الكمية بقيت محجوزة خارج المتاح للبيع.`, transferId: transfer.id });
       } else if (action === 'receive') {
         const count = Number(receiptDrafts[transfer.id] || 1);
         if (!Number.isInteger(count) || count < 1 || count > transfer.receivable_quantity) {
@@ -143,7 +137,7 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
         }
         await request('receiveTransfer', transfer.id, count, actionKey());
         setReceiptDrafts((current) => ({ ...current, [transfer.id]: '' }));
-        setNotice(`سُجل استلام ${quantity(count)} من ${transfer.reference}.`);
+        setNotice({ text: `سُجل استلام ${quantity(count)} من ${transfer.reference}.`, transferId: transfer.id });
       } else if (action === 'found') {
         const count = Number(foundDrafts[transfer.id] || 1);
         const pendingFound = Math.max(0, transfer.found_reported_quantity - transfer.found_resolved_quantity);
@@ -154,7 +148,7 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
         }
         await request('reportFoundTransfer', transfer.id, count, actionKey());
         setFoundDrafts((current) => ({ ...current, [transfer.id]: '' }));
-        setNotice(`أُبلغ عن العثور على ${quantity(count)}. يعتمد المشرف فك حجزها.`);
+        setNotice({ text: `أُبلغ عن العثور على ${quantity(count)}. يعتمد المشرف فك حجزها.`, transferId: transfer.id });
       }
       refresh();
     } catch (requestError) {
@@ -176,28 +170,113 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
     setActionError('');
   }
 
+  const selectedBalances = selectedBalance ? [{ ...selectedBalance, store_name: currentLocation?.name }] : [];
+
   return (
-    <section className={styles.page} aria-labelledby="transfers-heading">
-      <header className={styles.header}>
+    <section className={t.workspace} aria-labelledby="transfers-heading">
+      <header className={t.heading}>
         <div>
           <h2 id="transfers-heading">تحويلات البضاعة</h2>
-          <p>كل إرسال يبقى محجوزًا حتى يعدّ المستلم الكمية ويؤكدها.</p>
+          <p>كل حركة إلها منشئ، ومرسل فعلي، ومستلم فعلي. الرصيد بيتغيّر بعد العدّ.</p>
         </div>
-        <Button icon={Plus} onClick={openCreate} disabled={!products.length || !destinations.length}>
-          نقل بضاعة
-        </Button>
       </header>
+      <div className={t.roleRow}>
+        <span>الموقع الذي تديره</span>
+        <strong>{currentLocation?.name}</strong>
+        <span className={t.permission}><CircleAlert size={15} aria-hidden="true" />ما بتشوف إلا رصيد موقعك</span>
+      </div>
 
-      {notice ? <p className={styles.notice} role="status">{notice}</p> : null}
-      {error ? <div className={styles.loadError} role="alert"><span>تعذّر تحميل التحويلات والأرصدة.</span><Button variant="outline" size="sm" onClick={refresh}>إعادة المحاولة</Button></div> : null}
+      {error ? <div className={styles.loadError} role="alert"><span>تعذّر تحميل التحويلات والأرصدة.</span><button type="button" className={t.reset} onClick={refresh}>إعادة المحاولة</button></div> : null}
       {actionError && !createOpen ? <p className={styles.error} role="alert">{actionError}</p> : null}
-
       {notifications.length ? (
         <section className={styles.notifications} aria-label="إشعارات التحويلات">
           <h3>إشعارات التحويلات</h3>
           <ul>{notifications.map((notification, index) => <li key={`${notification.title}:${index}`}><strong>{notification.title}</strong><span>{notification.description}</span></li>)}</ul>
         </section>
       ) : null}
+
+      <div className={t.tools}>
+        <div>
+          <h3>التحويلات</h3>
+          <p>{isOnlineManager ? 'تظهر التحويلات التي تمس مخزون الأونلاين، مع اسم الوجهة من دون كشف رصيدها.' : 'الوارد والصادر بيعرضوا اسم الوجهة من دون كشف رصيدها.'}</p>
+        </div>
+        <button className={t.openTransfer} type="button" onClick={openCreate} disabled={!products.length || !destinations.length}>
+          <Plus size={17} aria-hidden="true" />
+          نقل بضاعة
+        </button>
+      </div>
+
+      {isLoading && !data ? <p className={styles.state} role="status">جارٍ تحميل التحويلات...</p> : null}
+      {!isLoading && !error && transfers.length === 0 ? (
+        <EmptyState icon={Truck} title="لا توجد تحويلات بعد" description="أنشئ تحويلًا جديدًا لمتابعة الإرسال والاستلام من هذه الصفحة." />
+      ) : (
+        <div className={t.journeyList}>
+          {transfers.map((transfer) => {
+            const isSender = transfer.from.id === currentLocation?.id;
+            const isReceiver = transfer.to.id === currentLocation?.id;
+            const canShip = isSender && transfer.status === 'awaiting_sender';
+            const canReceive = isReceiver && ['in_transit', 'shortage'].includes(transfer.status) && transfer.receivable_quantity > 0;
+            const canReportFound = isSender && transfer.status === 'shortage' && transfer.outstanding_quantity > 0;
+            const busy = busyAction.startsWith(`${transfer.id}:`);
+            const unreportedShortage = Math.max(0, transfer.outstanding_quantity - Math.max(0, transfer.found_reported_quantity - transfer.found_resolved_quantity));
+
+            return (
+              <div className={t.movementGroup} key={transfer.id}>
+                <article id={`dashboard-transfer-${transfer.id}`} tabIndex={-1} className={t.movement} data-status={transfer.status} aria-label={`التحويل ${transfer.reference}`}>
+                  <TransferSummary transfer={transfer} qty={quantity} />
+                  <TransferRoute transfer={transfer} />
+                  <footer className={t.movementFooter}>
+                    {canShip ? (
+                      <div className={t.actionBlock}>
+                        <p><strong>إجراء المرسل الفعلي:</strong> {actualActor(transfer.from)} يثبت التسليم. الحجز يصير بعد التأكيد.</p>
+                        <button type="button" disabled={busy} aria-busy={busy} onClick={() => runAction(transfer, 'ship')}><Truck size={17} aria-hidden="true" />تأكيد إرسال {quantity(transfer.quantity)}</button>
+                      </div>
+                    ) : null}
+                    {canReceive ? (
+                      <div className={`${t.actionBlock} ${t.receiptControls}`}>
+                        <div className={t.receiptEntry}>
+                          <h4><label htmlFor={`receipt-${transfer.id}`}>الكمية المستلمة الآن</label></h4>
+                          <div className={t.receiptQuantity}>
+                            <input id={`receipt-${transfer.id}`} aria-label={`الكمية المستلمة الآن ${transfer.reference}`} type="number" min="1" max={transfer.receivable_quantity} value={receiptDrafts[transfer.id] || ''} placeholder="1" onChange={(event) => setReceiptDrafts((current) => ({ ...current, [transfer.id]: event.target.value }))} />
+                            <span className={t.remainder}>باقي محجوز للتحقق: {quantity(transfer.receivable_quantity)}</span>
+                          </div>
+                        </div>
+                        <button type="button" disabled={busy} aria-busy={busy} onClick={() => runAction(transfer, 'receive')}><Check size={17} aria-hidden="true" />تأكيد استلام الكمية</button>
+                      </div>
+                    ) : null}
+                    {canReportFound ? (
+                      <div className={`${t.actionBlock} ${t.receiptControls}`}>
+                        <div className={t.receiptEntry}>
+                          <h4><label htmlFor={`found-${transfer.id}`}>الكمية التي عُثر عليها</label></h4>
+                          <div className={t.receiptQuantity}>
+                            <input id={`found-${transfer.id}`} aria-label={`الكمية التي عُثر عليها ${transfer.reference}`} type="number" min="1" max={unreportedShortage} value={foundDrafts[transfer.id] || ''} placeholder="1" onChange={(event) => setFoundDrafts((current) => ({ ...current, [transfer.id]: event.target.value }))} />
+                            <span className={t.remainder}>نقص مفتوح: {quantity(unreportedShortage)}</span>
+                          </div>
+                        </div>
+                        <button type="button" disabled={busy} aria-busy={busy} onClick={() => runAction(transfer, 'found')}>إبلاغ عن كمية وُجدت</button>
+                      </div>
+                    ) : null}
+                    {!canShip && !canReceive && !canReportFound ? (
+                      <p className={t.waiting}>
+                        {['received', 'resolved'].includes(transfer.status) ? <CheckCircle2 size={18} aria-hidden="true" /> : <Clock3 size={18} aria-hidden="true" />}
+                        <span>{waitingText(transfer)}</span>
+                      </p>
+                    ) : null}
+                  </footer>
+                  {transfer.events?.length ? (
+                    <details className={styles.history}>
+                      <summary>سجل الحركة ({toArabicNum(transfer.events.length)})</summary>
+                      <ul>{transfer.events.map((event, index) => <li key={`${event.type}:${index}`}><span>{event.actor_name || 'المستخدم'}</span><span>{event.type === 'shipped' ? 'أكد الإرسال' : event.type === 'receipt' ? `أكد استلام ${quantity(event.quantity)}` : event.type === 'found_reported' ? `أبلغ عن العثور على ${quantity(event.quantity)}` : event.type === 'found_released' ? `اعتمد فك ${quantity(event.quantity)}` : event.type === 'lost' ? `سجل فاقدًا: ${event.reason || ''}` : 'أنشأ التحويل'}</span><time>{displayTime(event.at)}</time></li>)}</ul>
+                    </details>
+                  ) : null}
+                </article>
+                {notice?.transferId === transfer.id ? <p className={t.notice} role="status"><Check size={17} aria-hidden="true" />{notice.text}</p> : null}
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {notice && !transfers.some((transfer) => transfer.id === notice.transferId) ? <p className={t.notice} role="status"><Check size={17} aria-hidden="true" />{notice.text}</p> : null}
 
       <section className={styles.balanceSection} aria-label="الأرصدة حسب الصلاحية">
         <div className={styles.sectionHeading}>
@@ -221,107 +300,63 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
         ) : <p className={styles.state}>لا توجد أرصدة مسجلة في هذا الموقع.</p>}
       </section>
 
-      <div className={styles.listHeading}>
-        <div><h3>الوارد والصادر</h3><p>{isOnlineManager ? 'تظهر التحويلات التي تمس مخزون الأونلاين.' : 'تظهر التحويلات التي تمس موقعك فقط.'}</p></div>
-        <span className={styles.locationTag}>{currentLocation?.name}</span>
-      </div>
-
-      {isLoading && !data ? <p className={styles.state} role="status">جارٍ تحميل التحويلات...</p> : null}
-      {!isLoading && !error && transfers.length === 0 ? (
-        <EmptyState icon={Truck} title="لا توجد تحويلات بعد" description="أنشئ تحويلًا جديدًا لمتابعة الإرسال والاستلام من هذه الصفحة." />
-      ) : (
-        <div className={styles.transfers}>
-          {transfers.map((transfer) => {
-            const status = STATUS[transfer.status] || STATUS.awaiting_sender;
-            const isSender = transfer.from.id === currentLocation?.id;
-            const isReceiver = transfer.to.id === currentLocation?.id;
-            const canShip = isSender && transfer.status === 'awaiting_sender';
-            const canReceive = isReceiver && ['in_transit', 'shortage'].includes(transfer.status) && transfer.receivable_quantity > 0;
-            const canReportFound = isSender && transfer.status === 'shortage' && transfer.outstanding_quantity > 0;
-            const receiptValue = receiptDrafts[transfer.id] || '';
-            const foundValue = foundDrafts[transfer.id] || '';
-            const busy = busyAction.startsWith(`${transfer.id}:`);
-
-            return (
-              <article id={`dashboard-transfer-${transfer.id}`} tabIndex={-1} className={styles.transfer} key={transfer.id} data-status={transfer.status} aria-label={`التحويل ${transfer.reference}`}>
-                <header className={styles.transferHeader}>
-                  <div className={styles.productTitle}><span className={styles.productIcon}><Package size={21} /></span><div><h4>{transfer.product_name}</h4><p>{transfer.reference} · {quantity(transfer.quantity)} · وصل {quantity(transfer.received_quantity)}</p></div></div>
-                  <span className={`${styles.status} ${styles[status.tone]}`}>{status.label}</span>
-                </header>
-
-                <div className={styles.route} aria-label={`مسار ${transfer.product_name}`}>
-                  <div className={`${styles.stop} ${isSender ? styles.currentStop : ''}`}><ArrowUpRight size={18} aria-hidden="true"/><span><strong>{transfer.from.name}</strong><small>{isSender ? 'موقعك' : 'المرسل'}</small></span></div>
-                  <span className={styles.routeLine} aria-hidden="true" />
-                  <div className={`${styles.stop} ${isReceiver ? styles.currentStop : ''}`}><ArrowDownLeft size={18} aria-hidden="true"/><span><strong>{transfer.to.name}</strong><small>{isReceiver ? 'موقعك' : 'المستلم'}</small></span></div>
-                </div>
-
-                {transfer.status === 'shortage' ? (
-                  <p className={styles.shortage}>وصل {quantity(transfer.received_quantity)}، والمتبقي {quantity(transfer.outstanding_quantity)} قيد التحقق ومحجوز عن البيع.</p>
-                ) : null}
-
-                <div className={styles.transferActions}>
-                  {canShip ? <Button icon={Truck} loading={busy} onClick={() => runAction(transfer, 'ship')}>تأكيد إرسال {quantity(transfer.quantity)}</Button> : null}
-                  {canReceive ? (
-                    <div className={styles.inlineAction}>
-                      <label htmlFor={`receipt-${transfer.id}`}>الكمية المستلمة الآن</label>
-                      <input id={`receipt-${transfer.id}`} aria-label={`الكمية المستلمة الآن ${transfer.reference}`} type="number" min="1" max={transfer.receivable_quantity} value={receiptValue} placeholder="1" onChange={(event) => setReceiptDrafts((current) => ({ ...current, [transfer.id]: event.target.value }))} />
-                      <Button icon={Check} loading={busy} onClick={() => runAction(transfer, 'receive')}>تأكيد الاستلام</Button>
-                    </div>
-                  ) : null}
-                  {canReportFound ? (
-                    <div className={styles.inlineAction}>
-                      <label htmlFor={`found-${transfer.id}`}>الكمية التي عُثر عليها</label>
-                      <input id={`found-${transfer.id}`} aria-label={`الكمية التي عُثر عليها ${transfer.reference}`} type="number" min="1" max={Math.max(0, transfer.outstanding_quantity - Math.max(0, transfer.found_reported_quantity - transfer.found_resolved_quantity))} value={foundValue} placeholder="1" onChange={(event) => setFoundDrafts((current) => ({ ...current, [transfer.id]: event.target.value }))} />
-                      <Button variant="outline" loading={busy} onClick={() => runAction(transfer, 'found')}>إبلاغ عن كمية وُجدت</Button>
-                    </div>
-                  ) : null}
-                  {!canShip && !canReceive && !canReportFound ? (
-                    <p className={styles.waiting}><Clock3 size={16} aria-hidden="true" />{transfer.status === 'awaiting_sender' ? `بانتظار ${transfer.from.name} لتأكيد الإرسال.` : transfer.status === 'in_transit' ? `بانتظار ${transfer.to.name} لعدّ الشحنة.` : transfer.status === 'shortage' ? 'تحتاج الكمية المتبقية إلى متابعة المشرف أو المستلم.' : 'اكتمل هذا التحويل.'}</p>
-                  ) : null}
-                </div>
-
-                {transfer.events?.length ? (
-                  <details className={styles.history}>
-                    <summary>سجل الحركة ({toArabicNum(transfer.events.length)})</summary>
-                    <ul>{transfer.events.map((event, index) => <li key={`${event.type}:${index}`}><span>{event.actor_name || 'المستخدم'}</span><span>{event.type === 'shipped' ? 'أكد الإرسال' : event.type === 'receipt' ? `أكد استلام ${quantity(event.quantity)}` : event.type === 'found_reported' ? `أبلغ عن العثور على ${quantity(event.quantity)}` : event.type === 'found_released' ? `اعتمد فك ${quantity(event.quantity)}` : event.type === 'lost' ? `سجل فاقدًا: ${event.reason || ''}` : 'أنشأ التحويل'}</span><time>{displayTime(event.at)}</time></li>)}</ul>
-                  </details>
-                ) : null}
-              </article>
-            );
-          })}
-        </div>
-      )}
-
-      <Modal isOpen={createOpen} onClose={closeCreate} title="نقل بضاعة" size="md" footer={(
-        <div className={styles.modalFooter}>
-          <p>يُحجز المخزون بعد تأكيد المرسل الفعلي.</p>
-          <Button type="submit" form="transfer-create-form" loading={busyAction === 'create'} disabled={!selectedProduct || !selectedDestination || !availableToTransfer || !Number.isInteger(Number(draft.quantity)) || Number(draft.quantity) < 1 || Number(draft.quantity) > availableToTransfer}>إنشاء تحويل</Button>
+      <Modal isOpen={createOpen} onClose={closeCreate} title="نقل بضاعة" size="lg" footer={(
+        <div className={t.transferFooter}>
+          <span>الكمية بتنحجز بعد تأكيد المرسل الفعلي.</span>
+          <button className={t.submitTransfer} type="submit" form="transfer-create-form" aria-busy={busyAction === 'create'} disabled={busyAction === 'create' || !selectedProduct || !selectedDestination || !availableToTransfer || !Number.isInteger(Number(draft.quantity)) || Number(draft.quantity) < 1 || Number(draft.quantity) > availableToTransfer}>
+            إنشاء تحويل
+            <ArrowLeft size={17} aria-hidden="true" />
+          </button>
         </div>
       )}>
-        <form id="transfer-create-form" className={styles.form} onSubmit={createTransfer}>
+        <form id="transfer-create-form" className={t.createForm} dir="rtl" onSubmit={createTransfer}>
           {actionError ? <p className={styles.error} role="alert">{actionError}</p> : null}
-          <label htmlFor="transfer-product-search">ابحث عن المنتج</label>
-          <input id="transfer-product-search" type="search" value={productSearch} onChange={(event) => setProductSearch(event.target.value)} placeholder="الاسم أو رقم المنتج" autoComplete="off" />
-          {productSearch.trim() ? <div className={styles.productResults} aria-label="نتائج البحث عن الأصناف">
-            {matchingProducts.map((product) => <button key={product.id} type="button" aria-pressed={selectedProduct?.id === product.id} onClick={() => { updateDraft('productId', String(product.id)); setProductSearch(''); }}>
-              <ProductPhoto product={product} />
-              <span><strong>{product.name}</strong><small>{product.id}</small></span>
-            </button>)}
-            {!matchingProducts.length ? <p className={styles.state}>لا توجد منتجات تطابق البحث.</p> : null}
-          </div> : null}
-          {selectedProduct ? <div className={styles.selectedProduct}>
-            <ProductPhoto key={selectedProduct.id} product={selectedProduct} />
-            <span><strong>{selectedProduct.name}</strong><small>{selectedProduct.id}</small></span><Check size={18} aria-hidden="true" />
-          </div> : null}
-          <label htmlFor="transfer-destination">إلى موقع</label>
-          <select id="transfer-destination" aria-label="وجهة التحويل" value={selectedDestination?.id || ''} onChange={(event) => updateDraft('destinationId', event.target.value)}>
-            {destinations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
-          </select>
-          <label htmlFor="transfer-quantity">الكمية</label>
-          <input id="transfer-quantity" aria-label="كمية التحويل" type="number" min="1" max={availableToTransfer} step="1" value={draft.quantity} onChange={(event) => updateDraft('quantity', event.target.value)} />
-          <p className={styles.availability}>المتاح في {currentLocation?.name}: <strong>{quantity(availableToTransfer)}</strong>. رصيد الوجهة غير ظاهر لصلاحيتك.</p>
+          <div className={t.productPicker}>
+            <label htmlFor="transfer-product-search">ابحث عن الصنف بالاسم أو الرقم</label>
+            <div className={t.productSearch}>
+              <Search size={18} aria-hidden="true" />
+              <input id="transfer-product-search" type="search" placeholder="مثال: صندوق موزاييك أو رقم الصنف" value={productSearch} onChange={(event) => setProductSearch(event.target.value)} autoComplete="off" />
+            </div>
+            {productSearch.trim() ? (
+              <div className={t.productResults} role="listbox" aria-label="نتائج البحث عن الأصناف">
+                {matchingProducts.map((product) => (
+                  <button key={product.id} type="button" role="option" aria-selected={selectedProduct?.id === product.id} onClick={() => { updateDraft('productId', String(product.id)); setProductSearch(''); }}>
+                    <ProductPhoto product={product} />
+                    <span><strong>{product.name}</strong><small>{product.id}</small></span>
+                    {selectedProduct?.id === product.id ? <Check size={17} aria-hidden="true" /> : null}
+                  </button>
+                ))}
+                {!matchingProducts.length ? <p>ما لقينا صنف بهالاسم أو الرقم.</p> : null}
+              </div>
+            ) : null}
+            {selectedProduct ? (
+              <div className={t.selectedProduct}>
+                <ProductPhoto key={selectedProduct.id} product={selectedProduct} />
+                <span><strong>{selectedProduct.name}</strong><small>{selectedProduct.id}</small></span>
+                <Check size={17} aria-hidden="true" />
+              </div>
+            ) : null}
+          </div>
+          <div className={t.transferFields}>
+            <label>
+              من موقع
+              <select value={currentLocation?.id || ''} disabled><option value={currentLocation?.id || ''}>{currentLocation?.name}</option></select>
+            </label>
+            <label>
+              إلى موقع
+              <select value={selectedDestination?.id || ''} onChange={(event) => updateDraft('destinationId', event.target.value)}>
+                {destinations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
+              </select>
+            </label>
+          </div>
+          <label>
+            الكمية
+            <input type="number" min="1" max={availableToTransfer} step="1" value={draft.quantity} onChange={(event) => updateDraft('quantity', event.target.value)} />
+          </label>
+          <p className={t.transferAvailability}>المتاح من {currentLocation?.name}: {quantity(availableToTransfer)}. اسم الوجهة ظاهر، ورصيدها مخفي حسب الصلاحية.</p>
           <input type="submit" tabIndex="-1" aria-hidden="true" className={styles.hiddenSubmit} />
         </form>
+        {selectedProduct ? <div className={t.modalBalances}><TransferBalances productName={selectedProduct.name} rows={selectedBalances} allLocations={false} qty={quantity} /></div> : null}
       </Modal>
     </section>
   );

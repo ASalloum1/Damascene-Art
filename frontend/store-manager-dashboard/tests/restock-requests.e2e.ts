@@ -359,9 +359,9 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible();
   for (const transfer of transfers) {
     const transferCard = main.getByRole('article', { name: `التحويل ${transfer.reference}` });
-    await expect(transferCard.getByRole('button', 'تأكيد الاستلام')).toBeVisible();
+    await expect(transferCard.getByRole('button', 'تأكيد استلام الكمية')).toBeVisible();
     await transferCard.getByLabel(`الكمية المستلمة الآن ${transfer.reference}`).fill('2');
-    await transferCard.getByRole('button', 'تأكيد الاستلام').tap();
+    await transferCard.getByRole('button', 'تأكيد استلام الكمية').tap();
     await expect(transferCard).toContainText('اكتمل الاستلام');
   }
 

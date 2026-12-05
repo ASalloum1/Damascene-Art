@@ -330,4 +330,6 @@ test('an admin reviews a branch request and directly adds a product into the war
   // The transfers page is Arabic-only today; the card proves the linked transfer was persisted.
   const transfer = main.getByRole('article', `التحويل ${reference}`);
   await expect(transfer).toContainText('بانتظار تأكيد المرسل', { timeout: 10_000 });
+  // The approved card names the restock request it fulfils (#130).
+  await expect(transfer).toContainText(/طلب RR-\d{6}/);
 });
