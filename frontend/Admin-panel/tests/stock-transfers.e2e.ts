@@ -21,8 +21,13 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   await dialog.getByLabel('كمية التحويل').fill('1');
   await expect(dialog.getByText('المتاح في المستودع المركزي: ٧ قطعة')).toBeVisible();
   await dialog.getByRole('button', 'إنشاء تحويل').tap();
+  await expect(screen.getByRole('dialog')).toHaveCount(0);
 
-  const transfer = main.getByRole('article').filter({ hasText: 'من المستودع المركزي إلى Damascene Art Downtown' });
+  // Another journey in this database may send between the same two places, so take the newest transfer.
+  const reference = await browser.evaluate(async () => (await (await fetch('/api/admin/transfers', { credentials: 'include', headers: { Accept: 'application/json' } })).json())
+    .data.transfers.reduce((latest, item) => (item.id > latest.id ? item : latest)).reference);
+  const transfer = main.getByRole('article', `التحويل ${reference}`);
+  await expect(transfer).toContainText('من المستودع المركزي إلى Damascene Art Downtown');
   await expect(transfer).toContainText('بانتظار تأكيد المرسل');
   await transfer.getByRole('button', 'تأكيد إرسال ١ قطعة').tap();
   await expect(transfer).toContainText('بالطريق');
