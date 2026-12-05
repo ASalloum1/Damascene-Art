@@ -22,7 +22,7 @@
 }
 .review :focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 3px; }
 .review button:disabled { opacity: .5; cursor: not-allowed; }
-.error { margin: 0; padding: var(--space-3); border-radius: var(--radius-sm); color: var(--danger); background: var(--danger-soft); font-size: var(--font-size-sm); }
+.error { margin: 0; padding: var(--space-3); border-radius: var(--radius-sm); color: var(--color-danger-text); background: var(--danger-soft); font-size: var(--font-size-sm); }
 
 .summary { display: grid; grid-template-columns: 140px minmax(0, 1fr); align-items: center; gap: var(--space-5); padding-block-end: var(--space-4); border-block-end: 1px solid var(--color-cream-mid); }
 .summary img { width: 100%; height: 140px; object-fit: contain; }
@@ -98,7 +98,7 @@
 .rejectionForm { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: end; gap: var(--space-3); }
 .rejectionForm .actionButtons { grid-column: 1 / -1; }
 .resolutionPanel { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-4); color: var(--good); background: var(--good-soft); border: 1px solid var(--line); border-radius: var(--radius-sm); }
-.rejectedResolution { color: var(--danger); background: var(--danger-soft); }
+.rejectedResolution { color: var(--color-danger-text); background: var(--danger-soft); }
 .resolutionIcon { display: inline-flex; flex: 0 0 auto; margin-block-start: 2px; }
 .resolutionPanel strong { display: block; color: var(--ink); font-size: var(--font-size-sm); }
 .resolutionPanel p { margin-block-start: 3px; color: var(--ink); font-size: var(--font-size-xs); }
@@ -158,26 +158,23 @@
   .actionButtons > button { flex: 1 1 100%; }
 }
 
-:global(body[data-auth-theme='dark']) :is(.review, .footer) { --accent-strong: #E8D5A3; --good: #7BE3A5; color: #F3EDE2; }
-:global(body[data-auth-theme='dark']) :is(.choices button, .results button, .photoPreview, .footer .secondary) { background: #1D2440; color: #F3EDE2; border-color: #344068; }
-:global(body[data-auth-theme='dark']) .footer .reject { background: #1D2440; color: #FF8A7A; border-color: rgba(255, 138, 122, 0.38); }
-:global(body[data-auth-theme='dark']) .footer .primary { background: #C8A45A; color: #121628; }
-/* #86 approval §5: dark danger text is #FF8A7A for WCAG AA. The filled danger button keeps --danger. */
-:global(body[data-auth-theme='dark']) :is(.error, .rejectedResolution) { color: #FF8A7A; }
+:global(body[data-auth-theme='dark']) :is(.review, .footer) { --accent-strong: var(--color-gold-light); --good: var(--color-success-text); color: var(--color-text-primary); }
+:global(body[data-auth-theme='dark']) :is(.choices button, .results button, .photoPreview, .footer .secondary) { background: var(--color-control-bg); color: var(--color-text-primary); border-color: var(--color-control-border); }
+:global(body[data-auth-theme='dark']) .footer .reject { background: var(--color-control-bg); color: var(--color-danger-text); border-color: rgba(255, 138, 122, 0.38); }
+:global(body[data-auth-theme='dark']) .footer .primary { background: var(--color-gold-solid); color: var(--color-on-gold); }
 
 @media (prefers-color-scheme: dark) {
-  :global(body[data-auth-theme='system']) :is(.error, .rejectedResolution) { color: #FF8A7A; }
-  :global(body[data-auth-theme='system']) :is(.review, .footer) { --accent-strong: #E8D5A3; --good: #7BE3A5; color: #F3EDE2; }
-  :global(body[data-auth-theme='system']) :is(.choices button, .results button, .photoPreview, .footer .secondary) { background: #1D2440; color: #F3EDE2; border-color: #344068; }
-  :global(body[data-auth-theme='system']) .footer .reject { background: #1D2440; color: #FF8A7A; border-color: rgba(255, 138, 122, 0.38); }
-  :global(body[data-auth-theme='system']) .footer .primary { background: #C8A45A; color: #121628; }
+  :global(body[data-auth-theme='system']) :is(.review, .footer) { --accent-strong: var(--color-gold-light); --good: var(--color-success-text); color: var(--color-text-primary); }
+  :global(body[data-auth-theme='system']) :is(.choices button, .results button, .photoPreview, .footer .secondary) { background: var(--color-control-bg); color: var(--color-text-primary); border-color: var(--color-control-border); }
+  :global(body[data-auth-theme='system']) .footer .reject { background: var(--color-control-bg); color: var(--color-danger-text); border-color: rgba(255, 138, 122, 0.38); }
+  :global(body[data-auth-theme='system']) .footer .primary { background: var(--color-gold-solid); color: var(--color-on-gold); }
 }
 
 /* The shared approved theme paints dark table headers gold; this table keeps the prototype's ink. */
-:global(body[data-auth-theme='dark']) .review table.impactTable tbody th { color: #F3EDE2; }
+:global(body[data-auth-theme='dark']) .review table.impactTable tbody th { color: var(--color-text-primary); }
 :global(body[data-auth-theme='dark']) .review table.impactTable thead th { color: var(--ink-muted); }
 
 @media (prefers-color-scheme: dark) {
-  :global(body[data-auth-theme='system']) .review table.impactTable tbody th { color: #F3EDE2; }
+  :global(body[data-auth-theme='system']) .review table.impactTable tbody th { color: var(--color-text-primary); }
   :global(body[data-auth-theme='system']) .review table.impactTable thead th { color: var(--ink-muted); }
 }

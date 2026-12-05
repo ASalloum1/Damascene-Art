@@ -70,8 +70,8 @@ button.restockBtnDanger { color:var(--color-red); }
 .inlineQtyLabel { display:inline-flex; align-items:center; gap:6px; }
 .inlinePanelForm input { min-height:38px; padding:6px 10px; border:1px solid var(--color-cream-deep); border-radius:6px; background:var(--color-white); color:var(--color-navy); font:inherit; max-width:100%; }
 .inlinePanelForm .inlineQtyInput { width:84px; }
-.inlinePanelForm .inlineQtyInputError { border-color:var(--color-red); }
-.transferError { margin:0; display:flex; align-items:center; gap:6px; color:var(--color-red); font-size:var(--font-size-xs); font-weight:600; }
+.inlinePanelForm .inlineQtyInputError { border-color:var(--color-danger-text); }
+.transferError { margin:0; display:flex; align-items:center; gap:6px; color:var(--color-danger-text); font-size:var(--font-size-xs); font-weight:600; }
 .inlineFormHint { color:var(--color-text-secondary); }
 .closeReasonField { display:grid; gap:6px; font-size:var(--font-size-xs); }
 .statusPill { display:inline-flex; align-items:center; padding:4px 10px; border-radius:999px; font-size:var(--font-size-xs); font-weight:700; background:var(--color-gold-bg); color:var(--color-navy); max-width:100%; flex-shrink:0; }
@@ -112,41 +112,37 @@ button.restockBtnDanger { color:var(--color-red); }
 }
 
 /* Dark theme, explicit and system. */
-:global(body[data-auth-theme="dark"]) .review, :global(body[data-auth-theme="dark"]) .footer, :global(body[data-auth-theme="dark"]) .comparePanel, :global(body[data-auth-theme="dark"]) .restockLine, :global(body[data-auth-theme="dark"]) .restockMetric { color: #F3EDE2; }
-:global(body[data-auth-theme="dark"]) .pillGroup button { color: #A9B1C9; }
-:global(body[data-auth-theme="dark"]) .pillGroup button[aria-pressed="true"] { background: #252E52; color: #F3EDE2; }
-:global(body[data-auth-theme="dark"]) .restockActions button, :global(body[data-auth-theme="dark"]) .compareActionBtn, :global(body[data-auth-theme="dark"]) .inlineFormBtn, :global(body[data-auth-theme="dark"]) .feedbackDismissBtn { background: #1D2440; color: #F3EDE2; border-color: #344068; }
-:global(body[data-auth-theme="dark"]) .restockActions button:hover, :global(body[data-auth-theme="dark"]) .compareActionBtn:hover, :global(body[data-auth-theme="dark"]) .inlineFormBtn:hover, :global(body[data-auth-theme="dark"]) .feedbackDismissBtn:hover { background: #273054; }
-:global(body[data-auth-theme="dark"]) .restockActions .restockBtnPrimary, :global(body[data-auth-theme="dark"]) .compareActionBtn.restockBtnPrimary, :global(body[data-auth-theme="dark"]) .inlineFormBtn.restockBtnPrimary, :global(body[data-auth-theme="dark"]) .feedbackPrimaryBtn.restockBtnPrimary, :global(body[data-auth-theme="dark"]) button.restockBtnPrimary { background: #C8A45A; color: #121628; border-color: #D4B062; }
-:global(body[data-auth-theme="dark"]) .restockActions .restockBtnPrimary:hover, :global(body[data-auth-theme="dark"]) .compareActionBtn.restockBtnPrimary:hover, :global(body[data-auth-theme="dark"]) .inlineFormBtn.restockBtnPrimary:hover, :global(body[data-auth-theme="dark"]) .feedbackPrimaryBtn.restockBtnPrimary:hover { background: #D4B062; color: #121628; }
-:global(body[data-auth-theme="dark"]) .restockActions .restockBtnDanger, :global(body[data-auth-theme="dark"]) button.restockBtnDanger { color: #FF8A7A; border-color: rgba(255, 138, 122, 0.35); }
-:global(body[data-auth-theme="dark"]) .footer .primary { background: #C8A45A; color: #121628; }
-:global(body[data-auth-theme="dark"]) .statusPill { background: rgba(200, 164, 90, 0.2); color: #F3D999; }
-:global(body[data-auth-theme="dark"]) .statusSuccess { background: rgba(39, 174, 96, 0.22); color: #7BE3A5; }
-:global(body[data-auth-theme="dark"]) .statusWarning { background: rgba(230, 126, 34, 0.22); color: #FFC078; }
-:global(body[data-auth-theme="dark"]) .statusPurple { background: rgba(155, 89, 182, 0.26); color: #DFB5FF; }
-:global(body[data-auth-theme="dark"]) .statusNeutral { background: #232B4A; color: #C2C8DC; }
-:global(body[data-auth-theme="dark"]) .inlinePanelForm input { background: #14192D; color: #F3EDE2; border-color: #344068; }
-:global(body[data-auth-theme="dark"]) .inlinePanelForm .inlineQtyInputError { border-color: #FF8A7A; }
-:global(body[data-auth-theme="dark"]) .transferError { color: #FF8A7A; }
-:global(body[data-auth-theme="dark"]) .feedbackBanner { color: #7BE3A5; }
+:global(body[data-auth-theme="dark"]) .review, :global(body[data-auth-theme="dark"]) .footer, :global(body[data-auth-theme="dark"]) .comparePanel, :global(body[data-auth-theme="dark"]) .restockLine, :global(body[data-auth-theme="dark"]) .restockMetric { color: var(--color-text-primary); }
+:global(body[data-auth-theme="dark"]) .pillGroup button { color: var(--color-muted-control); }
+:global(body[data-auth-theme="dark"]) .pillGroup button[aria-pressed="true"] { background: var(--color-selected-bg); color: var(--color-text-primary); }
+:global(body[data-auth-theme="dark"]) .restockActions button, :global(body[data-auth-theme="dark"]) .compareActionBtn, :global(body[data-auth-theme="dark"]) .inlineFormBtn, :global(body[data-auth-theme="dark"]) .feedbackDismissBtn { background: var(--color-control-bg); color: var(--color-text-primary); border-color: var(--color-control-border); }
+:global(body[data-auth-theme="dark"]) .restockActions button:hover, :global(body[data-auth-theme="dark"]) .compareActionBtn:hover, :global(body[data-auth-theme="dark"]) .inlineFormBtn:hover, :global(body[data-auth-theme="dark"]) .feedbackDismissBtn:hover { background: var(--color-control-hover); }
+:global(body[data-auth-theme="dark"]) .restockActions .restockBtnPrimary, :global(body[data-auth-theme="dark"]) .compareActionBtn.restockBtnPrimary, :global(body[data-auth-theme="dark"]) .inlineFormBtn.restockBtnPrimary, :global(body[data-auth-theme="dark"]) .feedbackPrimaryBtn.restockBtnPrimary, :global(body[data-auth-theme="dark"]) button.restockBtnPrimary { background: var(--color-gold-solid); color: var(--color-on-gold); border-color: var(--color-gold); }
+:global(body[data-auth-theme="dark"]) .restockActions .restockBtnPrimary:hover, :global(body[data-auth-theme="dark"]) .compareActionBtn.restockBtnPrimary:hover, :global(body[data-auth-theme="dark"]) .inlineFormBtn.restockBtnPrimary:hover, :global(body[data-auth-theme="dark"]) .feedbackPrimaryBtn.restockBtnPrimary:hover { background: var(--color-gold); color: var(--color-on-gold); }
+:global(body[data-auth-theme="dark"]) .restockActions .restockBtnDanger, :global(body[data-auth-theme="dark"]) button.restockBtnDanger { color: var(--color-danger-text); border-color: rgba(255, 138, 122, 0.35); }
+:global(body[data-auth-theme="dark"]) .footer .primary { background: var(--color-gold-solid); color: var(--color-on-gold); }
+:global(body[data-auth-theme="dark"]) .statusPill { background: rgba(200, 164, 90, 0.2); color: var(--color-pill-text); }
+:global(body[data-auth-theme="dark"]) .statusSuccess { background: rgba(39, 174, 96, 0.22); color: var(--color-success-text); }
+:global(body[data-auth-theme="dark"]) .statusWarning { background: rgba(230, 126, 34, 0.22); color: var(--color-warning-text); }
+:global(body[data-auth-theme="dark"]) .statusPurple { background: rgba(155, 89, 182, 0.26); color: var(--color-purple-text); }
+:global(body[data-auth-theme="dark"]) .statusNeutral { background: var(--color-neutral-bg); color: var(--color-neutral-text); }
+:global(body[data-auth-theme="dark"]) .inlinePanelForm input { background: var(--color-input-bg); color: var(--color-text-primary); border-color: var(--color-control-border); }
+:global(body[data-auth-theme="dark"]) .feedbackBanner { color: var(--color-success-text); }
 @media (prefers-color-scheme: dark) {
-  :global(body[data-auth-theme="system"]) .review, :global(body[data-auth-theme="system"]) .footer, :global(body[data-auth-theme="system"]) .comparePanel, :global(body[data-auth-theme="system"]) .restockLine, :global(body[data-auth-theme="system"]) .restockMetric { color: #F3EDE2; }
-  :global(body[data-auth-theme="system"]) .pillGroup button { color: #A9B1C9; }
-  :global(body[data-auth-theme="system"]) .pillGroup button[aria-pressed="true"] { background: #252E52; color: #F3EDE2; }
-  :global(body[data-auth-theme="system"]) .restockActions button, :global(body[data-auth-theme="system"]) .compareActionBtn, :global(body[data-auth-theme="system"]) .inlineFormBtn, :global(body[data-auth-theme="system"]) .feedbackDismissBtn { background: #1D2440; color: #F3EDE2; border-color: #344068; }
-  :global(body[data-auth-theme="system"]) .restockActions button:hover, :global(body[data-auth-theme="system"]) .compareActionBtn:hover, :global(body[data-auth-theme="system"]) .inlineFormBtn:hover, :global(body[data-auth-theme="system"]) .feedbackDismissBtn:hover { background: #273054; }
-  :global(body[data-auth-theme="system"]) .restockActions .restockBtnPrimary, :global(body[data-auth-theme="system"]) .compareActionBtn.restockBtnPrimary, :global(body[data-auth-theme="system"]) .inlineFormBtn.restockBtnPrimary, :global(body[data-auth-theme="system"]) .feedbackPrimaryBtn.restockBtnPrimary, :global(body[data-auth-theme="system"]) button.restockBtnPrimary { background: #C8A45A; color: #121628; border-color: #D4B062; }
-  :global(body[data-auth-theme="system"]) .restockActions .restockBtnPrimary:hover, :global(body[data-auth-theme="system"]) .compareActionBtn.restockBtnPrimary:hover, :global(body[data-auth-theme="system"]) .inlineFormBtn.restockBtnPrimary:hover, :global(body[data-auth-theme="system"]) .feedbackPrimaryBtn.restockBtnPrimary:hover { background: #D4B062; color: #121628; }
-  :global(body[data-auth-theme="system"]) .restockActions .restockBtnDanger, :global(body[data-auth-theme="system"]) button.restockBtnDanger { color: #FF8A7A; border-color: rgba(255, 138, 122, 0.35); }
-  :global(body[data-auth-theme="system"]) .footer .primary { background: #C8A45A; color: #121628; }
-  :global(body[data-auth-theme="system"]) .statusPill { background: rgba(200, 164, 90, 0.2); color: #F3D999; }
-  :global(body[data-auth-theme="system"]) .statusSuccess { background: rgba(39, 174, 96, 0.22); color: #7BE3A5; }
-  :global(body[data-auth-theme="system"]) .statusWarning { background: rgba(230, 126, 34, 0.22); color: #FFC078; }
-  :global(body[data-auth-theme="system"]) .statusPurple { background: rgba(155, 89, 182, 0.26); color: #DFB5FF; }
-  :global(body[data-auth-theme="system"]) .statusNeutral { background: #232B4A; color: #C2C8DC; }
-  :global(body[data-auth-theme="system"]) .inlinePanelForm input { background: #14192D; color: #F3EDE2; border-color: #344068; }
-  :global(body[data-auth-theme="system"]) .inlinePanelForm .inlineQtyInputError { border-color: #FF8A7A; }
-  :global(body[data-auth-theme="system"]) .transferError { color: #FF8A7A; }
-  :global(body[data-auth-theme="system"]) .feedbackBanner { color: #7BE3A5; }
+  :global(body[data-auth-theme="system"]) .review, :global(body[data-auth-theme="system"]) .footer, :global(body[data-auth-theme="system"]) .comparePanel, :global(body[data-auth-theme="system"]) .restockLine, :global(body[data-auth-theme="system"]) .restockMetric { color: var(--color-text-primary); }
+  :global(body[data-auth-theme="system"]) .pillGroup button { color: var(--color-muted-control); }
+  :global(body[data-auth-theme="system"]) .pillGroup button[aria-pressed="true"] { background: var(--color-selected-bg); color: var(--color-text-primary); }
+  :global(body[data-auth-theme="system"]) .restockActions button, :global(body[data-auth-theme="system"]) .compareActionBtn, :global(body[data-auth-theme="system"]) .inlineFormBtn, :global(body[data-auth-theme="system"]) .feedbackDismissBtn { background: var(--color-control-bg); color: var(--color-text-primary); border-color: var(--color-control-border); }
+  :global(body[data-auth-theme="system"]) .restockActions button:hover, :global(body[data-auth-theme="system"]) .compareActionBtn:hover, :global(body[data-auth-theme="system"]) .inlineFormBtn:hover, :global(body[data-auth-theme="system"]) .feedbackDismissBtn:hover { background: var(--color-control-hover); }
+  :global(body[data-auth-theme="system"]) .restockActions .restockBtnPrimary, :global(body[data-auth-theme="system"]) .compareActionBtn.restockBtnPrimary, :global(body[data-auth-theme="system"]) .inlineFormBtn.restockBtnPrimary, :global(body[data-auth-theme="system"]) .feedbackPrimaryBtn.restockBtnPrimary, :global(body[data-auth-theme="system"]) button.restockBtnPrimary { background: var(--color-gold-solid); color: var(--color-on-gold); border-color: var(--color-gold); }
+  :global(body[data-auth-theme="system"]) .restockActions .restockBtnPrimary:hover, :global(body[data-auth-theme="system"]) .compareActionBtn.restockBtnPrimary:hover, :global(body[data-auth-theme="system"]) .inlineFormBtn.restockBtnPrimary:hover, :global(body[data-auth-theme="system"]) .feedbackPrimaryBtn.restockBtnPrimary:hover { background: var(--color-gold); color: var(--color-on-gold); }
+  :global(body[data-auth-theme="system"]) .restockActions .restockBtnDanger, :global(body[data-auth-theme="system"]) button.restockBtnDanger { color: var(--color-danger-text); border-color: rgba(255, 138, 122, 0.35); }
+  :global(body[data-auth-theme="system"]) .footer .primary { background: var(--color-gold-solid); color: var(--color-on-gold); }
+  :global(body[data-auth-theme="system"]) .statusPill { background: rgba(200, 164, 90, 0.2); color: var(--color-pill-text); }
+  :global(body[data-auth-theme="system"]) .statusSuccess { background: rgba(39, 174, 96, 0.22); color: var(--color-success-text); }
+  :global(body[data-auth-theme="system"]) .statusWarning { background: rgba(230, 126, 34, 0.22); color: var(--color-warning-text); }
+  :global(body[data-auth-theme="system"]) .statusPurple { background: rgba(155, 89, 182, 0.26); color: var(--color-purple-text); }
+  :global(body[data-auth-theme="system"]) .statusNeutral { background: var(--color-neutral-bg); color: var(--color-neutral-text); }
+  :global(body[data-auth-theme="system"]) .inlinePanelForm input { background: var(--color-input-bg); color: var(--color-text-primary); border-color: var(--color-control-border); }
+  :global(body[data-auth-theme="system"]) .feedbackBanner { color: var(--color-success-text); }
 }

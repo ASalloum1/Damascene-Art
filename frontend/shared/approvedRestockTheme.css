@@ -3,7 +3,7 @@
  * QrPosLabelsPrototype.module.css), scoped to the restock and product-request surfaces so the
  * rest of each app keeps its own styling.
  */
-:is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) { --color-focus-ring: #85601E; --color-success-bg: #27AE6022; --color-warning-bg: #E67E2222; --color-error-bg: #C0392B22; --shadow-xs: 0 1px 3px rgba(26, 31, 58, 0.08); }
+:is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) { --color-focus-ring: #85601E; --color-success-bg: #27AE6022; --color-warning-bg: #E67E2222; --color-error-bg: #C0392B22; --color-danger-text: var(--color-red); --shadow-xs: 0 1px 3px rgba(26, 31, 58, 0.08); }
 :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) table { direction: inherit; }
 :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) button:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }
 
@@ -41,6 +41,21 @@ body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-var
   --color-focus-ring: #E8D5A3;
   --color-success-bg: rgba(39, 174, 96, 0.18);
   --color-error-bg: rgba(192, 57, 43, 0.22);
+  --color-control-bg: #1D2440;
+  --color-control-border: #344068;
+  --color-control-hover: #273054;
+  --color-selected-bg: #252E52;
+  --color-muted-control: #A9B1C9;
+  --color-input-bg: #14192D;
+  --color-gold-solid: #C8A45A;
+  --color-on-gold: #121628;
+  --color-neutral-bg: #232B4A;
+  --color-neutral-text: #C2C8DC;
+  --color-success-text: #7BE3A5;
+  --color-warning-text: #FFC078;
+  --color-pill-text: #F3D999;
+  --color-purple-text: #DFB5FF;
+  --color-danger-text: #FF8A7A; /* #86 approval §5: WCAG AA on the dark tint. */
   color: var(--color-text-primary);
 }
 body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) :is(strong, h1, h2, h3, h4, table td, [class*='_value_']) { color: #F3EDE2; }
@@ -78,6 +93,21 @@ body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-var
     --color-focus-ring: #E8D5A3;
     --color-success-bg: rgba(39, 174, 96, 0.18);
     --color-error-bg: rgba(192, 57, 43, 0.22);
+    --color-control-bg: #1D2440;
+    --color-control-border: #344068;
+    --color-control-hover: #273054;
+    --color-selected-bg: #252E52;
+    --color-muted-control: #A9B1C9;
+    --color-input-bg: #14192D;
+    --color-gold-solid: #C8A45A;
+    --color-on-gold: #121628;
+    --color-neutral-bg: #232B4A;
+    --color-neutral-text: #C2C8DC;
+    --color-success-text: #7BE3A5;
+    --color-warning-text: #FFC078;
+    --color-pill-text: #F3D999;
+    --color-purple-text: #DFB5FF;
+    --color-danger-text: #FF8A7A;
     color: var(--color-text-primary);
   }
   body[data-auth-theme='system'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) :is(strong, h1, h2, h3, h4, table td, [class*='_value_']) { color: #F3EDE2; }
