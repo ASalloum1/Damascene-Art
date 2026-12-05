@@ -329,6 +329,11 @@ export function fetchWarehouseAllowances(options) {
   return request(ENDPOINTS.warehouseAllowances, options);
 }
 
+/** PUT /api/admin/warehouse-allowances → { results }; each row is saved or refused on its own */
+export function updateWarehouseAllowances(grants) {
+  return request(ENDPOINTS.warehouseAllowances, { method: 'PUT', body: { grants } });
+}
+
 /** PUT /api/admin/warehouse-allowances/{productId} → { allowance } */
 export function updateWarehouseAllowance(productId, quantity) {
   return request(ENDPOINTS.warehouseAllowance(productId), {

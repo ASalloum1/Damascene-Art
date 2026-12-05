@@ -14,16 +14,18 @@ export default function GrantStepper({ product, value, onChange, english, label,
       >
         <Minus size={14} aria-hidden="true" />
       </button>
-      <input
-        className={styles.input}
-        type="text"
-        inputMode="numeric"
-        aria-label={label}
-        value={value}
-        aria-invalid={invalid}
-        aria-describedby={describedBy}
-        onChange={(event) => onChange(event.target.value)}
-      />
+      <label className={styles.inputHit}>
+        <input
+          className={styles.input}
+          type="text"
+          inputMode="numeric"
+          aria-label={label}
+          value={value}
+          aria-invalid={invalid}
+          aria-describedby={describedBy}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      </label>
       <button
         type="button"
         aria-label={english ? `Increase ${product.name} grant` : `زيادة منحة ${product.name}`}

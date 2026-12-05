@@ -4,12 +4,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Package, Search, X, XCircle } from 'lucide-react';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { productCode } from '../../../../shared/productCode.mjs';
+import { HubActions } from '../../../../shared/ProductsHubChrome.jsx';
 import '../../../../shared/approvedRestockTheme.css';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
 import StatCard from '../../components/ui/StatCard.jsx';
 import { describeApiError, fetchProducts, fetchStockTransfers, fetchWarehouseAllowances } from '../../api/adminApi.js';
+import GrantBatchModal from './GrantBatchModal.jsx';
 import GrantModal from './GrantModal.jsx';
 import { toLatinNum } from '../../utils/formatters.js';
 import { resolveImageUrl } from '../../utils/imageUrl.js';
@@ -37,6 +39,7 @@ export default function WarehouseInventory() {
   const [filter, setFilter] = useState('all');
   const [allowances, setAllowances] = useState(() => new Map());
   const [grantId, setGrantId] = useState(null);
+  const [batchOpen, setBatchOpen] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -67,7 +70,7 @@ export default function WarehouseInventory() {
         levels: 'Product stock levels', heading: 'Warehouse & Branch Stock', hint: 'Alert at 3 units or less.',
         search: 'Search stock items', placeholder: 'Search by name or SKU...', clear: 'Clear search', showAll: 'Show all products',
         noMatch: 'No products match your search', noEmpty: 'No out-of-stock products', noLow: 'No low-stock products', noProducts: 'No products available',
-        product: 'Product', balance: 'Physical Stock', status: 'Status', grant: 'Online grant', editGrant: 'Edit grant',
+        product: 'Product', balance: 'Physical Stock', status: 'Status', grant: 'Online grant', editGrant: 'Edit grant', batch: 'Grant to online store',
         loading: 'Loading stock...', error: 'Unable to load stock balances.', retry: 'Try again',
       }
     : {
@@ -76,7 +79,7 @@ export default function WarehouseInventory() {
         levels: 'أرصدة الأصناف', heading: 'أرصدة المستودع والفروع', hint: 'تنبيه عند 3 قطع أو أقل.',
         search: 'بحث في أرصدة الأصناف', placeholder: 'بحث بالاسم أو الكود...', clear: 'مسح البحث', showAll: 'عرض كل الأصناف',
         noMatch: 'لا توجد أصناف مطابقة للبحث', noEmpty: 'لا توجد أصناف نافدة المخزون', noLow: 'لا توجد أصناف منخفضة المخزون', noProducts: 'لا توجد أصناف متوفرة',
-        product: 'الصنف', balance: 'الرصيد الفعلي', status: 'الحالة', grant: 'منحة المتجر الإلكتروني', editGrant: 'تعديل المنحة',
+        product: 'الصنف', balance: 'الرصيد الفعلي', status: 'الحالة', grant: 'منحة المتجر الإلكتروني', editGrant: 'تعديل المنحة', batch: 'منح المتجر الإلكتروني',
         loading: 'جارٍ تحميل المخزون...', error: 'تعذّر تحميل أرصدة المخزون.', retry: 'إعادة المحاولة',
       };
 
@@ -93,6 +96,9 @@ export default function WarehouseInventory() {
 
   return (
     <div className={styles.page} lang={lang} dir={english ? 'ltr' : 'rtl'} data-approved-theme="" data-approved-type-scale="">
+      <HubActions>
+        <Button variant="outline" disabled={!allowances.size} onClick={() => setBatchOpen(true)}>{label.batch}</Button>
+      </HubActions>
       <div className={styles.metrics} role="group" aria-label={label.indicators}>
         {[
           ['all', label.all, rows.length, Package, 'blue'],
@@ -167,6 +173,14 @@ export default function WarehouseInventory() {
         ) : null}
       </section>
 
+      {batchOpen ? (
+        <GrantBatchModal
+          allowances={[...allowances.values()]}
+          english={english}
+          onClose={() => setBatchOpen(false)}
+          onSaved={() => setReloadKey((key) => key + 1)}
+        />
+      ) : null}
       {allowances.has(grantId) ? (
         <GrantModal
           key={grantId}

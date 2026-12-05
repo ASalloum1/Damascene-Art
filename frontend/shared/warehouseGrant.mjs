@@ -10,6 +10,7 @@ export function grantProblemText(problem, product, english) {
     whole: english ? 'Enter a whole number, 0 or more.' : 'أدخل عدداً صحيحاً من 0 فما فوق.',
     stock: english ? `Over the available quantity (available: ${product.warehouse_quantity}).` : `تجاوزت الكمية المتاحة (المتاح: ${product.warehouse_quantity}).`,
     consumed: english ? `The grant cannot be lower than the units already consumed (${product.consumed_quantity}).` : `المنحة لا تقل عن الكمية المستهلكة (${product.consumed_quantity}).`,
+    failed: english ? 'This grant was not saved. Try again.' : 'لم تُحفظ هذه المنحة. أعد المحاولة.',
     server: english ? 'The warehouse balance changed. Check the quantity and try again.' : 'تغيّر رصيد المستودع. راجع الكمية ثم أعد المحاولة.',
   };
   return problem ? messages[problem] : '';

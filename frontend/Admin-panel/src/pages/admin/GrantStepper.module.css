@@ -1,12 +1,21 @@
-/* Buttons match the POS quantity control. Not composed from it: that stylesheet's print rule hides the whole page. */
+/* Compact like the app's small controls (30px), with a 44px hit area. Not composed from the POS
+   quantity control: that stylesheet's print rule hides the whole page. */
 .stepper { display: inline-flex; align-items: center; gap: var(--space-2); }
-.stepper button { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border: 1px solid var(--color-cream-deep); border-radius: var(--radius-sm); background: var(--color-white); color: var(--color-navy); cursor: pointer; }
+.stepper button { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: 1px solid var(--color-cream-deep); border-radius: var(--radius-sm); background: var(--color-white); color: var(--color-navy); cursor: pointer; }
+.stepper button::after { content: ''; position: absolute; inset: -8px; }
 .stepper button:disabled { cursor: not-allowed; color: var(--color-stone-mid); opacity: 0.55; }
 .stepper button:focus-visible { outline: 2px solid var(--color-gold-dark); outline-offset: 2px; }
 :global(body[data-auth-theme='dark']) .stepper button { color: var(--color-text-primary); }
 @media (prefers-color-scheme: dark) {
   :global(body[data-auth-theme='system']) .stepper button { color: var(--color-text-primary); }
 }
+/* The label's padding makes the number field's hit area 44px without a taller box. */
+.inputHit { display: flex; margin-block: -7px; padding-block: 7px; cursor: text; }
 .input { composes: modalQtyInput from '../../../../store-manager-dashboard/src/pages/InventoryPage.module.css'; }
-.stepper .input { width: 72px; text-align: center; font-variant-numeric: tabular-nums; }
+.stepper .input { flex: none; width: 52px; min-height: 30px; height: 30px; padding: 2px 6px; font-size: var(--font-size-sm); text-align: center; font-variant-numeric: tabular-nums; }
 .rowProblem { composes: qtyError from '../../../../store-manager-dashboard/src/pages/InventoryPage.module.css'; flex-basis: 100%; }
+.search { composes: searchField from '../../../../store-manager-dashboard/src/pages/InventoryPage.module.css'; width: 100%; }
+.search input { width: 100%; }
+.note { margin: 0; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--color-cream); color: var(--color-text-primary); font-size: var(--font-size-xs); font-weight: 600; }
+.noteSaved { composes: note; background: var(--color-success-bg); }
+.preview:focus { outline: none; }
