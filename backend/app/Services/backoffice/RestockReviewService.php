@@ -17,7 +17,6 @@ use App\Support\RestockProgress;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class RestockReviewService
@@ -40,6 +39,7 @@ class RestockReviewService
             ->orderBy('name')
             ->get()
             ->filter(fn (Store $store): bool => ApiPresenter::normalizeStoreStatus($store->status) === 'active')
+            ->sortBy(fn (Store $store): int => ['warehouse' => 0, 'online' => 2][$store->kind] ?? 1)
             ->values();
         $storeIds = $stores->modelKeys();
         $balances = StoreStockBalance::query()
@@ -121,21 +121,7 @@ class RestockReviewService
                 throw new HttpException(409, 'This restock line is no longer open for allocation.');
             }
 
-            if ($line->quantity !== null) {
-                $allocations = $line->restockAllocations()
-                    ->with('transfer')
-                    ->get();
-                $progress = RestockProgress::fromAllocations($allocations);
-                $used = $progress['received'] + $progress['outstanding'];
-                $remaining = max(0, (int) $line->quantity - $used);
-
-                if ((int) $data['quantity'] > $remaining) {
-                    throw ValidationException::withMessages([
-                        'quantity' => 'The allocation exceeds the remaining requested quantity.',
-                    ]);
-                }
-            }
-
+            // Sending more than the line still needs is the reviewer's call; the source's stock is the only cap.
             $transfer = $this->stockTransferService->createForAdmin($reviewer, [
                 'from_store_id' => (int) $data['source_store_id'],
                 'to_store_id' => (int) $line->store_id,
