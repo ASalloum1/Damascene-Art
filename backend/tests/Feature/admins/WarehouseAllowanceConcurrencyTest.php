@@ -25,6 +25,8 @@ class WarehouseAllowanceConcurrencyTest extends TestCase
         $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
         $product = $this->createProduct($branch, 'Contended Plate', amount: 1);
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $warehouse->id, 'quantity' => 7]);
+        $other = $this->createProduct($branch, 'Quiet Bowl', amount: 1);
+        StoreStockBalance::query()->create(['product_id' => $other->id, 'store_id' => $warehouse->id, 'quantity' => 3]);
         $this->signInPortal($this->createAdmin());
         $body = ['grants' => [['product_id' => $product->id, 'quantity' => 5]]];
 
@@ -37,6 +39,13 @@ class WarehouseAllowanceConcurrencyTest extends TestCase
         $writer->exec('COMMIT');
 
         $this->assertDatabaseMissing('online_warehouse_allowances', ['product_id' => $product->id]);
-        $this->putJson('/api/admin/warehouse-allowances', $body)->assertUnprocessable()->assertJsonValidationErrors(['grants.0.quantity']);
+        $this->putJson('/api/admin/warehouse-allowances', ['grants' => [
+            ['product_id' => $product->id, 'quantity' => 5],
+            ['product_id' => $other->id, 'quantity' => 3],
+        ]])->assertOk()
+            ->assertJsonPath('data.results.0.error_code', 'stock')
+            ->assertJsonPath('data.results.0.warehouse_quantity', 1)
+            ->assertJsonPath('data.results.1.saved', true);
+        $this->assertDatabaseMissing('online_warehouse_allowances', ['product_id' => $product->id]);
     }
 }

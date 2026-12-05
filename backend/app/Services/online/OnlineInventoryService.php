@@ -11,11 +11,20 @@ use App\Models\StoreStockBalance;
 use App\Support\ApiPresenter;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Throwable;
 
 class OnlineInventoryService
 {
+    private const GRANT_ERRORS = [
+        'stock' => 'The grant cannot exceed warehouse stock.',
+        'consumed' => 'The grant cannot be lower than stock already consumed.',
+        'missing' => 'This product no longer exists.',
+        'failed' => 'This grant was not saved. Try again.',
+    ];
+
     /**
      * @return array<int, array<string, mixed>>
      */
@@ -246,10 +255,10 @@ class OnlineInventoryService
         $product = Product::query()->findOrFail($productId);
 
         return DB::transaction(function () use ($warehouse, $product, $quantity): array {
-            [$physicalQuantity, $error] = $this->lockGrant($warehouse, $product->id, $quantity);
+            [$physicalQuantity, $errorCode] = $this->lockGrant($warehouse, $product->id, $quantity);
 
-            if ($error !== null) {
-                throw ValidationException::withMessages(['quantity' => $error]);
+            if ($errorCode !== null) {
+                throw ValidationException::withMessages(['quantity' => self::GRANT_ERRORS[$errorCode]]);
             }
 
             return $this->saveGrant($product->id, $quantity, $physicalQuantity);
@@ -257,41 +266,55 @@ class OnlineInventoryService
     }
 
     /**
-     * Saves every grant or none; each invalid row is reported under grants.{index}.quantity.
+     * Saves each grant in its own transaction and reports it, so one bad row never hides what was saved.
      *
      * @param  array<int, array{product_id:int|string, quantity:int|string}>  $grants
-     * @return array<int, array<string, int>>
+     * @return array<int, array<string, int|bool|string>> one result per row, in request order
      */
     public function setWarehouseAllowances(array $grants): array
     {
         $warehouse = $this->warehouse();
 
-        return DB::transaction(function () use ($warehouse, $grants): array {
-            $physical = [];
-            $errors = [];
+        return array_map(function (array $grant) use ($warehouse): array {
+            $productId = (int) $grant['product_id'];
+            $quantity = (int) $grant['quantity'];
 
-            // Lock in product order so two overlapping batches cannot deadlock.
-            foreach (collect($grants)->sortBy('product_id') as $index => $grant) {
-                [$physical[$index], $error] = $this->lockGrant($warehouse, (int) $grant['product_id'], (int) $grant['quantity']);
+            try {
+                return DB::transaction(function () use ($warehouse, $productId, $quantity): array {
+                    if (! Product::query()->whereKey($productId)->exists()) {
+                        return $this->rejectedGrant($productId, 'missing');
+                    }
 
-                if ($error !== null) {
-                    $errors["grants.{$index}.quantity"] = $error;
-                }
+                    [$physicalQuantity, $errorCode] = $this->lockGrant($warehouse, $productId, $quantity);
+
+                    return $errorCode !== null
+                        ? $this->rejectedGrant($productId, $errorCode, $physicalQuantity)
+                        : ['product_id' => $productId, 'saved' => true] + $this->saveGrant($productId, $quantity, $physicalQuantity);
+                });
+            } catch (Throwable $exception) {
+                // Earlier rows are already committed: report this one instead of failing the whole response.
+                Log::error('OnlineInventoryService.setWarehouseAllowances: grant not saved', [
+                    'product_id' => $productId,
+                    'exception' => $exception::class,
+                ]);
+
+                return $this->rejectedGrant($productId, 'failed');
             }
+        }, $grants);
+    }
 
-            if ($errors !== []) {
-                throw ValidationException::withMessages($errors);
-            }
-
-            return array_map(fn (array $grant, int $index): array => ['product_id' => (int) $grant['product_id']]
-                + $this->saveGrant((int) $grant['product_id'], (int) $grant['quantity'], $physical[$index]), $grants, array_keys($grants));
-        });
+    /** @return array<string, int|bool|string> */
+    private function rejectedGrant(int $productId, string $errorCode, ?int $physicalQuantity = null): array
+    {
+        return ['product_id' => $productId, 'saved' => false]
+            + ($physicalQuantity === null ? [] : ['warehouse_quantity' => $physicalQuantity])
+            + ['error_code' => $errorCode, 'error' => self::GRANT_ERRORS[$errorCode]];
     }
 
     /**
      * Locks one product's warehouse balance and grant; call inside a transaction.
      *
-     * @return array{0: int, 1: string|null} physical quantity and why the grant is not allowed
+     * @return array{0: int, 1: 'stock'|'consumed'|null} physical quantity and why the grant is not allowed
      */
     private function lockGrant(Store $warehouse, int $productId, int $quantity): array
     {
@@ -305,13 +328,13 @@ class OnlineInventoryService
             ->lockForUpdate()
             ->first();
         $physicalQuantity = (int) ($balance?->quantity ?? 0);
-        $error = match (true) {
-            $quantity > $physicalQuantity => 'The grant cannot exceed warehouse stock.',
-            $quantity < (int) ($allowance?->consumed_quantity ?? 0) => 'The grant cannot be lower than stock already consumed.',
+        $errorCode = match (true) {
+            $quantity > $physicalQuantity => 'stock',
+            $quantity < (int) ($allowance?->consumed_quantity ?? 0) => 'consumed',
             default => null,
         };
 
-        return [$physicalQuantity, $error];
+        return [$physicalQuantity, $errorCode];
     }
 
     /** @return array<string, int> */

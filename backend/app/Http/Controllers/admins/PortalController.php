@@ -269,14 +269,14 @@ class PortalController extends Controller
         return $this->respond(function () use ($request): array {
             $data = $this->validateApiRequest($request, [
                 'grants' => ['required', 'array', 'list', 'min:1', 'max:500'],
-                'grants.*.product_id' => ['required', 'integer', 'distinct', 'exists:products,id'],
+                'grants.*.product_id' => ['required', 'integer', 'distinct'],
                 'grants.*.quantity' => ['required', 'integer', 'min:0'],
             ]);
 
             return [
-                'allowances' => $this->onlineInventoryService->setWarehouseAllowances($data['grants']),
+                'results' => $this->onlineInventoryService->setWarehouseAllowances($data['grants']),
             ];
-        }, 'Warehouse allowances updated successfully.', 'Unable to update warehouse allowances right now.');
+        }, 'Warehouse allowances processed.', 'Unable to update warehouse allowances right now.');
     }
 
     public function products(Request $request): JsonResponse

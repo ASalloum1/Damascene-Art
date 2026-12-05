@@ -28,30 +28,34 @@ class WarehouseAllowanceBatchTest extends TestCase
             ['product_id' => $bowl->id, 'quantity' => 3],
             ['product_id' => $plate->id, 'quantity' => 7],
         ]])->assertOk()
-            ->assertJsonPath('data.allowances.0', ['product_id' => $bowl->id, 'warehouse_quantity' => 4, 'granted_quantity' => 3, 'remaining_quantity' => 3])
-            ->assertJsonPath('data.allowances.1.granted_quantity', 7);
+            ->assertJsonPath('data.results.0', ['product_id' => $bowl->id, 'saved' => true, 'warehouse_quantity' => 4, 'granted_quantity' => 3, 'remaining_quantity' => 3])
+            ->assertJsonPath('data.results.1.saved', true);
 
         $this->assertDatabaseHas('online_warehouse_allowances', ['product_id' => $plate->id, 'granted_quantity' => 7]);
         $this->assertDatabaseHas('online_warehouse_allowances', ['product_id' => $bowl->id, 'granted_quantity' => 3]);
     }
 
-    public function test_one_invalid_row_saves_nothing_and_every_invalid_row_is_reported(): void
+    public function test_a_mixed_batch_saves_the_valid_rows_and_reports_the_others(): void
     {
         [$plate, $bowl, $lamp] = $this->stockedProducts();
         OnlineWarehouseAllowance::query()->create(['product_id' => $lamp->id, 'granted_quantity' => 3, 'consumed_quantity' => 2]);
         $this->signInPortal($this->createAdmin());
 
         $this->putJson(self::URL, ['grants' => [
-            ['product_id' => $plate->id, 'quantity' => 2],
             ['product_id' => $bowl->id, 'quantity' => 5],
+            ['product_id' => $plate->id, 'quantity' => 2],
             ['product_id' => $lamp->id, 'quantity' => 1],
-        ]])->assertUnprocessable()
-            ->assertJsonValidationErrors(['grants.1.quantity', 'grants.2.quantity'])
-            ->assertJsonMissingValidationErrors(['grants.0.quantity']);
+            ['product_id' => 999999, 'quantity' => 1],
+        ]])->assertOk()
+            ->assertJsonPath('data.results.0', ['product_id' => $bowl->id, 'saved' => false, 'warehouse_quantity' => 4, 'error_code' => 'stock', 'error' => 'The grant cannot exceed warehouse stock.'])
+            ->assertJsonPath('data.results.1.saved', true)
+            ->assertJsonPath('data.results.2.error_code', 'consumed')
+            ->assertJsonPath('data.results.3', ['product_id' => 999999, 'saved' => false, 'error_code' => 'missing', 'error' => 'This product no longer exists.']);
 
-        $this->assertDatabaseMissing('online_warehouse_allowances', ['product_id' => $plate->id]);
+        $this->assertDatabaseHas('online_warehouse_allowances', ['product_id' => $plate->id, 'granted_quantity' => 2]);
         $this->assertDatabaseMissing('online_warehouse_allowances', ['product_id' => $bowl->id]);
         $this->assertDatabaseHas('online_warehouse_allowances', ['product_id' => $lamp->id, 'granted_quantity' => 3]);
+        $this->assertDatabaseCount('online_warehouse_allowances', 2);
     }
 
     public function test_malformed_batches_are_rejected(): void
@@ -61,7 +65,7 @@ class WarehouseAllowanceBatchTest extends TestCase
 
         $this->putJson(self::URL, ['grants' => []])->assertUnprocessable();
         $this->putJson(self::URL, ['grants' => [['product_id' => $plate->id, 'quantity' => -1]]])->assertUnprocessable();
-        $this->putJson(self::URL, ['grants' => [['product_id' => 999999, 'quantity' => 1]]])->assertUnprocessable();
+        $this->putJson(self::URL, ['grants' => [['product_id' => $plate->id, 'quantity' => 1.5]]])->assertUnprocessable();
         $this->putJson(self::URL, ['grants' => [
             ['product_id' => $plate->id, 'quantity' => 1],
             ['product_id' => $plate->id, 'quantity' => 2],

@@ -145,7 +145,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `PUT` | `/admin/stores/{store}` | Admin store edit form. |
 | `POST` | `/admin/stores/{store}/status` | Admin store status toggle in the stores list. |
 | `GET` | `/admin/warehouse-allowances` | Admin warehouse stock page listing physical warehouse quantities and online grants. |
-| `PUT` | `/admin/warehouse-allowances` | Admin sets several online grants at once; all are saved or none. |
+| `PUT` | `/admin/warehouse-allowances` | Admin sets several online grants at once; each is saved or rejected on its own. |
 | `PUT` | `/admin/warehouse-allowances/{product}` | Admin sets the online grant for a product, bounded by warehouse stock and already-consumed units. |
 | `GET` | `/admin/transfers` | Admin transfer console with all transfer history and location balances. |
 | `POST` | `/admin/transfers` | Admin creates a transfer between any two active locations; a branch sender still confirms shipment. |
@@ -3808,7 +3808,7 @@ Success `200` returns `data.allowance` with `warehouse_quantity`, `granted_quant
 
 ### PUT `/admin/warehouse-allowances`
 
-Set the grant of several products in one transaction (admin only). `quantity` is each product's new granted quantity.
+Set the grant of several products (admin only). `quantity` is each product's new granted quantity.
 
 Body (1 to 500 rows, each product once):
 
@@ -3816,9 +3816,20 @@ Body (1 to 500 rows, each product once):
 {
   "grants": [
     { "product_id": 4, "quantity": 3 },
-    { "product_id": 1, "quantity": 0 }
+    { "product_id": 1, "quantity": 9 }
   ]
 }
 ```
 
-Success `200` returns `data.allowances` in request order, each with `product_id`, `warehouse_quantity`, `granted_quantity`, and `remaining_quantity`. Every row follows the single-product rules. If any row is invalid, nothing is saved and `422` reports each invalid row under `errors["grants.{index}.quantity"]`.
+Rows are saved independently, each in its own transaction with the single-product rules, so a rejected row does not undo the others. Success `200` returns `data.results` in request order. **Check `saved` on every result; `200` does not mean every grant was saved.**
+
+```json
+{
+  "results": [
+    { "product_id": 4, "saved": true, "warehouse_quantity": 6, "granted_quantity": 3, "remaining_quantity": 3 },
+    { "product_id": 1, "saved": false, "warehouse_quantity": 2, "error_code": "stock", "error": "The grant cannot exceed warehouse stock." }
+  ]
+}
+```
+
+`error_code` is `stock` (over warehouse stock), `consumed` (below units already consumed), `missing` (no such product; no `warehouse_quantity`), or `failed` (the row could not be written; retry). A malformed body (empty list, repeated product, negative or non-integer quantity) returns `422` and saves nothing.
