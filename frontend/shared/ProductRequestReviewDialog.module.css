@@ -166,3 +166,12 @@
   :global(body[data-auth-theme='system']) .footer .reject { background: #1D2440; color: #FF8A7A; border-color: rgba(255, 138, 122, 0.38); }
   :global(body[data-auth-theme='system']) .footer .primary { background: #C8A45A; color: #121628; }
 }
+
+/* The shared approved theme paints dark table headers gold; this table keeps the prototype's ink. */
+:global(body[data-auth-theme='dark']) .review table.impactTable tbody th { color: #F3EDE2; }
+:global(body[data-auth-theme='dark']) .review table.impactTable thead th { color: var(--ink-muted); }
+
+@media (prefers-color-scheme: dark) {
+  :global(body[data-auth-theme='system']) .review table.impactTable tbody th { color: #F3EDE2; }
+  :global(body[data-auth-theme='system']) .review table.impactTable thead th { color: var(--ink-muted); }
+}
