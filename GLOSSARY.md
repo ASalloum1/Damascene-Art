@@ -68,6 +68,10 @@ The portion of physical stock held for confirmed outgoing transfers. It cannot b
 
 The product's common name, image, description, price, and category information, independent of stock at any one location.
 
+**Product code**
+
+The human-readable product identifier, DA- followed by the product number padded to at least three digits (DA-005). The product's QR code carries the same number as QR-DA-005; both name the same product.
+
 **Product request**
 
 A location-specific request to add incoming stock, propose a shared product card, or change an existing card. A pending request changes neither shared product information nor location stock until a reviewer decides it.
@@ -94,7 +98,7 @@ The saved visibility setting for one product at one online sales source. Disabli
 
 **Warehouse allowance**
 
-The quantity of a warehouse product the admin makes available for online sale.
+The quantity of a warehouse product the admin makes available for online sale. Also called the warehouse grant. It does not move stock. The online manager sees the allowance, never the warehouse's physical stock.
 
 **Available online stock**
 
