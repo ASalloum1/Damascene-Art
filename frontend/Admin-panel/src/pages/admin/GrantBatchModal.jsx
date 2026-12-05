@@ -1,6 +1,6 @@
 // Owner-approved placement B (2026-12-05): grant several products, preview them, save each on its own.
 import { useEffect, useRef, useState } from 'react';
-import { Search, X } from 'lucide-react';
+import { Search, Trash2, X } from 'lucide-react';
 import { productCode } from '../../../../shared/productCode.mjs';
 import { grantProblem, grantProblemText } from '../../../../shared/warehouseGrant.mjs';
 import Button from '../../components/ui/Button.jsx';
@@ -52,8 +52,8 @@ export default function GrantBatchModal({ allowances, english, onClose, onSaved 
     : items;
 
   const label = english
-    ? { title: 'Grant warehouse stock to the online store', previewTitle: 'Online grant preview', search: 'Search grant products', placeholder: 'Search by name or code...', clearSearch: 'Clear search', noMatch: 'No products match your search', stock: 'Warehouse stock', close: 'Close', preview: 'Preview', confirm: 'Confirm grants', remove: 'Remove', change: 'Change at least one product quantity', fix: 'Fix the marked quantities before previewing.', changedOnly: 'Only changed quantities are previewed.', separate: 'Each product is saved on its own. No physical stock moves.' }
-    : { title: 'منح المتجر الإلكتروني من المستودع', previewTitle: 'معاينة منح المتجر الإلكتروني', search: 'بحث في منتجات المنحة', placeholder: 'بحث بالاسم أو الكود...', clearSearch: 'مسح البحث', noMatch: 'لا توجد أصناف مطابقة للبحث', stock: 'رصيد المستودع', close: 'إغلاق', preview: 'معاينة', confirm: 'تأكيد المنح', remove: 'حذف', change: 'عدّل كمية منتج واحد على الأقل', fix: 'صحّح الكميات المعلّمة قبل المعاينة.', changedOnly: 'تدخل المعاينة الكميات المتغيّرة فقط.', separate: 'يُحفظ كل منتج على حدة. لا ينقل مخزوناً فعلياً.' };
+    ? { title: 'Grant warehouse stock to the online store', previewTitle: 'Online grant preview', search: 'Search grant products', placeholder: 'Search by name or code...', clearSearch: 'Clear search', noMatch: 'No products match your search', stock: 'Warehouse stock', close: 'Close', preview: 'Preview', confirm: 'Confirm grants', change: 'Change at least one product quantity', fix: 'Fix the marked quantities before previewing.', changedOnly: 'Only changed quantities are previewed.', separate: 'Each product is saved on its own. No physical stock moves.' }
+    : { title: 'منح المتجر الإلكتروني من المستودع', previewTitle: 'معاينة منح المتجر الإلكتروني', search: 'بحث في منتجات المنحة', placeholder: 'بحث بالاسم أو الكود...', clearSearch: 'مسح البحث', noMatch: 'لا توجد أصناف مطابقة للبحث', stock: 'رصيد المستودع', close: 'إغلاق', preview: 'معاينة', confirm: 'تأكيد المنح', change: 'عدّل كمية منتج واحد على الأقل', fix: 'صحّح الكميات المعلّمة قبل المعاينة.', changedOnly: 'تدخل المعاينة الكميات المتغيّرة فقط.', separate: 'يُحفظ كل منتج على حدة. لا ينقل مخزوناً فعلياً.' };
 
   const edit = (id, next) => {
     setTyped((current) => ({ ...current, [id]: next }));
@@ -143,9 +143,16 @@ export default function GrantBatchModal({ allowances, english, onClose, onSaved 
             {note?.saved?.length ? <p className={stepperStyles.noteSaved} role="status">{english ? `Saved ${note.saved.length}: ` : `حُفظت ${toLatinNum(note.saved.length)}: `}{quoted(note.saved, english)}.</p> : null}
             {note?.open ? <p className={stepperStyles.note} role="status">{english ? `${note.open} still needs fixing. Correct the quantity and confirm again, or remove the product.` : `يحتاج ${toLatinNum(note.open)} إلى تصحيح. صحّح الكمية ثم أكّد من جديد، أو احذف المنتج.`}</p> : null}
             {note?.gone?.length ? <p className={stepperStyles.note} role="alert">{english ? 'No longer available, not saved: ' : 'لم يعد موجوداً ولم يُحفظ: '}{quoted(note.gone, english)}.</p> : null}
-            {pending.map((product) => row(product, {
-              action: <Button variant="ghost" disabled={saving} aria-label={english ? `Leave ${product.name} unchanged` : `إبقاء ${product.name} دون تغيير`} onClick={() => remove(product)}>{label.remove}</Button>,
-            }))}
+            {pending.map((product) => {
+              const leave = english ? `Leave ${product.name} unchanged` : `ترك ${product.name} دون تغيير`;
+              return row(product, {
+                action: (
+                  <button type="button" className={stepperStyles.remove} disabled={saving} aria-label={leave} title={leave} onClick={() => remove(product)}>
+                    <Trash2 size={14} aria-hidden="true" />
+                  </button>
+                ),
+              });
+            })}
           </>
         ) : (
           <>

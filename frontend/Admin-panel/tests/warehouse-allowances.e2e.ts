@@ -185,7 +185,7 @@ test('an admin previews several grants, saves what the server accepts and fixes 
   // Removing leaves the product unchanged; closing the preview keeps the other typed quantities.
   await openPreview.tap();
   await expect(previewDialog.getByRole('article')).toHaveCount(3);
-  await previewDialog.getByRole('button', 'إبقاء Mosaic Mirror دون تغيير').tap();
+  await previewDialog.getByRole('button', 'ترك Mosaic Mirror دون تغيير').tap();
   await expect(previewDialog.getByRole('article')).toHaveCount(2);
   await expect(previewDialog.getByRole('status')).toContainText('بقيت منحته كما هي');
   await previewDialog.getByRole('button', 'إغلاق').last().tap();
@@ -194,8 +194,8 @@ test('an admin previews several grants, saves what the server accepts and fixes 
 
   // Removing the last row returns straight to the list.
   await openPreview.tap();
-  await previewDialog.getByRole('button', 'إبقاء Grant Tray دون تغيير').tap();
-  await previewDialog.getByRole('button', 'إبقاء Grant Lamp دون تغيير').tap();
+  await previewDialog.getByRole('button', 'ترك Grant Tray دون تغيير').tap();
+  await previewDialog.getByRole('button', 'ترك Grant Lamp دون تغيير').tap();
   await expect(previewDialog).toHaveCount(0);
   await expect(quantity(list, 'Grant Tray')).toHaveValue('0');
   await expect(openPreview).toBeDisabled();
@@ -249,6 +249,16 @@ test('an admin previews several grants, saves what the server accepts and fixes 
   // Put the seeded grant back for the tests that share this database.
   await quantity(list, 'Mosaic Mirror').fill(String(mirrorNow));
   await list.getByRole('button', /^معاينة/).tap();
+  // The remove control is an icon button: named, titled, and as large to touch as the stepper.
+  await expect(previewDialog.getByRole('button', 'ترك Mosaic Mirror دون تغيير')).toHaveAttribute('title', 'ترك Mosaic Mirror دون تغيير');
+  const trash = await browser.evaluate(() => {
+    const button = document.querySelector('[role="dialog"] button[aria-label="ترك Mosaic Mirror دون تغيير"]');
+    button.scrollIntoView({ block: 'center' });
+    const box = button.getBoundingClientRect();
+    const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+    return { size: [Math.round(box.width), Math.round(box.height)], text: button.textContent, reachesAll: [[0, -21], [0, 21], [-21, 0], [21, 0]].every(([dx, dy]) => button.contains(document.elementFromPoint(x + dx, y + dy))) };
+  });
+  expect(trash).toEqual({ size: [30, 30], text: '', reachesAll: true });
   await previewDialog.getByRole('button', /^تأكيد المنح/).tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
 });
