@@ -1,0 +1,3 @@
+.stepper { composes: quantityControl from '../../../../store-manager-dashboard/src/pages/PosSalesPage.module.css'; }
+.input { composes: modalQtyInput from '../../../../store-manager-dashboard/src/pages/InventoryPage.module.css'; }
+.stepper .input { width: 72px; text-align: center; font-variant-numeric: tabular-nums; }

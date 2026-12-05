@@ -5,6 +5,7 @@ import { productCode } from '../../../../shared/productCode.mjs';
 import { grantProblem, grantProblemText } from '../../../../shared/warehouseGrant.mjs';
 import Button from '../../components/ui/Button.jsx';
 import Modal from '../../components/ui/Modal.jsx';
+import GrantStepper from './GrantStepper.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import { describeApiError, updateWarehouseAllowance } from '../../api/adminApi.js';
 import { toLatinNum } from '../../utils/formatters.js';
@@ -83,20 +84,18 @@ export default function GrantModal({ allowance, english, onClose, onSaved }) {
             </div>
           </div>
           <div className={styles.modalItemControls}>
-            <label className={styles.modalQtyLabel}>
+            <span className={styles.modalQtyLabel}>
               {label.quantity}
-              <input
-                className={styles.modalQtyInput}
-                type="number"
-                inputMode="numeric"
-                min="0"
-                max={allowance.warehouse_quantity}
+              <GrantStepper
+                product={allowance}
+                english={english}
+                label={label.quantity}
                 value={value}
-                aria-invalid={Boolean(problem)}
-                aria-describedby={problem ? 'grant-problem' : undefined}
-                onChange={(event) => { setValue(event.target.value); setServerRejected(false); }}
+                invalid={Boolean(problem)}
+                describedBy={problem ? 'grant-problem' : undefined}
+                onChange={(next) => { setValue(next); setServerRejected(false); }}
               />
-            </label>
+            </span>
           </div>
         </article>
       </form>

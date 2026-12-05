@@ -50,7 +50,7 @@ test('an admin updates the online warehouse grant within physical stock', { sess
   await edit.tap();
   await expect(dialog).toContainText('رصيد المستودع: 7');
   await grant.fill('8');
-  await expect(dialog.getByRole('alert')).toContainText('المنحة لا تتجاوز رصيد المستودع (7)');
+  await expect(dialog.getByRole('alert')).toContainText('تجاوزت الكمية المتاحة (المتاح: 7)');
   await expect(save).toBeDisabled();
   await grant.fill('-1');
   await expect(dialog.getByRole('alert')).toContainText('أدخل عدداً صحيحاً');
@@ -61,7 +61,21 @@ test('an admin updates the online warehouse grant within physical stock', { sess
   await save.tap();
   await expect(dialog).toHaveCount(0);
   await edit.tap();
+  // The control starts at the current grant and steps with − and +, or takes typing.
   await expect(dialog).toContainText('المنحة الحالية: 2');
+  await expect(grant).toHaveValue('2');
+  const plus = dialog.getByRole('button', 'زيادة منحة Mosaic Mirror');
+  const minus = dialog.getByRole('button', 'إنقاص منحة Mosaic Mirror');
+  await plus.tap();
+  await plus.tap();
+  await plus.tap();
+  await expect(grant).toHaveValue('5');
+  await minus.tap();
+  await expect(grant).toHaveValue('4');
+  await grant.fill('7');
+  await expect(plus).toBeDisabled();
+  await grant.fill('0');
+  await expect(minus).toBeDisabled();
   await grant.fill('4');
   await save.tap();
   await expect(dialog).toHaveCount(0);
