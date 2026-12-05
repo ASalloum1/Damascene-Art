@@ -9,6 +9,7 @@ import { useToast } from '../../components/ui/Toast.jsx';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { productCode } from '../../../../shared/productCode.mjs';
 import { moneyText } from '../../../../shared/productRequestLabels.js';
+import '../../../../shared/approvedRestockTheme.css';
 import intake from '../../../../shared/productIntake.module.css';
 import { describeApiError, directAddProductRequest, fetchProductRequestLocations } from '../../api/adminApi.js';
 import { resolveImageUrl } from '../../utils/imageUrl.js';
@@ -93,6 +94,7 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
 
   return (
     <Modal
+      variant="approved-restock"
       isOpen
       onClose={busy ? undefined : onClose}
       title={product ? (english ? 'Add Batch to Existing Product' : 'إضافة دفعة لصنف موجود') : (english ? 'Add New Product' : 'إضافة صنف جديد')}

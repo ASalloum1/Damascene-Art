@@ -20,6 +20,7 @@ import { HubActions } from '../../../shared/ProductsHubChrome.jsx';
 import ProductCatalog from './ProductCatalog.jsx';
 import ProductDetailsHost from './ProductDetailsHost.jsx';
 import { useCatalogRows, useOnlineVisibility } from './productCatalogData.js';
+import '../../../shared/approvedRestockTheme.css';
 import intakeFrame from '../../../shared/productIntake.module.css';
 import styles from './ProductsPage.module.css';
 
@@ -563,7 +564,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
         />
       ) : null}
 
-      <Modal isOpen={modalOpen} onClose={closeModal} title={modalTitle} size="lg" theme={preferences.theme} closeLabel={english ? 'Close' : 'إغلاق'} closeOnBackdrop={!submitting} footer={(
+      <Modal isOpen={modalOpen} onClose={closeModal} title={modalTitle} size="lg" variant="approved-restock" theme={preferences.theme} closeLabel={english ? 'Close' : 'إغلاق'} closeOnBackdrop={!submitting} footer={(
         <div className={styles.modalFooter}>
           <span>{intakeNote}</span>
           <div><Button type="submit" form="intake-form" icon={english ? ArrowRight : ArrowLeft} iconPosition="end" loading={submitting}>{intakeSubmit}</Button></div>
@@ -574,7 +575,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
           {kind === 'new' || requestType === 'modification' ? <>
             <label className={styles.field}>{english ? 'Product name' : 'اسم الصنف'}<input required maxLength={255} value={form.name} onChange={(event) => updateField('name', event.target.value)} /></label>
             <label className={styles.field}>{english ? 'Material and details' : 'المادة والمواصفات'}<textarea required maxLength={10000} rows={3} value={form.details} onChange={(event) => updateField('details', event.target.value)} /></label>
-            <label className={styles.field}>{english ? 'Suggested price' : 'السعر المقترح'}<input required type="number" min="0" step="0.01" value={form.price} onChange={(event) => updateField('price', event.target.value)} /></label>
+            <label className={styles.field}>{onlineManager && requestType === 'modification' ? (english ? 'Price' : 'السعر') : (english ? 'Suggested price' : 'السعر المقترح')}<input required type="number" min="0" step="0.01" value={form.price} onChange={(event) => updateField('price', event.target.value)} /></label>
             {onlineManager && requestType === 'modification' ? null : <>
             <label className={styles.upload}><ImagePlus size={20} aria-hidden="true" /><span>{image?.name || (kind === 'new' ? (english ? 'Product photo' : 'صورة الصنف') : (english ? 'Update photo, optional' : 'تحديث الصورة، اختياري'))}</span><input aria-label={english ? 'Product photo' : 'صورة الصنف'} required={kind === 'new' && !imagePreview} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => chooseImage(event.target.files?.[0])} /></label>
             {imagePreview ? <img className={styles.imagePreview} src={imagePreview} alt={english ? 'Product photo preview' : 'معاينة صورة الصنف'} /> : null}

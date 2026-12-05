@@ -140,10 +140,9 @@
 .intakeFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
 @media (max-width: 600px) { .intakeFields { grid-template-columns: minmax(0, 1fr); } }
 
-/* The approved add window's frame (ProductIntakeCardsPrototype.module.css): navy header bar and navy submit. */
-:global([role="dialog"]):has(.intakeWindow){border-block-start-width:5px}
-:global([role="dialog"]):has(.intakeWindow)>:first-child{background:var(--color-navy);border-block-end-color:var(--color-navy)}
-:global([role="dialog"]):has(.intakeWindow)>:first-child h2,:global([role="dialog"]):has(.intakeWindow)>:first-child button{color:var(--color-white)}
-:global([role="dialog"]):has(.intakeWindow)>:first-child button:hover{background:var(--color-navy-light)}
+/* The approved add window (ProductIntakeCardsPrototype.module.css): navy submit, gold in dark. The navy header bar comes
+   from the approved-restock dialog variant. */
 :global([role="dialog"]):has(.intakeWindow)>:last-child button[type="submit"]{background:var(--color-navy);border-color:var(--color-navy);color:var(--color-white)}
 :global([role="dialog"]):has(.intakeWindow)>:last-child button[type="submit"]:hover{background:var(--color-navy-light)}
+:global(body[data-auth-theme="dark"] [role="dialog"]):has(.intakeWindow)>:last-child button[type="submit"]{background:var(--color-gold-solid);border-color:var(--color-gold-solid);color:var(--color-on-gold)}
+@media (prefers-color-scheme: dark){:global(body[data-auth-theme="system"] [role="dialog"]):has(.intakeWindow)>:last-child button[type="submit"]{background:var(--color-gold-solid);border-color:var(--color-gold-solid);color:var(--color-on-gold)}}

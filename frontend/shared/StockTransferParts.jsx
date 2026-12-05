@@ -2,6 +2,7 @@
 // the product summary line, the three-stop route with «هنا الآن», the actor texts and the balances block.
 // Both the Admin and the store-manager transfers tabs render them over the real transfer payload.
 import { CheckCircle2, MapPin, Package, Truck } from 'lucide-react';
+import './approvedRestockTheme.css';
 import styles from './stockTransfers.module.css';
 
 export const transferStyles = styles;

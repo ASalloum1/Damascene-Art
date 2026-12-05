@@ -163,7 +163,7 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
   }
 
   return (
-    <section className={t.workspace} aria-labelledby="stock-transfers-heading">
+    <section className={t.workspace} aria-labelledby="stock-transfers-heading" data-approved-theme="">
       <header className={t.heading}>
         <div>
           <h2 id="stock-transfers-heading">تحويلات البضاعة</h2>
@@ -250,7 +250,7 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
         <div className={styles.tableWrap}><table><thead><tr><th>الموقع</th><th>المنتج</th><th>فعلي</th><th>محجوز</th><th>متاح</th></tr></thead><tbody>{balances.map((balance) => <tr key={`${balance.store_id}:${balance.product_id}`}><th scope="row">{balance.store_name}</th><td>{balance.product_name}</td><td>{quantity(balance.quantity)}</td><td>{quantity(balance.reserved_quantity)}</td><td><strong>{quantity(balance.available_quantity)}</strong></td></tr>)}</tbody></table></div>
       </details>
 
-      <Modal isOpen={createOpen} onClose={() => { if (busyAction) return; setCreateOpen(false); setProductSearch(''); }} title="نقل بضاعة" size="lg" footer={(
+      <Modal isOpen={createOpen} onClose={() => { if (busyAction) return; setCreateOpen(false); setProductSearch(''); }} title="نقل بضاعة" size="lg" variant="approved-restock" footer={(
         <div className={t.transferFooter}>
           <span>الكمية بتنحجز بعد تأكيد المرسل الفعلي.</span>
           <button className={t.submitTransfer} type="submit" form="admin-transfer-form" aria-busy={busyAction === 'create'} disabled={busyAction === 'create' || !available || !sourceLocation || !destinationLocation || !Number.isInteger(Number(draft.quantity)) || Number(draft.quantity) < 1 || Number(draft.quantity) > available}>

@@ -173,7 +173,7 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
   const selectedBalances = selectedBalance ? [{ ...selectedBalance, store_name: currentLocation?.name }] : [];
 
   return (
-    <section className={t.workspace} aria-labelledby="transfers-heading">
+    <section className={t.workspace} aria-labelledby="transfers-heading" data-approved-theme="">
       <header className={t.heading}>
         <div>
           <h2 id="transfers-heading">تحويلات البضاعة</h2>
@@ -300,7 +300,7 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
         ) : <p className={styles.state}>لا توجد أرصدة مسجلة في هذا الموقع.</p>}
       </section>
 
-      <Modal isOpen={createOpen} onClose={closeCreate} title="نقل بضاعة" size="lg" footer={(
+      <Modal isOpen={createOpen} onClose={closeCreate} title="نقل بضاعة" size="lg" variant="approved-restock" footer={(
         <div className={t.transferFooter}>
           <span>الكمية بتنحجز بعد تأكيد المرسل الفعلي.</span>
           <button className={t.submitTransfer} type="submit" form="transfer-create-form" aria-busy={busyAction === 'create'} disabled={busyAction === 'create' || !selectedProduct || !selectedDestination || !availableToTransfer || !Number.isInteger(Number(draft.quantity)) || Number(draft.quantity) < 1 || Number(draft.quantity) > availableToTransfer}>
