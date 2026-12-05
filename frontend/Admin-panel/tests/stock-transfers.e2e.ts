@@ -21,7 +21,7 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   await dialog.getByLabel('من موقع').selectOption({ label: 'المستودع المركزي' });
   await dialog.getByLabel('إلى موقع').selectOption({ label: 'Damascene Art Downtown' });
   await dialog.getByLabel('الكمية').fill('1');
-  await expect(dialog.getByText(/المتاح من المستودع المركزي: ٧ قطعة/)).toBeVisible();
+  await expect(dialog.getByText(/المتاح من المستودع المركزي: 7 قطعة/)).toBeVisible();
   await expect(dialog.getByRole('region', 'أرصدة الصنف المختار')).toContainText('Damascene Art Downtown');
   await dialog.getByRole('button', 'إنشاء تحويل').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
@@ -33,16 +33,27 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   await expect(transfer).toContainText('من المستودع المركزي');
   await expect(transfer.getByLabel('مسار Mosaic Mirror')).toContainText('Damascene Art Downtown');
   await expect(transfer).toContainText('بانتظار تأكيد المرسل');
-  await transfer.getByRole('button', 'تأكيد إرسال ١ قطعة').tap();
+  await transfer.getByRole('button', 'تأكيد إرسال 1 قطعة').tap();
   await expect(transfer).toContainText('بالطريق');
 
   await main.getByText('عرض أرصدة المواقع').click();
   const warehouseRow = main.getByRole('row').filter({ hasText: 'المستودع المركزي' }).filter({ hasText: 'Mosaic Mirror' });
-  await expect(warehouseRow).toContainText('٧ قطعة');
-  await expect(warehouseRow).toContainText('١ قطعة');
-  await expect(warehouseRow).toContainText('٦ قطعة');
+  await expect(warehouseRow).toContainText('7 قطعة');
+  await expect(warehouseRow).toContainText('1 قطعة');
+  await expect(warehouseRow).toContainText('6 قطعة');
 
   await browser.setViewport({ width: 390, height: 844 });
   await expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await app.screenshot('stock-transfers-admin-mobile');
+
+  // #157: the tab follows the English preference, left to right, with 0–9 digits.
+  await browser.evaluate(() => localStorage.setItem('damascene.auth.staff.language.v1', 'en'));
+  await app.open('/products?tab=transfers');
+  await expect(main.getByRole('heading', 'Stock Transfers', { level: 2 })).toBeVisible({ timeout: 15_000 });
+  const englishTransfer = main.getByRole('article', `Transfer ${reference}`);
+  await expect(englishTransfer).toContainText('In Transit');
+  await expect(englishTransfer).toContainText('Qty: 1 pcs');
+  await expect(englishTransfer).toContainText('From المستودع المركزي');
+  await expect(await browser.evaluate(() => getComputedStyle(document.querySelector('section[aria-labelledby="stock-transfers-heading"]')).direction)).toBe('ltr');
+  await expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
