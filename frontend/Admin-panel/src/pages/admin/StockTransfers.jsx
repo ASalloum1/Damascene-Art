@@ -2,7 +2,7 @@
 // "stores" role) over the real transfer API. Notifications, history, found/lost resolution and the balance table stay.
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Check, CheckCircle2, CircleAlert, Clock3, Package, Plus, Search, Truck } from 'lucide-react';
-import { TransferBalances, TransferRoute, TransferSummary, actualActor, transferStyles as t, waitingText } from '../../../../shared/StockTransferParts.jsx';
+import { TransferBalances, TransferRoute, TransferSummary, actualActor, transferStyles as t, useTransferMotion, waitingText } from '../../../../shared/StockTransferParts.jsx';
 import Button from '../../components/ui/Button.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import Modal from '../../components/ui/Modal.jsx';
@@ -70,6 +70,7 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
   const locations = data?.locations || [];
   const products = data?.products || [];
   const transfers = useMemo(() => [...(data?.transfers || [])].sort((left, right) => right.id - left.id), [data]);
+  const { scope, captureJourney, forgetJourney } = useTransferMotion(transfers);
   const balances = data?.balances || [];
   const sourceLocation = locations.find((location) => String(location.id) === String(draft.sourceId));
   const destinationOptions = locations.filter((location) => location.id !== sourceLocation?.id);
@@ -149,10 +150,12 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
     try {
       const body = { quantity: count, idempotency_key: actionKey() };
       if (action === 'resolve-lost') body.reason = reason;
+      if (action === 'ship' || action === 'receipt') captureJourney(transfer.id);
       await performStockTransferAction(transfer.id, action, body);
       showToast({ message: action === 'ship' ? `تم تأكيد إرسال ${transfer.reference}` : `تم تحديث التحويل ${transfer.reference}`, type: 'success' });
       refresh();
     } catch (error) {
+      forgetJourney();
       console.error(`StockTransfersPage.${action}: failed`, { transferId: transfer.id, status: error?.status, message: error?.message });
       setFormError(error?.status === 409 || error?.status === 422
         ? 'تغيّر التحويل أو الرصيد. حدّث الصفحة ثم راجع الكمية.'
@@ -163,7 +166,7 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
   }
 
   return (
-    <section className={t.workspace} aria-labelledby="stock-transfers-heading" data-approved-theme="">
+    <section ref={scope} className={t.workspace} aria-labelledby="stock-transfers-heading" data-approved-theme="">
       <header className={t.heading}>
         <div>
           <h2 id="stock-transfers-heading">تحويلات البضاعة</h2>
@@ -206,7 +209,7 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
 
             return (
               <div className={t.movementGroup} key={transfer.id}>
-                <article id={`dashboard-transfer-${transfer.id}`} tabIndex={-1} className={t.movement} data-status={transfer.status} aria-label={`التحويل ${transfer.reference}`}>
+                <article id={`dashboard-transfer-${transfer.id}`} tabIndex={-1} className={t.movement} data-status={transfer.status} data-transfer-id={transfer.id} aria-label={`التحويل ${transfer.reference}`}>
                   <TransferSummary transfer={transfer} qty={quantity} />
                   <TransferRoute transfer={transfer} />
                   <footer className={t.movementFooter}>

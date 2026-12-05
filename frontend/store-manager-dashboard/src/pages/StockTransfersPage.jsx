@@ -2,7 +2,7 @@
 // transfer API. Notifications, movement history, found-stock reports and the balance table stay as working extras.
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Check, CheckCircle2, CircleAlert, Clock3, Package, Plus, Search, Truck } from 'lucide-react';
-import { TransferBalances, TransferRoute, TransferSummary, actualActor, transferStyles as t, waitingText } from '../../../shared/StockTransferParts.jsx';
+import { TransferBalances, TransferRoute, TransferSummary, actualActor, transferStyles as t, useTransferMotion, waitingText } from '../../../shared/StockTransferParts.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { toArabicNum } from '../utils/formatters.js';
@@ -60,6 +60,7 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
   const notifications = data?.notifications || [];
   const currentLocation = data?.current_location;
   const transfers = useMemo(() => [...(data?.transfers || [])].sort(transferSort), [data]);
+  const { scope, captureJourney, forgetJourney } = useTransferMotion(transfers);
   const productBalances = useMemo(() => new Map(balances.map((balance) => [balance.product_id, balance])), [balances]);
   const destinations = locations.filter((location) => location.id !== currentLocation?.id);
   const matchingProducts = products.filter((product) => (
@@ -127,6 +128,7 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
     setActionError('');
     try {
       if (action === 'ship') {
+        captureJourney(transfer.id);
         await request('shipTransfer', transfer.id, actionKey());
         setNotice({ text: `تأكد إرسال ${transfer.reference}. الكمية بقيت محجوزة خارج المتاح للبيع.`, transferId: transfer.id });
       } else if (action === 'receive') {
@@ -135,6 +137,7 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
           setActionError('أدخل كمية صحيحة لا تتجاوز الكمية التي لم تُستلم بعد.');
           return;
         }
+        captureJourney(transfer.id);
         await request('receiveTransfer', transfer.id, count, actionKey());
         setReceiptDrafts((current) => ({ ...current, [transfer.id]: '' }));
         setNotice({ text: `سُجل استلام ${quantity(count)} من ${transfer.reference}.`, transferId: transfer.id });
@@ -152,6 +155,7 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
       }
       refresh();
     } catch (requestError) {
+      forgetJourney();
       console.error(`StockTransfersPage.${action}: request failed`, {
         transferId: transfer.id,
         status: requestError?.status,
@@ -173,7 +177,7 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
   const selectedBalances = selectedBalance ? [{ ...selectedBalance, store_name: currentLocation?.name }] : [];
 
   return (
-    <section className={t.workspace} aria-labelledby="transfers-heading" data-approved-theme="">
+    <section ref={scope} className={t.workspace} aria-labelledby="transfers-heading" data-approved-theme="">
       <header className={t.heading}>
         <div>
           <h2 id="transfers-heading">تحويلات البضاعة</h2>
@@ -222,7 +226,7 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
 
             return (
               <div className={t.movementGroup} key={transfer.id}>
-                <article id={`dashboard-transfer-${transfer.id}`} tabIndex={-1} className={t.movement} data-status={transfer.status} aria-label={`التحويل ${transfer.reference}`}>
+                <article id={`dashboard-transfer-${transfer.id}`} tabIndex={-1} className={t.movement} data-status={transfer.status} data-transfer-id={transfer.id} aria-label={`التحويل ${transfer.reference}`}>
                   <TransferSummary transfer={transfer} qty={quantity} />
                   <TransferRoute transfer={transfer} />
                   <footer className={t.movementFooter}>

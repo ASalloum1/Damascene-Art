@@ -1,11 +1,82 @@
 // Transfer card parts ported from the approved #130 prototype (StockTransfersPrototype, commit 24c50983):
 // the product summary line, the three-stop route with «هنا الآن», the actor texts and the balances block.
 // Both the Admin and the store-manager transfers tabs render them over the real transfer payload.
+import { useRef } from 'react';
+import gsap from 'gsap';
+import { Flip } from 'gsap/Flip';
+import { useGSAP } from '@gsap/react';
 import { CheckCircle2, MapPin, Package, Truck } from 'lucide-react';
 import './approvedRestockTheme.css';
 import styles from './stockTransfers.module.css';
 
 export const transferStyles = styles;
+
+gsap.registerPlugin(useGSAP, Flip);
+
+/**
+ * The prototype's transfer motion: the cards rise in once, and after a ship or receive the «هنا الآن» marker
+ * flies to its new stop while the route line grows. Both skip under prefers-reduced-motion.
+ * Put `scope` on the section, `data-transfer-id` on each card, and call `captureJourney(id)` before the action;
+ * call `forgetJourney()` when the action fails so a later refresh does not replay it.
+ */
+export function useTransferMotion(transfers) {
+  const scope = useRef(null);
+  const flipState = useRef(null);
+  const hasTransfers = transfers.length > 0;
+  const transferState = transfers.map((item) => `${item.id}:${item.status}:${item.received_quantity}`).join('|');
+
+  useGSAP(() => {
+    if (!hasTransfers) return undefined;
+    const media = gsap.matchMedia();
+    media.add('(prefers-reduced-motion: no-preference)', () => {
+      gsap.from(`.${styles.movement}`, { y: 10, autoAlpha: 0.7, duration: 0.42, stagger: 0.07, ease: 'expo.out' });
+    });
+    return () => media.revert();
+  }, { scope, dependencies: [hasTransfers], revertOnUpdate: true });
+
+  useGSAP(() => {
+    const state = flipState.current;
+    flipState.current = null;
+    const media = gsap.matchMedia();
+    media.add('(prefers-reduced-motion: no-preference)', () => {
+      if (!state) return;
+      Flip.from(state, {
+        targets: scope.current.querySelectorAll('[data-flip-id]'),
+        duration: 0.62,
+        ease: 'power3.inOut',
+        absolute: true,
+        fade: true,
+      });
+      scope.current.querySelectorAll(`.${styles.routeProgress}`).forEach((line) => {
+        const target = Number(line.style.getPropertyValue('--route-progress'));
+        const previous = Number(line.dataset.previousProgress ?? target);
+        gsap.fromTo(line, { '--route-progress': previous }, {
+          '--route-progress': target,
+          duration: 0.62,
+          ease: 'power3.inOut',
+          clearProps: 'transform',
+        });
+        delete line.dataset.previousProgress;
+      });
+    });
+    return () => media.revert();
+  }, { scope, dependencies: [transferState], revertOnUpdate: true });
+
+  function captureJourney(transferId) {
+    const article = scope.current?.querySelector(`[data-transfer-id="${transferId}"]`);
+    if (!article) return;
+    flipState.current = Flip.getState(scope.current.querySelectorAll('[data-flip-id]'));
+    const line = article.querySelector(`.${styles.routeProgress}`);
+    if (line) line.dataset.previousProgress = line.style.getPropertyValue('--route-progress');
+  }
+
+  function forgetJourney() {
+    flipState.current = null;
+    scope.current?.querySelectorAll('[data-previous-progress]').forEach((line) => { delete line.dataset.previousProgress; });
+  }
+
+  return { scope, captureJourney, forgetJourney };
+}
 
 const STATUS = {
   awaiting_sender: { label: 'بانتظار تأكيد المرسل', tone: 'statusWaiting' },
@@ -74,7 +145,7 @@ export function TransferRoute({ transfer }) {
           <div className={`${styles.stop} ${index <= current ? styles.stopReached : ''}`} key={index} aria-current={active ? 'step' : undefined}>
             <span className={styles.markerSlot}>
               {active ? (
-                <span className={styles.locationMarker}><Package size={18} /><span>هنا الآن</span></span>
+                <span className={styles.locationMarker} data-flip-id={`transfer-${transfer.id}-location`}><Package size={18} /><span>هنا الآن</span></span>
               ) : (
                 <span className={`${styles.stopIcon} ${complete ? styles.stopDone : ''}`}>{complete ? <CheckCircle2 size={21} /> : step.icon}</span>
               )}
