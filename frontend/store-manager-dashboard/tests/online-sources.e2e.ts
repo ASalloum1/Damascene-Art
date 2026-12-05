@@ -35,6 +35,8 @@ test('an online manager controls global and per-product sales sources', { sessio
 
   const productRow = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   await expect(productRow).toContainText('٨');
+  await expect(productRow).toContainText('منحة 2');
+  await expect(main.getByRole('row').filter({ hasText: 'Fulfillment Test Bowl' })).toContainText('منحة 0');
   const branchToggle = main.getByLabel('إتاحة Damascene Art Downtown للأونلاين');
   const productToggle = productRow.getByLabel('إظهار Mosaic Mirror من Damascene Art Downtown');
 

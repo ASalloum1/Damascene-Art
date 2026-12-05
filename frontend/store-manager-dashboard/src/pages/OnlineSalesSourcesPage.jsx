@@ -204,7 +204,7 @@ export default function OnlineSalesSourcesPage() {
                           const globalSource = sourceById.get(source.store_id);
                           if (!globalSource) return null;
                           const detail = source.kind === 'warehouse'
-                            ? `منحة ${toArabicNum(source.granted_quantity || 0)}`
+                            ? `منحة ${source.offered_quantity || 0}`
                             : `الرصيد ${toArabicNum(source.location_quantity || 0)}`;
                           return (
                             <label className={styles.productSource} key={source.store_id}>
