@@ -14,6 +14,7 @@ import { toLatinNum } from '../utils/formatters.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { HubActions } from '../../../shared/ProductsHubChrome.jsx';
 import styles from './InventoryPage.module.css';
+import { productCode } from '../../../shared/productCode.mjs';
 
 function ProductImage({ product }) {
   const [failed, setFailed] = useState(false);
@@ -95,7 +96,7 @@ export default function InventoryPage({ onNavigate, initialProductId = null }) {
     .filter((product) => (inventoryFilter === 'low'
       ? product.stock > 0 && product.stock <= 3
       : inventoryFilter === 'empty' ? product.stock === 0 : true))
-    .filter((product) => !query || `${product.name} ${product.id} ${product.code ?? ''} ${product.sku ?? ''} ${product.details ?? ''}`
+    .filter((product) => !query || `${product.name} ${product.id} QR-${productCode(product.id)} ${product.code ?? ''} ${product.sku ?? ''} ${product.details ?? ''}`
       .toLocaleLowerCase(lang).includes(query)), [inventoryFilter, lang, products, query]);
   // Selection order, as in the approved modal.
   const productsById = useMemo(() => new Map(products.map((product) => [product.id, product])), [products]);
@@ -268,7 +269,7 @@ export default function InventoryPage({ onNavigate, initialProductId = null }) {
                   <div className={styles.productCell}>
                     <ProductImage product={product} />
                     <div>
-                      <span className={styles.productName}><strong>{product.name}</strong><small dir="ltr">{product.id}</small></span>
+                      <span className={styles.productName}><strong>{product.name}</strong><small dir="ltr">{productCode(product.id)}</small></span>
                       <span className={styles.mobileStatus}>{stockBadge(product.stock)}</span>
                     </div>
                   </div>
@@ -321,7 +322,7 @@ export default function InventoryPage({ onNavigate, initialProductId = null }) {
                   <div>
                     <strong>{product.name}</strong>
                     <div className={styles.modalProductMeta}>
-                      <small dir="ltr">{product.id}</small>
+                      <small dir="ltr">{productCode(product.id)}</small>
                       <Badge text={`${label.current}: ${toLatinNum(balance)}`} variant={stockVariant(balance)} />
                     </div>
                   </div>

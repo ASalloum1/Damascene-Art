@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BadgeCheck, Check, CircleAlert, CircleCheck, GitMerge, Info, Maximize2, Package, Plus, RefreshCw, X } from 'lucide-react';
 import { moneyText, qtyText, requestStatusLabel, requestTitle } from './productRequestLabels.js';
 import { impactRows } from './productImpact.mjs';
+import { productCode } from './productCode.mjs';
 import styles from './ProductRequestReviewDialog.module.css';
 
 // Addition and edit review, ported from prototype commit 24c50983
@@ -207,7 +208,7 @@ export default function ProductRequestReviewDialog({
   // A new card has no balances anywhere yet; linking waits for a chosen card.
   const needsImpact = reviewing && loadLocationStock && (!linking || candidate);
   const stock = useLocationRows(loadLocationStock, needsImpact ? `${item.id}:${impactProductId ?? 'new'}` : null, impactProductId);
-  const matches = linking ? products.filter((product) => `${product.id} ${product.name} ${product.details || ''}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())) : [];
+  const matches = linking ? products.filter((product) => `${product.id} QR-${productCode(product.id)} ${product.name} ${product.details || ''}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())) : [];
 
   const title = requestTitle(item, english);
   const image = imageFor(item.proposal?.image || item.product?.image || item.resolved_product?.image);
@@ -348,7 +349,7 @@ export default function ProductRequestReviewDialog({
                   <Photo src={imageFor(product.image)} alt="" />
                   <span>
                     <strong>{product.name}</strong>
-                    <small>#{product.id} · {moneyText(product.price, english)}</small>
+                    <small>{productCode(product.id)} · {moneyText(product.price, english)}</small>
                     {product.details ? <small>{product.details}</small> : null}
                   </span>
                   {candidate?.id === product.id ? <Check className={styles.selectedCheck} size={20} aria-hidden="true" /> : null}

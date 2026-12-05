@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ArrowLeft, ArrowRight, CircleCheck, Package } from 'lucide-react';
+import { productCode } from './productCode.mjs';
 import { isLineOpen, lineStatusLabel, qtyText, requestDateText, requestStatusLabel } from './productRequestLabels.js';
 import styles from './restockLine.module.css';
 
@@ -32,7 +33,7 @@ export default function RestockLineSummary({ line, english, imageSrc, children }
           <LineImage src={imageSrc} alt={name} />
           <div>
             <strong>{name}</strong>
-            {line.product?.id ? <div className={styles.productSku} dir="ltr">#{line.product.id}</div> : null}
+            {line.product?.id ? <div className={styles.productSku} dir="ltr">{productCode(line.product.id)}</div> : null}
           </div>
         </div>
         <span className={lineStatusClass(line.status)}>{lineStatusLabel(line, english)}</span>

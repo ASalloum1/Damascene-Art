@@ -82,6 +82,16 @@ test('a branch manager submits a multi-item restock with an optional manager est
   await expect(stockPanel).toContainText('لا توجد أصناف مطابقة للبحث');
   await stockPanel.getByRole('table').getByRole('button', 'مسح البحث').tap();
   await expect(stockPanel).not.toContainText('لا توجد أصناف مطابقة للبحث');
+  // #86: the code under the name is derived from the id like the QR label, and is searchable.
+  const catalog = await browserApi(browser, '/api/store-manager/products');
+  const codeFor = (name) => `DA-${String(catalog.payload.data.products.find((item) => item.name === name).id).padStart(3, '0')}`;
+  const trayCode = codeFor('Copper Tray');
+  for (const term of [trayCode, trayCode.toLowerCase(), `QR-${trayCode}`]) {
+    await main.getByLabel('بحث في أرصدة الأصناف').fill(term);
+    await expect(stockPanel.getByRole('row').filter({ hasText: 'Copper Tray' })).toContainText(trayCode);
+    await expect(stockPanel.getByRole('row').filter({ hasText: 'Mosaic Mirror' })).toHaveCount(0);
+  }
+  await main.getByLabel('بحث في أرصدة الأصناف').fill('');
   await app.screenshot('inventory-metrics-table-ar-light-desktop');
   await browser.setViewport({ width: 390, height: 844 });
   await expectMobileDrawerClosed(browser);
@@ -128,6 +138,8 @@ test('a branch manager submits a multi-item restock with an optional manager est
       return product.querySelector('[role="img"]') !== null || Boolean(image?.complete && image.naturalWidth > 0);
     });
   })).toBe(true);
+  await expect(dialog.getByRole('article').filter({ hasText: 'Copper Tray' })).toContainText(trayCode);
+  await expect(dialog.getByRole('article').filter({ hasText: 'Mosaic Mirror' })).toContainText(codeFor('Mosaic Mirror'));
   await dialog.getByLabel('كمية Mosaic Mirror').fill('3');
   await dialog.getByLabel('كمية Copper Tray').fill('0');
   await expect(dialog.getByRole('alert')).toContainText('أكبر من 0');
@@ -177,6 +189,7 @@ test('a branch manager submits a multi-item restock with an optional manager est
   await expect(requestDetails).toContainText('بلا كمية (تقدير المدير)');
   await expect(requestDetails).toContainText('بانتظار المعالجة');
   await expect(requestDetails.getByRole('button', 'مقارنة الفروع')).toHaveCount(0);
+  await expect(requestDetails).toContainText(trayCode);
   await app.screenshot('my-request-details-ar-light-desktop');
   await requestDetails.getByRole('button', 'العودة إلى الطلبات').tap();
 

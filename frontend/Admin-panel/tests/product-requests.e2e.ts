@@ -139,6 +139,11 @@ test('an admin reviews a branch request and directly adds a product into the war
   await expect(storeCells().nth(0)).toHaveText('0');
   await expect(storeCells().nth(1)).toHaveText('3');
   await pendingRequest().getByRole('button', /ربط بمنتج موجود/).tap();
+  // #86: results show the DA code and the search accepts it, with or without the QR prefix.
+  await pendingRequest().getByLabel('البحث في الكتالوج').fill('Mosaic Mirror');
+  const mirrorCode = await browser.evaluate(() => document.querySelector('section[aria-label="اختيار المنتج الموجود"]')?.textContent.match(/DA-\d{3,}/)?.[0]);
+  expect(mirrorCode).toBeTruthy();
+  await pendingRequest().getByLabel('البحث في الكتالوج').fill(`qr-${mirrorCode}`);
   await pendingRequest().getByRole('button', /Mosaic Mirror/).tap();
   await expect(storeCells().nth(0)).toHaveText('3');
   await expect(storeCells().nth(1)).toHaveText('6');
