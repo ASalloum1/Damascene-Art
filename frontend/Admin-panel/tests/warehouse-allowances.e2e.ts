@@ -183,7 +183,7 @@ test('an admin previews several grants, saves what the server accepts and fixes 
     const box = (theme) => {
       document.body.dataset.authTheme = theme;
       const style = getComputedStyle(document.querySelector('[role="dialog"] article [role="alert"]'));
-      return [style.backgroundColor, style.paddingTop, style.paddingLeft, style.borderTopWidth, style.fontSize, style.fontWeight].join(' ');
+      return { background: style.backgroundColor, shape: [style.paddingTop, style.paddingLeft, style.borderTopLeftRadius, style.borderTopWidth, style.fontSize, style.fontWeight].join(' ') };
     };
     const [light, dark] = [box('light'), box('dark')];
     const result = { invalid: color('[role="dialog"] input[aria-invalid="true"]'), valid: color('[role="dialog"] input[aria-invalid="false"]'), light, dark };
@@ -191,9 +191,11 @@ test('an admin previews several grants, saves what the server accepts and fixes 
     return result;
   });
   expect(borders.invalid).not.toBe(borders.valid);
-  // The inline error is built the same way in both themes: plain field-error text, no box.
-  expect(borders.dark).toBe(borders.light);
-  expect(borders.light).toContain('rgba(0, 0, 0, 0) 0px 0px 0px');
+  // The inline error is the same soft red box in both themes (owner decision); only the colours differ.
+  expect(borders.dark.shape).toBe(borders.light.shape);
+  expect(borders.light.shape).toMatch(/^10px 12px [1-9]/);
+  expect(borders.light.background).not.toBe('rgba(0, 0, 0, 0)');
+  expect(borders.dark.background).not.toBe('rgba(0, 0, 0, 0)');
   await quantity(list, 'Grant Tray').fill('2');
   await quantity(list, 'Grant Lamp').fill('1');
   await quantity(list, 'Mosaic Mirror').fill(String(mirrorNow + 1));
