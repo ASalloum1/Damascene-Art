@@ -20,6 +20,7 @@ import { HubActions } from '../../../shared/ProductsHubChrome.jsx';
 import ProductCatalog from './ProductCatalog.jsx';
 import ProductDetailsHost from './ProductDetailsHost.jsx';
 import { useCatalogRows, useOnlineVisibility } from './productCatalogData.js';
+import intakeFrame from '../../../shared/productIntake.module.css';
 import styles from './ProductsPage.module.css';
 
 const StockTransfersPage = lazy(() => import('./StockTransfersPage.jsx'));
@@ -568,7 +569,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
           <div><Button type="submit" form="intake-form" icon={english ? ArrowRight : ArrowLeft} iconPosition="end" loading={submitting}>{intakeSubmit}</Button></div>
         </div>
       )}>
-        <form id="intake-form" className={styles.form} onSubmit={submitRequest}>
+        <form id="intake-form" className={`${styles.form} ${intakeFrame.intakeWindow}`} onSubmit={submitRequest}>
           {selectedProduct ? <div className={styles.selectedProduct}><ProductImage image={selectedProduct.image} name={selectedProduct.name} className={styles.selectedImage} english={english} /><div><strong>{selectedProduct.name}</strong><p>{selectedProduct.details || (english ? 'No details recorded' : 'لا توجد مواصفات مسجلة')}</p><span>{displayCurrency(selectedProduct.price, english)}</span></div></div> : null}
           {kind === 'new' || requestType === 'modification' ? <>
             <label className={styles.field}>{english ? 'Product name' : 'اسم الصنف'}<input required maxLength={255} value={form.name} onChange={(event) => updateField('name', event.target.value)} /></label>

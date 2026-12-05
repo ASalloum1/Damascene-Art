@@ -107,7 +107,7 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
         </div>
       )}
     >
-      <form id="admin-direct-add" className={styles.directForm} onSubmit={submit}>
+      <form id="admin-direct-add" className={`${styles.directForm} ${intake.intakeWindow}`} onSubmit={submit}>
         {product ? (
           <div className={`${intake.selectedProduct} ${styles.wideField}`}>
             {product.image ? <img className={intake.selectedImage} src={resolveImageUrl(product.image)} alt={product.name} /> : null}
