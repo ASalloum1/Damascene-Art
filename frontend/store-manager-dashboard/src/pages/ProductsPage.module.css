@@ -354,8 +354,7 @@
 }
 
 .field input:focus-visible,
-.field textarea:focus-visible,
-.upload:focus-within {
+.field textarea:focus-visible {
   outline: 2px solid var(--color-navy);
   outline-offset: 2px;
 }
@@ -363,31 +362,6 @@
 .field input[readonly] {
   background: var(--color-cream);
   color: var(--color-text-secondary);
-}
-
-.upload {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-block-size: 52px;
-  padding: var(--space-3);
-  border: 1px dashed var(--color-gold-dark);
-  border-radius: var(--radius-md);
-  color: var(--color-navy);
-  cursor: pointer;
-}
-
-.upload input {
-  max-inline-size: 100%;
-  margin-inline-start: auto;
-  color: var(--color-text-primary);
-}
-
-.imagePreview {
-  inline-size: 120px;
-  block-size: 120px;
-  border-radius: var(--radius-md);
-  object-fit: cover;
 }
 
 .selectedProduct {

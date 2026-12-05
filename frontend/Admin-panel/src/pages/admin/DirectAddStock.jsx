@@ -2,7 +2,7 @@
 // from the header's "Add Product", or a batch for an existing card from its row menu, added and approved at once
 // into the chosen location. The photo control stays the app's own (#98 owns the image sections).
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, ImagePlus, QrCode } from 'lucide-react';
+import { ArrowLeft, ArrowRight, QrCode } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
@@ -11,6 +11,7 @@ import { productCode } from '../../../../shared/productCode.mjs';
 import { moneyText } from '../../../../shared/productRequestLabels.js';
 import '../../../../shared/approvedRestockTheme.css';
 import intake from '../../../../shared/productIntake.module.css';
+import PhotoUploadCard from '../../../../shared/PhotoUploadCard.jsx';
 import { describeApiError, directAddProductRequest, fetchProductRequestLocations } from '../../api/adminApi.js';
 import { resolveImageUrl } from '../../utils/imageUrl.js';
 import QrCodePreview from '../../components/products/QrCodePreview.jsx';
@@ -118,11 +119,10 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
           </div>
         ) : (
           <>
+            <div className={styles.wideField}><PhotoUploadCard file={image} previewUrl={imagePreview} onChange={setImage} required english={english} /></div>
             <label>{english ? 'Product name' : 'اسم الصنف'}<input required maxLength={255} value={form.name} onChange={change('name')} /></label>
             <label>{english ? 'Approved price' : 'السعر المعتمد'}<input required type="number" min="0" step="0.01" value={form.price} onChange={change('price')} /></label>
             <label className={styles.wideField}>{english ? 'Material and specifications' : 'المادة والمواصفات'}<textarea required rows={3} value={form.details} onChange={change('details')} /></label>
-            <label className={`${styles.upload} ${styles.wideField}`}><ImagePlus size={18} aria-hidden="true" />{english ? 'Card photo' : 'صورة البطاقة'}<input required type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setImage(event.target.files?.[0] || null)} /></label>
-            {imagePreview ? <img className={`${styles.wideField} ${intake.selectedImage}`} src={imagePreview} alt={english ? 'Card photo preview' : 'معاينة صورة البطاقة'} /> : null}
           </>
         )}
         <label>{english ? 'Quantity' : 'الكمية'}<input required type="number" min="1" step="1" value={form.quantity} onChange={change('quantity')} /></label>

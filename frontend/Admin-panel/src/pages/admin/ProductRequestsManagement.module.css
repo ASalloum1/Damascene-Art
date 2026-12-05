@@ -46,22 +46,6 @@
   grid-column: 1 / -1;
 }
 
-.upload {
-  grid-column: 1 / -1;
-  display: flex !important;
-  align-items: center;
-  flex-wrap: wrap;
-  padding: var(--space-3);
-  border: 1px dashed var(--color-gold-dark);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-}
-
-.upload input {
-  border: 0;
-  padding: 0;
-}
-
 .modalFooter {
   display: flex;
   align-items: center;

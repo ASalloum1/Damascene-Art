@@ -197,7 +197,10 @@ test('an admin reviews a branch request and directly adds a product into the war
   await dialog.getByLabel('اسم الصنف').fill(product);
   await dialog.getByLabel('السعر المعتمد').fill('315');
   await dialog.getByLabel('المادة والمواصفات').fill('نحاس دمشقي، قطعة اختبار للمستودع');
-  await dialog.getByLabel('صورة البطاقة').setInputFiles('tests/fixtures/product-request.png');
+  await dialog.getByLabel('صورة الصنف').setInputFiles('tests/fixtures/product-request.png');
+  // The approved upload card (#86) previews the chosen photo and offers to change it.
+  await expect(dialog.getByRole('img', 'معاينة صورة الصنف')).toBeVisible();
+  await expect(dialog.getByText('تغيير الصورة')).toBeVisible();
   await dialog.getByLabel('الكمية').fill('6');
   await dialog.getByRole('button', 'إضافة واعتماد مباشرة').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });

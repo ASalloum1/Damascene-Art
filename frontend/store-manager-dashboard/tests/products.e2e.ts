@@ -62,6 +62,9 @@ test('a branch submits new stock and the Online Manager approves it once', async
   await intake.getByLabel('السعر المقترح').fill('240');
   await intake.getByLabel('الكمية الواردة').fill('4');
   await intake.getByLabel('صورة الصنف').setInputFiles('tests/fixtures/product-request.png');
+  // The approved upload card (#86) previews the chosen photo and offers to change it.
+  await expect(intake.getByRole('img', 'معاينة صورة الصنف')).toBeVisible();
+  await expect(intake.getByText('تغيير الصورة')).toBeVisible();
   await app.screenshot('new-product-request-modal-ar-light-desktop');
   await browser.setViewport({ width: 390, height: 844 });
   await expectMobileDrawerClosed(browser);

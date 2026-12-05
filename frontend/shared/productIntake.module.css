@@ -146,3 +146,18 @@
 :global([role="dialog"]):has(.intakeWindow)>:last-child button[type="submit"]:hover{background:var(--color-navy-light)}
 :global(body[data-auth-theme="dark"] [role="dialog"]):has(.intakeWindow)>:last-child button[type="submit"]{background:var(--color-gold-solid);border-color:var(--color-gold-solid);color:var(--color-on-gold)}
 @media (prefers-color-scheme: dark){:global(body[data-auth-theme="system"] [role="dialog"]):has(.intakeWindow)>:last-child button[type="submit"]{background:var(--color-gold-solid);border-color:var(--color-gold-solid);color:var(--color-on-gold)}}
+
+/* The approved single-photo upload card (ProductIntakeCardsPrototype.module.css, commit 24c50983). Selectors carry
+   `.upload` twice-deep so the apps' generic `form label` and `form input` rules do not restyle the action. */
+.upload{position:relative;display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:14px;min-height:100px;padding:14px;text-align:start;background:var(--color-cream);border:1px dashed var(--color-cream-deep);border-radius:var(--radius-md);color:var(--color-navy)}
+.upload:hover{border-color:var(--color-navy)}
+.upload:focus-within{outline:2px solid var(--color-navy);outline-offset:3px}
+.upload .uploadPreview{display:grid;place-items:center;width:58px;height:58px;overflow:hidden;border:1px solid var(--color-cream-deep);border-radius:var(--radius-sm);background:var(--color-white);color:var(--color-gold-dark)}
+.upload .uploadPreview>img{width:100%;height:100%;max-width:none;object-fit:contain;background:var(--color-white)}
+.upload .uploadCopy{display:grid;min-width:0;gap:4px}
+.upload .uploadCopy strong{font-size:var(--font-size-sm);font-weight:600}
+.upload .uploadCopy small{color:var(--color-text-secondary);font-size:var(--font-size-xs);line-height:1.6}
+.upload .uploadAction{position:relative;display:inline-flex;flex:0 0 auto;flex-direction:row;align-items:center;justify-content:center;gap:0;min-height:34px;margin:0;padding:8px 10px;border:1px solid var(--color-cream-deep);border-radius:var(--radius-sm);background:var(--color-white);color:var(--color-navy);font-size:var(--font-size-xs);font-weight:600;white-space:nowrap;cursor:pointer}
+.upload .uploadAction:hover{border-color:var(--color-gold-dark)}
+.upload .uploadAction input[type=file]{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;border:0;opacity:0;cursor:pointer}
+@media(max-width:560px){.upload{grid-template-columns:48px minmax(0,1fr);gap:10px;padding:12px}.upload .uploadPreview{width:48px;height:48px}.upload .uploadAction{grid-column:2;justify-self:start;padding:6px 9px;margin-block-start:-4px}}

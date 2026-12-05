@@ -58,7 +58,7 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
   await intake.getByLabel('اسم الصنف').fill(product);
   await intake.getByLabel('السعر المعتمد').fill('150');
   await intake.getByLabel('المادة والمواصفات').fill('نحاس دمشقي');
-  await intake.getByLabel('صورة البطاقة').setInputFiles('tests/fixtures/product-request.png');
+  await intake.getByLabel('صورة الصنف').setInputFiles('tests/fixtures/product-request.png');
   await intake.getByLabel('الكمية').fill('4');
   await intake.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي · مستودع' });
   await intake.getByRole('button', 'إضافة واعتماد مباشرة').tap();
