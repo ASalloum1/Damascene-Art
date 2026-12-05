@@ -379,6 +379,19 @@ class PortalController extends Controller
         }, 'Source order updated successfully.', 'Unable to update source order right now.');
     }
 
+    public function updateProduct(Request $request, int $product): JsonResponse
+    {
+        return $this->respond(function () use ($request, $product): array {
+            $data = $this->validateApiRequest($request, [
+                'name' => ['sometimes', 'string', 'max:255'],
+                'details' => ['sometimes', 'nullable', 'string', 'max:10000'],
+                'price' => ['sometimes', 'numeric', 'min:0'],
+            ]);
+
+            return ['product' => $this->backofficeService->updateCard($product, $data)];
+        }, 'Product updated successfully.', 'Unable to update the product right now.');
+    }
+
     public function updateProductOnlineVisibility(Request $request, int $product): JsonResponse
     {
         return $this->respond(function () use ($request, $product): array {
