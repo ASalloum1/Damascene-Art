@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { AlertTriangle, Check, ClipboardList, Package, Plus, Search, Send, Trash2, X, XCircle } from 'lucide-react';
+import { AlertTriangle, Check, ClipboardList, Package, Pencil, Plus, QrCode, Search, Send, Trash2, Truck, X, XCircle } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { countWords } from '../../../shared/countWords.mjs';
 import '../../../shared/approvedRestockTheme.css';
@@ -13,7 +13,8 @@ import { useStoreManager, useStoreResource } from '../context/StoreManagerContex
 import { toLatinNum } from '../utils/formatters.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import styles from '../../../shared/inventoryTable.module.css';
-import ProductDetailsDialog from '../../../shared/ProductDetailsDialog.jsx';
+import ProductDetailsHost from './ProductDetailsHost.jsx';
+import { useCatalogRows, useOnlineVisibility } from './productCatalogData.js';
 import { productCode } from '../../../shared/productCode.mjs';
 
 function ProductImage({ product }) {
@@ -31,7 +32,7 @@ const isInvalidQuantity = (value) => {
   return raw !== '' && (!Number.isInteger(Number(raw)) || Number(raw) < 1);
 };
 
-export default function InventoryPage({ onNavigate, initialProductId = null }) {
+export default function InventoryPage({ onNavigate, onProductAction, initialProductId = null }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const lang = english ? 'en' : 'ar';
@@ -100,7 +101,17 @@ export default function InventoryPage({ onNavigate, initialProductId = null }) {
   // Selection order, as in the approved modal.
   const productsById = useMemo(() => new Map(products.map((product) => [product.id, product])), [products]);
   const selectedProducts = [...selectedIds].map((id) => productsById.get(id)).filter(Boolean);
-  const details = productsById.get(detailsId);
+  const { rows: catalogRows, sources: storeSources } = useCatalogRows(productsResource.data, { onlineManager, storeName: site });
+  const visibility = useOnlineVisibility({ english, refresh: productsResource.refresh, sources: storeSources });
+  const details = catalogRows.find((product) => product.id === detailsId) ?? null;
+  // The approved details actions (#86); the ones the products tab owns run there.
+  const detailActions = (product) => [
+    { label: english ? 'Print QR Labels' : 'طباعة ملصقات QR', icon: QrCode, disabled: !product.qr_code, onClick: () => onProductAction?.('print', product.id) },
+    { label: english ? 'Add Batch' : 'إضافة دفعة', icon: Plus, onClick: () => onProductAction?.('batch', product.id) },
+    { label: english ? 'Refill Request' : 'طلب تعبئة', icon: Package, onClick: () => refill(product.id) },
+    ...(onlineManager ? [] : [{ label: english ? 'Request Edit' : 'طلب تعديل', icon: Pencil, onClick: () => onProductAction?.('edit', product.id) }]),
+    { label: english ? 'Transfer Stock' : 'نقل بضاعة', icon: Truck, onClick: () => onProductAction?.('transfer', product.id) },
+  ];
 
   const stockBadge = (balance) => (
     <Badge text={balance === 0 ? label.out : balance <= 3 ? label.low : label.inStock} variant={stockVariant(balance)} />
@@ -292,17 +303,12 @@ export default function InventoryPage({ onNavigate, initialProductId = null }) {
       </section>
 
       {details ? (
-        <ProductDetailsDialog
-          Modal={Modal}
-          Badge={Badge}
+        <ProductDetailsHost
           product={details}
-          imageSrc={resolveImageUrl(details.image)}
           english={english}
-          stockTitle={onlineManager
-            ? (english ? 'Online Store Stock' : 'رصيد المتجر الإلكتروني')
-            : (english ? 'Branch Stock' : 'رصيد الفرع')}
-          rows={[{ id: 'own', name: site, quantity: balanceFor(details) }]}
-          actions={<Button variant="outline" icon={Package} onClick={() => refill(details.id)}>{english ? 'Refill Request' : 'طلب تعبئة'}</Button>}
+          onlineManager={onlineManager}
+          visibility={visibility}
+          actions={detailActions(details)}
           onClose={() => setDetailsId(null)}
         />
       ) : null}

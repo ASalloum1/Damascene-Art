@@ -100,6 +100,7 @@ test('a branch manager submits a multi-item restock with an optional manager est
   await expect(details).toContainText(trayCode);
   await expect(details).toContainText('رصيد الفرع');
   await expect(details).not.toContainText('المستودع المركزي');
+  await expect(details.getByRole('button', 'طلب تعديل')).toBeVisible();
   await details.getByRole('button', 'إغلاق').tap();
   expect(await hasArabicDigits(browser)).toBe(false);
   await app.screenshot('inventory-metrics-table-ar-light-desktop');
@@ -465,8 +466,12 @@ test('an Online Manager submits a restock request in English dark mode and canno
   const mirrorDetails = screen.getByRole('dialog', 'Mosaic Mirror');
   await expect(mirrorDetails).toContainText('Base Price');
   await expect(mirrorDetails).toContainText('QR-DA-');
-  await expect(mirrorDetails).not.toContainText('المستودع');
-  await expect(mirrorDetails).not.toContainText('Downtown');
+  // Branches, the online store and the warehouse grant (offered); never the warehouse's own stock.
+  await expect(mirrorDetails).toContainText('Downtown');
+  await expect(mirrorDetails).toContainText('Warehouse allowance');
+  await expect(mirrorDetails).not.toContainText('المستودع المركزي');
+  await expect(mirrorDetails.getByRole('switch', 'Online visibility of Mosaic Mirror')).toBeVisible();
+  await expect(mirrorDetails.getByRole('button', 'Refill Request')).toBeVisible();
   await mirrorDetails.getByRole('button', 'Close').tap();
   await mirror.getByRole('button', 'Add to Request').tap();
   await main.getByRole('button', 'Review & Send Restock (1)').tap();

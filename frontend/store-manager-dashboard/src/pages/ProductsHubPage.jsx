@@ -43,6 +43,13 @@ export default function ProductsHubPage({ onNavigate, navigationOptions = {}, on
     setRefillProductId(productId);
     onTabChange?.('inventory');
   };
+  // Details actions chosen in the inventory tab run where the products tab keeps them.
+  const [productAction, setProductAction] = useState(null);
+  const runProductAction = (action, id) => {
+    setRefillProductId(null);
+    setProductAction({ action, id });
+    onTabChange?.(action === 'transfer' ? 'transfers' : 'catalog');
+  };
 
   const subtitle = isOnlineManager
     ? (english ? 'Manage products, shared QR labels & stock across all stores' : 'عرض وتتبع منتجات كل المتاجر والمستودع وملصقات QR')
@@ -56,9 +63,9 @@ export default function ProductsHubPage({ onNavigate, navigationOptions = {}, on
     <ProductsHubChrome english={english} subtitle={subtitle} tabs={tabs} activeTab={activeTab} onSelect={selectTab}>
       <Suspense fallback={fallback}>
         {activeTab === 'catalog' ? (
-          <ProductsPage key="catalog" embedded onTabChange={onTabChange} onRequestRefill={requestRefill} onNavigate={onNavigate} navigationOptions={{ ...navigationOptions, tab: 'catalog' }} />
+          <ProductsPage key="catalog" embedded onTabChange={onTabChange} onRequestRefill={requestRefill} productAction={productAction} onNavigate={onNavigate} navigationOptions={{ ...navigationOptions, tab: 'catalog' }} />
         ) : activeTab === 'inventory' ? (
-          <InventoryPage onNavigate={onNavigate} navigationOptions={navigationOptions} initialProductId={refillProductId} />
+          <InventoryPage onNavigate={onNavigate} onProductAction={runProductAction} navigationOptions={navigationOptions} initialProductId={refillProductId} />
         ) : activeTab === 'transfers' ? (
           <StockTransfersPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
         ) : activeTab === 'review-requests' && isOnlineManager ? (

@@ -17,9 +17,9 @@ import { useStoreManager, useStoreResource } from '../context/StoreManagerContex
 import { formatCurrency, toLatinNum } from '../utils/formatters.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { HubActions } from '../../../shared/ProductsHubChrome.jsx';
-import ProductDetailsDialog from '../../../shared/ProductDetailsDialog.jsx';
-import VisibilitySwitch from '../../../shared/VisibilitySwitch.jsx';
 import ProductCatalog from './ProductCatalog.jsx';
+import ProductDetailsHost from './ProductDetailsHost.jsx';
+import { useCatalogRows, useOnlineVisibility } from './productCatalogData.js';
 import styles from './ProductsPage.module.css';
 
 const StockTransfersPage = lazy(() => import('./StockTransfersPage.jsx'));
@@ -98,7 +98,7 @@ function QrFormatPills({ format, onChange, english, showDimensions = false }) {
   );
 }
 
-export default function ProductsPage({ navigationOptions = {}, embedded = false, onTabChange, onRequestRefill }) {
+export default function ProductsPage({ navigationOptions = {}, embedded = false, onTabChange, onRequestRefill, productAction = null }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const { showToast } = useToast();
@@ -156,58 +156,22 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
   }, [english, products, search]);
 
   const [detailsId, setDetailsId] = useState(null);
-  const [savingKey, setSavingKey] = useState('');
-  const [catalogError, setCatalogError] = useState('');
+  const [handledAction, setHandledAction] = useState(null);
   const onlineStoreName = english ? 'Online Store' : 'المتجر الإلكتروني';
-  // Online manager: branches, the online store and the warehouse grant (offered quantity), never warehouse stock (ADR 0006).
-  const catalogRows = useMemo(() => products.map((product) => {
-    const categoryName = product.category?.name ?? product.category ?? '';
-    if (!onlineManager) {
-      return { ...product, categoryName, locations: [{ key: 'own', name: storeName, nameEn: storeName, quantity: product.stock }] };
-    }
-    const sources = product.sources ?? [];
-    return {
-      ...product,
-      categoryName,
-      stock: product.available_quantity ?? product.stock,
-      onlineVisible: product.online_visible !== false,
-      locations: [
-        ...sources.filter((source) => source.kind !== 'warehouse').map((source) => ({ key: source.store_id, name: source.name, nameEn: source.name, quantity: source.location_quantity ?? 0 })),
-        { key: 'online', name: 'المتجر الإلكتروني', nameEn: 'Online Store', quantity: product.own_stock ?? 0 },
-        ...sources.filter((source) => source.kind === 'warehouse').map((source) => ({ key: source.store_id, name: 'منحة المستودع', nameEn: 'Warehouse allowance', quantity: source.offered_quantity ?? 0 })),
-      ],
-    };
-  }), [onlineManager, products, storeName]);
-  const storeSources = useMemo(() => (productsResource.data?.sources ?? []).map((source) => ({
-    ...source,
-    name: source.kind === 'warehouse' ? 'منحة المستودع' : source.name,
-    nameEn: source.kind === 'warehouse' ? 'Warehouse allowance' : source.name,
-  })), [productsResource.data]);
+  const { rows: catalogRows, sources: storeSources } = useCatalogRows(productsResource.data, { onlineManager, storeName });
+  const visibility = useOnlineVisibility({ english, refresh: productsResource.refresh, sources: storeSources });
   const detailsProduct = catalogRows.find((product) => product.id === detailsId) ?? null;
 
-  async function saveOnline(key, call, failure) {
-    setSavingKey(key);
-    setCatalogError('');
-    try {
-      await call();
-      productsResource.refresh();
-    } catch (error) {
-      console.error('ProductsPage.saveOnline: online visibility update failed', { key, status: error?.status });
-      setCatalogError(failure);
-    } finally {
-      setSavingKey('');
-    }
-  }
-  const toggleStore = (source) => saveOnline(`source-${source.store_id}`, () => request('updateSourceStatus', source.store_id, !source.enabled), english ? 'The store could not be updated. Try again.' : 'تعذّر تحديث المصدر. أعد المحاولة.');
-  const toggleProductOnline = (product) => saveOnline(`product-${product.id}`, () => request('updateProductOnlineVisibility', product.id, !product.onlineVisible), english ? 'The product could not be updated. Try again.' : 'تعذّر تحديث ظهور المنتج. أعد المحاولة.');
-  const toggleProductSource = (product, source) => saveOnline(`product-${product.id}-${source.store_id}`, () => request('updateProductSource', product.id, source.store_id, !source.visible), english ? 'The product source could not be saved. Try again.' : 'تعذّر حفظ اختيار المنتج. أعد المحاولة.');
-  function moveStore(index, offset) {
-    const ids = storeSources.map((source) => source.store_id);
-    const target = index + offset;
-    if (target < 0 || target >= ids.length) return;
-    [ids[index], ids[target]] = [ids[target], ids[index]];
-    saveOnline('source-order', () => request('updateSourceOrder', ids), english ? 'The source order could not be saved. Try again.' : 'تعذّر حفظ ترتيب المصادر. أعد المحاولة.');
-  }
+  // An action chosen in the inventory tab's details window runs here once the catalog has loaded.
+  const pendingProduct = productAction && productAction !== handledAction ? products.find((product) => product.id === productAction.id) : null;
+  useEffect(() => {
+    if (!pendingProduct) return;
+    setHandledAction(productAction);
+    if (productAction.action === 'print') openSingleQrModal(pendingProduct);
+    else if (productAction.action === 'batch') openIntake(pendingProduct);
+    else if (productAction.action === 'edit') openModification(pendingProduct);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per navigation intent
+  }, [pendingProduct]);
 
   // The approved row menu: view, print QR, add a batch, refill, request an edit, transfer.
   const productActions = (product) => [
@@ -471,7 +435,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       {tab === 'catalog' ? (
         <section className={styles.section} aria-label={english ? 'Products' : 'المنتجات'}>
           {productsResource.error ? <p className={styles.error} role="alert">{english ? 'Could not load products. Refresh the page or check the connection.' : 'تعذّر تحميل المنتجات. حدّث الصفحة أو تحقق من الاتصال.'}</p> : null}
-          {catalogError ? <p className={styles.error} role="alert">{catalogError}</p> : null}
+          {visibility.error ? <p className={styles.error} role="alert">{visibility.error}</p> : null}
           {productsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading product cards...' : 'جاري تحميل بطاقات الأصناف...'}</div> : (
           <ProductCatalog
             english={english}
@@ -481,7 +445,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
             onToggleQr={toggleQrSelection}
             actions={productActions}
             onOpenDetails={(product) => setDetailsId(product.id)}
-            publication={onlineManager ? { sources: storeSources, busyKey: savingKey, onToggleStore: toggleStore, onMoveStore: moveStore, onToggleProduct: toggleProductOnline } : null}
+            publication={onlineManager ? { sources: storeSources, busyKey: visibility.savingKey, onToggleStore: visibility.toggleStore, onMoveStore: visibility.moveStore, onToggleProduct: visibility.toggleProduct } : null}
             emptyState={<EmptyState icon={Boxes} title={products.length ? (english ? 'No matching results' : 'لا توجد نتائج مطابقة') : (english ? 'No product cards yet' : 'لا توجد بطاقات أصناف بعد')} description={products.length ? (english ? 'Try another search.' : 'جرّب كلمة بحث أخرى.') : (english ? 'Approved cards appear here after they are added to the catalog.' : 'تظهر البطاقات المعتمدة هنا عند إضافتها إلى الكتالوج.')} />}
             selectionBar={selectedQrProducts.length ? (
             <div className={styles.qrSelectionBar} role="region" aria-label={english ? 'QR label selection' : 'تحديد ملصقات QR'}>
@@ -581,41 +545,12 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       </Modal>
 
       {detailsProduct ? (
-        <ProductDetailsDialog
-          Modal={Modal}
-          Badge={Badge}
-          product={{ ...detailsProduct, category: detailsProduct.categoryName }}
-          imageSrc={resolveImageUrl(detailsProduct.image)}
+        <ProductDetailsHost
+          product={detailsProduct}
           english={english}
-          size={onlineManager ? 'xl' : 'lg'}
-          stockTitle={onlineManager ? (english ? 'Stock by Store' : 'الأرصدة حسب المتجر') : (english ? 'Branch Stock' : 'رصيد الفرع')}
-          rows={detailsProduct.locations.map((site) => ({ id: site.key, name: english ? site.nameEn : site.name, quantity: site.quantity }))}
-          visibility={onlineManager ? (detailsProduct.sources ?? []).map((source) => {
-            const label = source.kind === 'warehouse' ? (english ? 'Warehouse allowance' : 'منحة المستودع') : source.name;
-            return {
-              id: source.store_id,
-              label,
-              name: english ? `Online visibility of ${detailsProduct.name} from ${label}` : `ظهور ${detailsProduct.name} من ${label} أونلاين`,
-              checked: detailsProduct.onlineVisible && source.enabled && source.visible,
-              disabled: !detailsProduct.onlineVisible || !source.enabled,
-              disabledText: !detailsProduct.onlineVisible ? (english ? 'Product hidden' : 'الصنف مخفي بالكامل') : (english ? 'Store hidden' : 'المتجر مخفي بالكامل'),
-              busy: savingKey === `product-${detailsProduct.id}-${source.store_id}`,
-              onChange: () => toggleProductSource(detailsProduct, source),
-            };
-          }) : null}
-          productSwitch={onlineManager ? (
-            <VisibilitySwitch
-              english={english}
-              label={detailsProduct.onlineVisible ? (english ? 'Hide Product' : 'إخفاء المنتج') : (english ? 'Show Product' : 'إظهار المنتج')}
-              name={english ? `Online visibility of ${detailsProduct.name}` : `ظهور ${detailsProduct.name} أونلاين`}
-              checked={detailsProduct.onlineVisible}
-              busy={savingKey === `product-${detailsProduct.id}`}
-              onChange={() => toggleProductOnline(detailsProduct)}
-            />
-          ) : null}
-          actions={productActions(detailsProduct).slice(1).map((action) => (
-            <Button key={action.label} variant="outline" icon={action.icon} disabled={action.disabled} onClick={() => { setDetailsId(null); action.onClick(); }}>{action.label}</Button>
-          ))}
+          onlineManager={onlineManager}
+          visibility={visibility}
+          actions={productActions(detailsProduct).slice(1)}
           onClose={() => setDetailsId(null)}
         />
       ) : null}
