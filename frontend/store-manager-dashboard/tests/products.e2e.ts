@@ -359,6 +359,17 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   await arabicNavigation.getByRole('button', 'إدارة المنتجات').tap();
   const arabicRow = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   const arabicQrPrice = `${Number(productPrice.replace(/[^\d.]/g, '')).toLocaleString('en-US')} $`;
+  // The row menu is keyboard operable: open, rove, and Escape back to its trigger.
+  const focusedText = () => browser.evaluate(() => document.activeElement?.textContent?.trim() || document.activeElement?.getAttribute('aria-label'));
+  await arabicRow.getByRole('button', 'خيارات').tap();
+  await expect.poll(() => browser.evaluate(() => document.activeElement?.getAttribute('role'))).toBe('menuitem');
+  const firstItem = await focusedText();
+  await browser.keyboard.press('End');
+  await expect.poll(focusedText).not.toBe(firstItem);
+  await browser.keyboard.press('Home');
+  await expect.poll(focusedText).toBe(firstItem);
+  await browser.keyboard.press('Escape');
+  await expect.poll(focusedText).toBe('خيارات');
   await arabicRow.getByRole('button', 'خيارات').tap();
   await arabicRow.getByRole('menuitem', 'طباعة ملصقات QR').tap();
   const arabicDialog = screen.getByRole('dialog', 'طباعة ملصقات QR لصنف واحد');
