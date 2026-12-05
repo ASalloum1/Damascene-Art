@@ -92,7 +92,7 @@ export default function WarehouseAllowancesPage() {
         <div className={styles.heading}>
           <div className={styles.icon} aria-hidden="true"><Warehouse size={26} /></div>
           <div>
-            <h1>منح مخزون المستودع</h1>
+            <h2>منح مخزون المستودع</h2>
             <p>حدّد الكمية التي يمكن للمتجر الإلكتروني عرضها للبيع من رصيد المستودع.</p>
           </div>
         </div>

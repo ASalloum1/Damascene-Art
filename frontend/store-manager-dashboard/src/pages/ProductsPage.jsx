@@ -15,6 +15,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { formatCurrency, toLatinNum } from '../utils/formatters.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
+import { HubActions } from '../../../shared/ProductsHubChrome.jsx';
 import styles from './ProductsPage.module.css';
 
 const StockTransfersPage = lazy(() => import('./StockTransfersPage.jsx'));
@@ -159,14 +160,14 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
   }, [english, products, search]);
 
   const copy = english ? {
-    products: 'Products', subtitle: 'Shared product cards and this location’s stock.', catalog: 'Catalog', intake: 'Add stock', myRequests: 'My Requests',
-    transfers: 'Transfers', view: 'Product view', table: 'Table view', grid: 'Grid view', newProduct: 'Suggest a product', addStock: 'Add stock to existing product',
+    products: 'Products', catalog: 'Catalog', intake: 'Add stock',
+    view: 'Product view', table: 'Table view', grid: 'Grid view', newProduct: 'Suggest a product', addStock: 'Add stock to existing product',
     refresh: 'Refresh requests', cards: 'Product cards', locationBalance: `Balance for ${storeName}`, searchProducts: 'Search products', searchPlaceholder: 'Search by name, details, or product ID',
     category: 'Category', sharedPrice: 'Shared price', stock: 'Location balance', actions: 'Actions', notCategorized: 'Uncategorized', noDetails: 'No product details',
     proposeProduct: 'Suggest a new product', noResults: 'No matching products', noProducts: 'No product cards yet', trySearch: 'Try another search.',
     approveCards: 'Approved cards appear here when added to the catalog.', requestRestock: 'Request restock', requestEdit: 'Request edit', addBatch: 'Add a batch',
     findProduct: 'Search for a product', findPlaceholder: 'Search by name, card number, or details', chooseProduct: 'Choose an existing product',
-    requestSubtitle: 'Track requests sent by this account.', requestDetails: 'Request details',
+    requestDetails: 'Request details',
     restock: 'Restock',
     requestCount: 'requests', pending: 'Awaiting review', approvedStatus: 'Approved', linked: 'Linked', rejected: 'Rejected', processing: 'In review',
     partiallyFulfilled: 'Partially fulfilled', awaitingPurchase: 'Awaiting purchase', fulfilled: 'Fulfilled', closed: 'Closed',
@@ -175,14 +176,14 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     currentBalance: 'Current stock', noStockImpact: 'This card change does not affect stock.', effect: 'Stock impact', before: 'Before', after: 'After', reviewer: 'Reviewed by',
     waiting: 'Waiting for the Stores Manager or Online Manager', reason: 'Rejection reason', today: 'Date', piece: 'pcs', update: 'Refresh',
   } : {
-    products: 'إدارة المنتجات', subtitle: 'بطاقات مشتركة ورصيد مستقل لهذا الموقع.', catalog: 'المنتجات', intake: 'إضافة البضاعة', myRequests: 'طلباتي',
-    transfers: 'تحويلات البضاعة', view: 'طريقة عرض المنتجات', table: 'عرض الجدول', grid: 'عرض الشبكة', newProduct: 'إضافة صنف جديد', addStock: 'إضافة بضاعة لصنف موجود',
+    products: 'إدارة المنتجات', catalog: 'المنتجات', intake: 'إضافة البضاعة',
+    view: 'طريقة عرض المنتجات', table: 'عرض الجدول', grid: 'عرض الشبكة', newProduct: 'إضافة صنف جديد', addStock: 'إضافة بضاعة لصنف موجود',
     refresh: 'تحديث الطلبات', cards: 'بطاقات الأصناف', locationBalance: `الرصيد في ${storeName}`, searchProducts: 'البحث في المنتجات', searchPlaceholder: 'ابحث بالاسم أو المواصفات أو رقم الصنف',
     category: 'التصنيف', sharedPrice: 'السعر المشترك', stock: 'رصيد الموقع', actions: 'الإجراءات', notCategorized: 'غير مصنف', noDetails: 'لا توجد مواصفات مسجلة',
     proposeProduct: 'اقتراح صنف جديد', noResults: 'لا توجد نتائج مطابقة', noProducts: 'لا توجد بطاقات أصناف بعد', trySearch: 'جرّب كلمة بحث أخرى.',
     approveCards: 'تظهر البطاقات المعتمدة هنا عند إضافتها إلى الكتالوج.', requestRestock: 'طلب تعبئة', requestEdit: 'طلب تعديل', addBatch: 'إضافة دفعة',
     findProduct: 'البحث عن صنف', findPlaceholder: 'ابحث بالاسم أو رقم البطاقة أو المواصفات', chooseProduct: 'اختر الصنف الموجود',
-    requestSubtitle: 'تابع الطلبات المرسلة من هذا الحساب.', requestDetails: 'تفاصيل الطلب',
+    requestDetails: 'تفاصيل الطلب',
     restock: 'طلب تعبئة',
     requestCount: 'طلبات', pending: 'بانتظار المراجعة', approvedStatus: 'معتمد', linked: 'تم الربط', rejected: 'مرفوض', processing: 'قيد المراجعة',
     partiallyFulfilled: 'تلبية جزئية', awaitingPurchase: 'بانتظار الشراء', fulfilled: 'تمت التلبية', closed: 'مغلق',
@@ -402,27 +403,20 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
 
   return (
     <div className={styles.page} lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
-      <header className={styles.header}>
-        <div className={styles.heading}>
-          <Package size={25} aria-hidden="true" />
-          <div>
-            <h1>{tab === 'requests' ? copy.myRequests : tab === 'transfers' ? copy.transfers : english ? 'Product management' : 'إدارة المنتجات'}</h1>
-            <p>{tab === 'requests' ? copy.requestSubtitle : copy.subtitle}</p>
-          </div>
-        </div>
+      <HubActions>
         {tab === 'catalog' ? (
-          <div className={styles.headerActions}>
+          <>
             <div className={styles.viewToggle} role="group" aria-label={english ? 'Product view' : 'طريقة عرض المنتجات'}>
               <button type="button" aria-label={english ? 'Table view' : 'عرض الجدول'} aria-pressed={view === 'table'} onClick={() => setView('table')}><List size={18} /></button>
               <button type="button" aria-label={english ? 'Grid view' : 'عرض الشبكة'} aria-pressed={view === 'grid'} onClick={() => setView('grid')}><Grid2X2 size={18} /></button>
             </div>
             <Button icon={Plus} onClick={() => openIntake()}>{english ? 'Add new product' : 'إضافة صنف جديد'}</Button>
             <Button variant="outline" icon={Boxes} onClick={() => setTab('intake')}>{english ? 'Add stock to existing product' : 'إضافة بضاعة لصنف موجود'}</Button>
-          </div>
+          </>
         ) : tab === 'requests' ? (
           <Button variant="outline" icon={RefreshCw} onClick={requestsResource.refresh} disabled={requestsResource.isLoading}>{english ? 'Refresh requests' : 'تحديث الطلبات'}</Button>
         ) : null}
-      </header>
+      </HubActions>
 
       {!embedded ? <nav className={styles.tabs} aria-label={english ? 'Product management' : 'إدارة المنتجات'}>
         <button type="button" aria-current={tab === 'catalog' ? 'page' : undefined} onClick={() => setTab('catalog')}><Package size={17} />{english ? 'Products' : 'المنتجات'}</button>
@@ -519,7 +513,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
             {english ? 'Loading transfers...' : 'جارٍ تحميل التحويلات...'}
           </div>
         )}>
-          <StockTransfersPage navigationOptions={navigationOptions} embedded />
+          <StockTransfersPage navigationOptions={navigationOptions} />
         </Suspense>
       ) : (
         <div>

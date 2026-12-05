@@ -90,7 +90,7 @@ export default function OnlineSalesSourcesPage() {
     <div className={styles.page}>
       <header className={styles.pageHeader}>
         <div>
-          <h1 className={styles.pageTitle}>مصادر البيع للأونلاين</h1>
+          <h2 className={styles.pageTitle}>مصادر البيع للأونلاين</h2>
           <p className={styles.pageDescription}>
             فعّل الفروع المتاحة، ثم اختر المنتجات التي يمكن بيعها من كل مصدر.
             إيقاف المصدر يحفظ اختيارات المنتجات.

@@ -12,6 +12,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { toLatinNum } from '../utils/formatters.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
+import { HubActions } from '../../../shared/ProductsHubChrome.jsx';
 import styles from './InventoryPage.module.css';
 
 function ProductImage({ product }) {
@@ -52,7 +53,7 @@ export default function InventoryPage({ onNavigate, initialProductId = null }) {
     : (english ? 'Branch' : 'الفرع'));
   const label = english
     ? {
-        title: 'Inventory', description: 'Search current balances and request stock for several products at once.', openRequests: 'My Requests',
+        openRequests: 'My Requests',
         indicators: 'Inventory indicators', siteProducts: 'Site Products', lowStock: 'Low Stock', outOfStock: 'Out of Stock',
         out: 'Out of stock', low: 'Low stock', inStock: 'In stock',
         stockLevels: 'Product stock levels', heading: `${site} Stock`, hint: 'Alert at 3 units or less. Select products then click Review & Send Restock.',
@@ -67,7 +68,7 @@ export default function InventoryPage({ onNavigate, initialProductId = null }) {
         submitError: 'The restock request could not be submitted. Check your connection and try again.',
       }
     : {
-        title: 'إدارة المخزون', description: 'ابحث عن الرصيد الحالي واطلب تعبئة عدة أصناف معاً.', openRequests: 'طلباتي',
+        openRequests: 'طلباتي',
         indicators: 'مؤشرات المخزون', siteProducts: 'أصناف الموقع', lowStock: 'مخزون منخفض', outOfStock: 'نافد المخزون',
         out: 'نافد', low: 'منخفض', inStock: 'متوفر',
         stockLevels: 'أرصدة الأصناف', heading: `أرصدة ${site}`, hint: 'تنبيه عند 3 قطع أو أقل. حدّد الأصناف المطلوبة ثم اضغط «مراجعة وإرسال طلب التعبئة».',
@@ -176,13 +177,7 @@ export default function InventoryPage({ onNavigate, initialProductId = null }) {
 
   return (
     <div className={styles.page} lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-approved-theme="">
-      <header className={styles.header}>
-        <div className={styles.heading}>
-          <Package size={25} aria-hidden="true" />
-          <div><h1>{label.title}</h1><p>{label.description}</p></div>
-        </div>
-        {onlineManager ? <Button variant="outline" onClick={() => onNavigate?.('my-requests')}>{label.openRequests}</Button> : null}
-      </header>
+      <HubActions>{onlineManager ? <Button variant="outline" onClick={() => onNavigate?.('my-requests')}>{label.openRequests}</Button> : null}</HubActions>
 
       <div className={styles.metrics} role="group" aria-label={label.indicators}>
         {[

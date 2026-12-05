@@ -52,7 +52,7 @@ test('branch and online managers move split stock through one customer order', a
   await signIn(app, screen, onlineManager);
   const onlineNavigation = screen.getByRole('navigation', 'القائمة الرئيسية');
   await app.open('/store/?page=online-transfers');
-  await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible();
   await expect(main.getByRole('region', 'الأرصدة حسب الصلاحية')).toBeVisible();
   await expect(onlineNavigation.getByRole('button', 'طلبات الزبائن')).toBeVisible();
   await onlineNavigation.getByRole('button', 'طلبات الزبائن').tap();

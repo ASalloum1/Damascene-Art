@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
-import styles from './HubTabs.module.css';
+import ProductsHubChrome from '../../../shared/ProductsHubChrome.jsx';
 
 const ProductsPage = lazy(() => import('./ProductsPage.jsx'));
 const InventoryPage = lazy(() => import('./InventoryPage.jsx'));
@@ -25,7 +25,7 @@ const ONLINE_TABS = [
 ];
 
 export default function ProductsHubPage({ onNavigate, navigationOptions = {}, onTabChange }) {
-  const { user } = useAuth();
+  const { user, storeName } = useAuth();
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const isOnlineManager = user?.role === 'online-manager';
@@ -45,30 +45,16 @@ export default function ProductsHubPage({ onNavigate, navigationOptions = {}, on
     onTabChange?.('inventory');
   };
 
+  const subtitle = isOnlineManager
+    ? (english ? 'Manage products, shared QR labels & stock across all stores' : 'عرض وتتبع منتجات كل المتاجر والمستودع وملصقات QR')
+    : (english ? `Manage products & QR labels for ${storeName}` : `عرض وتتبع منتجات ${storeName} وملصقات QR`);
+
   const fallback = (
     <div role="status">{english ? 'Loading section...' : 'جارٍ تحميل القسم...'}</div>
   );
 
   return (
-    <div className={styles.hub}>
-      <div className={styles.tabBar} role="tablist" aria-label={english ? 'Product sections' : 'أقسام إدارة المنتجات'}>
-        {tabs.map((tab) => {
-          const selected = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              className={`${styles.tabBtn} ${selected ? styles.tabActive : ''}`}
-              onClick={() => selectTab(tab.id)}
-            >
-              {english ? tab.en : tab.ar}
-            </button>
-          );
-        })}
-      </div>
-
+    <ProductsHubChrome english={english} subtitle={subtitle} tabs={tabs} activeTab={activeTab} onSelect={selectTab}>
       <Suspense fallback={fallback}>
         {activeTab === 'catalog' ? (
           isOnlineManager
@@ -77,13 +63,13 @@ export default function ProductsHubPage({ onNavigate, navigationOptions = {}, on
         ) : activeTab === 'inventory' ? (
           <InventoryPage onNavigate={onNavigate} navigationOptions={navigationOptions} initialProductId={refillProductId} />
         ) : activeTab === 'transfers' ? (
-          <StockTransfersPage embedded={!isOnlineManager} onNavigate={onNavigate} navigationOptions={navigationOptions} />
+          <StockTransfersPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
         ) : activeTab === 'review-requests' && isOnlineManager ? (
           <ProductRequestsPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
         ) : (
           <ProductsPage key="requests" embedded onTabChange={onTabChange} onNavigate={onNavigate} navigationOptions={{ ...navigationOptions, tab: 'requests' }} />
         )}
       </Suspense>
-    </div>
+    </ProductsHubChrome>
   );
 }

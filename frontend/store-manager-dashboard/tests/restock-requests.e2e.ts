@@ -68,7 +68,7 @@ test('a branch manager submits a multi-item restock with an optional manager est
   const navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
   await navigation.getByRole('button', 'إدارة المنتجات').tap();
   await main.getByRole('tab', 'المخزون', { exact: true }).tap();
-  await expect(main.getByRole('heading', 'إدارة المخزون', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('tab', 'المخزون', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   await expect(main.getByRole('button', /أصناف الموقع/)).toHaveAttribute('aria-pressed', 'true');
   const lowStockMetric = main.getByRole('button', /مخزون منخفض/);
   const outOfStockMetric = main.getByRole('button', /نافد المخزون/);
@@ -226,7 +226,7 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   const navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
   await navigation.getByRole('button', 'إدارة المنتجات').tap();
   await main.getByRole('tab', 'المخزون', { exact: true }).tap();
-  await expect(main.getByRole('heading', 'إدارة المخزون', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('tab', 'المخزون', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   await main.getByLabel('بحث في أرصدة الأصناف').fill('Mosaic Mirror');
   await main.getByRole('row').filter({ hasText: 'Mosaic Mirror' }).getByRole('button', 'إضافة للطلب').tap();
   await main.getByLabel('بحث في أرصدة الأصناف').fill('Copper Tray');
@@ -248,7 +248,7 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   await app.open('/admin/');
   await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
   await main.getByRole('tab', 'مراجعة الطلبات', { exact: true }).tap();
-  await expect(main.getByRole('heading', 'طلبات المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('tab', 'مراجعة الطلبات', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   const reviewCard = main.getByRole('article').filter({ hasText: request.number });
   await expect(reviewCard).toBeVisible();
   await reviewCard.getByRole('button', /مراجعة الطلب/).tap();
@@ -294,7 +294,7 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   await reviewDialog.getByRole('button', 'العودة إلى الطلبات').tap();
 
   await main.getByRole('tab', 'التحويلات', { exact: true }).tap();
-  await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible({ timeout: 10_000 });
   const warehouseTransferCard = main.getByRole('article', { name: `التحويل ${warehouseTransfer.reference}` });
   await warehouseTransferCard.getByRole('button', /^تأكيد إرسال/).tap();
   await expect(warehouseTransferCard).toContainText('بالطريق');
@@ -345,7 +345,7 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   await app.open('/admin/');
   await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
   await main.getByRole('tab', 'مراجعة الطلبات', { exact: true }).tap();
-  await expect(main.getByRole('heading', 'طلبات المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('tab', 'مراجعة الطلبات', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   const finalReviewCard = main.getByRole('article').filter({ hasText: request.number });
   await finalReviewCard.getByRole('button', /مراجعة الطلب/).tap();
   const finalReviewDialog = screen.getByRole('dialog', /مراجعة الطلب/);
@@ -401,7 +401,7 @@ test('an Online Manager submits a restock request in English dark mode and canno
   await expect(navigation).toBeVisible({ timeout: 10_000 });
   await navigation.getByRole('button', 'Products').tap();
   await main.getByRole('tab', 'Inventory', { exact: true }).tap();
-  await expect(main.getByRole('heading', 'Inventory', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('tab', 'Inventory', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   await main.getByLabel('Search stock items').fill('Mosaic Mirror');
   const mirror = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   await mirror.getByRole('button', 'Add to Request').tap();
@@ -440,7 +440,7 @@ test('an Online Manager submits a restock request in English dark mode and canno
   await browser.setViewport({ width: 1280, height: 800 });
   await requesterDialog.getByRole('button', 'Back to Requests').tap();
   await main.getByRole('tab', 'Review Requests', { exact: true }).tap();
-  await expect(main.getByRole('heading', 'Review Requests', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('tab', 'Review Requests', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   await expect(main.getByRole('article').filter({ hasText: requestNumber })).toHaveCount(0);
   const reviewTypes = main.getByRole('tablist', 'Request type');
   await expect(reviewTypes.getByRole('tab', /^All/)).toHaveAttribute('aria-selected', 'true');

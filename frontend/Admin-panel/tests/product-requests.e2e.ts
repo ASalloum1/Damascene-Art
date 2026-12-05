@@ -26,7 +26,7 @@ test('an admin can review additions and modifications in English', { session: 'a
   const navigation = screen.getByRole('navigation', 'Main navigation');
   await navigation.getByRole('button', 'Products').tap();
   await main.getByRole('tab', 'Review Requests', { exact: true }).tap();
-  await expect(main.getByRole('heading', 'Product requests', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('tab', 'Review Requests', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
 
   const typeFilters = main.getByRole('tablist', 'Request type');
   await expect(typeFilters.getByRole('tab', /^All/)).toHaveAttribute('aria-selected', 'true');
@@ -85,7 +85,7 @@ test('an admin reviews a branch request and directly adds a product into the war
   const navigation = screen.getByRole('navigation');
   await navigation.getByRole('button', 'إدارة المنتجات').tap();
   await screen.getByRole('tab', 'مراجعة الطلبات').tap();
-  await expect(main.getByRole('heading', 'طلبات المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('tab', 'مراجعة الطلبات', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   await app.screenshot('review-queue-ar-light-desktop');
   await browser.setViewport({ width: 390, height: 844 });
   await closeMobileDrawerIfOpen(browser, navigation, 'إدارة المنتجات');
@@ -229,7 +229,7 @@ test('an admin reviews a branch request and directly adds a product into the war
   });
   await expect(screen.getByRole('tab', 'Review Requests', { exact: true })).toBeVisible({ timeout: 10_000 });
   await screen.getByRole('tab', 'Review Requests', { exact: true }).tap();
-  await expect(main.getByRole('heading', 'Product requests', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('tab', 'Review Requests', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   await main.getByRole('tab', /^Restock Requests/).tap();
   await expect.poll(() => browser.evaluate(() => document.body.dataset.authTheme)).toBe('dark');
   await restockCard().getByRole('button', /Review Request/).tap();

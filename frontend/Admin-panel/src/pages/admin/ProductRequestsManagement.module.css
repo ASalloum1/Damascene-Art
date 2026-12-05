@@ -5,7 +5,6 @@
   padding-block-end: var(--space-8);
 }
 
-.header,
 .requestCard {
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
@@ -13,39 +12,16 @@
   box-shadow: var(--shadow-card);
 }
 
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-  padding: var(--space-5) var(--space-6);
-}
-
-.header h1,
-.header p,
 .cardHeader h2,
 .cardHeader p {
   margin: 0;
 }
 
-.header h1 {
-  color: var(--color-navy);
-  font-size: var(--font-size-2xl);
-}
-
-.header p,
 .cardHeader p {
   max-inline-size: 72ch;
   margin-block-start: var(--space-2);
   color: var(--color-text-secondary);
   line-height: 1.6;
-}
-
-.headerActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
 }
 
 .sceneReview {
@@ -339,14 +315,6 @@
 }
 
 @media (max-width: 720px) {
-  .header {
-    align-items: flex-start;
-    padding-inline: var(--space-4);
-  }
-
-  .headerActions {
-    inline-size: 100%;
-  }
 
   .requestFilters {
     padding-inline: var(--space-4);
@@ -403,7 +371,6 @@
 .impactPreview table { inline-size: 100%; border-collapse: collapse; text-align: start; font-variant-numeric: tabular-nums; }
 .impactPreview th, .impactPreview td { padding: var(--space-2); text-align: start; border-block-end: 1px solid var(--color-cream-dark); }
 
-.page[data-auth-theme='dark'] .header,
 .page[data-auth-theme='dark'] .requestCard,
 .page[data-auth-theme='dark'] .productGroup {
   border-color: var(--color-navy-light);
@@ -411,11 +378,11 @@
   color: var(--color-cream);
 }
 
-.page[data-auth-theme='dark'] :is(.header h1, .cardHeader h2, .productGroupHeader h2, .groupRequestDetails strong, .impactPreview h3) {
+.page[data-auth-theme='dark'] :is(.cardHeader h2, .productGroupHeader h2, .groupRequestDetails strong, .impactPreview h3) {
   color: var(--color-cream);
 }
 
-.page[data-auth-theme='dark'] :is(.header p, .cardHeader p, .groupRequestDetails, .requestFacts, .requestContent, .impactPreview, .sceneReview label) {
+.page[data-auth-theme='dark'] :is(.cardHeader p, .groupRequestDetails, .requestFacts, .requestContent, .impactPreview, .sceneReview label) {
   color: var(--color-cream-dark);
 }
 
@@ -432,7 +399,6 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  .page[data-auth-theme='system'] .header,
   .page[data-auth-theme='system'] .requestCard,
   .page[data-auth-theme='system'] .productGroup {
     border-color: var(--color-navy-light);
@@ -440,11 +406,11 @@
     color: var(--color-cream);
   }
 
-  .page[data-auth-theme='system'] :is(.header h1, .cardHeader h2, .productGroupHeader h2, .groupRequestDetails strong, .impactPreview h3) {
+  .page[data-auth-theme='system'] :is(.cardHeader h2, .productGroupHeader h2, .groupRequestDetails strong, .impactPreview h3) {
     color: var(--color-cream);
   }
 
-  .page[data-auth-theme='system'] :is(.header p, .cardHeader p, .groupRequestDetails, .requestFacts, .requestContent, .impactPreview, .sceneReview label) {
+  .page[data-auth-theme='system'] :is(.cardHeader p, .groupRequestDetails, .requestFacts, .requestContent, .impactPreview, .sceneReview label) {
     color: var(--color-cream-dark);
   }
 

@@ -160,7 +160,7 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
   return (
     <section className={styles.page} aria-labelledby="stock-transfers-heading">
       <header className={styles.header}>
-        <div><h1 id="stock-transfers-heading">تحويلات البضاعة</h1><p>تابع الشحنات بين الفروع والمستودع، واعتمد نتائج التحقق من الكميات.</p></div>
+        <div><h2 id="stock-transfers-heading">تحويلات البضاعة</h2><p>تابع الشحنات بين الفروع والمستودع، واعتمد نتائج التحقق من الكميات.</p></div>
         <Button icon={Plus} onClick={openCreate} disabled={!locations.length || !products.length}>نقل بضاعة</Button>
       </header>
 

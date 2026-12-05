@@ -41,7 +41,7 @@ function ProductPhoto({ product }) {
   return src && !failed ? <img src={src} alt="" onError={() => setFailed(true)} /> : <Package size={24} aria-hidden="true" />;
 }
 
-export default function StockTransfersPage({ navigationOptions = {}, embedded = false }) {
+export default function StockTransfersPage({ navigationOptions = {} }) {
   const { user } = useAuth();
   const { request } = useStoreManager();
   const { data, error, isLoading, refresh } = useStoreResource('transfers');
@@ -180,7 +180,7 @@ export default function StockTransfersPage({ navigationOptions = {}, embedded = 
     <section className={styles.page} aria-labelledby="transfers-heading">
       <header className={styles.header}>
         <div>
-          {embedded ? <h2 id="transfers-heading">تحويلات البضاعة</h2> : <h1 id="transfers-heading">تحويلات البضاعة</h1>}
+          <h2 id="transfers-heading">تحويلات البضاعة</h2>
           <p>كل إرسال يبقى محجوزًا حتى يعدّ المستلم الكمية ويؤكدها.</p>
         </div>
         <Button icon={Plus} onClick={openCreate} disabled={!products.length || !destinations.length}>

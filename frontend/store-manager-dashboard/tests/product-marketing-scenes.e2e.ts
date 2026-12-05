@@ -173,7 +173,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
 
   await onlineNavigation.getByRole('button', 'إدارة المنتجات').tap();
   await screen.getByRole('tab', 'مراجعة الطلبات').tap();
-  await expect(main.getByRole('heading', 'مراجعة طلبات المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('tab', 'مراجعة الطلبات', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   await app.screenshot('online-review-queue-ar-light-desktop');
   await browser.setViewport({ width: 390, height: 844 });
   expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -274,7 +274,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
 
   await onlineNavigation.getByRole('button', 'إدارة المنتجات').tap();
   await screen.getByRole('tab', 'مراجعة الطلبات').tap();
-  await expect(main.getByRole('heading', 'مراجعة طلبات المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('tab', 'مراجعة الطلبات', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   await onlineNavigation.getByRole('button', 'توليد المشهد التسويقي').tap();
   await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles('tests/fixtures/product-request.png');
@@ -291,7 +291,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
 
   await onlineNavigation.getByRole('button', 'إدارة المنتجات').tap();
   await screen.getByRole('tab', 'مراجعة الطلبات').tap();
-  await expect(main.getByRole('heading', 'مراجعة طلبات المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('tab', 'مراجعة الطلبات', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   await onlineNavigation.getByRole('button', 'توليد المشهد التسويقي').tap();
   await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles('tests/fixtures/product-request.png');

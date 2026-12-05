@@ -37,7 +37,7 @@ test('an admin updates the online warehouse grant within physical stock', { sess
   await expect(row).toContainText('٤', { timeout: 10_000 });
 
   await browser.setViewport({ width: 390, height: 844 });
-  await expect(main.getByRole('heading', 'منح مخزون المستودع', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('heading', 'منح مخزون المستودع', { level: 2 })).toBeVisible();
   await expect(row.getByLabel('منحة Mosaic Mirror')).toHaveValue('4');
   await expectRtlViewport(browser, 390);
 

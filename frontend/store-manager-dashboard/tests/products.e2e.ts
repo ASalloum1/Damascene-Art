@@ -87,7 +87,7 @@ test('a branch submits new stock and the Online Manager approves it once', async
   await expect(onlineNavigation.getByRole('button', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
   await onlineNavigation.getByRole('button', 'إدارة المنتجات').tap();
   await screen.getByRole('tab', 'مراجعة الطلبات').tap();
-  await expect(main.getByRole('heading', 'مراجعة طلبات المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('tab', 'مراجعة الطلبات', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   const reviewCard = () => main.getByRole('article').filter({ has: screen.getByRole('heading', product, { exact: true }) });
   await expect(reviewCard().getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
   await reviewCard().getByRole('button', /مراجعة الطلب/).tap();
@@ -211,7 +211,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   const navigation = screen.getByRole('navigation', 'Main navigation');
   await expect(navigation.getByRole('button', 'Products')).toBeVisible({ timeout: 15_000 });
   await navigation.getByRole('button', 'Products').tap();
-  await expect(main.getByRole('heading', 'Product management', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'Products Management', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(browser.locator('[data-auth-theme="dark"][lang="en"][dir="ltr"]')).toBeVisible();
 
   const productRow = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
@@ -409,7 +409,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
       localStorage.setItem('damascene.auth.staff.theme.v1', selectedTheme);
     }, { selectedLanguage: language, selectedTheme: theme });
     await browser.reload();
-    await expect(main.getByRole('heading', english ? 'Product management' : 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
+    await expect(main.getByRole('heading', english ? 'Products Management' : 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
     const row = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
     await row.getByRole('button', english ? 'Select QR label for Mosaic Mirror' : 'تحديد ملصق QR للصنف Mosaic Mirror').tap();
     const selectionBar = main.getByRole('region', english ? 'QR label selection' : 'تحديد ملصقات QR');

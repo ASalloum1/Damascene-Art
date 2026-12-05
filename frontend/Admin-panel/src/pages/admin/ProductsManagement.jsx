@@ -8,6 +8,9 @@ import {
   Package,
   ArrowRight,
   AlertTriangle,
+  Grid2X2,
+  List,
+  Plus,
 } from 'lucide-react';
 import DataTable from '../../components/ui/DataTable.jsx';
 import Badge from '../../components/ui/Badge.jsx';
@@ -32,6 +35,7 @@ import {
   updateProductStatus,
 } from '../../api/adminApi.js';
 import { formatCurrency, toArabicNum } from '../../utils/formatters.js';
+import { HubActions } from '../../../../shared/ProductsHubChrome.jsx';
 import styles from './ProductsManagement.module.css';
 
 // Keyed by the backend's normalized product status (ApiPresenter::normalizeProductStatus).
@@ -458,7 +462,7 @@ export default function ProductsManagementPage() {
               <ArrowRight size={20} />
             </button>
             <div>
-              <h1 className={styles.pageTitle}>{pageTitle}</h1>
+              <h2 className={styles.pageTitle}>{pageTitle}</h2>
               <p className={styles.pageSubtitle}>{pageSubtitle}</p>
             </div>
           </div>
@@ -552,43 +556,29 @@ export default function ProductsManagementPage() {
 
   return (
     <div className={`${styles.page} page-enter`}>
-      {/* Header */}
-      <div className={styles.pageHeader}>
-        <div className={styles.headerTitleBlock}>
-          <div className={styles.headerIcon}>
-            <Package size={32} strokeWidth={2} />
-          </div>
-          <div>
-            <h1 className={styles.pageTitle}>إدارة المنتجات</h1>
-            <p className={styles.pageSubtitle}>عرض وتتبع كل المنتجات عبر جميع المتاجر</p>
-          </div>
-        </div>
-        <div className={styles.headerActions}>
-          <div className={styles.viewToggle}>
+      <HubActions>
+          <div className={styles.viewToggle} role="group" aria-label="طريقة عرض المنتجات">
             <button
               className={viewMode === 'table' ? styles.activeView : ''}
               onClick={() => setViewMode('table')}
+              aria-pressed={viewMode === 'table'}
               aria-label="عرض الجدول"
             >
-              <Package size={18} />
+              <List size={18} />
             </button>
             <button
               className={viewMode === 'grid' ? styles.activeView : ''}
               onClick={() => setViewMode('grid')}
+              aria-pressed={viewMode === 'grid'}
               aria-label="عرض الشبكة"
             >
-              <Star size={18} />
+              <Grid2X2 size={18} />
             </button>
           </div>
-          <button
-            className={styles.addBtn}
-            onClick={handleAddProductClick}
-            disabled={Boolean(loadError) || isLoading}
-          >
+          <Button icon={Plus} onClick={handleAddProductClick} disabled={Boolean(loadError) || isLoading}>
             إضافة منتج
-          </button>
-        </div>
-      </div>
+          </Button>
+      </HubActions>
 
       {/* Filter Bar */}
       <FilterBar

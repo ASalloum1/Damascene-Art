@@ -33,7 +33,7 @@
   border-radius: var(--radius-md);
 }
 
-.heading h1 {
+.heading h2 {
   margin: 0;
   color: var(--color-navy);
   font-size: var(--font-size-2xl);

@@ -24,7 +24,7 @@ test('an online manager controls global and per-product sales sources', { sessio
   await expect(navigation.getByRole('button', 'طلبات الزبائن')).toBeVisible();
   await expect(navigation.getByRole('button', 'بيع حضوري')).toHaveCount(0);
   await navigation.getByRole('button', 'إدارة المنتجات').tap();
-  await expect(main.getByRole('heading', 'مصادر البيع للأونلاين', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('heading', 'مصادر البيع للأونلاين', { level: 2 })).toBeVisible();
   await expectRtlViewport(browser, 1440);
 
   const warehouseMoveDown = main.getByRole('button', 'خفض المستودع المركزي في ترتيب المصادر');
@@ -59,7 +59,7 @@ test('an online manager controls global and per-product sales sources', { sessio
   await screen.getByRole('button', 'فتح القائمة').tap();
   await screen.getByRole('navigation', 'القائمة الرئيسية')
     .getByRole('button', 'إدارة المنتجات').tap();
-  await expect(main.getByRole('heading', 'مصادر البيع للأونلاين', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('heading', 'مصادر البيع للأونلاين', { level: 2 })).toBeVisible();
   await expect(warehouseMoveDown).toBeDisabled();
   await expect(productRow).toContainText('٥');
   await expectRtlViewport(browser, 390);

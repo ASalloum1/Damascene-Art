@@ -9,6 +9,7 @@ import ProductRequestQueue from '../../../shared/ProductRequestQueue.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { formatCurrency, toLatinNum } from '../utils/formatters.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
+import { HubActions } from '../../../shared/ProductsHubChrome.jsx';
 import styles from './ProductRequestsPage.module.css';
 
 const REVIEW_TYPES = ['addition', 'modification'];
@@ -217,13 +218,10 @@ export default function ProductRequestsPage() {
 
   return (
     <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
-      <header className={styles.header}>
-        <div><h1>{english ? 'Review Requests' : 'مراجعة طلبات المنتجات'}</h1><p>{english ? 'Review additions and card edits. The first reviewer’s decision is recorded once against the correct location.' : 'قرار أحد المراجعين يحسم الطلب لكليهما ويحفظ أثر الكمية على الموقع الصحيح.'}</p></div>
-        <div className={styles.headerActions}>
-          <Button variant="outline" icon={RefreshCw} onClick={requestsResource.refresh} disabled={requestsResource.isLoading}>{english ? 'Refresh' : 'تحديث'}</Button>
-          <Button icon={Plus} onClick={() => { setDirectForm(INITIAL_DIRECT); setDirectMode('existing'); setDirectOpen(true); }}>{english ? 'Direct stock addition' : 'إضافة مباشرة للأونلاين'}</Button>
-        </div>
-      </header>
+      <HubActions>
+        <Button variant="outline" icon={RefreshCw} onClick={requestsResource.refresh} disabled={requestsResource.isLoading}>{english ? 'Refresh' : 'تحديث'}</Button>
+        <Button icon={Plus} onClick={() => { setDirectForm(INITIAL_DIRECT); setDirectMode('existing'); setDirectOpen(true); }}>{english ? 'Direct stock addition' : 'إضافة مباشرة للأونلاين'}</Button>
+      </HubActions>
 
       {requestsResource.error ? <p className={styles.error} role="alert">{english ? 'Requests could not be loaded. Check the connection and refresh.' : 'تعذّر تحميل الطلبات. تحقق من الاتصال ثم حدّث القائمة.'}</p> : null}
       {productsResource.error ? <p className={styles.error} role="alert">{english ? 'Product cards could not be loaded. Refresh and try again.' : 'تعذّر تحميل بطاقات الأصناف، جرب تحديث الصفحة.'}</p> : null}

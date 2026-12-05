@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
-import styles from './HubTabs.module.css';
+import ProductsHubChrome from '../../../../shared/ProductsHubChrome.jsx';
 
 const ProductsManagementPage = lazy(() => import('./ProductsManagement.jsx'));
 const WarehouseAllowancesPage = lazy(() => import('./WarehouseAllowances.jsx'));
@@ -21,30 +21,14 @@ export default function AdminProductsHub({ onNavigate, navigationOptions = {}, o
     ? navigationOptions.tab
     : 'catalog';
 
+  const subtitle = english ? 'Manage products, shared QR labels & stock across all stores' : 'عرض وتتبع منتجات كل المتاجر والمستودع وملصقات QR';
+
   const fallback = (
     <div role="status">{english ? 'Loading section...' : 'جارٍ تحميل القسم...'}</div>
   );
 
   return (
-    <div className={styles.hub}>
-      <div className={styles.tabBar} role="tablist" aria-label={english ? 'Product sections' : 'أقسام إدارة المنتجات'}>
-        {TABS.map((tab) => {
-          const selected = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              className={`${styles.tabBtn} ${selected ? styles.tabActive : ''}`}
-              onClick={() => onTabChange?.(tab.id)}
-            >
-              {english ? tab.en : tab.ar}
-            </button>
-          );
-        })}
-      </div>
-
+    <ProductsHubChrome english={english} subtitle={subtitle} tabs={TABS} activeTab={activeTab} onSelect={(tabId) => onTabChange?.(tabId)}>
       <Suspense fallback={fallback}>
         {activeTab === 'warehouse' ? (
           <WarehouseAllowancesPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
@@ -56,6 +40,6 @@ export default function AdminProductsHub({ onNavigate, navigationOptions = {}, o
           <ProductsManagementPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
         )}
       </Suspense>
-    </div>
+    </ProductsHubChrome>
   );
 }

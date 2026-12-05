@@ -20,6 +20,7 @@ import {
 } from '../../api/adminApi.js';
 import { formatCurrency, toLatinNum } from '../../utils/formatters.js';
 import { resolveImageUrl } from '../../utils/imageUrl.js';
+import { HubActions } from '../../../../shared/ProductsHubChrome.jsx';
 import styles from './ProductRequestsManagement.module.css';
 
 const INITIAL_DIRECT = { store_id: '', product_id: '', name: '', details: '', price: '', quantity: '' };
@@ -266,10 +267,10 @@ export default function ProductRequestsManagementPage({ onNavigate }) {
 
   return (
       <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
-      <header className={styles.header}>
-        <div><h1>{english ? 'Product requests' : 'طلبات المنتجات'}</h1><p>{english ? 'Review additions and shared card edits. Each request is resolved once.' : 'راجع الإضافات وتعديلات البطاقات المشتركة. قرار أي مراجع يحسم الطلب مرة واحدة.'}</p></div>
-        <div className={styles.headerActions}><Button variant="outline" icon={RefreshCw} onClick={reload} disabled={isLoading}>{english ? 'Refresh' : 'تحديث'}</Button><Button icon={Plus} onClick={openDirectAdd} disabled={!locations.length}>{english ? 'Direct stock addition' : 'إضافة مباشرة'}</Button></div>
-      </header>
+      <HubActions>
+        <Button variant="outline" icon={RefreshCw} onClick={reload} disabled={isLoading}>{english ? 'Refresh' : 'تحديث'}</Button>
+        <Button icon={Plus} onClick={openDirectAdd} disabled={!locations.length}>{english ? 'Direct stock addition' : 'إضافة مباشرة'}</Button>
+      </HubActions>
 
       {loadError ? <p className={styles.error} role="alert">{loadError}</p> : null}
       {actionError ? <p className={styles.error} role="alert">{actionError}</p> : null}
