@@ -86,3 +86,8 @@
   :global(body[data-auth-theme="system"]) .alphaOpenBtn:hover { background: var(--color-control-hover); }
   :global(body[data-auth-theme="system"]) .sceneMeta { background: var(--color-selected-bg); color: var(--color-text-primary); }
 }
+
+@media (max-width: 600px) {
+  /* The prototype's phone type size for the request-type tabs. */
+  .sectionTabs button { font-size: 12px; padding-inline: var(--space-2); }
+}
