@@ -144,9 +144,9 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/admin/stores/{store}` | Admin store details page or side panel. |
 | `PUT` | `/admin/stores/{store}` | Admin store edit form. |
 | `POST` | `/admin/stores/{store}/status` | Admin store status toggle in the stores list. |
-| `GET` | `/admin/warehouse-allowances` | Admin warehouse stock page listing physical warehouse quantities and online grants. |
+| `GET` | `/admin/warehouse-allowances` | Admin warehouse stock page listing physical warehouse quantities and what is offered online. |
 | `PUT` | `/admin/warehouse-allowances` | Admin sets several online grants at once; each is saved or rejected on its own. |
-| `PUT` | `/admin/warehouse-allowances/{product}` | Admin sets the online grant for a product, bounded by warehouse stock and already-consumed units. |
+| `PUT` | `/admin/warehouse-allowances/{product}` | Admin sets how many units of a product the warehouse offers online now, bounded by available warehouse stock. |
 | `GET` | `/admin/transfers` | Admin transfer console with all transfer history and location balances. |
 | `POST` | `/admin/transfers` | Admin creates a transfer between any two active locations; a branch sender still confirms shipment. |
 | `POST` | `/admin/transfers/{transfer}/ship` | Admin confirms shipment only when the central warehouse is the sender. |
@@ -3443,7 +3443,7 @@ Success shape:
 
 All endpoints in this section require the staff cookie session for a user with actor type `online-manager`, assigned to the unique Online store. Physical store-manager sessions cannot use these routes.
 
-The online manager can configure physical branches and warehouse as sales sources. Its product response lists branch location quantity and the warehouse grant, but omits the raw physical warehouse quantity. Customer availability is the online store's own stock plus enabled sources selected for that product; a warehouse source contributes no more than the allowance remaining after consumption. Disabling a source globally does not change the product-specific `visible` setting.
+The online manager can configure physical branches and warehouse as sales sources. Its product response lists branch location quantity and the warehouse grant's stored totals, but omits the raw physical warehouse quantity. Customer availability is the online store's own stock plus enabled sources selected for that product; a warehouse source contributes no more than the allowance remaining after consumption. Disabling a source globally does not change the product-specific `visible` setting.
 
 ### GET `/online-manager/dashboard`
 
@@ -3672,7 +3672,7 @@ Settlement endpoints require the staff cookie session for the stated actor. They
 
 ### GET `/online-manager/location-stock/{product?}`
 
-Stock per location for the product-request review impact table. `{product}` is a product id; omit it for a card that does not exist yet (every quantity is `0`). Read-only. Rows are the active physical branches, then the Online store, then one warehouse row. The warehouse row has `kind: "warehouse_grant"` and its `quantity` is the admin's granted quantity for that product, never the physical warehouse stock ([ADR 0006](../decisions/0006-location-stock-and-online-manager.md)). Unknown products return `404`; guests `401`; other staff actors `403`.
+Stock per location for the product-request review impact table. `{product}` is a product id; omit it for a card that does not exist yet (every quantity is `0`). Read-only. Rows are the active physical branches, then the Online store, then one warehouse row. The warehouse row has `kind: "warehouse_grant"` and its `quantity` is what the warehouse offers online now (the smaller of available warehouse stock and the unsold part of the grant), never the physical warehouse stock ([ADR 0006](../decisions/0006-location-stock-and-online-manager.md)). Unknown products return `404`; guests `401`; other staff actors `403`.
 
 ```json
 {
@@ -3790,11 +3790,15 @@ These endpoints require the staff cookie session for a user with actor type `adm
 
 ### GET `/admin/warehouse-allowances`
 
-List products with physical warehouse balances or an existing online allowance. `warehouse_quantity` is the physical balance; `granted_quantity` and `remaining_quantity` are online-sale limits. The list is empty until warehouse balances are recorded.
+List products with physical warehouse balances or an existing online allowance. The list is empty until warehouse balances are recorded.
+
+- `offered_quantity`: what the warehouse offers online now, `min(available_quantity, remaining_quantity)`. This is the number the Admin screens show and edit.
+- `warehouse_quantity`: physical balance. `available_quantity`: physical balance minus stock reserved for transfers.
+- `granted_quantity`, `consumed_quantity`, `remaining_quantity`: stored totals (everything ever granted, the part sold online, and the difference).
 
 ### PUT `/admin/warehouse-allowances/{product}`
 
-Set the maximum quantity of one warehouse product that can be offered for online sale.
+Set how many units of one product the warehouse offers online now. `quantity` runs from 0 to the product's available warehouse stock.
 
 Body:
 
@@ -3804,11 +3808,13 @@ Body:
 }
 ```
 
-Success `200` returns `data.allowance` with `warehouse_quantity`, `granted_quantity`, and `remaining_quantity`. The grant must not exceed physical warehouse stock or fall below the quantity already consumed. Invalid amounts return `422` and do not change the grant.
+The server stores `granted_quantity = consumed_quantity + quantity`, so units already sold stay recorded and a cancellation can return them to the offer. Success `200` returns `data.allowance` with `warehouse_quantity`, `available_quantity`, `granted_quantity`, `remaining_quantity`, and `offered_quantity`. A `quantity` above available stock returns `422` and changes nothing.
+
+The stored grant is not reduced when warehouse stock drops: `offered_quantity` falls with the stock and can rise again, up to the last saved decision, when stock returns.
 
 ### PUT `/admin/warehouse-allowances`
 
-Set the grant of several products (admin only). `quantity` is each product's new granted quantity.
+The same for several products (admin only).
 
 Body (1 to 500 rows, each product once):
 
@@ -3826,10 +3832,10 @@ Rows are saved independently, each in its own transaction with the single-produc
 ```json
 {
   "results": [
-    { "product_id": 4, "saved": true, "warehouse_quantity": 6, "granted_quantity": 3, "remaining_quantity": 3 },
-    { "product_id": 1, "saved": false, "warehouse_quantity": 2, "error_code": "stock", "error": "The grant cannot exceed warehouse stock." }
+    { "product_id": 4, "saved": true, "warehouse_quantity": 6, "available_quantity": 6, "granted_quantity": 3, "remaining_quantity": 3, "offered_quantity": 3 },
+    { "product_id": 1, "saved": false, "warehouse_quantity": 2, "available_quantity": 2, "error_code": "stock", "error": "The grant cannot exceed warehouse stock." }
   ]
 }
 ```
 
-`error_code` is `stock` (over warehouse stock), `consumed` (below units already consumed), `missing` (no such product; no `warehouse_quantity`), or `failed` (the row could not be written; retry). A malformed body (empty list, repeated product, negative or non-integer quantity) returns `422` and saves nothing.
+`error_code` is `stock` (over available warehouse stock), `missing` (no such product), or `failed` (the row could not be written; retry). Only `stock` carries the quantity fields. A malformed body (empty list, repeated product, negative or non-integer quantity) returns `422` and saves nothing.

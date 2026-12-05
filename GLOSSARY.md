@@ -98,7 +98,7 @@ The saved visibility setting for one product at one online sales source. Disabli
 
 **Warehouse allowance**
 
-The quantity of a warehouse product the admin makes available for online sale. Also called the warehouse grant. It does not move or reserve stock: it is a quantity that may be offered online while the goods can still be sold or transferred elsewhere, and online availability falls with warehouse stock. The online manager sees the allowance, never the warehouse's physical stock.
+The quantity of a warehouse product the admin currently offers for online sale. Also called the warehouse grant. Units already sold online no longer count, and it never exceeds the stock available in the warehouse. It does not move or reserve stock: it is a quantity that may be offered online while the goods can still be sold or transferred elsewhere, and online availability falls with warehouse stock. The online manager sees the allowance, never the warehouse's physical stock.
 
 **Available online stock**
 

@@ -28,7 +28,7 @@ class WarehouseAllowanceBatchTest extends TestCase
             ['product_id' => $bowl->id, 'quantity' => 3],
             ['product_id' => $plate->id, 'quantity' => 7],
         ]])->assertOk()
-            ->assertJsonPath('data.results.0', ['product_id' => $bowl->id, 'saved' => true, 'warehouse_quantity' => 4, 'granted_quantity' => 3, 'remaining_quantity' => 3])
+            ->assertJsonPath('data.results.0', ['product_id' => $bowl->id, 'saved' => true, 'warehouse_quantity' => 4, 'available_quantity' => 4, 'granted_quantity' => 3, 'remaining_quantity' => 3, 'offered_quantity' => 3])
             ->assertJsonPath('data.results.1.saved', true);
 
         $this->assertDatabaseHas('online_warehouse_allowances', ['product_id' => $plate->id, 'granted_quantity' => 7]);
@@ -47,9 +47,11 @@ class WarehouseAllowanceBatchTest extends TestCase
             ['product_id' => $lamp->id, 'quantity' => 1],
             ['product_id' => 999999, 'quantity' => 1],
         ]])->assertOk()
-            ->assertJsonPath('data.results.0', ['product_id' => $bowl->id, 'saved' => false, 'warehouse_quantity' => 4, 'error_code' => 'stock', 'error' => 'The grant cannot exceed warehouse stock.'])
+            ->assertJsonPath('data.results.0', ['product_id' => $bowl->id, 'saved' => false, 'warehouse_quantity' => 4, 'available_quantity' => 4, 'error_code' => 'stock', 'error' => 'The grant cannot exceed warehouse stock.'])
             ->assertJsonPath('data.results.1.saved', true)
-            ->assertJsonPath('data.results.2.error_code', 'consumed')
+            // Units already sold from the lamp's grant no longer limit how low the offer can go.
+            ->assertJsonPath('data.results.2.offered_quantity', 1)
+            ->assertJsonPath('data.results.2.granted_quantity', 3)
             ->assertJsonPath('data.results.3', ['product_id' => 999999, 'saved' => false, 'error_code' => 'missing', 'error' => 'This product no longer exists.']);
 
         $this->assertDatabaseHas('online_warehouse_allowances', ['product_id' => $plate->id, 'granted_quantity' => 2]);

@@ -35,9 +35,26 @@ class OnlineLocationStockTest extends TestCase
             ['store_id' => $branchA->id, 'name' => 'Branch A', 'kind' => 'branch', 'quantity' => 3],
             ['store_id' => $branchB->id, 'name' => 'Branch B', 'kind' => 'branch', 'quantity' => 0],
             ['store_id' => $onlineStore->id, 'name' => $onlineStore->name, 'kind' => 'online', 'quantity' => 5],
-            ['store_id' => $warehouse->id, 'name' => $warehouse->name, 'kind' => 'warehouse_grant', 'quantity' => 4],
+            ['store_id' => $warehouse->id, 'name' => $warehouse->name, 'kind' => 'warehouse_grant', 'quantity' => 3],
         ], $response->json('data.locations'));
         $this->assertStringNotContainsString((string) self::PHYSICAL_WAREHOUSE_QUANTITY, $response->getContent());
+    }
+
+    public function test_the_warehouse_row_is_what_is_offered_now(): void
+    {
+        [$product, , , , $warehouse] = $this->stockedProduct();
+        $this->signInPortal($this->createOnlineManager());
+        $row = fn (): int => $this->getJson('/api/online-manager/location-stock/'.$product->id)->assertOk()->json('data.locations.3.quantity');
+
+        OnlineWarehouseAllowance::query()->where('product_id', $product->id)->update(['granted_quantity' => 5, 'consumed_quantity' => 5]);
+        $this->assertSame(0, $row());
+
+        // Less is available than remains granted: the row shows what can be sold, never the physical figure.
+        OnlineWarehouseAllowance::query()->where('product_id', $product->id)->update(['granted_quantity' => 9, 'consumed_quantity' => 0]);
+        StoreStockBalance::query()->where('product_id', $product->id)->where('store_id', $warehouse->id)
+            ->update(['reserved_quantity' => self::PHYSICAL_WAREHOUSE_QUANTITY - 2]);
+        $this->assertSame(2, $row());
+        $this->assertStringNotContainsString((string) self::PHYSICAL_WAREHOUSE_QUANTITY, $this->getJson('/api/online-manager/location-stock/'.$product->id)->getContent());
     }
 
     public function test_a_new_card_has_every_location_at_zero(): void
