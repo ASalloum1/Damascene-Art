@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { Package } from 'lucide-react';
 import { productCode } from './productCode.mjs';
 import { moneyText, qtyText } from './productRequestLabels.js';
+import VisibilitySwitch from './VisibilitySwitch.jsx';
+import catalog from './productCatalog.module.css';
 import styles from './ProductDetailsDialog.module.css';
 
 function Photo({ src, alt }) {
@@ -15,8 +17,10 @@ function Photo({ src, alt }) {
 /**
  * @param product `{ id, name, details, price, category, qr_code }`; category is a name or `{ name }`
  * @param rows stock the signed-in role may see, `{ id, name, quantity }`; null while loading
+ * @param visibility per-store online switches `{ id, label, name, checked, disabled, disabledText, onChange }[]`, or null
+ * @param productSwitch the product-wide online switch, shown at the end of the actions row
  */
-export default function ProductDetailsDialog({ Modal, Badge, product, imageSrc, english, stockTitle, rows, rowsError, size = 'lg', actions, onClose }) {
+export default function ProductDetailsDialog({ Modal, Badge, product, imageSrc, english, stockTitle, rows, rowsError, size = 'lg', visibility = null, productSwitch = null, actions, onClose }) {
   const category = product.category?.name ?? product.category;
   const code = [productCode(product.id), product.qr_code].filter(Boolean).join(' · ');
 
@@ -49,9 +53,22 @@ export default function ProductDetailsDialog({ Modal, Badge, product, imageSrc, 
               </dl>
             ) : null}
           </section>
+          {visibility ? (
+            <section className={styles.detailStock}>
+              <h3>{english ? 'Online Visibility by Store' : 'ظهور المنتج أونلاين حسب المتجر'}</h3>
+              <div className={catalog.storeVisibilityGrid}>
+                {visibility.map((item) => <VisibilitySwitch key={item.id} english={english} {...item} />)}
+              </div>
+            </section>
+          ) : null}
         </div>
       </div>
-      {actions ? <div className={styles.detailActions}>{actions}</div> : null}
+      {actions || productSwitch ? (
+        <div className={styles.detailActions}>
+          {actions}
+          {productSwitch ? <div className={catalog.detailGlobalVisibility}>{productSwitch}</div> : null}
+        </div>
+      ) : null}
     </Modal>
   );
 }

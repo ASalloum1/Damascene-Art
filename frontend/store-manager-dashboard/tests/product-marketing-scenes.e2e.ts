@@ -44,7 +44,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await intake.getByLabel('صورة الصنف').setInputFiles('tests/fixtures/product-request.png');
   const [createdResponse] = await Promise.all([
     browser.waitForResponse('**/api/store-manager/product-requests'),
-    intake.getByRole('button', 'إرسال للمراجعة').tap(),
+    intake.getByRole('button', 'إرسال طلب الإضافة').tap(),
   ]);
   expect(createdResponse.status).toBe(201);
   const created = await createdResponse.json();
@@ -62,7 +62,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await secondIntake.getByLabel('صورة الصنف').setInputFiles('tests/fixtures/product-request.png');
   const [secondCreatedResponse] = await Promise.all([
     browser.waitForResponse('**/api/store-manager/product-requests'),
-    secondIntake.getByRole('button', 'إرسال للمراجعة').tap(),
+    secondIntake.getByRole('button', 'إرسال طلب الإضافة').tap(),
   ]);
   expect(secondCreatedResponse.status).toBe(201);
   const secondRequest = await secondCreatedResponse.json();

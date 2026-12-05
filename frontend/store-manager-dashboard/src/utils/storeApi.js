@@ -205,6 +205,8 @@ export const onlineManagerApi = {
       body: { enabled },
       token,
     }),
+  updateProductOnlineVisibility: (token, productId, visible) =>
+    apiFetch(`${ONLINE_BASE}/products/${productId}/online-visibility`, { method: 'PUT', body: { visible }, token }),
   updateProductSource: (token, productId, storeId, visible) =>
     apiFetch(`${ONLINE_BASE}/products/${productId}/sources/${storeId}`, {
       method: 'PUT',

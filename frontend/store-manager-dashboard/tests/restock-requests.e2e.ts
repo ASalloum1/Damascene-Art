@@ -512,12 +512,14 @@ test('an Online Manager submits a restock request in English dark mode and canno
   await expect(main.getByRole('tablist', 'Request type')).toBeVisible();
   expect(await headerButtons()).toBe(0);
   await main.getByRole('tab', 'Products', { exact: true }).tap();
-  await main.getByRole('button', 'Direct stock addition').tap();
-  const directDialog = screen.getByRole('dialog', 'Add stock directly to the Online store');
-  await expect(directDialog.getByLabel('Card type')).toBeVisible();
-  await expect(directDialog.getByRole('button', 'Add and approve')).toBeVisible();
+  // The approved add window (#86) adds and approves straight into the Online store.
+  await main.getByRole('button', 'Add new product').tap();
+  const directDialog = screen.getByRole('dialog', 'Add New Product');
+  await expect(directDialog.getByLabel('Incoming quantity')).toBeVisible();
+  await expect(directDialog.getByRole('button', 'Add & Approve Now')).toBeVisible();
+  await expect(directDialog).toContainText('Direct addition to the Online store');
   await expect(directDialog).not.toContainText('الكمية');
-  await directDialog.getByRole('button', 'Cancel').tap();
+  await directDialog.getByRole('button', 'Close').tap();
   await main.getByRole('tab', 'Review Requests', { exact: true }).tap();
   const reviewTypes = main.getByRole('tablist', 'Request type');
   await expect(reviewTypes.getByRole('tab', /^All/)).toHaveAttribute('aria-selected', 'true');
