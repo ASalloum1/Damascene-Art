@@ -17,9 +17,9 @@ export default {
         // Port 0: the runner picks a free port and passes it to the command as {port}.
         url: 'http://127.0.0.1:0',
         readyUrl: 'http://127.0.0.1:{port}/__e2e/ready',
-        // scripts/e2e-stack.js seeds a fresh SQLite database, starts the Laravel
-        // backend on its own free port, then serves the customer site's login
-        // at / and this app at /store/ on that one port.
+        // scripts/e2e-stack.js seeds a fresh SQLite database, then serves the
+        // customer login at /, manager app at /store/, and Admin reviewer at
+        // /admin/ on one same-origin stack.
         command: {
           executable: process.execPath,
           args: ['scripts/e2e-stack.js'],
@@ -38,6 +38,7 @@ export default {
     // who runs "Damascene Art Downtown". Its password is public seed data;
     // E2E_USER_MANAGER_PASSWORD overrides it.
     manager: { username: 'manager1@example.com', password: 'password123' },
+    manager2: { username: 'manager2@example.com', password: 'password123' },
     online: { username: 'online.manager@example.com', password: 'password123' },
   },
 } satisfies E2EConfig;

@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\Auth\EnsurePortalGrant;
 use App\Services\shared\SceneGenerationService;
 use App\Support\ApiPresenter;
+use App\Support\RestockProgress;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -136,16 +137,19 @@ class ProductRequestService
         return $requests->sortByDesc('created_at')->values()->all();
     }
 
-    /** @return array{before:int,after:int} */
-    public function linkPreview(int $requestId, int $productId): array
+    /**
+     * ADR 0006: stock snapshots of the central warehouse are for the Stores Manager only.
+     *
+     * @param  array<int, array<string, mixed>>  $requests
+     * @return array<int, array<string, mixed>>
+     */
+    public function withoutWarehouseStock(array $requests): array
     {
-        $request = ProductRequest::query()->find($requestId);
-        abort_unless($request, 404, 'Product request not found.');
-        abort_unless($request->status === 'pending' && $request->type === 'addition', 409, 'Only a pending addition can be previewed.');
-        abort_unless(Product::query()->whereKey($productId)->exists(), 404, 'Product not found.');
-        $before = $this->balanceQuantity($productId, $request->store_id);
+        $warehouseId = Store::query()->where('system_key', 'central-warehouse')->value('id');
 
-        return ['before' => $before, 'after' => $before + (int) $request->quantity];
+        return array_map(fn (array $request): array => ($request['store']['id'] ?? null) === $warehouseId
+            ? ['impact' => null, 'preview_quantity' => null] + $request
+            : $request, $requests);
     }
 
     /** @return array<string, mixed> */
@@ -599,8 +603,9 @@ class ProductRequestService
                 'at' => $event->created_at?->toIso8601String(),
             ])->values()->all();
             $mapped['transferred_quantity'] = $line->restockAllocations->sum('quantity');
-            $mapped['received_quantity'] = $line->restockAllocations->sum(fn (RestockRequestAllocation $allocation): int => (int) $allocation->transfer->received_quantity);
-            $mapped['outstanding_quantity'] = $line->restockAllocations->sum(fn (RestockRequestAllocation $allocation): int => $allocation->transfer->outstandingQuantity());
+            $progress = RestockProgress::fromAllocations($line->restockAllocations);
+            $mapped['received_quantity'] = $progress['received'];
+            $mapped['outstanding_quantity'] = $progress['outstanding'];
             $mapped['remaining_quantity'] = $line->quantity === null
                 ? null
                 : max(0, (int) $line->quantity - $mapped['received_quantity'] - $mapped['outstanding_quantity'] - (int) ($mapped['closed_quantity'] ?? 0));

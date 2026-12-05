@@ -17,7 +17,7 @@
   width: 100%;
   border-collapse: collapse;
   font-size: var(--font-size-sm);
-  direction: rtl;
+  direction: inherit;
 }
 
 /* ── Table Head ── */

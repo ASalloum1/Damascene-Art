@@ -352,6 +352,28 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
             ->assertJsonPath('data.allocation.source.id', $branch->id);
     }
 
+    public function test_cancelling_after_a_new_grant_returns_the_sold_units_to_the_offer(): void
+    {
+        $admin = $this->createAdmin();
+        $onlineManager = $this->createOnlineManager();
+        [, $customer] = $this->createCustomer('regrant-cancel@example.com');
+        [, , $branch] = $this->createStoreManagerWithStore();
+        $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
+        $product = $this->createProduct($branch, 'Warehouse Plate', amount: 1);
+        StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $warehouse->id, 'quantity' => 3]);
+        OnlineWarehouseAllowance::query()->create(['product_id' => $product->id, 'granted_quantity' => 5, 'consumed_quantity' => 5]);
+        [$order] = $this->createOrder($customer->id, [[$product, $warehouse, 5, 'location', 'reserved']]);
+
+        $this->signInPortal($admin)->putJson('/api/admin/warehouse-allowances/'.$product->id, ['quantity' => 3])->assertOk()
+            ->assertJsonPath('data.allowance.offered_quantity', 3);
+        $this->signInPortal($onlineManager)->postJson('/api/online-manager/orders/'.$order->id.'/cancel')->assertOk();
+
+        $this->signInPortal($admin)->getJson('/api/admin/warehouse-allowances')->assertOk()
+            ->assertJsonPath('data.products.0.warehouse_quantity', 8)
+            ->assertJsonPath('data.products.0.consumed_quantity', 0)
+            ->assertJsonPath('data.products.0.offered_quantity', 8);
+    }
+
     /** @return array{Cart, list<OrderItemAllocation>} */
     private function createOrder(int $customerId, array $lines): array
     {

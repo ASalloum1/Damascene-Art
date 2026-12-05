@@ -1,6 +1,19 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 
+// The approved catalog pages ten rows at a time (#86), so a journey searches for its product first.
+const findProduct = (main, name, english = false) => main.getByLabel(english ? 'Search name or QR...' : 'بحث عن منتج أو رمز QR...').fill(name);
+
+// The closed mobile drawer slides out with a visibility transition after a resize.
+async function expectMobileDrawerClosed(browser) {
+  await expect.poll(() => browser.evaluate(() => {
+    const drawer = document.querySelector('aside');
+    if (!drawer) return true;
+    const bounds = drawer.getBoundingClientRect();
+    return bounds.right <= 0 || bounds.left >= window.innerWidth || getComputedStyle(drawer).visibility === 'hidden';
+  })).toBe(true);
+}
+
 // Seeded by backend/database/seeders: branch and Online Manager accounts share
 // one seeded catalog. This test creates a pending intake, then resolves it as
 // the Online Manager through the real login and reviewer page.
@@ -24,13 +37,14 @@ test('a branch submits new stock and the Online Manager approves it once', async
 
   await navigation.getByRole('button', 'إدارة المنتجات').tap();
   await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await findProduct(main, 'Mosaic Mirror');
   const mosaicStock = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' }).getByRole('cell', /قطعة$/);
   await expect(mosaicStock).toBeVisible();
   const balanceBefore = (await mosaicStock.textContent()).replace('قطعة', '').trim();
   expect(balanceBefore).toMatch(/^[0-9]+$/);
   const balance = Number(balanceBefore);
   const balanceAfter = String(balance + 4);
-  await main.getByRole('button', 'إضافة صنف جديد').tap();
+  await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
   const intake = screen.getByRole('dialog');
   const qrOption = intake.getByRole('region', 'رمز QR مشترك للصنف (اختياري)');
   await expect(qrOption).toBeVisible();
@@ -48,11 +62,25 @@ test('a branch submits new stock and the Online Manager approves it once', async
   await intake.getByLabel('السعر المقترح').fill('240');
   await intake.getByLabel('الكمية الواردة').fill('4');
   await intake.getByLabel('صورة الصنف').setInputFiles('tests/fixtures/product-request.png');
-  await intake.getByRole('button', 'إرسال للمراجعة').tap();
+  // The approved upload card (#86) previews the chosen photo and offers to change it.
+  await expect(intake.getByRole('img', 'معاينة صورة الصنف')).toBeVisible();
+  await expect(intake.getByText('تغيير الصورة')).toBeVisible();
+  await app.screenshot('new-product-request-modal-ar-light-desktop');
+  await browser.setViewport({ width: 390, height: 844 });
+  await expectMobileDrawerClosed(browser);
+  expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  expect(await browser.evaluate(() => {
+    const bounds = document.querySelector('[role="dialog"]')?.getBoundingClientRect();
+    return Boolean(bounds && bounds.width <= window.innerWidth);
+  })).toBe(true);
+  await app.screenshot('new-product-request-modal-ar-light-mobile');
+  await browser.setViewport({ width: 1440, height: 900 });
+  // Approved intake window (#86): one submit button, labelled for a branch request.
+  await intake.getByRole('button', 'إرسال طلب الإضافة').tap();
 
   const branchRequest = () => main.getByRole('article').filter({ has: screen.getByRole('heading', product, { exact: true }) });
   await expect(branchRequest().getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
-  await expect(branchRequest()).toContainText('الكمية المطلوبة: 4');
+  await expect(branchRequest()).toContainText('4 قطعة');
 
   // The account page owns logout; signing in as the next role replaces the
   // current browser session without resetting the shared E2E database.
@@ -67,45 +95,63 @@ test('a branch submits new stock and the Online Manager approves it once', async
   await expect(onlineNavigation.getByRole('button', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
   await onlineNavigation.getByRole('button', 'إدارة المنتجات').tap();
   await screen.getByRole('tab', 'مراجعة الطلبات').tap();
-  await expect(main.getByRole('heading', 'مراجعة طلبات المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('tab', 'مراجعة الطلبات', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   const reviewCard = () => main.getByRole('article').filter({ has: screen.getByRole('heading', product, { exact: true }) });
   await expect(reviewCard().getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
-  await expect(reviewCard()).toContainText('أثر القرار على رصيد الموقع');
-  const previewCells = reviewCard().getByRole('table').getByRole('cell');
-  await expect(previewCells.nth(0)).toHaveText('0');
-  await expect(previewCells.nth(1)).toHaveText('4');
-  const mosaicId = await browser.evaluate(() => Array.from(document.querySelector('select[aria-label^="بطاقة الربط"]').options).find((option) => option.text.includes('Mosaic Mirror')).value);
-  await reviewCard().getByLabel(/بطاقة الربط/).selectOption({ value: mosaicId });
-  await expect(reviewCard()).toContainText('عند الربط بالبطاقة المختارة');
-  await expect(previewCells.nth(0)).toHaveText(balanceBefore);
-  await expect(previewCells.nth(1)).toHaveText(balanceAfter);
-  await browser.evaluate(() => document.querySelector('section[aria-label^="أثر القرار"]')?.scrollIntoView({ block: 'center' }));
+  await reviewCard().getByRole('button', /مراجعة الطلب/).tap();
+  const reviewDialog = () => screen.getByRole('dialog', /مراجعة الطلب/);
+  // Online manager sees branches, the online store and the warehouse allowance, never warehouse stock.
+  const impact = () => reviewDialog().getByRole('region', 'أثر القرار على كل رصيد');
+  await expect(impact().getByRole('row').filter({ hasText: 'منحة المستودع' })).toBeVisible();
+  await expect(impact()).not.toContainText('المستودع المركزي');
+  const requestingStore = await browser.evaluate(() => Array.from(document.querySelectorAll('[role="dialog"] p'))
+    .find((line) => line.textContent.startsWith('المتجر المقدّم'))?.querySelector('strong')?.textContent);
+  const storeCells = () => impact().getByRole('row').filter({ hasText: requestingStore }).getByRole('cell');
+  await expect(storeCells().nth(0)).toHaveText('0');
+  await expect(storeCells().nth(1)).toHaveText('4');
+  const totalCells = () => impact().getByRole('row').filter({ hasText: 'المجموع' }).getByRole('cell');
+  await expect(totalCells().nth(0)).toHaveText('0');
+  await expect(totalCells().nth(1)).toHaveText('4');
+  await reviewDialog().getByRole('button', /ربط بمنتج موجود/).tap();
+  await expect(reviewDialog().getByRole('button', 'تأكيد الربط وإضافة الكمية')).toBeDisabled();
+  // The warehouse row is what the warehouse offers now: the bowl's one granted unit is sold, so 0.
+  const allowanceCells = () => impact().getByRole('row').filter({ hasText: 'منحة المستودع' }).getByRole('cell');
+  await reviewDialog().getByRole('button', /Fulfillment Test Bowl/).tap();
+  await expect(allowanceCells().nth(0)).toHaveText('0');
+  await reviewDialog().getByRole('button', /Mosaic Mirror/).tap();
+  await expect(allowanceCells().nth(0)).toHaveText('2');
+  await expect(storeCells().nth(0)).toHaveText(balanceBefore);
+  await expect(storeCells().nth(1)).toHaveText(balanceAfter);
+  await browser.evaluate(() => document.querySelector('[role="dialog"] section[aria-label="أثر القرار على كل رصيد"]')?.scrollIntoView({ block: 'center' }));
   await app.screenshot('reviewCard-desktop');
   await browser.setViewport({ width: 390, height: 844 });
-  await expect.poll(() => browser.evaluate(() => document.querySelector('aside[aria-label="القائمة الجانبية"]')?.getBoundingClientRect().right ?? 0)).toBeLessThanOrEqual(0);
-  await browser.evaluate(() => document.querySelector('section[aria-label^="أثر القرار"]')?.scrollIntoView({ block: 'center' }));
+  await expect.poll(() => browser.evaluate(() => {
+    const drawer = document.querySelector('aside[aria-label="القائمة الجانبية"]');
+    return !drawer || drawer.getBoundingClientRect().right <= 0 || drawer.getBoundingClientRect().left >= window.innerWidth;
+  })).toBe(true);
+  await browser.evaluate(() => document.querySelector('[role="dialog"] section[aria-label="أثر القرار على كل رصيد"]')?.scrollIntoView({ block: 'center' }));
   const viewport = await browser.evaluate(() => ({ width: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth }));
   expect(viewport.scrollWidth).toBeLessThanOrEqual(viewport.width);
-  const panelFits = await browser.evaluate(() => { const panel = document.querySelector('section[aria-label^="أثر القرار"]'); return panel.scrollWidth <= panel.clientWidth; });
+  const panelFits = await browser.evaluate(() => { const panel = document.querySelector('[role="dialog"] section[aria-label="أثر القرار على كل رصيد"]'); return panel.scrollWidth <= panel.clientWidth; });
   expect(panelFits).toBe(true);
   await app.screenshot('reviewCard-mobile');
   await browser.setViewport({ width: 1280, height: 720 });
-  await reviewCard().getByLabel(/بطاقة الربط/).selectOption({ index: 0 });
-  await reviewCard().getByLabel(/السعر المعتمد/).fill('260');
-  await reviewCard().getByRole('button', 'اعتماد الإضافة').tap();
+  await browser.setViewport({ width: 1280, height: 720 });
+  await reviewDialog().getByRole('button', /إضافة منتج جديد/).tap();
+  await reviewDialog().getByLabel('السعر', { exact: true }).fill('260');
+  await reviewDialog().getByRole('button', 'قبول', { exact: true }).tap();
+  await main.getByRole('group', 'حالة الطلبات').getByRole('button', 'كل الحالات').tap();
   await expect(reviewCard().getByText('تم الاعتماد')).toBeVisible({ timeout: 10_000 });
-  await expect(reviewCard()).toContainText('حسمه');
-  await expect(reviewCard()).toContainText('0 ← 4');
+  await reviewCard().getByRole('button', /مراجعة الطلب/).tap();
+  await expect(reviewDialog()).toContainText('حسمه');
+  await expect(storeCells().nth(0)).toHaveText('0');
+  await expect(storeCells().nth(1)).toHaveText('4');
 });
 
-test('a branch chooses an existing photo card and requests a stock addition', async ({ app, browser, screen }) => {
-  const manager = credentials.user('manager');
+test('a branch chooses an existing photo card and requests a stock addition', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await browser.setViewport({ width: 1440, height: 900 });
-  await app.open('/staff/login');
-  await main.getByLabel('البريد الإلكتروني').fill(manager.username);
-  await main.getByLabel('كلمة المرور').fill(manager.password);
-  await main.getByRole('button', 'تسجيل الدخول').tap();
+  await app.open('/store/');
   await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'إدارة المنتجات').tap();
   const transferModuleRequested = () => browser.evaluate(() => performance
     .getEntriesByType('resource')
@@ -118,10 +164,10 @@ test('a branch chooses an existing photo card and requests a stock addition', as
   await expect.poll(() => browser.evaluate(() => document.activeElement?.getAttribute('aria-selected') === 'true'
     && document.activeElement?.textContent?.includes('التحويلات'))).toBe(true);
   await main.getByRole('tab', 'المنتجات', { exact: true }).tap();
-  await main.getByRole('button', 'إضافة بضاعة لصنف موجود').tap();
-  await main.getByLabel('البحث عن صنف').fill('Mosaic Mirror');
-  const card = main.getByRole('button', 'إضافة دفعة Mosaic Mirror');
-  await expect(card).toBeVisible();
+  // The approved catalog adds a batch from the product's row menu (#86), instead of a separate picker page.
+  await findProduct(main, 'Mosaic Mirror');
+  const mosaicRow = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
+  await expect(mosaicRow).toBeVisible();
   await app.screenshot('existing-intake-picker-desktop');
   await browser.setViewport({ width: 390, height: 844 });
   await expect.poll(() => browser.evaluate(() => {
@@ -130,14 +176,27 @@ test('a branch chooses an existing photo card and requests a stock addition', as
   })).toBe(true);
   await expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await app.screenshot('existing-intake-picker-mobile');
-  await card.tap();
-  const dialog = screen.getByRole('dialog', 'إضافة بضاعة واردة');
+  await mosaicRow.getByRole('button', 'خيارات').tap();
+  await mosaicRow.getByRole('menuitem', 'إضافة دفعة').tap();
+  const dialog = screen.getByRole('dialog', 'إضافة دفعة لصنف موجود');
   await expect(dialog).toContainText('Mosaic Mirror');
   await dialog.getByLabel('الكمية الواردة').fill('2');
-  await dialog.getByRole('button', 'إرسال للمراجعة').tap();
-  const request = main.getByRole('article').filter({ hasText: 'Mosaic Mirror' });
-  await expect(request).toContainText('الكمية المطلوبة: 2');
+  await app.screenshot('existing-intake-modal-ar-light-mobile');
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.screenshot('existing-intake-modal-ar-light-desktop');
+  await dialog.getByRole('button', 'إرسال طلب الإضافة').tap();
+  const request = main.getByRole('article').filter({ hasText: 'Mosaic Mirror' })
+    .filter({ hasText: '2 قطعة' }).filter({ hasText: 'طلب إضافة' });
+  await expect(request).toContainText('2 قطعة');
   await expect(request).toContainText('بانتظار المراجعة');
+  await expect(request.getByRole('button', /عرض التفاصيل/)).toBeVisible();
+  await request.getByRole('button', /عرض التفاصيل/).tap();
+  const requestDetails = screen.getByRole('dialog', /تفاصيل الطلب/);
+  await expect(requestDetails).toContainText('Mosaic Mirror');
+  await expect(requestDetails).toContainText('الكمية المطلوب إضافتها: 2 قطعة');
+  await expect(requestDetails).toContainText('بانتظار المراجعة');
+  await expect(requestDetails.getByRole('button', 'قبول', { exact: true })).toHaveCount(0);
+  await requestDetails.getByRole('button', 'العودة إلى الطلبات').tap();
 });
 
 test('a manager selects approved product QR labels and downloads a print PDF', { session: 'store-manager' }, async ({ app, screen, browser }) => {
@@ -170,14 +229,16 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   const navigation = screen.getByRole('navigation', 'Main navigation');
   await expect(navigation.getByRole('button', 'Products')).toBeVisible({ timeout: 15_000 });
   await navigation.getByRole('button', 'Products').tap();
-  await expect(main.getByRole('heading', 'Product management', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'Products Management', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(browser.locator('[data-auth-theme="dark"][lang="en"][dir="ltr"]')).toBeVisible();
 
+  await findProduct(main, 'Mosaic Mirror', true);
   const productRow = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
-  const productPrice = (await productRow.getByRole('cell').nth(2).textContent()).trim();
+  // Approved column order: photo, product, category, price.
+  const productPrice = (await productRow.getByRole('cell').nth(3).textContent()).trim();
   const labelPrice = `$${Number(productPrice.replace(/[^\d.]/g, '')).toLocaleString('en-US')}`;
   await productRow.getByRole('button', 'Options').tap();
-  await productRow.getByRole('menuitem', 'Print QR labels').tap();
+  await productRow.getByRole('menuitem', 'Print QR Labels').tap();
   const singleDialog = screen.getByRole('dialog', 'Print Single-Product QR Labels');
   await expect(singleDialog.getByRole('img', 'QR code for Mosaic Mirror')).toBeVisible();
   await expect(singleDialog).toContainText('Mosaic Mirror');
@@ -212,7 +273,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   expect(singleThermalDownload.suggestedFilename).toBe('damascene-art-qr-labels-thermal.pdf');
   await singleDialog.getByRole('button', 'Close').tap();
 
-  await main.getByLabel('Search products').fill('Mosaic Mirror');
+  await findProduct(main, 'Mosaic Mirror', true);
   await expect(main.getByRole('row')).toHaveCount(2);
   const selectLabel = main.getByRole('button', 'Select QR label for Mosaic Mirror');
   await expect(selectLabel).toBeVisible();
@@ -220,8 +281,8 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   const selectedLabel = main.getByRole('button', 'Remove QR label for Mosaic Mirror');
   await expect(selectedLabel).toHaveAttribute('aria-pressed', 'true');
   const selection = main.getByRole('region', 'QR label selection');
-  await expect(selection).toContainText('1 selected');
-  const reviewAndPrint = selection.getByRole('button', 'Review and print (1)');
+  await expect(selection).toContainText('1 product selected for QR labels');
+  const reviewAndPrint = selection.getByRole('button', 'Review & Print (1)');
   await expect.poll(() => browser.evaluate(() => getComputedStyle(
     document.querySelector('[aria-label="QR label selection"] button'),
   ).backgroundColor)).toBe('rgb(200, 164, 90)');
@@ -312,8 +373,20 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   const arabicNavigation = screen.getByRole('navigation', 'القائمة الرئيسية');
   await expect(arabicNavigation.getByRole('button', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
   await arabicNavigation.getByRole('button', 'إدارة المنتجات').tap();
+  await findProduct(main, 'Mosaic Mirror');
   const arabicRow = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   const arabicQrPrice = `${Number(productPrice.replace(/[^\d.]/g, '')).toLocaleString('en-US')} $`;
+  // The row menu is keyboard operable: open, rove, and Escape back to its trigger.
+  const focusedText = () => browser.evaluate(() => document.activeElement?.textContent?.trim() || document.activeElement?.getAttribute('aria-label'));
+  await arabicRow.getByRole('button', 'خيارات').tap();
+  await expect.poll(() => browser.evaluate(() => document.activeElement?.getAttribute('role'))).toBe('menuitem');
+  const firstItem = await focusedText();
+  await browser.keyboard.press('End');
+  await expect.poll(focusedText).not.toBe(firstItem);
+  await browser.keyboard.press('Home');
+  await expect.poll(focusedText).toBe(firstItem);
+  await browser.keyboard.press('Escape');
+  await expect.poll(focusedText).toBe('خيارات');
   await arabicRow.getByRole('button', 'خيارات').tap();
   await arabicRow.getByRole('menuitem', 'طباعة ملصقات QR').tap();
   const arabicDialog = screen.getByRole('dialog', 'طباعة ملصقات QR لصنف واحد');
@@ -368,7 +441,8 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
       localStorage.setItem('damascene.auth.staff.theme.v1', selectedTheme);
     }, { selectedLanguage: language, selectedTheme: theme });
     await browser.reload();
-    await expect(main.getByRole('heading', english ? 'Product management' : 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
+    await expect(main.getByRole('heading', english ? 'Products Management' : 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
+    await findProduct(main, 'Mosaic Mirror', english);
     const row = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
     await row.getByRole('button', english ? 'Select QR label for Mosaic Mirror' : 'تحديد ملصق QR للصنف Mosaic Mirror').tap();
     const selectionBar = main.getByRole('region', english ? 'QR label selection' : 'تحديد ملصقات QR');
@@ -389,6 +463,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   await captureSelectionBar('ar', 'dark', 'ar-dark');
 
   await browser.setViewport({ width: 1280, height: 800 });
+  await findProduct(main, 'Mosaic Mirror');
   const arabicDarkRow = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   await arabicDarkRow.getByRole('button', 'خيارات').tap();
   await arabicDarkRow.getByRole('menuitem', 'طباعة ملصقات QR').tap();

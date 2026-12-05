@@ -13,10 +13,10 @@ use App\Models\StoreStockBalance;
 use App\Models\User;
 use App\Services\inventory\StockTransferService;
 use App\Support\ApiPresenter;
+use App\Support\RestockProgress;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class RestockReviewService
@@ -120,20 +120,7 @@ class RestockReviewService
                 throw new HttpException(409, 'This restock line is no longer open for allocation.');
             }
 
-            if ($line->quantity !== null) {
-                $used = $line->restockAllocations()
-                    ->with('transfer')
-                    ->get()
-                    ->sum(fn (RestockRequestAllocation $allocation): int => (int) $allocation->transfer->received_quantity + $allocation->transfer->outstandingQuantity());
-                $remaining = max(0, (int) $line->quantity - $used);
-
-                if ((int) $data['quantity'] > $remaining) {
-                    throw ValidationException::withMessages([
-                        'quantity' => 'The allocation exceeds the remaining requested quantity.',
-                    ]);
-                }
-            }
-
+            // Sending more than the line still needs is the reviewer's call; the source's stock is the only cap.
             $transfer = $this->stockTransferService->createForAdmin($reviewer, [
                 'from_store_id' => (int) $data['source_store_id'],
                 'to_store_id' => (int) $line->store_id,
@@ -201,12 +188,9 @@ class RestockReviewService
                 }
                 $status = $line->restockAllocations()->exists() ? 'partially_fulfilled' : 'pending';
             } elseif ($action === 'completed') {
-                if ($line->quantity !== null || ! $open) {
-                    throw new HttpException(409, 'Only an open manager-estimate line can be completed explicitly.');
-                }
-                [$received, $outstanding] = $this->progress($line);
-                if ($received < 1 || $outstanding > 0) {
-                    throw new HttpException(409, 'Complete this line after its allocated transfers have been received.');
+                // Only a line with a transfer is partially fulfilled; shipment and receipt may still be pending.
+                if ($line->quantity !== null || $line->status !== 'partially_fulfilled') {
+                    throw new HttpException(409, 'Only a partially fulfilled manager-estimate line can be completed explicitly.');
                 }
                 $status = 'fulfilled';
             } elseif ($action === 'closed') {
@@ -308,10 +292,9 @@ class RestockReviewService
     {
         $allocations = $line->restockAllocations()->with('transfer')->get();
 
-        return [
-            $allocations->sum(fn (RestockRequestAllocation $allocation): int => (int) $allocation->transfer->received_quantity),
-            $allocations->sum(fn (RestockRequestAllocation $allocation): int => $allocation->transfer->outstandingQuantity()),
-        ];
+        $progress = RestockProgress::fromAllocations($allocations);
+
+        return [$progress['received'], $progress['outstanding']];
     }
 
     /** @return array<string, mixed> */

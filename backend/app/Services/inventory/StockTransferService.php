@@ -602,7 +602,7 @@ class StockTransferService
     private function mapTransfers(Collection $transfers): array
     {
         return $transfers
-            ->loadMissing(['fromStore', 'toStore', 'events.actor'])
+            ->loadMissing(['fromStore', 'toStore', 'events.actor', 'creator', 'restockAllocation.requestLine.restockRequest'])
             ->map(fn (StockTransfer $transfer): array => $this->mapTransfer($transfer))
             ->values()
             ->all();
@@ -611,7 +611,7 @@ class StockTransferService
     /** @return array<string, mixed> */
     private function mapTransfer(StockTransfer $transfer): array
     {
-        $transfer->loadMissing(['fromStore', 'toStore', 'events.actor']);
+        $transfer->loadMissing(['fromStore', 'toStore', 'events.actor', 'creator', 'restockAllocation.requestLine.restockRequest']);
 
         return [
             'id' => $transfer->id,
@@ -628,6 +628,8 @@ class StockTransferService
             'lost_quantity' => (int) $transfer->lost_quantity,
             'outstanding_quantity' => $transfer->outstandingQuantity(),
             'receivable_quantity' => $transfer->receivableQuantity(),
+            'creator_name' => ApiPresenter::fullName($transfer->creator?->first_name, $transfer->creator?->last_name),
+            'request_number' => $transfer->restockAllocation?->requestLine?->restockRequest?->request_number,
             'status' => $transfer->status,
             'created_at' => $transfer->created_at?->toIso8601String(),
             'shipped_at' => $transfer->shipped_at?->toIso8601String(),

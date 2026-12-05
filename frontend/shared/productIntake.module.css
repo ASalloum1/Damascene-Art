@@ -1,0 +1,163 @@
+/* Shared product QR card and product summary of the approved add window (#86), copied from the store app's ProductsPage.module.css. */
+.qrOptionCard {
+  display: grid;
+  gap: 0;
+  padding: 0;
+  border: 1px solid var(--color-cream-deep);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  overflow: hidden;
+}
+
+.qrOptionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 12px 16px;
+}
+
+.qrOptionTitle {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  color: var(--color-navy);
+}
+
+.qrOptionHeader h3 {
+  margin: 0;
+  font-size: var(--font-size-base);
+}
+
+.qrOptionTitle small {
+  display: block;
+  margin-block-start: var(--space-1);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  line-height: 1.4;
+}
+
+.qrOptionToggle {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-cream-deep);
+  border-radius: var(--radius-full);
+  background: var(--color-cream);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.qrOptionToggle[aria-pressed='true'] {
+  border-color: var(--color-gold-dark);
+  background: var(--color-gold);
+  color: var(--color-navy-deepest);
+}
+
+.qrOptionPreview {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 12px 16px;
+  border-block-start: 1px solid var(--color-cream-deep);
+  background: var(--color-cream);
+}
+
+.qrPreviewImage,
+.qrLabelPreview,
+.singleQrPreview {
+  flex: 0 0 auto;
+  object-fit: contain;
+  background: var(--color-white);
+}
+
+.qrCodeBadge,
+.qrCodeBadgeLarge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 2px var(--space-2);
+  border: 1px solid var(--color-gold);
+  border-radius: var(--radius-sm);
+  background: var(--color-gold-bg);
+  color: var(--color-navy);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.qrCodeBadgeLarge {
+  padding: 5px 12px;
+  font-size: var(--font-size-sm);
+}
+
+.qrModalContent {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.selectedProduct {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-cream);
+}
+
+.selectedProduct p,
+.selectedProduct span {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+}
+
+.selectedProduct strong {
+  color: var(--color-navy);
+}
+.selectedImage {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  inline-size: 52px;
+  block-size: 52px;
+  border-radius: var(--radius-md);
+  background: var(--color-cream);
+  color: var(--color-gold-dark);
+  object-fit: cover;
+}
+
+.intakeFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+@media (max-width: 600px) { .intakeFields { grid-template-columns: minmax(0, 1fr); } }
+
+/* The approved add window (ProductIntakeCardsPrototype.module.css): navy submit, gold in dark. The navy header bar comes
+   from the approved-restock dialog variant. */
+:global([role="dialog"]):has(.intakeWindow)>:last-child button[type="submit"]{background:var(--color-navy);border-color:var(--color-navy);color:var(--color-white)}
+:global([role="dialog"]):has(.intakeWindow)>:last-child button[type="submit"]:hover{background:var(--color-navy-light)}
+:global(body[data-auth-theme="dark"] [role="dialog"]):has(.intakeWindow)>:last-child button[type="submit"]{background:var(--color-gold-solid);border-color:var(--color-gold-solid);color:var(--color-on-gold)}
+@media (prefers-color-scheme: dark){:global(body[data-auth-theme="system"] [role="dialog"]):has(.intakeWindow)>:last-child button[type="submit"]{background:var(--color-gold-solid);border-color:var(--color-gold-solid);color:var(--color-on-gold)}}
+
+/* The approved single-photo upload card (ProductIntakeCardsPrototype.module.css, commit 24c50983). Selectors carry
+   `.upload` twice-deep so the apps' generic `form label` and `form input` rules do not restyle the action. */
+.upload{position:relative;display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:14px;min-height:100px;padding:14px;text-align:start;background:var(--color-cream);border:1px dashed var(--color-cream-deep);border-radius:var(--radius-md);color:var(--color-navy)}
+.upload:hover{border-color:var(--color-navy)}
+.upload:focus-within{outline:2px solid var(--color-navy);outline-offset:3px}
+.upload .uploadPreview{display:grid;place-items:center;width:58px;height:58px;overflow:hidden;border:1px solid var(--color-cream-deep);border-radius:var(--radius-sm);background:var(--color-white);color:var(--color-gold-dark)}
+.upload .uploadPreview>img{width:100%;height:100%;max-width:none;object-fit:contain;background:var(--color-white)}
+.upload .uploadCopy{display:grid;min-width:0;gap:4px}
+.upload .uploadCopy strong{font-size:var(--font-size-sm);font-weight:600}
+.upload .uploadCopy small{color:var(--color-text-secondary);font-size:var(--font-size-xs);line-height:1.6}
+.upload .uploadAction{position:relative;display:inline-flex;flex:0 0 auto;flex-direction:row;align-items:center;justify-content:center;gap:0;min-height:34px;margin:0;padding:8px 10px;border:1px solid var(--color-cream-deep);border-radius:var(--radius-sm);background:var(--color-white);color:var(--color-navy);font-size:var(--font-size-xs);font-weight:600;white-space:nowrap;cursor:pointer}
+.upload .uploadAction:hover{border-color:var(--color-gold-dark)}
+.upload .uploadAction input[type=file]{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;border:0;opacity:0;cursor:pointer}
+@media(max-width:560px){.upload{grid-template-columns:48px minmax(0,1fr);gap:10px;padding:12px}.upload .uploadPreview{width:48px;height:48px}.upload .uploadAction{grid-column:2;justify-self:start;padding:6px 9px;margin-block-start:-4px}}

@@ -34,7 +34,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await expect(navigation.getByRole('button', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
   await navigation.getByRole('button', 'إدارة المنتجات').tap();
   await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await main.getByRole('button', 'إضافة صنف جديد').tap();
+  await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
 
   const intake = screen.getByRole('dialog');
   await intake.getByLabel('اسم الصنف').fill(product);
@@ -44,7 +44,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await intake.getByLabel('صورة الصنف').setInputFiles('tests/fixtures/product-request.png');
   const [createdResponse] = await Promise.all([
     browser.waitForResponse('**/api/store-manager/product-requests'),
-    intake.getByRole('button', 'إرسال للمراجعة').tap(),
+    intake.getByRole('button', 'إرسال طلب الإضافة').tap(),
   ]);
   expect(createdResponse.status).toBe(201);
   const created = await createdResponse.json();
@@ -53,7 +53,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
 
   const otherProduct = `E2E Scene Bowl ${Date.now()}`;
   await main.getByRole('tab', 'المنتجات', { exact: true }).tap();
-  await main.getByRole('button', 'إضافة صنف جديد').tap();
+  await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
   const secondIntake = screen.getByRole('dialog');
   await secondIntake.getByLabel('اسم الصنف').fill(otherProduct);
   await secondIntake.getByLabel('المادة والمواصفات').fill('وعاء خزفي بزخرفة شامية');
@@ -62,7 +62,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await secondIntake.getByLabel('صورة الصنف').setInputFiles('tests/fixtures/product-request.png');
   const [secondCreatedResponse] = await Promise.all([
     browser.waitForResponse('**/api/store-manager/product-requests'),
-    secondIntake.getByRole('button', 'إرسال للمراجعة').tap(),
+    secondIntake.getByRole('button', 'إرسال طلب الإضافة').tap(),
   ]);
   expect(secondCreatedResponse.status).toBe(201);
   const secondRequest = await secondCreatedResponse.json();
@@ -173,21 +173,33 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
 
   await onlineNavigation.getByRole('button', 'إدارة المنتجات').tap();
   await screen.getByRole('tab', 'مراجعة الطلبات').tap();
-  await expect(main.getByRole('heading', 'مراجعة طلبات المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('tab', 'مراجعة الطلبات', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
+  await app.screenshot('online-review-queue-ar-light-desktop');
+  await browser.setViewport({ width: 390, height: 844 });
+  expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await app.screenshot('online-review-queue-ar-light-mobile');
+  await browser.setViewport({ width: 1280, height: 800 });
 
   const reviewCard = () => main.getByRole('article').filter({ hasText: product });
   await expect(reviewCard().getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
+  await reviewCard().getByRole('button', /مراجعة الطلب/).tap();
+  const reviewDialog = screen.getByRole('dialog', /مراجعة الطلب/);
+  await app.screenshot('online-review-detail-ar-light-desktop');
   const reviewImageAlt = `المشهد التسويقي للطلب ${requestNumber}`;
-  await expect(reviewCard().getByRole('img', reviewImageAlt)).toBeVisible();
-  await expectImageLoaded(reviewImageAlt);
-  await reviewCard().getByLabel(`اعتماد المشهد التسويقي ${requestNumber}`).check();
+  await expect(reviewDialog.getByRole('img', reviewImageAlt)).toBeVisible();
+  await expect.poll(() => imageIsLoaded(reviewImageAlt)).toBe(true);
+  await reviewDialog.getByLabel(`اعتماد المشهد وإضافته إلى معرض المنتج ${requestNumber}`).check();
   const [reviewResponse] = await Promise.all([
     browser.waitForResponse(`**/api/online-manager/product-requests/${requestId}/review`),
-    reviewCard().getByRole('button', 'اعتماد الإضافة').tap(),
+    reviewDialog.getByRole('button', 'قبول', { exact: true }).tap(),
   ]);
   expect(reviewResponse.status).toBe(200);
+  await main.getByRole('group', 'حالة الطلبات').getByRole('button', 'كل الحالات').tap();
   await expect(reviewCard().getByText('تم الاعتماد')).toBeVisible({ timeout: 10_000 });
-  await expect(reviewCard().getByText('أُضيف المشهد التسويقي إلى معرض المنتج.')).toBeVisible({ timeout: 10_000 });
+  await reviewCard().getByRole('button', /مراجعة الطلب/).tap();
+  const approvedDialog = screen.getByRole('dialog', /مراجعة الطلب/);
+  await expect(approvedDialog.getByText('أُضيف المشهد التسويقي إلى معرض المنتج.')).toBeVisible({ timeout: 10_000 });
+  await approvedDialog.getByRole('button', 'إغلاق').tap();
 
   const directErrorStarted = deferred();
   const releaseDirectError = deferred();
@@ -262,7 +274,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
 
   await onlineNavigation.getByRole('button', 'إدارة المنتجات').tap();
   await screen.getByRole('tab', 'مراجعة الطلبات').tap();
-  await expect(main.getByRole('heading', 'مراجعة طلبات المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('tab', 'مراجعة الطلبات', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   await onlineNavigation.getByRole('button', 'توليد المشهد التسويقي').tap();
   await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles('tests/fixtures/product-request.png');
@@ -279,7 +291,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
 
   await onlineNavigation.getByRole('button', 'إدارة المنتجات').tap();
   await screen.getByRole('tab', 'مراجعة الطلبات').tap();
-  await expect(main.getByRole('heading', 'مراجعة طلبات المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('tab', 'مراجعة الطلبات', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   await onlineNavigation.getByRole('button', 'توليد المشهد التسويقي').tap();
   await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles('tests/fixtures/product-request.png');

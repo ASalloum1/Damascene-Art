@@ -1,0 +1,148 @@
+/* Ported from #86 prototype ProductRequestCardsPrototype.module.css (commit 24c50983): the restock dialog. */
+.footer { width:100%; display:flex; flex-direction:column; gap:14px; color:var(--color-navy); }
+.footerHint { display:flex; align-items:center; gap:8px; color:var(--color-text-secondary); font-size:var(--font-size-xs); }
+.footer button { display:inline-flex; justify-content:center; align-items:center; gap:8px; min-height:44px; padding:10px 16px; border:0; border-radius:var(--radius-sm); font:inherit; font-size:var(--font-size-sm); font-weight:var(--font-weight-semibold); cursor:pointer; }
+.footer .primary { background:var(--color-navy); color:var(--color-white); }
+.footer .primary:hover:not(:disabled) { background:var(--color-navy-light); }
+.footer :focus-visible { outline:2px solid var(--color-focus-ring); outline-offset:3px; }
+.review { display:flex; flex-direction:column; gap:var(--space-5); color:var(--color-navy); }
+.review :focus-visible, .pillGroup button:focus-visible { outline:2px solid var(--color-focus-ring); outline-offset:3px; }
+.review button:disabled, .review input:disabled { opacity:.5; cursor:not-allowed; }
+.pillGroup { display:inline-flex; align-items:center; gap:4px; padding:4px; border-radius:10px; background:var(--color-cream-dark); border:1px solid var(--color-cream-deep); max-width:100%; flex-wrap:wrap; }
+.pillGroup button { min-height:36px; padding:6px 12px; border:0; border-radius:7px; background:transparent; color:var(--color-text-secondary); font:inherit; font-size:var(--font-size-xs); font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
+.pillGroup button[aria-pressed=true] { background:var(--color-white); color:var(--color-navy); box-shadow:var(--shadow-xs); }
+.feedbackBanner { display:flex; padding:var(--space-4); color:#1D6A42; background:var(--color-success-bg); border:1px solid var(--color-cream-mid); border-radius:var(--radius-sm); }
+.feedbackBanner strong { display:block; color:var(--color-text-primary); font-size:var(--font-size-sm); }
+.feedbackBanner p { margin-block:3px 0; color:var(--color-text-primary); font-size:var(--font-size-xs); }
+.feedbackIcon { display:inline-flex; flex:0 0 auto; }
+.feedbackDismissBtn { display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--color-cream-mid); border-radius:var(--radius-sm); background:var(--color-white); color:var(--color-text-primary); cursor:pointer; }
+.feedbackDismissBtn:hover { background:var(--color-cream-dark); }
+.imagePlaceholder { display:grid; flex-shrink:0; width:56px; height:56px; place-items:center; border:1px solid var(--color-cream-deep); border-radius:8px; background:var(--color-white); color:var(--color-gold-dark); }
+.restockModalHead { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+.restockModalMeta { margin:0; color:var(--color-text-secondary); font-size:var(--font-size-sm); }
+.feedbackBanner { align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+.feedbackBody { display:flex; align-items:center; gap:10px; min-width:0; flex:1 1 240px; }
+.feedbackIcon { margin-block-start:0; }
+.feedbackActions { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+.feedbackPrimaryBtn { display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:6px 12px; border-radius:var(--radius-sm); border:1px solid var(--color-gold-dark); font:inherit; font-size:var(--font-size-xs); font-weight:700; cursor:pointer; }
+.feedbackDismissBtn { min-height:34px; padding:4px 8px; }
+.restockLines { display:grid; gap:14px; min-width:0; max-width:100%; }
+.restockLine { border:1px solid var(--color-cream-deep); border-radius:var(--radius-md); padding:14px; background:var(--color-cream); display:grid; gap:12px; min-width:0; max-width:100%; }
+.restockLineHead { display:flex; align-items:flex-start; justify-content:space-between; gap:10px 12px; flex-wrap:wrap; min-width:0; }
+.restockProduct { display:flex; align-items:center; gap:12px; min-width:0; flex:1 1 200px; }
+.restockProduct > div { min-width:0; overflow-wrap:anywhere; }
+.restockProduct img { width:56px; height:56px; border-radius:8px; object-fit:cover; border:1px solid var(--color-cream-deep); background:var(--color-white); flex-shrink:0; }
+.productSku { font-size:var(--font-size-xs); color:var(--color-text-secondary); }
+.closeReasonNote { margin:0; font-size:var(--font-size-xs); color:var(--color-text-secondary); }
+.restockMetrics { display:flex; flex-wrap:wrap; gap:8px; font-size:var(--font-size-xs); min-width:0; }
+.restockMetric { padding:4px 10px; border-radius:8px; background:var(--color-white); border:1px solid var(--color-cream-deep); color:var(--color-navy); max-width:100%; }
+.restockActions { display:flex; flex-wrap:wrap; gap:8px; min-width:0; }
+.restockActions button { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:38px; padding:6px 12px; border-radius:var(--radius-sm); border:1px solid var(--color-cream-deep); background:var(--color-white); color:var(--color-navy); font:inherit; font-size:var(--font-size-xs); font-weight:600; cursor:pointer; }
+.restockActions button:hover { background:var(--color-cream-dark); border-color:var(--color-gold-dark); }
+.compareActionBtn { padding:5px 10px; border-radius:var(--radius-sm); border:1px solid var(--color-cream-deep); background:var(--color-white); color:var(--color-text-primary); cursor:pointer; font:inherit; font-size:var(--font-size-xs); font-weight:600; display:inline-flex; align-items:center; gap:5px; }
+.compareActionBtn:hover { background:var(--color-cream-dark); border-color:var(--color-gold-dark); }
+.inlineFormBtn { min-height:38px; padding:6px 14px; border-radius:var(--radius-sm); border:1px solid var(--color-cream-deep); background:var(--color-white); color:var(--color-text-primary); font:inherit; font-size:var(--font-size-xs); font-weight:600; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+.inlineFormBtn:hover { background:var(--color-cream-dark); border-color:var(--color-gold-dark); }
+.restockActions .restockBtnPrimary,
+.compareActionBtn.restockBtnPrimary,
+.inlineFormBtn.restockBtnPrimary,
+.feedbackPrimaryBtn.restockBtnPrimary,
+button.restockBtnPrimary { background:var(--color-gold); border-color:var(--color-gold-dark); color:var(--color-navy); }
+.restockActions .restockBtnPrimary:hover,
+.compareActionBtn.restockBtnPrimary:hover,
+.inlineFormBtn.restockBtnPrimary:hover,
+.feedbackPrimaryBtn.restockBtnPrimary:hover { background:var(--color-gold-light); border-color:var(--color-gold-dark); color:var(--color-navy); }
+.restockActions .restockBtnDanger,
+button.restockBtnDanger { color:var(--color-red); }
+.comparePanel { border:1px solid var(--color-gold); border-radius:var(--radius-md); padding:14px; background:var(--color-white); display:grid; gap:12px; min-width:0; max-width:100%; overflow-x:auto; }
+.compareTop { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; min-width:0; }
+.compareTop strong { min-width:0; overflow-wrap:anywhere; }
+.compareTable { width:100%; border-collapse:collapse; font-size:var(--font-size-sm); }
+.compareTable th,.compareTable td { padding:9px 10px; text-align:start; border-block-end:1px solid var(--color-cream-mid); vertical-align:middle; }
+.compareTable th { font-size:var(--font-size-xs); color:var(--color-text-secondary); }
+.compareTable tbody th { font-size:inherit; color:inherit; font-weight:inherit; }
+.compareTable td:nth-child(2),.compareTable td:nth-child(3) { font-variant-numeric:tabular-nums; white-space:nowrap; }
+.compareBest { background:var(--color-gold-bg); }
+.compareTag { margin-inline-start:6px; }
+.noSurplusText { color:var(--color-text-secondary); font-size:var(--font-size-xs); }
+.inlinePanelForm { padding:12px; border-radius:var(--radius-sm); background:var(--color-cream); border:1px solid var(--color-cream-deep); display:grid; gap:10px; min-width:0; max-width:100%; }
+.inlineFormRow { display:flex; align-items:flex-end; flex-wrap:wrap; gap:10px; min-width:0; }
+.inlineQtyLabel { display:inline-flex; align-items:center; gap:6px; }
+.inlinePanelForm input { min-height:38px; padding:6px 10px; border:1px solid var(--color-cream-deep); border-radius:6px; background:var(--color-white); color:var(--color-navy); font:inherit; max-width:100%; }
+.inlinePanelForm .inlineQtyInput { width:84px; }
+.inlinePanelForm .inlineQtyInputError { border-color:var(--color-danger-text); }
+.transferError { margin:0; display:flex; align-items:center; gap:6px; color:var(--color-danger-text); font-size:var(--font-size-xs); font-weight:600; }
+.inlineFormHint { color:var(--color-text-secondary); }
+.closeReasonField { display:grid; gap:6px; font-size:var(--font-size-xs); }
+.statusPill { display:inline-flex; align-items:center; padding:4px 10px; border-radius:999px; font-size:var(--font-size-xs); font-weight:700; background:var(--color-gold-bg); color:var(--color-navy); max-width:100%; flex-shrink:0; }
+.statusSuccess { background:var(--color-success-bg); color:#1D6A42; }
+.statusWarning { background:var(--color-warning-bg); color:#9A5208; }
+.overShipNote { margin:0; display:flex; align-items:center; gap:6px; padding:8px 10px; border-radius:var(--radius-sm); font-size:var(--font-size-xs); font-weight:600; }
+.statusPurple { background:var(--color-purple-bg); color:var(--color-purple); }
+.statusNeutral { background:var(--color-cream-dark); color:var(--color-text-secondary); }
+
+@media(max-width:600px) {
+  .restockLine { padding:12px; gap:10px; }
+  .restockLineHead { flex-direction:column; align-items:stretch; gap:8px; }
+  .restockLineHead > .statusPill { align-self:flex-start; }
+  .restockActions { display:grid; grid-template-columns:1fr; gap:8px; }
+  .restockActions button { width:100%; justify-content:center; }
+  .comparePanel { padding:12px; gap:10px; overflow-x:visible; }
+  .compareTop { flex-direction:column; align-items:stretch; gap:8px; }
+  .compareTop .pillGroup { width:100%; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .compareTop .pillGroup button { justify-content:center; padding:6px 4px; text-align:center; }
+  .compareTable { display:block; width:100%; }
+  .compareTable thead { display:none; }
+  .compareTable tbody { display:grid; gap:8px; width:100%; }
+  .compareTable tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:10px; border:1px solid var(--color-cream-mid); border-radius:var(--radius-sm); background:var(--color-cream); }
+  .compareTable tr.compareBest { background:var(--color-gold-bg); border-color:var(--color-gold); }
+  .compareTable td { padding:0; border:0; min-width:0; }
+  .compareTable tbody th { padding:0; border:0; min-width:0; grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+  .compareTable tbody th .compareTag { margin-inline-start:0; }
+  .compareTable td:nth-child(2),
+  .compareTable td:nth-child(3) { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:5px 8px; border-radius:6px; background:var(--color-white); border:1px solid var(--color-cream-mid); font-size:var(--font-size-xs); }
+  .compareTable td:nth-child(2)::before { content:'المتاح'; color:var(--color-text-secondary); font-weight:500; }
+  .compareTable td:nth-child(3)::before { content:'المبيعات'; color:var(--color-text-secondary); font-weight:500; }
+  .review[dir="ltr"] .compareTable td:nth-child(2)::before { content:'Available'; }
+  .review[dir="ltr"] .compareTable td:nth-child(3)::before { content:'Sold'; }
+  .compareTable td:nth-child(4) { grid-column:1 / -1; display:flex; align-items:center; justify-content:flex-end; padding-block-start:2px; }
+  .compareTable td:nth-child(4) button { width:100%; min-height:36px; justify-content:center; white-space:normal; text-align:center; line-height:1.35; }
+  .inlineFormRow { flex-direction:column; align-items:stretch; }
+  .inlineFormRow button { width:100%; justify-content:center; }
+}
+
+/* Dark theme, explicit and system. */
+:global(body[data-auth-theme="dark"]) .review, :global(body[data-auth-theme="dark"]) .footer, :global(body[data-auth-theme="dark"]) .comparePanel, :global(body[data-auth-theme="dark"]) .restockLine, :global(body[data-auth-theme="dark"]) .restockMetric { color: var(--color-text-primary); }
+:global(body[data-auth-theme="dark"]) .pillGroup button { color: var(--color-muted-control); }
+:global(body[data-auth-theme="dark"]) .pillGroup button[aria-pressed="true"] { background: var(--color-selected-bg); color: var(--color-text-primary); }
+:global(body[data-auth-theme="dark"]) .restockActions button, :global(body[data-auth-theme="dark"]) .compareActionBtn, :global(body[data-auth-theme="dark"]) .inlineFormBtn, :global(body[data-auth-theme="dark"]) .feedbackDismissBtn { background: var(--color-control-bg); color: var(--color-text-primary); border-color: var(--color-control-border); }
+:global(body[data-auth-theme="dark"]) .restockActions button:hover, :global(body[data-auth-theme="dark"]) .compareActionBtn:hover, :global(body[data-auth-theme="dark"]) .inlineFormBtn:hover, :global(body[data-auth-theme="dark"]) .feedbackDismissBtn:hover { background: var(--color-control-hover); }
+:global(body[data-auth-theme="dark"]) .restockActions .restockBtnPrimary, :global(body[data-auth-theme="dark"]) .compareActionBtn.restockBtnPrimary, :global(body[data-auth-theme="dark"]) .inlineFormBtn.restockBtnPrimary, :global(body[data-auth-theme="dark"]) .feedbackPrimaryBtn.restockBtnPrimary, :global(body[data-auth-theme="dark"]) button.restockBtnPrimary { background: var(--color-gold-solid); color: var(--color-on-gold); border-color: var(--color-gold); }
+:global(body[data-auth-theme="dark"]) .restockActions .restockBtnPrimary:hover, :global(body[data-auth-theme="dark"]) .compareActionBtn.restockBtnPrimary:hover, :global(body[data-auth-theme="dark"]) .inlineFormBtn.restockBtnPrimary:hover, :global(body[data-auth-theme="dark"]) .feedbackPrimaryBtn.restockBtnPrimary:hover { background: var(--color-gold); color: var(--color-on-gold); }
+:global(body[data-auth-theme="dark"]) .restockActions .restockBtnDanger, :global(body[data-auth-theme="dark"]) button.restockBtnDanger { color: var(--color-danger-text); border-color: rgba(255, 138, 122, 0.35); }
+:global(body[data-auth-theme="dark"]) .footer .primary { background: var(--color-gold-solid); color: var(--color-on-gold); }
+:global(body[data-auth-theme="dark"]) .statusPill { background: rgba(200, 164, 90, 0.2); color: var(--color-pill-text); }
+:global(body[data-auth-theme="dark"]) .statusSuccess { background: rgba(39, 174, 96, 0.22); color: var(--color-success-text); }
+:global(body[data-auth-theme="dark"]) .statusWarning { background: rgba(230, 126, 34, 0.22); color: var(--color-warning-text); }
+:global(body[data-auth-theme="dark"]) .statusPurple { background: rgba(155, 89, 182, 0.26); color: var(--color-purple-text); }
+:global(body[data-auth-theme="dark"]) .statusNeutral { background: var(--color-neutral-bg); color: var(--color-neutral-text); }
+:global(body[data-auth-theme="dark"]) .inlinePanelForm input { background: var(--color-input-bg); color: var(--color-text-primary); border-color: var(--color-control-border); }
+:global(body[data-auth-theme="dark"]) .feedbackBanner { color: var(--color-success-text); }
+@media (prefers-color-scheme: dark) {
+  :global(body[data-auth-theme="system"]) .review, :global(body[data-auth-theme="system"]) .footer, :global(body[data-auth-theme="system"]) .comparePanel, :global(body[data-auth-theme="system"]) .restockLine, :global(body[data-auth-theme="system"]) .restockMetric { color: var(--color-text-primary); }
+  :global(body[data-auth-theme="system"]) .pillGroup button { color: var(--color-muted-control); }
+  :global(body[data-auth-theme="system"]) .pillGroup button[aria-pressed="true"] { background: var(--color-selected-bg); color: var(--color-text-primary); }
+  :global(body[data-auth-theme="system"]) .restockActions button, :global(body[data-auth-theme="system"]) .compareActionBtn, :global(body[data-auth-theme="system"]) .inlineFormBtn, :global(body[data-auth-theme="system"]) .feedbackDismissBtn { background: var(--color-control-bg); color: var(--color-text-primary); border-color: var(--color-control-border); }
+  :global(body[data-auth-theme="system"]) .restockActions button:hover, :global(body[data-auth-theme="system"]) .compareActionBtn:hover, :global(body[data-auth-theme="system"]) .inlineFormBtn:hover, :global(body[data-auth-theme="system"]) .feedbackDismissBtn:hover { background: var(--color-control-hover); }
+  :global(body[data-auth-theme="system"]) .restockActions .restockBtnPrimary, :global(body[data-auth-theme="system"]) .compareActionBtn.restockBtnPrimary, :global(body[data-auth-theme="system"]) .inlineFormBtn.restockBtnPrimary, :global(body[data-auth-theme="system"]) .feedbackPrimaryBtn.restockBtnPrimary, :global(body[data-auth-theme="system"]) button.restockBtnPrimary { background: var(--color-gold-solid); color: var(--color-on-gold); border-color: var(--color-gold); }
+  :global(body[data-auth-theme="system"]) .restockActions .restockBtnPrimary:hover, :global(body[data-auth-theme="system"]) .compareActionBtn.restockBtnPrimary:hover, :global(body[data-auth-theme="system"]) .inlineFormBtn.restockBtnPrimary:hover, :global(body[data-auth-theme="system"]) .feedbackPrimaryBtn.restockBtnPrimary:hover { background: var(--color-gold); color: var(--color-on-gold); }
+  :global(body[data-auth-theme="system"]) .restockActions .restockBtnDanger, :global(body[data-auth-theme="system"]) button.restockBtnDanger { color: var(--color-danger-text); border-color: rgba(255, 138, 122, 0.35); }
+  :global(body[data-auth-theme="system"]) .footer .primary { background: var(--color-gold-solid); color: var(--color-on-gold); }
+  :global(body[data-auth-theme="system"]) .statusPill { background: rgba(200, 164, 90, 0.2); color: var(--color-pill-text); }
+  :global(body[data-auth-theme="system"]) .statusSuccess { background: rgba(39, 174, 96, 0.22); color: var(--color-success-text); }
+  :global(body[data-auth-theme="system"]) .statusWarning { background: rgba(230, 126, 34, 0.22); color: var(--color-warning-text); }
+  :global(body[data-auth-theme="system"]) .statusPurple { background: rgba(155, 89, 182, 0.26); color: var(--color-purple-text); }
+  :global(body[data-auth-theme="system"]) .statusNeutral { background: var(--color-neutral-bg); color: var(--color-neutral-text); }
+  :global(body[data-auth-theme="system"]) .inlinePanelForm input { background: var(--color-input-bg); color: var(--color-text-primary); border-color: var(--color-control-border); }
+  :global(body[data-auth-theme="system"]) .feedbackBanner { color: var(--color-success-text); }
+}

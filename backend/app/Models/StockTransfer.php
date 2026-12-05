@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class StockTransfer extends Model
 {
@@ -57,6 +58,12 @@ class StockTransfer extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by_user_id');
+    }
+
+    /** The restock request line this transfer fulfils, when an Admin allocated it. */
+    public function restockAllocation(): HasOne
+    {
+        return $this->hasOne(RestockRequestAllocation::class, 'stock_transfer_id');
     }
 
     public function shipper(): BelongsTo

@@ -1,0 +1,26 @@
+/* Compact like the app's small controls (30px), with a 44px hit area. Not composed from the POS
+   quantity control: that stylesheet's print rule hides the whole page. */
+.stepper { display: inline-flex; align-items: center; gap: var(--space-2); }
+.stepper button, .remove { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: 1px solid var(--color-cream-deep); border-radius: var(--radius-sm); background: var(--color-white); color: var(--color-navy); cursor: pointer; }
+.stepper button::after, .remove::after { content: ''; position: absolute; inset: -8px; }
+.stepper button:disabled, .remove:disabled { cursor: not-allowed; color: var(--color-stone-mid); opacity: 0.55; }
+.stepper button:focus-visible, .remove:focus-visible { outline: 2px solid var(--color-gold-dark); outline-offset: 2px; }
+:global(body[data-auth-theme='dark']) .stepper button { color: var(--color-text-primary); }
+@media (prefers-color-scheme: dark) {
+  :global(body[data-auth-theme='system']) .stepper button { color: var(--color-text-primary); }
+}
+/* Same box as the stepper buttons; red because it drops the product from the batch. */
+.remove, .remove:disabled { color: var(--color-red); }
+/* The label's padding makes the number field's hit area 44px without a taller box. */
+.inputHit { display: flex; margin-block: -7px; padding-block: 7px; cursor: text; }
+.input { composes: modalQtyInput from '../../../../shared/inventoryTable.module.css'; }
+.stepper .input { flex: none; width: 52px; min-height: 30px; height: 30px; padding: 2px 6px; font-size: var(--font-size-sm); text-align: center; font-variant-numeric: tabular-nums; }
+/* Outranks the approved dark input border, which would hide the invalid state. */
+:global(body) .stepper label input.input[aria-invalid='true'] { border-color: var(--color-red); }
+/* Same box in both themes; the approved theme gives dark its lighter danger red (#86 approval §5). */
+.rowProblem { flex-basis: 100%; margin: 0; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--color-error-bg); color: var(--color-danger-text); font-size: var(--font-size-xs); font-weight: 600; }
+.search { composes: searchField from '../../../../shared/inventoryTable.module.css'; width: 100%; }
+.search input { width: 100%; }
+.note { margin: 0; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--color-cream); color: var(--color-text-primary); font-size: var(--font-size-xs); font-weight: 600; }
+.noteSaved { composes: note; background: var(--color-success-bg); }
+.preview:focus { outline: none; }

@@ -264,6 +264,21 @@ class PortalController extends Controller
         }, 'Warehouse allowance updated successfully.', 'Unable to update warehouse allowance right now.');
     }
 
+    public function updateWarehouseAllowances(Request $request): JsonResponse
+    {
+        return $this->respond(function () use ($request): array {
+            $data = $this->validateApiRequest($request, [
+                'grants' => ['required', 'array', 'list', 'min:1', 'max:500'],
+                'grants.*.product_id' => ['required', 'integer', 'distinct'],
+                'grants.*.quantity' => ['required', 'integer', 'min:0'],
+            ]);
+
+            return [
+                'results' => $this->onlineInventoryService->setWarehouseAllowances($data['grants']),
+            ];
+        }, 'Warehouse allowances processed.', 'Unable to update warehouse allowances right now.');
+    }
+
     public function products(Request $request): JsonResponse
     {
         return $this->respond(fn (): array => [
@@ -307,6 +322,7 @@ class PortalController extends Controller
         return $this->respond(function () use ($request, $product): array {
             $data = $this->validateApiRequest($request, [
                 'name' => ['sometimes', 'string', 'max:255'],
+                'details' => ['sometimes', 'nullable', 'string', 'max:10000'],
                 'store_id' => ['sometimes', 'nullable', 'integer', 'exists:stores,id'],
                 'category_id' => ['sometimes', 'nullable', 'integer', 'exists:categories,id'],
                 'category_name' => ['sometimes', 'nullable', 'string', 'max:255'],
@@ -335,6 +351,53 @@ class PortalController extends Controller
         }, 'Product deleted successfully.', 'Unable to delete product right now.');
     }
 
+    public function onlineCatalog(): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'sources' => $this->onlineInventoryService->managerSources(),
+            'products' => $this->onlineInventoryService->managerProducts(),
+        ], 'Online catalog retrieved successfully.', 'Unable to retrieve the online catalog right now.');
+    }
+
+    public function updateOnlineSourceStatus(Request $request, int $store): JsonResponse
+    {
+        return $this->respond(function () use ($request, $store): array {
+            $data = $this->validateApiRequest($request, ['enabled' => ['required', 'boolean']]);
+
+            return ['source' => $this->onlineInventoryService->setSourceEnabled($store, (bool) $data['enabled'])];
+        }, 'Source status updated successfully.', 'Unable to update source status right now.');
+    }
+
+    public function updateOnlineSourceOrder(Request $request): JsonResponse
+    {
+        return $this->respond(function () use ($request): array {
+            $data = $this->validateApiRequest($request, [
+                'store_ids' => ['required', 'array', 'min:1'],
+                'store_ids.*' => ['required', 'integer', 'distinct', 'exists:stores,id'],
+            ]);
+
+            return ['sources' => $this->onlineInventoryService->setSourceOrder($data['store_ids'])];
+        }, 'Source order updated successfully.', 'Unable to update source order right now.');
+    }
+
+    public function updateProductOnlineSource(Request $request, int $product, int $store): JsonResponse
+    {
+        return $this->respond(function () use ($request, $product, $store): array {
+            $data = $this->validateApiRequest($request, ['visible' => ['required', 'boolean']]);
+
+            return ['source' => $this->onlineInventoryService->setProductSourceVisible($product, $store, (bool) $data['visible'])];
+        }, 'Product source updated successfully.', 'Unable to update product source right now.');
+    }
+
+    public function updateProductOnlineVisibility(Request $request, int $product): JsonResponse
+    {
+        return $this->respond(function () use ($request, $product): array {
+            $data = $this->validateApiRequest($request, ['visible' => ['required', 'boolean']]);
+
+            return ['product' => $this->onlineInventoryService->setProductOnlineVisible($product, (bool) $data['visible'])];
+        }, 'Product online visibility updated successfully.', 'Unable to update product visibility right now.');
+    }
+
     public function updateProductStatus(Request $request, int $product): JsonResponse
     {
         return $this->respond(function () use ($request, $product): array {
@@ -360,13 +423,6 @@ class PortalController extends Controller
         return $this->respond(fn (): array => [
             'locations' => $this->productRequestService->directAddLocations(),
         ], 'Stock locations retrieved successfully.', 'Unable to retrieve stock locations right now.');
-    }
-
-    public function productRequestLinkPreview(int $productRequest, int $product): JsonResponse
-    {
-        return $this->respond(fn (): array => [
-            'preview' => $this->productRequestService->linkPreview($productRequest, $product),
-        ], 'Product request preview retrieved successfully.', 'Unable to preview product request right now.');
     }
 
     public function reviewProductRequest(Request $request, int $productRequest): JsonResponse
@@ -458,6 +514,7 @@ class PortalController extends Controller
                 'details' => ['nullable', 'required_without:product_id', 'string', 'max:10000'],
                 'price' => ['nullable', 'required_without:product_id', 'numeric', 'min:0'],
                 'image' => ['nullable', 'required_without:product_id', 'image', 'mimes:jpeg,jpg,png,webp', 'max:10240'],
+                'qr_enabled' => ['nullable', 'boolean'],
             ]);
             $store = Store::query()->findOrFail((int) $data['store_id']);
 

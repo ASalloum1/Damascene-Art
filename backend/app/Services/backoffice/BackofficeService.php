@@ -428,6 +428,23 @@ class BackofficeService
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
+    /**
+     * Name, specifications and price of a shared catalog card; stock, category and status are untouched.
+     *
+     * @param  array{name?:string,details?:string|null,price?:float|int|string}  $data
+     * @return array<string, mixed>
+     */
+    public function updateCard(int $productId, array $data): array
+    {
+        $product = Product::query()->findOrFail($productId);
+        $product->forceFill(array_filter([
+            'name' => $data['name'] ?? null,
+            'new_price' => isset($data['price']) ? (float) $data['price'] : null,
+        ], fn ($value): bool => $value !== null) + (array_key_exists('details', $data) ? ['details' => $data['details']] : []))->save();
+
+        return $this->mapProduct($product->fresh('category.store'));
+    }
+
     public function updateProduct(int $productId, array $data, ?Store $store = null): array
     {
         $product = $this->resolveProduct($productId, $store);
@@ -441,6 +458,7 @@ class BackofficeService
         $product->forceFill([
             'category_id' => $categoryId,
             'name' => $data['name'] ?? $product->name,
+            'details' => array_key_exists('details', $data) ? $data['details'] : $product->details,
             'old_price' => $data['old_price'] ?? $product->old_price ?? $price,
             'new_price' => $data['new_price'] ?? $price,
             'amount' => $quantity,

@@ -7,6 +7,7 @@ use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\StoreStockBalance;
 use App\Models\User;
+use App\Support\ApiPresenter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\Concerns\CreatesPortalFixtures;
@@ -136,6 +137,41 @@ class RestockReviewWorkflowTest extends TestCase
         $this->assertSame(5, $inventory->json('data.balances.0.available_quantity'));
     }
 
+    public function test_admin_may_send_more_than_the_remaining_quantity_up_to_the_source_available_stock(): void
+    {
+        [$requester] = $this->createStoreManagerWithStore('over-requester@example.com', 'Over Requester');
+        [$sender] = $this->createStoreManagerWithStore('over-source@example.com', 'Over Source');
+        $admin = $this->createAdmin();
+        $source = $sender->storeManager->store;
+        $product = $this->createProduct($requester->storeManager->store, 'Over Sent Product', amount: 0);
+        StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $source->id, 'quantity' => 10]);
+
+        $this->signInPortal($requester);
+        $lineId = $this->postJson('/api/store-manager/product-requests', [
+            'type' => 'restock',
+            'items' => [['product_id' => $product->id, 'quantity' => 3]],
+        ])->assertCreated()->json('data.request.lines.0.id');
+
+        $this->signInPortal($admin);
+        $allocate = fn (int $quantity, string $key) => $this->postJson('/api/admin/product-requests/restock/'.$lineId.'/allocations', [
+            'source_store_id' => $source->id,
+            'quantity' => $quantity,
+            'idempotency_key' => $key,
+        ]);
+        $allocate(11, 'over-available')->assertUnprocessable();
+        $transferId = $allocate(5, 'over-remaining')->assertCreated()->json('data.allocation.transfer.id');
+
+        $this->signInPortal($requester);
+        $line = fn (): array => $this->getJson('/api/store-manager/product-requests')->assertOk()->json('data.requests.0.lines.0');
+        $this->assertSame([5, 0, 'partially_fulfilled'], [$line()['transferred_quantity'], $line()['remaining_quantity'], $line()['status']]);
+
+        $this->signInPortal($sender);
+        $this->postJson('/api/store-manager/transfers/'.$transferId.'/ship', ['idempotency_key' => 'over-shipped'])->assertOk();
+        $this->signInPortal($requester);
+        $this->postJson('/api/store-manager/transfers/'.$transferId.'/receipt', ['quantity' => 4, 'idempotency_key' => 'over-received'])->assertOk();
+        $this->assertSame([4, 0, 'fulfilled'], [$line()['received_quantity'], $line()['remaining_quantity'], $line()['status']]);
+    }
+
     public function test_admin_splits_a_restock_line_across_sources_and_branch_sees_actual_receipts(): void
     {
         [$requester] = $this->createStoreManagerWithStore('split-requester@example.com', 'Split Requester');
@@ -150,10 +186,11 @@ class RestockReviewWorkflowTest extends TestCase
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $secondSource->id, 'quantity' => 4]);
 
         $this->signInPortal($requester);
-        $lineId = $this->postJson('/api/store-manager/product-requests', [
+        $submitted = $this->postJson('/api/store-manager/product-requests', [
             'type' => 'restock',
             'items' => [['product_id' => $product->id, 'quantity' => 5]],
-        ])->assertCreated()->json('data.request.lines.0.id');
+        ])->assertCreated();
+        $lineId = $submitted->json('data.request.lines.0.id');
 
         $this->signInPortal($admin);
         $firstAllocation = $this->postJson('/api/admin/product-requests/restock/'.$lineId.'/allocations', [
@@ -182,11 +219,17 @@ class RestockReviewWorkflowTest extends TestCase
         ])->assertCreated()->json('data.allocation');
         $this->postJson('/api/admin/product-requests/restock/'.$lineId.'/allocations', [
             'source_store_id' => $secondSource->id,
-            'quantity' => 1,
+            'quantity' => 3,
             'idempotency_key' => 'restock-split-overbook',
         ])->assertUnprocessable();
+        // 4 in stock, 2 already awaiting this sender: only 2 more can be planned.
 
         $this->signInPortal($firstSender);
+        // The transfer card names its linked request and creator (#130 transfers design).
+        $card = collect($this->getJson('/api/store-manager/transfers')->assertOk()->json('data.transfers'))
+            ->firstWhere('id', $firstAllocation['transfer']['id']);
+        $this->assertSame($submitted->json('data.request.number'), $card['request_number']);
+        $this->assertSame(ApiPresenter::fullName($admin->first_name, $admin->last_name), $card['creator_name']);
         $this->postJson('/api/store-manager/transfers/'.$firstAllocation['transfer']['id'].'/ship', [
             'idempotency_key' => 'restock-split-first-shipped',
         ])->assertOk();
@@ -286,7 +329,7 @@ class RestockReviewWorkflowTest extends TestCase
         $this->assertSame(2, $lines[1]['closed_quantity']);
     }
 
-    public function test_manager_estimate_stays_open_after_receipt_until_admin_explicitly_completes_it(): void
+    public function test_admin_can_complete_a_manager_estimate_line_once_a_transfer_exists(): void
     {
         [$requester] = $this->createStoreManagerWithStore('estimate-requester@example.com', 'Estimate Requester');
         [$sourceManager] = $this->createStoreManagerWithStore('estimate-source@example.com', 'Estimate Source');
@@ -303,13 +346,31 @@ class RestockReviewWorkflowTest extends TestCase
         ])->assertCreated()->json('data.request.lines.0.id');
 
         $this->signInPortal($admin);
+        $this->postJson('/api/admin/product-requests/restock/'.$lineId.'/complete', [
+            'idempotency_key' => 'estimate-complete-without-transfer',
+        ])->assertStatus(409);
         $allocation = $this->postJson('/api/admin/product-requests/restock/'.$lineId.'/allocations', [
             'source_store_id' => $source->id,
             'quantity' => 2,
             'idempotency_key' => 'estimate-allocation',
         ])->assertCreated()->json('data.allocation');
+        $this->postJson('/api/admin/product-requests/restock/'.$lineId.'/awaiting-purchase', [
+            'idempotency_key' => 'estimate-awaiting-purchase',
+        ])->assertCreated();
         $this->postJson('/api/admin/product-requests/restock/'.$lineId.'/complete', [
-            'idempotency_key' => 'estimate-complete-too-early',
+            'idempotency_key' => 'estimate-complete-while-awaiting-purchase',
+        ])->assertStatus(409);
+        $this->postJson('/api/admin/product-requests/restock/'.$lineId.'/reopen', [
+            'idempotency_key' => 'estimate-reopen',
+        ])->assertCreated()->assertJsonPath('data.line.status', 'partially_fulfilled');
+        $this->postJson('/api/admin/product-requests/restock/'.$lineId.'/complete', [
+            'idempotency_key' => 'estimate-complete',
+        ])->assertCreated()->assertJsonPath('data.line.status', 'fulfilled');
+        $this->postJson('/api/admin/product-requests/restock/'.$lineId.'/complete', [
+            'idempotency_key' => 'estimate-complete',
+        ])->assertOk()->assertJsonPath('data.line.replayed', true);
+        $this->postJson('/api/admin/product-requests/restock/'.$lineId.'/complete', [
+            'idempotency_key' => 'estimate-complete-again',
         ])->assertStatus(409);
 
         $this->signInPortal($sourceManager);
@@ -323,22 +384,9 @@ class RestockReviewWorkflowTest extends TestCase
         ])->assertOk();
         $this->getJson('/api/store-manager/product-requests')
             ->assertOk()
-            ->assertJsonPath('data.requests.0.lines.0.status', 'partially_fulfilled')
-            ->assertJsonPath('data.requests.0.lines.0.received_quantity', 2);
-
-        $this->signInPortal($admin);
-        $this->postJson('/api/admin/product-requests/restock/'.$lineId.'/complete', [
-            'idempotency_key' => 'estimate-complete',
-        ])->assertCreated()->assertJsonPath('data.line.status', 'fulfilled');
-        $this->postJson('/api/admin/product-requests/restock/'.$lineId.'/complete', [
-            'idempotency_key' => 'estimate-complete',
-        ])->assertOk()->assertJsonPath('data.line.replayed', true);
-
-        $this->signInPortal($requester);
-        $this->getJson('/api/store-manager/product-requests')
-            ->assertOk()
             ->assertJsonPath('data.requests.0.lines.0.status', 'fulfilled')
-            ->assertJsonPath('data.requests.0.lines.0.events.1.action', 'completed');
+            ->assertJsonPath('data.requests.0.lines.0.received_quantity', 2)
+            ->assertJsonPath('data.requests.0.lines.0.events.3.action', 'completed');
     }
 
     public function test_only_admins_can_review_restock_lines_while_requesters_keep_read_only_history(): void

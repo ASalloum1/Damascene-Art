@@ -35,6 +35,22 @@ class E2EProductRequestSeeder extends Seeder
         ]);
 
         $product = Product::query()->where('name', 'Mosaic Mirror')->firstOrFail();
+        // The demo catalog names a file that does not exist; request photos need one that loads.
+        $product->update(['image' => 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240"><rect width="320" height="240" fill="%23c8a45a"/><circle cx="160" cy="120" r="78" fill="%231b2444"/></svg>']);
+        ProductRequest::query()->create([
+            'type' => 'modification',
+            'status' => 'pending',
+            'requester_id' => $requester->id,
+            'requester_name' => trim($requester->first_name.' '.$requester->last_name),
+            'store_id' => $store->id,
+            'product_id' => $product->id,
+            'proposal' => [
+                'name' => $product->name,
+                'details' => $product->details,
+                'price' => $product->price,
+            ],
+        ]);
+
         $restock = RestockRequest::query()->create([
             'requester_id' => $requester->id,
             'requester_name' => trim($requester->first_name.' '.$requester->last_name),

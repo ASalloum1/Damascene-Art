@@ -144,8 +144,9 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/admin/stores/{store}` | Admin store details page or side panel. |
 | `PUT` | `/admin/stores/{store}` | Admin store edit form. |
 | `POST` | `/admin/stores/{store}/status` | Admin store status toggle in the stores list. |
-| `GET` | `/admin/warehouse-allowances` | Admin warehouse stock page listing physical warehouse quantities and online grants. |
-| `PUT` | `/admin/warehouse-allowances/{product}` | Admin sets the online grant for a product, bounded by warehouse stock and already-consumed units. |
+| `GET` | `/admin/warehouse-allowances` | Admin warehouse stock page listing physical warehouse quantities and what is offered online. |
+| `PUT` | `/admin/warehouse-allowances` | Admin sets several online grants at once; each is saved or rejected on its own. |
+| `PUT` | `/admin/warehouse-allowances/{product}` | Admin sets how many units of a product the warehouse offers online now, bounded by available warehouse stock. |
 | `GET` | `/admin/transfers` | Admin transfer console with all transfer history and location balances. |
 | `POST` | `/admin/transfers` | Admin creates a transfer between any two active locations; a branch sender still confirms shipment. |
 | `POST` | `/admin/transfers/{transfer}/ship` | Admin confirms shipment only when the central warehouse is the sender. |
@@ -159,7 +160,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/admin/product-requests/restock/{productRequest}/allocations` | Create an idempotent transfer linked to one restock line and source location. |
 | `POST` | `/admin/product-requests/restock/{productRequest}/awaiting-purchase` | Record that a restock line is awaiting purchase. |
 | `POST` | `/admin/product-requests/restock/{productRequest}/reopen` | Reopen an awaiting-purchase line. |
-| `POST` | `/admin/product-requests/restock/{productRequest}/complete` | Explicitly complete an open manager-estimate line after its transfers are received. |
+| `POST` | `/admin/product-requests/restock/{productRequest}/complete` | Explicitly complete a partially fulfilled manager-estimate line. |
 | `POST` | `/admin/product-requests/restock/{productRequest}/close` | Close an unfulfilled remainder with an optional requester-visible reason. |
 | `POST` | `/admin/products` | Admin create-product form. |
 | `GET` | `/admin/products/{product}` | Admin product details view. |
@@ -304,7 +305,7 @@ Each endpoint below includes the intended integration comment for the website or
 
 ### Stock Transfer Lifecycle
 
-Transfer creation does not hold inventory. The sender's `ship` confirmation atomically increases `reserved_quantity` while leaving physical `quantity` unchanged. Transfer responses use `awaiting_sender`, `in_transit`, `shortage`, `received`, or `resolved` statuses and include sent, received, unresolved, event-history, and location details.
+Transfer creation does not hold inventory. The sender's `ship` confirmation atomically increases `reserved_quantity` while leaving physical `quantity` unchanged. Transfer responses use `awaiting_sender`, `in_transit`, `shortage`, `received`, or `resolved` statuses and include sent, received, unresolved, event-history, and location details. `creator_name` names who opened the transfer, and `request_number` gives the linked restock request (`RR-…`) when an Admin allocated the transfer to one, otherwise `null`.
 
 Every action body includes an `idempotency_key` (string, max 120 characters). Receipt and shortage-resolution actions also include `quantity` (integer, at least 1). Lost resolution also requires `reason` (string, max 2000 characters). Repeating an action with the same transfer key does not apply stock movement twice.
 
@@ -3205,9 +3206,9 @@ Create a split allocation with `POST /admin/product-requests/restock/{productReq
 }
 ```
 
-`quantity` must be a positive integer. A known-quantity line cannot be allocated beyond its unreceived and unallocated remainder. The source's current available stock also accounts for other outgoing transfers awaiting sender confirmation. The source balance and line are locked while capacity is checked and the transfer and allocation are created. The response includes the linked transfer reference and status. Reusing the same key and payload returns the existing allocation; reusing it with different values returns `409`.
+`quantity` must be a positive integer. It may exceed what a known-quantity line still needs (the reviewer is warned in the UI and decides); the line's `remaining_quantity` then reads `0`. The only cap is the source's current available stock, which also accounts for other outgoing transfers awaiting sender confirmation. The source balance and line are locked while capacity is checked and the transfer and allocation are created. The response includes the linked transfer reference and status. Reusing the same key and payload returns the existing allocation; reusing it with different values returns `409`.
 
-Review actions use a unique `idempotency_key` (string, max 120 characters). `awaiting-purchase` moves an open line to awaiting purchase, and `reopen` returns it to pending or partially fulfilled. `complete` is only valid for a manager-estimate line after at least one linked transfer is received and none remain outstanding. A known-quantity line is marked fulfilled automatically when its requested quantity is received. `close` accepts an optional `reason` (string, max 2000 characters), stores the unfulfilled remainder, and exposes the reason in requester history. Review decisions do not move stock. Only sender shipment and recipient receipt actions apply the existing transfer balance rules.
+Review actions use a unique `idempotency_key` (string, max 120 characters). `awaiting-purchase` moves an open line to awaiting purchase, and `reopen` returns it to pending or partially fulfilled. `complete` is only valid for a partially fulfilled manager-estimate line (at least one linked transfer was created); it does not require shipment or receipt, and later shipment and receipt leave the line fulfilled. A line awaiting purchase must be reopened first. A known-quantity line is marked fulfilled automatically when its requested quantity is received. `close` accepts an optional `reason` (string, max 2000 characters), stores the unfulfilled remainder, and exposes the reason in requester history. Review decisions do not move stock. Only sender shipment and recipient receipt actions apply the existing transfer balance rules.
 
 ### Store manager order management
 
@@ -3442,7 +3443,13 @@ Success shape:
 
 All endpoints in this section require the staff cookie session for a user with actor type `online-manager`, assigned to the unique Online store. Physical store-manager sessions cannot use these routes.
 
-The online manager can configure physical branches and warehouse as sales sources. Its product response lists branch location quantity and the warehouse grant, but omits the raw physical warehouse quantity. Customer availability is the online store's own stock plus enabled sources selected for that product; a warehouse source contributes no more than the allowance remaining after consumption. Disabling a source globally does not change the product-specific `visible` setting.
+The online manager can configure physical branches and warehouse as sales sources. Its product response lists branch location quantity and, for the warehouse, `offered_quantity` (what the warehouse offers online now) beside the grant's stored totals, but omits the raw physical warehouse quantity. Customer availability is the online store's own stock plus enabled sources selected for that product; a warehouse source contributes no more than the allowance remaining after consumption. Disabling a source globally does not change the product-specific `visible` setting.
+
+`PUT /online-manager/products/{product}/online-visibility` with `{ "visible": false }` hides a product from the online store only (#86 «إخفاء/إظهار المنتج»): it leaves the customer catalog, its online availability reads 0 and checkout refuses it, while branches keep selling it in person. `online_visible` in the product response reports the setting. Only the Online Manager can change it.
+
+`PUT /online-manager/products/{product}` edits a catalog card directly (#59: the Online Manager adds and edits cards directly): optional `name`, `details` and `price`. Stock, category and status are not touched.
+
+The stores manager has the same online-visibility actions in the Admin Products tab (#59 comment 7133954258), over the same preferences: `GET /admin/online-catalog` (the Online Manager's `sources` and `products`), `PUT /admin/online-sources/{store}/status` (`enabled`), `PUT /admin/online-sources/order` (`store_ids`), `PUT /admin/products/{product}/online-sources/{store}` (`visible`) and `PUT /admin/products/{product}/online-visibility` (`visible`). `PUT /admin/products/{product}` also accepts `details`.
 
 ### GET `/online-manager/dashboard`
 
@@ -3529,6 +3536,8 @@ Success `200` contains `sources` for global source status and `products` with a 
       {
         "id": 11,
         "name": "Copper Tray",
+        "qr_code": "QR-DA-011",
+        "online_visible": true,
         "own_stock": 0,
         "available_quantity": 8,
         "sources": [
@@ -3549,7 +3558,8 @@ Success `200` contains `sources` for global source status and `products` with a 
             "visible": true,
             "available_quantity": 2,
             "granted_quantity": 2,
-            "warehouse_allowance_remaining": 2
+            "warehouse_allowance_remaining": 2,
+            "offered_quantity": 2
           }
         ]
       }
@@ -3669,6 +3679,24 @@ Body:
 
 Settlement endpoints require the staff cookie session for the stated actor. They are separate from sales and return confirmation. The branch receivable is derived from confirmed `CustomerReturnVisit.actual_paid` values; a send reserves an amount in transit, and only a counted receipt credits branch treasury and reduces the receivable.
 
+### GET `/online-manager/location-stock/{product?}`
+
+Stock per location for the product-request review impact table. `{product}` is a product id; omit it for a card that does not exist yet (every quantity is `0`). Read-only. Rows are the active physical branches, then the Online store, then one warehouse row. The warehouse row has `kind: "warehouse_grant"` and its `quantity` is what the warehouse offers online now (the smaller of available warehouse stock and the unsold part of the grant), never the physical warehouse stock ([ADR 0006](../decisions/0006-location-stock-and-online-manager.md)). Unknown products return `404`; guests `401`; other staff actors `403`.
+
+```json
+{
+  "data": {
+    "locations": [
+      { "store_id": 3, "name": "Damascus branch", "kind": "branch", "quantity": 3 },
+      { "store_id": 2, "name": "Online store", "kind": "online", "quantity": 5 },
+      { "store_id": 1, "name": "Central warehouse", "kind": "warehouse_grant", "quantity": 4 }
+    ]
+  }
+}
+```
+
+For the same reason, `GET /online-manager/product-requests` and the review response return `impact` and `preview_quantity` as `null` for requests that belong to the central warehouse.
+
 ### GET `/online-manager/settlements`
 
 Returns active branches with `accrued_amount`, `received_amount`, `receivable_amount`, `in_transit_amount`, `shortage_amount`, and `available_amount`, plus the online manager's settlement history.
@@ -3771,11 +3799,15 @@ These endpoints require the staff cookie session for a user with actor type `adm
 
 ### GET `/admin/warehouse-allowances`
 
-List products with physical warehouse balances or an existing online allowance. `warehouse_quantity` is the physical balance; `granted_quantity` and `remaining_quantity` are online-sale limits. The list is empty until warehouse balances are recorded.
+List products with physical warehouse balances or an existing online allowance. The list is empty until warehouse balances are recorded.
+
+- `offered_quantity`: what the warehouse offers online now, `min(available_quantity, remaining_quantity)`. This is the number the Admin screens show and edit.
+- `warehouse_quantity`: physical balance. `available_quantity`: physical balance minus stock reserved for transfers.
+- `granted_quantity`, `consumed_quantity`, `remaining_quantity`: stored totals (everything ever granted, the part sold online, and the difference).
 
 ### PUT `/admin/warehouse-allowances/{product}`
 
-Set the maximum quantity of one warehouse product that can be offered for online sale.
+Set how many units of one product the warehouse offers online now. `quantity` runs from 0 to the product's available warehouse stock.
 
 Body:
 
@@ -3785,4 +3817,34 @@ Body:
 }
 ```
 
-Success `200` returns `data.allowance` with `warehouse_quantity`, `granted_quantity`, and `remaining_quantity`. The grant must not exceed physical warehouse stock or fall below the quantity already consumed. Invalid amounts return `422` and do not change the grant.
+The server stores `granted_quantity = consumed_quantity + quantity`, so units already sold stay recorded and a cancellation can return them to the offer. Success `200` returns `data.allowance` with `warehouse_quantity`, `available_quantity`, `granted_quantity`, `remaining_quantity`, and `offered_quantity`. A `quantity` above available stock returns `422` and changes nothing.
+
+The stored grant is not reduced when warehouse stock drops: `offered_quantity` falls with the stock and can rise again, up to the last saved decision, when stock returns.
+
+### PUT `/admin/warehouse-allowances`
+
+The same for several products (admin only).
+
+Body (1 to 500 rows, each product once):
+
+```json
+{
+  "grants": [
+    { "product_id": 4, "quantity": 3 },
+    { "product_id": 1, "quantity": 9 }
+  ]
+}
+```
+
+Rows are saved independently, each in its own transaction with the single-product rules, so a rejected row does not undo the others. Success `200` returns `data.results` in request order. **Check `saved` on every result; `200` does not mean every grant was saved.**
+
+```json
+{
+  "results": [
+    { "product_id": 4, "saved": true, "warehouse_quantity": 6, "available_quantity": 6, "granted_quantity": 3, "remaining_quantity": 3, "offered_quantity": 3 },
+    { "product_id": 1, "saved": false, "warehouse_quantity": 2, "available_quantity": 2, "error_code": "stock", "error": "The grant cannot exceed warehouse stock." }
+  ]
+}
+```
+
+`error_code` is `stock` (over available warehouse stock), `missing` (no such product), or `failed` (the row could not be written; retry). Only `stock` carries the quantity fields. A malformed body (empty list, repeated product, negative or non-integer quantity) returns `422` and saves nothing.
