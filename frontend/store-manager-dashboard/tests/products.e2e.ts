@@ -281,8 +281,8 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   const selectedLabel = main.getByRole('button', 'Remove QR label for Mosaic Mirror');
   await expect(selectedLabel).toHaveAttribute('aria-pressed', 'true');
   const selection = main.getByRole('region', 'QR label selection');
-  await expect(selection).toContainText('1 selected');
-  const reviewAndPrint = selection.getByRole('button', 'Review and print (1)');
+  await expect(selection).toContainText('1 product selected for QR labels');
+  const reviewAndPrint = selection.getByRole('button', 'Review & Print (1)');
   await expect.poll(() => browser.evaluate(() => getComputedStyle(
     document.querySelector('[aria-label="QR label selection"] button'),
   ).backgroundColor)).toBe('rgb(200, 164, 90)');

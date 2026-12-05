@@ -28,11 +28,14 @@ import {
   updateProductStatus,
 } from '../../api/adminApi.js';
 import { resolveImageUrl } from '../../utils/imageUrl.js';
+import { QrBatchDialog, QrSelectionBar } from './AdminQrLabels.jsx';
+import qrStyles from './AdminQrLabels.module.css';
 import AdminProductDetails from './AdminProductDetails.jsx';
 import { adminCatalogRows, sourceName, useAdminOnlineVisibility } from './adminOnlineVisibility.js';
 import DirectAddStock from './DirectAddStock.jsx';
 import styles from './ProductRequestsManagement.module.css';
 
+const QR_CLASSES = { cluster: qrStyles.qrRowActions, button: qrStyles.quickQrIconBtn, active: qrStyles.quickQrIconBtnActive };
 const UI = { ActionMenu, Badge, DataTable, FilterBar };
 
 /** The approved edit window (name, specifications, price), plus the card's store and category the Admin also owns. */
@@ -114,6 +117,8 @@ export default function AdminCatalog({ onTabChange, productAction = null }) {
   // An edit chosen in the inventory tab's details window opens here.
   const [editId, setEditId] = useState(() => (productAction?.action === 'edit' ? productAction.id : null));
   const [deleteId, setDeleteId] = useState(null);
+  const [selectedQrIds, setSelectedQrIds] = useState([]);
+  const [qrReviewOpen, setQrReviewOpen] = useState(false);
   const reload = useCallback(() => setReloadKey((key) => key + 1), []);
 
   useEffect(() => {
@@ -151,6 +156,16 @@ export default function AdminCatalog({ onTabChange, productAction = null }) {
     { label: english ? 'Delete' : 'حذف', icon: Trash2, danger: true, onClick: () => setDeleteId(product.id) },
   ];
 
+  const selectedQrProducts = useMemo(() => {
+    const selected = new Set(selectedQrIds);
+    return rows.filter((product) => selected.has(product.id) && product.qr_code);
+  }, [rows, selectedQrIds]);
+
+  function toggleQrSelection(product) {
+    if (!product.qr_code) return;
+    setSelectedQrIds((current) => (current.includes(product.id) ? current.filter((id) => id !== product.id) : [...current, product.id]));
+  }
+
   const details = rows.find((product) => product.id === detailsId) ?? null;
   const editing = rows.find((product) => product.id === editId) ?? null;
   const deleting = rows.find((product) => product.id === deleteId) ?? null;
@@ -181,6 +196,10 @@ export default function AdminCatalog({ onTabChange, productAction = null }) {
           products={rows}
           view={view}
           actions={actions}
+          selectedQrIds={selectedQrIds}
+          onToggleQr={toggleQrSelection}
+          qrClasses={QR_CLASSES}
+          selectionBar={selectedQrProducts.length ? <QrSelectionBar count={selectedQrProducts.length} english={english} onReview={() => setQrReviewOpen(true)} onClear={() => setSelectedQrIds([])} /> : null}
           onOpenDetails={(product) => setDetailsId(product.id)}
           publication={{ sources: storeSources, busyKey, onToggleStore: visibility.toggleStore, onMoveStore: (index, offset) => visibility.moveStore(storeSources, index, offset), onToggleProduct: visibility.toggleProduct }}
           emptyState={<EmptyState icon={Boxes} title={english ? 'No matching products' : 'لا توجد منتجات مطابقة'} description={english ? 'Try another search.' : 'جرّب بحثاً آخر.'} />}
@@ -193,6 +212,7 @@ export default function AdminCatalog({ onTabChange, productAction = null }) {
         <AdminProductDetails product={details} english={english} visibility={visibility} actions={actions(details).slice(1, 4)} onClose={() => setDetailsId(null)} />
       ) : null}
 
+      {qrReviewOpen && selectedQrProducts.length ? <QrBatchDialog products={selectedQrProducts} english={english} onClose={() => setQrReviewOpen(false)} /> : null}
       {addFor !== undefined ? <DirectAddStock key={addFor?.id ?? 'new'} product={addFor} onClose={() => setAddFor(undefined)} onAdded={reload} /> : null}
       {editing ? <EditCardDialog key={editing.id} product={editing} stores={data.stores} categories={data.categories} english={english} onClose={() => setEditId(null)} onSaved={reload} /> : null}
       <ConfirmModal

@@ -52,6 +52,18 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
   await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
   await expect(main.getByRole('cell', SEED.bestSeller)).toBeVisible({ timeout: 10_000 });
 
+  // QR labels (#129): two row toggles open the selection bar, whose review window lists both products.
+  await main.getByRole('button', `تحديد ملصق QR للصنف ${SEED.bestSeller}`).tap();
+  await main.getByRole('button', 'تحديد ملصق QR للصنف Wooden Box').tap();
+  const qrSelection = main.getByRole('region', 'تحديد ملصقات QR');
+  await expect(qrSelection).toContainText('محدّد صنفان لطباعة ملصقات QR');
+  await qrSelection.getByRole('button', 'مراجعة وطباعة (2)').tap();
+  const qrReview = screen.getByRole('dialog', 'طباعة ملصقات QR لعدة أصناف (2 ملصق)');
+  await expect(qrReview.getByRole('listitem')).toHaveCount(2);
+  await qrReview.getByRole('button', 'إغلاق').tap();
+  await qrSelection.getByRole('button', 'إلغاء تحديد الكل').tap();
+  await expect(qrSelection).toHaveCount(0);
+
   // Create: the approved add window (#86) adds a new card straight into a location.
   await main.getByRole('button', 'إضافة منتج').tap();
   const intake = screen.getByRole('dialog', 'إضافة صنف جديد');
