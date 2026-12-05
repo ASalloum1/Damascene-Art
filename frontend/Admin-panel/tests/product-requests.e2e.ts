@@ -191,6 +191,8 @@ test('an admin reviews a branch request and directly adds a product into the war
   // The approved add window (#86) is the header's «إضافة منتج»: a new card, added and approved at once.
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
   const dialog = screen.getByRole('dialog', 'إضافة صنف جديد');
+  // The shared QR card previews the code that will be generated, as in the approved window.
+  await expect(browser.locator('img[alt="مثال رمز QR للملصق"]')).toHaveAttribute('src', /^data:image\/png/);
   await dialog.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي · مستودع' });
   await dialog.getByLabel('اسم الصنف').fill(product);
   await dialog.getByLabel('السعر المعتمد').fill('315');
