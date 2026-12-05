@@ -258,10 +258,15 @@ jobs:
           cache-dependency-path: |
             frontend/store-manager-dashboard/package-lock.json
             frontend/customer-guest/package-lock.json
+            frontend/Admin-panel/package-lock.json
 
       # scripts/e2e-stack.js serves the customer site's login page at "/".
       - name: Install customer site dependencies
         working-directory: frontend/customer-guest
+        run: npm ci --no-audit --no-fund
+
+      - name: Install Admin-panel dependencies for reviewer journeys
+        working-directory: frontend/Admin-panel
         run: npm ci --no-audit --no-fund
 
       - name: Install dependencies

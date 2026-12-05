@@ -33,7 +33,8 @@ class OrderStockAllocator
         $productIds = $demands->keys()->map(fn ($id): int => (int) $id)->sort()->values();
         $products = $lines->pluck('product')->filter()->keyBy('id');
 
-        $missingLines = $lines->filter(fn (ProductCart $line): bool => $line->product_id === null || ! $line->product);
+        // A product hidden online (#86) can no longer be ordered online, as if it were gone.
+        $missingLines = $lines->filter(fn (ProductCart $line): bool => $line->product_id === null || ! $line->product || $line->product->online_hidden);
         if ($missingLines->isNotEmpty()) {
             throw new StockUnavailableException($missingLines->map(fn (ProductCart $line): array => [
                 'product_id' => $line->product_id ? (int) $line->product_id : null,

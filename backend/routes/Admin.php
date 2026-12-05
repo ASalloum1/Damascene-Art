@@ -45,6 +45,7 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::put('stores/{store}', [PortalController::class, 'updateStore']);
     Route::post('stores/{store}/status', [PortalController::class, 'updateStoreStatus']);
     Route::get('warehouse-allowances', [PortalController::class, 'warehouseAllowances']);
+    Route::put('warehouse-allowances', [PortalController::class, 'updateWarehouseAllowances']);
     Route::put('warehouse-allowances/{product}', [PortalController::class, 'updateWarehouseAllowance']);
     Route::get('transfers', [StockTransferController::class, 'adminIndex']);
     Route::post('transfers', [StockTransferController::class, 'adminStore']);
@@ -62,10 +63,19 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::put('products/{product}', [PortalController::class, 'updateProduct']);
     Route::delete('products/{product}', [PortalController::class, 'destroyProduct']);
     Route::post('products/{product}/status', [PortalController::class, 'updateProductStatus']);
+    Route::get('online-catalog', [PortalController::class, 'onlineCatalog']);
+    Route::put('online-sources/order', [PortalController::class, 'updateOnlineSourceOrder']);
+    Route::put('online-sources/{store}/status', [PortalController::class, 'updateOnlineSourceStatus'])->whereNumber('store');
+    Route::put('products/{product}/online-sources/{store}', [PortalController::class, 'updateProductOnlineSource'])->whereNumber(['product', 'store']);
+    Route::put('products/{product}/online-visibility', [PortalController::class, 'updateProductOnlineVisibility'])->whereNumber('product');
     Route::get('product-requests', [PortalController::class, 'productRequests']);
+    Route::get('product-requests/restock/{productRequest}/comparison', [PortalController::class, 'restockComparison'])->whereNumber('productRequest');
+    Route::post('product-requests/restock/{productRequest}/allocations', [PortalController::class, 'allocateRestockLine'])->whereNumber('productRequest');
+    Route::post('product-requests/restock/{productRequest}/{action}', [PortalController::class, 'updateRestockLine'])
+        ->whereNumber('productRequest')
+        ->whereIn('action', ['awaiting-purchase', 'reopen', 'complete', 'close']);
     Route::get('product-requests/locations', [PortalController::class, 'productRequestLocations']);
     Route::post('product-requests/direct-add', [PortalController::class, 'directAddProductRequest']);
-    Route::get('product-requests/{productRequest}/link-preview/{product}', [PortalController::class, 'productRequestLinkPreview'])->whereNumber(['productRequest', 'product']);
     Route::post('product-requests/{productRequest}/review', [PortalController::class, 'reviewProductRequest']);
     Route::get('orders', [PortalController::class, 'orders']);
     Route::get('orders/{order}', [PortalController::class, 'showOrder']);

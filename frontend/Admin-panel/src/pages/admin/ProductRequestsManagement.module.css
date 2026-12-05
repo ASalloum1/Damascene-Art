@@ -5,190 +5,12 @@
   padding-block-end: var(--space-8);
 }
 
-.header,
-.requestCard {
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-white);
-  box-shadow: var(--shadow-card);
-}
-
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-  padding: var(--space-5) var(--space-6);
-}
-
-.header h1,
-.header p,
-.cardHeader h2,
-.cardHeader p {
-  margin: 0;
-}
-
-.header h1 {
-  color: var(--color-navy);
-  font-size: var(--font-size-2xl);
-}
-
-.header p,
-.cardHeader p {
-  max-inline-size: 72ch;
-  margin-block-start: var(--space-2);
-  color: var(--color-text-secondary);
-  line-height: 1.6;
-}
-
-.headerActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.sections {
-  display: flex;
-  gap: var(--space-2);
-  border-block-end: 1px solid var(--color-cream-deep);
-}
-
-.sections button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border: 0;
-  border-block-end: 2px solid transparent;
-  background: transparent;
-  color: var(--color-text-secondary);
-  font: inherit;
-  cursor: pointer;
-}
-
-.sections button[aria-current='page'] {
-  border-block-end-color: var(--color-gold-dark);
-  color: var(--color-navy);
-  font-weight: var(--font-weight-bold);
-}
-
-.sections button > span {
-  display: inline-grid;
-  min-inline-size: 22px;
-  block-size: 22px;
-  place-items: center;
-  border-radius: var(--radius-full);
-  background: var(--color-cream-dark);
-  color: var(--color-navy);
-  font-size: var(--font-size-xs);
-}
-
-.sceneReview {
-  display: grid;
-  grid-template-columns: minmax(120px, 220px) minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-3);
-  margin-block: var(--space-4);
-}
-
-.sceneReview img {
-  inline-size: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  border: 1px solid var(--color-cream-dark);
-  border-radius: var(--radius-md);
-}
-
-.sceneReview label {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-text-primary);
-  cursor: pointer;
-}
-
-.sceneReview input {
-  accent-color: var(--color-gold-dark);
-}
-
-.sceneStatus {
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
-}
-
-.sections button:focus-visible,
-.requestCard button:focus-visible {
-  outline: 2px solid var(--color-navy);
-  outline-offset: 2px;
-}
-
-.requestList {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.requestCard {
-  overflow: hidden;
-}
-
-.cardHeader {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-4) var(--space-5);
-  border-block-end: 1px solid var(--color-cream-dark);
-}
-
-.cardHeader h2 {
-  color: var(--color-navy);
-  font-size: var(--font-size-lg);
-}
-
-.cardBody {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-4);
-  padding: var(--space-5);
-}
-
-.productImage {
-  display: grid;
-  flex: 0 0 auto;
-  inline-size: 92px;
-  block-size: 92px;
-  place-items: center;
-  border-radius: var(--radius-md);
-  background: var(--color-cream);
-  color: var(--color-gold-dark);
-  object-fit: cover;
-}
-
-.requestContent {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-inline-size: 0;
-}
-
-.requestFacts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
-}
-
-.reviewFields,
 .directForm {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
 }
 
-.reviewFields label,
 .directForm label {
   display: grid;
   gap: var(--space-2);
@@ -196,13 +18,9 @@
   font-weight: var(--font-weight-semibold);
 }
 
-.reviewFields input,
-.reviewFields textarea,
-.reviewFields select,
 .directForm input,
 .directForm textarea,
-.directForm select,
-.rejectAction input {
+.directForm select {
   inline-size: 100%;
   min-block-size: 42px;
   padding: var(--space-2) var(--space-3);
@@ -213,76 +31,19 @@
   font: inherit;
 }
 
-.reviewFields textarea,
 .directForm textarea {
   resize: vertical;
 }
 
-.reviewFields input:focus-visible,
-.reviewFields textarea:focus-visible,
-.reviewFields select:focus-visible,
 .directForm input:focus-visible,
 .directForm textarea:focus-visible,
-.directForm select:focus-visible,
-.rejectAction input:focus-visible {
+.directForm select:focus-visible {
   outline: 2px solid var(--color-navy);
   outline-offset: 2px;
 }
 
 .wideField {
   grid-column: 1 / -1;
-}
-
-.resolution,
-.impact {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  color: var(--color-text-secondary);
-  line-height: 1.5;
-}
-
-.resolution svg {
-  flex: 0 0 auto;
-  color: var(--color-success);
-}
-
-.impact {
-  color: var(--color-navy);
-  font-weight: var(--font-weight-semibold);
-}
-
-.actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-5);
-  border-block-start: 1px solid var(--color-cream-dark);
-  background: var(--color-cream);
-}
-
-.rejectAction {
-  display: flex;
-  flex: 1 1 320px;
-  gap: var(--space-2);
-}
-
-.upload {
-  grid-column: 1 / -1;
-  display: flex !important;
-  align-items: center;
-  flex-wrap: wrap;
-  padding: var(--space-3);
-  border: 1px dashed var(--color-gold-dark);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-}
-
-.upload input {
-  border: 0;
-  padding: 0;
 }
 
 .modalFooter {
@@ -311,30 +72,6 @@
 }
 
 @media (max-width: 720px) {
-  .header {
-    align-items: flex-start;
-    padding-inline: var(--space-4);
-  }
-
-  .headerActions {
-    inline-size: 100%;
-  }
-
-  .cardHeader,
-  .cardBody {
-    padding-inline: var(--space-4);
-  }
-
-  .cardBody {
-    gap: var(--space-3);
-  }
-
-  .productImage {
-    inline-size: 68px;
-    block-size: 68px;
-  }
-
-  .reviewFields,
   .directForm {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -343,30 +80,20 @@
   .upload {
     grid-column: auto;
   }
-
-  .actions {
-    padding-inline: var(--space-4);
-  }
-
-  .rejectAction {
-    flex-direction: column;
-  }
 }
 
-.impactPreview {
-  overflow-x: auto;
-  padding: var(--space-3);
-  border: 1px solid var(--color-cream-dark);
-  border-radius: var(--radius-md);
-  color: var(--color-text-secondary);
+.page[data-auth-theme='dark'] :is(.directForm input, .directForm textarea, .directForm select) {
+  border-color: var(--color-navy-light);
+  background: var(--color-navy);
+  color: var(--color-cream);
+  color-scheme: dark;
 }
 
-.impactPreview h3 { margin: 0; color: var(--color-navy); font-size: var(--font-size-sm); }
-.impactPreview p { margin: var(--space-2) 0; font-size: var(--font-size-sm); }
-.impactPreview table { inline-size: 100%; border-collapse: collapse; text-align: start; font-variant-numeric: tabular-nums; }
-.impactPreview th, .impactPreview td { padding: var(--space-2); text-align: start; border-block-end: 1px solid var(--color-cream-dark); }
-
-@media (max-width: 720px) {
-  .cardBody { flex-wrap: wrap; }
-  .requestContent { flex-basis: 100%; }
+@media (prefers-color-scheme: dark) {
+  .page[data-auth-theme='system'] :is(.directForm input, .directForm textarea, .directForm select) {
+    border-color: var(--color-navy-light);
+    background: var(--color-navy);
+    color: var(--color-cream);
+    color-scheme: dark;
+  }
 }

@@ -19,6 +19,7 @@ class ProductService
     public function allWithCategories()
     {
         return $this->withCustomerAvailability(Product::query()
+            ->where('online_hidden', false)
             ->with(['category', 'productImages'])
             ->orderBy('id')
             ->get());
@@ -32,6 +33,7 @@ class ProductService
     public function findProductOrFail(int $productId): Product
     {
         return $this->withCustomerAvailability(Product::query()
+            ->where('online_hidden', false)
             ->with(['category', 'productImages'])
             ->findOrFail($productId));
     }
@@ -42,6 +44,7 @@ class ProductService
     public function byCategory(Category $category)
     {
         return $this->withCustomerAvailability(Product::query()
+            ->where('online_hidden', false)
             ->where('category_id', $category->id)
             ->with(['category', 'productImages'])
             ->orderBy('id')

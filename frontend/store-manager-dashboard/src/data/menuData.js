@@ -145,6 +145,7 @@ export const STORE_FORBIDDEN_SLUGS = [
 
 export function getStoreLegacyAliases(isOnlineManager) {
   return {
+    'my-requests': { routeId: 'products', tab: isOnlineManager ? 'my-requests' : 'requests' },
     inventory: { routeId: 'products', tab: 'inventory' },
     'stock-transfers': { routeId: 'products', tab: 'transfers' },
     'online-transfers': { routeId: 'products', tab: 'transfers' },

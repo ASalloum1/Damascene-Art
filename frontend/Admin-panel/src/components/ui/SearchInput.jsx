@@ -5,11 +5,12 @@ import styles from './SearchInput.module.css';
 /**
  * SearchInput — search field with debounce and clear button
  *
- * @param {string} placeholder — Arabic placeholder
+ * @param {string} placeholder — Search placeholder
  * @param {function} onSearch — called after debounce with current value
  * @param {number} [debounceMs=300]
  * @param {string} [value] — controlled value (optional)
  * @param {function} [onChange] — controlled change handler (optional)
+ * @param {'ar'|'en'} [lang] — active language for accessible labels
  */
 export default function SearchInput({
   placeholder = 'بحث...',
@@ -17,7 +18,11 @@ export default function SearchInput({
   debounceMs = 300,
   value: controlledValue,
   onChange: controlledOnChange,
+  lang,
 }) {
+  const resolvedLang =
+    lang || (typeof document !== 'undefined' && document.documentElement.lang === 'en' ? 'en' : 'ar');
+  const isEn = resolvedLang === 'en';
   const isControlled = controlledValue !== undefined;
   const [internalValue, setInternalValue] = useState('');
   const value = isControlled ? controlledValue : internalValue;
@@ -72,7 +77,7 @@ export default function SearchInput({
           type="button"
           onClick={handleClear}
           className={styles.clearBtn}
-          aria-label="مسح البحث"
+          aria-label={isEn ? 'Clear search' : 'مسح البحث'}
         >
           <X size={14} strokeWidth={1.8} />
         </button>
