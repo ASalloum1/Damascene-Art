@@ -106,7 +106,12 @@ test('a branch submits new stock and the Online Manager approves it once', async
   await expect(totalCells().nth(1)).toHaveText('4');
   await reviewDialog().getByRole('button', /ربط بمنتج موجود/).tap();
   await expect(reviewDialog().getByRole('button', 'تأكيد الربط وإضافة الكمية')).toBeDisabled();
+  // The warehouse row is what the warehouse offers now: the bowl's one granted unit is sold, so 0.
+  const allowanceCells = () => impact().getByRole('row').filter({ hasText: 'منحة المستودع' }).getByRole('cell');
+  await reviewDialog().getByRole('button', /Fulfillment Test Bowl/).tap();
+  await expect(allowanceCells().nth(0)).toHaveText('0');
   await reviewDialog().getByRole('button', /Mosaic Mirror/).tap();
+  await expect(allowanceCells().nth(0)).toHaveText('2');
   await expect(storeCells().nth(0)).toHaveText(balanceBefore);
   await expect(storeCells().nth(1)).toHaveText(balanceAfter);
   await browser.evaluate(() => document.querySelector('[role="dialog"] section[aria-label="أثر القرار على كل رصيد"]')?.scrollIntoView({ block: 'center' }));
