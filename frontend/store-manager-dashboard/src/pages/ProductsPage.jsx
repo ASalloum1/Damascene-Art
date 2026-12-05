@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { ArrowUpDown, Boxes, Check, ClipboardList, ExternalLink, FileDown, Grid2X2, ImagePlus, List, Minus, Package, Pencil, Plus, Printer, QrCode, RefreshCw, Search, Store, Truck, X } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import ProductRequestQueue from '../../../shared/ProductRequestQueue.jsx';
+import ProductRequestReviewDialog from '../../../shared/ProductRequestReviewDialog.jsx';
 import RestockLineSummary, { RestockRequestFooter, RestockRequestHead } from '../../../shared/RestockLineSummary.jsx';
 import restockStyles from '../../../shared/restockLine.module.css';
 import QrCodePreview from '../components/products/QrCodePreview.jsx';
@@ -41,13 +42,6 @@ function displayQrCurrency(value, english) {
   if (value === null || value === undefined || Number.isNaN(Number(value))) return '—';
   const formatted = Number(value).toLocaleString('en-US');
   return english ? `$${formatted}` : `${formatted} $`;
-}
-
-function statusVariant(status) {
-  if (['pending', 'processing', 'partially_fulfilled', 'awaiting_purchase', 'mixed'].includes(status)) return 'warning';
-  if (status === 'closed') return 'default';
-  if (status === 'rejected') return 'danger';
-  return 'success';
 }
 
 function ProductImage({ image, name, className, english }) {
@@ -104,7 +98,6 @@ function QrFormatPills({ format, onChange, english, showDimensions = false }) {
 export default function ProductsPage({ navigationOptions = {}, embedded = false, onTabChange, onRequestRefill }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
-  const formatDigits = toLatinNum;
   const { showToast } = useToast();
   const { storeName, user } = useAuth();
   const onlineManager = user?.role === 'online-manager';
@@ -194,45 +187,6 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
   };
 
   const detailRequest = requests.find((requestItem) => requestItem.id === requestDetailId) ?? null;
-
-  const statusText = (status) => ({
-    pending: copy.pending,
-    processing: copy.processing,
-    partially_fulfilled: copy.partiallyFulfilled,
-    awaiting_purchase: copy.awaitingPurchase,
-    fulfilled: copy.fulfilled,
-    closed: copy.closed,
-    approved: copy.approvedStatus,
-    linked: copy.linked,
-    rejected: copy.rejected,
-    mixed: english ? 'Mixed status' : 'حالات متعددة',
-  }[status] || status);
-
-  const requestTypeText = (type) => ({
-    restock: copy.restock,
-    addition: copy.typeAddition,
-    modification: copy.typeModification,
-  }[type] || type);
-
-  const requestName = (item) => item.proposal?.name || item.product?.name || item.resolved_product?.name || (english ? 'Product card' : 'بطاقة صنف');
-
-  const historyDate = (value) => value
-    ? new Intl.DateTimeFormat(english ? 'en' : 'ar-SY-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
-    : '';
-
-  function requestDetails(item) {
-    const impact = item.impact;
-    return <>
-      <div className={styles.requestFacts}>
-        <ProductImage image={item.proposal?.image || item.product?.image || item.resolved_product?.image} name={requestName(item)} className={styles.requestImage} />
-        <span>{item.type === 'addition' ? `${copy.requested}: ${formatDigits(item.quantity)} ${copy.piece}` : copy.noStockImpact}</span>
-        {item.type === 'addition' ? <span>{copy.current}: <bdi dir="ltr">{formatDigits(impact?.before?.quantity ?? item.preview_quantity ?? 0)}</bdi></span> : null}
-        {item.type === 'addition' && impact ? <span>{copy.effect}: <bdi dir="ltr">{formatDigits(impact.before?.quantity ?? 0)} → {formatDigits(impact.after?.quantity ?? 0)}</bdi></span> : null}
-      </div>
-      {item.rejection_reason ? <p className={styles.rejection}>{copy.reason}: {item.rejection_reason}</p> : null}
-      {item.reviewer ? <p>{copy.reviewer}: {item.reviewer.name}{item.resolved_product ? ` · ${item.resolved_product.name}` : ''}</p> : <p>{copy.waiting}</p>}
-    </>;
-  }
 
   function closeModal() {
     if (submitting) return;
@@ -536,16 +490,27 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
         </div>
       )}
 
+      {detailRequest && detailRequest.type !== 'restock' ? <ProductRequestReviewDialog
+        key={detailRequest.id}
+        Modal={Modal}
+        item={{ ...detailRequest, store: detailRequest.store || { id: 0, name: detailRequest.requester?.store?.name || storeName } }}
+        readOnly
+        english={english}
+        theme={preferences.theme}
+        imageFor={resolveImageUrl}
+        onClose={() => setRequestDetailId(null)}
+      /> : null}
+
       <Modal
-        isOpen={Boolean(detailRequest)}
+        isOpen={detailRequest?.type === 'restock'}
         onClose={() => setRequestDetailId(null)}
         title={`${copy.requestDetails} ${detailRequest?.number || ''}`}
         size="xl"
         theme={preferences.theme}
         dir={english ? 'ltr' : 'rtl'}
-        variant={detailRequest?.type === 'restock' ? 'approved-restock' : undefined}
+        variant="approved-restock"
         closeLabel={english ? 'Close' : 'إغلاق'}
-        footer={detailRequest?.type === 'restock' ? <RestockRequestFooter english={english} onBack={() => setRequestDetailId(null)} /> : null}
+        footer={<RestockRequestFooter english={english} onBack={() => setRequestDetailId(null)} />}
       >
         {detailRequest?.type === 'restock' ? (
           <div className={restockStyles.review} dir={english ? 'ltr' : 'rtl'}>
@@ -553,14 +518,6 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
             <div className={restockStyles.restockLines}>
               {detailRequest.lines?.map((line) => <RestockLineSummary key={line.id} line={line} english={english} imageSrc={resolveImageUrl(line.product?.image)} />)}
             </div>
-          </div>
-        ) : detailRequest ? (
-          <div className={styles.requestDetail}>
-            <div className={styles.requestDetailMeta}>
-              <div><p>{detailRequest.number} · {requestTypeText(detailRequest.type)}{detailRequest.created_at ? ` · ${historyDate(detailRequest.created_at)}` : ''}</p><h2>{detailRequest.type === 'modification' ? detailRequest.product?.name || detailRequest.resolved_product?.name || requestName(detailRequest) : requestName(detailRequest)}</h2><span>{detailRequest.store?.name || detailRequest.requester?.store?.name || storeName}</span></div>
-              <Badge text={statusText(detailRequest.status)} variant={statusVariant(detailRequest.status)} />
-            </div>
-            {requestDetails(detailRequest)}
           </div>
         ) : null}
       </Modal>

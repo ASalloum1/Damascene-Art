@@ -92,45 +92,47 @@ test('a branch submits new stock and the Online Manager approves it once', async
   await expect(reviewCard().getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
   await reviewCard().getByRole('button', /مراجعة الطلب/).tap();
   const reviewDialog = () => screen.getByRole('dialog', /مراجعة الطلب/);
-  await expect(reviewDialog().getByRole('region', /أثر القرار/)).toContainText('أثر القرار على رصيد الموقع');
-  const previewCells = reviewDialog().getByRole('table').getByRole('cell');
-  await expect(previewCells.nth(0)).toHaveText('0');
-  await expect(previewCells.nth(1)).toHaveText('4');
-  const mosaicId = await browser.evaluate(({ requestName }) => {
-    const request = Array.from(document.querySelectorAll('[role="dialog"] article')).find((article) => article.querySelector('h2')?.textContent === requestName);
-    const select = request?.querySelector('select[aria-label^="ربط ببطاقة موجودة"]');
-    if (!select) throw new Error(`The review card for ${requestName} has no link selector.`);
-    const option = Array.from(select.options).find((candidate) => candidate.text.includes('Mosaic Mirror'));
-    if (!option) throw new Error('Mosaic Mirror is not an available link target.');
-    return option.value;
-  }, { requestName: product });
-  await reviewDialog().getByLabel(/ربط ببطاقة موجودة/).selectOption({ value: mosaicId });
-  await expect(reviewDialog()).toContainText('عند الربط بالبطاقة المختارة');
-  await expect(previewCells.nth(0)).toHaveText(balanceBefore);
-  await expect(previewCells.nth(1)).toHaveText(balanceAfter);
-  await browser.evaluate(() => document.querySelector('[role="dialog"] section[aria-label^="أثر القرار"]')?.scrollIntoView({ block: 'center' }));
+  // Online manager sees branches, the online store and the warehouse allowance, never warehouse stock.
+  const impact = () => reviewDialog().getByRole('region', 'أثر القرار على كل رصيد');
+  await expect(impact().getByRole('row').filter({ hasText: 'منحة المستودع' })).toBeVisible();
+  await expect(impact()).not.toContainText('المستودع المركزي');
+  const requestingStore = await browser.evaluate(() => Array.from(document.querySelectorAll('[role="dialog"] p'))
+    .find((line) => line.textContent.startsWith('المتجر المقدّم'))?.querySelector('strong')?.textContent);
+  const storeCells = () => impact().getByRole('row').filter({ hasText: requestingStore }).getByRole('cell');
+  await expect(storeCells().nth(0)).toHaveText('0');
+  await expect(storeCells().nth(1)).toHaveText('4');
+  const totalCells = () => impact().getByRole('row').filter({ hasText: 'المجموع' }).getByRole('cell');
+  await expect(totalCells().nth(0)).toHaveText('0');
+  await expect(totalCells().nth(1)).toHaveText('4');
+  await reviewDialog().getByRole('button', /ربط بمنتج موجود/).tap();
+  await expect(reviewDialog().getByRole('button', 'تأكيد الربط وإضافة الكمية')).toBeDisabled();
+  await reviewDialog().getByRole('button', /Mosaic Mirror/).tap();
+  await expect(storeCells().nth(0)).toHaveText(balanceBefore);
+  await expect(storeCells().nth(1)).toHaveText(balanceAfter);
+  await browser.evaluate(() => document.querySelector('[role="dialog"] section[aria-label="أثر القرار على كل رصيد"]')?.scrollIntoView({ block: 'center' }));
   await app.screenshot('reviewCard-desktop');
   await browser.setViewport({ width: 390, height: 844 });
   await expect.poll(() => browser.evaluate(() => {
     const drawer = document.querySelector('aside[aria-label="القائمة الجانبية"]');
     return !drawer || drawer.getBoundingClientRect().right <= 0 || drawer.getBoundingClientRect().left >= window.innerWidth;
   })).toBe(true);
-  await browser.evaluate(() => document.querySelector('[role="dialog"] section[aria-label^="أثر القرار"]')?.scrollIntoView({ block: 'center' }));
+  await browser.evaluate(() => document.querySelector('[role="dialog"] section[aria-label="أثر القرار على كل رصيد"]')?.scrollIntoView({ block: 'center' }));
   const viewport = await browser.evaluate(() => ({ width: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth }));
   expect(viewport.scrollWidth).toBeLessThanOrEqual(viewport.width);
-  const panelFits = await browser.evaluate(() => { const panel = document.querySelector('[role="dialog"] section[aria-label^="أثر القرار"]'); return panel.scrollWidth <= panel.clientWidth; });
+  const panelFits = await browser.evaluate(() => { const panel = document.querySelector('[role="dialog"] section[aria-label="أثر القرار على كل رصيد"]'); return panel.scrollWidth <= panel.clientWidth; });
   expect(panelFits).toBe(true);
   await app.screenshot('reviewCard-mobile');
   await browser.setViewport({ width: 1280, height: 720 });
   await browser.setViewport({ width: 1280, height: 720 });
-  await reviewDialog().getByLabel(/ربط ببطاقة موجودة/).selectOption({ index: 0 });
-  await reviewDialog().getByLabel(/السعر المعتمد/).fill('260');
-  await reviewDialog().getByRole('button', 'اعتماد الإضافة').tap();
+  await reviewDialog().getByRole('button', /إضافة منتج جديد/).tap();
+  await reviewDialog().getByLabel('السعر', { exact: true }).fill('260');
+  await reviewDialog().getByRole('button', 'قبول', { exact: true }).tap();
   await main.getByRole('group', 'حالة الطلبات').getByRole('button', 'كل الحالات').tap();
   await expect(reviewCard().getByText('تم الاعتماد')).toBeVisible({ timeout: 10_000 });
   await reviewCard().getByRole('button', /مراجعة الطلب/).tap();
   await expect(reviewDialog()).toContainText('حسمه');
-  await expect(reviewDialog()).toContainText('0 ← 4');
+  await expect(storeCells().nth(0)).toHaveText('0');
+  await expect(storeCells().nth(1)).toHaveText('4');
 });
 
 test('a branch chooses an existing photo card and requests a stock addition', { session: 'store-manager' }, async ({ app, browser, screen }) => {
@@ -177,8 +179,10 @@ test('a branch chooses an existing photo card and requests a stock addition', { 
   await request.getByRole('button', /عرض التفاصيل/).tap();
   const requestDetails = screen.getByRole('dialog', /تفاصيل الطلب/);
   await expect(requestDetails).toContainText('Mosaic Mirror');
-  await expect(requestDetails).toContainText('الكمية المطلوبة: 2 قطعة');
-  await requestDetails.getByRole('button', 'إغلاق').tap();
+  await expect(requestDetails).toContainText('الكمية المطلوب إضافتها: 2 قطعة');
+  await expect(requestDetails).toContainText('بانتظار المراجعة');
+  await expect(requestDetails.getByRole('button', 'قبول', { exact: true })).toHaveCount(0);
+  await requestDetails.getByRole('button', 'العودة إلى الطلبات').tap();
 });
 
 test('a manager selects approved product QR labels and downloads a print PDF', { session: 'store-manager' }, async ({ app, screen, browser }) => {

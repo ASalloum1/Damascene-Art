@@ -191,7 +191,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await reviewDialog.getByLabel(`اعتماد المشهد وإضافته إلى معرض المنتج ${requestNumber}`).check();
   const [reviewResponse] = await Promise.all([
     browser.waitForResponse(`**/api/online-manager/product-requests/${requestId}/review`),
-    reviewDialog.getByRole('button', 'اعتماد الإضافة').tap(),
+    reviewDialog.getByRole('button', 'قبول', { exact: true }).tap(),
   ]);
   expect(reviewResponse.status).toBe(200);
   await main.getByRole('group', 'حالة الطلبات').getByRole('button', 'كل الحالات').tap();

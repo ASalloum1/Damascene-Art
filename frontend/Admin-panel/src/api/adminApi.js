@@ -233,10 +233,6 @@ export function fetchProductRequestLocations(options) {
   return request(ENDPOINTS.productRequestLocations, options);
 }
 
-export function fetchProductRequestLinkPreview(requestId, productId) {
-  return request(`${ENDPOINTS.productRequests}/${requestId}/link-preview/${productId}`);
-}
-
 export function fetchRestockComparison(lineId, days, options) {
   return request(ENDPOINTS.restockComparison(lineId), { ...options, query: { days } });
 }

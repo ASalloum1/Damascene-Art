@@ -187,8 +187,8 @@ export const onlineManagerApi = {
     apiFetch(`${ONLINE_BASE}/reviews/${source}/${reviewId}/status`, { method: 'POST', body: { status }, token }),
   replyToReview: (token, source, reviewId, body) =>
     apiFetch(`${ONLINE_BASE}/reviews/${source}/${reviewId}/reply`, { method: 'POST', body, token }),
-  productRequestLinkPreview: (token, requestId, productId) =>
-    apiFetch(`${ONLINE_BASE}/product-requests/${requestId}/link-preview/${productId}`, { token }),
+  locationStock: (token, productId) =>
+    apiFetch(`${ONLINE_BASE}/location-stock${productId ? `/${productId}` : ''}`, { token }),
   reviewProductRequest: (token, requestId, body) =>
     apiFetch(`${ONLINE_BASE}/product-requests/${requestId}/review`, { method: 'POST', body, token }),
   directAddProductRequest: (token, body) =>

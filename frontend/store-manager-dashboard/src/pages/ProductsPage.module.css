@@ -50,8 +50,7 @@
   box-shadow: var(--shadow-card);
 }
 
-.rowActions,
-.requestTitle {
+.rowActions {
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -59,9 +58,7 @@
 
 .sectionHeader h2,
 .sectionHeader p,
-.cardHeading h3,
-.requestInfo h3,
-.requestInfo p {
+.cardHeading h3 {
   margin: 0;
 }
 
@@ -221,8 +218,7 @@
   min-inline-size: 250px;
 }
 
-.productCell > span,
-.requestInfo {
+.productCell > span {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -241,7 +237,6 @@
 }
 
 .thumb,
-.requestImage,
 .selectedImage {
   display: grid;
   flex: 0 0 auto;
@@ -317,163 +312,6 @@
 
 .cardFacts strong {
   color: var(--color-navy);
-}
-
-.requestList {
-  display: flex;
-  flex-direction: column;
-}
-
-.productGroups { display: grid; gap: var(--space-4); }
-.productGroup { overflow: hidden; border: 1px solid var(--glass-border); border-radius: var(--radius-lg); background: var(--color-white); box-shadow: var(--shadow-card); }
-.productGroupHeader { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-block-end: 1px solid var(--color-cream-dark); }
-.productGroupHeader h3 { min-inline-size: 0; margin: 0; color: var(--color-navy); font-size: var(--font-size-md); overflow-wrap: anywhere; }
-.groupImage { inline-size: 56px; block-size: 56px; border-radius: var(--radius-md); object-fit: cover; background: var(--color-cream); color: var(--color-gold-dark); }
-.groupRequests { display: grid; }
-.groupRequest { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-block-end: 1px solid var(--color-cream-dark); }
-.groupRequest:last-child { border-block-end: 0; }
-.groupRequestDetails { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-3); min-inline-size: 0; color: var(--color-text-secondary); font-size: var(--font-size-sm); }
-.groupRequestDetails strong { color: var(--color-navy); font-variant-numeric: tabular-nums; }
-.groupRequest button:focus-visible { outline: 2px solid var(--color-navy); outline-offset: 2px; }
-
-.requestRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-4);
-  padding: var(--space-4) var(--space-6);
-  border-block-end: 1px solid var(--color-cream-dark);
-}
-
-.requestRow:last-child {
-  border-block-end: 0;
-}
-
-.requestDetail {
-  display: grid;
-  gap: var(--space-4);
-  min-inline-size: 0;
-}
-
-.requestDetailMeta {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  padding-block-end: var(--space-4);
-  border-block-end: 1px solid var(--color-cream-deep);
-}
-
-.requestDetailMeta p,
-.requestDetailMeta h2,
-.requestDetailMeta span {
-  margin: 0;
-}
-
-.requestDetailMeta p,
-.requestDetailMeta span {
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
-}
-
-.requestDetailMeta h2 {
-  margin-block: var(--space-1);
-  color: var(--color-navy);
-  font-size: var(--font-size-lg);
-}
-
-.requestImage {
-  inline-size: 64px;
-  block-size: 64px;
-}
-
-.requestInfo {
-  flex: 1 1 auto;
-  min-inline-size: 0;
-}
-
-.requestTitle {
-  flex-wrap: wrap;
-}
-
-.requestCardHeader {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-}
-
-.requestCardHeader p,
-.requestInfo p {
-  margin-block: var(--space-1);
-  color: var(--color-text-secondary);
-  line-height: 1.5;
-}
-
-.requestFilters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.requestFilters label {
-  display: grid;
-  gap: var(--space-1);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
-}
-
-.requestFilters select {
-  min-block-size: 40px;
-  max-inline-size: 100%;
-  padding-inline: var(--space-2);
-  border: 1px solid var(--color-cream-deep);
-  border-radius: var(--radius-md);
-  background: var(--color-white);
-  color: var(--color-text-primary);
-  font: inherit;
-}
-
-.requestFacts {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  color: var(--color-text-secondary);
-}
-
-.requestFacts .requestImage {
-  inline-size: 56px;
-  block-size: 56px;
-}
-
-.requestFacts .requestInfo {
-  flex-basis: min(100%, 300px);
-}
-
-.rejection {
-  color: var(--color-error) !important;
-}
-
-.requestTitle h3 {
-  color: var(--color-navy);
-  font-size: var(--font-size-md);
-}
-
-.requestInfo p {
-  color: var(--color-text-secondary);
-  line-height: 1.5;
-}
-
-.requestInfo .rejection {
-  color: var(--color-error);
-}
-
-.date {
-  flex: 0 0 auto;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
 }
 
 .loading,
@@ -608,41 +446,19 @@
 
 :global(body[data-auth-theme='dark']) .sectionHeader h2,
 :global(body[data-auth-theme='dark']) .cardHeading h3,
-:global(body[data-auth-theme='dark']) .requestTitle h3,
-:global(body[data-auth-theme='dark']) .requestDetailMeta h2,
-:global(body[data-auth-theme='dark']) .productGroupHeader h3,
-:global(body[data-auth-theme='dark']) .groupRequestDetails strong,
 :global(body[data-auth-theme='dark']) .cardFacts strong {
   color: var(--color-cream);
 }
 
 :global(body[data-auth-theme='dark']) .sectionHeader p,
 :global(body[data-auth-theme='dark']) .cardBody > p,
-:global(body[data-auth-theme='dark']) .cardFacts,
-:global(body[data-auth-theme='dark']) .requestInfo p,
-:global(body[data-auth-theme='dark']) .requestCardHeader p,
-:global(body[data-auth-theme='dark']) .groupRequestDetails,
-:global(body[data-auth-theme='dark']) .requestFacts,
-:global(body[data-auth-theme='dark']) .requestDetailMeta p,
-:global(body[data-auth-theme='dark']) .requestDetailMeta span,
-:global(body[data-auth-theme='dark']) .date {
+:global(body[data-auth-theme='dark']) .cardFacts {
   color: var(--color-cream-dark);
 }
 
 :global(body[data-auth-theme='dark']) .table th,
-:global(body[data-auth-theme='dark']) .table td,
-:global(body[data-auth-theme='dark']) .requestRow,
-:global(body[data-auth-theme='dark']) .requestDetailMeta,
-:global(body[data-auth-theme='dark']) .productGroup,
-:global(body[data-auth-theme='dark']) .productGroupHeader,
-:global(body[data-auth-theme='dark']) .groupRequest {
+:global(body[data-auth-theme='dark']) .table td {
   border-color: var(--color-navy-light);
-}
-
-:global(body[data-auth-theme='dark']) .requestFilters select {
-  border-color: var(--color-navy-light);
-  background: var(--color-navy);
-  color: var(--color-cream);
 }
 
 :global(body[data-auth-theme='dark']) .search input {
@@ -660,37 +476,19 @@
 
   :global(body[data-auth-theme='system']) .sectionHeader h2,
   :global(body[data-auth-theme='system']) .cardHeading h3,
-  :global(body[data-auth-theme='system']) .requestTitle h3,
-  :global(body[data-auth-theme='system']) .productGroupHeader h3,
-  :global(body[data-auth-theme='system']) .groupRequestDetails strong,
   :global(body[data-auth-theme='system']) .cardFacts strong {
     color: var(--color-cream);
   }
 
   :global(body[data-auth-theme='system']) .sectionHeader p,
   :global(body[data-auth-theme='system']) .cardBody > p,
-  :global(body[data-auth-theme='system']) .cardFacts,
-  :global(body[data-auth-theme='system']) .requestInfo p,
-  :global(body[data-auth-theme='system']) .requestCardHeader p,
-  :global(body[data-auth-theme='system']) .groupRequestDetails,
-  :global(body[data-auth-theme='system']) .requestFacts,
-  :global(body[data-auth-theme='system']) .date {
+  :global(body[data-auth-theme='system']) .cardFacts {
     color: var(--color-cream-dark);
   }
 
   :global(body[data-auth-theme='system']) .table th,
-  :global(body[data-auth-theme='system']) .table td,
-  :global(body[data-auth-theme='system']) .requestRow,
-  :global(body[data-auth-theme='system']) .productGroup,
-  :global(body[data-auth-theme='system']) .productGroupHeader,
-  :global(body[data-auth-theme='system']) .groupRequest {
+  :global(body[data-auth-theme='system']) .table td {
     border-color: var(--color-navy-light);
-  }
-
-  :global(body[data-auth-theme='system']) .requestFilters select {
-    border-color: var(--color-navy-light);
-    background: var(--color-navy);
-    color: var(--color-cream);
   }
 
   :global(body[data-auth-theme='system']) .search input {
@@ -700,22 +498,9 @@
 
 @media (max-width: 720px) {
 
-  .sectionHeader,
-  .requestRow {
+  .sectionHeader {
     align-items: flex-start;
     padding-inline: var(--space-4);
-  }
-
-  .requestFilters {
-    inline-size: 100%;
-  }
-
-  .requestFilters label {
-    flex: 1 1 130px;
-  }
-
-  .date {
-    margin-inline-start: calc(64px + var(--space-4));
   }
 
   .table th,
@@ -738,7 +523,8 @@
   cursor: pointer;
 }
 
-.intakeCard:hover, .intakeCard:focus-visible {
+.intakeCard:hover,
+.intakeCard:focus-visible {
   border-color: var(--color-gold-dark);
   outline-color: var(--color-gold-dark);
 }
