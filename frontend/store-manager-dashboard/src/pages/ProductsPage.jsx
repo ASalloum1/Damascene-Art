@@ -570,22 +570,29 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
             <label className={styles.upload}><ImagePlus size={20} aria-hidden="true" /><span>{image?.name || (kind === 'new' ? (english ? 'Product photo' : 'صورة الصنف') : (english ? 'Update photo, optional' : 'تحديث الصورة، اختياري'))}</span><input aria-label={english ? 'Product photo' : 'صورة الصنف'} required={kind === 'new' && !imagePreview} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => chooseImage(event.target.files?.[0])} /></label>
             {imagePreview ? <img className={styles.imagePreview} src={imagePreview} alt={english ? 'Product photo preview' : 'معاينة صورة الصنف'} /> : null}
           </> : null}
-          {kind === 'new' && requestType === 'addition' ? (
+          {requestType === 'addition' ? (
+            <div className={styles.intakeFields}>
+              <label className={styles.field}>{english ? 'Incoming quantity' : 'الكمية الواردة'}<input required type="number" min="1" step="1" inputMode="numeric" value={form.quantity} onChange={(event) => updateField('quantity', event.target.value)} /></label>
+              <label className={styles.field}>{english ? 'Stock Location' : 'موقع الكمية'}<input readOnly value={onlineManager ? onlineStoreName : storeName} /></label>
+            </div>
+          ) : null}
+          {/* Approved add window (#86): the optional shared QR card, a preview for a new card or the card's own code for a batch. */}
+          {requestType === 'addition' ? (
             <section className={styles.qrOptionCard} aria-labelledby="product-qr-heading" lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
               <div className={styles.qrOptionHeader}>
                 <div className={styles.qrOptionTitle}><QrCode size={19} aria-hidden="true" /><div><h3 id="product-qr-heading">{english ? 'Shared Product QR Code (Optional)' : 'رمز QR مشترك للصنف (اختياري)'}</h3><small>{english ? 'One code is shared across all units for POS scanning and label printing.' : 'رمز واحد مشترك بين كل وحدات الصنف لمسح البيع الحضوري وطباعة الملصقات.'}</small></div></div>
-                <button type="button" className={styles.qrOptionToggle} aria-pressed={qrEnabled} onClick={() => setQrEnabled((enabled) => !enabled)}>{qrEnabled ? (english ? 'Enabled' : 'مفعّل') : (english ? 'Enable QR' : 'تفعيل QR')}</button>
+                {kind === 'new'
+                  ? <button type="button" className={styles.qrOptionToggle} aria-pressed={qrEnabled} onClick={() => setQrEnabled((enabled) => !enabled)}>{qrEnabled ? (english ? 'Enabled' : 'مفعّل') : (english ? 'Enable QR' : 'تفعيل QR')}</button>
+                  : <span className={styles.qrOptionToggle} aria-pressed={Boolean(selectedProduct?.qr_code)}>{selectedProduct?.qr_code ? (english ? 'Enabled' : 'مفعّل') : (english ? 'Not enabled' : 'غير مفعّل')}</span>}
               </div>
-              {qrEnabled ? (
+              {(kind === 'new' ? qrEnabled : selectedProduct?.qr_code) ? (
                 <div className={styles.qrOptionPreview}>
-                  <QrCodePreview value={QR_PREVIEW_CODE} size={68} className={styles.qrPreviewImage} label={english ? 'QR label example' : 'مثال رمز QR للملصق'} />
-                  <bdi className={styles.qrCodeBadgeLarge}>{QR_PREVIEW_CODE}</bdi>
+                  <QrCodePreview value={kind === 'new' ? QR_PREVIEW_CODE : selectedProduct.qr_code} size={68} className={styles.qrPreviewImage} label={english ? 'QR label example' : 'مثال رمز QR للملصق'} />
+                  <bdi className={styles.qrCodeBadgeLarge}>{kind === 'new' ? QR_PREVIEW_CODE : selectedProduct.qr_code}</bdi>
                 </div>
               ) : null}
             </section>
           ) : null}
-          {requestType === 'addition' ? <label className={styles.field}>{english ? 'Incoming quantity' : 'الكمية الواردة'}<input required type="number" min="1" step="1" inputMode="numeric" value={form.quantity} onChange={(event) => updateField('quantity', event.target.value)} /></label> : null}
-          <label className={styles.field}>{english ? 'Stock Location' : 'موقع الكمية'}<input readOnly value={onlineManager ? onlineStoreName : storeName} /></label>
           {actionError ? <p className={styles.error} role="alert">{actionError}</p> : null}
         </form>
       </Modal>
