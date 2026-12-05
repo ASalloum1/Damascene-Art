@@ -48,6 +48,12 @@ for (const standalone of [false, true]) {
       assert.equal(page.status, 200);
       assert.match(page.body, /<html/);
       assert.match(page.body, /<div id="root"><\/div>/);
+      if (!standalone) {
+        const reviewer = await request(`${origin}/admin/`);
+        assert.equal(reviewer.status, 200);
+        assert.match(reviewer.body, /<html/);
+        assert.match(reviewer.body, /<div id="root"><\/div>/);
+      }
     } finally {
       await managed.stop();
     }

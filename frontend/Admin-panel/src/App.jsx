@@ -104,6 +104,12 @@ function AdminShell() {
   const basePath = useMemo(() => normalizeBasePath(import.meta.env.BASE_URL || '/'), []);
   const [locationTick, setLocationTick] = useState(0);
 
+  useEffect(() => {
+    document.documentElement.lang = preferences.language;
+    document.documentElement.dir = english ? 'ltr' : 'rtl';
+    document.body.dataset.authTheme = preferences.theme;
+  }, [english, preferences.language, preferences.theme]);
+
   const routeState = useMemo(() => {
     void locationTick;
     return resolveCurrentAdminRoute(basePath);

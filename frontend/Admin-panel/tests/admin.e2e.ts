@@ -52,34 +52,59 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
   await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
   await expect(main.getByRole('cell', SEED.bestSeller)).toBeVisible({ timeout: 10_000 });
 
-  // Create.
+  // QR labels (#129): two row toggles open the selection bar, whose review window lists both products.
+  await main.getByRole('button', `تحديد ملصق QR للصنف ${SEED.bestSeller}`).tap();
+  await main.getByRole('button', 'تحديد ملصق QR للصنف Wooden Box').tap();
+  const qrSelection = main.getByRole('region', 'تحديد ملصقات QR');
+  await expect(qrSelection).toContainText('محدّد صنفان لطباعة ملصقات QR');
+  await qrSelection.getByRole('button', 'مراجعة وطباعة (2)').tap();
+  const qrReview = screen.getByRole('dialog', 'طباعة ملصقات QR لعدة أصناف (2 ملصق)');
+  await expect(qrReview.getByRole('listitem')).toHaveCount(2);
+  await qrReview.getByRole('button', 'إغلاق').tap();
+  await qrSelection.getByRole('button', 'إلغاء تحديد الكل').tap();
+  await expect(qrSelection).toHaveCount(0);
+
+  // Create: the approved add window (#86) adds a new card straight into a location.
   await main.getByRole('button', 'إضافة منتج').tap();
-  await main.getByLabel('اسم المنتج').fill(product);
-  await main.getByLabel('اسم المتجر').selectOption(SEED.store);
-  await main.getByLabel('التصنيف').selectOption(SEED.category);
-  await main.getByLabel('السعر').fill('150');
-  await main.getByLabel('الكمية').fill('4');
-  await main.getByRole('button', 'إضافة المنتج').tap();
-  await expect(main.getByRole('cell', product)).toBeVisible({ timeout: 10_000 });
-  await expect(productRow()).toContainText('١٥٠ $');
+  const intake = screen.getByRole('dialog', 'إضافة صنف جديد');
+  await intake.getByLabel('اسم الصنف').fill(product);
+  await intake.getByLabel('السعر المعتمد').fill('150');
+  await intake.getByLabel('المادة والمواصفات').fill('نحاس دمشقي');
+  await intake.getByLabel('صورة الصنف').setInputFiles('tests/fixtures/product-request.png');
+  await intake.getByLabel('الكمية').fill('4');
+  await intake.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي · مستودع' });
+  await intake.getByRole('button', 'إضافة واعتماد مباشرة').tap();
+  await expect(productRow()).toBeVisible({ timeout: 10_000 });
+  await expect(productRow()).toContainText('150 $');
+  await expect(productRow()).toContainText('4 قطعة');
+
+  // Edit: the card's price, store and category.
+  await productRow().getByRole('button', 'خيارات').tap();
+  await screen.getByRole('menuitem', 'تعديل البطاقة').tap();
+  const edit = screen.getByRole('dialog', `تعديل البطاقة: ${product}`);
+  await expect(edit.getByLabel('السعر')).toHaveValue('150');
+  await edit.getByLabel('السعر').fill('175');
+  await edit.getByLabel('المتجر').selectOption({ label: SEED.store });
+  await edit.getByLabel('التصنيف').selectOption({ label: SEED.category });
+  await edit.getByRole('button', 'حفظ التغييرات').tap();
+  await expect(productRow()).toContainText('175 $', { timeout: 10_000 });
   await expect(productRow()).toContainText(SEED.category);
 
-  // Edit.
+  // More stock arrives as a batch for the existing card.
   await productRow().getByRole('button', 'خيارات').tap();
-  await screen.getByRole('menuitem', 'تعديل').tap();
-  await expect(main.getByLabel('السعر')).toHaveValue('150');
-  await main.getByLabel('السعر').fill('175');
-  await main.getByLabel('الكمية').fill('6');
-  await main.getByRole('button', 'حفظ التغييرات').tap();
-  await expect(productRow()).toContainText('١٧٥ $', { timeout: 10_000 });
-  await expect(productRow()).toContainText('٦');
+  await screen.getByRole('menuitem', 'إضافة دفعة').tap();
+  const batch = screen.getByRole('dialog', 'إضافة دفعة لصنف موجود');
+  await batch.getByLabel('الكمية').fill('2');
+  await batch.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي · مستودع' });
+  await batch.getByRole('button', 'إضافة واعتماد مباشرة').tap();
+  await expect(productRow()).toContainText('6 قطعة', { timeout: 10_000 });
 
   // Delete.
   await productRow().getByRole('button', 'خيارات').tap();
   await screen.getByRole('menuitem', 'حذف').tap();
   await screen.getByRole('dialog').getByRole('button', 'حذف').tap();
-  await expect(main.getByRole('cell', product)).toHaveCount(0, { timeout: 10_000 });
-  await expect(main.getByRole('cell', SEED.bestSeller)).toBeVisible();
+  await expect(productRow()).toHaveCount(0, { timeout: 10_000 });
+  await expect(main.getByRole('row').filter({ hasText: SEED.bestSeller })).toBeVisible();
 
   // Log out.
   await screen.getByRole('button', 'قائمة الحساب').tap();

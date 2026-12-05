@@ -216,9 +216,8 @@ function ProductPicker({ products, productId, onChange }) {
                 className={`${styles.pickerOption} ${
                   p.id === productId ? styles.pickerOptionSelected : ''
                 }`}
-                onMouseDown={(e) => {
-                  // mousedown so it fires before blur closes the list
-                  e.preventDefault();
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
                   onChange(p.id);
                   setOpen(false);
                 }}

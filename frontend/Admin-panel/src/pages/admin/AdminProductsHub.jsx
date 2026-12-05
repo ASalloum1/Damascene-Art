@@ -1,9 +1,9 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
-import styles from './HubTabs.module.css';
+import ProductsHubChrome from '../../../../shared/ProductsHubChrome.jsx';
 
-const ProductsManagementPage = lazy(() => import('./ProductsManagement.jsx'));
-const WarehouseAllowancesPage = lazy(() => import('./WarehouseAllowances.jsx'));
+const AdminCatalog = lazy(() => import('./AdminCatalog.jsx'));
+const WarehouseInventory = lazy(() => import('./WarehouseInventory.jsx'));
 const StockTransfersPage = lazy(() => import('./StockTransfers.jsx'));
 const ProductRequestsManagementPage = lazy(() => import('./ProductRequestsManagement.jsx'));
 
@@ -21,41 +21,32 @@ export default function AdminProductsHub({ onNavigate, navigationOptions = {}, o
     ? navigationOptions.tab
     : 'catalog';
 
+  // Details actions chosen in the inventory tab continue in the catalog (edit) or the transfers tab.
+  const [productAction, setProductAction] = useState(null);
+  const runProductAction = (action, id) => {
+    setProductAction({ action, id });
+    onTabChange?.(action === 'transfer' ? 'transfers' : 'catalog');
+  };
+
+  const subtitle = english ? 'Manage products, shared QR labels & stock across all stores' : 'عرض وتتبع منتجات كل المتاجر والمستودع وملصقات QR';
+
   const fallback = (
     <div role="status">{english ? 'Loading section...' : 'جارٍ تحميل القسم...'}</div>
   );
 
   return (
-    <div className={styles.hub}>
-      <div className={styles.tabBar} role="tablist" aria-label={english ? 'Product sections' : 'أقسام إدارة المنتجات'}>
-        {TABS.map((tab) => {
-          const selected = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              className={`${styles.tabBtn} ${selected ? styles.tabActive : ''}`}
-              onClick={() => onTabChange?.(tab.id)}
-            >
-              {english ? tab.en : tab.ar}
-            </button>
-          );
-        })}
-      </div>
-
+    <ProductsHubChrome english={english} subtitle={subtitle} tabs={TABS} activeTab={activeTab} onSelect={(tabId) => onTabChange?.(tabId)}>
       <Suspense fallback={fallback}>
         {activeTab === 'warehouse' ? (
-          <WarehouseAllowancesPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
+          <WarehouseInventory onProductAction={runProductAction} />
         ) : activeTab === 'transfers' ? (
           <StockTransfersPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
         ) : activeTab === 'requests' ? (
           <ProductRequestsManagementPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
         ) : (
-          <ProductsManagementPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
+          <AdminCatalog onTabChange={onTabChange} productAction={productAction} />
         )}
       </Suspense>
-    </div>
+    </ProductsHubChrome>
   );
 }

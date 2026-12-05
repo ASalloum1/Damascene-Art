@@ -2,6 +2,11 @@
 
 const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 
+/** Keeps operational quantities readable when the selected language is English. */
+export function toLatinNum(num) {
+  return String(num).replace(/[٠-٩]/g, (d) => String(ARABIC_DIGITS.indexOf(d)));
+}
+
 /**
  * Converts Western Arabic digits (0-9) to Eastern Arabic numerals (٠-٩)
  * @param {number|string} num

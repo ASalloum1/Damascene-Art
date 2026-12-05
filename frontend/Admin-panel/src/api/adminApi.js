@@ -51,6 +51,9 @@ export const ENDPOINTS = {
   products: '/api/admin/products',
   productRequests: '/api/admin/product-requests',
   productRequestLocations: '/api/admin/product-requests/locations',
+  restockComparison: (lineId) => `/api/admin/product-requests/restock/${lineId}/comparison`,
+  restockAllocations: (lineId) => `/api/admin/product-requests/restock/${lineId}/allocations`,
+  restockLineAction: (lineId, action) => `/api/admin/product-requests/restock/${lineId}/${action}`,
   product: (productId) => `/api/admin/products/${productId}`,
   productStatus: (productId) => `/api/admin/products/${productId}/status`,
   orders: '/api/admin/orders',
@@ -220,6 +223,31 @@ export function updateProductStatus(productId, status) {
   });
 }
 
+/** GET /api/admin/online-catalog → { sources, products } (online-visibility state, #59) */
+export function fetchOnlineCatalog(options) {
+  return request('/api/admin/online-catalog', options);
+}
+
+/** PUT /api/admin/online-sources/{store}/status → { source } */
+export function updateOnlineSourceStatus(storeId, enabled) {
+  return request(`/api/admin/online-sources/${storeId}/status`, { method: 'PUT', body: { enabled } });
+}
+
+/** PUT /api/admin/online-sources/order → { sources } */
+export function updateOnlineSourceOrder(storeIds) {
+  return request('/api/admin/online-sources/order', { method: 'PUT', body: { store_ids: storeIds } });
+}
+
+/** PUT /api/admin/products/{product}/online-sources/{store} → { source } */
+export function updateProductOnlineSource(productId, storeId, visible) {
+  return request(`/api/admin/products/${productId}/online-sources/${storeId}`, { method: 'PUT', body: { visible } });
+}
+
+/** PUT /api/admin/products/{product}/online-visibility → { product } */
+export function updateProductOnlineVisibility(productId, visible) {
+  return request(`/api/admin/products/${productId}/online-visibility`, { method: 'PUT', body: { visible } });
+}
+
 /** GET /api/admin/product-requests → { requests } */
 export function fetchProductRequests(options) {
   return request(ENDPOINTS.productRequests, options);
@@ -230,8 +258,16 @@ export function fetchProductRequestLocations(options) {
   return request(ENDPOINTS.productRequestLocations, options);
 }
 
-export function fetchProductRequestLinkPreview(requestId, productId) {
-  return request(`${ENDPOINTS.productRequests}/${requestId}/link-preview/${productId}`);
+export function fetchRestockComparison(lineId, days, options) {
+  return request(ENDPOINTS.restockComparison(lineId), { ...options, query: { days } });
+}
+
+export function allocateRestockLine(lineId, fields) {
+  return request(ENDPOINTS.restockAllocations(lineId), { method: 'POST', body: fields });
+}
+
+export function updateRestockLine(lineId, action, fields) {
+  return request(ENDPOINTS.restockLineAction(lineId, action), { method: 'POST', body: fields });
 }
 
 /** POST /api/admin/product-requests/{id}/review → { request } */
@@ -316,6 +352,11 @@ export function updateStoreStatus(storeId, status) {
 /** GET /api/admin/warehouse-allowances → { products } */
 export function fetchWarehouseAllowances(options) {
   return request(ENDPOINTS.warehouseAllowances, options);
+}
+
+/** PUT /api/admin/warehouse-allowances → { results }; each row is saved or refused on its own */
+export function updateWarehouseAllowances(grants) {
+  return request(ENDPOINTS.warehouseAllowances, { method: 'PUT', body: { grants } });
 }
 
 /** PUT /api/admin/warehouse-allowances/{productId} → { allowance } */

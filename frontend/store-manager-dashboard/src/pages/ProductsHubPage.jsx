@@ -1,12 +1,11 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
-import styles from './HubTabs.module.css';
+import ProductsHubChrome from '../../../shared/ProductsHubChrome.jsx';
 
 const ProductsPage = lazy(() => import('./ProductsPage.jsx'));
 const InventoryPage = lazy(() => import('./InventoryPage.jsx'));
 const StockTransfersPage = lazy(() => import('./StockTransfersPage.jsx'));
-const OnlineSalesSourcesPage = lazy(() => import('./OnlineSalesSourcesPage.jsx'));
 const ProductRequestsPage = lazy(() => import('./ProductRequestsPage.jsx'));
 
 const BRANCH_TABS = [
@@ -25,7 +24,7 @@ const ONLINE_TABS = [
 ];
 
 export default function ProductsHubPage({ onNavigate, navigationOptions = {}, onTabChange }) {
-  const { user } = useAuth();
+  const { user, storeName } = useAuth();
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const isOnlineManager = user?.role === 'online-manager';
@@ -34,45 +33,47 @@ export default function ProductsHubPage({ onNavigate, navigationOptions = {}, on
     ? navigationOptions.tab
     : tabs[0].id;
 
+  // The approved quick "refill" product action opens the inventory request modal with that product.
+  const [refillProductId, setRefillProductId] = useState(null);
+  const selectTab = (tabId) => {
+    setRefillProductId(null);
+    onTabChange?.(tabId);
+  };
+  const requestRefill = (productId) => {
+    setRefillProductId(productId);
+    onTabChange?.('inventory');
+  };
+  // Details actions chosen in the inventory tab run where the products tab keeps them.
+  const [productAction, setProductAction] = useState(null);
+  const runProductAction = (action, id) => {
+    setRefillProductId(null);
+    setProductAction({ action, id });
+    onTabChange?.(action === 'transfer' ? 'transfers' : 'catalog');
+  };
+
+  const subtitle = isOnlineManager
+    ? (english ? 'Manage products, shared QR labels & stock across all stores' : 'عرض وتتبع منتجات كل المتاجر والمستودع وملصقات QR')
+    : (english ? `Manage products & QR labels for ${storeName}` : `عرض وتتبع منتجات ${storeName} وملصقات QR`);
+
   const fallback = (
     <div role="status">{english ? 'Loading section...' : 'جارٍ تحميل القسم...'}</div>
   );
 
   return (
-    <div className={styles.hub}>
-      <div className={styles.tabBar} role="tablist" aria-label={english ? 'Product sections' : 'أقسام إدارة المنتجات'}>
-        {tabs.map((tab) => {
-          const selected = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              className={`${styles.tabBtn} ${selected ? styles.tabActive : ''}`}
-              onClick={() => onTabChange?.(tab.id)}
-            >
-              {english ? tab.en : tab.ar}
-            </button>
-          );
-        })}
-      </div>
-
+    <ProductsHubChrome english={english} subtitle={subtitle} tabs={tabs} activeTab={activeTab} onSelect={selectTab}>
       <Suspense fallback={fallback}>
         {activeTab === 'catalog' ? (
-          isOnlineManager
-            ? <OnlineSalesSourcesPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
-            : <ProductsPage key="catalog" embedded onTabChange={onTabChange} onNavigate={onNavigate} navigationOptions={{ ...navigationOptions, tab: 'catalog' }} />
+          <ProductsPage key="catalog" embedded onTabChange={onTabChange} onRequestRefill={requestRefill} productAction={productAction} onNavigate={onNavigate} navigationOptions={{ ...navigationOptions, tab: 'catalog' }} />
         ) : activeTab === 'inventory' ? (
-          <InventoryPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
+          <InventoryPage onNavigate={onNavigate} onProductAction={runProductAction} navigationOptions={navigationOptions} initialProductId={refillProductId} />
         ) : activeTab === 'transfers' ? (
-          <StockTransfersPage embedded={!isOnlineManager} onNavigate={onNavigate} navigationOptions={navigationOptions} />
+          <StockTransfersPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
         ) : activeTab === 'review-requests' && isOnlineManager ? (
           <ProductRequestsPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
         ) : (
           <ProductsPage key="requests" embedded onTabChange={onTabChange} onNavigate={onNavigate} navigationOptions={{ ...navigationOptions, tab: 'requests' }} />
         )}
       </Suspense>
-    </div>
+    </ProductsHubChrome>
   );
 }
