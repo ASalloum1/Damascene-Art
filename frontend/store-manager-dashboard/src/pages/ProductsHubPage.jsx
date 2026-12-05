@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import styles from './HubTabs.module.css';
@@ -34,6 +34,17 @@ export default function ProductsHubPage({ onNavigate, navigationOptions = {}, on
     ? navigationOptions.tab
     : tabs[0].id;
 
+  // The approved quick "refill" product action opens the inventory request modal with that product.
+  const [refillProductId, setRefillProductId] = useState(null);
+  const selectTab = (tabId) => {
+    setRefillProductId(null);
+    onTabChange?.(tabId);
+  };
+  const requestRefill = (productId) => {
+    setRefillProductId(productId);
+    onTabChange?.('inventory');
+  };
+
   const fallback = (
     <div role="status">{english ? 'Loading section...' : 'جارٍ تحميل القسم...'}</div>
   );
@@ -50,7 +61,7 @@ export default function ProductsHubPage({ onNavigate, navigationOptions = {}, on
               role="tab"
               aria-selected={selected}
               className={`${styles.tabBtn} ${selected ? styles.tabActive : ''}`}
-              onClick={() => onTabChange?.(tab.id)}
+              onClick={() => selectTab(tab.id)}
             >
               {english ? tab.en : tab.ar}
             </button>
@@ -62,9 +73,9 @@ export default function ProductsHubPage({ onNavigate, navigationOptions = {}, on
         {activeTab === 'catalog' ? (
           isOnlineManager
             ? <OnlineSalesSourcesPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
-            : <ProductsPage key="catalog" embedded onTabChange={onTabChange} onNavigate={onNavigate} navigationOptions={{ ...navigationOptions, tab: 'catalog' }} />
+            : <ProductsPage key="catalog" embedded onTabChange={onTabChange} onRequestRefill={requestRefill} onNavigate={onNavigate} navigationOptions={{ ...navigationOptions, tab: 'catalog' }} />
         ) : activeTab === 'inventory' ? (
-          <InventoryPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
+          <InventoryPage onNavigate={onNavigate} navigationOptions={navigationOptions} initialProductId={refillProductId} />
         ) : activeTab === 'transfers' ? (
           <StockTransfersPage embedded={!isOnlineManager} onNavigate={onNavigate} navigationOptions={navigationOptions} />
         ) : activeTab === 'review-requests' && isOnlineManager ? (

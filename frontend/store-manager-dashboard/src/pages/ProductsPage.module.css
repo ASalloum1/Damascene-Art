@@ -473,66 +473,7 @@
   color: var(--color-text-secondary);
 }
 
-.restockLines {
-  display: grid;
-  gap: 14px;
-}
-
-.restockLine {
-  display: grid;
-  grid-template-columns: 56px minmax(0, 1fr);
-  align-items: start;
-  gap: 12px;
-  min-inline-size: 0;
-  padding: 14px;
-  border: 1px solid var(--color-cream-deep);
-  border-radius: var(--radius-md);
-  background: var(--color-cream);
-}
-
-.restockHistoryFacts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-3);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
-}
-
-.requestHistory {
-  display: grid;
-  gap: var(--space-2);
-  margin-block-start: var(--space-2);
-  padding-block-start: var(--space-2);
-  border-block-start: 1px solid var(--color-cream-dark);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
-}
-
-.requestHistory h4 {
-  margin: 0;
-  color: var(--color-navy);
-  font-size: var(--font-size-sm);
-}
-
-.requestHistory ul {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding-inline-start: var(--space-4);
-}
-
-.requestHistory li {
-  display: grid;
-  gap: var(--space-1);
-  line-height: 1.5;
-}
-
-.requestHistory time {
-  font-variant-numeric: tabular-nums;
-}
-
-.requestFacts .requestImage,
-.restockLine .requestImage {
+.requestFacts .requestImage {
   inline-size: 56px;
   block-size: 56px;
 }
@@ -703,7 +644,6 @@
 :global(body[data-auth-theme='dark']) .requestDetailMeta h2,
 :global(body[data-auth-theme='dark']) .productGroupHeader h3,
 :global(body[data-auth-theme='dark']) .groupRequestDetails strong,
-:global(body[data-auth-theme='dark']) .requestHistory h4,
 :global(body[data-auth-theme='dark']) .cardFacts strong {
   color: var(--color-cream);
 }
@@ -716,8 +656,6 @@
 :global(body[data-auth-theme='dark']) .requestCardHeader p,
 :global(body[data-auth-theme='dark']) .groupRequestDetails,
 :global(body[data-auth-theme='dark']) .requestFacts,
-:global(body[data-auth-theme='dark']) .restockHistoryFacts,
-:global(body[data-auth-theme='dark']) .requestHistory,
 :global(body[data-auth-theme='dark']) .requestDetailMeta p,
 :global(body[data-auth-theme='dark']) .requestDetailMeta span,
 :global(body[data-auth-theme='dark']) .date {
@@ -730,13 +668,10 @@
 :global(body[data-auth-theme='dark']) .requestDetailMeta,
 :global(body[data-auth-theme='dark']) .productGroup,
 :global(body[data-auth-theme='dark']) .productGroupHeader,
-:global(body[data-auth-theme='dark']) .groupRequest,
-:global(body[data-auth-theme='dark']) .requestHistory,
-:global(body[data-auth-theme='dark']) .restockLine {
+:global(body[data-auth-theme='dark']) .groupRequest {
   border-color: var(--color-navy-light);
 }
 
-:global(body[data-auth-theme='dark']) .restockLine { background: var(--color-navy-mid); }
 
 :global(body[data-auth-theme='dark']) .requestFilters select {
   border-color: var(--color-navy-light);
@@ -764,7 +699,6 @@
   :global(body[data-auth-theme='system']) .requestTitle h3,
   :global(body[data-auth-theme='system']) .productGroupHeader h3,
   :global(body[data-auth-theme='system']) .groupRequestDetails strong,
-  :global(body[data-auth-theme='system']) .requestHistory h4,
   :global(body[data-auth-theme='system']) .cardFacts strong {
     color: var(--color-cream);
   }
@@ -777,8 +711,6 @@
   :global(body[data-auth-theme='system']) .requestCardHeader p,
   :global(body[data-auth-theme='system']) .groupRequestDetails,
   :global(body[data-auth-theme='system']) .requestFacts,
-  :global(body[data-auth-theme='system']) .restockHistoryFacts,
-  :global(body[data-auth-theme='system']) .requestHistory,
   :global(body[data-auth-theme='system']) .date {
     color: var(--color-cream-dark);
   }
@@ -788,13 +720,10 @@
   :global(body[data-auth-theme='system']) .requestRow,
   :global(body[data-auth-theme='system']) .productGroup,
   :global(body[data-auth-theme='system']) .productGroupHeader,
-  :global(body[data-auth-theme='system']) .groupRequest,
-  :global(body[data-auth-theme='system']) .requestHistory,
-  :global(body[data-auth-theme='system']) .restockLine {
+  :global(body[data-auth-theme='system']) .groupRequest {
     border-color: var(--color-navy-light);
   }
 
-  :global(body[data-auth-theme='system']) .restockLine { background: var(--color-navy-mid); }
 
   :global(body[data-auth-theme='system']) .requestFilters select {
     border-color: var(--color-navy-light);

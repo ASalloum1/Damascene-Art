@@ -48,42 +48,6 @@
   gap: var(--space-2);
 }
 
-.sections {
-  display: flex;
-  gap: var(--space-2);
-  border-block-end: 1px solid var(--color-cream-deep);
-}
-
-.sections button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border: 0;
-  border-block-end: 2px solid transparent;
-  background: transparent;
-  color: var(--color-text-secondary);
-  font: inherit;
-  cursor: pointer;
-}
-
-.sections button[aria-current='page'] {
-  border-block-end-color: var(--color-gold-dark);
-  color: var(--color-navy);
-  font-weight: var(--font-weight-bold);
-}
-
-.sections button > span {
-  display: inline-grid;
-  min-inline-size: 22px;
-  block-size: 22px;
-  place-items: center;
-  border-radius: var(--radius-full);
-  background: var(--color-cream-dark);
-  color: var(--color-navy);
-  font-size: var(--font-size-xs);
-}
-
 .sceneReview {
   display: grid;
   grid-template-columns: minmax(120px, 220px) minmax(0, 1fr);
@@ -117,7 +81,6 @@
   font-size: var(--font-size-sm);
 }
 
-.sections button:focus-visible,
 .requestCard button:focus-visible {
   outline: 2px solid var(--color-navy);
   outline-offset: 2px;
@@ -148,230 +111,17 @@
   font: inherit;
 }
 
-.restockLines {
-  display: grid;
-  gap: var(--space-4);
-  inline-size: 100%;
-}
-
-.restockLine {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  padding-block-start: var(--space-3);
-  border-block-start: 1px solid var(--color-cream-dark);
-}
-
-.restockReviewLine {
-  display: grid;
-  gap: var(--space-3);
-  min-inline-size: 0;
-  padding: 14px;
-  border: 1px solid var(--color-cream-deep);
-  border-radius: var(--radius-md);
-  background: var(--color-cream);
-}
-
-.restockReviewLine:first-child {
-  padding: 14px;
-}
-
-.restockActions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.periodButtons {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  max-inline-size: 100%;
-  flex-wrap: wrap;
-  padding: 4px;
-  border: 1px solid var(--color-cream-deep);
-  border-radius: 10px;
-  background: var(--color-cream-dark);
-}
-
-.periodButtons button {
-  min-block-size: 36px;
-  padding: 6px 12px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-}
-
-.periodButtons button[aria-pressed='true'] {
-  background: var(--color-white);
-  color: var(--color-navy);
-  box-shadow: var(--shadow-xs);
-}
-
-.restockPanel {
-  display: grid;
-  gap: var(--space-3);
-  min-inline-size: 0;
-  max-inline-size: 100%;
-  overflow-x: auto;
-  padding: 14px;
-  border: 1px solid var(--color-gold);
-  border-radius: var(--radius-md);
-  background: var(--color-white);
-}
-
-.restockPanel h3,
-.restockPanel h4,
-.restockHistory h3,
-.restockDecisionHistory h3 {
-  margin: 0;
-  color: var(--color-navy);
-  font-size: var(--font-size-md);
-}
-
-.comparisonHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-
-.comparisonHeader h3 { margin: 0; }
-
-.comparisonNote {
-  margin: 0;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
-  line-height: 1.5;
-}
-
-.comparisonTableWrap {
-  max-inline-size: 100%;
-  overflow-x: auto;
-  scrollbar-color: var(--color-gold-dark) transparent;
-}
-
-.comparisonTable {
-  inline-size: 100%;
-  min-inline-size: 0;
-  border-collapse: collapse;
-  text-align: start;
-}
-
-.comparisonTable th,
-.comparisonTable td {
-  padding: var(--space-3);
-  border-block-end: 1px solid var(--color-cream-dark);
-  vertical-align: middle;
-}
-
-.comparisonTable thead th {
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-}
-
-.comparisonTable tbody tr:last-child > * {
-  border-block-end: 0;
-}
-
-.comparisonTable tbody th {
-  font-weight: var(--font-weight-semibold);
-}
-
-.comparisonRecommended {
-  background: var(--color-gold-bg);
-}
-
-.comparisonTag,
-.comparisonRecommendedTag {
-  display: inline-flex;
-  margin-inline-start: var(--space-2);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-full);
-  font-size: var(--font-size-tiny);
-  white-space: nowrap;
-}
-
-.comparisonTag {
-  background: var(--color-cream-dark);
-  color: var(--color-text-secondary);
-}
-
-.comparisonRecommendedTag {
-  background: var(--color-green-bg);
-  color: var(--color-green);
-}
-
-.restockTransferForm,
 .closeReasonField {
   display: grid;
   gap: var(--space-2);
 }
 
-.inlinePanelForm {
-  display: grid;
-  gap: 10px;
-  min-inline-size: 0;
-  max-inline-size: 100%;
-  padding: 12px;
-  border: 1px solid var(--color-cream-deep);
-  border-radius: var(--radius-sm);
-  background: var(--color-cream);
-}
-
-.inlineFormRow {
-  display: flex;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: 10px;
-  min-inline-size: 0;
-}
-
-.inlineQtyLabel { display: inline-flex; align-items: center; gap: 6px; }
-
-.inlineQtyInput {
-  inline-size: 84px;
-  max-inline-size: 100%;
-  min-block-size: 38px;
-  padding: 6px 10px;
-  border: 1px solid var(--color-cream-deep);
-  border-radius: 6px;
-  background: var(--color-white);
-  color: var(--color-navy);
-  font: inherit;
-}
-
-.inlinePanelForm button.restockBtnPrimary {
-  border-color: var(--color-gold-dark);
-  background: var(--color-gold);
-  color: var(--color-navy);
-}
-
-.inlinePanelForm button.restockBtnPrimary:hover:not(:disabled) {
-  border-color: var(--color-gold-dark);
-  background: var(--color-gold-light);
-  color: var(--color-navy);
-}
-
-.restockTransferForm p {
-  margin: 0;
-  color: var(--color-text-secondary);
-}
-
-.restockTransferForm label,
 .closeReasonField {
   color: var(--color-navy);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
 }
 
-.restockTransferForm input,
 .closeReasonField input {
   inline-size: min(100%, 320px);
   min-block-size: 42px;
@@ -384,77 +134,9 @@
   color-scheme: light;
 }
 
-.restockTransferForm input:focus-visible,
-.closeReasonField input:focus-visible,
-.comparisonTableWrap:focus-visible {
+.closeReasonField input:focus-visible {
   outline: 2px solid var(--color-gold-dark);
   outline-offset: 2px;
-}
-
-.restockHistory,
-.restockDecisionHistory {
-  display: grid;
-  gap: var(--space-2);
-  padding-block-start: var(--space-2);
-}
-
-.restockHistory > ul,
-.restockDecisionHistory > ul,
-.transferEvents {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding-inline-start: var(--space-5);
-}
-
-.restockHistory > ul > li,
-.restockDecisionHistory > ul > li {
-  display: grid;
-  gap: var(--space-1);
-  color: var(--color-text-secondary);
-  line-height: 1.5;
-}
-
-.restockHistory p {
-  margin: var(--space-1) 0 0;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
-}
-
-.historyFacts {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.transferEvents {
-  font-size: var(--font-size-sm);
-}
-
-.transferEvents li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.closeReasonNote {
-  margin: 0;
-  color: var(--color-text-secondary);
-}
-
-.allocationSuccess {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-3);
-  padding-block-start: var(--space-2);
-  border-block-start: 1px solid var(--color-cream-dark);
-  color: var(--color-green);
-}
-
-.allocationSuccess > span {
-  color: var(--color-text-secondary);
 }
 
 .requestList {
@@ -675,35 +357,6 @@
     min-inline-size: 0;
   }
 
-  .restockLine {
-    align-items: flex-start;
-  }
-
-  .restockReviewLine,
-  .restockReviewLine:first-child { padding: 12px; }
-  .restockPanel { gap: 10px; overflow-x: visible; padding: 12px; }
-  .comparisonHeader { flex-direction: column; align-items: stretch; gap: 8px; }
-  .periodButtons { display: grid; inline-size: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .periodButtons button { justify-content: center; padding: 6px 4px; text-align: center; }
-  .comparisonTable { display: block; inline-size: 100%; }
-  .comparisonTable thead { display: none; }
-  .comparisonTable tbody { display: grid; gap: 8px; inline-size: 100%; }
-  .comparisonTable tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px; border: 1px solid var(--color-cream-mid); border-radius: var(--radius-sm); background: var(--color-cream); }
-  .comparisonTable tr.comparisonRecommended { border-color: var(--color-gold); background: var(--color-gold-bg); }
-  .comparisonTable tbody th[scope='row'] { display: flex; grid-column: 1 / -1; align-items: center; flex-wrap: wrap; gap: 6px; padding: 0; border: 0; }
-  .comparisonTable td { min-inline-size: 0; padding: 0; border: 0; }
-  .comparisonTable td:nth-child(2),
-  .comparisonTable td:nth-child(3) { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 8px; border: 1px solid var(--color-cream-mid); border-radius: 6px; background: var(--color-white); font-size: var(--font-size-xs); }
-  .comparisonTable td:nth-child(2)::before { content: 'المتاح'; color: var(--color-text-secondary); font-weight: 500; }
-  .comparisonTable td:nth-child(3)::before { content: 'المبيعات'; color: var(--color-text-secondary); font-weight: 500; }
-  .page[dir='ltr'] .comparisonTable td:nth-child(2)::before { content: 'Available'; }
-  .page[dir='ltr'] .comparisonTable td:nth-child(3)::before { content: 'Sold'; }
-  .comparisonTable td:nth-child(4) { display: flex; grid-column: 1 / -1; align-items: center; justify-content: flex-end; padding-block-start: 2px; }
-  .comparisonTable td:nth-child(4) button { inline-size: 100%; min-block-size: 36px; justify-content: center; white-space: normal; text-align: center; line-height: 1.35; }
-  .inlineFormRow { flex-direction: column; align-items: stretch; }
-  .inlineFormRow button { inline-size: 100%; justify-content: center; }
-  .inlineQtyInput { inline-size: min(100%, 160px); }
-
   .cardHeader,
   .cardBody {
     padding-inline: var(--space-4);
@@ -766,70 +419,6 @@
   color: var(--color-cream-dark);
 }
 
-.page[data-auth-theme='dark'] :is(.sections, .cardHeader, .productGroupHeader, .groupRequest, .restockLine, .impactPreview, .impactPreview th, .impactPreview td) {
-  border-color: var(--color-navy-light);
-}
-
-.page[data-auth-theme='dark'] :is(.restockReviewLine, .restockHistory, .restockDecisionHistory, .allocationSuccess) {
-  border-color: var(--color-navy-light);
-}
-
-.page[data-auth-theme='dark'] .restockReviewLine { background: var(--color-navy-mid); }
-
-.page[data-auth-theme='dark'] .restockPanel {
-  border-color: var(--color-gold-dark);
-  background: var(--color-navy-mid);
-  color: var(--color-cream);
-}
-
-.page[data-auth-theme='dark'] .periodButtons { border-color: var(--color-navy-light); background: var(--color-navy); }
-.page[data-auth-theme='dark'] .periodButtons button { color: var(--color-cream-dark); }
-.page[data-auth-theme='dark'] .periodButtons button[aria-pressed='true'] { background: var(--color-navy-light); color: var(--color-cream); }
-
-.page[data-auth-theme='dark'] :is(.restockPanel h3, .restockPanel h4, .restockHistory h3, .restockDecisionHistory h3, .restockTransferForm label, .closeReasonField) {
-  color: var(--color-cream);
-}
-
-.page[data-auth-theme='dark'] :is(.comparisonNote, .restockHistory p, .restockHistory > ul > li, .restockDecisionHistory > ul > li, .restockTransferForm p, .allocationSuccess > span) {
-  color: var(--color-cream-dark);
-}
-
-.page[data-auth-theme='dark'] .comparisonTableWrap {
-  scrollbar-color: var(--color-gold-dark) transparent;
-}
-
-.page[data-auth-theme='dark'] .comparisonTable :is(th, td) {
-  border-color: var(--color-navy-light);
-}
-
-.page[data-auth-theme='dark'] .comparisonRecommended {
-  background: var(--color-navy-mid);
-}
-
-.page[data-auth-theme='dark'] .comparisonTag {
-  background: var(--color-navy-light);
-  color: var(--color-cream-dark);
-}
-
-.page[data-auth-theme='dark'] .comparisonRecommendedTag {
-  background: var(--color-green-bg);
-  color: var(--color-green);
-}
-
-.page[data-auth-theme='dark'] :is(.restockTransferForm input, .closeReasonField input) {
-  border-color: var(--color-navy-light);
-  background: var(--color-navy-mid);
-  color: var(--color-cream);
-  color-scheme: dark;
-}
-
-.page[data-auth-theme='dark'] .inlinePanelForm { border-color: var(--color-navy-light); background: var(--color-navy); }
-.page[data-auth-theme='dark'] .inlineQtyInput { border-color: var(--color-navy-light); background: var(--color-navy-mid); color: var(--color-cream); }
-
-.page[data-auth-theme='dark'] .sections button[aria-current='page'] {
-  color: var(--color-cream);
-}
-
 .page[data-auth-theme='dark'] :is(.requestFilters select, .reviewFields input, .reviewFields textarea, .reviewFields select, .directForm input, .directForm textarea, .directForm select, .rejectAction input) {
   border-color: var(--color-navy-light);
   background: var(--color-navy);
@@ -857,53 +446,6 @@
 
   .page[data-auth-theme='system'] :is(.header p, .cardHeader p, .groupRequestDetails, .requestFacts, .requestContent, .impactPreview, .sceneReview label) {
     color: var(--color-cream-dark);
-  }
-
-  .page[data-auth-theme='system'] :is(.sections, .cardHeader, .productGroupHeader, .groupRequest, .restockLine, .restockReviewLine, .restockHistory, .restockDecisionHistory, .allocationSuccess, .impactPreview, .impactPreview th, .impactPreview td) {
-    border-color: var(--color-navy-light);
-  }
-
-  .page[data-auth-theme='system'] .restockPanel {
-    border-color: var(--color-navy-light);
-    background: var(--color-navy);
-    color: var(--color-cream);
-  }
-
-  .page[data-auth-theme='system'] :is(.restockPanel h3, .restockPanel h4, .restockHistory h3, .restockDecisionHistory h3, .restockTransferForm label, .closeReasonField) {
-    color: var(--color-cream);
-  }
-
-  .page[data-auth-theme='system'] :is(.comparisonNote, .restockHistory p, .restockHistory > ul > li, .restockDecisionHistory > ul > li, .restockTransferForm p, .allocationSuccess > span) {
-    color: var(--color-cream-dark);
-  }
-
-  .page[data-auth-theme='system'] .comparisonTableWrap {
-    border-color: var(--color-navy-light);
-    scrollbar-color: var(--color-gold-dark) var(--color-navy);
-  }
-
-  .page[data-auth-theme='system'] .comparisonTable :is(th, td) {
-    border-color: var(--color-navy-light);
-  }
-
-  .page[data-auth-theme='system'] .comparisonRecommended {
-    background: var(--color-navy-mid);
-  }
-
-  .page[data-auth-theme='system'] .comparisonTag {
-    background: var(--color-navy-light);
-    color: var(--color-cream-dark);
-  }
-
-  .page[data-auth-theme='system'] :is(.restockTransferForm input, .closeReasonField input) {
-    border-color: var(--color-navy-light);
-    background: var(--color-navy-mid);
-    color: var(--color-cream);
-    color-scheme: dark;
-  }
-
-  .page[data-auth-theme='system'] .sections button[aria-current='page'] {
-    color: var(--color-cream);
   }
 
   .page[data-auth-theme='system'] :is(.requestFilters select, .reviewFields input, .reviewFields textarea, .reviewFields select, .directForm input, .directForm textarea, .directForm select, .rejectAction input) {

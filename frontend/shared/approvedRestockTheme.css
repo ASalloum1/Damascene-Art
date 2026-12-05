@@ -1,0 +1,93 @@
+/*
+ * Theme approved in #86 (prototype commit 24c50983: tokens.css, Badge/Button/DataTable and
+ * QrPosLabelsPrototype.module.css), scoped to the restock and product-request surfaces so the
+ * rest of each app keeps its own styling.
+ */
+:is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) { --color-focus-ring: #85601E; --color-success-bg: #27AE6022; --color-warning-bg: #E67E2222; --shadow-xs: 0 1px 3px rgba(26, 31, 58, 0.08); }
+:is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) table { direction: inherit; }
+:is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) button:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }
+
+/* Approved dialog chrome (ProductsManagementIntegrationPrototype.module.css). */
+[role='dialog'][data-variant='approved-restock'] { border-block-start: 6px solid var(--color-gold); }
+[role='dialog'][data-variant='approved-restock'] > :first-child { background: var(--color-navy); border-block-end-color: var(--color-navy); }
+[role='dialog'][data-variant='approved-restock'] > :first-child :is(h2, button) { color: var(--color-white); }
+[role='dialog'][data-variant='approved-restock'] > :first-child button:hover { background: var(--color-navy-light); }
+
+:is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-success'] { color: #1D6A42; border-color: rgba(39, 174, 96, 0.24); }
+:is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-danger']:not(button) { color: #A52F24; border-color: rgba(192, 57, 43, 0.24); }
+:is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-warning'] { color: #9A5208; border-color: rgba(230, 126, 34, 0.24); }
+:is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-info'] { color: #1B5E8A; border-color: rgba(41, 128, 185, 0.24); }
+
+body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) {
+  color-scheme: dark;
+  --color-cream: #121628;
+  --color-cream-dark: #1A2038;
+  --color-cream-mid: #232A46;
+  --color-cream-deep: #30395C;
+  --color-white: #181E34;
+  --color-bg-primary: #121628;
+  --color-text-primary: #F3EDE2;
+  --color-text-secondary: #B8B2A6;
+  --color-stone-dark: #F3EDE2;
+  --color-stone-mid: #B8B2A6;
+  --color-stone-light: #4A5272;
+  --color-navy: #0D1120;
+  --color-navy-light: #1F2645;
+  --color-navy-mid: #283057;
+  --color-gold: #D4B062;
+  --color-gold-light: #E8D5A3;
+  --color-gold-dark: #E2BE74;
+  --color-gold-bg: rgba(212, 176, 98, 0.16);
+  --color-focus-ring: #E8D5A3;
+  --color-success-bg: rgba(39, 174, 96, 0.18);
+  --color-error-bg: rgba(192, 57, 43, 0.22);
+  color: var(--color-text-primary);
+}
+body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) :is(strong, h1, h2, h3, h4, table td, [class*='_value_']) { color: #F3EDE2; }
+body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) table th { color: #D4B062; }
+body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) :is(input, select, textarea) { background: #14192D; color: #F3EDE2; border-color: #30395C; }
+body[data-auth-theme='dark'] [role='dialog'][data-variant='approved-restock'] > :first-child { background: linear-gradient(135deg, #212A4E 0%, #1B2342 100%); border-block-end-color: rgba(212, 176, 98, 0.28); }
+body[data-auth-theme='dark'] [role='dialog'][data-variant='approved-restock'] > :first-child :is(h2, button) { color: #F3EDE2; }
+body[data-auth-theme='dark'] [role='dialog'][data-variant='approved-restock'] > :first-child button:hover { background: #273054; }
+body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-success'] { color: #7BE3A5; background-color: rgba(39, 174, 96, 0.22); border-color: rgba(123, 227, 165, 0.3); }
+body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-danger']:not(button) { color: #FF8A7A; background-color: rgba(192, 57, 43, 0.24); border-color: rgba(255, 138, 122, 0.32); }
+body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-warning'] { color: #FFC078; background-color: rgba(230, 126, 34, 0.22); border-color: rgba(255, 192, 120, 0.3); }
+body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-info'] { color: #7CC4FA; background-color: rgba(41, 128, 185, 0.24); border-color: rgba(124, 196, 250, 0.32); }
+
+@media (prefers-color-scheme: dark) {
+  body[data-auth-theme='system'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) {
+    color-scheme: dark;
+    --color-cream: #121628;
+    --color-cream-dark: #1A2038;
+    --color-cream-mid: #232A46;
+    --color-cream-deep: #30395C;
+    --color-white: #181E34;
+    --color-bg-primary: #121628;
+    --color-text-primary: #F3EDE2;
+    --color-text-secondary: #B8B2A6;
+    --color-stone-dark: #F3EDE2;
+    --color-stone-mid: #B8B2A6;
+    --color-stone-light: #4A5272;
+    --color-navy: #0D1120;
+    --color-navy-light: #1F2645;
+    --color-navy-mid: #283057;
+    --color-gold: #D4B062;
+    --color-gold-light: #E8D5A3;
+    --color-gold-dark: #E2BE74;
+    --color-gold-bg: rgba(212, 176, 98, 0.16);
+    --color-focus-ring: #E8D5A3;
+    --color-success-bg: rgba(39, 174, 96, 0.18);
+    --color-error-bg: rgba(192, 57, 43, 0.22);
+    color: var(--color-text-primary);
+  }
+  body[data-auth-theme='system'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) :is(strong, h1, h2, h3, h4, table td, [class*='_value_']) { color: #F3EDE2; }
+  body[data-auth-theme='system'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) table th { color: #D4B062; }
+  body[data-auth-theme='system'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) :is(input, select, textarea) { background: #14192D; color: #F3EDE2; border-color: #30395C; }
+  body[data-auth-theme='system'] [role='dialog'][data-variant='approved-restock'] > :first-child { background: linear-gradient(135deg, #212A4E 0%, #1B2342 100%); border-block-end-color: rgba(212, 176, 98, 0.28); }
+  body[data-auth-theme='system'] [role='dialog'][data-variant='approved-restock'] > :first-child :is(h2, button) { color: #F3EDE2; }
+  body[data-auth-theme='system'] [role='dialog'][data-variant='approved-restock'] > :first-child button:hover { background: #273054; }
+  body[data-auth-theme='system'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-success'] { color: #7BE3A5; background-color: rgba(39, 174, 96, 0.22); border-color: rgba(123, 227, 165, 0.3); }
+  body[data-auth-theme='system'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-danger']:not(button) { color: #FF8A7A; background-color: rgba(192, 57, 43, 0.24); border-color: rgba(255, 138, 122, 0.32); }
+  body[data-auth-theme='system'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-warning'] { color: #FFC078; background-color: rgba(230, 126, 34, 0.22); border-color: rgba(255, 192, 120, 0.3); }
+  body[data-auth-theme='system'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-info'] { color: #7CC4FA; background-color: rgba(41, 128, 185, 0.24); border-color: rgba(124, 196, 250, 0.32); }
+}

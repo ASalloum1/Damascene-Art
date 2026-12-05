@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
-import { AlertTriangle, Check, Package, Plus, Search, Send, Trash2, X, XCircle } from 'lucide-react';
+import { AlertTriangle, Check, ClipboardList, Package, Plus, Search, Send, Trash2, X, XCircle } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import { countWords } from '../../../shared/countWords.mjs';
+import '../../../shared/approvedRestockTheme.css';
 import Badge from '../components/ui/Badge.jsx';
 import Button from '../components/ui/Button.jsx';
 import DataTable from '../components/ui/DataTable.jsx';
-import EmptyState from '../components/ui/EmptyState.jsx';
 import Modal from '../components/ui/Modal.jsx';
 import StatCard from '../components/ui/StatCard.jsx';
-import { useToast } from '../components/ui/toastContext.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { toLatinNum } from '../utils/formatters.js';
@@ -22,87 +22,118 @@ function ProductImage({ product }) {
     : <span className={styles.imagePlaceholder} role="img" aria-label={product.name}><Package size={22} aria-hidden="true" /></span>;
 }
 
-export default function InventoryPage({ onNavigate }) {
+const balanceFor = (product) => Number(product.stock ?? product.own_stock ?? 0);
+const stockVariant = (balance) => (balance === 0 ? 'danger' : balance <= 3 ? 'warning' : 'success');
+const isInvalidQuantity = (value) => {
+  const raw = String(value ?? '').trim();
+  return raw !== '' && (!Number.isInteger(Number(raw)) || Number(raw) < 1);
+};
+
+export default function InventoryPage({ onNavigate, initialProductId = null }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
-  const onlineManager = useAuth().user?.role === 'online-manager';
+  const lang = english ? 'en' : 'ar';
+  const { user, storeName } = useAuth();
+  const onlineManager = user?.role === 'online-manager';
   const { request } = useStoreManager();
-  const { showToast } = useToast();
   const productsResource = useStoreResource('products');
   const requestsResource = useStoreResource(onlineManager ? 'myProductRequests' : 'productRequests');
   const products = useMemo(() => productsResource.data?.products ?? [], [productsResource.data]);
   const [search, setSearch] = useState('');
   const [inventoryFilter, setInventoryFilter] = useState('all');
-  const [selectedIds, setSelectedIds] = useState(() => new Set());
+  const [selectedIds, setSelectedIds] = useState(() => new Set(initialProductId ? [initialProductId] : []));
   const [quantities, setQuantities] = useState({});
-  const [modalOpen, setModalOpen] = useState(false);
+  const [modalOpen, setModalOpen] = useState(() => Boolean(initialProductId));
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState('');
+  const [sent, setSent] = useState(null);
+  const site = storeName || (onlineManager
+    ? (english ? 'Online Store' : 'المتجر الإلكتروني')
+    : (english ? 'Branch' : 'الفرع'));
   const label = english
     ? {
-        title: 'Inventory', description: 'Search current balances and request stock for several products at once.', search: 'Search inventory',
-        placeholder: 'Search by name, details, or product ID', product: 'Product', balance: 'Current balance', select: 'Request restock for',
-        selected: 'selected for restock', review: 'Review & Send Restock', empty: 'No matching products', emptyDescription: 'Try another name or product ID.',
-        indicators: 'Inventory indicators', siteProducts: 'Site products', lowStock: 'Low stock', outOfStock: 'Out of stock', inStock: 'In stock', clearSelection: 'Clear selection',
-        stockLevels: 'Product stock levels', addToRequest: 'Add to Request', addedToRequest: 'Selected',
-        loading: 'Loading inventory...', error: 'Inventory could not be loaded. Refresh and try again.', noProducts: 'No products are available.',
-        dialog: 'Multi-item restock request', current: 'Current balance', quantity: 'Quantity requested for', optional: 'Optional. Leave blank for the manager to estimate.',
-        currentStock: 'Current stock', quantityShort: 'Qty',
-        managerEstimate: 'Leave quantity blank for the manager to estimate. A blank value is not zero.', cancel: 'Cancel', submit: 'Submit restock request',
-        invalid: 'Quantity must be a whole number greater than zero, or left blank.', submitted: 'Restock request submitted. Track it in My Requests.',
-        submitError: 'The restock request could not be submitted. Check your connection and try again.', openRequests: 'My Requests',
+        title: 'Inventory', description: 'Search current balances and request stock for several products at once.', openRequests: 'My Requests',
+        indicators: 'Inventory indicators', siteProducts: 'Site Products', lowStock: 'Low Stock', outOfStock: 'Out of Stock',
+        out: 'Out of stock', low: 'Low stock', inStock: 'In stock',
+        stockLevels: 'Product stock levels', heading: `${site} Stock`, hint: 'Alert at 3 units or less. Select products then click Review & Send Restock.',
+        search: 'Search stock items', placeholder: 'Search by name or SKU...', clearSearch: 'Clear search', showAll: 'Show all products',
+        noMatch: 'No products match your search', noEmpty: 'No out-of-stock products', noLow: 'No low-stock products', noProducts: 'No products available',
+        product: 'Product', balance: 'Physical Stock', status: 'Status', restock: 'Restock', add: 'Add to Request', added: 'Selected',
+        selectionBar: 'Restock selection bar', review: 'Review & Send Restock', clearSelection: 'Clear selection',
+        dialog: 'Multi-Item Restock Request', current: 'Current stock', qty: 'Qty', qtyFor: 'Quantity for', placeholderQty: 'Optional (Manager decides)', remove: 'Remove',
+        footerHint: 'Leave quantity blank to let Stores Manager decide (not treated as zero).', close: 'Close', submit: 'Send to Stores Manager',
+        invalid: 'Enter a whole number ≥ 1 or leave blank', openMine: 'Open My Requests',
+        loading: 'Loading inventory...', error: 'Inventory could not be loaded. Refresh and try again.',
+        submitError: 'The restock request could not be submitted. Check your connection and try again.',
       }
     : {
-        title: 'إدارة المخزون', description: 'ابحث عن الرصيد الحالي واطلب تعبئة عدة أصناف معاً.', search: 'البحث في المخزون',
-        placeholder: 'ابحث بالاسم أو المواصفات أو رقم الصنف', product: 'صنف', balance: 'الرصيد الحالي', select: 'طلب تعبئة',
-        selected: 'أصناف محددة للتعبئة', review: 'مراجعة وإرسال طلب التعبئة', empty: 'لا توجد أصناف مطابقة', emptyDescription: 'جرّب اسماً أو رقم صنف آخر.',
-        indicators: 'مؤشرات المخزون', siteProducts: 'أصناف الموقع', lowStock: 'مخزون منخفض', outOfStock: 'نافد المخزون', inStock: 'متوفر', clearSelection: 'إلغاء تحديد الكل',
-        stockLevels: 'أرصدة الأصناف', addToRequest: 'إضافة للطلب', addedToRequest: 'مضاف للطلب',
-        loading: 'جارٍ تحميل المخزون...', error: 'تعذّر تحميل المخزون. حدّث الصفحة ثم حاول مجدداً.', noProducts: 'لا توجد أصناف متاحة.',
-        dialog: 'طلب تعبئة متعدد الأصناف', current: 'الرصيد الحالي', quantity: 'الكمية المطلوبة لـ', optional: 'اختيارية. اتركها فارغة ليقدّر المدير الكمية.',
-        currentStock: 'الرصيد الحالي', quantityShort: 'الكمية',
-        managerEstimate: 'اترك الكمية فارغة ليقدّرها المدير. الخانة الفارغة لا تعني صفراً.', cancel: 'إلغاء', submit: 'إرسال طلب التعبئة',
-        invalid: 'يجب أن تكون الكمية عدداً صحيحاً أكبر من صفر، أو اتركها فارغة.', submitted: 'أُرسل طلب التعبئة. يمكنك متابعته في طلباتي.',
-        submitError: 'تعذّر إرسال طلب التعبئة. تحقق من الاتصال ثم أعد المحاولة.', openRequests: 'طلباتي',
+        title: 'إدارة المخزون', description: 'ابحث عن الرصيد الحالي واطلب تعبئة عدة أصناف معاً.', openRequests: 'طلباتي',
+        indicators: 'مؤشرات المخزون', siteProducts: 'أصناف الموقع', lowStock: 'مخزون منخفض', outOfStock: 'نافد المخزون',
+        out: 'نافد', low: 'منخفض', inStock: 'متوفر',
+        stockLevels: 'أرصدة الأصناف', heading: `أرصدة ${site}`, hint: 'تنبيه عند 3 قطع أو أقل. حدّد الأصناف المطلوبة ثم اضغط «مراجعة وإرسال طلب التعبئة».',
+        search: 'بحث في أرصدة الأصناف', placeholder: 'بحث بالاسم أو الكود...', clearSearch: 'مسح البحث', showAll: 'عرض كل الأصناف',
+        noMatch: 'لا توجد أصناف مطابقة للبحث', noEmpty: 'لا توجد أصناف نافدة المخزون', noLow: 'لا توجد أصناف منخفضة المخزون', noProducts: 'لا توجد أصناف متوفرة',
+        product: 'الصنف', balance: 'الرصيد الفعلي', status: 'الحالة', restock: 'طلب تعبئة', add: 'إضافة للطلب', added: 'مضاف للطلب',
+        selectionBar: 'شريط طلب التعبئة', review: 'مراجعة وإرسال طلب التعبئة', clearSelection: 'إلغاء تحديد الكل',
+        dialog: 'طلب تعبئة متعدد الأصناف', current: 'الرصيد الحالي', qty: 'الكمية', qtyFor: 'كمية', placeholderQty: 'اختياري (تقدير المدير)', remove: 'حذف',
+        footerHint: 'اترك خانة الكمية فارغة لترك تقدير الكمية لمدير المتاجر (لا تُعامل كصفر).', close: 'إغلاق', submit: 'إرسال إلى مدير المتاجر',
+        invalid: 'أدخل عدداً صحيحاً أكبر من 0 أو اترك الخانة فارغة', openMine: 'فتح «طلباتي»',
+        loading: 'جارٍ تحميل المخزون...', error: 'تعذّر تحميل المخزون. حدّث الصفحة ثم حاول مجدداً.',
+        submitError: 'تعذّر إرسال طلب التعبئة. تحقق من الاتصال ثم أعد المحاولة.',
       };
 
-  const balanceFor = (product) => Number(product.stock ?? product.own_stock ?? 0);
   const inventoryCounts = useMemo(() => products.reduce((counts, product) => {
     const balance = balanceFor(product);
     if (balance === 0) counts.outOfStock += 1;
     else if (balance <= 3) counts.lowStock += 1;
     return counts;
   }, { lowStock: 0, outOfStock: 0 }), [products]);
-  const filteredProducts = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase(english ? 'en' : 'ar');
-    const filteredByStock = products.filter((product) => {
-      const balance = balanceFor(product);
-      return inventoryFilter === 'low'
-        ? balance > 0 && balance <= 3
-        : inventoryFilter === 'empty'
-          ? balance === 0
-          : true;
-    });
-    if (!query) return filteredByStock;
-    return filteredByStock.filter((product) => `${product.name} ${product.id} ${product.code ?? ''} ${product.sku ?? ''} ${product.details ?? ''}`
-      .toLocaleLowerCase(english ? 'en' : 'ar').includes(query));
-  }, [english, inventoryFilter, products, search]);
-  const selectedProducts = products.filter((product) => selectedIds.has(product.id));
+  const query = search.trim().toLocaleLowerCase(lang);
+  const visibleProducts = useMemo(() => products
+    .map((product) => ({ ...product, stock: balanceFor(product) }))
+    .filter((product) => (inventoryFilter === 'low'
+      ? product.stock > 0 && product.stock <= 3
+      : inventoryFilter === 'empty' ? product.stock === 0 : true))
+    .filter((product) => !query || `${product.name} ${product.id} ${product.code ?? ''} ${product.sku ?? ''} ${product.details ?? ''}`
+      .toLocaleLowerCase(lang).includes(query)), [inventoryFilter, lang, products, query]);
+  // Selection order, as in the approved modal.
+  const productsById = useMemo(() => new Map(products.map((product) => [product.id, product])), [products]);
+  const selectedProducts = [...selectedIds].map((id) => productsById.get(id)).filter(Boolean);
+
+  const stockBadge = (balance) => (
+    <Badge text={balance === 0 ? label.out : balance <= 3 ? label.low : label.inStock} variant={stockVariant(balance)} />
+  );
 
   function toggleProduct(id) {
-    setSelectedIds((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-    if (selectedIds.has(id)) {
-      setQuantities((current) => {
-        const next = { ...current };
-        delete next[id];
-        return next;
-      });
+    setSent(null);
+    const next = new Set(selectedIds);
+    if (next.has(id)) {
+      next.delete(id);
+      const remaining = { ...quantities };
+      delete remaining[id];
+      setQuantities(remaining);
+      if (actionError === label.invalid && !Object.values(remaining).some(isInvalidQuantity)) setActionError('');
+    } else {
+      next.add(id);
     }
+    setSelectedIds(next);
+    if (next.size === 0) {
+      setModalOpen(false);
+      setActionError('');
+    }
+  }
+
+  function updateQuantity(id, value) {
+    const next = { ...quantities, [id]: value };
+    setQuantities(next);
+    if (selectedProducts.some((product) => isInvalidQuantity(next[product.id]))) setActionError(label.invalid);
+    else setActionError('');
+  }
+
+  function clearSelection() {
+    setSelectedIds(new Set());
+    setQuantities({});
+    setActionError('');
   }
 
   function closeModal() {
@@ -114,25 +145,25 @@ export default function InventoryPage({ onNavigate }) {
   async function submitRequest(event) {
     event.preventDefault();
     setActionError('');
+    if (selectedProducts.some((product) => isInvalidQuantity(quantities[product.id]))) {
+      setActionError(label.invalid);
+      return;
+    }
     const items = selectedProducts.map((product) => {
       const rawQuantity = String(quantities[product.id] ?? '').trim();
       return { product_id: product.id, quantity: rawQuantity === '' ? null : Number(rawQuantity) };
     });
-    if (items.some((item) => item.quantity !== null && (!Number.isInteger(item.quantity) || item.quantity < 1))) {
-      setActionError(label.invalid);
-      return;
-    }
 
     setSubmitting(true);
     try {
-      if (onlineManager) await request('submitRestockRequest', { items });
-      else await request('submitProductRequest', { type: 'restock', items });
-      showToast({ message: label.submitted, type: 'success' });
+      const result = onlineManager
+        ? await request('submitRestockRequest', { items })
+        : await request('submitProductRequest', { type: 'restock', items });
+      setSent({ number: result?.request?.number ?? '', count: items.length });
       setModalOpen(false);
       setSelectedIds(new Set());
       setQuantities({});
       requestsResource.refresh();
-      onNavigate?.('my-requests');
     } catch (error) {
       console.error('InventoryPage.submitRequest: restock request failed', { status: error?.status, message: error?.message });
       setActionError(error?.status === 422 ? label.invalid : label.submitError);
@@ -141,8 +172,10 @@ export default function InventoryPage({ onNavigate }) {
     }
   }
 
+  const loaded = !productsResource.isLoading && !productsResource.error;
+
   return (
-    <div className={styles.page} lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
+    <div className={styles.page} lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-approved-theme="">
       <header className={styles.header}>
         <div className={styles.heading}>
           <Package size={25} aria-hidden="true" />
@@ -161,6 +194,7 @@ export default function InventoryPage({ onNavigate }) {
             key={key}
             type="button"
             className={styles.metricButton}
+            aria-label={`${title} ${toLatinNum(value)}`}
             aria-pressed={inventoryFilter === key}
             onClick={() => setInventoryFilter(key)}
           >
@@ -172,18 +206,29 @@ export default function InventoryPage({ onNavigate }) {
       {productsResource.error ? <p className={styles.error} role="alert">{label.error}</p> : null}
       {productsResource.isLoading ? <p className={styles.loading} role="status">{label.loading}</p> : null}
 
+      {sent ? (
+        <div className={styles.notice} role="status">
+          <span>
+            {english
+              ? `Restock request ${sent.number} (${countWords('item', sent.count, 'en')}) sent to Stores Manager. Track it in My Requests.`
+              : `تم إرسال طلب التعبئة ${sent.number} (${countWords('item', sent.count)}) إلى مدير المتاجر. يمكنك متابعته في «طلباتي».`}
+          </span>
+          <Button size="sm" variant="outline" icon={ClipboardList} onClick={() => onNavigate?.('my-requests')}>{label.openMine}</Button>
+        </div>
+      ) : null}
+
       {selectedProducts.length > 0 ? (
-        <div className={styles.selectionBar} role="region" aria-label={english ? 'Restock selection bar' : 'شريط طلب التعبئة'}>
-          <span className={styles.selectionSummary}>{english ? `${toLatinNum(selectedProducts.length)} products ${label.selected}` : `تم تحديد ${toLatinNum(selectedProducts.length)} ${label.selected}`}</span>
+        <div className={styles.selectionBar} role="region" aria-label={label.selectionBar}>
+          <span className={styles.selectionSummary}>
+            {english
+              ? `${countWords('product', selectedProducts.length, 'en')} selected for restock`
+              : `تم تحديد ${countWords('product', selectedProducts.length)} لطلب التعبئة`}
+          </span>
           <div className={styles.selectionActions}>
             <Button size="sm" icon={Send} onClick={() => { setActionError(''); setModalOpen(true); }}>
               {`${label.review} (${toLatinNum(selectedProducts.length)})`}
             </Button>
-            <button type="button" aria-label={label.clearSelection} onClick={() => {
-              setSelectedIds(new Set());
-              setQuantities({});
-              setActionError('');
-            }} className={styles.selectionClearBtn}><X size={16} aria-hidden="true" /></button>
+            <button type="button" aria-label={label.clearSelection} onClick={clearSelection} className={styles.selectionClearBtn}><X size={16} aria-hidden="true" /></button>
           </div>
         </div>
       ) : null}
@@ -191,85 +236,123 @@ export default function InventoryPage({ onNavigate }) {
       <section className={styles.panel} aria-label={label.stockLevels}>
         <div className={styles.tableHeading}>
           <div>
-            <h2>{label.stockLevels}</h2>
-            <p>{english ? 'Select products for a restock request.' : 'حدّد الأصناف لإضافتها إلى طلب التعبئة.'}</p>
+            <h2>{label.heading}</h2>
+            <p>{label.hint}</p>
           </div>
-          <div className={styles.tableTools}>
-            <label className={styles.searchField}>
-              <Search size={15} aria-hidden="true" className={styles.searchIcon} />
-              <span className={styles.visuallyHidden}>{label.search}</span>
-              <input className={styles.searchInput} aria-label={label.search} placeholder={label.placeholder} value={search} onChange={(event) => setSearch(event.target.value)} />
-              {search ? <button type="button" aria-label={english ? 'Clear search' : 'مسح البحث'} onClick={() => setSearch('')} className={styles.searchClearBtn}><X size={15} /></button> : null}
-            </label>
-            <span className={styles.count}><bdi dir="ltr">{toLatinNum(filteredProducts.length)}</bdi> {label.product}</span>
+          <div className={styles.searchField}>
+            <Search size={15} aria-hidden="true" className={styles.searchIcon} />
+            <input
+              type="text"
+              className={`${styles.searchInput} ${search ? styles.searchInputHasValue : ''}`}
+              aria-label={label.search}
+              placeholder={label.placeholder}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+            {search ? <button type="button" aria-label={label.clearSearch} onClick={() => setSearch('')} className={styles.searchClearBtn}><X size={14} aria-hidden="true" /></button> : null}
           </div>
         </div>
 
-        {!productsResource.isLoading && !productsResource.error && filteredProducts.length === 0 ? (
-          <div className={styles.emptyState}><EmptyState icon={Package} title={products.length ? label.empty : label.noProducts} description={products.length ? label.emptyDescription : ''} /></div>
-        ) : null}
-        {!productsResource.isLoading && !productsResource.error && filteredProducts.length > 0 ? (
-          <div className={`${styles.table} ${styles.stockTable}`}>
+        {loaded ? (
+          <div className={styles.stockTable}>
             <DataTable
-              rows={filteredProducts.map((product) => ({ ...product, stock: balanceFor(product) }))}
+              rows={visibleProducts}
+              emptyState={(
+                <div className={styles.empty}>
+                  {query ? <Search size={28} aria-hidden="true" /> : <Package size={28} aria-hidden="true" />}
+                  <strong>{query ? label.noMatch : inventoryFilter === 'empty' ? label.noEmpty : inventoryFilter === 'low' ? label.noLow : label.noProducts}</strong>
+                  {query
+                    ? <Button size="sm" variant="outline" onClick={() => setSearch('')}>{label.clearSearch}</Button>
+                    : inventoryFilter !== 'all'
+                      ? <Button size="sm" variant="outline" onClick={() => setInventoryFilter('all')}>{label.showAll}</Button>
+                      : null}
+                </div>
+              )}
               headers={[
-                { key: 'product', label: label.product, render: (_, product) => <div className={styles.productCell}><ProductImage product={product} /><span><strong>{product.name}</strong><small dir="ltr">{product.id}</small><span className={styles.mobileStatus}><Badge text={product.stock === 0 ? label.outOfStock : product.stock <= 3 ? label.lowStock : label.inStock} variant={product.stock === 0 ? 'danger' : product.stock <= 3 ? 'warning' : 'success'} size="sm" /></span></span></div> },
+                { key: 'name', label: label.product, render: (_, product) => (
+                  <div className={styles.productCell}>
+                    <ProductImage product={product} />
+                    <div>
+                      <span className={styles.productName}><strong>{product.name}</strong><small dir="ltr">{product.id}</small></span>
+                      <span className={styles.mobileStatus}>{stockBadge(product.stock)}</span>
+                    </div>
+                  </div>
+                ) },
                 { key: 'stock', label: label.balance, render: (stock) => <strong className={styles.balance}>{toLatinNum(stock)}</strong> },
-                { key: 'status', label: english ? 'Status' : 'الحالة', render: (_, product) => <Badge text={product.stock === 0 ? label.outOfStock : product.stock <= 3 ? label.lowStock : label.inStock} variant={product.stock === 0 ? 'danger' : product.stock <= 3 ? 'warning' : 'success'} size="sm" /> },
-                { key: 'action', label: english ? 'Restock' : 'طلب تعبئة', render: (_, product) => {
+                { key: 'status', label: label.status, render: (_, product) => stockBadge(product.stock) },
+                { key: 'action', label: label.restock, render: (_, product) => {
                   const added = selectedIds.has(product.id);
-                  return <Button size="sm" variant={added ? 'primary' : 'outline'} icon={added ? Check : Plus} onClick={() => toggleProduct(product.id)}>{added ? label.addedToRequest : label.addToRequest}</Button>;
+                  return <Button size="sm" variant={added ? 'primary' : 'outline'} icon={added ? Check : Plus} onClick={() => toggleProduct(product.id)}>{added ? label.added : label.add}</Button>;
                 } },
               ]}
-              emptyState={<EmptyState icon={Package} title={label.empty} description={label.emptyDescription} />}
             />
           </div>
         ) : null}
       </section>
 
-      <Modal isOpen={modalOpen} onClose={closeModal} title={`${label.dialog} (${toLatinNum(selectedProducts.length)})`} size="lg" closeOnBackdrop={!submitting} footer={(
-        <div className={styles.modalFooter}>
-          <p>{label.managerEstimate}</p>
-          <div><Button variant="ghost" onClick={closeModal} disabled={submitting}>{label.cancel}</Button><Button type="submit" form="restock-form" icon={Check} loading={submitting}>{label.submit}</Button></div>
-        </div>
-      )}>
-        <form id="restock-form" className={styles.modalForm} onSubmit={submitRequest}>
-          {actionError ? <p id="restock-quantity-error" className={styles.error} role="alert">{actionError}</p> : null}
-          <p className={styles.modalHint}>{label.optional}</p>
-          {selectedProducts.map((product) => (
-            <article className={styles.modalItemRow} key={product.id}>
-              <div className={styles.modalProductCell}>
-                <ProductImage product={product} />
-                <div>
-                  <strong>{product.name}</strong>
-                  <div className={styles.modalProductMeta}>
-                    <small dir="ltr">{toLatinNum(product.id)}</small>
-                    <Badge
-                      text={`${label.currentStock}: ${toLatinNum(balanceFor(product))}`}
-                      variant={balanceFor(product) === 0 ? 'danger' : balanceFor(product) <= 3 ? 'warning' : 'success'}
-                      size="sm"
-                    />
+      <Modal
+        isOpen={modalOpen && selectedProducts.length > 0}
+        onClose={closeModal}
+        title={`${label.dialog} (${toLatinNum(selectedProducts.length)})`}
+        size="lg"
+        variant="approved-restock"
+        dir={english ? 'ltr' : 'rtl'}
+        closeLabel={label.close}
+        closeOnBackdrop={!submitting}
+        footer={(
+          <div className={styles.modalFooter}>
+            <span className={styles.modalFooterHint}>{label.footerHint}</span>
+            <div className={styles.modalFooterActions}>
+              <Button type="button" variant="ghost" onClick={closeModal} disabled={submitting}>{label.close}</Button>
+              <Button type="submit" form="restock-form" icon={Send} loading={submitting}>{label.submit}</Button>
+            </div>
+          </div>
+        )}
+      >
+        <form id="restock-form" noValidate className={styles.modalForm} onSubmit={submitRequest}>
+          {actionError ? (
+            <p id="restock-quantity-error" className={styles.qtyError} role="alert">
+              <AlertTriangle size={15} aria-hidden="true" />
+              <span>{actionError}</span>
+            </p>
+          ) : null}
+          {selectedProducts.map((product) => {
+            const balance = balanceFor(product);
+            const invalid = isInvalidQuantity(quantities[product.id]);
+            return (
+              <article className={styles.modalItemRow} key={product.id}>
+                <div className={styles.productCell}>
+                  <ProductImage product={product} />
+                  <div>
+                    <strong>{product.name}</strong>
+                    <div className={styles.modalProductMeta}>
+                      <small dir="ltr">{product.id}</small>
+                      <Badge text={`${label.current}: ${toLatinNum(balance)}`} variant={stockVariant(balance)} />
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div className={styles.modalItemControls}>
-                <label className={styles.modalQtyLabel}>
-                  {label.quantityShort}
-                  <input aria-label={`${label.quantity} ${product.name}`} type="number" min="1" step="1" inputMode="numeric" value={quantities[product.id] ?? ''} aria-invalid={String(quantities[product.id] ?? '').trim() !== '' && (!Number.isInteger(Number(quantities[product.id])) || Number(quantities[product.id]) < 1)} aria-describedby={String(quantities[product.id] ?? '').trim() !== '' && (!Number.isInteger(Number(quantities[product.id])) || Number(quantities[product.id]) < 1) ? 'restock-quantity-error' : undefined} className={styles.modalQtyInput} onChange={(event) => {
-                  const nextQuantities = { ...quantities, [product.id]: event.target.value };
-                  setQuantities(nextQuantities);
-                  const invalid = selectedProducts.some((selectedProduct) => {
-                    const rawQuantity = String(nextQuantities[selectedProduct.id] ?? '').trim();
-                    return rawQuantity !== '' && (!Number.isInteger(Number(rawQuantity)) || Number(rawQuantity) < 1);
-                  });
-                  if (invalid) setActionError(label.invalid);
-                  else setActionError((current) => current === label.invalid ? '' : current);
-                }} />
-                </label>
-                <Button type="button" size="sm" variant="ghost" icon={Trash2} aria-label={`${english ? 'Remove' : 'حذف'} ${product.name}`} onClick={() => toggleProduct(product.id)} />
-              </div>
-            </article>
-          ))}
+                <div className={styles.modalItemControls}>
+                  <label className={styles.modalQtyLabel}>
+                    {label.qty}
+                    <input
+                      aria-label={`${label.qtyFor} ${product.name}`}
+                      type="number"
+                      min="1"
+                      step="1"
+                      inputMode="numeric"
+                      placeholder={label.placeholderQty}
+                      value={quantities[product.id] ?? ''}
+                      aria-invalid={invalid}
+                      aria-describedby={invalid ? 'restock-quantity-error' : undefined}
+                      className={styles.modalQtyInput}
+                      onChange={(event) => updateQuantity(product.id, event.target.value)}
+                    />
+                  </label>
+                  <Button type="button" size="sm" variant="ghost" icon={Trash2} aria-label={`${label.remove} ${product.name}`} disabled={submitting} onClick={() => toggleProduct(product.id)} />
+                </div>
+              </article>
+            );
+          })}
         </form>
       </Modal>
     </div>

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { ArrowUpDown, BadgeCheck, ClipboardList, ExternalLink, ImagePlus, Package, Plus, RefreshCw, Store, XCircle } from 'lucide-react';
+import { BadgeCheck, ImagePlus, Package, Plus, RefreshCw, XCircle } from 'lucide-react';
 import Badge from '../components/ui/Badge.jsx';
 import Button from '../components/ui/Button.jsx';
 import Modal from '../components/ui/Modal.jsx';
@@ -11,6 +11,7 @@ import { formatCurrency, toLatinNum } from '../utils/formatters.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import styles from './ProductRequestsPage.module.css';
 
+const REVIEW_TYPES = ['addition', 'modification'];
 const INITIAL_DIRECT = { product_id: '', name: '', details: '', price: '', quantity: '' };
 
 function statusLabel(status, english) {
@@ -53,22 +54,10 @@ export default function ProductRequestsPage() {
   const [directBusy, setDirectBusy] = useState(false);
   const [selectedRequestId, setSelectedRequestId] = useState(null);
 
-  const visibleRequests = useMemo(() => requests
-    .filter((item) => item.type !== 'restock')
-    .filter((item) => section === 'all' || item.type === section)
-    .filter((item) => statusFilter === 'all' || ['pending', 'processing'].includes(item.status))
-    , [requests, section, statusFilter]);
-
   function openRequest(item) {
     setSelectedRequestId(item.id);
   }
 
-  const reviewTypeText = (type) => ({
-    addition: english ? 'Addition' : 'إضافة',
-    modification: english ? 'Card edit' : 'تعديل البطاقة',
-    restock: english ? 'Restock' : 'تعبئة',
-  }[type] || type);
-  const openOriginalLabel = english ? 'Open original request' : 'فتح الطلب الأصلي';
   const reviewCopy = english ? {
     name: 'Name', price: 'Approved price', details: 'Specifications', link: 'Link to an existing card', chooseLink: 'Choose a card if this request is a duplicate',
     impact: 'Decision impact', impactTitle: 'Impact on location stock', modificationImpact: 'Editing the shared card does not change this location’s stock.',
@@ -236,57 +225,22 @@ export default function ProductRequestsPage() {
         </div>
       </header>
 
-      <nav className={styles.sections} role="tablist" aria-label={english ? 'Product requests' : 'طلبات المنتجات'}>
-        <button type="button" role="tab" aria-selected={section === 'all'} aria-current={section === 'all' ? 'page' : undefined} onClick={() => setSection('all')}><ClipboardList size={18} />{english ? 'All' : 'الكل'}<span>{formatDigits(requests.filter((item) => ['addition', 'modification'].includes(item.type) && item.status === 'pending').length)}</span></button>
-        <button type="button" role="tab" aria-selected={section === 'addition'} aria-current={section === 'addition' ? 'page' : undefined} onClick={() => setSection('addition')}><Package size={18} />{english ? 'Additions' : 'طلبات الإضافة'}<span>{formatDigits(requests.filter((item) => item.type === 'addition' && item.status === 'pending').length)}</span></button>
-        <button type="button" role="tab" aria-selected={section === 'modification'} aria-current={section === 'modification' ? 'page' : undefined} onClick={() => setSection('modification')}><ClipboardList size={18} />{english ? 'Card edits' : 'طلبات تعديل البطاقة'}<span>{formatDigits(requests.filter((item) => item.type === 'modification' && item.status === 'pending').length)}</span></button>
-      </nav>
-
-
       {requestsResource.error ? <p className={styles.error} role="alert">{english ? 'Requests could not be loaded. Check the connection and refresh.' : 'تعذّر تحميل الطلبات. تحقق من الاتصال ثم حدّث القائمة.'}</p> : null}
       {productsResource.error ? <p className={styles.error} role="alert">{english ? 'Product cards could not be loaded. Refresh and try again.' : 'تعذّر تحميل بطاقات الأصناف، جرب تحديث الصفحة.'}</p> : null}
       {actionError ? <p className={styles.error} role="alert">{actionError}</p> : null}
       {requestsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading requests...' : 'جاري تحميل الطلبات...'}</div> : null}
       {!requestsResource.isLoading ? <ProductRequestQueue
-        requests={visibleRequests}
+        requests={requests}
+        types={REVIEW_TYPES}
         lang={english ? 'en' : 'ar'}
-        sortBy={requestSort}
-        onSortByChange={setRequestSort}
+        typeFilter={section}
+        onTypeFilterChange={setSection}
         statusFilter={statusFilter}
         onStatusFilterChange={setStatusFilter}
+        sortBy={requestSort}
+        onSortByChange={setRequestSort}
         openRequest={openRequest}
         imageFor={resolveImageUrl}
-        titleFor={(item) => item.type === 'modification'
-          ? item.product?.name || item.resolved_product?.name || requestTitle(item)
-          : requestTitle(item)}
-        storeFor={(item) => item.store?.name || item.requester?.store?.name || ''}
-        numberFor={(item) => item.number}
-        dateFor={(item) => item.created_at ? new Intl.DateTimeFormat(english ? 'en' : 'ar-SY-u-nu-latn', { dateStyle: 'medium' }).format(new Date(item.created_at)) : ''}
-        statusFor={(status) => statusLabel(status, english)}
-        typeFor={reviewTypeText}
-        summaryFor={(item) => item.type === 'addition'
-          ? `${english ? 'Requested quantity' : 'الكمية المطلوبة'}: ${formatDigits(item.quantity)}`
-          : (english ? 'Shared card edit request' : 'تعديل بيانات البطاقة المشتركة')}
-        quantityForRow={(row) => row.type === 'modification'
-          ? (english ? 'Shared card edit request' : 'تعديل بيانات البطاقة المشتركة')
-          : row.quantity == null
-            ? (english ? 'Manager estimate' : 'تقدير المدير')
-            : `${english ? 'Requested quantity' : 'الكمية المطلوبة'}: ${formatDigits(row.quantity)}`}
-        groupCountFor={(count) => formatDigits(count)}
-        openRequestLabel={english ? 'Review Request' : 'مراجعة الطلب'}
-        viewDetailsLabel={english ? 'Review Request' : 'مراجعة الطلب'}
-        openOriginalLabel={openOriginalLabel}
-        requestedLabel={english ? 'Requested quantity' : 'الكمية المطلوبة'}
-        managerEstimateLabel={english ? 'Manager estimate' : 'تقدير المدير'}
-        icons={{ ArrowUpDown, ExternalLink, Package, Store }}
-        openStatusLabel={english ? 'Open requests' : 'الطلبات المفتوحة'}
-        allStatusesLabel={english ? 'All statuses' : 'كل الحالات'}
-        newestLabel={english ? 'Newest first' : 'الأحدث أولاً'}
-        alphabeticalLabel={english ? 'Product Name (A–Z)' : 'اسم المنتج (أبجدي)'}
-        sortLabel={english ? 'Sort requests' : 'ترتيب الطلبات'}
-        statusLabel={english ? 'Request status' : 'حالة الطلبات'}
-        emptyTitle={english ? 'No requests in this section' : 'لا توجد طلبات في هذا القسم'}
-        emptyDescription={english ? 'New requests will appear here.' : 'ستظهر الطلبات الجديدة هنا بعد إرسالها من المواقع.'}
       /> : null}
 
       {(() => {

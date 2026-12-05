@@ -1,14 +1,8 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 
-async function closeMobileDrawerIfOpen(browser, navigation, activeItem) {
-  const isOpen = await browser.evaluate(() => {
-    const drawer = document.querySelector('aside');
-    if (!drawer) return false;
-    const bounds = drawer.getBoundingClientRect();
-    return bounds.right > 0 && bounds.left < window.innerWidth && getComputedStyle(drawer).visibility !== 'hidden';
-  });
-  if (isOpen) await navigation.getByRole('button', activeItem).tap();
+// The closed mobile drawer slides out with a visibility transition after a resize.
+async function expectMobileDrawerClosed(browser) {
   await expect.poll(() => browser.evaluate(() => {
     const drawer = document.querySelector('aside');
     if (!drawer) return true;
@@ -66,7 +60,7 @@ test('a branch submits new stock and the Online Manager approves it once', async
   await intake.getByLabel('صورة الصنف').setInputFiles('tests/fixtures/product-request.png');
   await app.screenshot('new-product-request-modal-ar-light-desktop');
   await browser.setViewport({ width: 390, height: 844 });
-  await closeMobileDrawerIfOpen(browser, navigation, 'إدارة المنتجات');
+  await expectMobileDrawerClosed(browser);
   expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   expect(await browser.evaluate(() => {
     const bounds = document.querySelector('[role="dialog"]')?.getBoundingClientRect();
@@ -78,7 +72,7 @@ test('a branch submits new stock and the Online Manager approves it once', async
 
   const branchRequest = () => main.getByRole('article').filter({ has: screen.getByRole('heading', product, { exact: true }) });
   await expect(branchRequest().getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
-  await expect(branchRequest()).toContainText('الكمية المطلوبة: 4');
+  await expect(branchRequest()).toContainText('4 قطعة');
 
   // The account page owns logout; signing in as the next role replaces the
   // current browser session without resetting the shared E2E database.
@@ -176,8 +170,8 @@ test('a branch chooses an existing photo card and requests a stock addition', { 
   await app.screenshot('existing-intake-modal-ar-light-desktop');
   await dialog.getByRole('button', 'إرسال للمراجعة').tap();
   const request = main.getByRole('article').filter({ hasText: 'Mosaic Mirror' })
-    .filter({ hasText: 'الكمية المطلوبة: 2 قطعة' }).filter({ hasText: 'طلب إضافة بضاعة' });
-  await expect(request).toContainText('الكمية المطلوبة: 2');
+    .filter({ hasText: '2 قطعة' }).filter({ hasText: 'طلب إضافة' });
+  await expect(request).toContainText('2 قطعة');
   await expect(request).toContainText('بانتظار المراجعة');
   await expect(request.getByRole('button', /عرض التفاصيل/)).toBeVisible();
   await request.getByRole('button', /عرض التفاصيل/).tap();

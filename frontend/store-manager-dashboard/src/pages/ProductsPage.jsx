@@ -2,6 +2,8 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { ArrowUpDown, Boxes, Check, ClipboardList, ExternalLink, FileDown, Grid2X2, ImagePlus, List, Minus, Package, Pencil, Plus, Printer, QrCode, RefreshCw, Search, Store, Truck, X } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import ProductRequestQueue from '../../../shared/ProductRequestQueue.jsx';
+import RestockLineSummary, { RestockRequestFooter, RestockRequestHead } from '../../../shared/RestockLineSummary.jsx';
+import restockStyles from '../../../shared/restockLine.module.css';
 import QrCodePreview from '../components/products/QrCodePreview.jsx';
 import Badge from '../components/ui/Badge.jsx';
 import Button from '../components/ui/Button.jsx';
@@ -98,7 +100,7 @@ function QrFormatPills({ format, onChange, english, showDimensions = false }) {
   );
 }
 
-export default function ProductsPage({ navigationOptions = {}, embedded = false, onTabChange }) {
+export default function ProductsPage({ navigationOptions = {}, embedded = false, onTabChange, onRequestRefill }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const formatDigits = toLatinNum;
@@ -156,12 +158,6 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     );
   }, [english, products, search]);
 
-  const visibleRequests = useMemo(() => requests
-    .filter((item) => requestFilter === 'all' || item.type === requestFilter)
-    .filter((item) => statusFilter === 'all' || (item.type === 'restock'
-      ? item.lines?.some((line) => ['pending', 'processing', 'partially_fulfilled', 'awaiting_purchase'].includes(line.status))
-      : ['pending', 'processing'].includes(item.status))), [requestFilter, requests, statusFilter]);
-
   const copy = english ? {
     products: 'Products', subtitle: 'Shared product cards and this location’s stock.', catalog: 'Catalog', intake: 'Add stock', myRequests: 'My Requests',
     transfers: 'Transfers', view: 'Product view', table: 'Table view', grid: 'Grid view', newProduct: 'Suggest a product', addStock: 'Add stock to existing product',
@@ -170,14 +166,12 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     proposeProduct: 'Suggest a new product', noResults: 'No matching products', noProducts: 'No product cards yet', trySearch: 'Try another search.',
     approveCards: 'Approved cards appear here when added to the catalog.', requestRestock: 'Request restock', requestEdit: 'Request edit', addBatch: 'Add a batch',
     findProduct: 'Search for a product', findPlaceholder: 'Search by name, card number, or details', chooseProduct: 'Choose an existing product',
-    noRestockRequests: 'No requests', noRequestDescription: 'Requests you submit will appear here.', requestSubtitle: 'Track requests sent by this account.', requestDetails: 'Request details',
-    type: 'Request type', allTypes: 'All types', restock: 'Restock', addition: 'Addition', modification: 'Modification', status: 'Status', openOnly: 'Open requests', allStatuses: 'All statuses', openOriginal: 'Open original request',
-    sort: 'Order', newest: 'Newest first', alphabetical: 'Product name (A–Z)', requestCount: 'requests', openLines: 'open lines', pending: 'Awaiting review', approvedStatus: 'Approved', linked: 'Linked', rejected: 'Rejected', processing: 'In review',
-    partiallyFulfilled: 'Partially fulfilled', awaitingPurchase: 'Awaiting purchase', fulfilled: 'Fulfilled', closed: 'Closed', allocated: 'Allocated', received: 'Received', outstanding: 'In progress', remaining: 'Remaining', closedUnmet: 'Closed unmet', closeReason: 'Close reason', transferHistory: 'Linked transfers', reviewHistory: 'Review history',
-    transferAwaitingSender: 'Awaiting sender', transferInTransit: 'In transit', transferShortageStatus: 'Shortage reported', transferReceivedStatus: 'Received', transferResolved: 'Resolved', transferCancelled: 'Cancelled',
-    transferCreated: 'Transfer created', transferShortage: 'Shortage reported', transferReceipt: 'Receipt confirmed', transferFoundReported: 'Additional quantity reported', transferFoundReleased: 'Additional quantity released', transferLost: 'Quantity confirmed missing',
-    awaitingPurchaseDecision: 'Marked awaiting purchase', reopenedDecision: 'Reopened', completedDecision: 'Marked complete', closedDecision: 'Closed',
-    requestNumber: 'Request', managerEstimate: 'Manager estimate', requested: 'Requested', current: 'Current balance', typeAddition: 'Stock addition request', typeModification: 'Shared card edit request',
+    requestSubtitle: 'Track requests sent by this account.', requestDetails: 'Request details',
+    restock: 'Restock',
+    requestCount: 'requests', pending: 'Awaiting review', approvedStatus: 'Approved', linked: 'Linked', rejected: 'Rejected', processing: 'In review',
+    partiallyFulfilled: 'Partially fulfilled', awaitingPurchase: 'Awaiting purchase', fulfilled: 'Fulfilled', closed: 'Closed',
+    transferShortage: 'Shortage reported',
+    requestNumber: 'Request', requested: 'Requested', current: 'Current balance', typeAddition: 'Stock addition request', typeModification: 'Shared card edit request',
     currentBalance: 'Current stock', noStockImpact: 'This card change does not affect stock.', effect: 'Stock impact', before: 'Before', after: 'After', reviewer: 'Reviewed by',
     waiting: 'Waiting for the Stores Manager or Online Manager', reason: 'Rejection reason', today: 'Date', piece: 'pcs', update: 'Refresh',
   } : {
@@ -188,17 +182,17 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     proposeProduct: 'اقتراح صنف جديد', noResults: 'لا توجد نتائج مطابقة', noProducts: 'لا توجد بطاقات أصناف بعد', trySearch: 'جرّب كلمة بحث أخرى.',
     approveCards: 'تظهر البطاقات المعتمدة هنا عند إضافتها إلى الكتالوج.', requestRestock: 'طلب تعبئة', requestEdit: 'طلب تعديل', addBatch: 'إضافة دفعة',
     findProduct: 'البحث عن صنف', findPlaceholder: 'ابحث بالاسم أو رقم البطاقة أو المواصفات', chooseProduct: 'اختر الصنف الموجود',
-    noRestockRequests: 'لا توجد طلبات', noRequestDescription: 'ستظهر هنا الطلبات التي ترسلها.', requestSubtitle: 'تابع الطلبات المرسلة من هذا الحساب.', requestDetails: 'تفاصيل الطلب',
-    type: 'نوع الطلب', allTypes: 'كل الأنواع', restock: 'طلب تعبئة', addition: 'إضافة', modification: 'تعديل', status: 'الحالة', openOnly: 'الطلبات المفتوحة', allStatuses: 'كل الحالات', openOriginal: 'فتح الطلب الأصلي',
-    sort: 'الترتيب', newest: 'الأحدث أولاً', alphabetical: 'اسم المنتج (أبجدي)', requestCount: 'طلبات', openLines: 'بنود مفتوحة', pending: 'بانتظار المراجعة', approvedStatus: 'معتمد', linked: 'تم الربط', rejected: 'مرفوض', processing: 'قيد المراجعة',
-    partiallyFulfilled: 'تلبية جزئية', awaitingPurchase: 'بانتظار الشراء', fulfilled: 'تمت التلبية', closed: 'مغلق', allocated: 'المحوّل', received: 'المستلم فعلياً', outstanding: 'قيد التنفيذ', remaining: 'المتبقي', closedUnmet: 'المتبقي المغلق', closeReason: 'سبب الإغلاق', transferHistory: 'التحويلات المرتبطة', reviewHistory: 'سجل المراجعة',
-    transferAwaitingSender: 'بانتظار المرسل', transferInTransit: 'قيد النقل', transferShortageStatus: 'نقص مسجّل', transferReceivedStatus: 'مستلم', transferResolved: 'تمت التسوية', transferCancelled: 'ملغى',
-    transferCreated: 'إنشاء تحويل', transferShortage: 'نقص مسجّل', transferReceipt: 'تأكيد الاستلام', transferFoundReported: 'تسجيل كمية إضافية', transferFoundReleased: 'إتاحة الكمية الإضافية', transferLost: 'تأكيد فقد الكمية',
-    awaitingPurchaseDecision: 'تحديث إلى بانتظار الشراء', reopenedDecision: 'إعادة فتح', completedDecision: 'تأكيد الاكتمال', closedDecision: 'إغلاق',
-    requestNumber: 'الطلب', managerEstimate: 'تقدير المدير', requested: 'الكمية المطلوبة', current: 'الرصيد الحالي', typeAddition: 'طلب إضافة بضاعة', typeModification: 'طلب تعديل البطاقة المشتركة',
+    requestSubtitle: 'تابع الطلبات المرسلة من هذا الحساب.', requestDetails: 'تفاصيل الطلب',
+    restock: 'طلب تعبئة',
+    requestCount: 'طلبات', pending: 'بانتظار المراجعة', approvedStatus: 'معتمد', linked: 'تم الربط', rejected: 'مرفوض', processing: 'قيد المراجعة',
+    partiallyFulfilled: 'تلبية جزئية', awaitingPurchase: 'بانتظار الشراء', fulfilled: 'تمت التلبية', closed: 'مغلق',
+    transferShortage: 'نقص مسجّل',
+    requestNumber: 'الطلب', requested: 'الكمية المطلوبة', current: 'الرصيد الحالي', typeAddition: 'طلب إضافة بضاعة', typeModification: 'طلب تعديل البطاقة المشتركة',
     currentBalance: 'رصيد المخزون', noStockImpact: 'تعديل البطاقة لا يغيّر الرصيد.', effect: 'أثر الطلب على الرصيد', before: 'قبل', after: 'بعد', reviewer: 'راجعه',
     waiting: 'بانتظار مراجعة مدير المتاجر أو مدير الأونلاين', reason: 'سبب الرفض', today: 'التاريخ', piece: 'قطعة', update: 'تحديث',
   };
+
+  const detailRequest = requests.find((requestItem) => requestItem.id === requestDetailId) ?? null;
 
   const statusText = (status) => ({
     pending: copy.pending,
@@ -221,81 +215,11 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
 
   const requestName = (item) => item.proposal?.name || item.product?.name || item.resolved_product?.name || (english ? 'Product card' : 'بطاقة صنف');
 
-  const reviewActionText = (action) => ({
-    transfer_created: copy.transferCreated,
-    awaiting_purchase: copy.awaitingPurchaseDecision,
-    reopened: copy.reopenedDecision,
-    completed: copy.completedDecision,
-    closed: copy.closedDecision,
-  }[action] || action);
-
-  const transferEventText = (type) => ({
-    created: copy.transferCreated,
-    shipped: copy.transferInTransit,
-    receipt: copy.transferReceipt,
-    found_reported: copy.transferFoundReported,
-    found_released: copy.transferFoundReleased,
-    lost: copy.transferLost,
-  }[type] || type);
-
-  const transferStatusText = (status) => ({
-    awaiting_sender: copy.transferAwaitingSender,
-    in_transit: copy.transferInTransit,
-    shortage: copy.transferShortageStatus,
-    received: copy.transferReceivedStatus,
-    resolved: copy.transferResolved,
-    cancelled: copy.transferCancelled,
-  }[status] || status);
-
   const historyDate = (value) => value
     ? new Intl.DateTimeFormat(english ? 'en' : 'ar-SY-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
     : '';
 
   function requestDetails(item) {
-    if (item.type === 'restock') {
-      return <div className={styles.restockLines}>
-        {item.lines?.map((line) => <div className={styles.restockLine} key={line.id}>
-          <ProductImage image={line.product?.image} name={line.product?.name || requestName(item)} className={styles.requestImage} />
-          <div className={styles.requestInfo}>
-            <div className={styles.requestTitle}><h3>{line.product?.name || requestName(item)}</h3><Badge text={statusText(line.status)} variant={statusVariant(line.status)} /></div>
-            <div className={styles.restockHistoryFacts}>
-              <span>{line.quantity == null ? copy.managerEstimate : `${copy.requested}: ${formatDigits(line.quantity)} ${copy.piece}`}</span>
-              <span>{copy.current}: <bdi dir="ltr">{formatDigits(line.current_balance ?? 0)}</bdi></span>
-              {(line.transferred_quantity ?? 0) > 0 ? <span>{copy.allocated}: <bdi dir="ltr">{formatDigits(line.transferred_quantity)}</bdi></span> : null}
-              {(line.received_quantity ?? 0) > 0 ? <span>{copy.received}: <bdi dir="ltr">{formatDigits(line.received_quantity)}</bdi></span> : null}
-              {(line.outstanding_quantity ?? 0) > 0 ? <span>{copy.outstanding}: <bdi dir="ltr">{formatDigits(line.outstanding_quantity)}</bdi></span> : null}
-              {line.quantity != null && line.remaining_quantity > 0 ? <span>{copy.remaining}: <bdi dir="ltr">{formatDigits(line.remaining_quantity)}</bdi></span> : null}
-              {(line.closed_quantity ?? 0) > 0 ? <span>{copy.closedUnmet}: <bdi dir="ltr">{formatDigits(line.closed_quantity)}</bdi></span> : null}
-            </div>
-            {line.close_reason ? <p className={styles.rejection}>{copy.closeReason}: {line.close_reason}</p> : null}
-            {line.allocations?.length ? <section className={styles.requestHistory} aria-label={`${copy.transferHistory}: ${line.product?.name || requestName(item)}`}>
-              <h4>{copy.transferHistory}</h4>
-              <ul>{line.allocations.map((allocation) => <li key={allocation.id}>
-                <strong dir="ltr">{allocation.transfer.reference}</strong>
-                <span>{english ? 'From' : 'من'} {allocation.source.name}</span>
-                <Badge text={transferStatusText(allocation.transfer.status)} variant={allocation.transfer.status === 'shortage' ? 'warning' : allocation.transfer.status === 'awaiting_sender' ? 'info' : 'default'} size="sm" />
-                <span>{copy.allocated}: <bdi dir="ltr">{formatDigits(allocation.quantity)}</bdi> · {copy.received}: <bdi dir="ltr">{formatDigits(allocation.transfer.received_quantity)}</bdi> · {copy.outstanding}: <bdi dir="ltr">{formatDigits(allocation.transfer.outstanding_quantity)}</bdi></span>
-                {allocation.transfer.events?.length ? <ul>{allocation.transfer.events.map((event, index) => <li key={`${event.type}-${event.at || index}`}>
-                  <span>{transferEventText(event.type)}{event.quantity ? ` · ${formatDigits(event.quantity)}` : ''}</span>
-                  {event.actor_name ? <span>{event.actor_name}</span> : null}
-                  {event.reason ? <span>{copy.reason}: {event.reason}</span> : null}
-                  {event.at ? <time dateTime={event.at}>{historyDate(event.at)}</time> : null}
-                </li>)}</ul> : null}
-              </li>)}</ul>
-            </section> : null}
-            {line.events?.length ? <section className={styles.requestHistory} aria-label={`${copy.reviewHistory}: ${line.product?.name || requestName(item)}`}>
-              <h4>{copy.reviewHistory}</h4>
-              <ul>{line.events.map((event, index) => <li key={`${event.action}-${event.at || index}`}>
-                <span>{reviewActionText(event.action)}{event.actor_name ? ` · ${event.actor_name}` : ''}</span>
-                {event.reason ? <span>{copy.closeReason}: {event.reason}</span> : null}
-                {event.at ? <time dateTime={event.at}>{historyDate(event.at)}</time> : null}
-              </li>)}</ul>
-            </section> : null}
-          </div>
-        </div>)}
-      </div>;
-    }
-
     const impact = item.impact;
     return <>
       <div className={styles.requestFacts}>
@@ -546,7 +470,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
                     <td>{product.category?.name || (english ? 'Uncategorized' : 'غير مصنف')}</td>
                     <td>{displayCurrency(product.price, english)}</td>
                     <td><bdi>{displayNumber(product.stock ?? 0, english)}</bdi> {english ? 'units' : 'قطعة'}</td>
-                    <td><div className={styles.rowActions}><Button size="sm" variant="outline" icon={Plus} onClick={() => openIntake(product)}>{english ? 'Add stock' : 'إضافة بضاعة'}</Button><Button size="sm" variant="ghost" icon={Pencil} onClick={() => openModification(product)}>{english ? 'Request change' : 'طلب تعديل'}</Button><div className={styles.qrRowActions}><button type="button" className={`${styles.quickQrIconBtn} ${selectedQrIds.includes(product.id) ? styles.quickQrIconBtnActive : ''}`} aria-pressed={selectedQrIds.includes(product.id)} aria-label={selectedQrIds.includes(product.id) ? (english ? `Remove QR label for ${product.name}` : `إزالة ملصق QR للصنف ${product.name}`) : (english ? `Select QR label for ${product.name}` : `تحديد ملصق QR للصنف ${product.name}`)} disabled={!product.qr_code} onClick={() => toggleQrSelection(product)}><QrCode size={16} aria-hidden="true" /></button><ActionMenu label={english ? 'Options' : 'خيارات'} actions={[{ label: english ? 'Print QR labels' : 'طباعة ملصقات QR', icon: Printer, disabled: !product.qr_code, onClick: () => openSingleQrModal(product) }]} /></div></div></td>
+                    <td><div className={styles.rowActions}><Button size="sm" variant="outline" icon={Plus} onClick={() => openIntake(product)}>{english ? 'Add stock' : 'إضافة بضاعة'}</Button><Button size="sm" variant="ghost" icon={Pencil} onClick={() => openModification(product)}>{english ? 'Request change' : 'طلب تعديل'}</Button><div className={styles.qrRowActions}><button type="button" className={`${styles.quickQrIconBtn} ${selectedQrIds.includes(product.id) ? styles.quickQrIconBtnActive : ''}`} aria-pressed={selectedQrIds.includes(product.id)} aria-label={selectedQrIds.includes(product.id) ? (english ? `Remove QR label for ${product.name}` : `إزالة ملصق QR للصنف ${product.name}`) : (english ? `Select QR label for ${product.name}` : `تحديد ملصق QR للصنف ${product.name}`)} disabled={!product.qr_code} onClick={() => toggleQrSelection(product)}><QrCode size={16} aria-hidden="true" /></button><ActionMenu label={english ? 'Options' : 'خيارات'} actions={[{ label: english ? 'Print QR labels' : 'طباعة ملصقات QR', icon: Printer, disabled: !product.qr_code, onClick: () => openSingleQrModal(product) }, ...(onRequestRefill ? [{ label: english ? 'Refill Request' : 'طلب تعبئة', icon: Package, onClick: () => onRequestRefill(product.id) }] : [])]} /></div></div></td>
                   </tr>
                 ))}</tbody>
               </table>
@@ -561,7 +485,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
                   <div className={styles.cardHeading}><h3>{product.name}</h3><Badge text={product.category?.name || (english ? 'Uncategorized' : 'غير مصنف')} variant="gold" size="sm" /></div>
                   <p>{product.details || (english ? 'No details recorded' : 'لا توجد مواصفات مسجلة')}</p>
                   <div className={styles.cardFacts}><strong>{displayCurrency(product.price, english)}</strong><span>{english ? 'Location stock:' : 'رصيد الموقع:'} <bdi>{displayNumber(product.stock ?? 0, english)}</bdi></span></div>
-                  <div className={styles.rowActions}><Button size="sm" variant="outline" icon={Plus} onClick={() => openIntake(product)}>{english ? 'Add stock' : 'إضافة بضاعة'}</Button><Button size="sm" variant="ghost" icon={Pencil} onClick={() => openModification(product)}>{english ? 'Request change' : 'طلب تعديل'}</Button><div className={styles.qrRowActions}><button type="button" className={`${styles.quickQrIconBtn} ${selectedQrIds.includes(product.id) ? styles.quickQrIconBtnActive : ''}`} aria-pressed={selectedQrIds.includes(product.id)} aria-label={selectedQrIds.includes(product.id) ? (english ? `Remove QR label for ${product.name}` : `إزالة ملصق QR للصنف ${product.name}`) : (english ? `Select QR label for ${product.name}` : `تحديد ملصق QR للصنف ${product.name}`)} disabled={!product.qr_code} onClick={() => toggleQrSelection(product)}><QrCode size={16} aria-hidden="true" /></button><ActionMenu label={english ? 'Options' : 'خيارات'} actions={[{ label: english ? 'Print QR labels' : 'طباعة ملصقات QR', icon: Printer, disabled: !product.qr_code, onClick: () => openSingleQrModal(product) }]} /></div></div>
+                  <div className={styles.rowActions}><Button size="sm" variant="outline" icon={Plus} onClick={() => openIntake(product)}>{english ? 'Add stock' : 'إضافة بضاعة'}</Button><Button size="sm" variant="ghost" icon={Pencil} onClick={() => openModification(product)}>{english ? 'Request change' : 'طلب تعديل'}</Button><div className={styles.qrRowActions}><button type="button" className={`${styles.quickQrIconBtn} ${selectedQrIds.includes(product.id) ? styles.quickQrIconBtnActive : ''}`} aria-pressed={selectedQrIds.includes(product.id)} aria-label={selectedQrIds.includes(product.id) ? (english ? `Remove QR label for ${product.name}` : `إزالة ملصق QR للصنف ${product.name}`) : (english ? `Select QR label for ${product.name}` : `تحديد ملصق QR للصنف ${product.name}`)} disabled={!product.qr_code} onClick={() => toggleQrSelection(product)}><QrCode size={16} aria-hidden="true" /></button><ActionMenu label={english ? 'Options' : 'خيارات'} actions={[{ label: english ? 'Print QR labels' : 'طباعة ملصقات QR', icon: Printer, disabled: !product.qr_code, onClick: () => openSingleQrModal(product) }, ...(onRequestRefill ? [{ label: english ? 'Refill Request' : 'طلب تعبئة', icon: Package, onClick: () => onRequestRefill(product.id) }] : [])]} /></div></div>
                 </div>
               </article>
             ))}</div>
@@ -598,88 +522,53 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
           <StockTransfersPage navigationOptions={navigationOptions} embedded />
         </Suspense>
       ) : (
-        <section className={styles.section} aria-labelledby="requests-heading">
-          <div className={styles.sectionHeader}>
-            <div><h2 id="requests-heading">{copy.myRequests}</h2><p>{copy.requestSubtitle}</p></div>
-          </div>
-          <nav className={styles.tabs} role="tablist" aria-label={copy.type}>
-            {[
-              ['all', copy.allTypes],
-              ['restock', copy.restock],
-              ['addition', copy.addition],
-              ['modification', copy.modification],
-            ].map(([type, label]) => (
-              <button key={type} type="button" role="tab" aria-selected={requestFilter === type} aria-current={requestFilter === type ? 'page' : undefined} onClick={() => setRequestFilter(type)}>
-                {label}<span>{formatDigits(type === 'all' ? requests.length : requests.filter((item) => item.type === type).length)}</span>
-              </button>
-            ))}
-          </nav>
+        <div>
           {requestsResource.error ? <p className={styles.error} role="alert">{english ? 'Requests could not be loaded. Refresh and try again.' : 'تعذّر تحميل الطلبات. حدّث القائمة ثم أعد المحاولة.'}</p> : null}
           {requestsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading requests...' : 'جاري تحميل الطلبات...'}</div> : null}
           {!requestsResource.isLoading ? <ProductRequestQueue
-            requests={visibleRequests}
+            readOnly
+            requests={requests}
             lang={english ? 'en' : 'ar'}
-            sortBy={requestSort}
-            onSortByChange={setRequestSort}
+            typeFilter={requestFilter}
+            onTypeFilterChange={setRequestFilter}
             statusFilter={statusFilter}
             onStatusFilterChange={setStatusFilter}
+            sortBy={requestSort}
+            onSortByChange={setRequestSort}
             openRequest={(requestItem) => setRequestDetailId(requestItem.id)}
             imageFor={resolveImageUrl}
-            titleFor={(item) => item.type === 'restock'
-              ? item.lines?.map((line) => line.product?.name || '').filter(Boolean).join(' · ')
-              : item.type === 'modification'
-                ? item.product?.name || item.resolved_product?.name || requestName(item)
-                : requestName(item)}
-            storeFor={(item) => item.store?.name || item.requester?.store?.name || storeName}
-            numberFor={(item) => item.number}
-            dateFor={(item) => historyDate(item.created_at)}
-            statusFor={(status, item) => item?.type === 'restock'
-              ? item.lines?.some((line) => ['pending', 'processing', 'partially_fulfilled', 'awaiting_purchase'].includes(line.status))
-                ? copy.openOnly
-                : copy.closed
-              : statusText(status)}
-            typeFor={(type) => requestTypeText(type)}
-            summaryFor={(item) => item.type === 'restock'
-              ? `${formatDigits(item.lines?.filter((line) => ['pending', 'processing', 'partially_fulfilled', 'awaiting_purchase'].includes(line.status)).length ?? 0)} ${copy.openLines}`
-              : item.type === 'addition'
-                ? `${copy.requested}: ${formatDigits(item.quantity)} ${copy.piece}`
-                : copy.typeModification}
-            quantityForRow={(row) => row.type === 'modification'
-              ? copy.typeModification
-              : row.quantity == null
-                ? copy.managerEstimate
-                : `${copy.requested}: ${formatDigits(row.quantity)} ${copy.piece}`}
-            groupCountFor={(count) => formatDigits(count)}
-            openRequestLabel={copy.requestDetails}
-            viewDetailsLabel={english ? 'View Details' : 'عرض التفاصيل'}
-            openOriginalLabel={copy.openOriginal}
-            requestedLabel={copy.requested}
-            managerEstimateLabel={copy.managerEstimate}
-            icons={{ ArrowUpDown, ExternalLink, Package, Store }}
-            openStatusLabel={copy.openOnly}
-            allStatusesLabel={copy.allStatuses}
-            newestLabel={copy.newest}
-            alphabeticalLabel={copy.alphabetical}
-            sortLabel={copy.sort}
-            statusLabel={copy.status}
-            emptyTitle={copy.noRestockRequests}
-            emptyDescription={copy.noRequestDescription}
+            fallbackStoreName={storeName}
           /> : null}
-        </section>
+        </div>
       )}
 
-      <Modal isOpen={Boolean(requestDetailId)} onClose={() => setRequestDetailId(null)} title={`${copy.requestDetails} ${requests.find((item) => item.id === requestDetailId)?.number || ''}`} size="xl" theme={preferences.theme} closeLabel={english ? 'Close' : 'إغلاق'}>
-        {requestDetailId ? (() => {
-          const item = requests.find((requestItem) => requestItem.id === requestDetailId);
-          if (!item) return null;
-          return <div className={styles.requestDetail}>
-            <div className={styles.requestDetailMeta}>
-              <div><p>{item.number} · {requestTypeText(item.type)}{item.created_at ? ` · ${historyDate(item.created_at)}` : ''}</p><h2>{item.type === 'modification' ? item.product?.name || item.resolved_product?.name || requestName(item) : requestName(item)}</h2><span>{item.store?.name || item.requester?.store?.name || storeName}</span></div>
-              <Badge text={statusText(item.status)} variant={statusVariant(item.status)} />
+      <Modal
+        isOpen={Boolean(detailRequest)}
+        onClose={() => setRequestDetailId(null)}
+        title={`${copy.requestDetails} ${detailRequest?.number || ''}`}
+        size="xl"
+        theme={preferences.theme}
+        dir={english ? 'ltr' : 'rtl'}
+        variant={detailRequest?.type === 'restock' ? 'approved-restock' : undefined}
+        closeLabel={english ? 'Close' : 'إغلاق'}
+        footer={detailRequest?.type === 'restock' ? <RestockRequestFooter english={english} onBack={() => setRequestDetailId(null)} /> : null}
+      >
+        {detailRequest?.type === 'restock' ? (
+          <div className={restockStyles.review} dir={english ? 'ltr' : 'rtl'}>
+            <RestockRequestHead request={detailRequest} english={english} />
+            <div className={restockStyles.restockLines}>
+              {detailRequest.lines?.map((line) => <RestockLineSummary key={line.id} line={line} english={english} imageSrc={resolveImageUrl(line.product?.image)} />)}
             </div>
-            {requestDetails(item)}
-          </div>;
-        })() : null}
+          </div>
+        ) : detailRequest ? (
+          <div className={styles.requestDetail}>
+            <div className={styles.requestDetailMeta}>
+              <div><p>{detailRequest.number} · {requestTypeText(detailRequest.type)}{detailRequest.created_at ? ` · ${historyDate(detailRequest.created_at)}` : ''}</p><h2>{detailRequest.type === 'modification' ? detailRequest.product?.name || detailRequest.resolved_product?.name || requestName(detailRequest) : requestName(detailRequest)}</h2><span>{detailRequest.store?.name || detailRequest.requester?.store?.name || storeName}</span></div>
+              <Badge text={statusText(detailRequest.status)} variant={statusVariant(detailRequest.status)} />
+            </div>
+            {requestDetails(detailRequest)}
+          </div>
+        ) : null}
       </Modal>
 
       <Modal isOpen={modalOpen} onClose={closeModal} title={modalTitle} size="lg" theme={preferences.theme} closeLabel={english ? 'Close' : 'إغلاق'} closeOnBackdrop={!submitting} footer={(

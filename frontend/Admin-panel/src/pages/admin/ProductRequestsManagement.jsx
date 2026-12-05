@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpDown, BadgeCheck, ClipboardList, ExternalLink, ImagePlus, Package, Plus, RefreshCw, Store, XCircle } from 'lucide-react';
+import { BadgeCheck, CircleCheck, ImagePlus, Package, Plus, RefreshCw, Truck, X, XCircle } from 'lucide-react';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Modal from '../../components/ui/Modal.jsx';
@@ -7,6 +7,8 @@ import { useToast } from '../../components/ui/Toast.jsx';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import ProductRequestQueue from '../../../../shared/ProductRequestQueue.jsx';
 import RestockReviewLine from './RestockReviewLine.jsx';
+import { RestockRequestFooter, RestockRequestHead } from '../../../../shared/RestockLineSummary.jsx';
+import restockStyles from '../../../../shared/restockLine.module.css';
 import {
   describeApiError,
   directAddProductRequest,
@@ -64,6 +66,8 @@ export default function ProductRequestsManagementPage({ onNavigate }) {
   const [directImage, setDirectImage] = useState(null);
   const [directBusy, setDirectBusy] = useState(false);
   const [selectedRequestId, setSelectedRequestId] = useState(null);
+  const [restockFeedback, setRestockFeedback] = useState(null);
+  const feedbackRef = useRef(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -88,26 +92,21 @@ export default function ProductRequestsManagementPage({ onNavigate }) {
     return () => controller.abort();
   }, [reloadKey]);
 
+  useEffect(() => {
+    if (!restockFeedback) return undefined;
+    const frame = window.requestAnimationFrame(() => feedbackRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+    return () => window.cancelAnimationFrame(frame);
+  }, [restockFeedback]);
+
   const reload = useCallback(() => {
     setReloadKey((key) => key + 1);
   }, []);
 
-  const visibleRequests = useMemo(() => requests
-    .filter((item) => section === 'all' || (section === 'restock' ? item.type === 'restock' : item.type === section))
-    .filter((item) => statusFilter === 'all' || (item.type === 'restock'
-      ? item.lines?.some((line) => ['pending', 'processing', 'partially_fulfilled', 'awaiting_purchase'].includes(line.status))
-      : ['pending', 'processing'].includes(item.status))), [requests, section, statusFilter]);
-
   function openRequest(item) {
+    setRestockFeedback(null);
     setSelectedRequestId(item.id);
   }
 
-  const requestTypeText = (type) => ({
-    addition: english ? 'Addition' : 'إضافة',
-    modification: english ? 'Card edit' : 'تعديل البطاقة',
-    restock: english ? 'Restock' : 'تعبئة',
-  }[type] || type);
-  const openOriginalLabel = english ? 'Open Original Request' : 'فتح الطلب الأصلي';
   const reviewCopy = english ? {
     name: 'Name', price: 'Approved price', details: 'Specifications', link: 'Link to an existing card', chooseLink: 'Choose a card if this request is a duplicate',
     impact: 'Decision impact', impactTitle: 'Impact on location stock', modificationImpact: 'Editing the shared card does not change this location’s stock.',
@@ -129,14 +128,6 @@ export default function ProductRequestsManagementPage({ onNavigate }) {
     sceneWaiting: 'اعتمد الطلب، لكن المشهد ينتظر النشر. بقيت صورته محفوظة للمحاولة مجدداً.',
     sceneNotApproved: 'لم يُعتمد المشهد التسويقي.', retryScene: 'إكمال نشر المشهد',
   };
-  const pendingRequestCounts = useMemo(() => {
-    const counts = { addition: 0, modification: 0 };
-    for (const item of requests) {
-      if (item.status === 'pending' && counts[item.type] !== undefined) counts[item.type] += 1;
-    }
-    return counts;
-  }, [requests]);
-
   function draftFor(item) {
     return drafts[item.id] || {
       name: item.proposal?.name || item.product?.name || '',
@@ -280,80 +271,54 @@ export default function ProductRequestsManagementPage({ onNavigate }) {
         <div className={styles.headerActions}><Button variant="outline" icon={RefreshCw} onClick={reload} disabled={isLoading}>{english ? 'Refresh' : 'تحديث'}</Button><Button icon={Plus} onClick={openDirectAdd} disabled={!locations.length}>{english ? 'Direct stock addition' : 'إضافة مباشرة'}</Button></div>
       </header>
 
-      <nav className={styles.sections} role="tablist" aria-label={english ? 'Product requests' : 'طلبات المنتجات'}>
-        <button type="button" role="tab" aria-selected={section === 'all'} aria-current={section === 'all' ? 'page' : undefined} onClick={() => setSection('all')}><ClipboardList size={18} />{english ? 'All' : 'الكل'}<span>{formatDigits(requests.filter((item) => ['addition', 'modification', 'restock'].includes(item.type)).length)}</span></button>
-        <button type="button" role="tab" aria-selected={section === 'addition'} aria-current={section === 'addition' ? 'page' : undefined} onClick={() => setSection('addition')}><Package size={18} />{english ? 'Additions' : 'طلبات الإضافة'}<span>{formatDigits(pendingRequestCounts.addition)}</span></button>
-        <button type="button" role="tab" aria-selected={section === 'modification'} aria-current={section === 'modification' ? 'page' : undefined} onClick={() => setSection('modification')}><ClipboardList size={18} />{english ? 'Card edits' : 'طلبات تعديل البطاقة'}<span>{formatDigits(pendingRequestCounts.modification)}</span></button>
-        <button type="button" role="tab" aria-selected={section === 'restock'} aria-current={section === 'restock' ? 'page' : undefined} onClick={() => setSection('restock')}><Package size={18} />{english ? 'Restock requests' : 'طلبات التعبئة'}<span>{formatDigits(requests.filter((item) => item.type === 'restock' && item.lines?.some((line) => ['pending', 'processing', 'partially_fulfilled', 'awaiting_purchase'].includes(line.status))).length)}</span></button>
-      </nav>
-
       {loadError ? <p className={styles.error} role="alert">{loadError}</p> : null}
       {actionError ? <p className={styles.error} role="alert">{actionError}</p> : null}
       {isLoading ? <div className={styles.loading} role="status">{english ? 'Loading requests...' : 'جاري تحميل الطلبات...'}</div> : null}
       {!isLoading ? <ProductRequestQueue
-        requests={visibleRequests}
+        requests={requests}
         lang={english ? 'en' : 'ar'}
-        sortBy={requestSort}
-        onSortByChange={setRequestSort}
+        typeFilter={section}
+        onTypeFilterChange={setSection}
         statusFilter={statusFilter}
         onStatusFilterChange={setStatusFilter}
+        sortBy={requestSort}
+        onSortByChange={setRequestSort}
         openRequest={openRequest}
         imageFor={resolveImageUrl}
-        titleFor={(item) => item.type === 'restock'
-          ? item.lines?.map((line) => line.product?.name || '').filter(Boolean).join(' · ')
-          : item.type === 'modification'
-            ? item.product?.name || item.resolved_product?.name || requestTitle(item)
-            : requestTitle(item)}
-        storeFor={(item) => item.store?.name || item.requester?.store?.name || ''}
-        numberFor={(item) => item.number}
-        dateFor={(item) => item.created_at ? new Intl.DateTimeFormat(english ? 'en' : 'ar-SY-u-nu-latn', { dateStyle: 'medium' }).format(new Date(item.created_at)) : ''}
-        statusFor={(status) => statusText(status, english)}
-        typeFor={requestTypeText}
-        summaryFor={(item) => item.type === 'restock'
-          ? `${formatDigits(item.lines?.filter((line) => ['pending', 'processing', 'partially_fulfilled', 'awaiting_purchase'].includes(line.status)).length ?? 0)} ${english ? 'open lines' : 'بنود مفتوحة'}`
-          : item.type === 'addition'
-            ? `${english ? 'Requested quantity' : 'الكمية المطلوبة'}: ${formatDigits(item.quantity)}`
-            : (english ? 'Shared card edit request' : 'تعديل بيانات البطاقة المشتركة')}
-        quantityForRow={(row) => row.type === 'modification'
-          ? (english ? 'Shared card edit request' : 'تعديل بيانات البطاقة المشتركة')
-          : row.quantity == null
-            ? (english ? 'Manager estimate' : 'تقدير المدير')
-            : `${english ? 'Requested quantity' : 'الكمية المطلوبة'}: ${formatDigits(row.quantity)}`}
-        groupCountFor={(count) => formatDigits(count)}
-        openRequestLabel={english ? 'Review Request' : 'مراجعة الطلب'}
-        viewDetailsLabel={english ? 'Review Request' : 'مراجعة الطلب'}
-        openOriginalLabel={openOriginalLabel}
-        requestedLabel={english ? 'Requested quantity' : 'الكمية المطلوبة'}
-        managerEstimateLabel={english ? 'Manager estimate' : 'تقدير المدير'}
-        icons={{ ArrowUpDown, ExternalLink, Package, Store }}
-        openStatusLabel={english ? 'Open requests' : 'الطلبات المفتوحة'}
-        allStatusesLabel={english ? 'All statuses' : 'كل الحالات'}
-        newestLabel={english ? 'Newest first' : 'الأحدث أولاً'}
-        alphabeticalLabel={english ? 'Product Name (A–Z)' : 'اسم المنتج (أبجدي)'}
-        sortLabel={english ? 'Sort requests' : 'ترتيب الطلبات'}
-        statusLabel={english ? 'Request status' : 'حالة الطلبات'}
-        emptyTitle={english ? 'No requests in this section' : 'لا توجد طلبات في هذا القسم'}
-        emptyDescription={english ? 'New requests from locations will appear here.' : 'ستظهر الطلبات الجديدة هنا بعد إرسالها من المواقع.'}
       /> : null}
 
       {(() => {
         const item = requests.find((request) => request.id === selectedRequestId);
         if (!item) return null;
+        const closeRequest = () => setSelectedRequestId(null);
+        const title = `${english ? 'Review Request' : 'مراجعة الطلب'} ${item.number}`;
+        const closeLabel = english ? 'Close' : 'إغلاق';
+        if (item.type === 'restock') {
+          return <Modal isOpen onClose={closeRequest} title={title} size="xl" variant="approved-restock" dir={english ? 'ltr' : 'rtl'} closeLabel={closeLabel} footer={<RestockRequestFooter english={english} onBack={closeRequest} />}>
+            <div className={restockStyles.review} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}>
+              <RestockRequestHead request={item} english={english} />
+              {restockFeedback ? <div ref={feedbackRef} role="status" aria-live="polite" className={restockStyles.feedbackBanner}>
+                <div className={restockStyles.feedbackBody}>
+                  <span className={restockStyles.feedbackIcon}><CircleCheck size={19} aria-hidden="true" /></span>
+                  <div><strong>{restockFeedback.title}</strong><p>{restockFeedback.message}</p></div>
+                </div>
+                <div className={restockStyles.feedbackActions}>
+                  {restockFeedback.showTransfers ? <button type="button" className={`${restockStyles.feedbackPrimaryBtn} ${restockStyles.restockBtnPrimary}`} onClick={() => { closeRequest(); onNavigate?.('stock-transfers'); }}><Truck size={15} aria-hidden="true" />{english ? 'View in Transfers' : 'عرض في التحويلات'}</button> : null}
+                  <button type="button" aria-label={english ? 'Dismiss confirmation' : 'إغلاق الإشعار'} className={restockStyles.feedbackDismissBtn} onClick={() => setRestockFeedback(null)}><X size={15} aria-hidden="true" /></button>
+                </div>
+              </div> : null}
+              <div className={restockStyles.restockLines}>{item.lines?.map((line) => <RestockReviewLine key={line.id} line={line} requestNumber={item.number} requesterName={item.store?.name || ''} english={english} onReload={reload} onFeedback={setRestockFeedback} />)}</div>
+            </div>
+          </Modal>;
+        }
         const rejectOpen = Boolean(rejectTargets[`${item.id}:open`]);
-        const requestTitleText = item.type === 'restock' ? item.number : requestTitle(item);
-        return <Modal isOpen onClose={() => setSelectedRequestId(null)} title={`${english ? 'Review Request' : 'مراجعة الطلب'} ${item.number}`} size="xl">
+        return <Modal isOpen onClose={closeRequest} title={title} size="xl" closeLabel={closeLabel}>
           <article className={styles.requestCard}>
             <header className={styles.cardHeader}>
-              <div><h2>{requestTitleText}</h2><p>{item.number} · {item.store?.name} · {item.requester?.name}</p></div>
+              <div><h2>{requestTitle(item)}</h2><p>{item.number} · {item.store?.name} · {item.requester?.name}</p></div>
               <Badge text={statusText(item.status, english)} variant={statusVariant(item.status)} />
             </header>
-            {item.type === 'restock' ? (
-              <div className={styles.cardBody}><div className={styles.requestContent}>
-                <p>{english ? 'Compare item-level balances, then create linked transfers or record the review decision.' : 'قارن الأرصدة لكل صنف، ثم أنشئ تحويلاً مرتبطاً أو سجّل قرار المراجعة.'}</p>
-                {actionError ? <p className={styles.error} role="alert">{actionError}</p> : null}
-                <div className={styles.restockLines}>{item.lines?.map((line) => <RestockReviewLine key={line.id} line={line} requestNumber={item.number} english={english} onReload={reload} onNavigate={onNavigate} />)}</div>
-              </div></div>
-            ) : <>
+            <>
               <div className={styles.cardBody}>
                 {resolveImageUrl(item.proposal?.image || item.product?.image)
                   ? <img className={styles.productImage} src={resolveImageUrl(item.proposal?.image || item.product?.image)} alt={requestTitle(item)} />
@@ -391,7 +356,7 @@ export default function ProductRequestsManagementPage({ onNavigate }) {
                 {rejectOpen ? <div className={styles.rejectAction}><input aria-label={`${reviewCopy.rejectionReason} ${item.number}`} value={rejectTargets[item.id] || ''} onChange={(event) => setRejectTargets((current) => ({ ...current, [item.id]: event.target.value }))} placeholder={reviewCopy.rejectionReason} /><Button size="sm" variant="danger" loading={busyId === item.id} disabled={busyId !== null || !rejectTargets[item.id]?.trim()} onClick={() => decide(item, 'reject')}>{reviewCopy.confirmReject}</Button></div> : null}
               </div> : null}
               {item.proposal?.marketing_scene?.status === 'approved_pending_publication' ? <div className={styles.actions}><Button size="sm" variant="outline" icon={RefreshCw} loading={busyId === item.id} disabled={busyId !== null} onClick={() => retryScenePublication(item)}>{reviewCopy.retryScene}</Button></div> : null}
-            </>}
+            </>
           </article>
         </Modal>;
       })()}

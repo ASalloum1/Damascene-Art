@@ -48,42 +48,6 @@
   gap: var(--space-2);
 }
 
-.sections {
-  display: flex;
-  gap: var(--space-2);
-  border-block-end: 1px solid var(--color-cream-deep);
-}
-
-.sections button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border: 0;
-  border-block-end: 2px solid transparent;
-  background: transparent;
-  color: var(--color-text-secondary);
-  font: inherit;
-  cursor: pointer;
-}
-
-.sections button[aria-current='page'] {
-  border-block-end-color: var(--color-gold-dark);
-  color: var(--color-navy);
-  font-weight: var(--font-weight-bold);
-}
-
-.sections button > span {
-  display: inline-grid;
-  min-inline-size: 22px;
-  block-size: 22px;
-  place-items: center;
-  border-radius: var(--radius-full);
-  background: var(--color-cream-dark);
-  color: var(--color-navy);
-  font-size: var(--font-size-xs);
-}
-
 .sceneReview {
   display: grid;
   grid-template-columns: minmax(120px, 220px) minmax(0, 1fr);
@@ -117,7 +81,6 @@
   font-size: var(--font-size-sm);
 }
 
-.sections button:focus-visible,
 .requestCard button:focus-visible {
   outline: 2px solid var(--color-navy);
   outline-offset: 2px;
@@ -432,7 +395,6 @@
   color: var(--color-cream-dark);
 }
 
-:global(body[data-auth-theme='dark']) .sections,
 :global(body[data-auth-theme='dark']) .cardHeader,
 :global(body[data-auth-theme='dark']) .productGroupHeader,
 :global(body[data-auth-theme='dark']) .groupRequest,
@@ -440,10 +402,6 @@
 :global(body[data-auth-theme='dark']) .impactPreview th,
 :global(body[data-auth-theme='dark']) .impactPreview td {
   border-color: var(--color-navy-light);
-}
-
-:global(body[data-auth-theme='dark']) .sections button[aria-current='page'] {
-  color: var(--color-cream);
 }
 
 :global(body[data-auth-theme='dark']) .requestFilters select {
@@ -478,7 +436,6 @@
     color: var(--color-cream-dark);
   }
 
-  :global(body[data-auth-theme='system']) .sections,
   :global(body[data-auth-theme='system']) .cardHeader,
   :global(body[data-auth-theme='system']) .productGroupHeader,
   :global(body[data-auth-theme='system']) .groupRequest,
@@ -486,10 +443,6 @@
   :global(body[data-auth-theme='system']) .impactPreview th,
   :global(body[data-auth-theme='system']) .impactPreview td {
     border-color: var(--color-navy-light);
-  }
-
-  :global(body[data-auth-theme='system']) .sections button[aria-current='page'] {
-    color: var(--color-cream);
   }
 
   :global(body[data-auth-theme='system']) .requestFilters select {
