@@ -59,6 +59,8 @@ class OnlineStoreSourceTest extends TestCase
 
         $initialCatalog = $this->getJson('/api/online-manager/products')
             ->assertOk()
+            // The product details window shows the shared QR code beside the product code.
+            ->assertJsonPath('data.products.0.qr_code', $product->fresh()->qr_code)
             ->assertJsonPath('data.products.0.own_stock', 0)
             ->assertJsonPath('data.products.0.available_quantity', 8);
 

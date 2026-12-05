@@ -3530,6 +3530,7 @@ Success `200` contains `sources` for global source status and `products` with a 
       {
         "id": 11,
         "name": "Copper Tray",
+        "qr_code": "QR-DA-011",
         "own_stock": 0,
         "available_quantity": 8,
         "sources": [

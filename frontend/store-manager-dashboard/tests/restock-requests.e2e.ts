@@ -94,6 +94,13 @@ test('a branch manager submits a multi-item restock with an optional manager est
     await expect(stockPanel.getByRole('row').filter({ hasText: 'Mosaic Mirror' })).toHaveCount(0);
   }
   await main.getByLabel('بحث في أرصدة الأصناف').fill('');
+  // The name opens the approved details window; a branch sees only its own balance.
+  await stockPanel.getByRole('row').filter({ hasText: 'Copper Tray' }).getByRole('button', /^Copper Tray/).tap();
+  const details = screen.getByRole('dialog', 'Copper Tray');
+  await expect(details).toContainText(trayCode);
+  await expect(details).toContainText('رصيد الفرع');
+  await expect(details).not.toContainText('المستودع المركزي');
+  await details.getByRole('button', 'إغلاق').tap();
   expect(await hasArabicDigits(browser)).toBe(false);
   await app.screenshot('inventory-metrics-table-ar-light-desktop');
   await browser.setViewport({ width: 390, height: 844 });
@@ -453,6 +460,14 @@ test('an Online Manager submits a restock request in English dark mode and canno
   await expect(main.getByRole('tab', 'Inventory', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   await main.getByLabel('Search stock items').fill('Mosaic Mirror');
   const mirror = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
+  // The Online Manager never sees warehouse or other stores' stock here (ADR 0006).
+  await mirror.getByRole('button', /^Mosaic Mirror/).tap();
+  const mirrorDetails = screen.getByRole('dialog', 'Mosaic Mirror');
+  await expect(mirrorDetails).toContainText('Base Price');
+  await expect(mirrorDetails).toContainText('QR-DA-');
+  await expect(mirrorDetails).not.toContainText('المستودع');
+  await expect(mirrorDetails).not.toContainText('Downtown');
+  await mirrorDetails.getByRole('button', 'Close').tap();
   await mirror.getByRole('button', 'Add to Request').tap();
   await main.getByRole('button', 'Review & Send Restock (1)').tap();
   const dialog = screen.getByRole('dialog', /Multi-Item Restock Request/);

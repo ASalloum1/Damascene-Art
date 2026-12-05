@@ -5,11 +5,14 @@ import { AlertTriangle, Package, Search, X, XCircle } from 'lucide-react';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { productCode } from '../../../../shared/productCode.mjs';
 import { canBeGranted } from '../../../../shared/warehouseGrant.mjs';
+import { adminLocationRows } from '../../../../shared/productImpact.mjs';
+import ProductDetailsDialog from '../../../../shared/ProductDetailsDialog.jsx';
 import { HubActions } from '../../../../shared/ProductsHubChrome.jsx';
 import '../../../../shared/approvedRestockTheme.css';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
+import Modal from '../../components/ui/Modal.jsx';
 import StatCard from '../../components/ui/StatCard.jsx';
 import { describeApiError, fetchProducts, fetchStockTransfers, fetchWarehouseAllowances } from '../../api/adminApi.js';
 import GrantBatchModal from './GrantBatchModal.jsx';
@@ -41,6 +44,8 @@ export default function WarehouseInventory() {
   const [allowances, setAllowances] = useState(() => new Map());
   const [grantId, setGrantId] = useState(null);
   const [batchOpen, setBatchOpen] = useState(false);
+  const [stockData, setStockData] = useState(null);
+  const [detailsId, setDetailsId] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -54,6 +59,7 @@ export default function WarehouseInventory() {
         }
         setProducts((catalog?.products ?? []).map((product) => ({ ...product, stock: totals.get(product.id) ?? 0 })));
         setAllowances(new Map((grants?.products ?? []).map((row) => [row.id, row])));
+        setStockData(stock);
         setLoadError(null);
       })
       .catch((error) => {
@@ -63,6 +69,8 @@ export default function WarehouseInventory() {
       });
     return () => controller.abort();
   }, [reloadKey]);
+
+  const detailsProduct = products?.find((product) => product.id === detailsId);
 
   const label = english
     ? {
@@ -152,7 +160,7 @@ export default function WarehouseInventory() {
                   <div className={styles.productCell}>
                     <ProductImage product={product} />
                     <div>
-                      <span className={styles.productName}><strong>{product.name}</strong><small dir="ltr">{productCode(product.id)}</small></span>
+                      <button type="button" className={styles.productName} onClick={() => setDetailsId(product.id)}><strong>{product.name}</strong><small dir="ltr">{productCode(product.id)}</small></button>
                       <span className={styles.mobileStatus}>{stockBadge(product.stock)}</span>
                     </div>
                   </div>
@@ -174,6 +182,19 @@ export default function WarehouseInventory() {
         ) : null}
       </section>
 
+      {detailsProduct ? (
+        <ProductDetailsDialog
+          Modal={Modal}
+          Badge={Badge}
+          product={detailsProduct}
+          imageSrc={resolveImageUrl(detailsProduct.image)}
+          english={english}
+          size="xl"
+          stockTitle={english ? 'Stock by Store' : 'الأرصدة حسب المتجر'}
+          rows={adminLocationRows(stockData ?? {}, detailsProduct.id)}
+          onClose={() => setDetailsId(null)}
+        />
+      ) : null}
       {batchOpen ? (
         <GrantBatchModal
           allowances={[...allowances.values()]}

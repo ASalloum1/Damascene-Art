@@ -38,6 +38,15 @@ test('an admin updates the online warehouse grant within physical stock', { sess
   const stockRow = levels.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   await expect(stockRow).toContainText(mirrorStock.code);
   await expect(stockRow.getByRole('cell').nth(1)).toHaveText(String(mirrorStock.total));
+  // The product name opens the approved details window; the stores manager sees every location.
+  await stockRow.getByRole('button', /^Mosaic Mirror/).tap();
+  const details = screen.getByRole('dialog', 'Mosaic Mirror');
+  await expect(details).toContainText(mirrorStock.code);
+  await expect(details).toContainText('السعر الأساسي');
+  await expect(details).toContainText('الأرصدة حسب المتجر');
+  await expect(details).toContainText('المستودع المركزي');
+  await app.screenshot('inventory-product-details-ar-light-desktop');
+  await details.getByRole('button', 'إغلاق').tap();
   await expect(levels.getByRole('row')).toHaveCount(2);
   await main.getByLabel('بحث في أرصدة الأصناف').fill('');
 

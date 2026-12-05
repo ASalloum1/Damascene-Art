@@ -48,6 +48,7 @@ class OnlineInventoryService
                 'image' => $product->image,
                 'price' => (float) ($product->new_price ?? $product->old_price ?? 0),
                 'category' => $product->category?->name,
+                'qr_code' => $product->qr_code,
                 'own_stock' => $snapshot['own_stock'],
                 'available_quantity' => $snapshot['available_quantity'],
                 'sources' => $snapshot['sources'],

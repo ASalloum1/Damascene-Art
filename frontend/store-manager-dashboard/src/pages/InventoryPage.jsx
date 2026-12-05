@@ -13,6 +13,7 @@ import { useStoreManager, useStoreResource } from '../context/StoreManagerContex
 import { toLatinNum } from '../utils/formatters.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import styles from '../../../shared/inventoryTable.module.css';
+import ProductDetailsDialog from '../../../shared/ProductDetailsDialog.jsx';
 import { productCode } from '../../../shared/productCode.mjs';
 
 function ProductImage({ product }) {
@@ -48,6 +49,7 @@ export default function InventoryPage({ onNavigate, initialProductId = null }) {
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState('');
   const [sent, setSent] = useState(null);
+  const [detailsId, setDetailsId] = useState(null);
   const site = storeName || (onlineManager
     ? (english ? 'Online Store' : 'المتجر الإلكتروني')
     : (english ? 'Branch' : 'الفرع'));
@@ -98,6 +100,7 @@ export default function InventoryPage({ onNavigate, initialProductId = null }) {
   // Selection order, as in the approved modal.
   const productsById = useMemo(() => new Map(products.map((product) => [product.id, product])), [products]);
   const selectedProducts = [...selectedIds].map((id) => productsById.get(id)).filter(Boolean);
+  const details = productsById.get(detailsId);
 
   const stockBadge = (balance) => (
     <Badge text={balance === 0 ? label.out : balance <= 3 ? label.low : label.inStock} variant={stockVariant(balance)} />
@@ -128,6 +131,15 @@ export default function InventoryPage({ onNavigate, initialProductId = null }) {
   function updateQuantity(id, value) {
     setQuantities({ ...quantities, [id]: value });
     setActionError('');
+  }
+
+  // The details window's refill action: the restock window with this product in it.
+  function refill(id) {
+    setDetailsId(null);
+    setSent(null);
+    setActionError('');
+    setSelectedIds((current) => new Set(current).add(id));
+    setModalOpen(true);
   }
 
   function clearSelection() {
@@ -262,7 +274,7 @@ export default function InventoryPage({ onNavigate, initialProductId = null }) {
                   <div className={styles.productCell}>
                     <ProductImage product={product} />
                     <div>
-                      <span className={styles.productName}><strong>{product.name}</strong><small dir="ltr">{productCode(product.id)}</small></span>
+                      <button type="button" className={styles.productName} onClick={() => setDetailsId(product.id)}><strong>{product.name}</strong><small dir="ltr">{productCode(product.id)}</small></button>
                       <span className={styles.mobileStatus}>{stockBadge(product.stock)}</span>
                     </div>
                   </div>
@@ -278,6 +290,22 @@ export default function InventoryPage({ onNavigate, initialProductId = null }) {
           </div>
         ) : null}
       </section>
+
+      {details ? (
+        <ProductDetailsDialog
+          Modal={Modal}
+          Badge={Badge}
+          product={details}
+          imageSrc={resolveImageUrl(details.image)}
+          english={english}
+          stockTitle={onlineManager
+            ? (english ? 'Online Store Stock' : 'رصيد المتجر الإلكتروني')
+            : (english ? 'Branch Stock' : 'رصيد الفرع')}
+          rows={[{ id: 'own', name: site, quantity: balanceFor(details) }]}
+          actions={<Button variant="outline" icon={Package} onClick={() => refill(details.id)}>{english ? 'Refill Request' : 'طلب تعبئة'}</Button>}
+          onClose={() => setDetailsId(null)}
+        />
+      ) : null}
 
       <Modal
         isOpen={modalOpen && selectedProducts.length > 0}
