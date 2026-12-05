@@ -159,7 +159,7 @@ export default function WarehouseInventory({ onProductAction }) {
         </div>
 
         {products ? (
-          <div className={styles.stockTable}>
+          <div className={`${styles.stockTable} ${styles.grantTable}`}>
             <DataTable
               rows={visible}
               emptyState={(

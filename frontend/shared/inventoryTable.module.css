@@ -47,6 +47,14 @@
 .stockTable :global(td) { padding-block: var(--space-4); }
 .stockTable :global(th:first-child) { width: 44%; text-align: start; }
 .stockTable :global(td:first-child) { padding-inline: var(--space-5); }
+/* Admin adds the owner-approved grant column: the prototype's 44 : 30 : 26 split scales to 80% beside it. */
+@media (min-width: 601px) {
+  .stockTable.grantTable :global(table) { table-layout: fixed; }
+  .stockTable.grantTable :global(th:nth-child(1)) { width: 35%; }
+  .stockTable.grantTable :global(th:nth-child(2)) { width: 24%; }
+  .stockTable.grantTable :global(th:nth-child(3)) { width: 21%; }
+  .stockTable.grantTable :global(th:nth-child(4)) { width: 20%; }
+}
 .stockTable :global(td:last-child button:not([class*='variant-primary'])) { min-height: 38px; border-color: var(--color-cream-deep); color: var(--color-navy); }
 .stockTable :global(td:last-child button:not([class*='variant-primary']):hover) { border-color: var(--color-gold-dark); background: var(--color-gold-bg); }
 .stockTable :global(td:last-child button[class*='variant-primary']) { min-height: 38px; color: #121628; }
