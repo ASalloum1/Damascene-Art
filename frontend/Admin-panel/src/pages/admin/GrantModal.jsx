@@ -13,15 +13,13 @@ import styles from '../../../../store-manager-dashboard/src/pages/InventoryPage.
 /** @param allowance row of GET /admin/warehouse-allowances; the parent keys this by product id */
 export default function GrantModal({ allowance, english, onClose, onSaved }) {
   const { showToast } = useToast();
-  const [value, setValue] = useState(String(allowance.granted_quantity));
+  const [value, setValue] = useState(String(allowance.offered_quantity));
   const [serverRejected, setServerRejected] = useState(false);
   const [saving, setSaving] = useState(false);
-  // An untouched grant can exceed stock after online sales used part of it; only a requested change is judged.
-  const unchanged = value === String(allowance.granted_quantity);
-  const problem = (unchanged ? null : grantProblem(value, allowance)) ?? (serverRejected ? 'server' : null);
+  const problem = grantProblem(value, allowance) ?? (serverRejected ? 'server' : null);
   const label = english
-    ? { title: 'Online store grant', stock: 'Warehouse stock', current: 'Current grant', remaining: 'Remaining of grant', hint: 'From 0 up to warehouse stock. No physical stock moves.', close: 'Close', save: 'Save grant' }
-    : { title: 'منحة المتجر الإلكتروني', stock: 'رصيد المستودع', current: 'المنحة الحالية', remaining: 'المتبقي من المنحة', hint: 'من 0 حتى رصيد المستودع. لا ينقل مخزوناً فعلياً.', close: 'إغلاق', save: 'حفظ المنحة' };
+    ? { title: 'Online store grant', stock: 'Warehouse stock', current: 'Current grant', hint: 'From 0 up to warehouse stock. No physical stock moves.', close: 'Close', save: 'Save grant' }
+    : { title: 'منحة المتجر الإلكتروني', stock: 'رصيد المستودع', current: 'المنحة الحالية', hint: 'من 0 حتى رصيد المستودع. لا ينقل مخزوناً فعلياً.', close: 'إغلاق', save: 'حفظ المنحة' };
 
   async function save(event) {
     event.preventDefault();
@@ -73,8 +71,7 @@ export default function GrantModal({ allowance, english, onClose, onSaved }) {
           meta={(
             <>
               <small>{label.stock}: {toLatinNum(allowance.warehouse_quantity)}</small>
-              <small>{label.current}: {toLatinNum(allowance.granted_quantity)}</small>
-              <small>{label.remaining}: {toLatinNum(allowance.remaining_quantity)}</small>
+              <small>{label.current}: {toLatinNum(allowance.offered_quantity)}</small>
             </>
           )}
           value={value}

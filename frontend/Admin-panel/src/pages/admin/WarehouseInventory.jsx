@@ -162,7 +162,7 @@ export default function WarehouseInventory() {
                 { key: 'grant', label: label.grant, render: (_, product) => {
                   const row = allowances.get(product.id);
                   return (
-                    <Button size="sm" variant="outline" disabled={!row || (row.warehouse_quantity === 0 && row.granted_quantity === 0)} aria-label={`${label.editGrant}: ${product.name}`} onClick={() => setGrantId(product.id)}>
+                    <Button size="sm" variant="outline" disabled={!row || (row.warehouse_quantity === 0 && row.remaining_quantity === 0)} aria-label={`${label.editGrant}: ${product.name}`} onClick={() => setGrantId(product.id)}>
                       {label.editGrant}
                     </Button>
                   );

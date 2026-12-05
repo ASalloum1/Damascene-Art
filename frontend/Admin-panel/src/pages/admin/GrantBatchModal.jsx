@@ -13,7 +13,7 @@ import stepperStyles from './GrantStepper.module.css';
 import styles from '../../../../store-manager-dashboard/src/pages/InventoryPage.module.css';
 
 const without = (map, id) => Object.fromEntries(Object.entries(map).filter(([key]) => key !== String(id)));
-const differs = (typed, granted) => !/^\d+$/.test(typed.trim()) || Number(typed) !== granted;
+const differs = (typed, offered) => !/^\d+$/.test(typed.trim()) || Number(typed) !== offered;
 const quoted = (names, english) => names.map((name) => (english ? `“${name}”` : `«${name}»`)).join(english ? ', ' : '، ');
 
 /** @param allowances rows of GET /admin/warehouse-allowances */
@@ -34,17 +34,16 @@ export default function GrantBatchModal({ allowances, english, onClose, onSaved 
     wasPreview.current = preview;
   }, [preview]);
 
-  const items = allowances.filter((row) => row.warehouse_quantity > 0 || row.granted_quantity > 0 || typed[row.id] !== undefined);
-  const valueOf = (row) => typed[row.id] ?? String(row.granted_quantity);
-  const pending = items.filter((row) => typed[row.id] !== undefined && differs(typed[row.id], row.granted_quantity));
+  const items = allowances.filter((row) => row.warehouse_quantity > 0 || row.remaining_quantity > 0 || typed[row.id] !== undefined);
+  const valueOf = (row) => typed[row.id] ?? String(row.offered_quantity);
+  const pending = items.filter((row) => typed[row.id] !== undefined && differs(typed[row.id], row.offered_quantity));
   const problemOf = (row) => grantProblem(valueOf(row), row) ?? refused[row.id]?.code ?? null;
   // A 'failed' write can be retried as it is; every other problem needs a different number.
   const blocked = pending.some((row) => ![null, 'failed'].includes(problemOf(row)));
-  // An untouched grant can exceed stock after online sales used part of it; only a requested change is judged.
   const errorOf = (row) => {
     const problem = pending.includes(row) ? problemOf(row) : null;
-    const available = grantProblem(valueOf(row), row) ? row.warehouse_quantity : refused[row.id]?.available ?? row.warehouse_quantity;
-    return problem ? grantProblemText(problem, { ...row, warehouse_quantity: available }, english) : null;
+    const available = grantProblem(valueOf(row), row) ? row.available_quantity : refused[row.id]?.available ?? row.available_quantity;
+    return problem ? grantProblemText(problem, { ...row, available_quantity: available }, english) : null;
   };
   const needle = query.trim().toLocaleLowerCase();
   const visible = needle
@@ -82,7 +81,7 @@ export default function GrantBatchModal({ allowances, english, onClose, onSaved 
       const gone = results.filter((result) => result.error_code === 'missing');
       const open = results.filter((result) => !result.saved && result.error_code !== 'missing');
       setTyped((current) => [...saved, ...gone].reduce((map, result) => without(map, result.product_id), current));
-      setRefused(Object.fromEntries(open.map((result) => [result.product_id, { code: result.error_code, available: result.warehouse_quantity }])));
+      setRefused(Object.fromEntries(open.map((result) => [result.product_id, { code: result.error_code, available: result.available_quantity }])));
       onSaved();
       if (!open.length && !gone.length) {
         showToast({ message: english ? `Grants updated: ${saved.length}` : `تم تحديث المنح: ${toLatinNum(saved.length)}`, type: 'success' });

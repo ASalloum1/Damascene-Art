@@ -47,10 +47,12 @@ test('an admin updates the online warehouse grant within physical stock', { sess
   const dialog = screen.getByRole('dialog', 'منحة المتجر الإلكتروني');
   const grant = dialog.getByLabel('الكمية الممنوحة');
   const save = dialog.getByRole('button', 'حفظ المنحة');
+  // The cap is the available stock: other tests in this database may hold some for a transfer.
+  const mirrorAvailable = await browser.evaluate(async () => (await (await fetch('/api/admin/warehouse-allowances', { credentials: 'include', headers: { Accept: 'application/json' } })).json()).data.products.find((row) => row.name === 'Mosaic Mirror').available_quantity);
   await edit.tap();
   await expect(dialog).toContainText('رصيد المستودع: 7');
-  await grant.fill('8');
-  await expect(dialog.getByRole('alert')).toContainText('تجاوزت الكمية المتاحة (المتاح: 7)');
+  await grant.fill(String(mirrorAvailable + 1));
+  await expect(dialog.getByRole('alert')).toContainText(`تجاوزت الكمية المتاحة (المتاح: ${mirrorAvailable})`);
   await expect(save).toBeDisabled();
   await grant.fill('-1');
   await expect(dialog.getByRole('alert')).toContainText('أدخل عدداً صحيحاً');
@@ -72,7 +74,7 @@ test('an admin updates the online warehouse grant within physical stock', { sess
   await expect(grant).toHaveValue('5');
   await minus.tap();
   await expect(grant).toHaveValue('4');
-  await grant.fill('7');
+  await grant.fill(String(mirrorAvailable));
   await expect(plus).toBeDisabled();
   await grant.fill('0');
   await expect(minus).toBeDisabled();
@@ -122,9 +124,19 @@ const addWarehouseProducts = (browser, products) => browser.evaluate(async (rows
   }
 }, products);
 
+const restockWarehouse = (browser, name, quantity) => browser.evaluate(async ([product, amount]) => {
+  const xsrf = decodeURIComponent(document.cookie.split('; ').find((item) => item.startsWith('XSRF-STAFF='))?.slice('XSRF-STAFF='.length) ?? '');
+  const headers = { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf };
+  const read = async (url) => (await (await fetch(url, { credentials: 'include', headers })).json()).data;
+  const warehouse = (await read('/api/admin/product-requests/locations')).locations.find((location) => location.kind !== 'physical');
+  const row = (await read('/api/admin/warehouse-allowances')).products.find((item) => item.name === product);
+  const response = await fetch('/api/admin/product-requests/direct-add', { method: 'POST', credentials: 'include', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ store_id: warehouse.id, product_id: row.id, quantity: amount }) });
+  if (!response.ok) throw new Error(`direct-add ${response.status}`);
+}, [name, quantity]);
+
 const readGrants = (browser) => browser.evaluate(async () => {
   const rows = (await (await fetch('/api/admin/warehouse-allowances', { credentials: 'include', headers: { Accept: 'application/json' } })).json()).data.products;
-  return Object.fromEntries(rows.map((row) => [row.name, { id: row.id, granted: row.granted_quantity }]));
+  return Object.fromEntries(rows.map((row) => [row.name, { id: row.id, offered: row.offered_quantity, granted: row.granted_quantity, remaining: row.remaining_quantity }]));
 });
 
 test('an admin previews several grants, saves what the server accepts and fixes the rest', { session: 'admin' }, async ({ app, browser, screen }) => {
@@ -133,8 +145,10 @@ test('an admin previews several grants, saves what the server accepts and fixes 
   await app.open('/');
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
   await addWarehouseProducts(browser, [['Grant Tray', 3], ['Grant Lamp', 2]]);
+  await restockWarehouse(browser, 'Fulfillment Test Bowl', 3);
   const before = await readGrants(browser);
-  const mirrorNow = before['Mosaic Mirror'].granted;
+  expect([before['Fulfillment Test Bowl'].granted, before['Fulfillment Test Bowl'].offered]).toEqual([1, 0]);
+  const mirrorNow = before['Mosaic Mirror'].offered;
   const lampCode = `DA-${String(before['Grant Lamp'].id).padStart(3, '0')}`;
 
   await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
@@ -147,7 +161,8 @@ test('an admin previews several grants, saves what the server accepts and fixes 
 
   // Nothing differs from the current grants: no preview, and the reason is stated.
   await expect(quantity(list, 'Mosaic Mirror')).toHaveValue(String(mirrorNow));
-  // Untouched rows are not judged, even a grant that online sales left above warehouse stock.
+  // A grant that was sold out reads 0, with no trace of the earlier figure.
+  await expect(quantity(list, 'Fulfillment Test Bowl')).toHaveValue('0');
   await expect(list.getByRole('alert')).toHaveCount(0);
   await expect(openPreview).toBeDisabled();
   await expect(openPreview).toHaveAttribute('aria-describedby', 'grant-preview-hint');
@@ -209,6 +224,18 @@ test('an admin previews several grants, saves what the server accepts and fixes 
   await expect(quantity(list, 'Grant Tray')).toHaveValue('0');
   await expect(openPreview).toBeDisabled();
 
+  // After sales, the new offer is exactly what is typed, up to the stock that is left.
+  await quantity(list, 'Fulfillment Test Bowl').fill('4');
+  await expect(list.getByRole('alert')).toContainText('تجاوزت الكمية المتاحة (المتاح: 3)');
+  await quantity(list, 'Fulfillment Test Bowl').fill('3');
+  await openPreview.tap();
+  await previewDialog.getByRole('button', /^تأكيد المنح/).tap();
+  await expect(screen.getByRole('dialog')).toHaveCount(0);
+  const resold = (await readGrants(browser))['Fulfillment Test Bowl'];
+  expect([resold.offered, resold.granted, resold.remaining]).toEqual([3, 4, 3]);
+  await screen.getByRole('button', 'منح المتجر الإلكتروني').tap();
+  await expect(quantity(list, 'Fulfillment Test Bowl')).toHaveValue('3');
+
   await quantity(list, 'Grant Tray').fill('2');
   await quantity(list, 'Grant Lamp').fill('1');
   await quantity(list, 'Mosaic Mirror').fill(String(mirrorNow + 1));
@@ -233,13 +260,13 @@ test('an admin previews several grants, saves what the server accepts and fixes 
   await app.screenshot('grant-batch-partial-ar-light-desktop');
   await browser.unroute(batch);
   const partial = await readGrants(browser);
-  expect([partial['Grant Tray'].granted, partial['Grant Lamp'].granted, partial['Mosaic Mirror'].granted]).toEqual([2, 1, mirrorNow]);
+  expect([partial['Grant Tray'].offered, partial['Grant Lamp'].offered, partial['Mosaic Mirror'].offered]).toEqual([2, 1, mirrorNow]);
 
   // Fix it in the preview and confirm again.
   await quantity(previewDialog, 'Mosaic Mirror').fill(String(mirrorNow + 2));
   await previewDialog.getByRole('button', /^تأكيد المنح/).tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
-  expect((await readGrants(browser))['Mosaic Mirror'].granted).toBe(mirrorNow + 2);
+  expect((await readGrants(browser))['Mosaic Mirror'].offered).toBe(mirrorNow + 2);
 
   // Phone: compact controls with a 44px hit area, and no sideways scroll.
   await browser.setViewport({ width: 390, height: 844 });
