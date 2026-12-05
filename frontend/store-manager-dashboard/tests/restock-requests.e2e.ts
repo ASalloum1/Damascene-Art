@@ -262,6 +262,10 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   expect(request).toBeTruthy();
   const mosaicLine = request.lines.find((line) => line.product.name === 'Mosaic Mirror');
   const copperLine = request.lines.find((line) => line.product.name === 'Copper Tray');
+  // A one-unit line, used at the end to send more than it needs.
+  const overSent = await browserApi(browser, '/api/store-manager/product-requests', 'POST', { type: 'restock', items: [{ product_id: mosaicLine.product.id, quantity: 1 }] });
+  expect(overSent.status).toBe(201);
+  const overRequest = overSent.payload.data.request;
 
   await signInAs(app, browser, screen, admin);
   await app.open('/admin/');
@@ -288,11 +292,14 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   expect(warehouseSource).toBeTruthy();
   expect(branchSource).toBeTruthy();
   for (const source of [warehouseSource, branchSource]) {
+    if (source === branchSource) await mosaicReview.getByRole('button', 'مقارنة الفروع').tap();
     const sourceRow = comparisonPanel.getByRole('row').filter({ hasText: source.name });
     await sourceRow.getByRole('button', 'تحويل من هالفرع').tap();
     await mosaicReview.getByLabel(/الكمية/).fill('2');
     await mosaicReview.getByRole('button', 'تأكيد وإشعار المرسل').tap();
     await expect(reviewDialog.getByRole('status').filter({ hasText: 'تم إنشاء التحويل' })).toContainText(`من ${source.name} إلى`);
+    // The approved panel closes once the transfer is confirmed.
+    await expect(comparisonPanel).toHaveCount(0);
   }
   // The approved estimate flow offers completion as soon as a transfer exists.
   await expect(mosaicReview).toContainText('تلبية جزئية (مفتوح)');
@@ -380,6 +387,25 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   await finalCopperReview.getByLabel(/^سبب الإغلاق/).fill('Not available for this cycle');
   await finalCopperReview.getByRole('button', 'تأكيد الإغلاق').tap();
   await expect(finalCopperReview).toContainText('مغلق دون تلبية');
+  await finalReviewDialog.getByRole('button', 'العودة إلى الطلبات').tap();
+
+  // Sending more than the line still needs warns, then goes through and leaves nothing remaining.
+  const overComparison = await browserApi(browser, `/api/admin/product-requests/restock/${overRequest.lines[0].id}/comparison`);
+  const overSource = overComparison.payload.data.comparison.locations.find((location) => !location.is_requester && location.available_quantity >= 2);
+  expect(overSource).toBeTruthy();
+  await main.getByRole('article').filter({ hasText: overRequest.number }).getByRole('button', /مراجعة الطلب/).tap();
+  const overLine = screen.getByRole('dialog', /مراجعة الطلب/).getByRole('group', 'بند التعبئة: Mosaic Mirror');
+  await overLine.getByRole('button', 'مقارنة الفروع').tap();
+  const overPanel = overLine.getByRole('region', 'مقارنة الفروع');
+  await overPanel.getByRole('row').filter({ hasText: overSource.name }).getByRole('button', 'تحويل من هالفرع').tap();
+  await expect(overLine.getByRole('note')).toHaveCount(0);
+  await overLine.getByLabel(/الكمية/).fill('2');
+  await expect(overLine.getByRole('note')).toContainText('تتجاوز المتبقي المطلوب');
+  await app.screenshot('admin-restock-over-remaining-ar-light-desktop');
+  await overLine.getByRole('button', 'تأكيد وإشعار المرسل').tap();
+  await expect(overPanel).toHaveCount(0);
+  await expect(overLine).toContainText('المحوّل: 2 قطعة');
+  await expect(overLine).not.toContainText('المتبقي:');
 
   await signInAs(app, browser, screen, manager);
   await app.open('/store/');

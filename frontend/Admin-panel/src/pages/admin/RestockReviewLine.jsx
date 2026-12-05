@@ -35,7 +35,6 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
   const [transferError, setTransferError] = useState('');
   const [actionError, setActionError] = useState('');
   const [closeReason, setCloseReason] = useState('');
-  const [comparisonVersion, setComparisonVersion] = useState(0);
   const decisionKeys = useRef({});
   const transferErrorId = useId();
   const lang = english ? 'en' : 'ar';
@@ -62,7 +61,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
         if (!controller.signal.aborted) setComparisonLoading(false);
       });
     return () => controller.abort();
-  }, [comparisonVersion, english, line.id, panel, period]);
+  }, [english, line.id, panel, period]);
 
   function clearTransfer() {
     setSourceId(null);
@@ -90,7 +89,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
     setTransferError('');
   }
 
-  // Mirrors the server limits so the reviewer sees which one applies before sending.
+  // Mirrors the server limit: only the source's available stock caps a transfer.
   function quantityProblem(value) {
     if (!Number.isInteger(value) || value < 1) return english ? 'Enter a whole number of at least 1 unit.' : 'أدخل عدداً صحيحاً لا يقل عن 1 قطعة.';
     const available = source.available_quantity;
@@ -98,13 +97,12 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
       if (available === 0) return english ? `No units currently available for allocation at ${source.name}.` : `لا توجد قطع متاحة للتخصيص حالياً في ${source.name}.`;
       return english ? `Only ${qtyText(available, true)} available at ${source.name}. Enter ${available} or less.` : `المتاح في ${source.name} هو ${qtyText(available, false)} فقط. أدخل ${available} أو أقل.`;
     }
-    const remaining = line.remaining_quantity;
-    if (remaining != null && value > remaining) {
-      if (remaining === 0) return english ? 'Nothing is left to transfer for this item.' : 'لم يبقَ متبقٍ غير محوّل لهذا البند.';
-      return english ? `Only ${qtyText(remaining, true)} remain on this item. Enter ${remaining} or less.` : `المتبقي المطلوب هو ${qtyText(remaining, false)} فقط. أدخل ${remaining} أو أقل.`;
-    }
     return '';
   }
+
+  // Sending more than the line still needs is the reviewer's call, so it warns instead of blocking.
+  const requested = Number(String(quantity).trim());
+  const isOverShip = line.remaining_quantity != null && Number.isInteger(requested) && requested > line.remaining_quantity;
 
   async function submitTransfer(event) {
     event.preventDefault();
@@ -130,7 +128,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
         showTransfers: true,
       });
       clearTransfer();
-      setComparisonVersion((version) => version + 1);
+      setPanel(null);
       onReload();
     } catch (error) {
       console.error('RestockReviewLine.submitTransfer: allocation failed', { lineId: line.id, sourceId: source.id, status: error?.status });
@@ -307,6 +305,16 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
                   {english ? 'Cancel' : 'إلغاء'}
                 </button>
               </div>
+              {isOverShip && !transferError ? (
+                <p role="note" className={`${styles.statusWarning} ${styles.overShipNote}`}>
+                  <CircleAlert size={15} aria-hidden="true" />
+                  <span>
+                    {english
+                      ? `Heads up: ${requested} pcs exceeds the remaining requested quantity (${line.remaining_quantity} pcs). You can still confirm if you intend to send extra.`
+                      : `تنبيه: الكمية المدخلة (${qtyText(requested, false)}) تتجاوز المتبقي المطلوب (${qtyText(line.remaining_quantity, false)}). يمكنك المتابعة إذا كنت تقصد إرسال كمية إضافية.`}
+                  </span>
+                </p>
+              ) : null}
               {transferError ? <p id={transferErrorId} role="alert" className={styles.transferError}><CircleAlert size={15} aria-hidden="true" /><span>{transferError}</span></p> : null}
               {allocationKey && !busy ? <small className={styles.inlineFormHint}>{english ? 'This transfer has an unknown result. Retry the same quantity to safely confirm it.' : 'نتيجة هذا التحويل غير مؤكدة. أعد المحاولة بالكمية نفسها لتأكيده بأمان.'}</small> : null}
               <small className={styles.inlineFormHint}>

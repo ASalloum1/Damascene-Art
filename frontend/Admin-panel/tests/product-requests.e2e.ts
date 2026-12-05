@@ -309,6 +309,10 @@ test('an admin reviews a branch request and directly adds a product into the war
   await expect(englishLine).toContainText('Partially Fulfilled (Open)');
   await expect(englishLine).toContainText(`Transfers: ${reference}`);
   await expect(englishLine.getByRole('button', 'Mark Fulfilled')).toBeVisible();
+  // The panel closes after a transfer; reopened, it stays exclusive with the close panel.
+  await expect(englishComparison).toHaveCount(0);
+  await englishRestockDialog.getByRole('button', 'Compare Branches').tap();
+  await expect(englishComparison).toBeVisible();
   await englishRestockDialog.getByRole('button', 'Close Remainder').tap();
   await expect(englishComparison).toHaveCount(0);
   await expect(englishRestockDialog.getByLabel(/^Close reason/)).toBeVisible();

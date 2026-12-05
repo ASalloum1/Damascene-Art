@@ -77,6 +77,7 @@ button.restockBtnDanger { color:var(--color-red); }
 .statusPill { display:inline-flex; align-items:center; padding:4px 10px; border-radius:999px; font-size:var(--font-size-xs); font-weight:700; background:var(--color-gold-bg); color:var(--color-navy); max-width:100%; flex-shrink:0; }
 .statusSuccess { background:var(--color-success-bg); color:#1D6A42; }
 .statusWarning { background:var(--color-warning-bg); color:#9A5208; }
+.overShipNote { margin:0; display:flex; align-items:center; gap:6px; padding:8px 10px; border-radius:var(--radius-sm); font-size:var(--font-size-xs); font-weight:600; }
 .statusPurple { background:var(--color-purple-bg); color:var(--color-purple); }
 .statusNeutral { background:var(--color-cream-dark); color:var(--color-text-secondary); }
 
