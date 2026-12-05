@@ -148,8 +148,9 @@ function Dashboard() {
   useEffect(() => {
     document.documentElement.lang = english ? 'en' : 'ar';
     document.documentElement.dir = english ? 'ltr' : 'rtl';
+    document.body.dataset.authTheme = preferences.theme;
     document.title = formatDocumentTitle(pageTitle, portalTitle, preferences.language);
-  }, [english, preferences.language, pageTitle, portalTitle]);
+  }, [english, preferences.language, preferences.theme, pageTitle, portalTitle]);
 
   const navigateToPage = useCallback((pageId, options = {}) => {
     const legacy = getStoreLegacyAliases(isOnlineManager)[pageId];

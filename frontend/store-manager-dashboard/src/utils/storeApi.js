@@ -180,13 +180,15 @@ export const onlineManagerApi = {
   shipOrder: (token, orderId) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/ship`, { method: 'POST', token }),
   products: (token, signal) => apiFetch(`${ONLINE_BASE}/products`, { token, signal }),
   productRequests: (token, signal) => apiFetch(`${ONLINE_BASE}/product-requests`, { token, signal }),
+  myProductRequests: (token, signal) => apiFetch(`${ONLINE_BASE}/product-requests/mine`, { token, signal }),
+  submitRestockRequest: (token, body) => apiFetch(`${ONLINE_BASE}/product-requests/restock`, { method: 'POST', body, token }),
   reviews: (token, signal) => apiFetch(`${ONLINE_BASE}/reviews`, { token, signal }),
   updateReviewStatus: (token, source, reviewId, status) =>
     apiFetch(`${ONLINE_BASE}/reviews/${source}/${reviewId}/status`, { method: 'POST', body: { status }, token }),
   replyToReview: (token, source, reviewId, body) =>
     apiFetch(`${ONLINE_BASE}/reviews/${source}/${reviewId}/reply`, { method: 'POST', body, token }),
-  productRequestLinkPreview: (token, requestId, productId) =>
-    apiFetch(`${ONLINE_BASE}/product-requests/${requestId}/link-preview/${productId}`, { token }),
+  locationStock: (token, productId) =>
+    apiFetch(`${ONLINE_BASE}/location-stock${productId ? `/${productId}` : ''}`, { token }),
   reviewProductRequest: (token, requestId, body) =>
     apiFetch(`${ONLINE_BASE}/product-requests/${requestId}/review`, { method: 'POST', body, token }),
   directAddProductRequest: (token, body) =>
@@ -203,6 +205,10 @@ export const onlineManagerApi = {
       body: { enabled },
       token,
     }),
+  updateCatalogCard: (token, productId, card) =>
+    apiFetch(`${ONLINE_BASE}/products/${productId}`, { method: 'PUT', body: card, token }),
+  updateProductOnlineVisibility: (token, productId, visible) =>
+    apiFetch(`${ONLINE_BASE}/products/${productId}/online-visibility`, { method: 'PUT', body: { visible }, token }),
   updateProductSource: (token, productId, storeId, visible) =>
     apiFetch(`${ONLINE_BASE}/products/${productId}/sources/${storeId}`, {
       method: 'PUT',

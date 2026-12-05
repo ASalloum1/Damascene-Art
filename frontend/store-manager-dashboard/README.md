@@ -1,6 +1,6 @@
 # Store manager dashboard
 
-This Vite app serves the physical store-manager and online-manager roles. The role selects its protected route group. Its browser tests start the backend and Vite stack themselves; install this app's dependencies, the customer storefront dependencies used by staff sign-in, and the backend dependencies before running them.
+This Vite app serves the physical store-manager and online-manager roles. The role selects its protected route group. Its browser tests start the backend and Vite stack themselves; install this app's dependencies, the customer storefront dependencies used by staff sign-in, the Admin-panel dependencies used by reviewer-to-requester journeys, and the backend dependencies before running them.
 
 ## End-to-end tests
 

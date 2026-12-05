@@ -4,11 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ProductRequest extends Model
 {
     protected $fillable = [
         'type',
+        'restock_request_id',
         'status',
         'requester_id',
         'requester_name',
@@ -21,6 +23,8 @@ class ProductRequest extends Model
         'proposal',
         'decision',
         'rejection_reason',
+        'restock_close_reason',
+        'restock_closed_quantity',
         'impact_before',
         'impact_after',
     ];
@@ -29,6 +33,7 @@ class ProductRequest extends Model
     {
         return [
             'quantity' => 'integer',
+            'restock_closed_quantity' => 'integer',
             'proposal' => 'array',
             'impact_before' => 'array',
             'impact_after' => 'array',
@@ -58,6 +63,21 @@ class ProductRequest extends Model
     public function resolvedProduct(): BelongsTo
     {
         return $this->belongsTo(Product::class, 'resolved_product_id');
+    }
+
+    public function restockRequest(): BelongsTo
+    {
+        return $this->belongsTo(RestockRequest::class);
+    }
+
+    public function restockAllocations(): HasMany
+    {
+        return $this->hasMany(RestockRequestAllocation::class)->orderBy('id');
+    }
+
+    public function restockEvents(): HasMany
+    {
+        return $this->hasMany(RestockRequestEvent::class)->orderBy('id');
     }
 
     public function getRequestNumberAttribute(): string

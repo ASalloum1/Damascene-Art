@@ -30,4 +30,10 @@ class OnlineWarehouseAllowance extends Model
     {
         return max(0, $this->granted_quantity - $this->consumed_quantity);
     }
+
+    /** What the warehouse offers online now: the unsold part of the grant that is also available there. */
+    public function offeredQuantity(int $warehouseAvailable): int
+    {
+        return max(0, min($warehouseAvailable, $this->remainingQuantity()));
+    }
 }
