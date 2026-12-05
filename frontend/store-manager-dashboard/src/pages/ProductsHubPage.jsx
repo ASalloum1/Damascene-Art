@@ -8,6 +8,7 @@ const InventoryPage = lazy(() => import('./InventoryPage.jsx'));
 const StockTransfersPage = lazy(() => import('./StockTransfersPage.jsx'));
 const OnlineSalesSourcesPage = lazy(() => import('./OnlineSalesSourcesPage.jsx'));
 const ProductRequestsPage = lazy(() => import('./ProductRequestsPage.jsx'));
+const OnlineDirectAdd = lazy(() => import('./OnlineDirectAdd.jsx'));
 
 const BRANCH_TABS = [
   { id: 'catalog', ar: 'المنتجات', en: 'Products' },
@@ -36,6 +37,8 @@ export default function ProductsHubPage({ onNavigate, navigationOptions = {}, on
 
   // The approved quick "refill" product action opens the inventory request modal with that product.
   const [refillProductId, setRefillProductId] = useState(null);
+  // Reloads the online catalog after a direct addition.
+  const [catalogVersion, setCatalogVersion] = useState(0);
   const selectTab = (tabId) => {
     setRefillProductId(null);
     onTabChange?.(tabId);
@@ -58,7 +61,7 @@ export default function ProductsHubPage({ onNavigate, navigationOptions = {}, on
       <Suspense fallback={fallback}>
         {activeTab === 'catalog' ? (
           isOnlineManager
-            ? <OnlineSalesSourcesPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
+            ? <OnlineSalesSourcesPage key={catalogVersion} onNavigate={onNavigate} navigationOptions={navigationOptions} />
             : <ProductsPage key="catalog" embedded onTabChange={onTabChange} onRequestRefill={requestRefill} onNavigate={onNavigate} navigationOptions={{ ...navigationOptions, tab: 'catalog' }} />
         ) : activeTab === 'inventory' ? (
           <InventoryPage onNavigate={onNavigate} navigationOptions={navigationOptions} initialProductId={refillProductId} />
@@ -69,6 +72,7 @@ export default function ProductsHubPage({ onNavigate, navigationOptions = {}, on
         ) : (
           <ProductsPage key="requests" embedded onTabChange={onTabChange} onNavigate={onNavigate} navigationOptions={{ ...navigationOptions, tab: 'requests' }} />
         )}
+        {activeTab === 'catalog' && isOnlineManager ? <OnlineDirectAdd onAdded={() => setCatalogVersion((version) => version + 1)} /> : null}
       </Suspense>
     </ProductsHubChrome>
   );

@@ -1,6 +1,7 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import ProductsHubChrome from '../../../../shared/ProductsHubChrome.jsx';
+import DirectAddStock from './DirectAddStock.jsx';
 
 const ProductsManagementPage = lazy(() => import('./ProductsManagement.jsx'));
 const WarehouseInventory = lazy(() => import('./WarehouseInventory.jsx'));
@@ -20,6 +21,8 @@ export default function AdminProductsHub({ onNavigate, navigationOptions = {}, o
   const activeTab = TABS.some((item) => item.id === navigationOptions.tab)
     ? navigationOptions.tab
     : 'catalog';
+  // Reloads the catalog after a direct addition.
+  const [catalogVersion, setCatalogVersion] = useState(0);
 
   const subtitle = english ? 'Manage products, shared QR labels & stock across all stores' : 'عرض وتتبع منتجات كل المتاجر والمستودع وملصقات QR';
 
@@ -37,8 +40,9 @@ export default function AdminProductsHub({ onNavigate, navigationOptions = {}, o
         ) : activeTab === 'requests' ? (
           <ProductRequestsManagementPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
         ) : (
-          <ProductsManagementPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
+          <ProductsManagementPage key={catalogVersion} onNavigate={onNavigate} navigationOptions={navigationOptions} />
         )}
+        {activeTab === 'catalog' ? <DirectAddStock onAdded={() => setCatalogVersion((version) => version + 1)} /> : null}
       </Suspense>
     </ProductsHubChrome>
   );

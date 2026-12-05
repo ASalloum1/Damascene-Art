@@ -1,21 +1,15 @@
 import { useMemo, useState } from 'react';
-import { BadgeCheck, ImagePlus, Package, Plus, RefreshCw, XCircle } from 'lucide-react';
-import Badge from '../components/ui/Badge.jsx';
-import Button from '../components/ui/Button.jsx';
 import Modal from '../components/ui/Modal.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import ProductRequestQueue from '../../../shared/ProductRequestQueue.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { resolveImageUrl } from '../utils/imageUrl.js';
-import { HubActions } from '../../../shared/ProductsHubChrome.jsx';
 import styles from './ProductRequestsPage.module.css';
 import ProductRequestReviewDialog from '../../../shared/ProductRequestReviewDialog.jsx';
 import { onlineLocationRows } from '../../../shared/productImpact.mjs';
-import { moneyText } from '../../../shared/productRequestLabels.js';
 
 const REVIEW_TYPES = ['addition', 'modification'];
-const INITIAL_DIRECT = { product_id: '', name: '', details: '', price: '', quantity: '' };
 
 export default function ProductRequestsPage() {
   const { preferences } = useAuthPreferences();
@@ -31,11 +25,6 @@ export default function ProductRequestsPage() {
   const [requestSort, setRequestSort] = useState('newest');
   const [busyId, setBusyId] = useState(null);
   const [actionError, setActionError] = useState('');
-  const [directOpen, setDirectOpen] = useState(false);
-  const [directMode, setDirectMode] = useState('existing');
-  const [directForm, setDirectForm] = useState(INITIAL_DIRECT);
-  const [directImage, setDirectImage] = useState(null);
-  const [directBusy, setDirectBusy] = useState(false);
   const [selectedRequestId, setSelectedRequestId] = useState(null);
 
   function openRequest(item) {
@@ -100,55 +89,8 @@ export default function ProductRequestsPage() {
     }
   }
 
-  function closeDirect() {
-    if (directBusy) return;
-    setDirectOpen(false);
-    setDirectForm(INITIAL_DIRECT);
-    setDirectImage(null);
-  }
-
-  async function addDirectly(event) {
-    event.preventDefault();
-    setDirectBusy(true);
-    setActionError('');
-    let body;
-    if (directMode === 'existing') {
-      body = { product_id: Number(directForm.product_id), quantity: Number(directForm.quantity) };
-    } else {
-      body = new FormData();
-      body.append('name', directForm.name.trim());
-      body.append('details', directForm.details.trim());
-      body.append('price', directForm.price);
-      body.append('quantity', directForm.quantity);
-      if (directImage) body.append('image', directImage);
-    }
-    try {
-      await request('directAddProductRequest', body);
-      showToast({ message: 'أُضيفت الكمية مباشرة إلى متجر الأونلاين', type: 'success' });
-      setDirectOpen(false);
-      setDirectForm(INITIAL_DIRECT);
-      setDirectImage(null);
-      requestsResource.refresh();
-      productsResource.refresh();
-    } catch (error) {
-      console.error('ProductRequestsPage.addDirectly: direct stock addition failed', {
-        productId: directForm.product_id || null,
-        status: error?.status,
-        message: error?.message,
-      });
-      setActionError(error?.status === 422 ? 'راجع الكمية وبيانات البطاقة.' : 'تعذّر إضافة الكمية. حدّث الصفحة وحاول مجددًا.');
-    } finally {
-      setDirectBusy(false);
-    }
-  }
-
   return (
     <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
-      <HubActions>
-        <Button variant="outline" icon={RefreshCw} onClick={requestsResource.refresh} disabled={requestsResource.isLoading}>{english ? 'Refresh' : 'تحديث'}</Button>
-        <Button icon={Plus} onClick={() => { setDirectForm(INITIAL_DIRECT); setDirectMode('existing'); setDirectOpen(true); }}>{english ? 'Direct stock addition' : 'إضافة مباشرة للأونلاين'}</Button>
-      </HubActions>
-
       {requestsResource.error ? <p className={styles.error} role="alert">{english ? 'Requests could not be loaded. Check the connection and refresh.' : 'تعذّر تحميل الطلبات. تحقق من الاتصال ثم حدّث القائمة.'}</p> : null}
       {productsResource.error ? <p className={styles.error} role="alert">{english ? 'Product cards could not be loaded. Refresh and try again.' : 'تعذّر تحميل بطاقات الأصناف، جرب تحديث الصفحة.'}</p> : null}
       {actionError && !selectedRequestId ? <p className={styles.error} role="alert">{actionError}</p> : null}
@@ -187,23 +129,6 @@ export default function ProductRequestsPage() {
         />;
       })()}
 
-      <Modal isOpen={directOpen} onClose={closeDirect} title="إضافة بضاعة مباشرة إلى متجر الأونلاين" size="lg" closeOnBackdrop={!directBusy} footer={<div className={styles.modalFooter}><span>سيسجل القرار فورًا في رصيد متجر الأونلاين.</span><div><Button variant="ghost" onClick={closeDirect} disabled={directBusy}>إلغاء</Button><Button type="submit" form="online-direct-add" icon={CheckIcon} loading={directBusy}>إضافة واعتماد</Button></div></div>}>
-        <form id="online-direct-add" className={styles.directForm} onSubmit={addDirectly}>
-          <label>نوع البطاقة<select value={directMode} onChange={(event) => { setDirectMode(event.target.value); setDirectForm(INITIAL_DIRECT); }}><option value="existing">بطاقة معتمدة</option><option value="new">بطاقة جديدة</option></select></label>
-          {directMode === 'existing' ? <label>الصنف<select required value={directForm.product_id} onChange={(event) => setDirectForm((current) => ({ ...current, product_id: event.target.value }))}><option value="">اختر بطاقة</option>{products.map((product) => <option key={product.id} value={product.id}>{product.name} · {moneyText(product.price, english)}</option>)}</select></label> : <>
-            <label>اسم الصنف<input required maxLength={255} value={directForm.name} onChange={(event) => setDirectForm((current) => ({ ...current, name: event.target.value }))} /></label>
-            <label>المادة والمواصفات<textarea required rows={3} value={directForm.details} onChange={(event) => setDirectForm((current) => ({ ...current, details: event.target.value }))} /></label>
-            <label>السعر المعتمد<input required type="number" min="0" step="0.01" value={directForm.price} onChange={(event) => setDirectForm((current) => ({ ...current, price: event.target.value }))} /></label>
-            <label className={styles.upload}><ImagePlus size={18} aria-hidden="true" />صورة البطاقة<input required type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setDirectImage(event.target.files?.[0] || null)} /></label>
-          </>}
-          <label>الكمية<input required type="number" min="1" step="1" value={directForm.quantity} onChange={(event) => setDirectForm((current) => ({ ...current, quantity: event.target.value }))} /></label>
-          {actionError ? <p className={styles.error} role="alert">{actionError}</p> : null}
-        </form>
-      </Modal>
     </div>
   );
-}
-
-function CheckIcon(props) {
-  return <BadgeCheck {...props} />;
 }

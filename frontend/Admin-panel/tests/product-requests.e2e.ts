@@ -16,6 +16,8 @@ async function closeMobileDrawerIfOpen(browser, navigation, activeItem) {
 }
 
 const hasArabicDigits = (browser) => browser.evaluate(() => /[\u0660-\u0669\u06F0-\u06F9]/.test(document.body.innerText));
+const headerButtons = (browser) => browser.evaluate(() => [...document.querySelectorAll('main header')]
+  .find((header) => header.querySelector('h1'))?.querySelectorAll('button').length ?? -1);
 
 test('an admin can review additions and modifications in English', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
@@ -181,7 +183,10 @@ test('an admin reviews a branch request and directly adds a product into the war
   await expect(savedCells.nth(1)).toHaveText('6');
   await linkedRequest.getByRole('button', 'إغلاق').tap();
 
-  await main.getByRole('button', 'إضافة مباشرة').tap();
+  // The approved Review Requests header has no buttons; direct addition lives on the Products tab.
+  expect(await headerButtons(browser)).toBe(0);
+  await main.getByRole('tab', 'المنتجات', { exact: true }).tap();
+  await main.getByRole('button', 'إضافة مباشرة', { exact: true }).tap();
   const dialog = screen.getByRole('dialog');
   await dialog.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي · مستودع' });
   await dialog.getByLabel('نوع البطاقة').selectOption({ label: 'بطاقة جديدة' });
@@ -191,6 +196,9 @@ test('an admin reviews a branch request and directly adds a product into the war
   await dialog.getByLabel('صورة البطاقة').setInputFiles('tests/fixtures/product-request.png');
   await dialog.getByLabel('الكمية').fill('6');
   await dialog.getByRole('button', 'إضافة واعتماد').tap();
+  await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
+  await main.getByRole('tab', 'مراجعة الطلبات', { exact: true }).tap();
+  await main.getByRole('button', 'كل الحالات').tap();
 
   const directRequest = () => main.getByRole('article').filter({ hasText: product }).filter({ hasText: 'تم الاعتماد' });
   await expect(directRequest().getByText('تم الاعتماد')).toBeVisible({ timeout: 10_000 });

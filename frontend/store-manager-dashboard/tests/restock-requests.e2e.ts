@@ -491,6 +491,19 @@ test('an Online Manager submits a restock request in English dark mode and canno
   await main.getByRole('tab', 'Review Requests', { exact: true }).tap();
   await expect(main.getByRole('tab', 'Review Requests', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   await expect(main.getByRole('article').filter({ hasText: requestNumber })).toHaveCount(0);
+  const headerButtons = () => browser.evaluate(() => [...document.querySelectorAll('main header')]
+    .find((header) => header.querySelector('h1'))?.querySelectorAll('button').length ?? -1);
+  // The approved Review Requests header has no buttons; direct addition lives on the Products tab, in both languages.
+  await expect(main.getByRole('tablist', 'Request type')).toBeVisible();
+  expect(await headerButtons()).toBe(0);
+  await main.getByRole('tab', 'Products', { exact: true }).tap();
+  await main.getByRole('button', 'Direct stock addition').tap();
+  const directDialog = screen.getByRole('dialog', 'Add stock directly to the Online store');
+  await expect(directDialog.getByLabel('Card type')).toBeVisible();
+  await expect(directDialog.getByRole('button', 'Add and approve')).toBeVisible();
+  await expect(directDialog).not.toContainText('الكمية');
+  await directDialog.getByRole('button', 'Cancel').tap();
+  await main.getByRole('tab', 'Review Requests', { exact: true }).tap();
   const reviewTypes = main.getByRole('tablist', 'Request type');
   await expect(reviewTypes.getByRole('tab', /^All/)).toHaveAttribute('aria-selected', 'true');
   await expect(reviewTypes.getByRole('tab', /^Addition Requests/)).toBeVisible();
