@@ -2,6 +2,7 @@ import { chromium } from 'playwright-core';
 import { randomUUID } from 'node:crypto';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { openStaffApiPage } from './staff-api-page';
 
 test('online manager claims shared support thread reflected to admin, while branch manager is denied support and sees only internal and fulfillment tabs', async ({ app, browser, screen }) => {
   const online = credentials.user('online');
@@ -89,7 +90,7 @@ test('online manager claims shared support thread reflected to admin, while bran
     // 4. Verify Admin sees the Online Manager's claim & reply, gets 409 on non-takeover claim, and can intervene.
     const adminCtx = await peerBrowser.newContext();
     const adminPage = await adminCtx.newPage();
-    await adminPage.goto(`${baseOrigin}/staff/login`);
+    await openStaffApiPage(adminPage, baseOrigin);
     const adminCheck = await adminPage.evaluate(async ({ email, password, convId }) => {
       const getCookie = (name: string) => {
         const prefix = `${name}=`;
@@ -173,7 +174,7 @@ test('online manager claims shared support thread reflected to admin, while bran
     // Branch manager sends a direct message while Online Manager is viewing the Support tab.
     const branchApiCtx = await peerBrowser.newContext();
     const branchApiPage = await branchApiCtx.newPage();
-    await branchApiPage.goto(`${baseOrigin}/staff/login`);
+    await openStaffApiPage(branchApiPage, baseOrigin);
     const hiddenDirectText = 'Hidden-Direct-Unread-2026';
     const sendHiddenStatus = await branchApiPage.evaluate(async ({ email, password, convId, body }) => {
       const getCookie = (name: string) => {

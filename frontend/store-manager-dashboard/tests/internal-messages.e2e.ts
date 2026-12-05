@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { openStaffApiPage } from './staff-api-page';
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 const fixtureImagePath = path.join(currentDir, 'fixtures', 'product-request.png');
@@ -245,7 +246,7 @@ test('revoked and logged-out authenticated WebSockets receive zero future privat
     // Open Online Manager context to send messages.
     const onlineCtx = await peerBrowser.newContext();
     const onlinePage = await onlineCtx.newPage();
-    await onlinePage.goto(`${baseOrigin}/staff/login`);
+    await openStaffApiPage(onlinePage, baseOrigin);
     const onlineLoginStatus = await onlinePage.evaluate(async ({ email, password }) => {
       const getCookie = (name: string) => {
         const prefix = `${name}=`;
@@ -302,7 +303,7 @@ test('revoked and logged-out authenticated WebSockets receive zero future privat
     // 2. Full revocation: Admin resets Branch Manager's password while Session B's WebSocket stays open!
     const adminCtx = await peerBrowser.newContext();
     const adminPage = await adminCtx.newPage();
-    await adminPage.goto(`${baseOrigin}/staff/login`);
+    await openStaffApiPage(adminPage, baseOrigin);
     const revokeResult = await adminPage.evaluate(async ({ email, password, targetEmail }) => {
       const getCookie = (name: string) => {
         const prefix = `${name}=`;
