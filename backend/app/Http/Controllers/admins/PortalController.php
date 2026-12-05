@@ -466,6 +466,7 @@ class PortalController extends Controller
                 'details' => ['nullable', 'required_without:product_id', 'string', 'max:10000'],
                 'price' => ['nullable', 'required_without:product_id', 'numeric', 'min:0'],
                 'image' => ['nullable', 'required_without:product_id', 'image', 'mimes:jpeg,jpg,png,webp', 'max:10240'],
+                'qr_enabled' => ['nullable', 'boolean'],
             ]);
             $store = Store::query()->findOrFail((int) $data['store_id']);
 

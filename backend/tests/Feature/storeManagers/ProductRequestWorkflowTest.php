@@ -310,6 +310,26 @@ class ProductRequestWorkflowTest extends TestCase
         $this->assertSame(0, (int) $product->fresh()->amount);
     }
 
+    public function test_direct_addition_of_a_new_card_keeps_the_optional_shared_qr_choice(): void
+    {
+        Storage::fake('public');
+        $onlineManager = $this->createOnlineManager();
+        $this->signInPortal($onlineManager);
+        $add = fn (string $name, string $qr) => $this->post('/api/online-manager/product-requests/direct-add', [
+            'name' => $name,
+            'details' => 'Brass, 18 cm',
+            'price' => 120,
+            'quantity' => 2,
+            'qr_enabled' => $qr,
+            'image' => UploadedFile::fake()->createWithContent('card.png', base64_decode(self::PNG_BASE64)),
+        ], ['Accept' => 'application/json'])->assertCreated();
+
+        $add('Direct No QR', '0');
+        $add('Direct With QR', '1');
+        $this->assertFalse((bool) Product::query()->where('name', 'Direct No QR')->value('qr_enabled'));
+        $this->assertTrue((bool) Product::query()->where('name', 'Direct With QR')->value('qr_enabled'));
+    }
+
     public function test_branch_product_table_uses_shared_cards_and_only_its_own_location_balance(): void
     {
         [$branchManager, , $branch] = $this->createStoreManagerWithStore();
