@@ -146,6 +146,10 @@ test('a branch manager submits a multi-item restock with an optional manager est
   await dialog.getByLabel('كمية Mosaic Mirror').fill('3');
   await dialog.getByLabel('كمية Copper Tray').fill('0');
   await expect(dialog.getByRole('alert')).toContainText('أكبر من 0');
+  // The invalid value is still there after closing and reopening, so its alert is too.
+  await dialog.getByRole('button', 'إغلاق', { exact: true }).last().tap();
+  await main.getByRole('button', 'مراجعة وإرسال طلب التعبئة (2)').tap();
+  await expect(dialog.getByRole('alert')).toContainText('أكبر من 0');
   await dialog.getByLabel('كمية Copper Tray').fill('-1');
   await expect(dialog.getByRole('alert')).toContainText('أكبر من 0');
   await dialog.getByLabel('كمية Copper Tray').fill('1');

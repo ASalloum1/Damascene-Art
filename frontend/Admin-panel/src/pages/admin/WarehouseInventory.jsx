@@ -68,7 +68,7 @@ export default function WarehouseInventory() {
         indicators: 'Inventory indicators', all: 'All Products', low: 'Low Stock', empty: 'Out of Stock',
         out: 'Out of stock', lowBadge: 'Low stock', inStock: 'In stock',
         levels: 'Product stock levels', heading: 'Warehouse & Branch Stock', hint: 'Alert at 3 units or less.',
-        search: 'Search stock items', placeholder: 'Search by name or SKU...', clear: 'Clear search', showAll: 'Show all products',
+        search: 'Search stock items', placeholder: 'Search by name or code...', clear: 'Clear search', showAll: 'Show all products',
         noMatch: 'No products match your search', noEmpty: 'No out-of-stock products', noLow: 'No low-stock products', noProducts: 'No products available',
         product: 'Product', balance: 'Physical Stock', status: 'Status', grant: 'Online grant', editGrant: 'Edit grant', batch: 'Grant to online store',
         loading: 'Loading stock...', error: 'Unable to load stock balances.', retry: 'Try again',

@@ -12,7 +12,6 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { toLatinNum } from '../utils/formatters.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
-import { HubActions } from '../../../shared/ProductsHubChrome.jsx';
 import styles from './InventoryPage.module.css';
 import { productCode } from '../../../shared/productCode.mjs';
 
@@ -54,11 +53,10 @@ export default function InventoryPage({ onNavigate, initialProductId = null }) {
     : (english ? 'Branch' : 'الفرع'));
   const label = english
     ? {
-        openRequests: 'My Requests',
         indicators: 'Inventory indicators', siteProducts: 'Site Products', lowStock: 'Low Stock', outOfStock: 'Out of Stock',
         out: 'Out of stock', low: 'Low stock', inStock: 'In stock',
         stockLevels: 'Product stock levels', heading: `${site} Stock`, hint: 'Alert at 3 units or less. Select products then click Review & Send Restock.',
-        search: 'Search stock items', placeholder: 'Search by name or SKU...', clearSearch: 'Clear search', showAll: 'Show all products',
+        search: 'Search stock items', placeholder: 'Search by name or code...', clearSearch: 'Clear search', showAll: 'Show all products',
         noMatch: 'No products match your search', noEmpty: 'No out-of-stock products', noLow: 'No low-stock products', noProducts: 'No products available',
         product: 'Product', balance: 'Physical Stock', status: 'Status', restock: 'Restock', add: 'Add to Request', added: 'Selected',
         selectionBar: 'Restock selection bar', review: 'Review & Send Restock', clearSelection: 'Clear selection',
@@ -69,7 +67,6 @@ export default function InventoryPage({ onNavigate, initialProductId = null }) {
         submitError: 'The restock request could not be submitted. Check your connection and try again.',
       }
     : {
-        openRequests: 'طلباتي',
         indicators: 'مؤشرات المخزون', siteProducts: 'أصناف الموقع', lowStock: 'مخزون منخفض', outOfStock: 'نافد المخزون',
         out: 'نافد', low: 'منخفض', inStock: 'متوفر',
         stockLevels: 'أرصدة الأصناف', heading: `أرصدة ${site}`, hint: 'تنبيه عند 3 قطع أو أقل. حدّد الأصناف المطلوبة ثم اضغط «مراجعة وإرسال طلب التعبئة».',
@@ -114,7 +111,6 @@ export default function InventoryPage({ onNavigate, initialProductId = null }) {
       const remaining = { ...quantities };
       delete remaining[id];
       setQuantities(remaining);
-      if (actionError === label.invalid && !Object.values(remaining).some(isInvalidQuantity)) setActionError('');
     } else {
       next.add(id);
     }
@@ -125,11 +121,13 @@ export default function InventoryPage({ onNavigate, initialProductId = null }) {
     }
   }
 
+  // Derived, so the alert is there whenever an invalid quantity is, including after reopening.
+  const hasInvalidQuantity = selectedProducts.some((product) => isInvalidQuantity(quantities[product.id]));
+  const formError = hasInvalidQuantity ? label.invalid : actionError;
+
   function updateQuantity(id, value) {
-    const next = { ...quantities, [id]: value };
-    setQuantities(next);
-    if (selectedProducts.some((product) => isInvalidQuantity(next[product.id]))) setActionError(label.invalid);
-    else setActionError('');
+    setQuantities({ ...quantities, [id]: value });
+    setActionError('');
   }
 
   function clearSelection() {
@@ -147,10 +145,7 @@ export default function InventoryPage({ onNavigate, initialProductId = null }) {
   async function submitRequest(event) {
     event.preventDefault();
     setActionError('');
-    if (selectedProducts.some((product) => isInvalidQuantity(quantities[product.id]))) {
-      setActionError(label.invalid);
-      return;
-    }
+    if (hasInvalidQuantity) return;
     const items = selectedProducts.map((product) => {
       const rawQuantity = String(quantities[product.id] ?? '').trim();
       return { product_id: product.id, quantity: rawQuantity === '' ? null : Number(rawQuantity) };
@@ -178,8 +173,6 @@ export default function InventoryPage({ onNavigate, initialProductId = null }) {
 
   return (
     <div className={styles.page} lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-approved-theme="">
-      <HubActions>{onlineManager ? <Button variant="outline" onClick={() => onNavigate?.('my-requests')}>{label.openRequests}</Button> : null}</HubActions>
-
       <div className={styles.metrics} role="group" aria-label={label.indicators}>
         {[
           ['all', label.siteProducts, products.length, Package, 'blue'],
@@ -306,10 +299,10 @@ export default function InventoryPage({ onNavigate, initialProductId = null }) {
         )}
       >
         <form id="restock-form" noValidate className={styles.modalForm} onSubmit={submitRequest}>
-          {actionError ? (
+          {formError ? (
             <p id="restock-quantity-error" className={styles.qtyError} role="alert">
               <AlertTriangle size={15} aria-hidden="true" />
-              <span>{actionError}</span>
+              <span>{formError}</span>
             </p>
           ) : null}
           {selectedProducts.map((product) => {
