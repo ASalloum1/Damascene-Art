@@ -51,6 +51,7 @@ if (!standalone && !existsSync(path.join(adminDir, 'node_modules', 'vite'))) {
   fail('main', `the admin reviewer portal serves /admin/ in this stack; run "npm ci" in ${adminDir}`);
 }
 
+const handedOut = new Set([appPort]);
 const backendPort = await freePort();
 const reverbPort = await freePort();
 const customerPort = await freePort();
@@ -371,7 +372,8 @@ function freePort() {
     server.on('error', reject);
     server.listen(0, '127.0.0.1', () => {
       const { port } = server.address();
-      server.close(() => resolve(port));
+      // The kernel can return a just-closed port again before its server has taken it.
+      server.close(() => resolve(handedOut.has(port) ? freePort() : (handedOut.add(port), port)));
     });
   });
 }
