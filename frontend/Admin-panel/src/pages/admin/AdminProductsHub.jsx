@@ -4,7 +4,6 @@ import ProductsHubChrome from '../../../../shared/ProductsHubChrome.jsx';
 
 const ProductsManagementPage = lazy(() => import('./ProductsManagement.jsx'));
 const WarehouseInventory = lazy(() => import('./WarehouseInventory.jsx'));
-const WarehouseAllowancesPage = lazy(() => import('./WarehouseAllowances.jsx'));
 const StockTransfersPage = lazy(() => import('./StockTransfers.jsx'));
 const ProductRequestsManagementPage = lazy(() => import('./ProductRequestsManagement.jsx'));
 
@@ -32,11 +31,7 @@ export default function AdminProductsHub({ onNavigate, navigationOptions = {}, o
     <ProductsHubChrome english={english} subtitle={subtitle} tabs={TABS} activeTab={activeTab} onSelect={(tabId) => onTabChange?.(tabId)}>
       <Suspense fallback={fallback}>
         {activeTab === 'warehouse' ? (
-          <>
-            <WarehouseInventory />
-            {/* Interim: the ADR 0006 grant editor stays here until the owner chooses its place in the design. */}
-            <WarehouseAllowancesPage />
-          </>
+          <WarehouseInventory />
         ) : activeTab === 'transfers' ? (
           <StockTransfersPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
         ) : activeTab === 'requests' ? (

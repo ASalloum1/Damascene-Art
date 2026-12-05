@@ -9,7 +9,8 @@ import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
 import StatCard from '../../components/ui/StatCard.jsx';
-import { describeApiError, fetchProducts, fetchStockTransfers } from '../../api/adminApi.js';
+import { describeApiError, fetchProducts, fetchStockTransfers, fetchWarehouseAllowances } from '../../api/adminApi.js';
+import GrantModal from './GrantModal.jsx';
 import { toLatinNum } from '../../utils/formatters.js';
 import { resolveImageUrl } from '../../utils/imageUrl.js';
 // Same approved stylesheet as the branch and online inventory, so the three stay identical.
@@ -34,18 +35,21 @@ export default function WarehouseInventory() {
   const [reloadKey, setReloadKey] = useState(0);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
+  const [allowances, setAllowances] = useState(() => new Map());
+  const [grantId, setGrantId] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
     const options = { signal: controller.signal };
-    Promise.all([fetchProducts(options), fetchStockTransfers(options)])
-      .then(([catalog, stock]) => {
+    Promise.all([fetchProducts(options), fetchStockTransfers(options), fetchWarehouseAllowances(options)])
+      .then(([catalog, stock, grants]) => {
         if (controller.signal.aborted) return;
         const totals = new Map();
         for (const balance of stock?.balances ?? []) {
           totals.set(balance.product_id, (totals.get(balance.product_id) ?? 0) + Number(balance.quantity));
         }
         setProducts((catalog?.products ?? []).map((product) => ({ ...product, stock: totals.get(product.id) ?? 0 })));
+        setAllowances(new Map((grants?.products ?? []).map((row) => [row.id, row])));
         setLoadError(null);
       })
       .catch((error) => {
@@ -63,7 +67,7 @@ export default function WarehouseInventory() {
         levels: 'Product stock levels', heading: 'Warehouse & Branch Stock', hint: 'Alert at 3 units or less.',
         search: 'Search stock items', placeholder: 'Search by name or SKU...', clear: 'Clear search', showAll: 'Show all products',
         noMatch: 'No products match your search', noEmpty: 'No out-of-stock products', noLow: 'No low-stock products', noProducts: 'No products available',
-        product: 'Product', balance: 'Physical Stock', status: 'Status',
+        product: 'Product', balance: 'Physical Stock', status: 'Status', grant: 'Online grant', editGrant: 'Edit grant',
         loading: 'Loading stock...', error: 'Unable to load stock balances.', retry: 'Try again',
       }
     : {
@@ -72,7 +76,7 @@ export default function WarehouseInventory() {
         levels: 'أرصدة الأصناف', heading: 'أرصدة المستودع والفروع', hint: 'تنبيه عند 3 قطع أو أقل.',
         search: 'بحث في أرصدة الأصناف', placeholder: 'بحث بالاسم أو الكود...', clear: 'مسح البحث', showAll: 'عرض كل الأصناف',
         noMatch: 'لا توجد أصناف مطابقة للبحث', noEmpty: 'لا توجد أصناف نافدة المخزون', noLow: 'لا توجد أصناف منخفضة المخزون', noProducts: 'لا توجد أصناف متوفرة',
-        product: 'الصنف', balance: 'الرصيد الفعلي', status: 'الحالة',
+        product: 'الصنف', balance: 'الرصيد الفعلي', status: 'الحالة', grant: 'منحة المتجر الإلكتروني', editGrant: 'تعديل المنحة',
         loading: 'جارٍ تحميل المخزون...', error: 'تعذّر تحميل أرصدة المخزون.', retry: 'إعادة المحاولة',
       };
 
@@ -148,11 +152,30 @@ export default function WarehouseInventory() {
                 ) },
                 { key: 'stock', label: label.balance, render: (stock) => <strong className={styles.balance}>{toLatinNum(stock)}</strong> },
                 { key: 'status', label: label.status, render: (_, product) => stockBadge(product.stock) },
+                // Owner-approved row action, placed like the branch inventory's "Add to Request" column.
+                { key: 'grant', label: label.grant, render: (_, product) => {
+                  const row = allowances.get(product.id);
+                  return (
+                    <Button size="sm" variant="outline" disabled={!row || (row.warehouse_quantity === 0 && row.granted_quantity === 0)} aria-label={`${label.editGrant}: ${product.name}`} onClick={() => setGrantId(product.id)}>
+                      {label.editGrant}
+                    </Button>
+                  );
+                } },
               ]}
             />
           </div>
         ) : null}
       </section>
+
+      {allowances.has(grantId) ? (
+        <GrantModal
+          key={grantId}
+          allowance={allowances.get(grantId)}
+          english={english}
+          onClose={() => setGrantId(null)}
+          onSaved={({ keepOpen = false } = {}) => { if (!keepOpen) setGrantId(null); setReloadKey((key) => key + 1); }}
+        />
+      ) : null}
     </div>
   );
 }

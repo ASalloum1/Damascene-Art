@@ -41,32 +41,53 @@ test('an admin updates the online warehouse grant within physical stock', { sess
   await expect(levels.getByRole('row')).toHaveCount(2);
   await main.getByLabel('بحث في أرصدة الأصناف').fill('');
 
-  const row = main.getByRole('region', 'أرصدة ومنح المستودع').getByRole('row').filter({ hasText: 'Mosaic Mirror' });
-  await expect(row).toBeVisible({ timeout: 10_000 });
-  await expect(row).toContainText('7');
-  expect(await hasArabicDigits(browser)).toBe(false);
-  await expectRtlViewport(browser, 1440);
-  const grant = row.getByLabel('منحة Mosaic Mirror');
+  // Owner-approved placement A: the row action opens a one-product window with live validation.
+  const row = levels.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
+  const edit = row.getByRole('button', 'تعديل المنحة: Mosaic Mirror');
+  const dialog = screen.getByRole('dialog', 'منحة المتجر الإلكتروني');
+  const grant = dialog.getByLabel('الكمية الممنوحة');
+  const save = dialog.getByRole('button', 'حفظ المنحة');
+  await edit.tap();
+  await expect(dialog).toContainText('رصيد المستودع: 7');
+  await grant.fill('8');
+  await expect(dialog.getByRole('alert')).toContainText('المنحة لا تتجاوز رصيد المستودع (7)');
+  await expect(save).toBeDisabled();
+  await grant.fill('-1');
+  await expect(dialog.getByRole('alert')).toContainText('أدخل عدداً صحيحاً');
 
   // Retries share this isolated database, so re-establish the seeded value first.
   await grant.fill('2');
-  await row.getByRole('button', 'حفظ منحة Mosaic Mirror').tap();
-  await expect(grant).toHaveValue('2');
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+  await save.tap();
+  await expect(dialog).toHaveCount(0);
+  await edit.tap();
+  await expect(dialog).toContainText('المنحة الحالية: 2');
   await grant.fill('4');
-  await row.getByRole('button', 'حفظ منحة Mosaic Mirror').tap();
-  await expect(row).toContainText('4', { timeout: 10_000 });
+  await save.tap();
+  await expect(dialog).toHaveCount(0);
+  await edit.tap();
+  await expect(dialog).toContainText('المنحة الحالية: 4');
+  await expect(grant).toHaveValue('4');
+  expect(await hasArabicDigits(browser)).toBe(false);
+  await app.screenshot('grant-row-window-ar-light-desktop');
+  await dialog.getByRole('button', 'إغلاق').last().tap();
 
   await browser.setViewport({ width: 390, height: 844 });
-  await expect(main.getByRole('heading', 'منح مخزون المستودع', { level: 2 })).toBeVisible();
-  await expect(row.getByLabel('منحة Mosaic Mirror')).toHaveValue('4');
+  await expect(edit).toBeVisible();
   await expectRtlViewport(browser, 390);
+  // The action takes the third column, as the branch inventory does in the approved layout.
+  expect(await browser.evaluate(() => [...document.querySelectorAll('section[aria-label="أرصدة الأصناف"] thead th')].filter((cell) => cell.offsetWidth > 0).length)).toBe(3);
   // Three tabs on the first row, the fourth centred below, as in the approved design.
   const tabTops = await browser.evaluate(() => [...document.querySelectorAll('[role="tablist"] [role="tab"]')].map((tab) => tab.offsetTop));
   expect(tabTops[1]).toBe(tabTops[0]);
   expect(tabTops[2]).toBe(tabTops[0]);
   expect(tabTops[3]).toBeGreaterThan(tabTops[0]);
+  await app.screenshot('grant-row-action-ar-light-mobile');
 
+  await edit.tap();
   await grant.fill('2');
-  await row.getByRole('button', 'حفظ منحة Mosaic Mirror').tap();
+  await save.tap();
+  await expect(dialog).toHaveCount(0);
+  await edit.tap();
   await expect(grant).toHaveValue('2');
 });
