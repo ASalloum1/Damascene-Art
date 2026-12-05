@@ -305,7 +305,7 @@ Each endpoint below includes the intended integration comment for the website or
 
 ### Stock Transfer Lifecycle
 
-Transfer creation does not hold inventory. The sender's `ship` confirmation atomically increases `reserved_quantity` while leaving physical `quantity` unchanged. Transfer responses use `awaiting_sender`, `in_transit`, `shortage`, `received`, or `resolved` statuses and include sent, received, unresolved, event-history, and location details.
+Transfer creation does not hold inventory. The sender's `ship` confirmation atomically increases `reserved_quantity` while leaving physical `quantity` unchanged. Transfer responses use `awaiting_sender`, `in_transit`, `shortage`, `received`, or `resolved` statuses and include sent, received, unresolved, event-history, and location details. `creator_name` names who opened the transfer, and `request_number` gives the linked restock request (`RR-…`) when an Admin allocated the transfer to one, otherwise `null`.
 
 Every action body includes an `idempotency_key` (string, max 120 characters). Receipt and shortage-resolution actions also include `quantity` (integer, at least 1). Lost resolution also requires `reason` (string, max 2000 characters). Repeating an action with the same transfer key does not apply stock movement twice.
 

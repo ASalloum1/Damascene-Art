@@ -7,6 +7,7 @@ use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\StoreStockBalance;
 use App\Models\User;
+use App\Support\ApiPresenter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\Concerns\CreatesPortalFixtures;
@@ -185,10 +186,11 @@ class RestockReviewWorkflowTest extends TestCase
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $secondSource->id, 'quantity' => 4]);
 
         $this->signInPortal($requester);
-        $lineId = $this->postJson('/api/store-manager/product-requests', [
+        $submitted = $this->postJson('/api/store-manager/product-requests', [
             'type' => 'restock',
             'items' => [['product_id' => $product->id, 'quantity' => 5]],
-        ])->assertCreated()->json('data.request.lines.0.id');
+        ])->assertCreated();
+        $lineId = $submitted->json('data.request.lines.0.id');
 
         $this->signInPortal($admin);
         $firstAllocation = $this->postJson('/api/admin/product-requests/restock/'.$lineId.'/allocations', [
@@ -223,6 +225,11 @@ class RestockReviewWorkflowTest extends TestCase
         // 4 in stock, 2 already awaiting this sender: only 2 more can be planned.
 
         $this->signInPortal($firstSender);
+        // The transfer card names its linked request and creator (#130 transfers design).
+        $card = collect($this->getJson('/api/store-manager/transfers')->assertOk()->json('data.transfers'))
+            ->firstWhere('id', $firstAllocation['transfer']['id']);
+        $this->assertSame($submitted->json('data.request.number'), $card['request_number']);
+        $this->assertSame(ApiPresenter::fullName($admin->first_name, $admin->last_name), $card['creator_name']);
         $this->postJson('/api/store-manager/transfers/'.$firstAllocation['transfer']['id'].'/ship', [
             'idempotency_key' => 'restock-split-first-shipped',
         ])->assertOk();
