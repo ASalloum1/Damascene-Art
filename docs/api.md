@@ -2955,7 +2955,7 @@ The `image` field contains the product image reference or `null`.
 
 Confirm the reviewed invoice. Confirmation records a sale and immutable line snapshots, conditionally decrements branch stock, and posts a signed treasury movement equal to the confirmed total in one transaction. Negotiated unit prices and an optional final total do not update catalog prices. When omitted, line prices use the current catalog price and the total is the line subtotal.
 
-Integration note: submit only after the manager confirms the invoice; keep draft changes client-side.
+This legacy staff endpoint remains available for existing clients. The paired-phone POS uses the server-owned draft and `/store-manager/pos/draft/sale` described below so phone scans and desktop quantity changes share the same revision.
 
 ```json
 {
@@ -2968,6 +2968,19 @@ Integration note: submit only after the manager confirms the invoice; keep draft
 ```
 
 Success `201` includes the confirmed total and item snapshots. Repeating the same request with the same key returns the existing sale without another stock decrement or treasury movement. Reusing a key for a different invoice, or confirming when the branch balance is insufficient, returns `409` and leaves the sale, stock, and treasury unchanged.
+
+### Paired phone scanner and POS draft
+
+All `/store-manager/pos/...` routes below require the staff cookie, staff CSRF for mutations, and a physical branch manager. Their responses are direct JSON, rather than the usual `data` wrapper. The server derives the branch from the staff account.
+
+- `POST /store-manager/pos/pairing-codes` returns an `id`, a one-use `code`, and `expires_in: 120`. The code is a secret; place it in the phone scanner URL fragment, never in a query string or server log. Generating a new code invalidates the previous unused code for the branch.
+- `GET /store-manager/pos/pairing-codes/{id}` returns `pending`, `consumed`, or `expired` for the issuing session.
+- `GET /store-manager/pos/phones` lists active paired grants and their labels, expiry, last scan, last heartbeat and scan count, plus `pos_ready` for the current validated branch POS lease. `PATCH /store-manager/pos/phones/{id}` updates `label`; `DELETE` on that path or on `/store-manager/pos/phones` revokes one or all branch phones.
+- `POST /store-manager/pos/draft/lease` accepts a UUID `tab_id` and boolean `realtime_ready`. It acquires or renews the exclusive 15-second lease and returns the draft state, generation, revision, lines, product details and a saved receipt when present. `DELETE` releases it. A different active tab receives `409`.
+- `PUT /store-manager/pos/draft/line` accepts `tab_id`, `revision`, `product_id`, and `quantity` (zero removes the line); stale revisions or unavailable quantities return `409`. `POST /store-manager/pos/draft/review` freezes the current revision; `POST /store-manager/pos/draft/edit` returns a review to editing or starts a fresh invoice after a receipt.
+- `POST /store-manager/pos/draft/scans/{id}/ack` accepts `tab_id` and atomically applies an eligible pending scan once. `POST /store-manager/pos/draft/sale` confirms the frozen draft with `tab_id`, `revision`, `confirmation_key`, `prices` (product ID and optional overridden unit price entries), and optional `final_total`. Retrying the same confirmation key is idempotent.
+
+The phone first exchanges `{ "code": "…", "label": "…" }` at `POST /pos/phone-pairings`; this returns a seven-day bearer token with `pos:scan` only. Subsequent phone endpoints require that persisted device token, not a staff or customer cookie: `GET /pos/phone`, `POST /pos/phone/heartbeat`, `DELETE /pos/phone`, `POST /pos/phone/scans`, and `GET /pos/phone/scans/{request_id}`. A scan includes a UUID `request_id` and product `code`; the result contains only its outcome and nonfinancial product/quantity feedback. No ready desktop returns `409`, and an unacknowledged request expires rather than being replayed. Camera access on a phone requires HTTPS. See [ADR 0016](../decisions/0016-phone-scanner-draft-and-readiness.md) for the lease, revocation and in-flight boundaries.
 
 ### GET `/store-manager/dashboard`
 

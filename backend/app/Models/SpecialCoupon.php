@@ -12,6 +12,7 @@ class SpecialCoupon extends Model
 
     protected $fillable = [
         'admin_id',
+        'created_by_user_id',
         'customer_id',
         'name',
         'code',
@@ -23,6 +24,11 @@ class SpecialCoupon extends Model
     public function admin(): BelongsTo
     {
         return $this->belongsTo(Admin::class);
+    }
+
+    public function createdBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by_user_id');
     }
 
     public function customer(): BelongsTo

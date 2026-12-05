@@ -333,10 +333,10 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
   );
 }
 
-export function MyOrdersPage({ onNavigate }) {
+export function MyOrdersPage({ onNavigate, params }) {
   const { baseUrl, buildRequestInit } = useApi();
   const [orders, setOrders] = useState([]);
-  const [selectedOrderId, setSelectedOrderId] = useState(null);
+  const selectedOrderId = params?.orderId ? Number(params.orderId) : null;
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -392,7 +392,7 @@ export function MyOrdersPage({ onNavigate }) {
         {selectedOrderId ? (
           <OrderDetails
             orderId={selectedOrderId}
-            onBack={() => setSelectedOrderId(null)}
+            onBack={() => onNavigate?.('my-orders')}
             onNavigate={onNavigate}
           />
         ) : isLoading ? (
@@ -433,7 +433,7 @@ export function MyOrdersPage({ onNavigate }) {
                     variant="outline"
                     size="sm"
                     ariaLabel={`عرض تفاصيل الطلب ${order.order_number}`}
-                    onClick={() => setSelectedOrderId(order.id)}
+                    onClick={() => onNavigate?.('my-orders', { orderId: order.id })}
                   >
                     عرض التفاصيل
                   </Button>

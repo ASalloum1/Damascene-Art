@@ -1,4 +1,4 @@
-# 0016. Separate transfer planning capacity from available stock
+# 0017. Separate transfer planning capacity from available stock
 
 - **Status:** Accepted
 - **Date:** 2026-12-03

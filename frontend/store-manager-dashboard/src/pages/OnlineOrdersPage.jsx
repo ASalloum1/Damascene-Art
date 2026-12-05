@@ -34,7 +34,7 @@ export default function OnlineOrdersPage({ navigationOptions = {} }) {
     if (requestedOrderId && orders.some((order) => Number(order.id) === requestedOrderId)) {
       setSelectedId(requestedOrderId);
     }
-  }, [navigationOptions.orderId, orders]);
+  }, [navigationOptions.orderId, navigationOptions.navNonce, orders]);
 
   useEffect(() => {
     if (!isLoading && selectedOrder) {
@@ -45,7 +45,7 @@ export default function OnlineOrdersPage({ navigationOptions = {} }) {
           : null;
       if (targetId) focusDashboardRecord(targetId);
     }
-  }, [isLoading, navigationOptions.allocationId, navigationOptions.orderId, selectedOrder]);
+  }, [isLoading, navigationOptions.allocationId, navigationOptions.orderId, navigationOptions.navNonce, selectedOrder]);
 
   async function runAction(key, endpoint, ...args) {
     setSavingKey(key);

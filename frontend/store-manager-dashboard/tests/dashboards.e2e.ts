@@ -11,79 +11,233 @@ async function waitForMobileSidebarToClose(browser) {
   }), { message: 'the mobile sidebar should finish moving offscreen' }).toBe(true);
 }
 
+async function assertNoHorizontalOverflow(browser) {
+  const overflow = await browser.evaluate(() => (
+    document.documentElement.scrollWidth - window.innerWidth
+  ));
+  expect(overflow).toBeLessThanOrEqual(2);
+}
+
+async function assertWesternDigitsOnly(browser) {
+  const hasArabicIndic = await browser.evaluate(() => {
+    const root = document.querySelector('[data-testid="daily-workbench"]');
+    return /[\u0660-\u0669]/.test(root?.textContent || '');
+  });
+  expect(hasArabicIndic).toBe(false);
+}
+
 async function captureMobileDashboard(app, browser, screen, screenshotName) {
   await browser.setViewport({ width: 390, height: 844 });
   await waitForMobileSidebarToClose(browser);
   await expect(screen.getByRole('banner').getByRole('button', 'فتح القائمة')).toBeVisible();
+  await assertNoHorizontalOverflow(browser);
   await app.screenshot(screenshotName);
   await browser.setViewport({ width: 1280, height: 720 });
 }
 
-test('branch dashboard keeps branch tasks scoped and opens the selected allocation detail', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+test('branch dashboard renders Design B, 3-section treasury, persisted cash count, and task navigation', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await app.open('/store/');
-  await expect(main.getByRole('heading', 'لوحة الفرع', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+
   const initialPageModules = await browser.evaluate(() => performance.getEntriesByType('resource')
     .map((entry) => new URL(entry.name).pathname)
     .filter((pathname) => pathname.includes('/src/pages/')));
   expect(initialPageModules.some((pathname) => pathname.endsWith('/FinancialReportsPage.jsx'))).toBe(false);
   expect(initialPageModules.some((pathname) => pathname.endsWith('/OnlineOrdersPage.jsx'))).toBe(false);
+
+  await assertWesternDigitsOnly(browser);
   await app.screenshot('branch-dashboard-desktop');
+
+  // Verify AR/EN and Light/Dark switches on workbench
+  await main.getByTestId('workbench-lang-toggle').tap();
+  await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'ltr');
+  await expect(main.getByRole('heading', /Home/, { level: 1 })).toBeVisible();
+  await main.getByTestId('workbench-theme-toggle').tap();
+  await expect(main.getByTestId('daily-workbench')).toHaveAttribute('data-theme', 'dark');
+  await main.getByTestId('workbench-theme-toggle').tap();
+  await expect(main.getByTestId('daily-workbench')).toHaveAttribute('data-theme', 'light');
+  await main.getByTestId('workbench-lang-toggle').tap();
+  await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'rtl');
+
   await captureMobileDashboard(app, browser, screen, 'branch-dashboard-mobile');
 
+  // Open centered Branch Treasury popup and verify 3 sections + collapsed chronological cash movements
+  await main.getByTestId('open-treasury-popup').tap();
+  await expect(screen.getByTestId('centered-popup-dialog')).toBeVisible();
+  await expect(screen.getByTestId('branch-treasury-section-1')).toBeVisible();
+  await expect(screen.getByTestId('branch-treasury-section-2')).toBeVisible();
+  await expect(screen.getByTestId('branch-treasury-section-3')).toBeVisible();
+  const movementsToggle = screen.getByTestId('cash-movements-toggle');
+  await expect(movementsToggle).toHaveAttribute('aria-expanded', 'false');
+  await movementsToggle.tap();
+  await expect(movementsToggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(screen.getByTestId('cash-movements-list')).toBeVisible();
+
+  // Save a persisted cash count from inside the popup and verify live status update persists after reload
+  const countInput = screen.getByTestId('centered-popup-dialog').getByRole('spinbutton');
+  await countInput.fill('0');
+  const saveCountBtn = screen.getByTestId('centered-popup-dialog').getByRole('button', 'حفظ العدّ الفعلي');
+  await saveCountBtn.tap();
+  await expect(screen.getByTestId('centered-popup-dialog')).toHaveCount(0);
+  await expect(main.getByTestId('rail-cash-count-pill')).toContainText(/مطابق|فرق/);
+
+  // Reload to confirm persistence from server
+  await app.open('/store/');
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByTestId('rail-cash-count-pill')).not.toContainText('بلا عدّ');
+
+  // Expand branch fulfillment task inline and open full detail screen
   const dashboardTask = main.getByTestId('dashboard-task-order_allocations_awaiting_handoff');
   await expect(dashboardTask).toBeVisible();
   await expect(main.getByTestId('dashboard-task-incoming_allocations_awaiting_receipt')).toHaveCount(0);
-  const allocation = dashboardTask.getByRole('button', 'DA-E2E-70-001');
-  await expect(allocation).toBeVisible();
-  await allocation.tap();
+  const allocationTrigger = dashboardTask.getByRole('button', /DA-E2E-70-001/);
+  await expect(allocationTrigger).toBeVisible();
+  await allocationTrigger.tap();
+  await dashboardTask.getByRole('button', 'فتح السجل').tap();
 
   await expect(main.getByRole('heading', 'تجهيز طلبات الأونلاين', { level: 1 })).toBeVisible();
   const selectedTask = main.getByRole('article').filter({ hasText: 'DA-E2E-70-001' });
   await expect(selectedTask).toContainText('Fulfillment Test Bowl');
 
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'لوحة التحكم').tap();
-  await expect(main.getByRole('heading', 'لوحة الفرع', { level: 1 })).toBeVisible();
+  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'الرئيسية').tap();
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible();
+  const businessDate = await browser.evaluate(async () => {
+    const response = await fetch('/api/store-manager/dashboard', { headers: { accept: 'application/json' } });
+    if (!response.ok) throw new Error(`Dashboard date request failed: ${response.status}`);
+    return (await response.json()).data.workbench.business_date;
+  });
   await main.getByTestId('dashboard-metric-today_pos_sales').tap();
   await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
   await expect.poll(() => browser.evaluate(() => performance.getEntriesByType('resource')
     .some((entry) => new URL(entry.name).pathname.endsWith('/FinancialReportsPage.jsx')))).toBe(true);
-  await expect(main.getByRole('tab', 'المبيعات')).toHaveAttribute('aria-selected', 'true');
-  const businessDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Damascus' }).format(new Date());
+  await expect(main.getByRole('tablist', 'أقسام التقارير والإحصائيات').getByRole('tab', 'المبيعات')).toHaveAttribute('aria-selected', 'true');
+  expect(businessDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  expect(new URL(await browser.url()).searchParams.get('date')).toBe(businessDate);
   await expect(main.getByLabel('من تاريخ')).toHaveValue(businessDate);
   await expect(main.getByLabel('إلى تاريخ')).toHaveValue(businessDate);
 });
 
-test('online dashboard opens its incoming allocation and omits branch-only dispatch tasks', { session: 'online-manager' }, async ({ app, browser, screen }) => {
+test('online dashboard renders 3-section treasury, separate receivables, and incoming allocation flow', { session: 'online-manager' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await app.open('/store/');
-  await expect(main.getByRole('heading', 'لوحة الأونلاين', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+
   const initialPageModules = await browser.evaluate(() => performance.getEntriesByType('resource')
     .map((entry) => new URL(entry.name).pathname)
     .filter((pathname) => pathname.includes('/src/pages/')));
   expect(initialPageModules.some((pathname) => pathname.endsWith('/InventoryPage.jsx'))).toBe(false);
   expect(initialPageModules.some((pathname) => pathname.endsWith('/OnlineOrdersPage.jsx'))).toBe(false);
+
+  await assertWesternDigitsOnly(browser);
   await app.screenshot('online-dashboard-desktop');
   await captureMobileDashboard(app, browser, screen, 'online-dashboard-mobile');
 
+  // Verify separate Branch Receivables table is visible on Online dashboard
+  await expect(main.getByTestId('branch-receivables-table')).toBeVisible();
+
+  // Open centered Online Treasury popup and verify 3 sections + collapsed movements
+  await main.getByTestId('open-treasury-popup').tap();
+  await expect(screen.getByTestId('centered-popup-dialog')).toBeVisible();
+  await expect(screen.getByTestId('online-treasury-section-1')).toBeVisible();
+  await expect(screen.getByTestId('online-treasury-section-2')).toBeVisible();
+  await expect(screen.getByTestId('online-treasury-section-3')).toBeVisible();
+  const movementsToggle = screen.getByTestId('cash-movements-toggle');
+  await expect(movementsToggle).toHaveAttribute('aria-expanded', 'false');
+  await movementsToggle.tap();
+  await expect(movementsToggle).toHaveAttribute('aria-expanded', 'true');
+  await screen.getByTestId('centered-popup-dialog').getByRole('button', 'إغلاق النافذة المنبثقة').tap();
+  await expect(screen.getByTestId('centered-popup-dialog')).toHaveCount(0);
+
+  // Expand incoming allocation inline and open Online Orders record
   const incomingTask = main.getByTestId('dashboard-task-incoming_allocations_awaiting_receipt');
   await expect(incomingTask).toBeVisible();
   await expect(main.getByTestId('dashboard-task-outgoing_transfers_awaiting_dispatch')).toHaveCount(0);
-  const allocation = incomingTask.getByRole('button', 'DA-E2E-70-001');
-  await expect(allocation).toBeVisible();
-  await allocation.tap();
+  const allocationTrigger = incomingTask.getByRole('button', /DA-E2E-70-001/);
+  await expect(allocationTrigger).toBeVisible();
+  await allocationTrigger.tap();
+  await incomingTask.getByRole('button', 'فتح السجل').tap();
 
   await expect.poll(() => browser.evaluate(() => performance.getEntriesByType('resource')
     .some((entry) => new URL(entry.name).pathname.endsWith('/OnlineOrdersPage.jsx')))).toBe(true);
   await expect(main.getByText('طلب رقم DA-E2E-70-001')).toBeVisible();
   await expect(main.getByText('Fulfillment Test Bowl')).toBeVisible();
 
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'لوحة الأونلاين').tap();
-  await expect(main.getByRole('heading', 'لوحة الأونلاين', { level: 1 })).toBeVisible();
+  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'الرئيسية').tap();
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible();
   await main.getByTestId('dashboard-metric-today_online_sales').tap();
   await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
-  await expect(main.getByRole('tab', 'المبيعات')).toHaveAttribute('aria-selected', 'true');
-  const businessDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Damascus' }).format(new Date());
+  await expect(main.getByRole('tablist', 'أقسام التقارير والإحصائيات').getByRole('tab', 'المبيعات')).toHaveAttribute('aria-selected', 'true');
+  const businessDate = await browser.evaluate(async () => {
+    const response = await fetch('/api/online-manager/dashboard', { headers: { accept: 'application/json' } });
+    if (!response.ok) throw new Error(`Dashboard date request failed: ${response.status}`);
+    return (await response.json()).data.workbench.business_date;
+  });
+  expect(businessDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  expect(new URL(await browser.url()).searchParams.get('date')).toBe(businessDate);
   await expect(main.getByLabel('من تاريخ')).toHaveValue(businessDate);
   await expect(main.getByLabel('إلى تاريخ')).toHaveValue(businessDate);
+});
+
+test('open online workbench automatically updates balance and stale count status after external expense without manual refresh', { session: 'online-manager' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/store/');
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+
+  const cookies = await browser.cookies();
+  const cookieHeader = cookies.map((c) => `${c.name}=${c.value}`).join('; ');
+  const xsrfCookie = cookies.find((c) => c.name === 'XSRF-STAFF');
+  const xsrfToken = xsrfCookie ? decodeURIComponent(xsrfCookie.value) : '';
+  const appOrigin = new URL(app.baseUrl).origin;
+  const api = (path, init = {}) => fetch(new URL(path, app.baseUrl), {
+    ...init,
+    headers: {
+      cookie: cookieHeader,
+      origin: appOrigin,
+      referer: `${appOrigin}/store/`,
+      accept: 'application/json',
+      'content-type': 'application/json',
+      ...(xsrfToken ? { 'X-XSRF-TOKEN': xsrfToken } : {}),
+      ...(init.headers || {}),
+    },
+  });
+
+  // Read current calculated balance from an independent session request and save a matching cash count.
+  const initialDashRes = await api('/api/online-manager/dashboard');
+  expect(initialDashRes.ok).toBe(true);
+  const initialDash = await initialDashRes.json();
+  const currentBalance = initialDash.data.workbench.site.treasury.calculated_balance;
+
+  const countRes = await api('/api/online-manager/treasury/counts', {
+    method: 'POST',
+    body: JSON.stringify({
+      actual_amount: String(currentBalance),
+      expected_balance: String(currentBalance),
+    }),
+  });
+  expect(countRes.status).toBe(201);
+
+  // Without clicking Refresh, the open workbench automatically picks up the matched count.
+  await expect(main.getByTestId('rail-cash-count-pill')).toContainText('مطابق', { timeout: 12_000 });
+
+  await main.getByTestId('open-treasury-popup').tap();
+  const draftCount = screen.getByTestId('centered-popup-dialog').getByRole('spinbutton');
+  await draftCount.fill('123.45');
+
+  // External session posts a store expense of 15.00; do NOT click Refresh.
+  const expenseRes = await api('/api/online-manager/expenses', {
+    method: 'POST',
+    body: JSON.stringify({
+      request_key: crypto.randomUUID(),
+      description: 'External tab utility expense',
+      category: 'supplies',
+      amount: 15,
+    }),
+  });
+  expect(expenseRes.status).toBe(201);
+
+  // Open workbench automatically refreshes and transitions status to stale ("تغيّر الرصيد (+15 $)").
+  await expect(main.getByTestId('rail-cash-count-pill')).toContainText('تغيّر الرصيد (+15 $)', { timeout: 12_000 });
+  await expect(draftCount).toHaveValue('123.45');
+  expect(await browser.evaluate(() => document.activeElement?.getAttribute('type'))).toBe('number');
 });

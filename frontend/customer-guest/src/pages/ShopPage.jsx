@@ -7,23 +7,15 @@ import { Button } from '../components/Button.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { fetchCategories, formatCount, searchProducts } from '../api/catalogApi.js';
+import {
+  DEFAULT_SHOP_FILTERS,
+  parseShopQuery,
+  serializeShopQuery,
+} from '../router/storefrontRoutes.js';
 import styles from './ShopPage.module.css';
 
 const PAGE_SIZE = 9;
 const EMPTY_PRODUCTS = [];
-
-// Store and category filter on the server (GET search?store_id=&category_id=);
-// price, rating, stock and sort apply to the loaded list, since the backend
-// has no parameters for them.
-const DEFAULT_FILTERS = {
-  storeId: '',
-  categoryId: '',
-  minPrice: '',
-  maxPrice: '',
-  minRating: 0,
-  inStockOnly: false,
-  sort: 'newest',
-};
 
 const SORTS = [
   { value: 'newest', label: 'الأحدث', compare: (a, b) => b.createdAt - a.createdAt || b.id - a.id },
@@ -44,11 +36,10 @@ function parsePrice(value) {
   return Number.isFinite(number) && number >= 0 ? number : null;
 }
 
-export function ShopPage({ onNavigate }) {
+export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
   const { baseUrl, setSelectedProductId } = useApi();
   const [filterOpen, setFilterOpen] = useState(false);
-  const [filters, setFilters] = useState(DEFAULT_FILTERS);
-  const [page, setPage] = useState(1);
+  const { filters, page } = useMemo(() => parseShopQuery(routeQuery), [routeQuery]);
   const [categories, setCategories] = useState([]);
   const [stores, setStores] = useState([]);
   // The last finished products request: { key, status: 'ready' | 'error', products }.
@@ -94,14 +85,21 @@ export function ShopPage({ onNavigate }) {
     return () => controller.abort();
   }, [baseUrl, storeId, categoryId, requestKey]);
 
+  const commitShopState = useCallback((nextFilters, nextPage) => {
+    const search = serializeShopQuery(nextFilters, nextPage);
+    onReplaceUrl?.(`/shop${search}`);
+  }, [onReplaceUrl]);
+
   const updateFilters = useCallback((patch) => {
-    setFilters((prev) => ({ ...prev, ...patch }));
-    setPage(1);
-  }, []);
+    commitShopState({ ...filters, ...patch }, 1);
+  }, [commitShopState, filters]);
+
+  const setPage = useCallback((nextPage) => {
+    commitShopState(filters, nextPage);
+  }, [commitShopState, filters]);
 
   const resetFilters = () => {
-    setFilters((prev) => ({ ...DEFAULT_FILTERS, sort: prev.sort }));
-    setPage(1);
+    commitShopState({ ...DEFAULT_SHOP_FILTERS, sort: filters.sort }, 1);
   };
 
   const visibleCategories = storeId
@@ -143,7 +141,7 @@ export function ShopPage({ onNavigate }) {
 
   const openProduct = (productId) => {
     setSelectedProductId(productId);
-    onNavigate?.('product');
+    onNavigate?.('product', { productId });
   };
 
   // The sidebar and the mobile sheet can both be in the page, so each copy

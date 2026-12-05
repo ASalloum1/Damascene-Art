@@ -1,0 +1,450 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+import { test } from '@e2e-dev/web';
+import { credentials, expect } from 'e2e';
+
+const currentDir = path.dirname(fileURLToPath(import.meta.url));
+const fixtureImagePath = path.join(currentDir, '../../store-manager-dashboard/tests/fixtures/product-request.png');
+
+test('registered customer submits Contact Us with private image, receives live Support Team reply, auto-reopens closed thread, and passes AR/EN dark 390x844 checks', async ({ app, browser, screen }) => {
+  const customer = credentials.user('customer');
+  const admin = credentials.user('admin');
+  const adminSeedPassword = process.env.E2E_USER_ADMIN_PASSWORD || 'password123';
+
+  // 0. Guest Contact Us dark-mode primary Sign in button contrast (normal + hover across explicit dark, system dark, explicit light under dark OS) + closed drawer hidden in EN.
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/contact');
+  await expect(screen.getByRole('button', /تسجيل الدخول/)).toBeVisible({ timeout: 15_000 });
+  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
+  await expect(screen.getByRole('button', 'Sign in')).toBeVisible({ timeout: 5_000 });
+
+  const measurePrimaryBtnContrast = async (btnLabel: string) => {
+    const btn = screen.getByRole('button', btnLabel);
+    await expect(btn).toBeVisible({ timeout: 5_000 });
+    const rest = await browser.evaluate((label) => {
+      const parseRgb = (s: string) => {
+        const m = s.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+        return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : [0, 0, 0];
+      };
+      const lum = ([r, g, b]: number[]) => {
+        const a = [r, g, b].map((v) => {
+          const x = v / 255;
+          return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2];
+      };
+      const contrast = (fg: string, bg: string) => {
+        const l1 = lum(parseRgb(fg));
+        const l2 = lum(parseRgb(bg));
+        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      };
+      const el = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-support-theme] button')).find(
+        (b) => b.textContent?.trim() === label,
+      );
+      if (!el) return { found: false, ratio: 0, fg: '', bg: '' };
+      const cs = getComputedStyle(el);
+      return { found: true, ratio: contrast(cs.color, cs.backgroundColor), fg: cs.color, bg: cs.backgroundColor };
+    }, btnLabel);
+    await btn.hover();
+    await browser.evaluate(async () => {
+      document.getAnimations().forEach((anim) => anim.finish());
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    });
+    const hovered = await browser.evaluate((label) => {
+      const parseRgb = (s: string) => {
+        const m = s.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+        return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : [0, 0, 0];
+      };
+      const lum = ([r, g, b]: number[]) => {
+        const a = [r, g, b].map((v) => {
+          const x = v / 255;
+          return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2];
+      };
+      const contrast = (fg: string, bg: string) => {
+        const l1 = lum(parseRgb(fg));
+        const l2 = lum(parseRgb(bg));
+        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      };
+      const el = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-support-theme] button')).find(
+        (b) => b.textContent?.trim() === label,
+      );
+      if (!el) return { found: false, ratio: 0, fg: '', bg: '' };
+      const cs = getComputedStyle(el);
+      return { found: true, ratio: contrast(cs.color, cs.backgroundColor), fg: cs.color, bg: cs.backgroundColor };
+    }, btnLabel);
+    return { rest, hovered };
+  };
+
+  // Explicit dark on guest Sign in button + verify closed mobile drawer is hidden in EN desktop.
+  await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
+  const guestDark = await measurePrimaryBtnContrast('Sign in');
+  expect(guestDark.rest.found).toBe(true);
+  expect(guestDark.rest.ratio).toBeGreaterThanOrEqual(4.5);
+  expect(guestDark.hovered.ratio).toBeGreaterThanOrEqual(4.5);
+
+  const closedDrawerVisibility = await browser.evaluate(() => {
+    const drawer = document.querySelector<HTMLElement>('[role="dialog"][aria-label="قائمة التنقل"]');
+    return drawer ? getComputedStyle(drawer).visibility : 'missing';
+  });
+  expect(closedDrawerVisibility).toBe('hidden');
+
+  // System dark & explicit light under dark OS media emulation on guest Sign in button.
+  await browser.emulateMedia({ colorScheme: 'dark' });
+  await screen.getByLabel('Appearance').selectOption({ value: 'system' });
+  const guestSystemDark = await measurePrimaryBtnContrast('Sign in');
+  expect(guestSystemDark.rest.ratio).toBeGreaterThanOrEqual(4.5);
+  expect(guestSystemDark.hovered.ratio).toBeGreaterThanOrEqual(4.5);
+
+  await screen.getByLabel('Appearance').selectOption({ value: 'light' });
+  const guestLightUnderDarkOs = await measurePrimaryBtnContrast('Sign in');
+  expect(guestLightUnderDarkOs.rest.ratio).toBeGreaterThanOrEqual(4.5);
+  expect(guestLightUnderDarkOs.hovered.ratio).toBeGreaterThanOrEqual(4.5);
+
+  // Restore AR + light + light OS before proceeding with customer sign-in flow.
+  await browser.emulateMedia({ colorScheme: 'light' });
+  await screen.getByLabel('Language').selectOption({ value: 'ar' });
+
+  // 1. Sign in as registered customer.
+  await app.open('/login');
+  await screen.getByLabel('البريد الإلكتروني').fill(customer.username);
+  await screen.getByLabel('كلمة المرور').fill(customer.password);
+  await screen.getByRole('button', 'تسجيل الدخول').tap();
+  await expect(browser).toHaveURL('/account', { timeout: 15_000 });
+
+  const baseOrigin = await browser.evaluate(() => window.location.origin);
+
+  // 2. Navigate to Contact Us page (with NO conversation selected yet -> empty inbox primary button check).
+  await screen.getByRole('button', /تواصل معنا/).first().tap();
+  await expect(screen.getByRole('tab', /محادثات الدعم/)).toBeVisible({ timeout: 15_000 });
+  await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
+
+  // Check empty-inbox primary button ("Start a support conversation") across explicit dark, system dark, explicit light under dark OS.
+  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
+  await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
+  const emptyInboxDark = await measurePrimaryBtnContrast('Start a support conversation');
+  expect(emptyInboxDark.rest.found).toBe(true);
+  expect(emptyInboxDark.rest.ratio).toBeGreaterThanOrEqual(4.5);
+  expect(emptyInboxDark.hovered.ratio).toBeGreaterThanOrEqual(4.5);
+
+  await browser.emulateMedia({ colorScheme: 'dark' });
+  await screen.getByLabel('Appearance').selectOption({ value: 'system' });
+  const emptyInboxSystemDark = await measurePrimaryBtnContrast('Start a support conversation');
+  expect(emptyInboxSystemDark.rest.ratio).toBeGreaterThanOrEqual(4.5);
+  expect(emptyInboxSystemDark.hovered.ratio).toBeGreaterThanOrEqual(4.5);
+
+  await screen.getByLabel('Appearance').selectOption({ value: 'light' });
+  const emptyInboxLightUnderDarkOs = await measurePrimaryBtnContrast('Start a support conversation');
+  expect(emptyInboxLightUnderDarkOs.rest.ratio).toBeGreaterThanOrEqual(4.5);
+  expect(emptyInboxLightUnderDarkOs.hovered.ratio).toBeGreaterThanOrEqual(4.5);
+
+  await browser.emulateMedia({ colorScheme: 'light' });
+  await screen.getByLabel('Language').selectOption({ value: 'ar' });
+  await expect(screen.getByRole('tab', /محادثات الدعم/)).toBeVisible({ timeout: 5_000 });
+
+  // 2b. Verify live proactive thread delivery when customer has NO conversation selected.
+  const proactiveBrowser = await chromium.launch({ headless: true });
+  try {
+    const proactiveCtx = await proactiveBrowser.newContext();
+    const proactivePage = await proactiveCtx.newPage();
+    await proactivePage.goto(`${baseOrigin}/staff/login`);
+    const proactiveSubject = 'Proactive Live Inbox 2026';
+    const proactiveBody = 'Hello! Proactive update from Support Team.';
+    const proactiveStatus = await proactivePage.evaluate(async ({ email, password, subject, body }) => {
+      const getCookie = (name: string) => {
+        const prefix = `${name}=`;
+        const hit = document.cookie.split('; ').find((c) => c.startsWith(prefix));
+        return hit ? decodeURIComponent(hit.slice(prefix.length)) : '';
+      };
+      await fetch('/sanctum/staff/csrf-cookie', { credentials: 'include' });
+      const loginRes = await fetch('/api/staff/login', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': getCookie('XSRF-STAFF') },
+        body: JSON.stringify({ email, password }),
+      });
+      if (!loginRes.ok) return loginRes.status;
+
+      const custRes = await fetch('/api/staff/support-conversations/customers', {
+        credentials: 'include',
+        headers: { Accept: 'application/json' },
+      });
+      const custJson = await custRes.json();
+      const target = (custJson.data?.customers ?? []).find((c: { email: string }) => c.email === 'customer1@example.com') ?? custJson.data?.customers?.[0];
+      if (!target?.id) return 404;
+
+      const createRes = await fetch('/api/staff/support-conversations', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': getCookie('XSRF-STAFF') },
+        body: JSON.stringify({ customer_user_id: target.id, subject, body }),
+      });
+      return createRes.status;
+    }, { email: admin.username, password: adminSeedPassword, subject: proactiveSubject, body: proactiveBody });
+    expect(proactiveStatus).toBe(201);
+    await proactiveCtx.close();
+
+    // Proactive conversation and unread badge appear LIVE in the customer inbox without reloading.
+    await expect(screen.getByRole('button', new RegExp(proactiveSubject))).toBeVisible({ timeout: 15_000 });
+    await expect(screen.getByRole('tab', /محادثات الدعم/).getByText('1')).toBeVisible({ timeout: 10_000 });
+  } finally {
+    await proactiveBrowser.close();
+  }
+
+  // 3. Submit a new Contact Us support request with a private image.
+  await screen.getByRole('tab', /مراسلة دعم جديدة/).tap();
+  const subjectText = 'Damaged walnut box 2026';
+  const initialBody = 'Please inspect the inlaid lid photo attached.';
+
+  const submitPromise = browser.waitForResponse(/\/api\/customers\/contact-us$/);
+  await screen.getByLabel('الموضوع').fill(subjectText);
+  await screen.getByLabel('الرسالة').fill(initialBody);
+  await screen.getByLabel('إرفاق صورة مع طلب الدعم').setInputFiles(fixtureImagePath);
+  await screen.getByRole('button', 'إرسال المراسلة').tap();
+  const submitRes = await submitPromise;
+  expect(submitRes.status).toBe(201);
+  const submitJson = await submitRes.json();
+  const conversationId = Number(submitJson.data.conversation.id);
+  expect(conversationId).toBeGreaterThan(0);
+
+  // 4. Verify thread opens with decoded private attachment (no public /storage/ URL).
+  await expect(screen.getByText(initialBody).first()).toBeVisible({ timeout: 10_000 });
+  const hasDecodedPrivateImg = await browser.evaluate(async () => {
+    const start = Date.now();
+    while (Date.now() - start < 10_000) {
+      const img = document.querySelector<HTMLImageElement>('img[src*="/api/customers/support-conversations/"]');
+      if (img && img.complete && img.naturalWidth > 0 && !img.src.includes('/storage/')) return true;
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    return false;
+  });
+  expect(hasDecodedPrivateImg).toBe(true);
+
+  // 5. Admin signs in via isolated browser context, claims & replies live, then closes the thread.
+  const staffBrowser = await chromium.launch({ headless: true });
+  try {
+    const staffCtx = await staffBrowser.newContext();
+    const staffPage = await staffCtx.newPage();
+    await staffPage.goto(`${baseOrigin}/staff/login`);
+
+    // Helper to sign in and send staff requests on the same origin with staff CSRF cookie.
+    const staffReplyText = 'Support Team confirmed replacement box at 15:30.';
+    const staffResult = await staffPage.evaluate(async ({ email, password, convId, replyText }) => {
+      const getCookie = (name: string) => {
+        const prefix = `${name}=`;
+        const hit = document.cookie.split('; ').find((c) => c.startsWith(prefix));
+        return hit ? decodeURIComponent(hit.slice(prefix.length)) : '';
+      };
+      await fetch('/sanctum/staff/csrf-cookie', { credentials: 'include' });
+      const loginRes = await fetch('/api/staff/login', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': getCookie('XSRF-STAFF') },
+        body: JSON.stringify({ email, password }),
+      });
+      if (!loginRes.ok) return { step: 'login', status: loginRes.status };
+
+      const claimRes = await fetch(`/api/staff/support-conversations/${convId}/claim`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': getCookie('XSRF-STAFF') },
+        body: JSON.stringify({}),
+      });
+      if (!claimRes.ok) return { step: 'claim', status: claimRes.status };
+
+      const replyRes = await fetch(`/api/staff/support-conversations/${convId}/messages`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': getCookie('XSRF-STAFF') },
+        body: JSON.stringify({ body: replyText }),
+      });
+      if (!replyRes.ok) return { step: 'reply', status: replyRes.status };
+
+      return { step: 'ok', status: 201 };
+    }, { email: admin.username, password: adminSeedPassword, convId: conversationId, replyText: staffReplyText });
+    expect(staffResult.status).toBe(201);
+
+    // 6. Customer receives Support Team reply LIVE without reloading, under unified Support Team identity!
+    await expect(screen.getByText(staffReplyText).first()).toBeVisible({ timeout: 15_000 });
+    await expect(screen.getByText(/فريق الدعم/).first()).toBeVisible();
+
+    // Close the conversation as Admin.
+    const closeStatus = await staffPage.evaluate(async (convId) => {
+      const prefix = 'XSRF-STAFF=';
+      const hit = document.cookie.split('; ').find((c) => c.startsWith(prefix));
+      const xsrf = hit ? decodeURIComponent(hit.slice(prefix.length)) : '';
+      const res = await fetch(`/api/staff/support-conversations/${convId}/status`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': xsrf },
+        body: JSON.stringify({ status: 'closed' }),
+      });
+      return res.status;
+    }, conversationId);
+    expect(closeStatus).toBe(200);
+    await staffCtx.close();
+  } finally {
+    await staffBrowser.close();
+  }
+
+  // 7. Customer reloads -> thread persists as closed; customer sends a reply -> auto-reopens to open!
+  await browser.reload();
+  await expect(screen.getByRole('button', /تواصل معنا/).first()).toBeVisible({ timeout: 15_000 });
+  await screen.getByRole('button', /تواصل معنا/).first().tap();
+  await screen.getByRole('button', new RegExp(subjectText)).tap();
+  await expect(screen.getByText('مغلقة').first()).toBeVisible({ timeout: 10_000 });
+
+  const reopenText = 'Thanks, please also include gift wrapping.';
+  const reopenPromise = browser.waitForResponse(new RegExp(`/api/customers/support-conversations/${conversationId}/messages$`));
+  await screen.getByLabel('نص الرد على الدعم').fill(reopenText);
+  await screen.getByRole('button', 'إرسال').tap();
+  const reopenRes = await reopenPromise;
+  expect(reopenRes.status).toBe(201);
+  const reopenJson = await reopenRes.json();
+  expect(reopenJson.data.reopened).toBe(true);
+  await expect(screen.getByText('مفتوحة').first()).toBeVisible({ timeout: 10_000 });
+
+  // 8. Verify EN + Dark mode + 390x844 mobile viewport + Western digits + dark-mode label contrast (B1) + baseline proportions (A2).
+  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
+  await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
+  await expect(screen.getByRole('tab', /My support conversations/)).toBeVisible({ timeout: 5_000 });
+  await expect(screen.getByText(/Support Team/).first()).toBeVisible();
+
+  // Check New Support Message form dark-mode contrast for InputField and AuthPreferenceControls labels.
+  await screen.getByRole('tab', /New support message/).tap();
+  const darkFormMetrics = await browser.evaluate(() => {
+    const parseRgb = (s: string) => {
+      const m = s.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+      return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : [0, 0, 0];
+    };
+    const lum = ([r, g, b]: number[]) => {
+      const a = [r, g, b].map((v) => {
+        const x = v / 255;
+        return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+      });
+      return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2];
+    };
+    const contrast = (fg: string, bg: string) => {
+      const l1 = lum(parseRgb(fg));
+      const l2 = lum(parseRgb(bg));
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    };
+    const container = document.querySelector<HTMLElement>('[data-support-theme="dark"]');
+    const form = container?.querySelector('form');
+    const subjectLabel = Array.from(form?.querySelectorAll('label') ?? []).find((l) => l.textContent?.includes('Subject'));
+    const prefLabel = container?.querySelector<HTMLElement>('.auth-preferences__field');
+    const prefSelect = container?.querySelector<HTMLSelectElement>('.auth-preferences__field select');
+    const containerBg = container ? getComputedStyle(container).backgroundColor : '';
+    const formBg = form ? getComputedStyle(form).backgroundColor : '';
+    return {
+      containerMaxWidth: container ? getComputedStyle(container).maxWidth : '',
+      prefContrast: prefLabel && container ? contrast(getComputedStyle(prefLabel).color, containerBg) : 0,
+      prefSelectContrast: prefSelect ? contrast(getComputedStyle(prefSelect).color, getComputedStyle(prefSelect).backgroundColor) : 0,
+      subjectLabelContrast: subjectLabel && form ? contrast(getComputedStyle(subjectLabel).color, formBg) : 0,
+    };
+  });
+  expect(darkFormMetrics.containerMaxWidth).toBe('900px');
+  expect(darkFormMetrics.prefContrast).toBeGreaterThanOrEqual(4.5);
+  expect(darkFormMetrics.prefSelectContrast).toBeGreaterThanOrEqual(4.5);
+  expect(darkFormMetrics.subjectLabelContrast).toBeGreaterThanOrEqual(4.5);
+
+  // Check enabled Send support message primary button (normal + hover) in explicit dark, system dark, and explicit light under dark OS.
+  const sendDark = await measurePrimaryBtnContrast('Send support message');
+  expect(sendDark.rest.found).toBe(true);
+  expect(sendDark.rest.ratio).toBeGreaterThanOrEqual(4.5);
+  expect(sendDark.hovered.ratio).toBeGreaterThanOrEqual(4.5);
+
+  await browser.emulateMedia({ colorScheme: 'dark' });
+  await screen.getByLabel('Appearance').selectOption({ value: 'system' });
+  const sendSystemDark = await measurePrimaryBtnContrast('Send support message');
+  expect(sendSystemDark.rest.ratio).toBeGreaterThanOrEqual(4.5);
+  expect(sendSystemDark.hovered.ratio).toBeGreaterThanOrEqual(4.5);
+
+  await screen.getByLabel('Appearance').selectOption({ value: 'light' });
+  const sendLightUnderDarkOs = await measurePrimaryBtnContrast('Send support message');
+  expect(sendLightUnderDarkOs.rest.ratio).toBeGreaterThanOrEqual(4.5);
+  expect(sendLightUnderDarkOs.hovered.ratio).toBeGreaterThanOrEqual(4.5);
+
+  await browser.emulateMedia({ colorScheme: 'light' });
+  await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
+
+  await screen.getByRole('tab', /My support conversations/).tap();
+  await browser.setViewport({ width: 390, height: 844 });
+  await expect(screen.getByRole('button', 'Back to list')).toBeVisible({ timeout: 5_000 });
+  const metrics = await browser.evaluate(() => {
+    const el = document.querySelector('[data-support-theme="dark"]');
+    const text = el?.textContent || '';
+    return {
+      darkActive: Boolean(el),
+      hasEasternDigits: /[٠-٩]/.test(text),
+      overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    };
+  });
+  expect(metrics.darkActive).toBe(true);
+  expect(metrics.hasEasternDigits).toBe(false);
+  expect(metrics.overflowX).toBeLessThanOrEqual(2);
+});
+
+test('customer mobile navigation drawer manages initial focus, Tab trap, Escape return, pointer navigation, and resize in AR and EN', async ({ app, browser }) => {
+  await app.open('/contact');
+  const origin = await browser.evaluate(() => window.location.origin);
+  const peer = await chromium.launch({ headless: true });
+  try {
+    const page = await peer.newPage();
+    for (const lang of ['ar', 'en'] as const) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(`${origin}/contact`);
+      await page.locator('[data-support-theme] select').first().waitFor({ state: 'visible', timeout: 15_000 });
+      await page.locator('select').filter({ has: page.locator('option[value="en"]') }).first().selectOption(lang);
+
+      const openBtn = page.getByRole('button', { name: 'فتح القائمة', exact: true });
+      const drawer = page.getByRole('dialog', { name: 'قائمة التنقل', exact: true });
+      const drawerEl = page.locator('[role="dialog"][aria-label="قائمة التنقل"]');
+
+      // Closed drawer must stay hidden at rest.
+      expect(await drawerEl.evaluate((el) => getComputedStyle(el).visibility)).toBe('hidden');
+
+      // 1. Open drawer -> initial focus moves immediately into close button (visible, not hidden).
+      await openBtn.click();
+      await drawer.waitFor({ state: 'visible', timeout: 5_000 });
+      await page.waitForFunction(
+        () => document.activeElement?.getAttribute('aria-label') === 'إغلاق القائمة',
+        {},
+        { timeout: 3_000 },
+      );
+      expect(await drawer.evaluate((el) => getComputedStyle(el).visibility)).toBe('visible');
+
+      // 2. Tab trap: Shift+Tab from first focusable wraps to last inside drawer; Tab from last wraps back to close button.
+      await page.keyboard.press('Shift+Tab');
+      const wrappedToLastInside = await drawer.evaluate((el) => el.contains(document.activeElement) && document.activeElement?.getAttribute('aria-label') !== 'إغلاق القائمة');
+      expect(wrappedToLastInside).toBe(true);
+      await page.keyboard.press('Tab');
+      const wrappedBackToFirst = await page.evaluate(() => document.activeElement?.getAttribute('aria-label') === 'إغلاق القائمة');
+      expect(wrappedBackToFirst).toBe(true);
+
+      // 3. Escape dismisses drawer and returns focus to hamburger trigger.
+      await page.keyboard.press('Escape');
+      await drawer.waitFor({ state: 'hidden', timeout: 5_000 });
+      expect(await openBtn.evaluate((el) => el === document.activeElement)).toBe(true);
+
+      // 4. Pointer navigation from drawer closes drawer and navigates to /shop.
+      await openBtn.click();
+      await drawer.waitFor({ state: 'visible', timeout: 5_000 });
+      await drawer.getByRole('button', { name: 'المتجر', exact: true }).click();
+      await drawer.waitFor({ state: 'hidden', timeout: 5_000 });
+      expect(new URL(page.url()).pathname).toBe('/shop');
+
+      // 5. Open at mobile 390x844, resize to desktop 1440x900 while open, close via close button -> stays hidden.
+      await openBtn.click();
+      await drawer.waitFor({ state: 'visible', timeout: 5_000 });
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await drawer.getByRole('button', { name: 'إغلاق القائمة', exact: true }).click();
+      await drawer.waitFor({ state: 'hidden', timeout: 5_000 });
+      expect(await drawerEl.evaluate((el) => getComputedStyle(el).visibility)).toBe('hidden');
+    }
+  } finally {
+    await peer.close();
+  }
+});

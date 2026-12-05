@@ -609,8 +609,10 @@ class BackofficeService
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    public function createCoupon(Admin $admin, array $data): array
+    public function createCoupon(?Admin $admin, array $data, ?User $actor = null): array
     {
+        $creatorUserId = $actor?->id ?? $admin?->user_id;
+
         if (($data['audience'] ?? 'public') === 'vip') {
             $customerId = $data['customer_ids'][0] ?? null;
 
@@ -619,7 +621,8 @@ class BackofficeService
             }
 
             $coupon = SpecialCoupon::query()->create([
-                'admin_id' => $admin->id,
+                'admin_id' => $admin?->id,
+                'created_by_user_id' => $creatorUserId,
                 'customer_id' => $customerId,
                 'name' => $data['name'],
                 'code' => strtoupper($data['code']),
@@ -632,7 +635,8 @@ class BackofficeService
         }
 
         $coupon = Coupon::query()->create([
-            'admin_id' => $admin->id,
+            'admin_id' => $admin?->id,
+            'created_by_user_id' => $creatorUserId,
             'name' => $data['name'],
             'code' => strtoupper($data['code']),
             'type' => $data['type'],
@@ -647,7 +651,7 @@ class BackofficeService
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    public function updateCoupon(string $audience, int $couponId, array $data, Admin $admin): array
+    public function updateCoupon(string $audience, int $couponId, array $data, ?Admin $admin = null): array
     {
         if ($audience === 'vip') {
             $coupon = SpecialCoupon::query()->find($couponId);
@@ -657,7 +661,7 @@ class BackofficeService
             }
 
             $coupon->forceFill([
-                'admin_id' => $admin->id,
+                'admin_id' => $coupon->admin_id ?? $admin?->id,
                 'customer_id' => $data['customer_ids'][0] ?? $coupon->customer_id,
                 'name' => $data['name'] ?? $coupon->name,
                 'code' => strtoupper($data['code'] ?? $coupon->code),
@@ -676,7 +680,7 @@ class BackofficeService
         }
 
         $coupon->forceFill([
-            'admin_id' => $admin->id,
+            'admin_id' => $coupon->admin_id ?? $admin?->id,
             'name' => $data['name'] ?? $coupon->name,
             'code' => strtoupper($data['code'] ?? $coupon->code),
             'type' => $data['type'] ?? $coupon->type,
@@ -822,7 +826,7 @@ class BackofficeService
     /**
      * @return array<int, array<string, mixed>>
      */
-    public function notifications(?Store $store = null): array
+    public function notifications(?Store $store = null, ?User $actor = null): array
     {
         if ($store) {
             $this->notificationService->ensureStoreNotifications($store);
@@ -830,9 +834,7 @@ class BackofficeService
             $this->notificationService->ensureAdminNotifications();
         }
 
-        return SystemNotification::query()
-            ->when($store, fn ($query) => $query->where('audience', 'store-manager')->where('store_id', $store->id))
-            ->when(! $store, fn ($query) => $query->where('audience', 'admin'))
+        return $this->visibleNotificationsQuery($store ? 'store-manager' : 'admin', $store?->id, $actor?->id)
             ->latest('id')
             ->get()
             ->map(fn (SystemNotification $notification): array => $this->mapNotification($notification))
@@ -841,10 +843,9 @@ class BackofficeService
     }
 
     /** @return array<int, array<string, mixed>> */
-    public function onlineManagerNotifications(): array
+    public function onlineManagerNotifications(?User $actor = null): array
     {
-        return SystemNotification::query()
-            ->where('audience', 'online-manager')
+        return $this->visibleNotificationsQuery('online-manager', null, $actor?->id)
             ->latest('id')
             ->get()
             ->map(fn (SystemNotification $notification): array => $this->mapNotification($notification))
@@ -853,10 +854,9 @@ class BackofficeService
     }
 
     /** @return array<string, mixed> */
-    public function markOnlineManagerNotificationRead(int $notificationId): array
+    public function markOnlineManagerNotificationRead(int $notificationId, ?User $actor = null): array
     {
-        $notification = SystemNotification::query()
-            ->where('audience', 'online-manager')
+        $notification = $this->visibleNotificationsQuery('online-manager', null, $actor?->id)
             ->find($notificationId);
 
         if (! $notification) {
@@ -868,19 +868,17 @@ class BackofficeService
         return $this->mapNotification($notification);
     }
 
-    public function markAllOnlineManagerNotificationsRead(): void
+    public function markAllOnlineManagerNotificationsRead(?User $actor = null): void
     {
-        $this->notificationService->markAllRead('online-manager');
+        $this->notificationService->markAllRead('online-manager', null, $actor?->id);
     }
 
     /**
      * @return array<string, mixed>
      */
-    public function markNotificationRead(int $notificationId, ?Store $store = null): array
+    public function markNotificationRead(int $notificationId, ?Store $store = null, ?User $actor = null): array
     {
-        $notification = SystemNotification::query()
-            ->when($store, fn ($query) => $query->where('audience', 'store-manager')->where('store_id', $store->id))
-            ->when(! $store, fn ($query) => $query->where('audience', 'admin'))
+        $notification = $this->visibleNotificationsQuery($store ? 'store-manager' : 'admin', $store?->id, $actor?->id)
             ->find($notificationId);
 
         if (! $notification) {
@@ -894,12 +892,29 @@ class BackofficeService
         return $this->mapNotification($notification);
     }
 
-    public function markAllNotificationsRead(?Store $store = null): void
+    public function markAllNotificationsRead(?Store $store = null, ?User $actor = null): void
     {
         $this->notificationService->markAllRead(
             $store ? 'store-manager' : 'admin',
             $store?->id,
+            $actor?->id,
         );
+    }
+
+    private function visibleNotificationsQuery(string $audience, ?int $storeId, ?int $userId)
+    {
+        return SystemNotification::query()->where(function ($query) use ($audience, $storeId, $userId): void {
+            $query->where(function ($shared) use ($audience, $storeId): void {
+                $shared->whereNull('user_id')
+                    ->where('audience', $audience)
+                    ->when($storeId !== null, fn ($q) => $q->where('store_id', $storeId))
+                    ->when($audience === 'store-manager', fn ($q) => $q->where('type', '!=', 'message'));
+            });
+
+            if ($userId !== null) {
+                $query->orWhere('user_id', $userId);
+            }
+        });
     }
 
     /**
@@ -1278,6 +1293,8 @@ class BackofficeService
             'name' => $product->name,
             'details' => $product->details,
             'image' => $product->image,
+            'qr_enabled' => (bool) $product->qr_enabled,
+            'qr_code' => $product->qr_code,
             'price' => (float) ($product->new_price ?? $product->old_price ?? 0),
             'old_price' => $product->old_price,
             'new_price' => $product->new_price,

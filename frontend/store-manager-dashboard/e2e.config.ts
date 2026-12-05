@@ -16,6 +16,7 @@ export default {
       app: {
         // Port 0: the runner picks a free port and passes it to the command as {port}.
         url: 'http://127.0.0.1:0',
+        readyUrl: 'http://127.0.0.1:{port}/__e2e/ready',
         // scripts/e2e-stack.js seeds a fresh SQLite database, starts the Laravel
         // backend on its own free port, then serves the customer site's login
         // at / and this app at /store/ on that one port.

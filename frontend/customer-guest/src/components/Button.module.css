@@ -33,7 +33,7 @@
 /* Variants */
 .primary {
   background-color: var(--color-gold);
-  color: var(--color-navy);
+  color: var(--color-text-on-gold, var(--color-navy));
   border: 2px solid transparent;
 }
 .primary:hover:not(:disabled) {

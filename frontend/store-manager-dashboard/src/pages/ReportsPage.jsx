@@ -377,10 +377,9 @@ export default function ReportsPage() {
 
     try {
       // Lazy import keeps @react-pdf/renderer (~700KB) out of the main bundle.
-      const [{ pdf }, { default: ReportPdfDocument }] = await Promise.all([
-        import('@react-pdf/renderer'),
-        import('../utils/pdf/ReportPdfDocument.jsx'),
-      ]);
+      const { loadPdfRenderer } = await import('../utils/pdf/loadPdfRenderer.js');
+      const { pdf } = await loadPdfRenderer();
+      const { default: ReportPdfDocument } = await import('../utils/pdf/ReportPdfDocument.jsx');
 
       const generatedAt = new Date().toISOString();
       const document = (

@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
 use App\Models\Store;
 use App\Services\backoffice\BackofficeService;
+use App\Services\backoffice\DailyStockLogService;
 use App\Services\backoffice\DashboardService;
 use App\Services\backoffice\ProductRequestService;
 use App\Services\backoffice\RestockReviewService;
@@ -21,6 +22,7 @@ class PortalController extends Controller
 
     public function __construct(
         private readonly BackofficeService $backofficeService,
+        private readonly DailyStockLogService $dailyStockLogService,
         private readonly DashboardService $dashboardService,
         private readonly OnlineInventoryService $onlineInventoryService,
         private readonly ProductRequestService $productRequestService,
@@ -32,6 +34,19 @@ class PortalController extends Controller
     public function dashboard(Request $request): JsonResponse
     {
         return $this->respond(fn (): array => $this->dashboardService->forAdmin($request->user()), 'Dashboard retrieved successfully.', 'Unable to retrieve dashboard right now.');
+    }
+
+    public function dailyLog(Request $request): JsonResponse
+    {
+        $storeId = $request->query('store_id');
+        $resolvedStoreId = is_numeric($storeId) ? (int) $storeId : null;
+        $date = is_string($request->query('date')) ? $request->query('date') : null;
+
+        return $this->respond(
+            fn (): array => $this->dailyStockLogService->forAdmin($resolvedStoreId, $date),
+            'Daily stock log retrieved successfully.',
+            'Unable to retrieve daily stock log right now.',
+        );
     }
 
     public function analytics(): JsonResponse
@@ -541,7 +556,7 @@ class PortalController extends Controller
             ]);
 
             return [
-                'coupon' => $this->backofficeService->createCoupon($request->user()->admin, $data),
+                'coupon' => $this->backofficeService->createCoupon($request->user()->admin, $data, $request->user()),
             ];
         }, 'Coupon created successfully.', 'Unable to create coupon right now.', 201);
     }
@@ -627,24 +642,24 @@ class PortalController extends Controller
         }, 'Review reply sent successfully.', 'Unable to send review reply right now.');
     }
 
-    public function notifications(): JsonResponse
+    public function notifications(Request $request): JsonResponse
     {
         return $this->respond(fn (): array => [
-            'notifications' => $this->backofficeService->notifications(),
+            'notifications' => $this->backofficeService->notifications(null, $request->user()),
         ], 'Notifications retrieved successfully.', 'Unable to retrieve notifications right now.');
     }
 
-    public function markNotificationRead(int $notification): JsonResponse
+    public function markNotificationRead(Request $request, int $notification): JsonResponse
     {
         return $this->respond(fn (): array => [
-            'notification' => $this->backofficeService->markNotificationRead($notification),
+            'notification' => $this->backofficeService->markNotificationRead($notification, null, $request->user()),
         ], 'Notification marked as read successfully.', 'Unable to update notification right now.');
     }
 
-    public function markAllNotificationsRead(): JsonResponse
+    public function markAllNotificationsRead(Request $request): JsonResponse
     {
-        return $this->respond(function (): array {
-            $this->backofficeService->markAllNotificationsRead();
+        return $this->respond(function () use ($request): array {
+            $this->backofficeService->markAllNotificationsRead(null, $request->user());
 
             return [];
         }, 'All notifications marked as read successfully.', 'Unable to update notifications right now.');

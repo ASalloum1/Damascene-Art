@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\storeManagers;
 
+use App\Models\Product;
 use App\Models\StoreStockBalance;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -81,6 +82,45 @@ class PointOfSaleTest extends TestCase
         $this->assertSame(2, (int) $balance->fresh()->reserved_quantity);
         $this->assertDatabaseCount('in_store_sales', 1);
         $this->assertDatabaseCount('treasury_movements', 1);
+    }
+
+    public function test_pos_search_resolves_the_shared_qr_code_for_a_sellable_product(): void
+    {
+        [$manager, , $store] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($store, 'QR Tagged Bowl');
+        StoreStockBalance::query()->create([
+            'product_id' => $product->id,
+            'store_id' => $store->id,
+            'quantity' => 2,
+        ]);
+        $code = 'QR-DA-'.str_pad((string) $product->id, 3, '0', STR_PAD_LEFT);
+
+        $this->signInPortal($manager);
+
+        $this->getJson('/api/store-manager/pos/products?search='.$code)
+            ->assertOk()
+            ->assertJsonCount(1, 'data.products')
+            ->assertJsonPath('data.products.0.id', $product->id)
+            ->assertJsonPath('data.products.0.qr_code', $code)
+            ->assertJsonPath('data.products.0.available_quantity', 2);
+    }
+
+    public function test_pos_search_does_not_resolve_a_disabled_product_qr_code(): void
+    {
+        [$manager, , $store] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($store, 'QR Disabled Bowl');
+        $product->forceFill(['qr_enabled' => false])->save();
+        StoreStockBalance::query()->create([
+            'product_id' => $product->id,
+            'store_id' => $store->id,
+            'quantity' => 2,
+        ]);
+
+        $this->signInPortal($manager);
+
+        $this->getJson('/api/store-manager/pos/products?search='.Product::qrCodeForId($product->id))
+            ->assertOk()
+            ->assertJsonCount(0, 'data.products');
     }
 
     public function test_store_manager_can_confirm_a_negotiated_cash_sale_once(): void

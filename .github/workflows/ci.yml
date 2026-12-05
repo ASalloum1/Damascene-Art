@@ -38,6 +38,10 @@ jobs:
         id: install
         run: npm ci --no-audit --no-fund
 
+      - name: Verify ZXing patch
+        if: matrix.app == 'store-manager-dashboard'
+        run: npm run verify:zxing-patch
+
       - name: Lint
         run: npm run lint
 
@@ -138,6 +142,9 @@ jobs:
 
       # No model key here: tests use exact steps, and recorded agent.act steps
       # replay from the committed .e2e/cache/ (CI never writes that cache).
+      - name: Verify Reverb survives database contention
+        run: npm run test:reverb-lifecycle
+
       - name: Run e2e tests
         run: npm run test:e2e -- --reporter list,junit
 
@@ -196,6 +203,9 @@ jobs:
 
       # No model key here: tests use exact steps, and recorded agent.act steps
       # replay from the committed .e2e/cache/ (CI never writes that cache).
+      - name: Verify Reverb survives database contention
+        run: npm run test:reverb-lifecycle
+
       - name: Run e2e tests
         run: npm run test:e2e -- --reporter list,junit
 
@@ -257,17 +267,28 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Verify ZXing patch
+        run: npm run verify:zxing-patch
+
       # Its own step, so the browser download stays out of the test run's clock.
       - name: Install Chromium
         run: npx @e2e-dev/web install chromium --with-deps
 
       # No model key here: tests use exact steps, and recorded agent.act steps
       # replay from the committed .e2e/cache/ (CI never writes that cache).
-      - name: Run e2e tests
-        run: npm run test:e2e -- --reporter list,junit
+      - name: Verify bodyless E2E readiness
+        run: npm run test:readiness
+
+      - name: Verify Reverb survives database contention
+        run: npm run test:reverb-lifecycle
+
+      - name: Run isolated manager e2e tests
+        run: npm run test:e2e:ci
 
       - name: Run standalone staff login e2e
-        run: npm run test:e2e:standalone -- --reporter list,junit
+        env:
+          E2E_DATABASE_PATH: ${{ runner.temp }}/manager-standalone-${{ github.run_id }}-${{ github.run_attempt }}.sqlite
+        run: npm run test:e2e:standalone -- --strict-cache --retries 0 --reporter list,junit
 
       - name: Upload e2e report and traces
         if: ${{ !cancelled() }}
@@ -279,6 +300,7 @@ jobs:
             frontend/store-manager-dashboard/.e2e/junit.xml
             frontend/store-manager-dashboard/.e2e/results
             frontend/store-manager-dashboard/.e2e/logs
+            frontend/store-manager-dashboard/.e2e/ci-isolated
             frontend/store-manager-dashboard/.e2e/standalone/report.json
             frontend/store-manager-dashboard/.e2e/standalone/junit.xml
             frontend/store-manager-dashboard/.e2e/standalone/results

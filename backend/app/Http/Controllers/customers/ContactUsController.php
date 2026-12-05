@@ -16,17 +16,20 @@ class ContactUsController extends Controller
     public function store(StoreContactUsRequest $request): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request): JsonResponse {
-            $contactUs = $this->contactUsService->store(
+            $result = $this->contactUsService->storeWithConversation(
                 $request->user()->customer,
                 $request->validated(),
+                $request->file('image'),
             );
 
             return response()->json([
                 'message' => 'Contact message sent successfully.',
                 'data' => [
-                    'contact_us' => $contactUs,
+                    'contact_us' => $result['contact_us'],
+                    'conversation' => $result['conversation'],
+                    'message' => $result['message'],
                 ],
             ], 201);
-        }, 'Unable to send contact message right now.', 'Contact us store failed.');
+        }, 'Unable to send contact message right now.', 'Contact us store failed.', translateHttpExceptions: true);
     }
 }

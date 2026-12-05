@@ -19,7 +19,7 @@ Each frontend app has its own `package.json` and `package-lock.json`; there are 
 
 ## Running each part
 
-For local setup, follow [README.md](README.md) and the [backend setup](backend/README.md#setup). Copy an `.env.example` only when the target `.env` is missing. Generate a Laravel `APP_KEY` only when none is configured.
+For local setup, follow [README.md](README.md) and the [backend setup](backend/README.md#setup). Copy an `.env.example` only when the target `.env` is missing. Generate a Laravel `APP_KEY` only when none is configured. Live messaging and notifications require `php artisan reverb:start` with matching `REVERB_APP_KEY`/`VITE_REVERB_APP_KEY` and `/app` proxied via `REVERB_ORIGIN`; see [Realtime (Laravel Reverb)](backend/README.md#realtime-laravel-reverb) and [ADR 0015](decisions/0015-realtime-reverb-broadcasting.md).
 
 Start the AI gateway with `serve_all.py` on my laptop; in cloud sessions it cannot start (it hardcodes the Windows `.venv/Scripts/python.exe`), so install the service's `requirements.txt` and run it from its folder with `python3.12 -m uvicorn app.main:app --host 127.0.0.1 --port <port>` (chatbot 18001, visual-search 18002, scene-generation 18003).
 
@@ -29,9 +29,13 @@ The AI gateway and `php artisan serve` both default to port 8000. Move one of th
 
 Backend PHP formatting follows Pint's default Laravel preset; see [backend checks](backend/README.md#tests) for the formatting workflow. Keep check commands authoritative in Composer and CI.
 
-Use the matching jobs in [the CI workflow](.github/workflows/ci.yml) for check commands and dependencies. After edits, run the tests covering every affected flow, including dependent apps, even when a job is optional for merging. Keep each app's `.e2e/cache/` between runs. For a new or updated agent recording, rerun the test with `--strict-cache` and verify a replay hit with zero model calls in the report. Use the [project e2e skill](.agents/skills/e2e/SKILL.md) for the pinned CLI. The store-manager suite also needs the customer storefront dependencies because it signs in through the storefront. Run the manager suite in the four fresh-database batches in [its README](frontend/store-manager-dashboard/README.md#end-to-end-tests); the shared staff-login throttle makes one monolithic run unreliable.
+Use the matching jobs in [the CI workflow](.github/workflows/ci.yml) for check commands and dependencies. After edits, run the tests covering every affected flow, including dependent apps, even when a job is optional for merging. Keep each app's `.e2e/cache/` between runs. For a new or updated agent recording, rerun the test with `--strict-cache` and verify a replay hit with zero model calls in the report. Use the [project e2e skill](.agents/skills/e2e/SKILL.md) for the pinned CLI. The store-manager suite also needs the customer storefront dependencies because it signs in through the storefront. Run its full suite through the isolated runner in [its README](frontend/store-manager-dashboard/README.md#end-to-end-tests), which discovers every test file and separates credential revocation from saved-session consumers. Do not substitute one monolithic run: the shared login throttle and password-mutating security test invalidate that boundary.
 
 Each app's e2e config starts the whole stack itself, including a seeded SQLite database, PHP and Vite on free ports; start nothing by hand. Set `E2E_DATABASE_PATH` to a fresh, nonexistent file for isolated or concurrent runs; the stack refuses to replace that explicit path. Without it, the app-specific default fixture is recreated. The customer preview and built-gateway options are documented in `frontend/customer-guest/README.md`. In cloud sessions the proxy blocks `cdn.playwright.dev`, so the engine cannot download its pinned Chromium; point `PLAYWRIGHT_BROWSERS_PATH` at a scratch folder whose `chromium-<rev>` and `chromium_headless_shell-<rev>` entries (the revision in `node_modules/playwright-core/browsers.json`) link to the preinstalled builds in `/opt/pw-browsers`. CI downloads the exact build.
+
+The store-manager dashboard installs a version-checked ZXing patch during npm postinstall, which requires Git. If install scripts were disabled, explicitly apply and verify the patch before running the app or tests; see [the patch notes](frontend/store-manager-dashboard/patches/README.md) and the package scripts.
+
+The E2E stacks share an isolated file cache between PHP and Reverb under `<E2E_DATABASE_PATH>.cache`, with an absolute path overriding inherited cache settings. Preserve this directory alongside the test database. Do not switch Reverb to process-local array cache or the business SQLite cache: its restart polling must share cache state without contending with business transactions. Run the affected app's `test:reverb-lifecycle` script after changing stack cache or Reverb startup behavior; it exercises the real processes under an exclusive SQLite lock on Linux.
 
 ## Git
 
@@ -57,6 +61,14 @@ Each app's e2e config starts the whole stack itself, including a seeded SQLite d
 - In Arabic-first apps, use logical properties (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`).
 - Follow the project's logging conventions; include function names and relevant safe identifiers in error logs, excluding credentials and sensitive payloads.
 
+## Approved UI designs
+
+- Before starting or resuming UI implementation, review, or integration, read the spec and issue bodies, comments, attachments, and linked design decisions. Follow their approved prototypes and mockups; the most recent explicit approval supersedes earlier variants. Record each affected page's reference URL/path, variant, and commit when available.
+- Build from the approved design. Complete unspecified details using the existing page and component patterns. A different visual direction requires the owner's explicit approval.
+- Include the exact design references and this constraint in delegated implementation and review briefs. Apply the same checks when taking over previous work; an earlier completion report or passing tests does not establish design fidelity.
+- Before declaring UI work complete, compare the rendered result with its approved reference for the affected layout, content, interactions, and relevant viewport/language/theme states. Record the comparison evidence and any deviations alongside functional test results. Source inspection or passing E2E tests alone is insufficient to claim visual fidelity.
+- Keep checks and repairs within the assigned spec. Record design gaps owned by other specs for handoff, preserving their implementation. Missing references, unresolved deviations, or unperformed visual comparisons must remain explicit in completion and merge reports; do not claim full conformity or close the affected acceptance item without evidence.
+
 ## Content and copy
 
 Applies only to customer-facing UI, marketing, and emails:
@@ -66,6 +78,7 @@ Applies only to customer-facing UI, marketing, and emails:
 
 ## QA
 
+- For UI tickets and PRs with an approved prototype, follow the [approved prototype workflow](docs/agents/approved-ui.md) when writing the ticket, implementing the flow, or reviewing the PR.
 - Verify every new user-facing feature or changed end-to-end flow by reusing, updating, or adding tests in the project's existing E2E framework and running them. Run relevant checks for other changes.
 - When project work needs E2E coverage and no E2E framework exists, setting up TesterArmy e2e is authorized. Preserve existing suites; ask before replacing a framework.
 - Run e2e steps that need a live model (`agent.assert`, `agent.waitFor`, `agent.extract`, new or stale `agent.act` steps) on my laptop, where the ChatGPT Plus login lives; in cloud sessions run tests that need no model and replay recorded `agent.act` steps from `.e2e/cache/`, then report the live-model steps as unverified.
@@ -90,6 +103,7 @@ Before feature work, worktree setup, graph-backed exploration, or post-merge
 verification, follow [the Graphify workflow](docs/agents/graphify.md).
 The agent owns initialization, watcher startup/shutdown, and freshness checks.
 Start watchers through the project launcher documented there.
+Confirm startup output and actual watcher exit using that workflow's managed-terminal guidance.
 
 ### Issue tracker
 

@@ -12,6 +12,7 @@ class Coupon extends Model
 
     protected $fillable = [
         'admin_id',
+        'created_by_user_id',
         'name',
         'code',
         'type',
@@ -22,5 +23,10 @@ class Coupon extends Model
     public function admin(): BelongsTo
     {
         return $this->belongsTo(Admin::class);
+    }
+
+    public function createdBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by_user_id');
     }
 }
