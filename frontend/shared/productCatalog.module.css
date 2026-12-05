@@ -201,6 +201,8 @@ div.filters.ownSiteFilters { grid-template-columns:minmax(300px,2.4fr) repeat(3,
 .catalogTable th:nth-child(2),.catalogTable td:nth-child(2) { text-align:start; }
 .catalogTable th:nth-child(2)>span { justify-content:flex-start; }
 .catalogTable .productName { align-items:flex-start; text-align:start; margin-inline:0; }
+/* The code line stays whole so narrow tables (390) keep it on the name's start edge, as in the prototype. */
+.catalogTable .productName small { white-space:nowrap; }
 .catalogTable .thumb { width:60px; height:60px; margin-inline:auto; }
 .catalogTable .visibilitySwitch.iconOnly { width:38px; min-width:38px; max-width:38px; padding:0; margin-inline:auto; }
 .catalogTable table:has(.iconOnly) th:nth-last-child(2),
