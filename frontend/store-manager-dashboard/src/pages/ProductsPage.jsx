@@ -179,7 +179,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     { label: english ? 'Print QR Labels' : 'طباعة ملصقات QR', icon: QrCode, disabled: !product.qr_code, onClick: () => openSingleQrModal(product) },
     { label: english ? 'Add Batch' : 'إضافة دفعة', icon: Plus, onClick: () => openIntake(product) },
     ...(onRequestRefill ? [{ label: english ? 'Refill Request' : 'طلب تعبئة', icon: Package, onClick: () => onRequestRefill(product.id) }] : []),
-    ...(onlineManager ? [] : [{ label: english ? 'Request Edit' : 'طلب تعديل', icon: Pencil, onClick: () => openModification(product) }]),
+    { label: onlineManager ? (english ? 'Edit Card' : 'تعديل البطاقة') : (english ? 'Request Edit' : 'طلب تعديل'), icon: Pencil, onClick: () => openModification(product) },
     ...(onTabChange ? [{ label: english ? 'Transfer Stock' : 'نقل بضاعة', icon: Truck, onClick: () => onTabChange('transfers') }] : []),
   ];
 
@@ -290,6 +290,13 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     }
 
     try {
+      // The Online Manager edits cards directly (#59 comment 7133833478); the card photo stays as it is.
+      if (onlineManager && requestType === 'modification') {
+        await request('updateCatalogCard', selectedProduct.id, { name: form.name.trim(), details: form.details.trim(), price: Number(form.price) });
+        showToast({ message: english ? 'The card was updated.' : 'حُدّثت البطاقة', type: 'success' });
+        closeAfterSubmit();
+        return;
+      }
       // The Online Manager adds stock to the online store at once (approved prototype: "Add & Approve Now").
       if (onlineManager) {
         await request('directAddProductRequest', body);
@@ -399,15 +406,15 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
   }
 
   const modalTitle = requestType === 'modification'
-    ? (english ? 'Request product card change' : 'طلب تعديل بطاقة الصنف')
+    ? (onlineManager ? (english ? 'Edit product card' : 'تعديل بطاقة الصنف') : (english ? 'Request product card change' : 'طلب تعديل بطاقة الصنف'))
     : kind === 'new' ? (english ? 'Add New Product' : 'إضافة صنف جديد') : (english ? 'Add Batch to Existing Product' : 'إضافة دفعة لصنف موجود');
   const intakeNote = requestType === 'modification'
-    ? (english ? 'The shared product card changes after approval.' : 'تتغير البطاقة المشتركة بعد الاعتماد.')
+    ? onlineManager ? (english ? 'Changes apply to the shared card at once.' : 'يُطبّق التعديل على البطاقة المشتركة فوراً.') : (english ? 'The shared product card changes after approval.' : 'تتغير البطاقة المشتركة بعد الاعتماد.')
     : onlineManager
       ? (english ? 'Direct addition to the Online store' : 'إضافة مباشرة إلى المتجر الإلكتروني')
       : (english ? 'Pending review; stock updates after approval' : 'طلب للمراجعة، الرصيد يتغيّر بعد الاعتماد');
   const intakeSubmit = requestType === 'modification'
-    ? (english ? 'Send change request' : 'إرسال طلب التعديل')
+    ? onlineManager ? (english ? 'Save Changes' : 'حفظ التغييرات') : (english ? 'Send change request' : 'إرسال طلب التعديل')
     : onlineManager ? (english ? 'Add & Approve Now' : 'إضافة واعتماد مباشرة') : (english ? 'Submit Add Request' : 'إرسال طلب الإضافة');
   const selectedLabelCount = selectedQrProducts.reduce((count, product) => count + Math.max(1, Math.min(1000, Number(labelQuantities[product.id]) || 1)), 0);
 
@@ -567,8 +574,10 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
             <label className={styles.field}>{english ? 'Product name' : 'اسم الصنف'}<input required maxLength={255} value={form.name} onChange={(event) => updateField('name', event.target.value)} /></label>
             <label className={styles.field}>{english ? 'Material and details' : 'المادة والمواصفات'}<textarea required maxLength={10000} rows={3} value={form.details} onChange={(event) => updateField('details', event.target.value)} /></label>
             <label className={styles.field}>{english ? 'Suggested price' : 'السعر المقترح'}<input required type="number" min="0" step="0.01" value={form.price} onChange={(event) => updateField('price', event.target.value)} /></label>
+            {onlineManager && requestType === 'modification' ? null : <>
             <label className={styles.upload}><ImagePlus size={20} aria-hidden="true" /><span>{image?.name || (kind === 'new' ? (english ? 'Product photo' : 'صورة الصنف') : (english ? 'Update photo, optional' : 'تحديث الصورة، اختياري'))}</span><input aria-label={english ? 'Product photo' : 'صورة الصنف'} required={kind === 'new' && !imagePreview} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => chooseImage(event.target.files?.[0])} /></label>
             {imagePreview ? <img className={styles.imagePreview} src={imagePreview} alt={english ? 'Product photo preview' : 'معاينة صورة الصنف'} /> : null}
+            </>}
           </> : null}
           {requestType === 'addition' ? (
             <div className={styles.intakeFields}>

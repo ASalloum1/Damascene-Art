@@ -109,7 +109,7 @@ export default function InventoryPage({ onNavigate, onProductAction, initialProd
     { label: english ? 'Print QR Labels' : 'طباعة ملصقات QR', icon: QrCode, disabled: !product.qr_code, onClick: () => onProductAction?.('print', product.id) },
     { label: english ? 'Add Batch' : 'إضافة دفعة', icon: Plus, onClick: () => onProductAction?.('batch', product.id) },
     { label: english ? 'Refill Request' : 'طلب تعبئة', icon: Package, onClick: () => refill(product.id) },
-    ...(onlineManager ? [] : [{ label: english ? 'Request Edit' : 'طلب تعديل', icon: Pencil, onClick: () => onProductAction?.('edit', product.id) }]),
+    { label: onlineManager ? (english ? 'Edit Card' : 'تعديل البطاقة') : (english ? 'Request Edit' : 'طلب تعديل'), icon: Pencil, onClick: () => onProductAction?.('edit', product.id) },
     { label: english ? 'Transfer Stock' : 'نقل بضاعة', icon: Truck, onClick: () => onProductAction?.('transfer', product.id) },
   ];
 

@@ -73,6 +73,17 @@ test('an online manager controls global and per-product sales sources', { sessio
   await productOnline.tap();
   await expect(productOnline).toHaveAttribute('aria-checked', 'true');
 
+  // The Online Manager edits the card directly (#59 comment 7133833478), with no review request.
+  await productRow.getByRole('button', 'خيارات').tap();
+  await productRow.getByRole('menuitem', 'تعديل البطاقة').tap();
+  const edit = screen.getByRole('dialog', 'تعديل بطاقة الصنف');
+  await edit.getByLabel('المادة والمواصفات').fill('مرآة فسيفساء بإطار خشبي');
+  await edit.getByRole('button', 'حفظ التغييرات').tap();
+  await expect(edit).toHaveCount(0, { timeout: 10_000 });
+  await openDetails();
+  await expect(screen.getByRole('dialog', 'Mosaic Mirror')).toContainText('مرآة فسيفساء بإطار خشبي');
+  await closeDetails();
+
   await screen.getByRole('button', 'قائمة الحساب').tap();
   await screen.getByRole('menuitem', 'الملف الشخصي').tap();
   await expect(main.getByRole('heading', 'الملف الشخصي', { level: 2 })).toBeVisible();
