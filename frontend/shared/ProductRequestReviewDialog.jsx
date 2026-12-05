@@ -289,7 +289,7 @@ export default function ProductRequestReviewDialog({
 
   return (
     <Modal isOpen onClose={onClose} title={`${heading} ${item.number}`} size="xl" variant="approved-restock" theme={theme} dir={english ? 'ltr' : 'rtl'} closeLabel={english ? 'Close' : 'إغلاق'} footer={footer}>
-      <div className={styles.review} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}>
+      <div className={styles.review} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'} data-approved-dialog-scale="">
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
         <div className={`${styles.summary} ${photoExpanded ? styles.summaryExpanded : ''}`}>
           <button type="button" className={styles.photoPreview} aria-expanded={photoExpanded} onClick={() => setPhotoExpanded((value) => !value)} aria-label={photoExpanded ? (english ? 'Shrink photo' : 'تصغير صورة المنتج') : (english ? 'Expand photo' : 'تكبير صورة المنتج')}>

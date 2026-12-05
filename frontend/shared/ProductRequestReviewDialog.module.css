@@ -125,6 +125,8 @@
 .footer .reject { color: #A52F24; background: var(--color-white); border: 1px solid var(--color-cream-deep); }
 .footer .reject:hover:not(:disabled) { background: var(--color-error-bg); border-color: var(--color-red); }
 .footer button:disabled { opacity: .5; cursor: not-allowed; }
+/* The one-line label must not squeeze the icon beside it. */
+.footer button svg { flex-shrink: 0; }
 .footer :focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 3px; }
 
 @media (max-width: 760px) {

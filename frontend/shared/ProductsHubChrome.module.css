@@ -110,8 +110,9 @@
 
 @media (max-width: 600px) {
   .workbench { display: flex; justify-self: stretch; gap: 4px; padding: 5px; }
-  /* Prototype type size (12px in its tokens), so three tabs fit the first row in Admin too. */
-  .workbench button { flex: 1; gap: 6px; padding: 10px 8px; font-size: 12px; }
+  /* Prototype type size (12px in its tokens). Its buttons are borderless with 8px padding; the transparent
+     border here takes 1px of that, so three tabs fit the first row in both languages. */
+  .workbench button { flex: 1; gap: 6px; padding: 9px 7px; font-size: 12px; }
 }
 
 @media (max-width: 480px) {
