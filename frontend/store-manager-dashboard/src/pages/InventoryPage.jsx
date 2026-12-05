@@ -12,7 +12,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { toLatinNum } from '../utils/formatters.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
-import styles from './InventoryPage.module.css';
+import styles from '../../../shared/inventoryTable.module.css';
 import { productCode } from '../../../shared/productCode.mjs';
 
 function ProductImage({ product }) {

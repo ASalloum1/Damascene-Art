@@ -13,7 +13,7 @@
 .remove, .remove:disabled { color: var(--color-red); }
 /* The label's padding makes the number field's hit area 44px without a taller box. */
 .inputHit { display: flex; margin-block: -7px; padding-block: 7px; cursor: text; }
-.input { composes: modalQtyInput from '../../../../store-manager-dashboard/src/pages/InventoryPage.module.css'; }
+.input { composes: modalQtyInput from '../../../../shared/inventoryTable.module.css'; }
 .stepper .input { flex: none; width: 52px; min-height: 30px; height: 30px; padding: 2px 6px; font-size: var(--font-size-sm); text-align: center; font-variant-numeric: tabular-nums; }
 /* Outranks the approved dark input border, which would hide the invalid state. */
 :global(body) .stepper label input.input[aria-invalid='true'] { border-color: var(--color-red); }
@@ -24,7 +24,7 @@
 @media (prefers-color-scheme: dark) {
   :global(body[data-auth-theme='system']) .rowProblem { color: #FF8A7A; }
 }
-.search { composes: searchField from '../../../../store-manager-dashboard/src/pages/InventoryPage.module.css'; width: 100%; }
+.search { composes: searchField from '../../../../shared/inventoryTable.module.css'; width: 100%; }
 .search input { width: 100%; }
 .note { margin: 0; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--color-cream); color: var(--color-text-primary); font-size: var(--font-size-xs); font-weight: 600; }
 .noteSaved { composes: note; background: var(--color-success-bg); }

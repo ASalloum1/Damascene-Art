@@ -8,7 +8,7 @@ import GrantRow from './GrantRow.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import { describeApiError, updateWarehouseAllowance } from '../../api/adminApi.js';
 import { toLatinNum } from '../../utils/formatters.js';
-import styles from '../../../../store-manager-dashboard/src/pages/InventoryPage.module.css';
+import styles from '../../../../shared/inventoryTable.module.css';
 
 /** @param allowance row of GET /admin/warehouse-allowances; the parent keys this by product id */
 export default function GrantModal({ allowance, english, onClose, onSaved }) {

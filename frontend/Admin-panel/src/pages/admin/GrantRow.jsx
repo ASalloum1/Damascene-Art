@@ -5,7 +5,7 @@ import { productCode } from '../../../../shared/productCode.mjs';
 import { resolveImageUrl } from '../../utils/imageUrl.js';
 import GrantStepper from './GrantStepper.jsx';
 import stepperStyles from './GrantStepper.module.css';
-import styles from '../../../../store-manager-dashboard/src/pages/InventoryPage.module.css';
+import styles from '../../../../shared/inventoryTable.module.css';
 
 export default function GrantRow({ product, meta, caption, value, onChange, english, error, action }) {
   const [imageFailed, setImageFailed] = useState(false);

@@ -17,7 +17,7 @@ import GrantModal from './GrantModal.jsx';
 import { toLatinNum } from '../../utils/formatters.js';
 import { resolveImageUrl } from '../../utils/imageUrl.js';
 // Same approved stylesheet as the branch and online inventory, so the three stay identical.
-import styles from '../../../../store-manager-dashboard/src/pages/InventoryPage.module.css';
+import styles from '../../../../shared/inventoryTable.module.css';
 
 function ProductImage({ product }) {
   const [failed, setFailed] = useState(false);

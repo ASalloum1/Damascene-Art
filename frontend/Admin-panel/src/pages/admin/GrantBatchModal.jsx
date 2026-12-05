@@ -10,7 +10,7 @@ import { describeApiError, updateWarehouseAllowances } from '../../api/adminApi.
 import { toLatinNum } from '../../utils/formatters.js';
 import GrantRow from './GrantRow.jsx';
 import stepperStyles from './GrantStepper.module.css';
-import styles from '../../../../store-manager-dashboard/src/pages/InventoryPage.module.css';
+import styles from '../../../../shared/inventoryTable.module.css';
 
 const without = (map, id) => Object.fromEntries(Object.entries(map).filter(([key]) => key !== String(id)));
 const differs = (typed, offered) => !/^\d+$/.test(typed.trim()) || Number(typed) !== offered;
