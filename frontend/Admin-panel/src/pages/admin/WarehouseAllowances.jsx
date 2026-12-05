@@ -8,7 +8,7 @@ import {
   fetchWarehouseAllowances,
   updateWarehouseAllowance,
 } from '../../api/adminApi.js';
-import { toArabicNum } from '../../utils/formatters.js';
+import { toLatinNum } from '../../utils/formatters.js';
 import styles from './WarehouseAllowances.module.css';
 
 export default function WarehouseAllowancesPage() {
@@ -52,7 +52,7 @@ export default function WarehouseAllowancesPage() {
     if (!Number.isInteger(quantity) || quantity < 0 || quantity > product.warehouse_quantity) {
       setErrors((current) => ({
         ...current,
-        [product.id]: `المنحة من ٠ إلى ${toArabicNum(product.warehouse_quantity)} قطعة.`,
+        [product.id]: `المنحة من 0 إلى ${toLatinNum(product.warehouse_quantity)} قطعة.`,
       }));
       return;
     }
@@ -130,7 +130,7 @@ export default function WarehouseAllowancesPage() {
                 {products.map((product) => (
                   <tr key={product.id}>
                     <th scope="row">{product.name}</th>
-                    <td>{toArabicNum(product.warehouse_quantity)}</td>
+                    <td>{toLatinNum(product.warehouse_quantity)}</td>
                     <td>
                       <label className={styles.visuallyHidden} htmlFor={`grant-${product.id}`}>
                         منحة {product.name}
@@ -153,7 +153,7 @@ export default function WarehouseAllowancesPage() {
                         </span>
                       ) : null}
                     </td>
-                    <td>{toArabicNum(product.remaining_quantity)}</td>
+                    <td>{toLatinNum(product.remaining_quantity)}</td>
                     <td>
                       <Button
                         size="sm"

@@ -7,12 +7,12 @@ import { useToast } from '../components/ui/toastContext.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import ProductRequestQueue from '../../../shared/ProductRequestQueue.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
-import { formatCurrency } from '../utils/formatters.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { HubActions } from '../../../shared/ProductsHubChrome.jsx';
 import styles from './ProductRequestsPage.module.css';
 import ProductRequestReviewDialog from '../../../shared/ProductRequestReviewDialog.jsx';
 import { onlineLocationRows } from '../../../shared/productImpact.mjs';
+import { moneyText } from '../../../shared/productRequestLabels.js';
 
 const REVIEW_TYPES = ['addition', 'modification'];
 const INITIAL_DIRECT = { product_id: '', name: '', details: '', price: '', quantity: '' };
@@ -190,7 +190,7 @@ export default function ProductRequestsPage() {
       <Modal isOpen={directOpen} onClose={closeDirect} title="إضافة بضاعة مباشرة إلى متجر الأونلاين" size="lg" closeOnBackdrop={!directBusy} footer={<div className={styles.modalFooter}><span>سيسجل القرار فورًا في رصيد متجر الأونلاين.</span><div><Button variant="ghost" onClick={closeDirect} disabled={directBusy}>إلغاء</Button><Button type="submit" form="online-direct-add" icon={CheckIcon} loading={directBusy}>إضافة واعتماد</Button></div></div>}>
         <form id="online-direct-add" className={styles.directForm} onSubmit={addDirectly}>
           <label>نوع البطاقة<select value={directMode} onChange={(event) => { setDirectMode(event.target.value); setDirectForm(INITIAL_DIRECT); }}><option value="existing">بطاقة معتمدة</option><option value="new">بطاقة جديدة</option></select></label>
-          {directMode === 'existing' ? <label>الصنف<select required value={directForm.product_id} onChange={(event) => setDirectForm((current) => ({ ...current, product_id: event.target.value }))}><option value="">اختر بطاقة</option>{products.map((product) => <option key={product.id} value={product.id}>{product.name} · {formatCurrency(product.price)}</option>)}</select></label> : <>
+          {directMode === 'existing' ? <label>الصنف<select required value={directForm.product_id} onChange={(event) => setDirectForm((current) => ({ ...current, product_id: event.target.value }))}><option value="">اختر بطاقة</option>{products.map((product) => <option key={product.id} value={product.id}>{product.name} · {moneyText(product.price, english)}</option>)}</select></label> : <>
             <label>اسم الصنف<input required maxLength={255} value={directForm.name} onChange={(event) => setDirectForm((current) => ({ ...current, name: event.target.value }))} /></label>
             <label>المادة والمواصفات<textarea required rows={3} value={directForm.details} onChange={(event) => setDirectForm((current) => ({ ...current, details: event.target.value }))} /></label>
             <label>السعر المعتمد<input required type="number" min="0" step="0.01" value={directForm.price} onChange={(event) => setDirectForm((current) => ({ ...current, price: event.target.value }))} /></label>

@@ -23,6 +23,8 @@ async function signInAs(app, browser, screen, user) {
   await expect(browser).toHaveURL(user.username === credentials.user('admin').username ? '/admin/' : '/store/');
 }
 
+const hasArabicDigits = (browser) => browser.evaluate(() => /[\u0660-\u0669\u06F0-\u06F9]/.test(document.body.innerText));
+
 async function browserApi(browser, path, method = 'GET', body) {
   return browser.evaluate(async ({ path, method, body }) => {
     const headers = { Accept: 'application/json' };
@@ -92,6 +94,7 @@ test('a branch manager submits a multi-item restock with an optional manager est
     await expect(stockPanel.getByRole('row').filter({ hasText: 'Mosaic Mirror' })).toHaveCount(0);
   }
   await main.getByLabel('بحث في أرصدة الأصناف').fill('');
+  expect(await hasArabicDigits(browser)).toBe(false);
   await app.screenshot('inventory-metrics-table-ar-light-desktop');
   await browser.setViewport({ width: 390, height: 844 });
   await expectMobileDrawerClosed(browser);
@@ -147,6 +150,7 @@ test('a branch manager submits a multi-item restock with an optional manager est
   await expect(dialog.getByRole('alert')).toContainText('أكبر من 0');
   await dialog.getByLabel('كمية Copper Tray').fill('1');
   await expect(dialog.getByRole('alert')).toHaveCount(0);
+  expect(await hasArabicDigits(browser)).toBe(false);
   await app.screenshot('inventory-restock-modal-ar-light-desktop');
   await dialog.getByLabel('كمية Copper Tray').fill('0');
   await dialog.getByRole('button', 'إرسال إلى مدير المتاجر').tap();
@@ -175,6 +179,7 @@ test('a branch manager submits a multi-item restock with an optional manager est
   await expect(myTypes.getByRole('tab', /^الكل/)).toHaveAttribute('aria-selected', 'true');
   await expect(myTypes.getByRole('tab', /^طلبات تعبئة/)).toBeVisible();
   await expect(request).toContainText('بندان');
+  expect(await hasArabicDigits(browser)).toBe(false);
   await app.screenshot('my-requests-ar-light-desktop');
   await browser.setViewport({ width: 390, height: 844 });
   await expectMobileDrawerClosed(browser);
@@ -190,6 +195,7 @@ test('a branch manager submits a multi-item restock with an optional manager est
   await expect(requestDetails).toContainText('بانتظار المعالجة');
   await expect(requestDetails.getByRole('button', 'مقارنة الفروع')).toHaveCount(0);
   await expect(requestDetails).toContainText(trayCode);
+  expect(await hasArabicDigits(browser)).toBe(false);
   await app.screenshot('my-request-details-ar-light-desktop');
   await requestDetails.getByRole('button', 'العودة إلى الطلبات').tap();
 

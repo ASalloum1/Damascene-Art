@@ -1,0 +1,158 @@
+// Approved #86 "Inventory & Warehouse" view (BranchInventoryPrototype, stores-manager role):
+// every catalog card with its physical stock summed over the warehouse, branches and online store.
+import { useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, Package, Search, X, XCircle } from 'lucide-react';
+import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
+import { productCode } from '../../../../shared/productCode.mjs';
+import '../../../../shared/approvedRestockTheme.css';
+import Badge from '../../components/ui/Badge.jsx';
+import Button from '../../components/ui/Button.jsx';
+import DataTable from '../../components/ui/DataTable.jsx';
+import StatCard from '../../components/ui/StatCard.jsx';
+import { describeApiError, fetchProducts, fetchStockTransfers } from '../../api/adminApi.js';
+import { toLatinNum } from '../../utils/formatters.js';
+import { resolveImageUrl } from '../../utils/imageUrl.js';
+// Same approved stylesheet as the branch and online inventory, so the three stay identical.
+import styles from '../../../../store-manager-dashboard/src/pages/InventoryPage.module.css';
+
+function ProductImage({ product }) {
+  const [failed, setFailed] = useState(false);
+  const src = resolveImageUrl(product.image);
+  return src && !failed
+    ? <img className={styles.image} src={src} alt={product.name} onError={() => setFailed(true)} />
+    : <span className={styles.imagePlaceholder} role="img" aria-label={product.name}><Package size={22} aria-hidden="true" /></span>;
+}
+
+const stockVariant = (stock) => (stock === 0 ? 'danger' : stock <= 3 ? 'warning' : 'success');
+
+export default function WarehouseInventory() {
+  const { preferences } = useAuthPreferences();
+  const english = preferences.language === 'en';
+  const lang = english ? 'en' : 'ar';
+  const [products, setProducts] = useState(null);
+  const [loadError, setLoadError] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState('all');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    Promise.all([fetchProducts(options), fetchStockTransfers(options)])
+      .then(([catalog, stock]) => {
+        if (controller.signal.aborted) return;
+        const totals = new Map();
+        for (const balance of stock?.balances ?? []) {
+          totals.set(balance.product_id, (totals.get(balance.product_id) ?? 0) + Number(balance.quantity));
+        }
+        setProducts((catalog?.products ?? []).map((product) => ({ ...product, stock: totals.get(product.id) ?? 0 })));
+        setLoadError(null);
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        console.error('WarehouseInventory: failed to load stock balances', { status: error?.status, message: error?.message });
+        setLoadError(error);
+      });
+    return () => controller.abort();
+  }, [reloadKey]);
+
+  const label = english
+    ? {
+        indicators: 'Inventory indicators', all: 'All Products', low: 'Low Stock', empty: 'Out of Stock',
+        out: 'Out of stock', lowBadge: 'Low stock', inStock: 'In stock',
+        levels: 'Product stock levels', heading: 'Warehouse & Branch Stock', hint: 'Alert at 3 units or less.',
+        search: 'Search stock items', placeholder: 'Search by name or SKU...', clear: 'Clear search', showAll: 'Show all products',
+        noMatch: 'No products match your search', noEmpty: 'No out-of-stock products', noLow: 'No low-stock products', noProducts: 'No products available',
+        product: 'Product', balance: 'Physical Stock', status: 'Status',
+        loading: 'Loading stock...', error: 'Unable to load stock balances.', retry: 'Try again',
+      }
+    : {
+        indicators: 'مؤشرات المخزون', all: 'كل الأصناف', low: 'مخزون منخفض', empty: 'نافد المخزون',
+        out: 'نافد', lowBadge: 'منخفض', inStock: 'متوفر',
+        levels: 'أرصدة الأصناف', heading: 'أرصدة المستودع والفروع', hint: 'تنبيه عند 3 قطع أو أقل.',
+        search: 'بحث في أرصدة الأصناف', placeholder: 'بحث بالاسم أو الكود...', clear: 'مسح البحث', showAll: 'عرض كل الأصناف',
+        noMatch: 'لا توجد أصناف مطابقة للبحث', noEmpty: 'لا توجد أصناف نافدة المخزون', noLow: 'لا توجد أصناف منخفضة المخزون', noProducts: 'لا توجد أصناف متوفرة',
+        product: 'الصنف', balance: 'الرصيد الفعلي', status: 'الحالة',
+        loading: 'جارٍ تحميل المخزون...', error: 'تعذّر تحميل أرصدة المخزون.', retry: 'إعادة المحاولة',
+      };
+
+  const rows = useMemo(() => products ?? [], [products]);
+  const low = rows.filter((product) => product.stock > 0 && product.stock <= 3);
+  const empty = rows.filter((product) => product.stock === 0);
+  const query = search.trim().toLocaleLowerCase(lang);
+  const visible = (filter === 'low' ? low : filter === 'empty' ? empty : rows)
+    .filter((product) => !query || `${product.name} ${product.id} QR-${productCode(product.id)} ${product.details ?? ''}`
+      .toLocaleLowerCase(lang).includes(query));
+  const stockBadge = (stock) => (
+    <Badge text={stock === 0 ? label.out : stock <= 3 ? label.lowBadge : label.inStock} variant={stockVariant(stock)} />
+  );
+
+  return (
+    <div className={styles.page} lang={lang} dir={english ? 'ltr' : 'rtl'} data-approved-theme="" data-approved-type-scale="">
+      <div className={styles.metrics} role="group" aria-label={label.indicators}>
+        {[
+          ['all', label.all, rows.length, Package, 'blue'],
+          ['low', label.low, low.length, AlertTriangle, 'orange'],
+          ['empty', label.empty, empty.length, XCircle, 'red'],
+        ].map(([key, title, value, icon, color]) => (
+          <button key={key} type="button" className={styles.metricButton} aria-label={`${title} ${toLatinNum(value)}`} aria-pressed={filter === key} onClick={() => setFilter(key)}>
+            <StatCard icon={icon} label={title} value={toLatinNum(value)} color={color} />
+          </button>
+        ))}
+      </div>
+
+      {loadError ? (
+        <div className={styles.error} role="alert">
+          {english ? label.error : describeApiError(loadError, label.error)}
+          {' '}
+          <Button size="sm" variant="outline" onClick={() => { setLoadError(null); setReloadKey((key) => key + 1); }}>{label.retry}</Button>
+        </div>
+      ) : null}
+      {!products && !loadError ? <p className={styles.loading} role="status">{label.loading}</p> : null}
+
+      <section className={styles.panel} aria-label={label.levels}>
+        <div className={styles.tableHeading}>
+          <div>
+            <h2>{label.heading}</h2>
+            <p>{label.hint}</p>
+          </div>
+          <div className={styles.searchField}>
+            <Search size={15} aria-hidden="true" className={styles.searchIcon} />
+            <input type="text" className={`${styles.searchInput} ${search ? styles.searchInputHasValue : ''}`} aria-label={label.search} placeholder={label.placeholder} value={search} onChange={(event) => setSearch(event.target.value)} />
+            {search ? <button type="button" aria-label={label.clear} onClick={() => setSearch('')} className={styles.searchClearBtn}><X size={14} aria-hidden="true" /></button> : null}
+          </div>
+        </div>
+
+        {products ? (
+          <div className={styles.stockTable}>
+            <DataTable
+              rows={visible}
+              emptyState={(
+                <div className={styles.empty}>
+                  {query ? <Search size={28} aria-hidden="true" /> : <Package size={28} aria-hidden="true" />}
+                  <strong>{query ? label.noMatch : filter === 'empty' ? label.noEmpty : filter === 'low' ? label.noLow : label.noProducts}</strong>
+                  {query
+                    ? <Button size="sm" variant="outline" onClick={() => setSearch('')}>{label.clear}</Button>
+                    : filter !== 'all' ? <Button size="sm" variant="outline" onClick={() => setFilter('all')}>{label.showAll}</Button> : null}
+                </div>
+              )}
+              headers={[
+                { key: 'name', label: label.product, render: (_, product) => (
+                  <div className={styles.productCell}>
+                    <ProductImage product={product} />
+                    <div>
+                      <span className={styles.productName}><strong>{product.name}</strong><small dir="ltr">{productCode(product.id)}</small></span>
+                      <span className={styles.mobileStatus}>{stockBadge(product.stock)}</span>
+                    </div>
+                  </div>
+                ) },
+                { key: 'stock', label: label.balance, render: (stock) => <strong className={styles.balance}>{toLatinNum(stock)}</strong> },
+                { key: 'status', label: label.status, render: (_, product) => stockBadge(product.stock) },
+              ]}
+            />
+          </div>
+        ) : null}
+      </section>
+    </div>
+  );
+}

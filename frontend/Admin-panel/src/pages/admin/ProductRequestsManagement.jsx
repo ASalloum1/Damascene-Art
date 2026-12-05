@@ -10,6 +10,7 @@ import { RestockRequestFooter, RestockRequestHead } from '../../../../shared/Res
 import restockStyles from '../../../../shared/restockLine.module.css';
 import ProductRequestReviewDialog from '../../../../shared/ProductRequestReviewDialog.jsx';
 import { adminLocationRows } from '../../../../shared/productImpact.mjs';
+import { moneyText } from '../../../../shared/productRequestLabels.js';
 import {
   describeApiError,
   directAddProductRequest,
@@ -19,7 +20,6 @@ import {
   fetchProducts,
   reviewProductRequest,
 } from '../../api/adminApi.js';
-import { formatCurrency } from '../../utils/formatters.js';
 import { resolveImageUrl } from '../../utils/imageUrl.js';
 import { HubActions } from '../../../../shared/ProductsHubChrome.jsx';
 import styles from './ProductRequestsManagement.module.css';
@@ -259,7 +259,7 @@ export default function ProductRequestsManagementPage({ onNavigate }) {
         <form id="admin-direct-add" className={styles.directForm} onSubmit={addDirectly}>
           <label>{english ? 'Location' : 'الموقع'}<select required value={directForm.store_id} onChange={(event) => setDirectForm((current) => ({ ...current, store_id: event.target.value }))}><option value="">{english ? 'Choose a store or the warehouse' : 'اختر متجرًا أو مستودعًا'}</option>{locations.map((location) => <option key={location.id} value={location.id}>{location.name}{location.kind === 'warehouse' ? (english ? ' · Warehouse' : ' · مستودع') : ''}</option>)}</select></label>
           <label>{english ? 'Card type' : 'نوع البطاقة'}<select value={directMode} onChange={(event) => { setDirectMode(event.target.value); setDirectForm((current) => ({ ...INITIAL_DIRECT, store_id: current.store_id })); }}><option value="existing">{english ? 'Approved card' : 'بطاقة معتمدة'}</option><option value="new">{english ? 'New card' : 'بطاقة جديدة'}</option></select></label>
-          {directMode === 'existing' ? <label className={styles.wideField}>{english ? 'Product' : 'الصنف'}<select required value={directForm.product_id} onChange={(event) => setDirectForm((current) => ({ ...current, product_id: event.target.value }))}><option value="">{english ? 'Choose a card' : 'اختر بطاقة'}</option>{products.map((product) => <option key={product.id} value={product.id}>{product.name} · {formatCurrency(product.price)}</option>)}</select></label> : <>
+          {directMode === 'existing' ? <label className={styles.wideField}>{english ? 'Product' : 'الصنف'}<select required value={directForm.product_id} onChange={(event) => setDirectForm((current) => ({ ...current, product_id: event.target.value }))}><option value="">{english ? 'Choose a card' : 'اختر بطاقة'}</option>{products.map((product) => <option key={product.id} value={product.id}>{product.name} · {moneyText(product.price, english)}</option>)}</select></label> : <>
             <label>{english ? 'Product name' : 'اسم الصنف'}<input required maxLength={255} value={directForm.name} onChange={(event) => setDirectForm((current) => ({ ...current, name: event.target.value }))} /></label>
             <label>{english ? 'Approved price' : 'السعر المعتمد'}<input required type="number" min="0" step="0.01" value={directForm.price} onChange={(event) => setDirectForm((current) => ({ ...current, price: event.target.value }))} /></label>
             <label className={styles.wideField}>{english ? 'Material and specifications' : 'المادة والمواصفات'}<textarea required rows={3} value={directForm.details} onChange={(event) => setDirectForm((current) => ({ ...current, details: event.target.value }))} /></label>

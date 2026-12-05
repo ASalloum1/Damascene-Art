@@ -91,3 +91,9 @@ body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-var
   body[data-auth-theme='system'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-warning'] { color: #FFC078; background-color: rgba(230, 126, 34, 0.22); border-color: rgba(255, 192, 120, 0.3); }
   body[data-auth-theme='system'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-info'] { color: #7CC4FA; background-color: rgba(41, 128, 185, 0.24); border-color: rgba(124, 196, 250, 0.32); }
 }
+
+/*
+ * The prototype was drawn with the store app's type scale; Admin's is 1-2px larger. Opt in where
+ * that difference breaks the approved layout.
+ */
+[data-approved-type-scale] { --font-size-xs: 11px; --font-size-sm: 12px; --font-size-base: 13px; --font-size-md: 14px; --font-size-lg: 16px; --font-size-xl: 18px; --font-size-2xl: 22px; font-size: var(--font-size-base); }

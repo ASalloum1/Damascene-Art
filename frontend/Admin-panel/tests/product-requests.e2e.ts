@@ -15,6 +15,8 @@ async function closeMobileDrawerIfOpen(browser, navigation, activeItem) {
   })).toBe(true);
 }
 
+const hasArabicDigits = (browser) => browser.evaluate(() => /[\u0660-\u0669\u06F0-\u06F9]/.test(document.body.innerText));
+
 test('an admin can review additions and modifications in English', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await app.open('/');
@@ -56,6 +58,9 @@ test('an admin can review additions and modifications in English', { session: 'a
   await browser.setViewport({ width: 390, height: 844 });
   const detailViewport = await browser.evaluate(() => ({ width: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth }));
   expect(detailViewport.scrollWidth).toBeLessThanOrEqual(detailViewport.width);
+  const footerButtonHeights = await browser.evaluate(() => [...document.querySelectorAll('[role="dialog"] [class*="footerActions"] button')].map((button) => button.offsetHeight));
+  expect(footerButtonHeights.length).toBeGreaterThan(0);
+  expect(Math.max(...footerButtonHeights)).toBeLessThanOrEqual(46);
   await app.screenshot('product-request-addition-detail-en-dark-mobile');
   await browser.setViewport({ width: 1280, height: 800 });
   await screen.getByRole('dialog').getByRole('button', 'Close').tap();
@@ -93,6 +98,7 @@ test('an admin reviews a branch request and directly adds a product into the war
   await navigation.getByRole('button', 'إدارة المنتجات').tap();
   await screen.getByRole('tab', 'مراجعة الطلبات').tap();
   await expect(main.getByRole('tab', 'مراجعة الطلبات', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
+  expect(await hasArabicDigits(browser)).toBe(false);
   await app.screenshot('review-queue-ar-light-desktop');
   await browser.setViewport({ width: 390, height: 844 });
   await closeMobileDrawerIfOpen(browser, navigation, 'إدارة المنتجات');
@@ -119,6 +125,7 @@ test('an admin reviews a branch request and directly adds a product into the war
   await expect(modificationRequest().getByRole('region', 'أثر القرار على كل رصيد')).toContainText('المستودع المركزي');
   await expect(modificationRequest().getByRole('button', 'قبول', { exact: true })).toBeVisible();
   await expect(modificationRequest().getByRole('button', 'رفض مع السبب')).toBeVisible();
+  expect(await hasArabicDigits(browser)).toBe(false);
   await app.screenshot('review-request-modification-ar-light-desktop');
   await screen.getByRole('dialog').getByRole('button', 'إغلاق').tap();
   await main.getByRole('tab', /^طلبات تعديل/).tap();
@@ -148,6 +155,7 @@ test('an admin reviews a branch request and directly adds a product into the war
   await expect(storeCells().nth(0)).toHaveText('3');
   await expect(storeCells().nth(1)).toHaveText('6');
   await browser.evaluate(() => document.querySelector('section[aria-label="أثر القرار على كل رصيد"]')?.scrollIntoView({ block: 'center' }));
+  expect(await hasArabicDigits(browser)).toBe(false);
   await app.screenshot('pendingRequest-desktop');
   await browser.setViewport({ width: 390, height: 844 });
   await expect.poll(() => browser.evaluate(() => {
@@ -223,6 +231,7 @@ test('an admin reviews a branch request and directly adds a product into the war
     return row ? { formDisplay: getComputedStyle(form).display, rowDirection: getComputedStyle(row).flexDirection } : null;
   });
   expect(transferFormLayout).toEqual({ formDisplay: 'grid', rowDirection: 'row' });
+  expect(await hasArabicDigits(browser)).toBe(false);
   await app.screenshot('restock-transfer-action-ar-light-desktop');
   await browser.setViewport({ width: 390, height: 844 });
   await closeMobileDrawerIfOpen(browser, navigation, 'إدارة المنتجات');
@@ -259,6 +268,7 @@ test('an admin reviews a branch request and directly adds a product into the war
   await expect(englishComparison.getByRole('button', 'Last 30d')).toHaveAttribute('aria-pressed', 'true');
   const requesterRow = englishComparison.getByRole('row').filter({ hasText: 'Requester' });
   await expect(requesterRow.getByRole('button')).toHaveCount(0);
+  expect(await hasArabicDigits(browser)).toBe(false);
   await app.screenshot('restock-comparison-desktop');
   await browser.setViewport({ width: 390, height: 844 });
   const comparisonLayout = await browser.evaluate(() => {
