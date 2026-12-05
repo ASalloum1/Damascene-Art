@@ -271,6 +271,36 @@ class OnlineStoreSourceTest extends TestCase
             ->assertJsonPath('data.products.0.amount', 3);
     }
 
+    public function test_the_warehouse_source_reports_what_is_offered_now(): void
+    {
+        $onlineManager = $this->createOnlineManager();
+        [, , $branch] = $this->createStoreManagerWithStore('source@example.com', 'Branch');
+        $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
+        $product = $this->createProduct($branch, 'Granted Bowl', amount: 40);
+        StoreStockBalance::query()->create([
+            'product_id' => $product->id,
+            'store_id' => $warehouse->id,
+            'quantity' => 4,
+            'reserved_quantity' => 1,
+        ]);
+        $allowance = OnlineWarehouseAllowance::query()->create([
+            'product_id' => $product->id,
+            'granted_quantity' => 9,
+            'consumed_quantity' => 4,
+        ]);
+
+        $this->signInPortal($onlineManager);
+        $warehouseSource = fn (): array => collect($this->getJson('/api/online-manager/products')->assertOk()->json('data.products.0.sources'))
+            ->firstWhere('store_id', $warehouse->id);
+
+        // 5 of the grant are unsold but only 3 are available in the warehouse.
+        $this->assertSame(3, $warehouseSource()['offered_quantity']);
+        $this->assertArrayNotHasKey('location_quantity', $warehouseSource());
+
+        $allowance->update(['consumed_quantity' => 9]);
+        $this->assertSame(0, $warehouseSource()['offered_quantity']);
+    }
+
     private function createOnlineManager(): User
     {
         $user = User::query()->create([

@@ -422,6 +422,7 @@ class OnlineInventoryService
                 if ($source->system_key === 'central-warehouse') {
                     $mappedSource['granted_quantity'] = (int) ($allowance?->granted_quantity ?? 0);
                     $mappedSource['warehouse_allowance_remaining'] = $remainingWarehouseGrant;
+                    $mappedSource['offered_quantity'] = $allowance?->offeredQuantity($availableAtSource) ?? 0;
                 } else {
                     $mappedSource['location_quantity'] = $quantity;
                 }

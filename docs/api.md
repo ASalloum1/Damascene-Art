@@ -3443,7 +3443,7 @@ Success shape:
 
 All endpoints in this section require the staff cookie session for a user with actor type `online-manager`, assigned to the unique Online store. Physical store-manager sessions cannot use these routes.
 
-The online manager can configure physical branches and warehouse as sales sources. Its product response lists branch location quantity and the warehouse grant's stored totals, but omits the raw physical warehouse quantity. Customer availability is the online store's own stock plus enabled sources selected for that product; a warehouse source contributes no more than the allowance remaining after consumption. Disabling a source globally does not change the product-specific `visible` setting.
+The online manager can configure physical branches and warehouse as sales sources. Its product response lists branch location quantity and, for the warehouse, `offered_quantity` (what the warehouse offers online now) beside the grant's stored totals, but omits the raw physical warehouse quantity. Customer availability is the online store's own stock plus enabled sources selected for that product; a warehouse source contributes no more than the allowance remaining after consumption. Disabling a source globally does not change the product-specific `visible` setting.
 
 ### GET `/online-manager/dashboard`
 
@@ -3550,7 +3550,8 @@ Success `200` contains `sources` for global source status and `products` with a 
             "visible": true,
             "available_quantity": 2,
             "granted_quantity": 2,
-            "warehouse_allowance_remaining": 2
+            "warehouse_allowance_remaining": 2,
+            "offered_quantity": 2
           }
         ]
       }
