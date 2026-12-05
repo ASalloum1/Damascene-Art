@@ -264,6 +264,21 @@ class PortalController extends Controller
         }, 'Warehouse allowance updated successfully.', 'Unable to update warehouse allowance right now.');
     }
 
+    public function updateWarehouseAllowances(Request $request): JsonResponse
+    {
+        return $this->respond(function () use ($request): array {
+            $data = $this->validateApiRequest($request, [
+                'grants' => ['required', 'array', 'list', 'min:1', 'max:500'],
+                'grants.*.product_id' => ['required', 'integer', 'distinct', 'exists:products,id'],
+                'grants.*.quantity' => ['required', 'integer', 'min:0'],
+            ]);
+
+            return [
+                'allowances' => $this->onlineInventoryService->setWarehouseAllowances($data['grants']),
+            ];
+        }, 'Warehouse allowances updated successfully.', 'Unable to update warehouse allowances right now.');
+    }
+
     public function products(Request $request): JsonResponse
     {
         return $this->respond(fn (): array => [

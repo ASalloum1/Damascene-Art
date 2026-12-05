@@ -246,41 +246,87 @@ class OnlineInventoryService
         $product = Product::query()->findOrFail($productId);
 
         return DB::transaction(function () use ($warehouse, $product, $quantity): array {
-            $balance = StoreStockBalance::query()
-                ->where('product_id', $product->id)
-                ->where('store_id', $warehouse->id)
-                ->lockForUpdate()
-                ->first();
-            $allowance = OnlineWarehouseAllowance::query()
-                ->where('product_id', $product->id)
-                ->lockForUpdate()
-                ->first();
-            $physicalQuantity = (int) ($balance?->quantity ?? 0);
-            $consumedQuantity = (int) ($allowance?->consumed_quantity ?? 0);
+            [$physicalQuantity, $error] = $this->lockGrant($warehouse, $product->id, $quantity);
 
-            if ($quantity > $physicalQuantity) {
-                throw ValidationException::withMessages([
-                    'quantity' => 'The grant cannot exceed warehouse stock.',
-                ]);
+            if ($error !== null) {
+                throw ValidationException::withMessages(['quantity' => $error]);
             }
 
-            if ($quantity < $consumedQuantity) {
-                throw ValidationException::withMessages([
-                    'quantity' => 'The grant cannot be lower than stock already consumed.',
-                ]);
-            }
-
-            $allowance = OnlineWarehouseAllowance::query()->updateOrCreate(
-                ['product_id' => $product->id],
-                ['granted_quantity' => $quantity],
-            );
-
-            return [
-                'warehouse_quantity' => $physicalQuantity,
-                'granted_quantity' => (int) $allowance->granted_quantity,
-                'remaining_quantity' => $allowance->remainingQuantity(),
-            ];
+            return $this->saveGrant($product->id, $quantity, $physicalQuantity);
         });
+    }
+
+    /**
+     * Saves every grant or none; each invalid row is reported under grants.{index}.quantity.
+     *
+     * @param  array<int, array{product_id:int|string, quantity:int|string}>  $grants
+     * @return array<int, array<string, int>>
+     */
+    public function setWarehouseAllowances(array $grants): array
+    {
+        $warehouse = $this->warehouse();
+
+        return DB::transaction(function () use ($warehouse, $grants): array {
+            $physical = [];
+            $errors = [];
+
+            // Lock in product order so two overlapping batches cannot deadlock.
+            foreach (collect($grants)->sortBy('product_id') as $index => $grant) {
+                [$physical[$index], $error] = $this->lockGrant($warehouse, (int) $grant['product_id'], (int) $grant['quantity']);
+
+                if ($error !== null) {
+                    $errors["grants.{$index}.quantity"] = $error;
+                }
+            }
+
+            if ($errors !== []) {
+                throw ValidationException::withMessages($errors);
+            }
+
+            return array_map(fn (array $grant, int $index): array => ['product_id' => (int) $grant['product_id']]
+                + $this->saveGrant((int) $grant['product_id'], (int) $grant['quantity'], $physical[$index]), $grants, array_keys($grants));
+        });
+    }
+
+    /**
+     * Locks one product's warehouse balance and grant; call inside a transaction.
+     *
+     * @return array{0: int, 1: string|null} physical quantity and why the grant is not allowed
+     */
+    private function lockGrant(Store $warehouse, int $productId, int $quantity): array
+    {
+        $balance = StoreStockBalance::query()
+            ->where('product_id', $productId)
+            ->where('store_id', $warehouse->id)
+            ->lockForUpdate()
+            ->first();
+        $allowance = OnlineWarehouseAllowance::query()
+            ->where('product_id', $productId)
+            ->lockForUpdate()
+            ->first();
+        $physicalQuantity = (int) ($balance?->quantity ?? 0);
+        $error = match (true) {
+            $quantity > $physicalQuantity => 'The grant cannot exceed warehouse stock.',
+            $quantity < (int) ($allowance?->consumed_quantity ?? 0) => 'The grant cannot be lower than stock already consumed.',
+            default => null,
+        };
+
+        return [$physicalQuantity, $error];
+    }
+
+    /** @return array<string, int> */
+    private function saveGrant(int $productId, int $quantity, int $physicalQuantity): array
+    {
+        $allowance = OnlineWarehouseAllowance::query()->updateOrCreate(
+            ['product_id' => $productId],
+            ['granted_quantity' => $quantity],
+        );
+
+        return [
+            'warehouse_quantity' => $physicalQuantity,
+            'granted_quantity' => (int) $allowance->granted_quantity,
+            'remaining_quantity' => $allowance->remainingQuantity(),
+        ];
     }
 
     /**
