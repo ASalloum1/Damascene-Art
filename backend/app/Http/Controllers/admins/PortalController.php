@@ -377,13 +377,6 @@ class PortalController extends Controller
         ], 'Stock locations retrieved successfully.', 'Unable to retrieve stock locations right now.');
     }
 
-    public function productRequestLinkPreview(int $productRequest, int $product): JsonResponse
-    {
-        return $this->respond(fn (): array => [
-            'preview' => $this->productRequestService->linkPreview($productRequest, $product),
-        ], 'Product request preview retrieved successfully.', 'Unable to preview product request right now.');
-    }
-
     public function reviewProductRequest(Request $request, int $productRequest): JsonResponse
     {
         return $this->respond(function () use ($request, $productRequest): array {
