@@ -78,9 +78,7 @@ export default function RestockReviewLine({ line, requestNumber, english, onRelo
   const formatDigits = toLatinNum;
   const open = ['pending', 'partially_fulfilled', 'awaiting_purchase'].includes(line.status);
   const canClose = line.quantity == null || (line.remaining_quantity ?? 0) > 0;
-  const canCompleteEstimate = line.quantity == null
-    && (line.received_quantity ?? 0) > 0
-    && (line.outstanding_quantity ?? 0) === 0;
+  const canCompleteEstimate = line.quantity == null && line.status === 'partially_fulfilled';
 
   useEffect(() => {
     if (panel !== 'compare') return undefined;

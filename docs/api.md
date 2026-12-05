@@ -159,7 +159,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/admin/product-requests/restock/{productRequest}/allocations` | Create an idempotent transfer linked to one restock line and source location. |
 | `POST` | `/admin/product-requests/restock/{productRequest}/awaiting-purchase` | Record that a restock line is awaiting purchase. |
 | `POST` | `/admin/product-requests/restock/{productRequest}/reopen` | Reopen an awaiting-purchase line. |
-| `POST` | `/admin/product-requests/restock/{productRequest}/complete` | Explicitly complete an open manager-estimate line after its transfers are received. |
+| `POST` | `/admin/product-requests/restock/{productRequest}/complete` | Explicitly complete a partially fulfilled manager-estimate line. |
 | `POST` | `/admin/product-requests/restock/{productRequest}/close` | Close an unfulfilled remainder with an optional requester-visible reason. |
 | `POST` | `/admin/products` | Admin create-product form. |
 | `GET` | `/admin/products/{product}` | Admin product details view. |
@@ -3207,7 +3207,7 @@ Create a split allocation with `POST /admin/product-requests/restock/{productReq
 
 `quantity` must be a positive integer. A known-quantity line cannot be allocated beyond its unreceived and unallocated remainder. The source's current available stock also accounts for other outgoing transfers awaiting sender confirmation. The source balance and line are locked while capacity is checked and the transfer and allocation are created. The response includes the linked transfer reference and status. Reusing the same key and payload returns the existing allocation; reusing it with different values returns `409`.
 
-Review actions use a unique `idempotency_key` (string, max 120 characters). `awaiting-purchase` moves an open line to awaiting purchase, and `reopen` returns it to pending or partially fulfilled. `complete` is only valid for a manager-estimate line after at least one linked transfer is received and none remain outstanding. A known-quantity line is marked fulfilled automatically when its requested quantity is received. `close` accepts an optional `reason` (string, max 2000 characters), stores the unfulfilled remainder, and exposes the reason in requester history. Review decisions do not move stock. Only sender shipment and recipient receipt actions apply the existing transfer balance rules.
+Review actions use a unique `idempotency_key` (string, max 120 characters). `awaiting-purchase` moves an open line to awaiting purchase, and `reopen` returns it to pending or partially fulfilled. `complete` is only valid for a partially fulfilled manager-estimate line (at least one linked transfer was created); it does not require shipment or receipt, and later shipment and receipt leave the line fulfilled. A line awaiting purchase must be reopened first. A known-quantity line is marked fulfilled automatically when its requested quantity is received. `close` accepts an optional `reason` (string, max 2000 characters), stores the unfulfilled remainder, and exposes the reason in requester history. Review decisions do not move stock. Only sender shipment and recipient receipt actions apply the existing transfer balance rules.
 
 ### Store manager order management
 

@@ -203,12 +203,9 @@ class RestockReviewService
                 }
                 $status = $line->restockAllocations()->exists() ? 'partially_fulfilled' : 'pending';
             } elseif ($action === 'completed') {
-                if ($line->quantity !== null || ! $open) {
-                    throw new HttpException(409, 'Only an open manager-estimate line can be completed explicitly.');
-                }
-                [$received, $outstanding] = $this->progress($line);
-                if ($received < 1 || $outstanding > 0) {
-                    throw new HttpException(409, 'Complete this line after its allocated transfers have been received.');
+                // Only a line with a transfer is partially fulfilled; shipment and receipt may still be pending.
+                if ($line->quantity !== null || $line->status !== 'partially_fulfilled') {
+                    throw new HttpException(409, 'Only a partially fulfilled manager-estimate line can be completed explicitly.');
                 }
                 $status = 'fulfilled';
             } elseif ($action === 'closed') {

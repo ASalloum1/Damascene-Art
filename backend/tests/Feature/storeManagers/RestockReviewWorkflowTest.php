@@ -286,7 +286,7 @@ class RestockReviewWorkflowTest extends TestCase
         $this->assertSame(2, $lines[1]['closed_quantity']);
     }
 
-    public function test_manager_estimate_stays_open_after_receipt_until_admin_explicitly_completes_it(): void
+    public function test_admin_can_complete_a_manager_estimate_line_once_a_transfer_exists(): void
     {
         [$requester] = $this->createStoreManagerWithStore('estimate-requester@example.com', 'Estimate Requester');
         [$sourceManager] = $this->createStoreManagerWithStore('estimate-source@example.com', 'Estimate Source');
@@ -303,13 +303,31 @@ class RestockReviewWorkflowTest extends TestCase
         ])->assertCreated()->json('data.request.lines.0.id');
 
         $this->signInPortal($admin);
+        $this->postJson('/api/admin/product-requests/restock/'.$lineId.'/complete', [
+            'idempotency_key' => 'estimate-complete-without-transfer',
+        ])->assertStatus(409);
         $allocation = $this->postJson('/api/admin/product-requests/restock/'.$lineId.'/allocations', [
             'source_store_id' => $source->id,
             'quantity' => 2,
             'idempotency_key' => 'estimate-allocation',
         ])->assertCreated()->json('data.allocation');
+        $this->postJson('/api/admin/product-requests/restock/'.$lineId.'/awaiting-purchase', [
+            'idempotency_key' => 'estimate-awaiting-purchase',
+        ])->assertCreated();
         $this->postJson('/api/admin/product-requests/restock/'.$lineId.'/complete', [
-            'idempotency_key' => 'estimate-complete-too-early',
+            'idempotency_key' => 'estimate-complete-while-awaiting-purchase',
+        ])->assertStatus(409);
+        $this->postJson('/api/admin/product-requests/restock/'.$lineId.'/reopen', [
+            'idempotency_key' => 'estimate-reopen',
+        ])->assertCreated()->assertJsonPath('data.line.status', 'partially_fulfilled');
+        $this->postJson('/api/admin/product-requests/restock/'.$lineId.'/complete', [
+            'idempotency_key' => 'estimate-complete',
+        ])->assertCreated()->assertJsonPath('data.line.status', 'fulfilled');
+        $this->postJson('/api/admin/product-requests/restock/'.$lineId.'/complete', [
+            'idempotency_key' => 'estimate-complete',
+        ])->assertOk()->assertJsonPath('data.line.replayed', true);
+        $this->postJson('/api/admin/product-requests/restock/'.$lineId.'/complete', [
+            'idempotency_key' => 'estimate-complete-again',
         ])->assertStatus(409);
 
         $this->signInPortal($sourceManager);
@@ -323,22 +341,9 @@ class RestockReviewWorkflowTest extends TestCase
         ])->assertOk();
         $this->getJson('/api/store-manager/product-requests')
             ->assertOk()
-            ->assertJsonPath('data.requests.0.lines.0.status', 'partially_fulfilled')
-            ->assertJsonPath('data.requests.0.lines.0.received_quantity', 2);
-
-        $this->signInPortal($admin);
-        $this->postJson('/api/admin/product-requests/restock/'.$lineId.'/complete', [
-            'idempotency_key' => 'estimate-complete',
-        ])->assertCreated()->assertJsonPath('data.line.status', 'fulfilled');
-        $this->postJson('/api/admin/product-requests/restock/'.$lineId.'/complete', [
-            'idempotency_key' => 'estimate-complete',
-        ])->assertOk()->assertJsonPath('data.line.replayed', true);
-
-        $this->signInPortal($requester);
-        $this->getJson('/api/store-manager/product-requests')
-            ->assertOk()
             ->assertJsonPath('data.requests.0.lines.0.status', 'fulfilled')
-            ->assertJsonPath('data.requests.0.lines.0.events.1.action', 'completed');
+            ->assertJsonPath('data.requests.0.lines.0.received_quantity', 2)
+            ->assertJsonPath('data.requests.0.lines.0.events.3.action', 'completed');
     }
 
     public function test_only_admins_can_review_restock_lines_while_requesters_keep_read_only_history(): void
