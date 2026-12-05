@@ -1,12 +1,11 @@
 // Approved #86 "Inventory & Warehouse" view (BranchInventoryPrototype, stores-manager role):
 // every catalog card with its physical stock summed over the warehouse, branches and online store.
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Package, Search, X, XCircle } from 'lucide-react';
+import { AlertTriangle, Package, Pencil, Plus, Search, Truck, X, XCircle } from 'lucide-react';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { productCode } from '../../../../shared/productCode.mjs';
 import { canBeGranted } from '../../../../shared/warehouseGrant.mjs';
 import { adminLocationRows } from '../../../../shared/productImpact.mjs';
-import ProductDetailsDialog from '../../../../shared/ProductDetailsDialog.jsx';
 import { HubActions } from '../../../../shared/ProductsHubChrome.jsx';
 import '../../../../shared/approvedRestockTheme.css';
 import Badge from '../../components/ui/Badge.jsx';
@@ -14,7 +13,10 @@ import Button from '../../components/ui/Button.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import StatCard from '../../components/ui/StatCard.jsx';
-import { describeApiError, fetchProducts, fetchStockTransfers, fetchWarehouseAllowances } from '../../api/adminApi.js';
+import { describeApiError, fetchProducts, fetchStockTransfers, fetchOnlineCatalog, fetchWarehouseAllowances } from '../../api/adminApi.js';
+import AdminProductDetails from './AdminProductDetails.jsx';
+import { adminCatalogRows, useAdminOnlineVisibility } from './adminOnlineVisibility.js';
+import DirectAddStock from './DirectAddStock.jsx';
 import GrantBatchModal from './GrantBatchModal.jsx';
 import GrantModal from './GrantModal.jsx';
 import { toLatinNum } from '../../utils/formatters.js';
@@ -32,7 +34,7 @@ function ProductImage({ product }) {
 
 const stockVariant = (stock) => (stock === 0 ? 'danger' : stock <= 3 ? 'warning' : 'success');
 
-export default function WarehouseInventory() {
+export default function WarehouseInventory({ onProductAction }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const lang = english ? 'en' : 'ar';
@@ -45,13 +47,15 @@ export default function WarehouseInventory() {
   const [grantId, setGrantId] = useState(null);
   const [batchOpen, setBatchOpen] = useState(false);
   const [stockData, setStockData] = useState(null);
+  const [online, setOnline] = useState(null);
+  const [addFor, setAddFor] = useState(null);
   const [detailsId, setDetailsId] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
     const options = { signal: controller.signal };
-    Promise.all([fetchProducts(options), fetchStockTransfers(options), fetchWarehouseAllowances(options)])
-      .then(([catalog, stock, grants]) => {
+    Promise.all([fetchProducts(options), fetchStockTransfers(options), fetchWarehouseAllowances(options), fetchOnlineCatalog(options)])
+      .then(([catalog, stock, grants, online]) => {
         if (controller.signal.aborted) return;
         const totals = new Map();
         for (const balance of stock?.balances ?? []) {
@@ -60,6 +64,7 @@ export default function WarehouseInventory() {
         setProducts((catalog?.products ?? []).map((product) => ({ ...product, stock: totals.get(product.id) ?? 0 })));
         setAllowances(new Map((grants?.products ?? []).map((row) => [row.id, row])));
         setStockData(stock);
+        setOnline(online);
         setLoadError(null);
       })
       .catch((error) => {
@@ -70,7 +75,18 @@ export default function WarehouseInventory() {
     return () => controller.abort();
   }, [reloadKey]);
 
-  const detailsProduct = products?.find((product) => product.id === detailsId);
+  const reload = () => setReloadKey((key) => key + 1);
+  const visibility = useAdminOnlineVisibility({ english, reload });
+  const detailsProduct = useMemo(() => {
+    const product = products?.find((item) => item.id === detailsId);
+    return product ? adminCatalogRows([product], stockData, online)[0] : null;
+  }, [detailsId, online, products, stockData]);
+  // The approved details actions; editing and transfers continue in their own tabs.
+  const detailActions = (product) => [
+    { label: english ? 'Add Batch' : 'إضافة دفعة', icon: Plus, onClick: () => setAddFor(product) },
+    { label: english ? 'Edit Card' : 'تعديل البطاقة', icon: Pencil, onClick: () => onProductAction?.('edit', product.id) },
+    { label: english ? 'Transfer Stock' : 'نقل بضاعة', icon: Truck, onClick: () => onProductAction?.('transfer', product.id) },
+  ];
 
   const label = english
     ? {
@@ -183,18 +199,9 @@ export default function WarehouseInventory() {
       </section>
 
       {detailsProduct ? (
-        <ProductDetailsDialog
-          Modal={Modal}
-          Badge={Badge}
-          product={detailsProduct}
-          imageSrc={resolveImageUrl(detailsProduct.image)}
-          english={english}
-          size="xl"
-          stockTitle={english ? 'Stock by Store' : 'الأرصدة حسب المتجر'}
-          rows={adminLocationRows(stockData ?? {}, detailsProduct.id)}
-          onClose={() => setDetailsId(null)}
-        />
+        <AdminProductDetails product={detailsProduct} english={english} visibility={visibility} actions={detailActions(detailsProduct)} onClose={() => setDetailsId(null)} />
       ) : null}
+      {addFor ? <DirectAddStock key={addFor.id} product={addFor} onClose={() => setAddFor(null)} onAdded={reload} /> : null}
       {batchOpen ? (
         <GrantBatchModal
           allowances={[...allowances.values()]}

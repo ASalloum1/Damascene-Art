@@ -1,0 +1,141 @@
+/* Shared product QR card and product summary of the approved add window (#86), copied from the store app's ProductsPage.module.css. */
+.qrOptionCard {
+  display: grid;
+  gap: 0;
+  padding: 0;
+  border: 1px solid var(--color-cream-deep);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  overflow: hidden;
+}
+
+.qrOptionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 12px 16px;
+}
+
+.qrOptionTitle {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  color: var(--color-navy);
+}
+
+.qrOptionHeader h3 {
+  margin: 0;
+  font-size: var(--font-size-base);
+}
+
+.qrOptionTitle small {
+  display: block;
+  margin-block-start: var(--space-1);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  line-height: 1.4;
+}
+
+.qrOptionToggle {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-cream-deep);
+  border-radius: var(--radius-full);
+  background: var(--color-cream);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.qrOptionToggle[aria-pressed='true'] {
+  border-color: var(--color-gold-dark);
+  background: var(--color-gold);
+  color: var(--color-navy-deepest);
+}
+
+.qrOptionPreview {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 12px 16px;
+  border-block-start: 1px solid var(--color-cream-deep);
+  background: var(--color-cream);
+}
+
+.qrPreviewImage,
+.qrLabelPreview,
+.singleQrPreview {
+  flex: 0 0 auto;
+  object-fit: contain;
+  background: var(--color-white);
+}
+
+.qrCodeBadge,
+.qrCodeBadgeLarge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 2px var(--space-2);
+  border: 1px solid var(--color-gold);
+  border-radius: var(--radius-sm);
+  background: var(--color-gold-bg);
+  color: var(--color-navy);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.qrCodeBadgeLarge {
+  padding: 5px 12px;
+  font-size: var(--font-size-sm);
+}
+
+.qrModalContent {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.selectedProduct {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-cream);
+}
+
+.selectedProduct p,
+.selectedProduct span {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+}
+
+.selectedProduct strong {
+  color: var(--color-navy);
+}
+.selectedImage {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  inline-size: 52px;
+  block-size: 52px;
+  border-radius: var(--radius-md);
+  background: var(--color-cream);
+  color: var(--color-gold-dark);
+  object-fit: cover;
+}
+
+.intakeFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+@media (max-width: 600px) { .intakeFields { grid-template-columns: minmax(0, 1fr); } }

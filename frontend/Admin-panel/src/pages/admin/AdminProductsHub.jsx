@@ -1,9 +1,8 @@
 import { lazy, Suspense, useState } from 'react';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import ProductsHubChrome from '../../../../shared/ProductsHubChrome.jsx';
-import DirectAddStock from './DirectAddStock.jsx';
 
-const ProductsManagementPage = lazy(() => import('./ProductsManagement.jsx'));
+const AdminCatalog = lazy(() => import('./AdminCatalog.jsx'));
 const WarehouseInventory = lazy(() => import('./WarehouseInventory.jsx'));
 const StockTransfersPage = lazy(() => import('./StockTransfers.jsx'));
 const ProductRequestsManagementPage = lazy(() => import('./ProductRequestsManagement.jsx'));
@@ -21,8 +20,13 @@ export default function AdminProductsHub({ onNavigate, navigationOptions = {}, o
   const activeTab = TABS.some((item) => item.id === navigationOptions.tab)
     ? navigationOptions.tab
     : 'catalog';
-  // Reloads the catalog after a direct addition.
-  const [catalogVersion, setCatalogVersion] = useState(0);
+
+  // Details actions chosen in the inventory tab continue in the catalog (edit) or the transfers tab.
+  const [productAction, setProductAction] = useState(null);
+  const runProductAction = (action, id) => {
+    setProductAction({ action, id });
+    onTabChange?.(action === 'transfer' ? 'transfers' : 'catalog');
+  };
 
   const subtitle = english ? 'Manage products, shared QR labels & stock across all stores' : 'عرض وتتبع منتجات كل المتاجر والمستودع وملصقات QR';
 
@@ -34,15 +38,14 @@ export default function AdminProductsHub({ onNavigate, navigationOptions = {}, o
     <ProductsHubChrome english={english} subtitle={subtitle} tabs={TABS} activeTab={activeTab} onSelect={(tabId) => onTabChange?.(tabId)}>
       <Suspense fallback={fallback}>
         {activeTab === 'warehouse' ? (
-          <WarehouseInventory />
+          <WarehouseInventory onProductAction={runProductAction} />
         ) : activeTab === 'transfers' ? (
           <StockTransfersPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
         ) : activeTab === 'requests' ? (
           <ProductRequestsManagementPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
         ) : (
-          <ProductsManagementPage key={catalogVersion} onNavigate={onNavigate} navigationOptions={navigationOptions} />
+          <AdminCatalog onTabChange={onTabChange} productAction={productAction} />
         )}
-        {activeTab === 'catalog' ? <DirectAddStock onAdded={() => setCatalogVersion((version) => version + 1)} /> : null}
       </Suspense>
     </ProductsHubChrome>
   );

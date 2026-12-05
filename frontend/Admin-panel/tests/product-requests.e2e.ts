@@ -186,16 +186,16 @@ test('an admin reviews a branch request and directly adds a product into the war
   // The approved Review Requests header has no buttons; direct addition lives on the Products tab.
   expect(await headerButtons(browser)).toBe(0);
   await main.getByRole('tab', 'المنتجات', { exact: true }).tap();
-  await main.getByRole('button', 'إضافة مباشرة', { exact: true }).tap();
-  const dialog = screen.getByRole('dialog');
+  // The approved add window (#86) is the header's «إضافة منتج»: a new card, added and approved at once.
+  await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
+  const dialog = screen.getByRole('dialog', 'إضافة صنف جديد');
   await dialog.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي · مستودع' });
-  await dialog.getByLabel('نوع البطاقة').selectOption({ label: 'بطاقة جديدة' });
   await dialog.getByLabel('اسم الصنف').fill(product);
   await dialog.getByLabel('السعر المعتمد').fill('315');
   await dialog.getByLabel('المادة والمواصفات').fill('نحاس دمشقي، قطعة اختبار للمستودع');
   await dialog.getByLabel('صورة البطاقة').setInputFiles('tests/fixtures/product-request.png');
   await dialog.getByLabel('الكمية').fill('6');
-  await dialog.getByRole('button', 'إضافة واعتماد').tap();
+  await dialog.getByRole('button', 'إضافة واعتماد مباشرة').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
   await main.getByRole('tab', 'مراجعة الطلبات', { exact: true }).tap();
   await main.getByRole('button', 'كل الحالات').tap();

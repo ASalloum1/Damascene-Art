@@ -223,6 +223,31 @@ export function updateProductStatus(productId, status) {
   });
 }
 
+/** GET /api/admin/online-catalog → { sources, products } (online-visibility state, #59) */
+export function fetchOnlineCatalog(options) {
+  return request('/api/admin/online-catalog', options);
+}
+
+/** PUT /api/admin/online-sources/{store}/status → { source } */
+export function updateOnlineSourceStatus(storeId, enabled) {
+  return request(`/api/admin/online-sources/${storeId}/status`, { method: 'PUT', body: { enabled } });
+}
+
+/** PUT /api/admin/online-sources/order → { sources } */
+export function updateOnlineSourceOrder(storeIds) {
+  return request('/api/admin/online-sources/order', { method: 'PUT', body: { store_ids: storeIds } });
+}
+
+/** PUT /api/admin/products/{product}/online-sources/{store} → { source } */
+export function updateProductOnlineSource(productId, storeId, visible) {
+  return request(`/api/admin/products/${productId}/online-sources/${storeId}`, { method: 'PUT', body: { visible } });
+}
+
+/** PUT /api/admin/products/{product}/online-visibility → { product } */
+export function updateProductOnlineVisibility(productId, visible) {
+  return request(`/api/admin/products/${productId}/online-visibility`, { method: 'PUT', body: { visible } });
+}
+
 /** GET /api/admin/product-requests → { requests } */
 export function fetchProductRequests(options) {
   return request(ENDPOINTS.productRequests, options);
