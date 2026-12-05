@@ -160,6 +160,16 @@ test('an admin previews several grants, saves what the server accepts and fixes 
   await quantity(list, 'Grant Tray').fill('4');
   await expect(list.getByRole('alert')).toContainText('تجاوزت الكمية المتاحة (المتاح: 3)');
   await expect(openPreview).toBeDisabled();
+  // The invalid field stays marked in dark theme too.
+  const borders = await browser.evaluate(() => {
+    const previous = document.body.dataset.authTheme;
+    document.body.dataset.authTheme = 'dark';
+    const color = (selector) => getComputedStyle(document.querySelector(selector)).borderTopColor;
+    const result = [color('[role="dialog"] input[aria-invalid="true"]'), color('[role="dialog"] input[aria-invalid="false"]')];
+    document.body.dataset.authTheme = previous;
+    return result;
+  });
+  expect(borders[0]).not.toBe(borders[1]);
   await quantity(list, 'Grant Tray').fill('2');
   await quantity(list, 'Grant Lamp').fill('1');
   await quantity(list, 'Mosaic Mirror').fill(String(mirrorNow + 1));
