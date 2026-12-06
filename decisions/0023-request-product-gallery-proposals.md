@@ -1,4 +1,4 @@
-# 0019. Publish request product galleries as approved plans
+# 0023. Publish request product galleries as approved plans
 
 - **Status:** Accepted
 - **Date:** 2026-12-03
@@ -19,7 +19,7 @@ failures and concurrent gallery writes must remain safe to retry.
   entry identifies either a catalog `product_image_id` or a server-generated
   private draft UUID and records server-owned source/uploader provenance,
   order, primary selection, and a reversible removal marker. Entries keep the
-  arranged order; the primary flag does not move an entry (ADR 0018). Store the
+  arranged order; the primary flag does not move an entry (ADR 0022). Store the
   original gallery fingerprint and baseline with the proposal. An absent
   gallery manifest means no gallery change; an explicit manifest is checked
   against its revision and baseline before approval.
