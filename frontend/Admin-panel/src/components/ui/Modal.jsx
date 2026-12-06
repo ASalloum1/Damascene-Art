@@ -16,6 +16,8 @@ const SIZE_MAP = {
  * @param {boolean} isOpen
  * @param {function} onClose
  * @param {string} title — Arabic title
+ * @param {string} [lang] — language of the dialog content; inherits the document language when omitted
+ * @param {'ltr'|'rtl'} [dir] — direction of the dialog content; inherits the document direction when omitted
  * @param {'sm'|'md'|'lg'|'xl'} [size='md']
  * @param {ReactNode} children
  * @param {ReactNode} [footer] — custom footer
@@ -25,13 +27,15 @@ export default function Modal({
   isOpen,
   onClose,
   title,
+  closeLabel = 'إغلاق',
+  theme,
+  lang,
+  dir,
   size = 'md',
   children,
   footer,
   closeOnBackdrop = true,
   variant,
-  dir,
-  closeLabel = 'إغلاق',
 }) {
   const titleId = useId();
   const dialogRef = useRef(null);
@@ -105,9 +109,11 @@ export default function Modal({
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         data-variant={variant}
-        dir={dir}
         aria-modal="true"
         aria-labelledby={titleId}
+        data-theme={theme}
+        lang={lang}
+        dir={dir}
         tabIndex={-1}
       >
         {/* Header */}

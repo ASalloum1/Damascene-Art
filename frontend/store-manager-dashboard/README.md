@@ -19,6 +19,17 @@ npm run test:e2e:ci            # execute the same runner used by CI
 
 Reports, JUnit, traces, and per-invocation stack logs are retained under `.e2e/ci-isolated/<unique-run>/`, alongside `inventory.json`, `plan.json`, `runs.json`, and `coverage.json`. `E2E_ISOLATED_OUTPUT` may select a new output directory; the runner refuses to replace an existing directory. It creates fresh explicit database paths automatically rather than reusing `E2E_DATABASE_PATH`. Keep those databases and their `.cache` directories for diagnostics. The default action timeout is intentional because screenshot actions can exceed a reduced timeout after page assertions have passed.
 
+### Cross-panel treasury persistence
+
+The opt-in Admin-to-store funding browser check reaches the Admin panel through the stack's same-origin `/admin/` route, so it uses the manager stack's same seeded Laravel process and SQLite database. It performs a direct deposit and funding through the real Admin UI, then signs in as the funded branch manager and verifies the persisted statement, reload, and notification.
+
+```sh
+TREASURY_RUN_ID="$(date +%Y%m%d%H%M%S)-$$"
+E2E_TREASURY_CROSS_PANEL=true \
+E2E_DATABASE_PATH="/tmp/damascene-manager-${TREASURY_RUN_ID}-treasury.sqlite" \
+npm exec -- e2e run tests/treasury-cross-panel.e2e.ts --strict-cache --retries 0 --reporter list,junit --output ".e2e/manager-${TREASURY_RUN_ID}-treasury"
+```
+
 ### Standalone staff-login test
 
 Run the separately configured standalone test with its own database and app-local report directory:

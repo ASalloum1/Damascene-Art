@@ -25,9 +25,45 @@
   max-height: 90svh;
   display: flex;
   flex-direction: column;
-  animation: dialogIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  animation: dialogIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   overflow: hidden;
   border-block-start: 2px solid var(--color-gold);
+}
+
+.dialog[data-theme='dark'] {
+  background-color: var(--color-navy);
+}
+
+.dialog[data-theme='dark'] .header {
+  border-block-end-color: var(--color-navy-mid);
+}
+
+.dialog[data-theme='dark'] .title,
+.dialog[data-theme='dark'] .closeBtn {
+  color: var(--color-cream);
+}
+
+.dialog[data-theme='dark'] .footer {
+  border-block-start-color: var(--color-navy-mid);
+}
+
+@media (prefers-color-scheme: dark) {
+  .dialog[data-theme='system'] {
+    background-color: var(--color-navy);
+  }
+
+  .dialog[data-theme='system'] .header {
+    border-block-end-color: var(--color-navy-mid);
+  }
+
+  .dialog[data-theme='system'] .title,
+  .dialog[data-theme='system'] .closeBtn {
+    color: var(--color-cream);
+  }
+
+  .dialog[data-theme='system'] .footer {
+    border-block-start-color: var(--color-navy-mid);
+  }
 }
 
 @keyframes dialogIn {

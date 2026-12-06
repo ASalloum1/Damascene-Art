@@ -32,6 +32,7 @@ const AdminOrdersHub = lazy(() => import('./pages/admin/AdminOrdersHub.jsx'));
 const DailyLogPage = lazy(() => import('./pages/admin/DailyLog.jsx'));
 const ExpensesVendorsManagementPage = lazy(() => import('./pages/admin/ExpensesVendorsManagement.jsx'));
 const AdminReportsHub = lazy(() => import('./pages/admin/AdminReportsHub.jsx'));
+const TreasuryManagementPage = lazy(() => import('./pages/admin/TreasuryManagement.jsx'));
 const MarketingScenePage = lazy(() => import('./pages/MarketingScenePage.jsx'));
 const ReviewsManagementPage = lazy(() => import('./pages/admin/ReviewsManagement.jsx'));
 const CouponsManagementPage = lazy(() => import('./pages/admin/CouponsManagement.jsx'));
@@ -47,6 +48,7 @@ const PAGES = {
   'daily-log': DailyLogPage,
   'expenses-vendors': ExpensesVendorsManagementPage,
   reports: AdminReportsHub,
+  'treasury-management': TreasuryManagementPage,
   'marketing-scene': MarketingScenePage,
   reviews: ReviewsManagementPage,
   coupons: CouponsManagementPage,

@@ -7,6 +7,7 @@ import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { formatCurrency, formatDate, formatTime } from '../utils/formatters.js';
+import { treasuryDirectionLabel, treasuryMovementLabel, treasurySourceLabel } from '../../../shared/treasuryMovementLabels.mjs';
 import styles from './FinancialReportsPage.module.css';
 
 const TABS = [
@@ -30,9 +31,43 @@ function moneyCents(value) {
   return match[1] === '-' ? -cents : cents;
 }
 
+function asciiDigits(value) {
+  return String(value).replace(/[٠-٩]/g, (digit) => String.fromCharCode(digit.charCodeAt(0) - 0x0660 + 0x30));
+}
+
+function formatTreasuryCurrency(value) {
+  return asciiDigits(formatCurrency(value));
+}
+
 function formatCents(cents) {
   if (cents === null) return '—';
-  return formatCurrency(`${Math.abs(cents) / 100 * (cents < 0 ? -1 : 1)}`);
+  return formatTreasuryCurrency(`${Math.abs(cents) / 100 * (cents < 0 ? -1 : 1)}`);
+}
+
+function formatWithdrawalCurrency(value) {
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) return '—';
+  return `${new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount)} $`;
+}
+
+function formatTreasuryDateTime(value) {
+  return `${asciiDigits(formatDate(value))} · ${asciiDigits(formatTime(value))}`;
+}
+
+function movementTypeLabel(type, english) {
+  return treasuryMovementLabel(type, english ? 'en' : 'ar');
+}
+
+// Site legs of management operations; they appear only in the management movements section.
+const MANAGEMENT_LEG_TYPES = new Set(['treasury_withdrawal', 'site_cash_funding', 'treasury_variance_adjustment', 'treasury_movement_reversal']);
+
+function formatManagementTimestamp(value, english) {
+  if (!value) return '—';
+  return new Intl.DateTimeFormat(english ? 'en-US-u-nu-latn' : 'ar-u-nu-latn', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    numberingSystem: 'latn',
+  }).format(new Date(value));
 }
 
 function MoneyTable({ label, rows, columns, emptyText = 'لا توجد حركات ضمن الفترة المحددة.' }) {
@@ -184,6 +219,8 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
   }
 
   const reportSales = report?.sales || [];
+  const managementMovements = treasury?.management_movements || [];
+  const siteMovements = (treasury?.movements || []).filter((movement) => !MANAGEMENT_LEG_TYPES.has(movement.type));
   const returnColumns = [
     { key: 'order_number', label: 'رقم الطلب' },
     { key: 'store', label: 'موقع ردّ المبلغ', render: (value) => value?.name || '—' },
@@ -209,43 +246,64 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
       </div> : null}
 
       {activeTab === 'treasury' ? (
-        <section className={styles.section} aria-labelledby="treasury-title">
+          <section className={styles.section} aria-labelledby="treasury-title" data-treasury-theme={preferences.theme} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
           <div className={styles.sectionHeader}>
             <div><h2 id="treasury-title">كشف الخزينة اليومي</h2><p>الرصيد الجاري حتى وقت العرض، أو رصيد اليوم السابق عند نهاية يومه.</p></div>
-            <label className={styles.dateField}>التاريخ<input aria-label="تاريخ كشف الخزينة" type="date" value={treasuryDate} onChange={(event) => handleTreasuryDateChange(event.target.value)} /></label>
+            <label className={styles.dateField}>التاريخ<input aria-label="تاريخ كشف الخزينة" lang="en" dir="ltr" type="date" value={treasuryDate} onChange={(event) => handleTreasuryDateChange(event.target.value)} /></label>
           </div>
           {isLoading ? <p className={styles.loading} role="status">جارٍ تحميل كشف الخزينة…</p> : null}
           {error ? <p className={styles.error} role="alert"><AlertTriangle size={18} aria-hidden="true" />{error}<button type="button" onClick={() => setRevision((value) => value + 1)}>إعادة المحاولة</button></p> : null}
           {treasury ? <>
             <dl className={styles.balanceLine}>
-              <div><dt>رصيد بداية اليوم</dt><dd>{formatCurrency(treasury.opening_balance)}</dd></div>
-              <div><dt><ArrowDownLeft size={16} aria-hidden="true" /> داخل</dt><dd>{formatCurrency(treasury.incoming_amount)}</dd></div>
-              <div><dt><ArrowUpRight size={16} aria-hidden="true" /> خارج</dt><dd>{formatCurrency(treasury.outgoing_amount)}</dd></div>
-              <div className={styles.calculated}><dt>الرصيد المحسوب</dt><dd>{formatCurrency(treasury.calculated_balance)}</dd></div>
+              <div><dt>رصيد بداية اليوم</dt><dd>{formatTreasuryCurrency(treasury.opening_balance)}</dd></div>
+              <div><dt><ArrowDownLeft size={16} aria-hidden="true" /> داخل</dt><dd>{formatTreasuryCurrency(treasury.incoming_amount)}</dd></div>
+              <div><dt><ArrowUpRight size={16} aria-hidden="true" /> خارج</dt><dd>{formatTreasuryCurrency(treasury.outgoing_amount)}</dd></div>
+              <div className={styles.calculated}><dt>الرصيد المحسوب</dt><dd>{formatTreasuryCurrency(treasury.calculated_balance)}</dd></div>
             </dl>
             <form className={styles.countForm} onSubmit={saveCount}>
               <div><h3>عدّ نقد الخزينة</h3><p>أدخل المبلغ الفعلي. سيظهر الفرق قبل الحفظ، ويمكنك إعادة العدّ في أي وقت.</p></div>
-              <label>المبلغ الفعلي<input aria-label="المبلغ الفعلي" type="number" min="0" step="0.01" inputMode="decimal" value={countDraft} onChange={(event) => setCountDraft(event.target.value)} /></label>
+              <label>المبلغ الفعلي<input aria-label="المبلغ الفعلي" lang="en" dir="ltr" type="number" min="0" step="0.01" inputMode="decimal" value={countDraft} onChange={(event) => setCountDraft(event.target.value)} /></label>
               <p className={variance === null ? styles.varianceHint : (variance === 0 ? styles.varianceMatch : styles.varianceMismatch)} aria-live="polite">
                 {variance === null ? 'أدخل المبلغ لمقارنة العدّ بالرصيد المحسوب.' : `الفرق المتوقع: ${formatCents(variance)}`}
               </p>
               <Button type="submit" loading={isSavingCount} disabled={!countDraft || variance === null}>حفظ العدّ</Button>
             </form>
             <div className={styles.sectionHeader}><div><h3>حركات الموقع</h3><p>{treasury.store?.name} · {treasury.date} · {treasury.timezone}</p></div></div>
-            <MoneyTable label="حركات الخزينة" rows={treasury.movements} columns={[
-              { key: 'type', label: 'نوع الحركة' },
-              { key: 'direction', label: 'الاتجاه', render: (value) => value === 'incoming' ? 'داخل' : 'خارج' },
-              { key: 'amount', label: 'المبلغ', render: formatCurrency },
-              { key: 'source_type', label: 'المصدر' },
-              { key: 'posted_at', label: 'الوقت', render: (value) => `${formatDate(value)} · ${formatTime(value)}` },
-              { key: 'recorded_by', label: 'سجّله' },
-            ]} />
+            <MoneyTable label={english ? 'Store treasury movements' : 'حركات الخزينة'} rows={siteMovements} columns={[
+              { key: 'type', label: english ? 'Movement' : 'نوع الحركة', render: (value) => movementTypeLabel(value, english) },
+              { key: 'direction', label: english ? 'Direction' : 'الاتجاه', render: (value) => treasuryDirectionLabel(value, english ? 'en' : 'ar') },
+              { key: 'amount', label: english ? 'Amount' : 'المبلغ', render: (value, row) => row.type === 'treasury_withdrawal' ? formatWithdrawalCurrency(value) : formatTreasuryCurrency(value) },
+              { key: 'source_type', label: english ? 'Source' : 'المصدر', render: (value) => treasurySourceLabel(value, english ? 'en' : 'ar') },
+              { key: 'posted_at', label: english ? 'Recorded at' : 'الوقت', render: formatTreasuryDateTime },
+              { key: 'recorded_by', label: english ? 'Recorded by' : 'سجّله' },
+            ]} emptyText={english ? 'No movements in the selected period.' : undefined} />
+            {managementMovements.length ? <section className={styles.managementMovements} aria-label={english ? 'Administration treasury movements' : 'حركات إدارية على الخزينة'} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
+              <div className={styles.sectionHeader}>
+                <div>
+                  <h3>{english ? 'Administration treasury movements' : 'حركات إدارية على الخزينة'}</h3>
+                  <p>{english ? 'Cash transfers recorded by store administration for this site and date.' : 'الحركات النقدية التي سجلتها الإدارة لهذا الموقع في التاريخ المحدد.'}</p>
+                </div>
+              </div>
+              <MoneyTable label={english ? 'Administration treasury movements' : 'حركات إدارية على الخزينة'} rows={managementMovements} columns={[
+                { key: 'type', label: english ? 'Movement' : 'نوع الحركة', render: (value, row) => <>
+                  {movementTypeLabel(value, english)}
+                  {row.reverses_reference ? <span className={styles.movementLink}> · {english ? 'Reverses' : 'يعكس'} <bdi>{row.reverses_reference}</bdi></span> : null}
+                  {row.reversed_by ? <span className={styles.reversedBadge}>{english ? 'Reversed' : 'معكوسة'} (<bdi>{row.reversed_by}</bdi>)</span> : null}
+                </> },
+                { key: 'direction', label: english ? 'Direction' : 'الاتجاه', render: (value) => treasuryDirectionLabel(value, english ? 'en' : 'ar') },
+                { key: 'reference', label: english ? 'Reference' : 'المرجع', render: (value) => <bdi>{value || '—'}</bdi> },
+                { key: 'signed_amount', label: english ? 'Amount' : 'المبلغ', render: formatWithdrawalCurrency },
+                { key: 'posted_at', label: english ? 'Recorded at' : 'الوقت', render: (value) => formatManagementTimestamp(value, english) },
+                { key: 'recorded_by', label: english ? 'Recorded by' : 'سجّله' },
+                { key: 'note', label: english ? 'Note' : 'الملاحظة' },
+              ]} />
+            </section> : null}
             <div className={styles.sectionHeader}><div><h3>سجل العدّ الفعلي</h3><p>تُحفظ كل إعادة عدّ مع وقتها والرصيد الذي تمت مقارنته به.</p></div></div>
             <MoneyTable label="سجل العدّ الفعلي" rows={treasury.counts} columns={[
-              { key: 'counted_at', label: 'وقت العدّ', render: (value) => `${formatDate(value)} · ${formatTime(value)}` },
-              { key: 'actual_amount', label: 'النقد الفعلي', render: formatCurrency },
-              { key: 'calculated_amount', label: 'الرصيد المحسوب', render: formatCurrency },
-              { key: 'variance_amount', label: 'الفرق', render: formatCurrency },
+              { key: 'counted_at', label: 'وقت العدّ', render: formatTreasuryDateTime },
+              { key: 'actual_amount', label: 'النقد الفعلي', render: formatTreasuryCurrency },
+              { key: 'calculated_amount', label: 'الرصيد المحسوب', render: formatTreasuryCurrency },
+              { key: 'variance_amount', label: 'الفرق', render: formatTreasuryCurrency },
               { key: 'counted_by', label: 'الفاعل' },
             ]} emptyText="لم يُسجّل عدّ فعلي لهذا اليوم." />
           </> : null}

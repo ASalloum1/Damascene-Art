@@ -1,0 +1,159 @@
+import { test } from '@e2e-dev/web';
+import { expect } from 'e2e';
+
+// Spec #132 owner decision 2: the Admin home carries the management treasury card and
+// the "سحب نقد من متجر" action in the header, each site row and the site audit popup.
+// Sites and the workbench come from the seeded backend; the management balance, today's
+// totals and the funding write are a double so the shared seed stays untouched.
+test('admin home shows the management treasury card and withdraws or funds from every entry point', { session: 'admin', tags: ['treasury'] }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const state = { balance: 80, opening: 100, incoming: 15, outgoing: 35 };
+  const fundings: any[] = [];
+
+  await browser.route(/\/api\/admin\/treasury\/(management|funding)(\?|$)/, async (route) => {
+    const { pathname } = new URL(route.request.url);
+    const method = route.request.method;
+    if (method === 'GET' && pathname === '/api/admin/treasury/management') {
+      const upstream = await route.fetch();
+      const payload = await upstream.json();
+      payload.data.management = {
+        ...payload.data.management,
+        balance: state.balance.toFixed(2),
+        today: {
+          business_date: '2026-12-03',
+          opening_balance: state.opening.toFixed(2),
+          incoming_amount: state.incoming.toFixed(2),
+          outgoing_amount: state.outgoing.toFixed(2),
+        },
+      };
+      await route.fulfill({ status: upstream.status, json: payload });
+      return;
+    }
+    if (method === 'POST' && pathname === '/api/admin/treasury/funding') {
+      const payload = JSON.parse(route.request.postData || '{}');
+      fundings.push(payload);
+      const before = state.balance;
+      state.balance -= Number(payload.amount);
+      state.outgoing += Number(payload.amount);
+      await route.fulfill({ status: 201, json: { message: 'Treasury operation recorded', data: { replayed: false, funding: {
+        id: fundings.length, reference: `SF-${String(fundings.length).padStart(8, '0')}`, amount: payload.amount,
+        management_balance_before: before.toFixed(2), management_balance_after: state.balance.toFixed(2),
+      } } } });
+      return;
+    }
+    await route.continue();
+  });
+
+  await app.open('/');
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+
+  const card = main.getByTestId('management-treasury-rail-card');
+  await expect(card).toContainText('خزينة الإدارة');
+  await expect(card).toContainText('للمدير حصراً');
+  await expect(card.getByTestId('mgmt-treasury-balance')).toHaveText('80 $');
+  await expect(card.getByTestId('mgmt-treasury-opening-in')).toHaveText('115 $');
+  await expect(card.getByTestId('mgmt-treasury-out')).toHaveText('-35 $');
+
+  const site = await browser.evaluate(async () => {
+    const response = await fetch('/api/admin/dashboard', { headers: { accept: 'application/json' } });
+    if (!response.ok) throw new Error(`Dashboard request failed: ${response.status}`);
+    const sites = (await response.json()).data.workbench.sites;
+    const funded = sites.find((candidate: any) => Number(candidate.treasury?.calculated_balance) > 0);
+    return funded ? { id: funded.store_id, name: funded.store_name } : null;
+  });
+  expect(site).not.toBeNull();
+  const storeSelect = (dialog: any) => dialog.getByLabel('المتجر / الفرع');
+
+  // Header action: no site chosen yet.
+  await main.getByTestId('open-withdraw-dialog').tap();
+  let dialog = screen.getByRole('dialog');
+  await expect(dialog.getByRole('heading', 'سحب نقد من متجر')).toBeVisible();
+  await expect(storeSelect(dialog)).toHaveValue('');
+  await dialog.getByRole('button', 'إلغاء').tap();
+  await expect(screen.getByRole('dialog')).toHaveCount(0);
+
+  // Dark theme reaches the portalled treasury dialog's fields, not only its frame.
+  await main.getByTestId('workbench-theme-toggle').tap();
+  await main.getByTestId('open-withdraw-dialog').tap();
+  const fieldLuminance = () => browser.evaluate(() => {
+    const select = document.querySelector('[role="dialog"] select') as HTMLElement;
+    const [r, g, b] = getComputedStyle(select).color.match(/\d+(\.\d+)?/g)!.map(Number);
+    return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  });
+  await expect.poll(fieldLuminance, { message: 'the dark dialog field text should be light' }).toBeGreaterThan(0.6);
+  await screen.getByRole('dialog').getByRole('button', 'إلغاء').tap();
+  await main.getByTestId('workbench-theme-toggle').tap();
+  await expect(main.getByTestId('daily-workbench')).toHaveAttribute('data-theme', 'light');
+
+  // Site row action: the dialog opens on that site.
+  await main.getByTestId(`withdraw-site-${site!.id}`).tap();
+  dialog = screen.getByRole('dialog');
+  await expect(dialog.getByRole('heading', `سحب من ${site!.name}`)).toBeVisible();
+  await expect(storeSelect(dialog)).toHaveValue(String(site!.id));
+  await dialog.getByRole('button', 'إلغاء').tap();
+
+  // Site audit popup action: withdraws the site shown in the popup.
+  await main.getByTestId('open-treasury-popup').tap();
+  const popup = screen.getByTestId('centered-popup-dialog');
+  await popup.getByTestId('audit-site-switcher').getByRole('button', site!.name).tap();
+  await popup.getByTestId('audit-modal-withdraw-btn').tap();
+  await expect(screen.getByTestId('centered-popup-dialog')).toHaveCount(0);
+  dialog = screen.getByRole('dialog');
+  await expect(dialog.getByRole('heading', `سحب من ${site!.name}`)).toBeVisible();
+  await expect(storeSelect(dialog)).toHaveValue(String(site!.id));
+  await dialog.getByRole('button', 'إلغاء').tap();
+
+  // Funding from the card posts against the card's balance and refreshes it.
+  await card.getByRole('button', 'تغذية متجر').tap();
+  dialog = screen.getByRole('dialog');
+  await expect(dialog.getByRole('heading', 'تغذية خزينة متجر')).toBeVisible();
+  await storeSelect(dialog).selectOption({ value: String(site!.id) });
+  await dialog.getByLabel('المبلغ').fill('25');
+  await dialog.getByLabel('ملاحظة التغذية (اختيارية)').fill('Home card funding');
+  await dialog.getByRole('button', 'تأكيد التغذية').tap();
+  await expect(main.getByText('تمت تغذية خزينة المتجر من خزينة الإدارة.', { exact: true })).toBeVisible();
+  await expect(screen.getByRole('dialog')).toHaveCount(0);
+  expect(fundings[0]).toMatchObject({ store_id: site!.id, amount: '25.00', management_expected_balance: '80.00', note: 'Home card funding' });
+  await expect(card.getByTestId('mgmt-treasury-balance')).toHaveText('55 $');
+  await expect(card.getByTestId('mgmt-treasury-out')).toHaveText('-60 $');
+
+  // English and mobile: the card follows the workbench language and stays inside 390px.
+  await main.getByTestId('workbench-lang-toggle').tap();
+  await expect(card).toContainText('Management Treasury');
+  await expect(card).toContainText('Admin Only');
+  await expect(card.getByRole('button', 'Fund Store')).toBeVisible();
+  await browser.setViewport({ width: 390, height: 844 });
+  await expect.poll(() => browser.evaluate(() => document.documentElement.scrollWidth <= 390)).toBe(true);
+  await main.getByTestId('workbench-lang-toggle').tap();
+  await browser.setViewport({ width: 1280, height: 720 });
+
+  // The ledger shortcut lands on the management ledger tab.
+  await card.getByRole('button', 'فتح السجل').tap();
+  await expect(main.getByRole('heading', 'إدارة الخزائن', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('tab', 'سجل خزينة الإدارة')).toHaveAttribute('aria-selected', 'true');
+});
+
+// Modal inherits the shell language and direction unless a page passes its own (review item on #132).
+test('a non-treasury Admin modal follows the shell language and direction', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const dialogDirection = () => browser.evaluate(() => {
+    const dialog = document.querySelector('[role="dialog"]') as HTMLElement | null;
+    return dialog ? { dir: getComputedStyle(dialog).direction, lang: dialog.closest('[lang]')?.getAttribute('lang') ?? '' } : null;
+  });
+
+  await app.open('/coupons');
+  await expect(main.getByRole('heading', /الكوبونات/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await main.getByRole('button', 'إضافة كوبون جديد').first().tap();
+  await expect(screen.getByRole('dialog')).toBeVisible();
+  await expect.poll(dialogDirection).toEqual({ dir: 'rtl', lang: 'ar' });
+  await screen.getByRole('dialog').getByRole('button', 'إلغاء').tap();
+
+  await browser.evaluate(() => localStorage.setItem('damascene.auth.staff.language.v1', 'en'));
+  await browser.reload();
+  await expect(main.getByRole('heading', /Coupons|الكوبونات/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await main.getByRole('button', 'إضافة كوبون جديد').first().tap();
+  await expect(screen.getByRole('dialog')).toBeVisible();
+  await expect.poll(dialogDirection).toEqual({ dir: 'ltr', lang: 'en' });
+  await screen.getByRole('dialog').getByRole('button', 'إلغاء').tap();
+  await browser.evaluate(() => localStorage.removeItem('damascene.auth.staff.language.v1'));
+});

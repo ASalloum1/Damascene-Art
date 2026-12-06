@@ -9,6 +9,7 @@ import {
   sortMovementsChronologically,
   toCents,
 } from './dailyWorkbenchHelpers.mjs';
+import { managementMovementMeta } from './treasuryMovementLabels.mjs';
 import styles from './DailyWorkbench.module.css';
 
 const ROLE_COPY = {
@@ -42,16 +43,16 @@ const ROLE_COPY = {
   },
   admin: {
     ar: {
-      scopeNote: 'حالات التدخل المفتوحة ومؤشرات القنوات وتدقيق مواقع البيع',
+      scopeNote: 'حالات التدخل المفتوحة ومؤشرات القنوات وتدقيق كل متجر',
       tasksTitle: 'بحاجة لمتابعتك',
       tasksHint: 'الفروقات وحالات التدخل المفتوحة أولاً، تليها مهام الإدارة الجارية.',
-      summaryTitle: 'ملخّص اليوم حسب القناة والمواقع',
+      summaryTitle: 'ملخّص اليوم حسب القناة والمتاجر',
     },
     en: {
-      scopeNote: 'Open interventions, channel indicators, and single-site auditing',
+      scopeNote: 'Open interventions, channel KPIs, and individual store auditing',
       tasksTitle: 'Needs Your Attention',
       tasksHint: 'Open discrepancies and interventions first, followed by active admin tasks.',
-      summaryTitle: 'Today by Channel & Locations',
+      summaryTitle: 'Today by Channel & Stores',
     },
   },
 };
@@ -119,7 +120,7 @@ function EmptyQueueState({ icons, role, isEn }) {
       </h3>
       <p>
         {role === 'admin'
-          ? (isEn ? 'All transfers, branch settlements, and physical cash counts are currently reconciled.' : 'جميع التحويلات ودفعات الفروع وعدّ الخزائن مطابقة حالياً، ويمكنك تدقيق أي موقع بيع من الجدول أدناه.')
+          ? (isEn ? 'All transfers, branch settlements, and physical cash counts are currently reconciled.' : 'جميع التحويلات ودفعات الفروع وعدّ الخزائن مطابقة حالياً، ويمكنك تدقيق أي متجر من الجدول أدناه.')
           : (isEn ? 'New transfers, settlement payments, or order tasks assigned to your scope will appear here automatically.' : 'أي تحويل جديد أو دفعة تسديد أو مهمة تجهيز ضمن نطاقك ستظهر هنا فور صدورها.')}
       </p>
     </div>
@@ -188,12 +189,64 @@ function CashCountForm({ site, lang, isEn, busy, onSave }) {
   );
 }
 
+// Conditional section from the approved #95/#99 prototype: shown only on days with management movements.
+function ManagementMovementsStatementSection({ movements, netImpact, lang, isEn }) {
+  if (!movements.length) return null;
+
+  return (
+    <div className={`${styles.acctSection} ${styles.acctSectionAdmin}`} data-testid="conditional-admin-section">
+      <div className={`${styles.acctSectionHead} ${styles.acctSectionHeadAdmin}`}>
+        <h3>{isEn ? 'Management Treasury Movements Today' : 'حركات الإدارة على الخزينة اليوم'}</h3>
+        <span className={`${styles.pill} ${styles.pillGold}`}>
+          {isEn ? 'Applied before final balance' : 'تُضاف وتُطرح قبل الناتج النهائي'}
+        </span>
+      </div>
+      <div className={`${styles.kvList} ${styles.kvListFlush}`}>
+        {movements.map((mv) => {
+          const meta = managementMovementMeta(mv.type) || { ar: mv.type, en: mv.type, tone: 'neutral' };
+          const signed = Number(mv.signed_amount || 0);
+          return (
+            <div key={mv.id} className={styles.kvRow} data-testid={`management-movement-${mv.reference}`}>
+              <div className={styles.adminMovementBody}>
+                <div className={styles.adminMovementTitle}>
+                  <span className={`${styles.pill} ${pillClass(meta.tone)}`}>{isEn ? meta.en : meta.ar}</span>
+                  <span className={styles.adminMovementRef}>{mv.reference} · {mv.time}</span>
+                  {mv.reversed_by ? (
+                    <span className={`${styles.pill} ${styles.pillNeutral}`}>
+                      {isEn ? 'Reversed' : 'معكوسة'} (<bdi>{mv.reversed_by}</bdi>)
+                    </span>
+                  ) : null}
+                </div>
+                <div className={styles.movementMeta}>
+                  {[mv.reverses_reference ? `${isEn ? 'Reverses' : 'عكس'} ${mv.reverses_reference}: ${mv.note}` : mv.note, mv.recorded_by].filter(Boolean).join(' · ')}
+                </div>
+              </div>
+              <strong className={signed >= 0 ? styles.amountIn : styles.amountOut}>
+                {formatSignedMoney(signed, lang)}
+              </strong>
+            </div>
+          );
+        })}
+        <div className={`${styles.kvRow} ${styles.kvRowSubtotal}`}>
+          <span>{isEn ? 'Net Management Movements Today' : 'صافي حركات الإدارة اليوم'}</span>
+          <strong className={netImpact < 0 ? styles.amountOut : netImpact > 0 ? styles.amountIn : ''}>
+            {formatSignedMoney(netImpact, lang)}
+          </strong>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function BranchAccountingBreakdown({ site, lang, isEn }) {
   const t = site.treasury || {};
   const cashStatus = describeCashCountStatus(site, lang);
   const netOnline = Number(t.net_online_impact || 0);
   const otherIn = Number(t.other_branch_inflows || 0);
   const otherOut = Number(t.other_branch_outflows || 0);
+  const managementMovements = t.management_movements || [];
+  const netManagement = Number(t.net_management_impact || 0);
+  const hasManagementMovements = managementMovements.length > 0;
 
   return (
     <>
@@ -279,6 +332,8 @@ function BranchAccountingBreakdown({ site, lang, isEn }) {
         </div>
       </div>
 
+      <ManagementMovementsStatementSection movements={managementMovements} netImpact={netManagement} lang={lang} isEn={isEn} />
+
       <div className={styles.acctFinalCard} data-testid="branch-treasury-section-3">
         <div className={styles.acctFinalTop}>
           <span className={styles.acctFinalLabel}>
@@ -287,9 +342,13 @@ function BranchAccountingBreakdown({ site, lang, isEn }) {
           <span className={styles.acctFinalValue}>{formatMoney(t.calculated_balance, lang)}</span>
         </div>
         <div className={styles.acctFinalFormula}>
-          {isEn
-            ? `Section 1 (${formatMoney(t.branch_subtotal_before_online, lang)}) + Net Online (${formatSignedMoney(netOnline, lang)}) = ${formatMoney(t.calculated_balance, lang)} · (Inflows +${formatMoney(t.total_inflows, lang)} / Outflows -${formatMoney(t.total_outflows, lang)})`
-            : `مجموع القسم 1 (${formatMoney(t.branch_subtotal_before_online, lang)}) + صافي حركات الأونلاين (${formatSignedMoney(netOnline, lang)}) = ${formatMoney(t.calculated_balance, lang)} · (الداخل +${formatMoney(t.total_inflows, lang)} / الخارج -${formatMoney(t.total_outflows, lang)})`}
+          {hasManagementMovements
+            ? (isEn
+                ? `Section 1 (${formatMoney(t.branch_subtotal_before_online, lang)}) + Net Online (${formatSignedMoney(netOnline, lang)}) + Net Management (${formatSignedMoney(netManagement, lang)}) = ${formatMoney(t.calculated_balance, lang)}`
+                : `مجموع القسم 1 (${formatMoney(t.branch_subtotal_before_online, lang)}) + صافي الأونلاين (${formatSignedMoney(netOnline, lang)}) + صافي حركات الإدارة (${formatSignedMoney(netManagement, lang)}) = ${formatMoney(t.calculated_balance, lang)}`)
+            : (isEn
+                ? `Section 1 (${formatMoney(t.branch_subtotal_before_online, lang)}) + Net Online (${formatSignedMoney(netOnline, lang)}) = ${formatMoney(t.calculated_balance, lang)} · (Inflows +${formatMoney(t.total_inflows, lang)} / Outflows -${formatMoney(t.total_outflows, lang)})`
+                : `مجموع القسم 1 (${formatMoney(t.branch_subtotal_before_online, lang)}) + صافي حركات الأونلاين (${formatSignedMoney(netOnline, lang)}) = ${formatMoney(t.calculated_balance, lang)} · (الداخل +${formatMoney(t.total_inflows, lang)} / الخارج -${formatMoney(t.total_outflows, lang)})`)}
         </div>
         <div className={`${styles.railRow} ${styles.railRowGoldRule}`}>
           <span className={styles.textSmInk}>
@@ -309,6 +368,9 @@ function OnlineAccountingBreakdown({ site, lang, isEn }) {
   const cashStatus = describeCashCountStatus(site, lang);
   const payments = t.settlement_payments_today || [];
   const otherOut = Number(t.other_non_settlement_outflows || 0);
+  const managementMovements = t.management_movements || [];
+  const netManagement = Number(t.net_management_impact || 0);
+  const hasManagementMovements = managementMovements.length > 0;
 
   return (
     <>
@@ -389,6 +451,8 @@ function OnlineAccountingBreakdown({ site, lang, isEn }) {
         </div>
       </div>
 
+      <ManagementMovementsStatementSection movements={managementMovements} netImpact={netManagement} lang={lang} isEn={isEn} />
+
       <div className={styles.acctFinalCard} data-testid="online-treasury-section-3">
         <div className={styles.acctFinalTop}>
           <span className={styles.acctFinalLabel}>
@@ -397,9 +461,13 @@ function OnlineAccountingBreakdown({ site, lang, isEn }) {
           <span className={styles.acctFinalValue}>{formatMoney(t.calculated_balance, lang)}</span>
         </div>
         <div className={styles.acctFinalFormula}>
-          {isEn
-            ? `Section 1 Subtotal (${formatMoney(t.subtotal_before_branch_settlements, lang)}) - Total Paid to Branches Today (${formatMoney(t.paid_to_branches_today, lang)}) = ${formatMoney(t.calculated_balance, lang)}`
-            : `مجموع القسم 1 (${formatMoney(t.subtotal_before_branch_settlements, lang)}) - إجمالي المدفوع للفروع اليوم (${formatMoney(t.paid_to_branches_today, lang)}) = ${formatMoney(t.calculated_balance, lang)}`}
+          {hasManagementMovements
+            ? (isEn
+                ? `Section 1 (${formatMoney(t.subtotal_before_branch_settlements, lang)}) - Paid to Branches (${formatMoney(t.paid_to_branches_today, lang)}) + Net Management (${formatSignedMoney(netManagement, lang)}) = ${formatMoney(t.calculated_balance, lang)}`
+                : `مجموع القسم 1 (${formatMoney(t.subtotal_before_branch_settlements, lang)}) - المدفوع للفروع (${formatMoney(t.paid_to_branches_today, lang)}) + صافي حركات الإدارة (${formatSignedMoney(netManagement, lang)}) = ${formatMoney(t.calculated_balance, lang)}`)
+            : (isEn
+                ? `Section 1 Subtotal (${formatMoney(t.subtotal_before_branch_settlements, lang)}) - Total Paid to Branches Today (${formatMoney(t.paid_to_branches_today, lang)}) = ${formatMoney(t.calculated_balance, lang)}`
+                : `مجموع القسم 1 (${formatMoney(t.subtotal_before_branch_settlements, lang)}) - إجمالي المدفوع للفروع اليوم (${formatMoney(t.paid_to_branches_today, lang)}) = ${formatMoney(t.calculated_balance, lang)}`)}
         </div>
         <div className={`${styles.railRow} ${styles.railRowGoldRule}`}>
           <span className={styles.textSmInk}>
@@ -414,12 +482,16 @@ function OnlineAccountingBreakdown({ site, lang, isEn }) {
   );
 }
 
-function CashMovementsAccordion({ icons, site, lang, isEn }) {
-  const { ChevronUp, ChevronDown } = icons;
+function CashMovementsAccordion({ icons, site, lang, isEn, onReverse }) {
+  const { ChevronUp, ChevronDown, Undo2 } = icons;
   const [open, setOpen] = useState(false);
   const orderedMovements = useMemo(
     () => sortMovementsChronologically(site?.movements || []),
     [site?.movements],
+  );
+  const managementById = useMemo(
+    () => new Map((site?.treasury?.management_movements || []).map((mv) => [mv.id, mv])),
+    [site?.treasury?.management_movements],
   );
 
   return (
@@ -451,19 +523,57 @@ function CashMovementsAccordion({ icons, site, lang, isEn }) {
 
       {open ? (
         <div className={styles.cashLogBody} data-testid="cash-movements-list">
-          {orderedMovements.length > 0 ? orderedMovements.map((mv) => (
-            <div key={mv.id} className={styles.movementItem} data-testid="cash-movement-item">
-              <div>
-                <div className={styles.movementDesc}>{isEn ? mv.description_en : mv.description_ar}</div>
-                <div className={styles.movementMeta}>{mv.reference} · {mv.time}</div>
+          {orderedMovements.length > 0 ? orderedMovements.map((mv) => {
+            const managementMeta = managementMovementMeta(mv.type);
+            const management = managementMeta ? managementById.get(`${mv.type}-${mv.source_id}`) : null;
+            const description = isEn ? mv.description_en : mv.description_ar;
+            // Admin only (prototype CashMovementsAccordion): reverse an unreversed management operation in place.
+            const canReverse = typeof onReverse === 'function'
+              && Boolean(management?.movement_id)
+              && !management?.reversed_by
+              && management?.type !== 'movement_reversal';
+            return (
+              <div key={mv.id} className={styles.movementItem} data-testid="cash-movement-item">
+                <div className={styles.adminMovementBody}>
+                  {managementMeta ? (
+                    <div className={styles.adminMovementTitle}>
+                      <span className={`${styles.pill} ${pillClass(managementMeta.tone)}`}>
+                        {isEn ? managementMeta.en : managementMeta.ar}
+                      </span>
+                      {management?.reversed_by ? (
+                        <span className={`${styles.pill} ${styles.pillNeutral}`}>
+                          {isEn ? 'Reversed' : 'معكوسة'} · <bdi>{management.reversed_by}</bdi>
+                        </span>
+                      ) : null}
+                    </div>
+                  ) : null}
+                  <div className={styles.movementDesc}>{management?.note || description}</div>
+                  <div className={styles.movementMeta}>
+                    {mv.reference} · {mv.time}
+                    {management?.recorded_by ? ` · ${management.recorded_by}` : ''}
+                  </div>
+                </div>
+                <div className={styles.movementSide}>
+                  <span className={`${styles.movementAmount} ${mv.direction === 'incoming' ? styles.amountIn : styles.amountOut}`}>
+                    {mv.direction === 'incoming' ? '+' : '-'}{formatMoney(mv.amount, lang)}
+                  </span>
+                  {canReverse ? (
+                    <button
+                      type="button"
+                      className={styles.reverseBtn}
+                      data-testid={`reverse-movement-${management.reference}`}
+                      onClick={() => onReverse(management, site)}
+                    >
+                      <Undo2 size={12} aria-hidden="true" />
+                      <span>{isEn ? 'Reverse' : 'عكس حركة'}</span>
+                    </button>
+                  ) : null}
+                </div>
               </div>
-              <span className={`${styles.movementAmount} ${mv.direction === 'incoming' ? styles.amountIn : styles.amountOut}`}>
-                {mv.direction === 'incoming' ? '+' : '-'}{formatMoney(mv.amount, lang)}
-              </span>
-            </div>
-          )) : (
+            );
+          }) : (
             <p className={styles.stateBox}>
-              {isEn ? 'No cash movements recorded for this site today.' : 'لا توجد حركات نقدية مسجّلة لهذا الموقع اليوم.'}
+              {isEn ? 'No cash movements recorded for this store today.' : 'لا توجد حركات نقدية مسجّلة لهذا المتجر اليوم.'}
             </p>
           )}
         </div>
@@ -546,21 +656,22 @@ function BranchReceivablesTable({ icons, receivables, lang, isEn, onOpenReceivab
   );
 }
 
-function SitesAuditTable({ icons, sites, lang, isEn, onAuditSite }) {
-  const { Store, Eye } = icons;
+function SitesAuditTable({ icons, sites, lang, isEn, onAuditSite, onWithdrawSite }) {
+  const { Store, Eye, ArrowDownToLine } = icons;
+  const canWithdraw = typeof onWithdrawSite === 'function';
   return (
     <section className={styles.panel} aria-labelledby="admin-sites-heading">
       <div className={styles.panelHead}>
         <div>
           <h2 id="admin-sites-heading" className={styles.panelTitle}>
             {isEn
-              ? `Sales Locations Comparison & Audit (${formatNum(sites.length)})`
-              : `مقارنة مواقع البيع وتدقيق حركة كل موقع (${formatNum(sites.length)})`}
+              ? `Stores Comparison & Audit (${formatNum(sites.length)})`
+              : `مقارنة المتاجر والأفرع وتدقيق حركتها (${formatNum(sites.length)})`}
           </h2>
           <p className={styles.panelHint}>
             {isEn
-              ? 'Online Store sales are reported separately from physical branch POS sales (Central Warehouse excluded). Select any location to open its treasury audit popup.'
-              : 'مبيعات الأونلاين منفصلة عن مبيعات الفروع الحضورية (مع استبعاد المستودع المركزي). اضغط على أي رقم أو زر «تدقيق» لعرض كشف الموقع.'}
+              ? 'Online Store sales are reported separately from physical branch POS sales (Central Warehouse excluded). Select any store to open its treasury audit popup.'
+              : 'مبيعات الأونلاين منفصلة عن مبيعات الفروع الحضورية (مع استبعاد المستودع المركزي). اضغط على أي رقم أو زر «تدقيق» لعرض كشف المتجر.'}
           </p>
         </div>
       </div>
@@ -568,13 +679,13 @@ function SitesAuditTable({ icons, sites, lang, isEn, onAuditSite }) {
         <table className={styles.dataTable} data-testid="admin-sites-table">
           <thead>
             <tr>
-              <th>{isEn ? 'Location' : 'الموقع'}</th>
+              <th>{isEn ? 'Store / Branch' : 'المتجر / الفرع'}</th>
               <th>{isEn ? 'Today Sales' : 'مبيعات اليوم'}</th>
               <th>{isEn ? 'Direct Refunds' : 'الإرجاعات المباشرة'}</th>
               <th>{isEn ? 'Treasury' : 'الخزينة المحسوبة'}</th>
               <th>{isEn ? 'Cash Count' : 'العدّ الفعلي'}</th>
               <th>{isEn ? 'Receivable' : 'المستحق'}</th>
-              <th>{isEn ? 'Audit' : 'التدقيق'}</th>
+              <th>{canWithdraw ? (isEn ? 'Actions' : 'الإجراءات') : (isEn ? 'Audit' : 'التدقيق')}</th>
             </tr>
           </thead>
           <tbody>
@@ -629,15 +740,29 @@ function SitesAuditTable({ icons, sites, lang, isEn, onAuditSite }) {
                     ) : <span className={styles.num}>{formatMoney(0, lang)}</span>}
                   </td>
                   <td>
-                    <button
-                      type="button"
-                      className={`${styles.secondaryBtn} ${styles.smallBtn}`}
-                      data-testid={`audit-site-${site.store_id}`}
-                      onClick={() => onAuditSite(site.store_id)}
-                    >
-                      <Eye size={14} aria-hidden="true" />
-                      <span>{isEn ? 'Audit' : 'تدقيق'}</span>
-                    </button>
+                    <div className={styles.tableActionsRow}>
+                      {canWithdraw ? (
+                        <button
+                          type="button"
+                          className={`${styles.primaryBtn} ${styles.smallBtn}`}
+                          data-testid={`withdraw-site-${site.store_id}`}
+                          disabled={toCents(site.treasury?.calculated_balance) <= 0}
+                          onClick={() => onWithdrawSite(site.store_id)}
+                        >
+                          <ArrowDownToLine size={13} aria-hidden="true" />
+                          <span>{isEn ? 'Withdraw' : 'سحب نقد'}</span>
+                        </button>
+                      ) : null}
+                      <button
+                        type="button"
+                        className={`${styles.secondaryBtn} ${styles.smallBtn}`}
+                        data-testid={`audit-site-${site.store_id}`}
+                        onClick={() => onAuditSite(site.store_id)}
+                      >
+                        <Eye size={14} aria-hidden="true" />
+                        <span>{isEn ? 'Audit' : 'تدقيق'}</span>
+                      </button>
+                    </div>
                   </td>
                 </tr>
               );
@@ -908,8 +1033,10 @@ function CenteredPopupModal({
   onSwitchSite,
   onSaveCashCount,
   onSendSettlement,
+  onWithdrawSite,
+  onReverseMovement,
 }) {
-  const { ChevronDown, Send, X } = icons;
+  const { ArrowDownToLine, ChevronDown, Send, X } = icons;
   const dialogRef = useRef(null);
   const firstBranchId = receivables?.[0]?.store_id ? String(receivables[0].store_id) : '';
   const [settleSiteId, setSettleSiteId] = useState(() => (modal.focusSiteId ? String(modal.focusSiteId) : firstBranchId));
@@ -1005,6 +1132,14 @@ function CenteredPopupModal({
               </div>
             </>
           )}
+          {(t.management_movements || []).length > 0 ? (
+            <div className={styles.kvRow}>
+              <span>{isEn ? 'Management Movements Today' : 'صافي حركات الإدارة اليوم'}</span>
+              <strong className={Number(t.net_management_impact || 0) < 0 ? styles.amountOut : styles.amountIn}>
+                {formatSignedMoney(t.net_management_impact, lang)}
+              </strong>
+            </div>
+          ) : null}
           <div className={`${styles.kvRow} ${styles.kvRowSubtotal}`}>
             <span>{isEn ? 'Calculated Balance Now' : 'الرصيد المحسوب حتى اللحظة'}</span>
             <strong>{formatMoney(t.calculated_balance, lang)}</strong>
@@ -1108,19 +1243,35 @@ function CenteredPopupModal({
     subtitle = isEn ? `Business day ${displayDate}` : `الحسابات اليومية ليوم ${displayDate}`;
     body = (
       <>
-        {role === 'admin' && sites.length > 1 ? (
-          <div className={styles.filterChips} data-testid="audit-site-switcher">
-            {sites.map((s) => (
+        {role === 'admin' && (sites.length > 1 || onWithdrawSite) ? (
+          <div className={styles.auditToolbar}>
+            {sites.length > 1 ? (
+              <div className={styles.filterChips} data-testid="audit-site-switcher">
+                {sites.map((s) => (
+                  <button
+                    key={s.store_id}
+                    type="button"
+                    className={`${styles.chip} ${s.store_id === site.store_id ? styles.chipActive : ''}`}
+                    aria-pressed={s.store_id === site.store_id}
+                    onClick={() => onSwitchSite(s.store_id)}
+                  >
+                    {s.store_name}
+                  </button>
+                ))}
+              </div>
+            ) : <span />}
+            {onWithdrawSite ? (
               <button
-                key={s.store_id}
                 type="button"
-                className={`${styles.chip} ${s.store_id === site.store_id ? styles.chipActive : ''}`}
-                aria-pressed={s.store_id === site.store_id}
-                onClick={() => onSwitchSite(s.store_id)}
+                className={`${styles.primaryBtn} ${styles.smallBtn}`}
+                disabled={toCents(site.treasury?.calculated_balance) <= 0}
+                data-testid="audit-modal-withdraw-btn"
+                onClick={() => onWithdrawSite(site.store_id)}
               >
-                {s.store_name}
+                <ArrowDownToLine size={14} aria-hidden="true" />
+                <span>{isEn ? 'Withdraw Cash from Store' : 'سحب نقد من متجر'}</span>
               </button>
-            ))}
+            ) : null}
           </div>
         ) : null}
 
@@ -1140,7 +1291,14 @@ function CenteredPopupModal({
           />
         ) : null}
 
-        <CashMovementsAccordion key={site.store_id} icons={icons} site={site} lang={lang} isEn={isEn} />
+        <CashMovementsAccordion
+          key={site.store_id}
+          icons={icons}
+          site={site}
+          lang={lang}
+          isEn={isEn}
+          onReverse={role === 'admin' ? onReverseMovement : undefined}
+        />
       </>
     );
   }
@@ -1178,6 +1336,116 @@ function CenteredPopupModal({
   );
 }
 
+// Approved prototype rail card (ManagerHomePrototype.jsx, "Exclusive 5th Treasury Card"): Admin only,
+// kept apart from the sites' combined treasury so cash withdrawn to management is never double counted.
+function ManagementTreasuryRailCard({ icons, treasury, lang, isEn, actions }) {
+  const { Landmark, ArrowUpFromLine, Send, PlusCircle, BarChart2 } = icons;
+  const today = treasury.today || {};
+  const openingPlusIn = toCents(today.opening_balance) + toCents(today.incoming_amount);
+  return (
+    <section
+      className={`${styles.panel} ${styles.mgmtRailCard}`}
+      aria-labelledby="mgmt-treasury-rail-heading"
+      data-testid="management-treasury-rail-card"
+    >
+      <div className={`${styles.panelHead} ${styles.mgmtRailHead}`}>
+        <div className={styles.panelTitleRow}>
+          <Landmark size={17} className={styles.goldIcon} aria-hidden="true" />
+          <h2 id="mgmt-treasury-rail-heading" className={styles.panelTitle}>
+            {isEn ? 'Management Treasury' : 'خزينة الإدارة'}
+          </h2>
+        </div>
+        <span className={`${styles.pill} ${styles.pillGold}`}>{isEn ? 'Admin Only' : 'للمدير حصراً'}</span>
+      </div>
+
+      <div className={styles.railSection}>
+        <div className={styles.railRow}>
+          <span className={styles.textBold}>{isEn ? 'Available Central Cash' : 'الرصيد النقدي المتاح'}</span>
+        </div>
+        <div className={styles.railBigNum} data-testid="mgmt-treasury-balance">{formatMoney(treasury.balance, lang)}</div>
+        <p className={styles.railSubNote}>
+          {isEn
+            ? '5th treasury isolated from sales stores (prevents double counting). Hidden from Branch & Online managers.'
+            : 'الخزينة الخامسة المستقلة عن المتاجر منعاً للعدّ المزدوج، ومخفية عن مدراء الفروع والأونلاين.'}
+        </p>
+        <div className={styles.railRow}>
+          <span>{isEn ? 'Opening + Inflows Today' : 'الافتتاحي + الوارد اليوم'}</span>
+          <strong className={styles.amountIn} data-testid="mgmt-treasury-opening-in">{formatMoney(openingPlusIn / 100, lang)}</strong>
+        </div>
+        <div className={styles.railRow}>
+          <span>{isEn ? 'Disbursed & Store Funding' : 'الصرف وتغذية المتاجر'}</span>
+          <strong className={styles.amountOut} data-testid="mgmt-treasury-out">{toCents(today.outgoing_amount) > 0 ? '-' : ''}{formatMoney(today.outgoing_amount, lang)}</strong>
+        </div>
+        {actions ? (
+          <div className={styles.mgmtQuickGrid}>
+            <button type="button" className={`${styles.primaryBtn} ${styles.smallBtn}`} onClick={() => actions.openOperation('spending')}>
+              <ArrowUpFromLine size={13} aria-hidden="true" />
+              <span>{isEn ? 'Disburse' : 'صرف'}</span>
+            </button>
+            <button type="button" className={`${styles.secondaryBtn} ${styles.smallBtn}`} onClick={() => actions.openOperation('funding')}>
+              <Send size={13} aria-hidden="true" />
+              <span>{isEn ? 'Fund Store' : 'تغذية متجر'}</span>
+            </button>
+            <button type="button" className={`${styles.secondaryBtn} ${styles.smallBtn}`} onClick={() => actions.openOperation('deposit')}>
+              <PlusCircle size={13} aria-hidden="true" />
+              <span>{isEn ? 'Direct Deposit' : 'إيداع مباشر'}</span>
+            </button>
+            <button type="button" className={`${styles.secondaryBtn} ${styles.smallBtn}`} onClick={() => actions.openLedger()}>
+              <BarChart2 size={13} aria-hidden="true" />
+              <span>{isEn ? 'Full Ledger' : 'فتح السجل'}</span>
+            </button>
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * The Admin site audit popup ("تدقيق وكشف خزينة") outside the home workbench, for the Treasury
+ * Management page's statement action. It renders the same popup with the workbench theme tokens.
+ */
+export function SiteAuditDialog({
+  icons,
+  sites,
+  siteId,
+  businessDate,
+  language,
+  theme,
+  onSwitchSite,
+  onClose,
+  onWithdrawSite,
+  onReverseMovement,
+}) {
+  const prefersDark = usePrefersDark();
+  const lang = language === 'en' ? 'en' : 'ar';
+  const isEn = lang === 'en';
+  const siteMap = useMemo(() => Object.fromEntries((sites || []).map((site) => [site.store_id, site])), [sites]);
+  if (!sites?.length || !siteId) return null;
+  return (
+    <div className={styles.workbench} data-theme={resolveEffectiveTheme(theme, prefersDark)} lang={lang} dir={isEn ? 'ltr' : 'rtl'} data-testid="site-audit-dialog">
+      <CenteredPopupModal
+        icons={icons}
+        modal={{ type: 'site', siteId }}
+        onClose={onClose}
+        role="admin"
+        lang={lang}
+        isEn={isEn}
+        businessDate={businessDate}
+        sites={sites}
+        siteMap={siteMap}
+        receivables={[]}
+        busy={false}
+        onSwitchSite={onSwitchSite}
+        onSaveCashCount={() => {}}
+        onSendSettlement={() => {}}
+        onWithdrawSite={onWithdrawSite}
+        onReverseMovement={onReverseMovement}
+      />
+    </div>
+  );
+}
+
 export default function DailyWorkbench({
   icons,
   role,
@@ -1190,9 +1458,14 @@ export default function DailyWorkbench({
   onRefresh,
   onNavigate = () => {},
   actions = {},
+  managementTreasury = null,
+  treasuryActions = null,
+  notice = null,
+  onDismissNotice,
 }) {
   const {
     AlertTriangle,
+    ArrowDownToLine,
     Calculator,
     ChevronDown,
     ChevronUp,
@@ -1445,7 +1718,7 @@ export default function DailyWorkbench({
   }
 
   const headerTitle = role === 'admin'
-    ? (isEn ? `Home · All Sales Locations (${formatNum(sites.length)})` : `الرئيسية · جميع مواقع البيع (${formatNum(sites.length)})`)
+    ? (isEn ? `All Stores (${formatNum(sites.length)}): Home` : `الرئيسية · جميع المتاجر (${formatNum(sites.length)})`)
     : primarySite?.store_name
       ? (isEn ? `${primarySite.store_name}: Home` : `الرئيسية · ${primarySite.store_name}`)
       : (isEn ? 'Home' : 'الرئيسية');
@@ -1509,6 +1782,17 @@ export default function DailyWorkbench({
           ) : null}
         </div>
       </div>
+
+      {notice && !feedback ? (
+        <div className={styles.toastBanner} role="status" aria-live="polite" data-testid="workbench-notice">
+          <span>{notice}</span>
+          {onDismissNotice ? (
+            <button type="button" className={styles.toastDismiss} onClick={onDismissNotice}>
+              {isEn ? 'Dismiss' : 'إغلاق'}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       {feedback ? (
         <div
@@ -1589,7 +1873,18 @@ export default function DailyWorkbench({
               onClick={() => setModal({ type: 'site', siteId: primarySite.store_id })}
             >
               <Eye size={16} aria-hidden="true" />
-              <span>{isEn ? 'Audit a Location' : 'تدقيق حركة موقع'}</span>
+              <span>{isEn ? 'Audit a Store' : 'تدقيق حركة متجر'}</span>
+            </button>
+          ) : null}
+          {role === 'admin' && treasuryActions?.withdrawSite ? (
+            <button
+              type="button"
+              className={styles.primaryBtn}
+              data-testid="open-withdraw-dialog"
+              onClick={() => treasuryActions.withdrawSite(null)}
+            >
+              <ArrowDownToLine size={16} aria-hidden="true" />
+              <span>{isEn ? 'Withdraw Cash from Store' : 'سحب نقد من متجر'}</span>
             </button>
           ) : null}
         </div>
@@ -1689,6 +1984,7 @@ export default function DailyWorkbench({
                 lang={lang}
                 isEn={isEn}
                 onAuditSite={(siteId) => setModal({ type: 'site', siteId })}
+                onWithdrawSite={treasuryActions?.withdrawSite}
               />
             ) : null}
           </div>
@@ -1851,7 +2147,7 @@ export default function DailyWorkbench({
                 <div className={styles.railRow}>
                   <span className={styles.textBoldInk}>
                     {role === 'admin'
-                      ? (isEn ? `Combined Treasuries (${formatNum(sites.length)})` : `مجموع أرصدة الخزائن (${formatNum(sites.length)})`)
+                      ? (isEn ? 'Stores Cash (Withdrawable)' : 'نقد المتاجر (المتاح للسحب)')
                       : (isEn ? '3. Final Calculated Treasury' : '3. الناتج النهائي للخزينة')}
                   </span>
                   <strong className={styles.textLgStrong} data-testid="rail-calculated-treasury">
@@ -1988,6 +2284,16 @@ export default function DailyWorkbench({
                 )}
               </div>
             </div>
+
+            {role === 'admin' && managementTreasury ? (
+              <ManagementTreasuryRailCard
+                icons={icons}
+                treasury={managementTreasury}
+                lang={lang}
+                isEn={isEn}
+                actions={treasuryActions}
+              />
+            ) : null}
           </aside>
         </div>
       )}
@@ -2008,6 +2314,8 @@ export default function DailyWorkbench({
           onSwitchSite={(siteId) => setModal({ type: 'site', siteId })}
           onSaveCashCount={handleSaveCashCount}
           onSendSettlement={handleSendSettlement}
+          onWithdrawSite={treasuryActions?.withdrawSite ? (siteId) => { setModal(null); treasuryActions.withdrawSite(siteId); } : undefined}
+          onReverseMovement={treasuryActions?.reverseMovement ? (movement, site) => { setModal(null); treasuryActions.reverseMovement(movement, site); } : undefined}
         />
       ) : null}
     </div>

@@ -30,7 +30,14 @@ export const ENDPOINTS = {
   analytics: '/api/admin/analytics',
   financialReport: '/api/admin/reports/financial',
   treasury: '/api/admin/treasury',
+  managementTreasury: '/api/admin/treasury/management',
+  treasuryWithdrawals: '/api/admin/treasury/withdrawals',
+  treasurySpending: '/api/admin/treasury/spending',
+  managementDeposits: '/api/admin/treasury/deposits',
+  treasuryFunding: '/api/admin/treasury/funding',
   treasuryCounts: '/api/admin/treasury/counts',
+  treasuryVarianceAdjustments: '/api/admin/treasury/variance-adjustments',
+  treasuryReversals: '/api/admin/treasury/reversals',
   treasuryCount: (countId) => `/api/admin/treasury/counts/${countId}`,
   users: '/api/admin/users',
   user: (userId) => `/api/admin/users/${userId}`,
@@ -181,6 +188,46 @@ export function fetchFinancialReport({ from, to, store_id, signal }) {
 /** GET /api/admin/treasury → one selected site or the active-site summaries. */
 export function fetchTreasury({ date, store_id, signal }) {
   return request(ENDPOINTS.treasury, { query: { date, store_id }, signal });
+}
+
+/** GET /api/admin/treasury/management → site cash accounts, management balance, and withdrawals. */
+export function fetchManagementTreasury(options) {
+  return request(ENDPOINTS.managementTreasury, options);
+}
+
+/** POST /api/admin/treasury/variance-adjustments → an idempotent, reasoned adjustment closing the latest count's variance. */
+export function createTreasuryVarianceAdjustment(body) {
+  return request(ENDPOINTS.treasuryVarianceAdjustments, { method: 'POST', body });
+}
+
+/** POST /api/admin/treasury/reversals → an idempotent, reasoned reversal of one posted treasury operation. */
+export function createTreasuryReversal(body) {
+  return request(ENDPOINTS.treasuryReversals, { method: 'POST', body });
+}
+
+/** POST /api/admin/treasury/withdrawals → one atomic site-to-management cash transfer. */
+export function createTreasuryWithdrawal(body) {
+  return request(ENDPOINTS.treasuryWithdrawals, { method: 'POST', body });
+}
+
+/** POST /api/admin/treasury/spending → an idempotent management cash disbursement. */
+export function createManagementSpending(body) {
+  return request(ENDPOINTS.treasurySpending, { method: 'POST', body });
+}
+
+/** POST /api/admin/treasury/deposits → an idempotent, noted management cash deposit. */
+export function createManagementDeposit(body) {
+  return request(ENDPOINTS.managementDeposits, { method: 'POST', body });
+}
+
+/** POST /api/admin/treasury/funding → an atomic management-to-site cash transfer. */
+export function createStoreTreasuryFunding(body) {
+  return request(ENDPOINTS.treasuryFunding, { method: 'POST', body });
+}
+
+/** POST /api/admin/treasury/counts → a durable, idempotent physical cash count. */
+export function createTreasuryCashCount(body) {
+  return request(ENDPOINTS.treasuryCounts, { method: 'POST', body });
 }
 
 /** GET /api/admin/treasury/counts → actual count history. */
