@@ -210,3 +210,13 @@ test('a proposal manifest keeps every saved photo, indexes new files and marks o
     ],
   });
 });
+
+test('a proposal manifest leaves out images it cannot submit', () => {
+  const list = [
+    { id: 'image-4', url: '/4.jpg', productImageId: 4, isPrimary: true, keepOnRemove: true },
+    { id: 'scene', url: '/scene.png', source: 'marketing_scene', isPrimary: false },
+  ];
+  const submission = buildProposalSubmission(list, { baseFingerprint: 'fp' });
+  assert.deepEqual(submission.files, []);
+  assert.deepEqual(submission.manifest.entries, [{ product_image_id: 4, removed: false, is_primary: true }]);
+});

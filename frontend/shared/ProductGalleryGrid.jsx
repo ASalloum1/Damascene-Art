@@ -437,7 +437,7 @@ export default function ProductGalleryGrid({
     [images, lang],
   );
 
-  const shownStatus = notice || statusMessage;
+  const shownStatus = shownErrors.length ? '' : notice || statusMessage;
 
   return (
     <section className={styles.managerRoot} data-approved-theme="" aria-label={resolvedTitle} dir={english ? 'ltr' : 'rtl'} lang={lang}>
@@ -492,6 +492,7 @@ export default function ProductGalleryGrid({
         disabled={dropDisabled}
         tabIndex={-1}
         aria-hidden="true"
+        aria-label={english ? 'Choose gallery images' : 'اختيار صور المعرض'}
       />
 
       <div className={styles.variantRoot}>

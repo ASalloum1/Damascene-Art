@@ -13,8 +13,11 @@ import styles from './ProductGalleryEditor.module.css';
  * @param baseRevision proposal revision; when it changes, entries in `initialEntries` that are not
  *   shown yet (for example a scene the server added as a draft image) are appended
  * @param initialEntries `{ product_image_id | draft_image_id, image_url, source, is_primary, removed }[]`
- * @param onChange `({ manifest: { base_fingerprint, revision, entries }, files }) => void`; each
- *   manifest entry is `{ product_image_id | draft_image_id | new_image_index, removed, is_primary }`
+ * @param onChange `({ manifest: { base_fingerprint, revision, entries }, files }, images) => void`;
+ *   each manifest entry is `{ product_image_id | draft_image_id | new_image_index, removed, is_primary }`;
+ *   `images` (gallery images) can feed MarketingSceneSection. A generated request scene reaches
+ *   this gallery as a server `draft_image_id` entry: pass it in `initialEntries` and bump
+ *   `baseRevision`; a URL-only image cannot be submitted and is left out of the manifest.
  * @param heading grid title; description optional hint under it
  * @param required shows the 1-photo minimum hint while the gallery is empty
  * @param readOnly view-only (decided requests)
@@ -41,7 +44,7 @@ export default function ProposalGalleryEditor({
 
   const emit = useCallback((next) => {
     setImages(next);
-    onChange?.(buildProposalSubmission(next, { baseFingerprint, baseRevision }));
+    onChange?.(buildProposalSubmission(next, { baseFingerprint, baseRevision }), next);
   }, [baseFingerprint, baseRevision, onChange]);
 
   // A new revision may carry entries the server added (for example a generated scene); append
@@ -60,7 +63,7 @@ export default function ProposalGalleryEditor({
   useEffect(() => {
     if (emittedRevision.current === appendedRevision) return;
     emittedRevision.current = appendedRevision;
-    onChange?.(buildProposalSubmission(images, { baseFingerprint, baseRevision }));
+    onChange?.(buildProposalSubmission(images, { baseFingerprint, baseRevision }), images);
   }, [appendedRevision, baseFingerprint, baseRevision, images, onChange]);
 
   const title = heading || (english ? 'Proposed Product Photos' : 'صور الصنف المقترحة');

@@ -235,11 +235,15 @@ export function proposalEntriesToImages(entries = [], { showChanges = true } = {
   }));
 }
 
-/** `{ manifest, files }` for a request proposal; new files are indexed by appearance. */
+/**
+ * `{ manifest, files }` for a request proposal; new files are indexed by appearance. Images with
+ * neither a saved id, a draft id nor a file cannot be submitted and are left out.
+ */
 export function buildProposalSubmission(list = [], { baseFingerprint = null, baseRevision = 0 } = {}) {
   const images = normalizeImages(list);
   const files = [];
-  const entries = images.map((image) => {
+  const submittable = images.filter((image) => image.productImageId != null || image.draftImageId != null || image.file);
+  const entries = submittable.map((image) => {
     const value = image.productImageId != null
       ? { product_image_id: image.productImageId }
       : image.draftImageId != null
