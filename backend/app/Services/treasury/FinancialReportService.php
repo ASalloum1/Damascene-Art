@@ -34,6 +34,12 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class FinancialReportService
 {
+    /**
+     * Site-account legs of management treasury operations. The workbench statement keeps them
+     * out of its site and online sections and shows them in a conditional management section (#95).
+     */
+    private const SITE_MANAGEMENT_MOVEMENT_TYPES = ['treasury_withdrawal', 'site_cash_funding', 'treasury_variance_adjustment', 'treasury_movement_reversal'];
+
     private string $timezone;
 
     public function __construct()
@@ -1746,6 +1752,17 @@ class FinancialReportService
             ->first();
     }
 
+    private function managementReference(string $type, int $sourceId): ?string
+    {
+        return match ($type) {
+            'treasury_withdrawal' => TreasuryWithdrawal::query()->whereKey($sourceId)->value('reference'),
+            'site_cash_funding' => TreasuryFunding::query()->whereKey($sourceId)->value('reference'),
+            'treasury_variance_adjustment' => TreasuryVarianceAdjustment::query()->whereKey($sourceId)->value('reference'),
+            'treasury_movement_reversal' => TreasuryMovementReversal::query()->whereKey($sourceId)->value('reference'),
+            default => null,
+        };
+    }
+
     private function storeLegId(string $sourceType, int $sourceId, int $storeId): ?int
     {
         return TreasuryMovement::query()->where('source_type', $sourceType)
@@ -1861,6 +1878,7 @@ class FinancialReportService
         $cashCountStatus = $this->buildCashCountStatus($latestCountModel, $balance);
 
         $isOnline = $store->system_key === 'online-store';
+        $netManagementImpact = 0;
 
         $settlementIds = $movements
             ->where('movement_type', 'branch_settlement_sent')
@@ -1872,6 +1890,11 @@ class FinancialReportService
         $settlementMap = $settlementIds !== []
             ? BranchSettlement::query()->with('branchStore:id,name')->whereIn('id', $settlementIds)->get()->keyBy('id')
             : collect();
+
+        $managementMovements = array_map(fn (array $movement): array => $movement + [
+            'time' => $movement['posted_at'] ? CarbonImmutable::parse($movement['posted_at'])->setTimezone($this->timezone)->format('H:i') : '',
+        ], $this->siteManagementMovements($store, $start, $asOfSql));
+        $managementReferences = collect($managementMovements)->pluck('reference', 'id')->all();
 
         if ($isOnline) {
             $recordedCashInflows = 0;
@@ -1885,7 +1908,9 @@ class FinancialReportService
                 $signed = $this->cents($movement->signed_amount);
                 $type = (string) $movement->movement_type;
 
-                if ($type === 'branch_settlement_sent' && $signed < 0) {
+                if (in_array($type, self::SITE_MANAGEMENT_MOVEMENT_TYPES, true)) {
+                    $netManagementImpact += $signed;
+                } elseif ($type === 'branch_settlement_sent' && $signed < 0) {
                     $debit = -$signed;
                     $paidToBranchesToday += $debit;
                     $settlement = $settlementMap->get($movement->source_id);
@@ -1926,6 +1951,8 @@ class FinancialReportService
                 'subtotal_before_branch_settlements' => $this->money($subtotalBeforeBranchSettlements),
                 'settlement_payments_today' => $settlementPaymentsToday,
                 'paid_to_branches_today' => $this->money($paidToBranchesToday),
+                'net_management_impact' => $this->money($netManagementImpact),
+                'management_movements' => $managementMovements,
                 'total_inflows' => $this->money($incoming),
                 'total_outflows' => $this->money($outgoing),
                 'calculated_balance' => $this->money($balance),
@@ -1943,7 +1970,9 @@ class FinancialReportService
                 $signed = $this->cents($movement->signed_amount);
                 $type = (string) $movement->movement_type;
 
-                if ($type === 'branch_settlement_receipt' && $signed >= 0) {
+                if (in_array($type, self::SITE_MANAGEMENT_MOVEMENT_TYPES, true)) {
+                    $netManagementImpact += $signed;
+                } elseif ($type === 'branch_settlement_receipt' && $signed >= 0) {
                     $onlineSettlementsReceived += $signed;
                 } elseif ($type === 'pos_sale' && $signed >= 0) {
                     $posSales += $signed;
@@ -1982,6 +2011,8 @@ class FinancialReportService
                 'online_settlements_received' => $this->money($onlineSettlementsReceived),
                 'online_returns_paid' => $this->money($onlineReturnsPaid),
                 'net_online_impact' => $this->money($netOnlineImpact),
+                'net_management_impact' => $this->money($netManagementImpact),
+                'management_movements' => $managementMovements,
                 'total_inflows' => $this->money($incoming),
                 'total_outflows' => $this->money($outgoing),
                 'calculated_balance' => $this->money($balance),
@@ -1992,7 +2023,7 @@ class FinancialReportService
             'treasury' => $treasury,
             'latest_count' => $latestCount,
             'cash_count_status' => $cashCountStatus,
-            'movements' => $movements->map(fn (TreasuryMovement $movement): array => $this->mapWorkbenchMovement($movement, $settlementMap))->all(),
+            'movements' => $movements->map(fn (TreasuryMovement $movement): array => $this->mapWorkbenchMovement($movement, $settlementMap, $managementReferences))->all(),
         ];
     }
 
@@ -2068,7 +2099,7 @@ class FinancialReportService
      * @param  Collection<int, BranchSettlement>  $settlementMap
      * @return array<string, mixed>
      */
-    private function mapWorkbenchMovement(TreasuryMovement $movement, $settlementMap): array
+    private function mapWorkbenchMovement(TreasuryMovement $movement, $settlementMap, array $managementReferences = []): array
     {
         $base = $this->mapMovement($movement);
         $time = $movement->posted_at?->setTimezone($this->timezone)->format('H:i') ?? '';
@@ -2082,10 +2113,7 @@ class FinancialReportService
             'customer_return_refund' => 'RET-'.$movement->source_id,
             'branch_settlement_sent' => $settlement ? $settlement->reference() : 'BS-'.str_pad((string) $movement->source_id, 4, '0', STR_PAD_LEFT),
             'branch_settlement_receipt' => 'BS-'.str_pad((string) $movement->source_id, 4, '0', STR_PAD_LEFT),
-            'treasury_withdrawal' => TreasuryWithdrawal::query()->whereKey($movement->source_id)->value('reference'),
-            'site_cash_funding' => TreasuryFunding::query()->whereKey($movement->source_id)->value('reference'),
-            'treasury_variance_adjustment' => TreasuryVarianceAdjustment::query()->whereKey($movement->source_id)->value('reference'),
-            'treasury_movement_reversal' => $base['reference'],
+            'treasury_withdrawal', 'site_cash_funding', 'treasury_variance_adjustment', 'treasury_movement_reversal' => $managementReferences[$type.'-'.$movement->source_id] ?? $this->managementReference($type, (int) $movement->source_id),
             default => strtoupper($type).'-'.$movement->source_id,
         } ?? strtoupper($type).'-'.$movement->source_id;
 
@@ -2104,8 +2132,8 @@ class FinancialReportService
             ],
             'branch_settlement_receipt' => ['استلام دفعة تسديد من المتجر الإلكتروني', 'Settlement payment received from Online Store'],
             'opening_cash' => ['رصيد نقدي افتتاحي مسجّل', 'Recorded opening cash entry'],
-            'treasury_withdrawal' => ['سحب إلى خزينة الإدارة', 'Withdrawal to Management Treasury'],
-            'site_cash_funding' => ['تحويل عهدة من خزينة الإدارة', 'Float Transfer from Management Treasury'],
+            'treasury_withdrawal' => ['سحب إلى خزينة الإدارة', 'Transfer to management treasury'],
+            'site_cash_funding' => ['تمويل من خزينة الإدارة', 'Funding from management treasury'],
             'treasury_variance_adjustment' => ['تسوية فرق جرد', 'Treasury Variance Adjustment'],
             'treasury_movement_reversal' => ['عكس حركة', 'Movement Reversal'],
             default => ['حركة خزينة نقدية ('.$type.')', 'Cash treasury movement ('.$type.')'],

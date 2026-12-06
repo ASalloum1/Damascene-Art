@@ -10,19 +10,20 @@ const EXPECTED_ADMIN_SIDEBAR = [
   'السجل اليومي',
   'المصاريف والدفعات',
   'التقارير والإحصائيات',
+  'إدارة الخزائن',
   'توليد المشهد التسويقي',
   'التقييمات والمراجعات',
   'الكوبونات',
   'الرسائل',
 ];
 
-test('admin sidebar (12 items), header controls, history sync, 403/404, and matrix', { session: 'admin' }, async ({ app, browser, screen }) => {
+test('admin sidebar (13 items), header controls, history sync, 403/404, and matrix', { session: 'admin' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/');
   const nav = screen.getByRole('navigation', 'القائمة الرئيسية');
   await expect(nav).toBeVisible({ timeout: 15_000 });
 
-  // Verify exact 12 sidebar items and absence of Notifications / Profile in sidebar.
+  // Verify exact 13 sidebar items (12 approved hub items plus the #99 treasury item) and absence of Notifications / Profile in sidebar.
   const navLabels = await browser.evaluate(() =>
     Array.from(document.querySelectorAll('nav[aria-label="القائمة الرئيسية"] button[aria-label]'))
       .filter((btn) => !btn.getAttribute('aria-label')?.includes('القائمة'))
