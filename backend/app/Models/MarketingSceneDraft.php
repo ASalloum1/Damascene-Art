@@ -18,13 +18,14 @@ class MarketingSceneDraft extends Model
         'theme_id',
         'image_path',
         'status',
+        'gallery_index',
         'approved_at',
         'published_at',
     ];
 
     protected function casts(): array
     {
-        return ['approved_at' => 'datetime', 'published_at' => 'datetime'];
+        return ['gallery_index' => 'integer', 'approved_at' => 'datetime', 'published_at' => 'datetime'];
     }
 
     public function user(): BelongsTo

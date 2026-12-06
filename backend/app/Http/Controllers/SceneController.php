@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Http\Requests\customers\StoreCustomerSceneEditRequest;
 use App\Models\CustomerSceneEdit;
 use App\Models\MarketingSceneDraft;
+use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\ProductRequest;
 use App\Services\Auth\EnsurePortalGrant;
+use App\Services\shared\ProductImageGalleryService;
 use App\Services\shared\SceneGenerationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -190,6 +192,10 @@ class SceneController extends Controller
             }
         });
         DB::afterCommit(fn () => $this->sceneService->deleteMarketingDraftImage($path));
+        if ($scene->gallery_index !== null) {
+            // A direct addition's retried scene returns to its arranged place (it is never made primary here).
+            app(ProductImageGalleryService::class)->moveImage(Product::query()->findOrFail((int) $scene->product_id), (int) $image->id, $scene->gallery_index);
+        }
 
         return response()->json(['ok' => true]);
     }

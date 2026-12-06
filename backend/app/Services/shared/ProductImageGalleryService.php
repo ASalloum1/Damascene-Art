@@ -230,6 +230,25 @@ class ProductImageGalleryService
         });
     }
 
+    /**
+     * Moves one image to `$index` of the staff order (clamped to the gallery), keeping the others
+     * in their order and the primary unchanged.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function moveImage(Product $product, int $imageId, int $index): array
+    {
+        $order = collect($this->gallery($product))
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->reject(fn (int $id): bool => $id === $imageId)
+            ->values()
+            ->all();
+        array_splice($order, max(0, min($index, count($order))), 0, [$imageId]);
+
+        return $this->reorder($product, $order);
+    }
+
     /** @param array<int, int|string> $order @return array<int, array<string, mixed>> */
     public function reorder(Product $product, array $order): array
     {

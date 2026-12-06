@@ -685,7 +685,7 @@ Success `200`:
 { "ok": true }
 ```
 
-The scene is appended to the end of the product gallery without becoming the primary image (unless the gallery was empty) and counts toward the five-image limit. If the gallery is already full, the route returns `422` with an `images` error; the draft stays approved and the save can be retried after an image is deleted. If the draft is approved but image publication is temporarily unavailable, the route returns `503` with `publication_pending: true`; it can be retried. Possible errors: `401`, `403`, `404`, `409`, `422`, `503`.
+The scene is appended to the end of the product gallery (a retried direct-add scene returns to its arranged `scene_index` instead) without becoming the primary image (unless the gallery was empty) and counts toward the five-image limit. If the gallery is already full, the route returns `422` with an `images` error; the draft stays approved and the save can be retried after an image is deleted. If the draft is approved but image publication is temporarily unavailable, the route returns `503` with `publication_pending: true`; it can be retried. Possible errors: `401`, `403`, `404`, `409`, `422`, `503`.
 
 ## Admin
 
@@ -2707,7 +2707,7 @@ Customer product responses (`images`) list the primary first, then the remaining
 | `image` | legacy single image (max 5 MB, like `images[]`), treated as a one-image gallery. Cannot be combined with `images`. |
 | `qr_enabled` | optional boolean |
 
-A new card needs `images[]` or `image`. With `scene_draft_id` the direct addition is the scene's approval (ADR 0011): the draft is bound to the new card and approved in the card's transaction, then copied to public storage after commit, placed at `scene_index`, and made primary only when `primary_index` names it. If that publication fails, the card keeps its uploaded primary, the response's `request.scene_publication_pending` is `true`, and `POST /staff/scene/marketing/{draft}/save` retries it (appended last). A used, foreign or expired draft returns `422` on `scene_draft_id`. The response's `request.proposal.image` and `request.resolved_product.image` point at the chosen primary. The Online Manager response hides warehouse stock (`impact` and `preview_quantity` are `null` for warehouse requests, ADR 0006).
+A new card needs `images[]` or `image`. With `scene_draft_id` the direct addition is the scene's approval (ADR 0011): the draft is bound to the new card and approved in the card's transaction, then copied to public storage after commit, placed at `scene_index`, and made primary only when `primary_index` names it. If that publication fails, the card keeps its uploaded primary, the response's `request.scene_publication_pending` is `true`, and `POST /staff/scene/marketing/{draft}/save` retries it at the arranged `scene_index`, clamped to the gallery at that time, without making it primary. A used, foreign or expired draft returns `422` on `scene_draft_id`. The response's `request.proposal.image` and `request.resolved_product.image` point at the chosen primary. The Online Manager response hides warehouse stock (`impact` and `preview_quantity` are `null` for warehouse requests, ADR 0006).
 
 #### Proposed galleries in product requests
 
