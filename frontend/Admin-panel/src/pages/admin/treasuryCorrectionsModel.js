@@ -33,6 +33,7 @@ export const CORRECTION_COPY = {
     adjustmentSuccess: 'تم تسجيل تسوية فرق الجرد وإشعار مدير المتجر.',
     adjustmentNegative: 'التسوية ستجعل رصيد المتجر سالباً. راجع الحركات الحالية قبل التسوية.',
     reverse: 'عكس حركة',
+    reverseAdjustment: 'عكس التسوية',
     reversedLabel: 'معكوسة',
     reversalEntry: 'قيد عكسي',
     reverseTitle: (reference) => `عكس حركة (${reference})`,
@@ -91,6 +92,7 @@ export const CORRECTION_COPY = {
     adjustmentSuccess: 'Variance adjustment recorded and the store manager notified.',
     adjustmentNegative: 'The adjustment would make the store balance negative. Review current movements first.',
     reverse: 'Reverse',
+    reverseAdjustment: 'Reverse adjustment',
     reversedLabel: 'Reversed',
     reversalEntry: 'Reversal',
     reverseTitle: (reference) => `Reverse Movement (${reference})`,
@@ -163,6 +165,22 @@ export function reversalTarget(row, perspective) {
     storeDelta,
     managementDelta,
   };
+}
+
+/**
+ * The store row's reverse target for the latest count's active variance adjustment, whatever day
+ * it was posted. The adjustment moves only the store treasury.
+ */
+export function adjustmentReversalTarget(site) {
+  const adjustment = site?.latest_count?.adjustment;
+  if (!adjustment?.movement_id) return null;
+  return reversalTarget({
+    ...adjustment,
+    type: 'treasury_variance_adjustment',
+    signed_amount: adjustment.variance_amount,
+    note: adjustment.reason,
+    store: { id: site.store.id, name: site.store.name },
+  }, 'store');
 }
 
 /** A reversal row's note names the reversed reference in the viewer's language. */

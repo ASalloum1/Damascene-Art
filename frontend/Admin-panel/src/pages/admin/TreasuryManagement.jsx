@@ -21,7 +21,7 @@ import { SiteAuditDialog } from '../../../../shared/DailyWorkbench.jsx';
 import { treasuryMovementLabel } from '../../../../shared/treasuryMovementLabels.mjs';
 import { CountStatusPill, ReverseMovementDialog, TypePill, VarianceAdjustmentDialog } from './TreasuryCorrections.jsx';
 import { ManagementOperationDialog, WithdrawalDialog } from './TreasuryDialogs.jsx';
-import { CORRECTION_COPY, hasOpenVariance, movementNote, reversalTarget } from './treasuryCorrectionsModel.js';
+import { adjustmentReversalTarget, CORRECTION_COPY, hasOpenVariance, movementNote, reversalTarget } from './treasuryCorrectionsModel.js';
 import { SPENDING_CATEGORIES, TREASURY_COPY } from './treasuryCopy.js';
 import { cents, formatDateTime, money } from './treasuryMoney.js';
 import styles from './TreasuryManagement.module.css';
@@ -208,6 +208,7 @@ export default function TreasuryManagementPage({ navigationOptions = {} }) {
                 <Button size="sm" variant="outline" icon={ArrowDownToLine} onClick={() => openWithdrawal(site)} disabled={cents(site.balance) <= 0}>{copy.withdraw}</Button>
                 <Button size="sm" variant="ghost" icon={Eye} onClick={() => setAuditSiteId(site.store.id)}>{correctionCopy.statement}</Button>
                 {hasOpenVariance(site) ? <Button size="sm" variant="outline" icon={Scale} onClick={() => setAdjustSite(site)}>{correctionCopy.adjustVariance}</Button> : null}
+                {site.latest_count?.adjustment?.movement_id ? <Button size="sm" variant="outline" icon={Undo2} onClick={() => { setSuccessMessage(''); setReverseTarget(adjustmentReversalTarget(site)); }}>{correctionCopy.reverseAdjustment}</Button> : null}
               </div></td>
             </tr>)}</tbody>
           </table>
