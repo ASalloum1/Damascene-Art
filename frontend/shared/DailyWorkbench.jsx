@@ -2147,7 +2147,7 @@ export default function DailyWorkbench({
                 <div className={styles.railRow}>
                   <span className={styles.textBoldInk}>
                     {role === 'admin'
-                      ? (isEn ? `Combined Treasuries (${formatNum(sites.length)})` : `مجموع أرصدة الخزائن (${formatNum(sites.length)})`)
+                      ? (isEn ? 'Stores Cash (Withdrawable)' : 'نقد المتاجر (المتاح للسحب)')
                       : (isEn ? '3. Final Calculated Treasury' : '3. الناتج النهائي للخزينة')}
                   </span>
                   <strong className={styles.textLgStrong} data-testid="rail-calculated-treasury">
