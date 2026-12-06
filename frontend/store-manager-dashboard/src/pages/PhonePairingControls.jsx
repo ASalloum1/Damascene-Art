@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Clock, Pencil, QrCode, RefreshCw, ShieldCheck, Smartphone, Trash2, Unlink } from 'lucide-react';
 import Button from '../components/ui/Button.jsx';
 import Modal from '../components/ui/Modal.jsx';
-import { generateQrCodeImage } from '../utils/qrCodeImage.js';
+import { generateQrCodeImage, PAIRING_PIXELS_PER_MODULE } from '../utils/qrCodeImage.js';
 import styles from './PhonePairing.module.css';
 import { usePairingTheme } from './usePairingTheme.js';
 
@@ -55,7 +55,7 @@ export default function PhonePairingControls({ request, english, storeName, them
       const data = await request('posPairingCode');
       const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       const url = `${window.location.origin}${base}/phone-scanner#${data.code}`;
-      const image = await generateQrCodeImage(url, { pixelsPerModule: 2 });
+      const image = await generateQrCodeImage(url, { pixelsPerModule: PAIRING_PIXELS_PER_MODULE });
       setPairing({ id: data.id, status: 'pending', image: image.dataUrl, expires: Date.now() + data.expires_in * 1000 });
       setNow(Date.now());
     } catch (failure) {
