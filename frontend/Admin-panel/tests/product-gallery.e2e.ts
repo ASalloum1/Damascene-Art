@@ -58,6 +58,17 @@ async function settleOn(browser, regionName: string) {
   }, regionName);
 }
 
+/** Scrolls the open window back to its top (header, then the gallery and its heading) before an evidence screenshot. */
+async function settleAtTop(browser) {
+  await browser.evaluate(async () => {
+    const dialog = [...document.querySelectorAll('[role="dialog"]')].at(-1);
+    for (const node of [dialog, ...(dialog?.querySelectorAll('*') ?? [])]) {
+      if (node && node.scrollHeight > node.clientHeight + 1) node.scrollTop = 0;
+    }
+    await new Promise((resolve) => { setTimeout(resolve, 450); });
+  });
+}
+
 /** Brings one gallery card into view before an evidence screenshot, so the shot shows the scene inside the gallery. */
 async function settleOnCard(browser, cardName: string) {
   await browser.evaluate(async (name: string) => {
@@ -197,6 +208,7 @@ test('an admin adds a card with an ordered gallery and manages its photos and sc
   ]);
   expect(withScene.mirror).toBe(withScene.images[0].image_url);
   expect(ARABIC_INDIC_DIGITS.test(await edit.textContent() ?? '')).toBe(false);
+  await settleOn(browser, 'إدارة صور المنتج');
   await app.screenshot('edit-card-scene-ar-light-1280');
 
   await browser.setViewport({ width: 390, height: 844 });
@@ -557,11 +569,11 @@ test('an admin reviews a card-edit request in the editable proposal gallery', { 
   await expect(gallery.getByRole('article', 'صورة المنتج رقم 4')).not.toContainText('الصورة الأساسية');
   await expect(dialog.getByRole('region', 'المشهد التسويقي المرفق')).toHaveCount(0);
   expect(ARABIC_INDIC_DIGITS.test(await dialog.textContent() ?? '')).toBe(false);
-  await settleOn(browser, 'الصور المقترحة (قابلة للتعديل قبل الاعتماد)');
+  await settleAtTop(browser);
   await app.screenshot('review-gallery-ar-light-1280');
   await browser.setViewport({ width: 390, height: 844 });
   expect(await noHorizontalScroll(browser)).toBe(true);
-  await settleOn(browser, 'الصور المقترحة (قابلة للتعديل قبل الاعتماد)');
+  await settleAtTop(browser);
   await app.screenshot('review-gallery-ar-light-390');
   await browser.setViewport({ width: 1280, height: 900 });
 
