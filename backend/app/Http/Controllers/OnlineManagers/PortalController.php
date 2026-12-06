@@ -278,6 +278,15 @@ class PortalController extends Controller
         ], 'Location stock retrieved successfully.', 'Unable to retrieve location stock right now.');
     }
 
+    public function addProductRequestSceneToGallery(Request $request, int $productRequest): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'request' => $this->productRequestService->withoutWarehouseStock([
+                $this->productRequestService->addMarketingSceneToGallery($request->user(), $productRequest),
+            ])[0],
+        ], 'Marketing scene added to the proposed gallery.', 'Unable to add the marketing scene right now.');
+    }
+
     public function reviewProductRequest(Request $request, int $productRequest): JsonResponse
     {
         return $this->respond(function () use ($request, $productRequest): array {
@@ -288,13 +297,22 @@ class PortalController extends Controller
                 'name' => ['sometimes', 'string', 'max:255'],
                 'details' => ['sometimes', 'nullable', 'string', 'max:10000'],
                 'price' => ['sometimes', 'numeric', 'min:0'],
-                'image' => ['sometimes', 'image', 'mimes:jpeg,jpg,png,webp', 'max:10240'],
+                'gallery' => ['nullable', 'string'],
+                'images' => ['sometimes', 'array', 'max:5'],
+                'images.*' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
+                'image' => ['sometimes', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
                 'approve_scene' => ['sometimes', 'boolean'],
             ]);
 
+            $images = $request->file('images', []);
+            $images = is_array($images) ? $images : [];
+            if ($request->file('image')) {
+                $images[] = $request->file('image');
+            }
+
             return [
                 'request' => $this->productRequestService->withoutWarehouseStock([
-                    $this->productRequestService->review($request->user(), $productRequest, $data, $request->file('image')),
+                    $this->productRequestService->review($request->user(), $productRequest, $data, $data['gallery'] ?? null, $images),
                 ])[0],
             ];
         }, 'Product request reviewed successfully.', 'Unable to review product request right now.');
@@ -341,13 +359,15 @@ class PortalController extends Controller
                 'name' => ['nullable', 'required_without:product_id', 'string', 'max:255'],
                 'details' => ['nullable', 'required_without:product_id', 'string', 'max:10000'],
                 'price' => ['nullable', 'required_without:product_id', 'numeric', 'min:0'],
-                'image' => ['nullable', 'required_without:product_id', 'image', 'mimes:jpeg,jpg,png,webp', 'max:10240'],
                 'qr_enabled' => ['nullable', 'boolean'],
-            ]);
+            ] + ProductRequestService::directAddImageRules());
             $store = Store::query()->where('system_key', 'online-store')->firstOrFail();
 
+            // ADR 0006: online responses never carry warehouse stock snapshots.
             return [
-                'request' => $this->productRequestService->directAdd($request->user(), $store, $data, $request->file('image')),
+                'request' => $this->productRequestService->withoutWarehouseStock([
+                    $this->productRequestService->directAdd($request->user(), $store, $data, $request->file('image'), $data['images'] ?? []),
+                ])[0],
             ];
         }, 'Stock added successfully.', 'Unable to add stock right now.', 201);
     }

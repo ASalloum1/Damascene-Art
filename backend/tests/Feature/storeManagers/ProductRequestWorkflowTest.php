@@ -3,12 +3,19 @@
 namespace Tests\Feature\storeManagers;
 
 use App\Models\Product;
+use App\Models\ProductImage;
+use App\Models\ProductRequest;
 use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\StoreStockBalance;
 use App\Models\User;
+use App\Services\backoffice\ProductRequestGalleryService;
+use App\Services\shared\ProductImageCleanupService;
+use App\Services\shared\ProductImageGalleryService;
+use App\Support\ProductImagePath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
@@ -23,6 +30,7 @@ class ProductRequestWorkflowTest extends TestCase
     public function test_branch_submits_new_shared_card_with_a_photo_without_creating_the_product_or_stock(): void
     {
         Storage::fake('public');
+        Storage::fake('local');
         [$manager] = $this->createStoreManagerWithStore();
 
         $this->signInPortal($manager);
@@ -42,16 +50,251 @@ class ProductRequestWorkflowTest extends TestCase
             ->assertJsonPath('data.request.quantity', 3)
             ->assertJsonPath('data.request.proposal.name', 'Jasmine incense holder')
             ->assertJsonPath('data.request.proposal.details', 'Yellow brass, 18 cm, jasmine engraving')
-            ->assertJsonPath('data.request.proposal.image', fn (string $image) => str_starts_with($image, '/storage/product-requests/'));
+            ->assertJsonPath('data.request.proposal.gallery.entries.0.image_url', fn (string $image) => str_contains($image, '/api/scene/product-requests/'));
 
         $this->assertDatabaseCount('products', 0);
         $this->assertDatabaseCount('store_stock_balances', 0);
-        $this->assertCount(1, Storage::disk('public')->allFiles('product-requests'));
+        $this->assertCount(1, Storage::disk('local')->allFiles('product-request-drafts'));
+        $this->assertCount(0, Storage::disk('public')->allFiles());
+    }
+
+    public function test_branch_submits_a_private_multi_image_gallery_proposal_until_review(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+        [$manager] = $this->createStoreManagerWithStore();
+        $this->signInPortal($manager);
+
+        $response = $this->post('/api/store-manager/product-requests', [
+            'type' => 'addition',
+            'name' => 'Mother-of-pearl box',
+            'details' => 'Walnut with pearl inlay',
+            'price' => 240,
+            'quantity' => 2,
+            'gallery' => json_encode([
+                'base_fingerprint' => null,
+                'revision' => 0,
+                'entries' => [
+                    ['new_image_index' => 0, 'is_primary' => true],
+                    ['new_image_index' => 1, 'is_primary' => false],
+                ],
+            ], JSON_THROW_ON_ERROR),
+            'images' => [
+                UploadedFile::fake()->createWithContent('front.png', base64_decode(self::PNG_BASE64)),
+                UploadedFile::fake()->createWithContent('detail.png', base64_decode(self::PNG_BASE64)),
+            ],
+        ], ['Accept' => 'application/json']);
+
+        $response->assertCreated()
+            ->assertJsonCount(2, 'data.request.proposal.gallery.entries')
+            ->assertJsonPath('data.request.proposal.gallery.entries.0.status', 'added')
+            ->assertJsonPath('data.request.proposal.gallery.entries.0.is_primary', true)
+            ->assertJsonPath('data.request.proposal.gallery.entries.1.is_primary', false)
+            ->assertJsonPath('data.request.proposal.gallery.entries.0.image_url', fn (string $url) => str_contains($url, '/api/scene/product-requests/'));
+
+        $this->assertDatabaseCount('products', 0);
+        $this->assertDatabaseCount('product_images', 0);
+        $this->assertCount(2, Storage::disk('local')->allFiles('product-request-drafts'));
+        $this->assertCount(0, Storage::disk('public')->allFiles());
+    }
+
+    public function test_branch_can_open_a_change_request_from_the_current_legacy_primary_image(): void
+    {
+        Storage::fake('public');
+        [$manager, , $store] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($store, 'Legacy gallery fixture');
+
+        $this->signInPortal($manager);
+        $this->getJson('/api/store-manager/products/'.$product->id.'/images')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.images')
+            ->assertJsonPath('data.images.0.is_primary', true);
+
+        $this->assertDatabaseCount('product_images', 1);
+        $this->assertSame($product->image, ProductImage::query()->firstOrFail()->image_path);
+    }
+
+    public function test_gallery_manifests_cannot_forge_private_paths_provenance_or_other_product_images(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+        [$manager, , $store] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($store, 'Gallery security fixture');
+        $otherProduct = $this->createProduct($store, 'Other gallery fixture');
+        $this->signInPortal($manager);
+
+        $productImage = $this->getJson('/api/store-manager/products/'.$product->id.'/images')
+            ->assertOk()->json('data.images.0');
+        $otherImage = $this->getJson('/api/store-manager/products/'.$otherProduct->id.'/images')
+            ->assertOk()->json('data.images.0');
+
+        $submitted = $this->post('/api/store-manager/product-requests', [
+            'type' => 'addition',
+            'name' => 'Forged image proposal',
+            'details' => 'Server controlled image ownership',
+            'price' => 160,
+            'quantity' => 1,
+            'gallery' => json_encode([
+                'base_fingerprint' => null,
+                'revision' => 0,
+                'entries' => [[
+                    'new_image_index' => 0,
+                    'is_primary' => true,
+                    'removed' => false,
+                    'private_path' => 'product-request-drafts/forged/secret.png',
+                    'source' => 'marketing_scene',
+                    'uploaded_by_user_id' => 999999,
+                ]],
+            ], JSON_THROW_ON_ERROR),
+            'images' => [UploadedFile::fake()->createWithContent('owned.png', base64_decode(self::PNG_BASE64))],
+        ], ['Accept' => 'application/json'])->assertCreated();
+
+        $requestId = $submitted->json('data.request.id');
+        $entry = $submitted->json('data.request.proposal.gallery.entries.0');
+        $storedEntry = ProductRequest::query()->findOrFail($requestId)->proposal['gallery']['entries'][0];
+        $this->assertSame(36, strlen($entry['draft_image_id']));
+        $this->assertSame('uploaded', $entry['source']);
+        $this->assertSame($manager->id, (int) $entry['uploaded_by_user_id']);
+        $this->assertStringStartsWith('product-request-drafts/'.$requestId.'/', $storedEntry['private_path']);
+        $this->assertStringNotContainsString('private_path', $submitted->getContent());
+        $this->assertStringNotContainsString('product-request-drafts/forged', $submitted->getContent());
+        Storage::disk('local')->assertExists($storedEntry['private_path']);
+
+        $this->postJson('/api/store-manager/product-requests', [
+            'type' => 'modification',
+            'product_id' => $product->id,
+            'name' => $product->name,
+            'details' => $product->details,
+            'price' => $product->new_price,
+            'gallery' => json_encode([
+                'base_fingerprint' => $this->getJson('/api/store-manager/products/'.$product->id.'/images')->json('data.fingerprint'),
+                'revision' => 0,
+                'entries' => [
+                    ['product_image_id' => $otherImage['id'], 'is_primary' => true, 'removed' => false],
+                ],
+            ], JSON_THROW_ON_ERROR),
+        ])->assertStatus(422);
+
+        $this->assertDatabaseCount('product_requests', 1);
+        $this->assertDatabaseHas('product_images', ['id' => $productImage['id'], 'product_id' => $product->id]);
+        $this->assertDatabaseHas('product_images', ['id' => $otherImage['id'], 'product_id' => $otherProduct->id]);
+    }
+
+    public function test_modification_gallery_stays_private_until_review_and_publishes_restoration_order_and_primary(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+        [$manager, , $store] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($store, 'Gallery edit fixture');
+        $this->signInPortal($manager);
+
+        $baseline = $this->getJson('/api/store-manager/products/'.$product->id.'/images')
+            ->assertOk()
+            ->json('data');
+        $liveImageBefore = $product->fresh()->image;
+        $supplement = app(ProductImageGalleryService::class)->upload(
+            $product,
+            [UploadedFile::fake()->createWithContent('supplement.png', base64_decode(self::PNG_BASE64))],
+            $manager,
+        );
+        $baseline = $this->getJson('/api/store-manager/products/'.$product->id.'/images')->assertOk()->json('data');
+        $legacyImage = $baseline['images'][0];
+        $supplementImage = $baseline['images'][1];
+        $this->assertSame($supplement[1]['id'], $supplementImage['id']);
+
+        $submitted = $this->post('/api/store-manager/product-requests', [
+            'type' => 'modification',
+            'product_id' => $product->id,
+            'name' => 'Gallery edit fixture',
+            'details' => 'Proposed card details',
+            'price' => 120,
+            'gallery' => json_encode([
+                'base_fingerprint' => $baseline['fingerprint'],
+                'revision' => 0,
+                'entries' => [
+                    ['product_image_id' => $legacyImage['id'], 'removed' => true, 'is_primary' => false],
+                    ['product_image_id' => $supplementImage['id'], 'removed' => false, 'is_primary' => false],
+                    ['new_image_index' => 0, 'removed' => false, 'is_primary' => true],
+                ],
+            ], JSON_THROW_ON_ERROR),
+            'images' => [UploadedFile::fake()->createWithContent('new-view.png', base64_decode(self::PNG_BASE64))],
+        ], ['Accept' => 'application/json'])->assertCreated();
+        $requestId = $submitted->json('data.request.id');
+        $submittedEntries = $submitted->json('data.request.proposal.gallery.entries');
+        // The branch's arrangement is kept; the primary flag does not move the entry.
+        $draftId = $submittedEntries[2]['draft_image_id'];
+        $this->assertSame([$legacyImage['id'], $supplementImage['id']], [$submittedEntries[0]['product_image_id'], $submittedEntries[1]['product_image_id']]);
+        $this->assertTrue($submittedEntries[0]['removed']);
+        $this->assertFalse($submittedEntries[1]['is_primary']);
+        $this->assertTrue($submittedEntries[2]['is_primary']);
+        $this->assertSame([0, 1, 2], array_column($submittedEntries, 'sort_order'));
+        $this->assertSame($submittedEntries[2]['image_url'], $submitted->json('data.request.proposal.image'));
+        $this->assertStringNotContainsString('private_path', $submitted->getContent());
+        $this->assertDatabaseCount('product_images', 2);
+        Storage::disk('public')->assertExists($supplementImage['image_path']);
+        $this->assertCount(1, Storage::disk('local')->allFiles('product-request-drafts/'.$requestId));
+
+        $reviewer = $this->createAdmin();
+        $this->signInPortal($reviewer);
+        $this->postJson('/api/admin/product-requests/'.$requestId.'/review', [
+            'decision' => 'approve',
+            'gallery' => json_encode([
+                'base_fingerprint' => $baseline['fingerprint'],
+                'revision' => 0,
+                'entries' => [],
+            ], JSON_THROW_ON_ERROR),
+        ])->assertStatus(409);
+        $this->assertSame('pending', ProductRequest::query()->findOrFail($requestId)->status);
+
+        $reviewed = $this->postJson('/api/admin/product-requests/'.$requestId.'/review', [
+            'decision' => 'approve',
+            'gallery' => json_encode([
+                'base_fingerprint' => $baseline['fingerprint'],
+                'revision' => $submitted->json('data.request.proposal.gallery.revision'),
+                'entries' => [
+                    ['draft_image_id' => $draftId, 'removed' => false, 'is_primary' => false],
+                    ['product_image_id' => $supplementImage['id'], 'removed' => true, 'is_primary' => false],
+                    ['product_image_id' => $legacyImage['id'], 'removed' => false, 'is_primary' => true],
+                ],
+            ], JSON_THROW_ON_ERROR),
+        ])->assertOk();
+
+        $gallery = ProductImage::query()->where('product_id', $product->id)->orderBy('sort_order')->get();
+        $this->assertSame([
+            (int) ProductImage::query()->where('publication_key', $draftId)->value('id'),
+            (int) $legacyImage['id'],
+        ], $gallery->pluck('id')->map(fn ($id): int => (int) $id)->all());
+        $this->assertFalse($gallery->get(0)->is_primary);
+        $this->assertTrue($gallery->get(1)->is_primary);
+        $this->assertSame(ProductImagePath::url($gallery->get(1)->image_path), $product->fresh()->image);
+        $this->assertSame($manager->id, (int) $gallery->get(0)->created_by_user_id);
+        $this->assertSame($reviewer->id, (int) $gallery->get(0)->approved_by_user_id);
+        $reviewedEntries = $reviewed->json('data.request.proposal.gallery.entries');
+        $this->assertCount(2, $reviewedEntries);
+        $this->assertTrue(collect($reviewedEntries)->every(fn (array $entry): bool => ! $entry['removed'] && $entry['status'] === null));
+        $this->assertNull($reviewed->json('data.request.proposal.gallery_publication'));
+        $this->assertDatabaseMissing('product_image_cleanup_outbox', [
+            'disk' => 'local',
+            'path' => 'product-request-drafts/'.$requestId.'/'.$draftId.'.png',
+        ]);
+        $this->assertDatabaseMissing('product_image_cleanup_outbox', [
+            'disk' => 'public',
+            'path' => $supplementImage['image_path'],
+        ]);
+        $this->assertCount(0, Storage::disk('local')->allFiles('product-request-drafts/'.$requestId));
+        Storage::disk('public')->assertMissing($supplementImage['image_path']);
+        $customerProducts = $this->getJson('/api/customers/products')->assertOk()->json('data.products');
+        $customerProduct = collect($customerProducts)->firstWhere('id', $product->id);
+        $this->assertSame([
+            ProductImagePath::url($gallery->get(1)->image_path),
+            ProductImagePath::url($gallery->get(0)->image_path),
+        ], $customerProduct['images']);
     }
 
     public function test_two_reviewers_see_the_first_duplicate_link_decision_and_stock_is_added_once(): void
     {
         Storage::fake('public');
+        Storage::fake('local');
         [$branchManager, , $branch] = $this->createStoreManagerWithStore('branch@example.com', 'Branch');
         [, , $ownerStore] = $this->createStoreManagerWithStore('owner@example.com', 'Owner Store');
         $product = $this->createProduct($ownerStore, 'Jasmine incense holder', amount: 90);
@@ -80,8 +323,15 @@ class ProductRequestWorkflowTest extends TestCase
             ->assertCreated()
             ->json('data.request');
 
+        $this->signInPortal($branchManager);
+        $this->postJson('/api/admin/product-requests/'.$request['id'].'/review', ['decision' => 'approve'])->assertForbidden();
+        $this->postJson('/api/online-manager/product-requests/'.$request['id'].'/review', ['decision' => 'approve'])->assertForbidden();
+
         $this->signInPortal($onlineManager);
         $this->getJson('/api/online-manager/product-requests')->assertOk()->assertJsonPath('data.requests.0.preview_quantity', 0);
+        $galleryBeforeLink = $this->getJson('/api/online-manager/products/'.$product->id.'/images')
+            ->assertOk()->json('data.images');
+        $productImageBeforeLink = $product->fresh()->image;
 
         $this->signInPortal($admin);
         $this->getJson('/api/admin/product-requests')
@@ -117,11 +367,20 @@ class ProductRequestWorkflowTest extends TestCase
         $this->assertSame('Jasmine incense holder', $product->fresh()->name);
         $this->assertSame(120.0, (float) $product->fresh()->new_price);
         $this->assertDatabaseCount('products', 1);
+        $galleryAfterLink = $this->getJson('/api/online-manager/products/'.$product->id.'/images')
+            ->assertOk()->json('data.images');
+        $this->assertSame(
+            array_map(fn (array $image): array => [$image['id'], $image['sort_order'], $image['is_primary']], $galleryBeforeLink),
+            array_map(fn (array $image): array => [$image['id'], $image['sort_order'], $image['is_primary']], $galleryAfterLink),
+        );
+        $this->assertSame($productImageBeforeLink, $product->fresh()->image);
+        $this->assertCount(0, Storage::disk('local')->allFiles('product-request-drafts'));
     }
 
     public function test_admin_approval_creates_one_shared_card_and_credits_only_the_requesting_location(): void
     {
         Storage::fake('public');
+        Storage::fake('local');
         [$branchManager, , $branch] = $this->createStoreManagerWithStore();
         $admin = $this->createAdmin();
 
@@ -156,10 +415,11 @@ class ProductRequestWorkflowTest extends TestCase
         $this->assertTrue((bool) $product->qr_enabled);
         $this->assertSame('QR-DA-'.str_pad((string) $product->id, 3, '0', STR_PAD_LEFT), $product->qr_code);
         $this->assertSame(0, (int) $product->amount);
-        $this->assertStringStartsWith('/storage/product-requests/', $product->image);
+        $this->assertStringStartsWith('/storage/product-images/'.$product->id.'/requests/', $product->image);
         $this->assertTrue(Storage::disk('public')->exists(substr($product->image, strlen('/storage/'))));
         $this->assertSame(4, (int) StoreStockBalance::query()->where('store_id', $branch->id)->where('product_id', $product->id)->value('quantity'));
-        $this->assertCount(1, Storage::disk('public')->allFiles('product-requests'));
+        $this->assertDatabaseCount('product_images', 1);
+        $this->assertCount(0, Storage::disk('local')->allFiles('product-request-drafts'));
 
         $this->signInPortal($branchManager);
         $this->getJson('/api/store-manager/products')
@@ -170,6 +430,7 @@ class ProductRequestWorkflowTest extends TestCase
     public function test_admin_approval_preserves_a_new_product_qr_opt_out(): void
     {
         Storage::fake('public');
+        Storage::fake('local');
         [$branchManager, , $branch] = $this->createStoreManagerWithStore();
         $admin = $this->createAdmin();
 
@@ -210,6 +471,8 @@ class ProductRequestWorkflowTest extends TestCase
 
     public function test_card_modification_waits_for_review_and_does_not_change_location_stock(): void
     {
+        Storage::fake('public');
+        Storage::fake('local');
         [$branchManager, , $branch] = $this->createStoreManagerWithStore();
         $product = $this->createProduct($branch, 'Mosaic mirror', amount: 6);
         $balance = StoreStockBalance::query()->create([
@@ -220,6 +483,9 @@ class ProductRequestWorkflowTest extends TestCase
         $admin = $this->createAdmin();
 
         $this->signInPortal($branchManager);
+        $galleryBefore = $this->getJson('/api/store-manager/products/'.$product->id.'/images')
+            ->assertOk()->json('data.images');
+        $productImageBefore = $product->fresh()->image;
         $request = $this->postJson('/api/store-manager/product-requests', [
             'type' => 'modification',
             'product_id' => $product->id,
@@ -241,11 +507,152 @@ class ProductRequestWorkflowTest extends TestCase
         $this->assertSame(180.0, (float) $product->fresh()->new_price);
         $this->assertSame(5, (int) $balance->fresh()->quantity);
         $this->assertSame(6, (int) $product->fresh()->amount);
+        $galleryAfter = $this->getJson('/api/admin/products/'.$product->id.'/images')
+            ->assertOk()->json('data.images');
+        $this->assertSame(
+            array_map(fn (array $image): array => [$image['id'], $image['sort_order'], $image['is_primary']], $galleryBefore),
+            array_map(fn (array $image): array => [$image['id'], $image['sort_order'], $image['is_primary']], $galleryAfter),
+        );
+        $this->assertSame($productImageBefore, $product->fresh()->image);
+    }
+
+    public function test_existing_product_keeps_its_active_gallery_during_a_publication_retry(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($branch, 'Deferred gallery edit');
+        $admin = $this->createAdmin();
+
+        $this->signInPortal($branchManager);
+        $baseline = $this->getJson('/api/store-manager/products/'.$product->id.'/images')
+            ->assertOk()
+            ->json('data');
+        $liveImageBefore = $product->fresh()->image;
+        $request = $this->post('/api/store-manager/product-requests', [
+            'type' => 'modification',
+            'product_id' => $product->id,
+            'gallery' => json_encode([
+                'base_fingerprint' => $baseline['fingerprint'],
+                'revision' => 0,
+                'entries' => [
+                    ['product_image_id' => $baseline['images'][0]['id'], 'is_primary' => true, 'removed' => false],
+                    ['new_image_index' => 0, 'is_primary' => false, 'removed' => false],
+                ],
+            ], JSON_THROW_ON_ERROR),
+            'images' => [UploadedFile::fake()->createWithContent('replacement.png', base64_decode(self::PNG_BASE64))],
+        ], ['Accept' => 'application/json'])->assertCreated()->json('data.request');
+
+        $galleryService = app(ProductRequestGalleryService::class);
+        $deferredPublisher = \Mockery::mock(ProductRequestGalleryService::class, [
+            app(ProductImageGalleryService::class),
+            app(ProductImageCleanupService::class),
+        ])->makePartial();
+        $publishAttempts = 0;
+        $transactionLevel = DB::transactionLevel();
+        $deferredPublisher->shouldReceive('publish')->twice()->andReturnUsing(function (
+            int $requestId,
+            User $actor,
+        ) use ($galleryService, &$publishAttempts, $transactionLevel) {
+            $this->assertSame($transactionLevel, DB::transactionLevel());
+            if ($publishAttempts++ === 0) {
+                $this->assertSame('approved', ProductRequest::query()->findOrFail($requestId)->status);
+
+                return ProductRequest::query()->findOrFail($requestId);
+            }
+
+            return $galleryService->publish($requestId, $actor);
+        });
+        $this->app->instance(ProductRequestGalleryService::class, $deferredPublisher);
+
+        $this->signInPortal($admin);
+        $pending = $this->postJson('/api/admin/product-requests/'.$request['id'].'/review', ['decision' => 'approve'])
+            ->assertOk()
+            ->assertJsonPath('data.request.proposal.gallery_publication.status', 'approved_pending_publication');
+        $this->assertSame('active', $product->fresh()->status);
+        $this->assertNull($product->fresh()->pending_initial_gallery_request_id);
+        $this->assertSame(
+            array_map(fn (array $image): int => (int) $image['id'], $baseline['images']),
+            ProductImage::query()->where('product_id', $product->id)->orderBy('sort_order')->pluck('id')->map(fn ($id): int => (int) $id)->all(),
+        );
+        $this->assertSame($liveImageBefore, $product->fresh()->image);
+
+        $published = $this->postJson('/api/admin/product-requests/'.$request['id'].'/review', ['decision' => 'approve'])
+            ->assertOk();
+        $this->assertNull($published->json('data.request.proposal.gallery_publication'));
+        $this->assertCount(2, ProductImage::query()->where('product_id', $product->id)->get());
+        $this->assertSame('active', $product->fresh()->status);
+        $this->assertSame('approved_pending_publication', $pending->json('data.request.proposal.gallery_publication.status'));
+    }
+
+    public function test_a_retried_publication_with_a_non_leading_primary_is_recognised_as_applied(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($branch, 'Retried gallery edit');
+        $admin = $this->createAdmin();
+
+        $this->signInPortal($branchManager);
+        $baseline = $this->getJson('/api/store-manager/products/'.$product->id.'/images')->assertOk()->json('data');
+        $request = $this->post('/api/store-manager/product-requests', [
+            'type' => 'modification',
+            'product_id' => $product->id,
+            'gallery' => json_encode([
+                'base_fingerprint' => $baseline['fingerprint'],
+                'revision' => 0,
+                'entries' => [
+                    ['product_image_id' => $baseline['images'][0]['id'], 'is_primary' => false, 'removed' => false],
+                    ['new_image_index' => 0, 'is_primary' => true, 'removed' => false],
+                ],
+            ], JSON_THROW_ON_ERROR),
+            'images' => [UploadedFile::fake()->createWithContent('new-primary.png', base64_decode(self::PNG_BASE64))],
+        ], ['Accept' => 'application/json'])->assertCreated()->json('data.request');
+
+        $galleryService = app(ProductRequestGalleryService::class);
+        $deferredPublisher = \Mockery::mock(ProductRequestGalleryService::class, [
+            app(ProductImageGalleryService::class),
+            app(ProductImageCleanupService::class),
+        ])->makePartial();
+        $attempts = 0;
+        $deferredPublisher->shouldReceive('publish')->andReturnUsing(function (int $requestId, User $actor) use ($galleryService, &$attempts) {
+            return $attempts++ === 0
+                ? ProductRequest::query()->findOrFail($requestId)
+                : $galleryService->publish($requestId, $actor);
+        });
+        $this->app->instance(ProductRequestGalleryService::class, $deferredPublisher);
+
+        $this->signInPortal($admin);
+        $this->postJson('/api/admin/product-requests/'.$request['id'].'/review', ['decision' => 'approve'])
+            ->assertOk()
+            ->assertJsonPath('data.request.proposal.gallery_publication.status', 'approved_pending_publication');
+
+        // Simulate a crash after the gallery was activated but before the request was finalised.
+        $plan = ProductRequest::query()->findOrFail($request['id'])->proposal['gallery_publication'];
+        foreach ($plan['entries'] as $entry) {
+            if (isset($entry['private_path'])) {
+                Storage::disk('public')->put($entry['public_path'], Storage::disk('local')->get($entry['private_path']));
+            }
+        }
+        app(ProductImageGalleryService::class)->applyRequestPlan($product->fresh(), $plan, (int) $request['id']);
+        $applied = ProductImage::query()->where('product_id', $product->id)->orderBy('sort_order')->get();
+        $this->assertSame((int) $baseline['images'][0]['id'], (int) $applied->get(0)->id);
+        $this->assertFalse($applied->get(0)->is_primary);
+        $this->assertTrue($applied->get(1)->is_primary);
+
+        $this->postJson('/api/admin/product-requests/'.$request['id'].'/review', ['decision' => 'approve'])
+            ->assertOk()
+            ->assertJsonPath('data.request.proposal.gallery_publication', null);
+        $this->assertSame(
+            $applied->pluck('id')->all(),
+            ProductImage::query()->where('product_id', $product->id)->orderBy('sort_order')->pluck('id')->all(),
+        );
     }
 
     public function test_rejection_records_reason_without_adding_stock_or_a_shared_card(): void
     {
         Storage::fake('public');
+        Storage::fake('local');
         [$branchManager] = $this->createStoreManagerWithStore();
         $admin = $this->createAdmin();
 
@@ -270,6 +677,8 @@ class ProductRequestWorkflowTest extends TestCase
 
         $this->assertDatabaseCount('products', 0);
         $this->assertDatabaseCount('store_stock_balances', 0);
+        $this->assertArrayNotHasKey('gallery', ProductRequest::query()->findOrFail($request['id'])->proposal);
+        $this->assertCount(0, Storage::disk('local')->allFiles('product-request-drafts/'.$request['id']));
     }
 
     public function test_admin_and_online_manager_can_add_existing_stock_directly_to_their_allowed_locations(): void
@@ -328,6 +737,93 @@ class ProductRequestWorkflowTest extends TestCase
         $add('Direct With QR', '1');
         $this->assertFalse((bool) Product::query()->where('name', 'Direct No QR')->value('qr_enabled'));
         $this->assertTrue((bool) Product::query()->where('name', 'Direct With QR')->value('qr_enabled'));
+    }
+
+    public function test_admin_direct_addition_of_a_new_card_publishes_an_ordered_gallery_with_the_chosen_primary(): void
+    {
+        Storage::fake('public');
+        $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
+        $this->signInPortal($this->createAdmin());
+        $png = fn (string $name) => UploadedFile::fake()->createWithContent($name, base64_decode(self::PNG_BASE64));
+
+        $response = $this->post('/api/admin/product-requests/direct-add', [
+            'store_id' => $warehouse->id,
+            'name' => 'Inlaid chess box',
+            'details' => 'Walnut, 30 cm',
+            'price' => 300,
+            'quantity' => 4,
+            'images' => [$png('front.png'), $png('side.png'), $png('detail.png')],
+            'primary_index' => 1,
+        ], ['Accept' => 'application/json'])->assertCreated()
+            ->assertJsonPath('data.request.decision', 'direct_add')
+            ->assertJsonPath('data.request.impact.after.quantity', 4);
+
+        $product = Product::query()->where('name', 'Inlaid chess box')->sole();
+        $gallery = ProductImage::query()->where('product_id', $product->id)->orderBy('sort_order')->get();
+        $this->assertCount(3, $gallery);
+        $this->assertSame([false, true, false], $gallery->pluck('is_primary')->map(fn ($value): bool => (bool) $value)->all());
+        $this->assertSame([0, 1, 2], $gallery->pluck('sort_order')->map(fn ($value): int => (int) $value)->all());
+        foreach ($gallery as $image) {
+            Storage::disk('public')->assertExists($image->image_path);
+            $this->assertDatabaseHas('product_image_visual_search_outbox', ['product_image_id' => $image->id, 'action' => 'upsert']);
+        }
+        $primaryUrl = ProductImagePath::url($gallery->get(1)->image_path);
+        $this->assertSame($primaryUrl, $product->image);
+        $this->assertSame($primaryUrl, $response->json('data.request.resolved_product.image'));
+        $this->assertStringEndsWith($gallery->get(1)->image_path, $response->json('data.request.proposal.image'));
+        $this->getJson('/api/admin/products/'.$product->id.'/images')
+            ->assertOk()
+            ->assertJsonPath('data.images.1.is_primary', true);
+    }
+
+    public function test_online_direct_addition_accepts_a_gallery_and_defaults_the_primary_to_the_first_image(): void
+    {
+        Storage::fake('public');
+        $this->signInPortal($this->createOnlineManager());
+        $png = fn (string $name) => UploadedFile::fake()->createWithContent($name, base64_decode(self::PNG_BASE64));
+
+        $this->post('/api/online-manager/product-requests/direct-add', [
+            'name' => 'Online lantern',
+            'details' => 'Brass',
+            'price' => 80,
+            'quantity' => 1,
+            'images' => [$png('one.png'), $png('two.png')],
+        ], ['Accept' => 'application/json'])->assertCreated()
+            ->assertJsonPath('data.request.store.id', Store::query()->where('system_key', 'online-store')->value('id'));
+
+        $product = Product::query()->where('name', 'Online lantern')->sole();
+        $gallery = ProductImage::query()->where('product_id', $product->id)->orderBy('sort_order')->get();
+        $this->assertCount(2, $gallery);
+        $this->assertTrue((bool) $gallery->get(0)->is_primary);
+        $this->assertSame(ProductImagePath::url($gallery->get(0)->image_path), $product->image);
+    }
+
+    public function test_direct_addition_validates_the_gallery_limits_formats_and_primary_index(): void
+    {
+        Storage::fake('public');
+        $this->signInPortal($this->createOnlineManager());
+        $png = fn (string $name) => UploadedFile::fake()->createWithContent($name, base64_decode(self::PNG_BASE64));
+        $card = ['name' => 'Rejected card', 'details' => 'Brass', 'price' => 10, 'quantity' => 1];
+        $post = fn (array $fields) => $this->post('/api/online-manager/product-requests/direct-add', $card + $fields, ['Accept' => 'application/json']);
+
+        $post(['images' => array_map(fn (int $i) => $png("{$i}.png"), range(1, 6))])->assertUnprocessable()->assertJsonValidationErrors('images');
+        $post(['images' => [UploadedFile::fake()->create('anim.gif', 5, 'image/gif')]])->assertUnprocessable();
+        $post(['images' => [$png('large.png')->size(5121)]])->assertUnprocessable();
+        $post(['images' => [$png('a.png'), $png('b.png')], 'primary_index' => 2])->assertUnprocessable()->assertJsonValidationErrors('primary_index');
+        $post(['images' => [$png('a.png')], 'image' => $png('legacy.png')])->assertUnprocessable();
+        $post(['image' => $png('legacy-large.png')->size(5121)])->assertUnprocessable()->assertJsonValidationErrors('image');
+        $post([])->assertUnprocessable();
+        $this->assertDatabaseCount('products', 0);
+        $this->assertDatabaseCount('product_images', 0);
+        $this->assertCount(0, Storage::disk('public')->allFiles());
+
+        $existing = $this->createProduct(Store::query()->where('system_key', 'online-store')->firstOrFail(), amount: 0);
+        $this->post('/api/online-manager/product-requests/direct-add', [
+            'product_id' => $existing->id,
+            'quantity' => 1,
+            'images' => [$png('a.png')],
+        ], ['Accept' => 'application/json'])->assertUnprocessable()->assertJsonValidationErrors('images');
+        $this->assertDatabaseCount('product_images', 0);
     }
 
     public function test_branch_product_table_uses_shared_cards_and_only_its_own_location_balance(): void

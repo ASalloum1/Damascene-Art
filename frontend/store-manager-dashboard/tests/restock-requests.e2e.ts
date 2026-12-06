@@ -230,6 +230,7 @@ test('a branch manager submits a multi-item restock with an optional manager est
 
   await screen.getByRole('dialog', /تفاصيل الطلب/).getByRole('button', 'العودة إلى الطلبات').tap();
   await main.getByRole('tab', 'المنتجات', { exact: true }).tap();
+  await main.getByRole('searchbox', 'بحث عن منتج أو رمز QR...').fill('Mosaic Mirror');
   await main.getByRole('row').filter({ hasText: 'Mosaic Mirror' }).getByRole('button', 'خيارات').tap();
   await screen.getByRole('menuitem', 'طلب تعبئة').tap();
   await expect(main.getByRole('tab', 'المخزون', { exact: true })).toHaveAttribute('aria-selected', 'true');

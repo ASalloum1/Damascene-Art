@@ -187,7 +187,7 @@ test('store dashboard explains an admin role denial in the saved staff language'
   }))).toEqual({ language: 'en', theme: 'light', scheme: 'light' });
 });
 
-test('manager product image API reuses one staff upload bootstrap across concurrent calls', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+test('online manager product image API reuses one staff upload bootstrap across concurrent calls', { session: 'online-manager' }, async ({ app, browser, screen }) => {
   await app.open('/store/');
   await expect(screen.getByRole('navigation', 'القائمة الرئيسية')).toBeVisible({ timeout: 15_000 });
 
@@ -208,7 +208,7 @@ test('manager product image API reuses one staff upload bootstrap across concurr
     await bootstrapGate;
     await route.continue();
   });
-  await browser.route('**/api/admin/products/1/images', async (route) => {
+  await browser.route('**/api/online-manager/products/1/images', async (route) => {
     uploadRequests += 1;
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
   });

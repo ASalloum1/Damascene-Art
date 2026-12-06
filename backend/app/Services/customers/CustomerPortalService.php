@@ -15,8 +15,8 @@ use App\Services\online\OnlineInventoryService;
 use App\Services\shared\NotificationService;
 use App\Services\shared\OrderRefundPriceAllocator;
 use App\Support\ApiPresenter;
+use App\Support\ProductImagePath;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -199,6 +199,7 @@ class CustomerPortalService
     public function searchProducts(?string $query, ?int $categoryId = null, ?int $storeId = null): array
     {
         $products = Product::query()
+            ->customerVisible()
             ->where('online_hidden', false)
             ->with(['category.store', 'productImages'])
             ->when($query, function ($builder, string $query): void {
@@ -231,6 +232,7 @@ class CustomerPortalService
     public function categoryProducts(Category $category): array
     {
         $products = $category->products()
+            ->customerVisible()
             ->where('online_hidden', false)
             ->with(['category.store', 'productImages'])
             ->orderBy('id')
@@ -459,10 +461,9 @@ class CustomerPortalService
             'name' => $product->name,
             'details' => $product->details,
             'image' => $product->image,
-            'images' => collect([$product->image])
-                ->filter()
-                ->concat($product->productImages->map(fn ($image) => Storage::disk('public')->url($image->image_path)))
-                ->unique()
+            'images' => $product->productImages
+                ->sortBy([['is_primary', 'desc'], ['sort_order', 'asc'], ['id', 'asc']])
+                ->map(fn ($image) => ProductImagePath::url($image->image_path))
                 ->values()
                 ->all(),
             'price' => (float) ($product->new_price ?? $product->old_price ?? 0),

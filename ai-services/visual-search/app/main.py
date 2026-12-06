@@ -40,14 +40,22 @@ async def lifespan(app: FastAPI):
         device=settings.device,
     )
 
-    # 2. Load or create the FAISS index
-    if settings.faiss_index_path.exists():
-        print(f"Loading existing FAISS index from {settings.faiss_index_path}")
-        index = FaissIndex.load(
-            settings.faiss_index_path,
-            embedding_dim=encoder.embedding_dim,
-        )
+    # 2. Load the committed generation, or migrate the legacy on-disk index.
+    manifest_path = settings.faiss_index_path.with_name("current.json")
+    legacy_revision_path = settings.faiss_index_path.with_suffix(".revisions.json")
+    if manifest_path.exists():
+        print(f"Loading committed visual-search snapshot from {manifest_path}")
+        index = FaissIndex(embedding_dim=encoder.embedding_dim)
+    elif settings.faiss_index_path.exists() and legacy_revision_path.exists():
+        print(f"Loading legacy FAISS index from {settings.faiss_index_path}")
+        index = FaissIndex.load(settings.faiss_index_path, embedding_dim=encoder.embedding_dim)
         print(f"  → Index loaded with {index.size} vectors")
+    elif settings.faiss_index_path.exists():
+        # There is no safe way to infer deletion tombstones for this index.
+        # Start empty; the Laravel gallery migration's outbox is the source of
+        # truth and repopulates every extant gallery image.
+        print("Legacy FAISS index has no revision history; rebuilding from the Laravel gallery outbox.")
+        index = FaissIndex(embedding_dim=encoder.embedding_dim)
     else:
         print("No existing index found — creating empty index.")
         index = FaissIndex(embedding_dim=encoder.embedding_dim)
@@ -57,6 +65,7 @@ async def lifespan(app: FastAPI):
         encoder=encoder,
         index=index,
         index_path=settings.faiss_index_path,
+        index_loader=lambda path: FaissIndex.load(path, embedding_dim=encoder.embedding_dim),
     )
     print("Service ready. Accepting requests.")
     print("=" * 60)
@@ -68,7 +77,7 @@ async def lifespan(app: FastAPI):
     print("Shutting down — saving FAISS index...")
     try:
         app.state.service.save()
-        print(f"  → Index saved to {settings.faiss_index_path}")
+        print(f"  → Snapshot manifest saved to {manifest_path}")
     except Exception as e:
         print(f"  → WARNING: failed to save index: {e}")
     print("=" * 60)

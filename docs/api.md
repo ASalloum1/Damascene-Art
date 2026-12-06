@@ -109,7 +109,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/chat/health` | Customer site chatbot drawer (`checkHealth`), called after three failed messages to decide whether to show the "service down" state. |
 | `GET` | `/customers/scene/themes` | Customer scene editor; requires a customer session. |
 | `GET` | `/staff/scene/themes` | Marketing scene pages; requires a staff session. |
-| `POST` | `/staff/scene/marketing` | Admin or online-manager marketing editor; requires the staff session and an allowed actor type. |
+| `POST` | `/staff/scene/marketing` | Admin or online-manager marketing editor, and add-window scene drafts (admin, online manager, store manager); requires the staff session and an allowed actor type. |
 | `POST` | `/staff/scene/marketing/{draft}/save` | Approve and publish a marketing draft created by the same admin or online manager. |
 | `POST` | `/customers/scene/customer-edit` | Customer site scene editor (`src/api/sceneEditor.js`, `generateCustomerEdit`). Customer session, rate-limited. |
 | `POST` | `/customers/scene/customer-edit/{id}/used-in-order` | Customer scene editor hand-off. Customer session and scene ownership required. |
@@ -659,9 +659,9 @@ Possible errors: `401`, `403`, `404` (`not_found`), `429`.
 
 ### POST `/staff/scene/marketing`
 
-Generate a marketing scene draft. Admin and online-manager users can create a draft; only its creator can save it.
+Generate a marketing scene draft. Admin and online-manager users can create a draft for a saved card (`product_id`) and save it. Add windows (#131) create a product-less draft instead: admins, online managers and store managers omit `product_id`, and the draft enters a gallery only when a direct addition (`scene_draft_id`) or a branch product request (`scene_draft_id`) references it.
 
-Auth: staff cookie session for an admin or online manager.
+Auth: staff cookie session for an admin, online manager or store manager. A store manager cannot send `product_id` (`403`).
 
 Rate limit: scene-generation request limit.
 
@@ -669,7 +669,7 @@ Body: `multipart/form-data`
 
 | Field | Rules |
 | --- | --- |
-| `product_id` | required existing product id |
+| `product_id` | optional existing product id; omit it for an add-window draft |
 | `theme_id` | required string, max 100 characters |
 | `image` | required JPEG, PNG or WebP image, max 10 MB |
 
@@ -679,7 +679,7 @@ Possible errors: `401`, `403`, `422`, `429`, `503`.
 
 ### POST `/staff/scene/marketing/{draft}/save`
 
-Approve and publish a pending marketing draft created by the signed-in admin or online manager. Repeating a successful save is idempotent.
+Approve and publish a pending marketing draft created by the signed-in admin or online manager. Repeating a successful save is idempotent. A product-less add-window draft returns `422` (`product_id` error); reference it from the add submission instead. The route also retries an add-window scene whose publication after a direct addition was left pending.
 
 Auth: staff cookie session for the draft's creator (admin or online manager).
 
@@ -691,7 +691,7 @@ Success `200`:
 { "ok": true }
 ```
 
-If the draft is approved but image publication is temporarily unavailable, the route returns `503` with `publication_pending: true`; it can be retried. Possible errors: `401`, `403`, `404`, `409`, `503`.
+The scene is appended to the end of the product gallery (a retried direct-add scene returns to its arranged `scene_index` instead) without becoming the primary image (unless the gallery was empty) and counts toward the five-image limit. If the gallery is already full, the route returns `422` with an `images` error; the draft stays approved and the save can be retried after an image is deleted. If the draft is approved but image publication is temporarily unavailable, the route returns `503` with `publication_pending: true`; it can be retried. Possible errors: `401`, `403`, `404`, `409`, `422`, `503`.
 
 ## Admin
 
@@ -1824,6 +1824,57 @@ Success `200`:
 }
 ```
 
+### POST `/visual-search`
+
+Search the public product catalog by an uploaded image. FastAPI returns indexed `product_images.id` hits; Laravel resolves each hit against the current gallery, drops stale image IDs, keeps the highest-scoring image per product, sorts those product cards by match score, then paginates the grouped results.
+
+Auth: none
+
+Content type: `multipart/form-data`
+
+Form fields:
+
+- `file` required image file (`JPEG`, `PNG`, or `WebP`, up to 10 MB)
+- `page` optional positive page number (default `1`)
+- `per_page` optional result count from `1` to `100` (default `10`)
+
+Success `200`:
+
+```json
+{
+  "query_id": 4281,
+  "service_available": true,
+  "results": [
+    {
+      "product": {
+        "id": 1,
+        "name": "Mosaic Mirror",
+        "price": 120,
+        "currency": "SAR",
+        "thumbnail_url": "https://example.test/storage/product-images/mirror-front.jpg",
+        "category": { "id": 3, "name": "Handmade Decor" }
+      },
+      "product_image_id": 17,
+      "matched_image_url": "https://example.test/storage/product-images/mirror-side.jpg",
+      "similarity_score": 0.91,
+      "rank": 1
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "per_page": 10,
+    "total_pages": 1,
+    "total_results": 1
+  }
+}
+```
+
+When visual search is unavailable, the endpoint returns `200` with `service_available: false`, an explanatory `message`, an empty `results` array, and zero total results. Validation failures return `422`.
+
+### POST `/visual-search/click`
+
+Record a customer click on a ranked visual-search product. This public endpoint accepts `query_id`, `product_id`, `result_position`, and `similarity_score` (`-1` through `1`) as JSON and responds with `202 { "logged": true }`.
+
 ### GET `/customers/categories/{category}/products`
 
 List products for one category using a path parameter.
@@ -2568,7 +2619,6 @@ Create body for `POST /admin/products`:
   "old_price": 130,
   "new_price": 120,
   "quantity": 6,
-  "image": "mirror.jpg",
   "status": "active",
   "average_rate": 4.7
 }
@@ -2578,6 +2628,8 @@ Notes:
 
 - Send either `store_id` or `category_id`
 - If `category_id` is omitted, the backend creates or reuses `category_name`
+- Photos are sent as multipart `images[]` (1–5 JPEG, PNG or WebP files, max 5 MB each); the first becomes the primary.
+- `POST /admin/products` and `PUT /admin/products/{product}` both reject an `image` field with `422`. The primary image is managed through the gallery routes below; `image` in product responses is a read-only mirror of the gallery primary. The update still accepts `images[]` uploads, which are appended to the gallery.
 
 Status body for `POST /admin/products/{product}/status`:
 
@@ -2615,6 +2667,59 @@ Success shape:
   }
 }
 ```
+
+### Product image galleries
+
+`product_images` is the source of truth for a product's one to five images; `products.image` mirrors the primary image's URL. The same routes exist for the Admin (`/admin/...`) and the Online Manager (`/online-manager/...`), both under the staff cookie session (ADR 0014):
+
+| Method | Path | Body | Purpose |
+| --- | --- | --- | --- |
+| `GET` | `/{role}/products/{product}/images` | none | Current gallery plus `fingerprint`. |
+| `POST` | `/{role}/products/{product}/images` | `multipart/form-data`: `images[]` (1–5 JPEG/PNG/WebP files, max 5 MB each) | Append uploads in the given order. The first image of an empty gallery becomes primary. |
+| `POST` | `/{role}/products/{product}/images/reorder` | `{ "order": [imageId, ...] }`, every image exactly once | Store the staff order. The primary flag does not change. |
+| `POST` | `/{role}/products/{product}/images/{image}/primary` | none | Mark one image as primary without moving it. |
+| `DELETE` | `/{role}/products/{product}/images/{image}` | optional `{ "replacement_image_id": id }` | Delete one image. Deleting the primary promotes `replacement_image_id` when given, otherwise the first remaining image by `sort_order`. The last image cannot be deleted (`422`). |
+
+A marketing scene for an existing card is added through `POST /staff/scene/marketing` and `POST /staff/scene/marketing/{draft}/save`.
+
+Every route returns `data.images` in staff order (`sort_order`), with the primary marked by `is_primary`. `image_url` is the public-disk URL (`APP_URL/storage/...`):
+
+```json
+{
+  "data": {
+    "images": [
+      { "id": 7, "product_id": 3, "image_path": "product-images/3/a.png", "image_url": "http://localhost/storage/product-images/3/a.png", "source": "uploaded", "created_by_user_id": 1, "is_primary": false, "sort_order": 0, "created_at": "…" },
+      { "id": 8, "product_id": 3, "image_path": "product-images/3/b.png", "image_url": "http://localhost/storage/product-images/3/b.png", "source": "marketing_scene", "created_by_user_id": 1, "is_primary": true, "sort_order": 1, "created_at": "…" }
+    ]
+  }
+}
+```
+
+Customer product responses (`images`) list the primary first, then the remaining images by `sort_order`.
+
+#### Direct addition of a new card
+
+`POST /admin/product-requests/direct-add` (`store_id` required) and `POST /online-manager/product-requests/direct-add` (always the Online store) accept `multipart/form-data`:
+
+| Field | Rules |
+| --- | --- |
+| `product_id` | existing product id; adds stock only. Cannot be combined with `images`. |
+| `quantity` | required integer, at least 1 |
+| `name`, `details`, `price` | required without `product_id` |
+| `images[]` | new card gallery in display order: 1–5 JPEG/PNG/WebP files, max 5 MB each |
+| `primary_index` | optional 0-based gallery position; defaults to the first upload (`0`, or `1` when `scene_index` is `0`), never the scene. Without a scene it indexes `images[]`; with `scene_draft_id` it counts over the combined order (uploads plus the scene) and may point at the scene |
+| `scene_draft_id` | optional UUID of the actor's own pending product-less draft from `POST /staff/scene/marketing`. Cannot be combined with `product_id`. The scene counts toward the five-image limit (`422` on `images` when uploads plus the scene exceed five) |
+| `scene_index` | optional 0-based position of the scene in the gallery; defaults to last |
+| `image` | legacy single image (max 5 MB, like `images[]`), treated as a one-image gallery. Cannot be combined with `images`. |
+| `qr_enabled` | optional boolean |
+
+A new card needs `images[]` or `image`. With `scene_draft_id` the direct addition is the scene's approval (ADR 0011): the draft is bound to the new card and approved in the card's transaction, then copied to public storage after commit, placed at `scene_index`, and made primary only when `primary_index` names it. If that publication fails, the card keeps its uploaded primary, the response's `request.scene_publication_pending` is `true`, and `POST /staff/scene/marketing/{draft}/save` retries it at the arranged `scene_index`, clamped to the gallery at that time, without making it primary. A used, foreign or expired draft returns `422` on `scene_draft_id`. The response's `request.proposal.image` and `request.resolved_product.image` point at the chosen primary. The Online Manager response hides warehouse stock (`impact` and `preview_quantity` are `null` for warehouse requests, ADR 0006).
+
+#### Proposed galleries in product requests
+
+Branch submissions (`POST /store-manager/product-requests`) and reviews (`POST /{role}/product-requests/{productRequest}/review`) take an optional `gallery` field: a JSON string `{ "base_fingerprint": "…", "revision": 0, "entries": [...] }` plus `images[]` uploads. Each entry is one of `{ "product_image_id": id }`, `{ "draft_image_id": "uuid" }` or `{ "new_image_index": n }`, with `is_primary` and `removed` booleans. A branch submission may also send `scene_draft_id`, the manager's own pending product-less scene draft: it becomes the request's pending `marketing_scene` (its `draft_image_id` is the draft UUID), so a `{ "draft_image_id": "<that uuid>" }` entry places the scene in the proposed gallery, which the reviewer then approves or edits with the rest of the gallery. The draft is consumed (`status: attached`); reusing it, or sending another user's draft, returns `422` on `scene_draft_id`. Entries keep the submitted order, and exactly one active entry is primary. The request's `proposal.gallery.entries` return in that order with `sort_order`, `status` (`added`, `deleted` or `null`) and `image_url`; `proposal.image` is the active primary's URL.
+
+On review, `approve_scene: true` approves a pending marketing scene. With `decision: approve` and no `gallery` manifest, the scene joins the proposed gallery as a non-primary entry before publication. With `decision: link`, it is appended to the linked card's gallery without changing that card's primary (ADR 0008); the call fails with `422` if that gallery is full. `POST /{role}/product-requests/{productRequest}/gallery/scene` adds the generated scene to the proposed gallery before review.
 
 ### Admin order management
 

@@ -135,6 +135,10 @@ export async function upload(productId, files, options = {}) {
   return unwrap(parsed);
 }
 
+export async function list(productId, options = {}) {
+  return request(`/api/admin/products/${productId}/images`, { signal: options.signal });
+}
+
 /**
  * Update metadata fields on an existing image.
  *
@@ -154,10 +158,12 @@ export async function patch(productId, imageId, fields) {
  *
  * @param {number|string} productId
  * @param {number|string} imageId
+ * @param {number|string} [replacementImageId] the image that becomes primary when the primary is deleted
  */
-export async function deleteImage(productId, imageId) {
+export async function deleteImage(productId, imageId, replacementImageId) {
   return request(`/api/admin/products/${productId}/images/${imageId}`, {
     method: 'DELETE',
+    body: replacementImageId ? JSON.stringify({ replacement_image_id: replacementImageId }) : undefined,
   });
 }
 
@@ -182,7 +188,9 @@ export async function reorder(productId, order) {
  * @param {number|string} imageId
  */
 export async function setCover(productId, imageId) {
-  return request(`/api/admin/products/${productId}/images/${imageId}/set-cover`, {
+  return request(`/api/admin/products/${productId}/images/${imageId}/primary`, {
     method: 'POST',
   });
 }
+
+export const setPrimary = setCover;

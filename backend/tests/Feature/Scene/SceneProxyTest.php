@@ -101,7 +101,8 @@ class SceneProxyTest extends TestCase
         auth()->forgetGuards();
         $this->withToken($manager->createToken('scanner', ['pos:scan'])->plainTextToken)
             ->getJson('/api/staff/scene/themes')->assertForbidden();
-        $this->signInPortal($manager)->postJson('/api/staff/scene/marketing', [])->assertForbidden();
+        // #131: a branch manager drafts only product-less add-window scenes, never one for a saved card.
+        $this->signInPortal($manager)->postJson('/api/staff/scene/marketing', ['product_id' => 1])->assertForbidden();
     }
 
     public function test_customer_session_can_submit_a_scoped_scene_edit(): void

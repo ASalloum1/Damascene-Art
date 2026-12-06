@@ -108,6 +108,16 @@ The online store's own stock plus the stock of enabled, product-visible sources.
 
 The shared count of damaged goods across stores, excluded from available stock until repaired, inspected and released by the receiving manager.
 
+## Catalog imagery
+
+**Product image gallery**
+
+The ordered set of images presented for one shared product card, with one image designated as primary.
+
+**Primary product image**
+
+The gallery image used as the product card's default image and shown first in the customer gallery.
+
 ## Treasury
 
 **Treasury movement**

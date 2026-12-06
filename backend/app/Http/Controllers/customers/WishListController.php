@@ -46,6 +46,6 @@ class WishListController extends Controller
                     'wish_list' => $result['wish_list'],
                 ],
             ], $result['created'] ? 201 : 200);
-        }, 'Unable to add product to wishlist right now.', 'Wishlist store failed.');
+        }, 'Unable to add product to wishlist right now.', 'Wishlist store failed.', translateModelNotFound: true);
     }
 }

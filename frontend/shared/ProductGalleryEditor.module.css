@@ -1,0 +1,19 @@
+/* Wrapper for the live, draft and proposal gallery editors. The card grid itself is
+ * ProductGalleryGrid.module.css (ported from the approved #98 prototype). */
+.editor {
+  display: grid;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+.status {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+}
+
+.required {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+}

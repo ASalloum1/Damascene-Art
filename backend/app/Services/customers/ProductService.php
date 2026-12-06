@@ -19,6 +19,7 @@ class ProductService
     public function allWithCategories()
     {
         return $this->withCustomerAvailability(Product::query()
+            ->customerVisible()
             ->where('online_hidden', false)
             ->with(['category', 'productImages'])
             ->orderBy('id')
@@ -32,10 +33,33 @@ class ProductService
 
     public function findProductOrFail(int $productId): Product
     {
-        return $this->withCustomerAvailability(Product::query()
+        $product = Product::query()
+            ->customerVisible()
             ->where('online_hidden', false)
             ->with(['category', 'productImages'])
-            ->findOrFail($productId));
+            ->whereKey($productId)
+            ->firstOrFail();
+
+        return $this->withCustomerAvailability($product);
+    }
+
+    /**
+     * @param  list<int>  $productIds
+     * @return Collection<int, Product>
+     */
+    public function findProductsByIds(array $productIds): Collection
+    {
+        $productIds = array_values(array_unique(array_map('intval', $productIds)));
+        if ($productIds === []) {
+            return new Collection;
+        }
+
+        return $this->withCustomerAvailability(Product::query()
+            ->customerVisible()
+            ->where('online_hidden', false)
+            ->whereKey($productIds)
+            ->with(['category', 'productImages'])
+            ->get());
     }
 
     /**
@@ -44,6 +68,7 @@ class ProductService
     public function byCategory(Category $category)
     {
         return $this->withCustomerAvailability(Product::query()
+            ->customerVisible()
             ->where('online_hidden', false)
             ->where('category_id', $category->id)
             ->with(['category', 'productImages'])

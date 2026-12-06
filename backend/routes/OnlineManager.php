@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\FinancialReportsController;
 use App\Http\Controllers\OnlineManagers\PortalController;
+use App\Http\Controllers\shared\ProductImageGalleryController;
 use App\Http\Controllers\StockTransfers\StockTransferController;
 use App\Http\Controllers\StoreManagers\ExpensesVendorsController;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -45,11 +46,17 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::post('orders/{order}/cancel', [PortalController::class, 'cancelOrder']);
     Route::post('orders/{order}/ship', [PortalController::class, 'shipOrder']);
     Route::get('products', [PortalController::class, 'products']);
+    Route::get('products/{product}/images', [ProductImageGalleryController::class, 'index'])->whereNumber('product');
+    Route::post('products/{product}/images', [ProductImageGalleryController::class, 'store'])->whereNumber('product');
+    Route::post('products/{product}/images/reorder', [ProductImageGalleryController::class, 'reorder'])->whereNumber('product');
+    Route::post('products/{product}/images/{image}/primary', [ProductImageGalleryController::class, 'setPrimary'])->whereNumber(['product', 'image']);
+    Route::delete('products/{product}/images/{image}', [ProductImageGalleryController::class, 'destroy'])->whereNumber(['product', 'image']);
     Route::get('location-stock/{product?}', [PortalController::class, 'locationStock'])->whereNumber('product');
     Route::get('product-requests/mine', [PortalController::class, 'myProductRequests']);
     Route::post('product-requests/restock', [PortalController::class, 'storeRestockRequest']);
     Route::get('product-requests', [PortalController::class, 'productRequests']);
     Route::post('product-requests/direct-add', [PortalController::class, 'directAddProductRequest']);
+    Route::post('product-requests/{productRequest}/gallery/scene', [PortalController::class, 'addProductRequestSceneToGallery'])->whereNumber('productRequest');
     Route::post('product-requests/{productRequest}/review', [PortalController::class, 'reviewProductRequest']);
     Route::get('reviews', [PortalController::class, 'reviews']);
     Route::post('reviews/{source}/{review}/status', [PortalController::class, 'updateReviewStatus']);

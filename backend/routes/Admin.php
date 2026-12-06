@@ -5,6 +5,7 @@ use App\Http\Controllers\admins\ExpensesVendorsController;
 use App\Http\Controllers\admins\PortalController;
 use App\Http\Controllers\admins\StoreManagerController;
 use App\Http\Controllers\FinancialReportsController;
+use App\Http\Controllers\shared\ProductImageGalleryController;
 use App\Http\Controllers\StockTransfers\StockTransferController;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -71,6 +72,11 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::put('products/{product}', [PortalController::class, 'updateProduct']);
     Route::delete('products/{product}', [PortalController::class, 'destroyProduct']);
     Route::post('products/{product}/status', [PortalController::class, 'updateProductStatus']);
+    Route::get('products/{product}/images', [ProductImageGalleryController::class, 'index'])->whereNumber('product');
+    Route::post('products/{product}/images', [ProductImageGalleryController::class, 'store'])->whereNumber('product');
+    Route::post('products/{product}/images/reorder', [ProductImageGalleryController::class, 'reorder'])->whereNumber('product');
+    Route::post('products/{product}/images/{image}/primary', [ProductImageGalleryController::class, 'setPrimary'])->whereNumber(['product', 'image']);
+    Route::delete('products/{product}/images/{image}', [ProductImageGalleryController::class, 'destroy'])->whereNumber(['product', 'image']);
     Route::get('online-catalog', [PortalController::class, 'onlineCatalog']);
     Route::put('online-sources/order', [PortalController::class, 'updateOnlineSourceOrder']);
     Route::put('online-sources/{store}/status', [PortalController::class, 'updateOnlineSourceStatus'])->whereNumber('store');
@@ -84,6 +90,7 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
         ->whereIn('action', ['awaiting-purchase', 'reopen', 'complete', 'close']);
     Route::get('product-requests/locations', [PortalController::class, 'productRequestLocations']);
     Route::post('product-requests/direct-add', [PortalController::class, 'directAddProductRequest']);
+    Route::post('product-requests/{productRequest}/gallery/scene', [PortalController::class, 'addProductRequestSceneToGallery'])->whereNumber('productRequest');
     Route::post('product-requests/{productRequest}/review', [PortalController::class, 'reviewProductRequest']);
     Route::get('orders', [PortalController::class, 'orders']);
     Route::get('orders/{order}', [PortalController::class, 'showOrder']);

@@ -1,0 +1,134 @@
+// Live product gallery for the «تعديل البطاقة» windows (Admin, online manager): the approved
+// #98 card grid wired to the saved `product_images` routes. Each edit shows immediately and is
+// replaced by the gallery the server returns; a failed save restores the saved gallery.
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useAuthPreferences } from './authPreferencesContext.js';
+import ProductGalleryGrid from './ProductGalleryGrid.jsx';
+import { imagesFromProductGallery } from './productGallery.mjs';
+import styles from './ProductGalleryEditor.module.css';
+
+function galleryRows(result) {
+  if (Array.isArray(result)) return result;
+  return Array.isArray(result?.images) ? result.images : null;
+}
+
+/**
+ * @param productId saved product id
+ * @param api the app's `src/api/productImagesApi.js` module: `list(productId, { signal })`,
+ *   `upload(productId, files)`, `reorder(productId, ids)`, `setPrimary(productId, imageId)`,
+ *   `deleteImage(productId, imageId, replacementImageId)`; each resolves to `{ images }`
+ * @param onChange optional `(images) => void` with the saved gallery (`imagesFromProductGallery`
+ *   shape) after every load or save, for example to feed the «مشهد تسويقي» section
+ * @param reloadKey change it to reload, for example after a scene was published to the gallery
+ * @param title / productName forwarded to the grid header and lightbox
+ */
+export default function ProductGalleryEditor({ productId, api, onChange, reloadKey = 0, title, productName }) {
+  const { preferences } = useAuthPreferences();
+  const english = preferences.language === 'en';
+  const [images, setImages] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const savedRef = useRef([]);
+  const onChangeRef = useRef(onChange);
+  const englishRef = useRef(english);
+
+  useEffect(() => {
+    onChangeRef.current = onChange;
+    englishRef.current = english;
+  }, [english, onChange]);
+
+  const applySaved = useCallback((rows) => {
+    const next = imagesFromProductGallery(rows);
+    savedRef.current = next;
+    setImages(next);
+    onChangeRef.current?.(next);
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError('');
+    api.list(productId, { signal: controller.signal })
+      .then((result) => {
+        if (!controller.signal.aborted) applySaved(galleryRows(result) ?? []);
+      })
+      .catch((loadError) => {
+        if (controller.signal.aborted) return;
+        console.error('ProductGalleryEditor.load: gallery load failed', {
+          productId,
+          status: loadError?.status,
+          message: loadError?.message,
+        });
+        setError(englishRef.current ? 'Could not load the product gallery.' : 'تعذّر تحميل معرض المنتج.');
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [api, productId, reloadKey, applySaved]);
+
+  const save = useCallback(async (optimistic, request, operation) => {
+    setImages(optimistic);
+    setSaving(true);
+    setError('');
+    try {
+      const result = await request();
+      const rows = galleryRows(result) ?? galleryRows(await api.list(productId));
+      applySaved(rows ?? []);
+    } catch (saveError) {
+      console.error(`ProductGalleryEditor.${operation}: gallery save failed`, {
+        productId,
+        status: saveError?.status,
+        message: saveError?.message,
+      });
+      setImages(savedRef.current);
+      setError(saveError?.status === 422 && saveError?.message
+        ? saveError.message
+        : (englishRef.current ? 'Could not save the gallery. Try again.' : 'تعذّر حفظ المعرض. حاول مجدداً.'));
+    } finally {
+      setSaving(false);
+    }
+  }, [api, applySaved, productId]);
+
+  const handleChange = useCallback((next, action) => {
+    const productImageId = (id) => next.find((image) => image.id === id)?.productImageId
+      ?? savedRef.current.find((image) => image.id === id)?.productImageId;
+    switch (action.type) {
+      case 'add':
+        void save(next, () => api.upload(productId, action.files), 'upload');
+        break;
+      case 'set-primary':
+        void save(next, () => api.setPrimary(productId, productImageId(action.id)), 'setPrimary');
+        break;
+      case 'remove':
+        void save(next, () => api.deleteImage(
+          productId,
+          productImageId(action.id),
+          action.promotedId ? productImageId(action.promotedId) : undefined,
+        ), 'delete');
+        break;
+      case 'reorder':
+        void save(next, () => api.reorder(productId, action.ids.map(productImageId)), 'reorder');
+        break;
+      default:
+        break;
+    }
+  }, [api, productId, save]);
+
+  return (
+    <div className={styles.editor}>
+      {loading ? <p className={styles.status} role="status">{english ? 'Loading gallery…' : 'جارٍ تحميل المعرض…'}</p> : null}
+      <ProductGalleryGrid
+        images={images}
+        onChange={handleChange}
+        busy={loading || saving}
+        english={english}
+        title={title}
+        productName={productName}
+        error={error}
+        onDismissError={() => setError('')}
+      />
+    </div>
+  );
+}

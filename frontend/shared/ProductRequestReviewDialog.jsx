@@ -1,12 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, BadgeCheck, Check, CircleAlert, CircleCheck, GitMerge, Info, Maximize2, Package, Plus, RefreshCw, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, BadgeCheck, Check, CircleAlert, CircleCheck, GitMerge, ImagePlus, Info, Maximize2, Package, Plus, RefreshCw, X } from 'lucide-react';
+import ProductGalleryGrid from './ProductGalleryGrid.jsx';
+import ProposalGalleryEditor from './ProposalGalleryEditor.jsx';
+import { MAX_GALLERY_IMAGES, activeImagesCount, proposalEntriesToImages } from './productGallery.mjs';
 import { moneyText, qtyText, requestStatusLabel, requestTitle } from './productRequestLabels.js';
 import { impactRows } from './productImpact.mjs';
 import { productCode } from './productCode.mjs';
 import styles from './ProductRequestReviewDialog.module.css';
 
 // Addition and edit review, ported from prototype commit 24c50983
-// (ProductRequestCardsPrototype and ProductRequestReviewPrototype).
+// (ProductRequestCardsPrototype and ProductRequestReviewPrototype). With `galleryReview`, the
+// #98 design A (e13c4f18) proposed gallery replaces the separate scene decision: the reviewer
+// edits one gallery with «مضافة» / «مطلوب حذفها» tags, a request scene is added into it with
+// «إضافة إلى المعرض», and only the link path keeps the separate scene checkbox (ADR 0008).
+
+const isActiveScene = (image) => image.source === 'marketing_scene' && image.draftImageId != null && image.reviewChange !== 'removed';
 
 const REASONS = [
   ['المعلومات غير مكتملة', 'Incomplete information'],
@@ -198,6 +206,8 @@ export default function ProductRequestReviewDialog({
   onDecide,
   onRetryScene,
   onClose,
+  galleryReview = false,
+  onAddSceneToGallery,
 }) {
   const pending = item.status === 'pending';
   const reviewing = pending && !readOnly;
@@ -210,6 +220,11 @@ export default function ProductRequestReviewDialog({
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
   const [approveScene, setApproveScene] = useState(false);
+  // Reviewer edits of the proposed gallery: `{ manifest, files }` once the gallery changed.
+  const [galleryDraft, setGalleryDraft] = useState(null);
+  const [galleryImages, setGalleryImages] = useState(null);
+  const [sceneAdding, setSceneAdding] = useState(false);
+  const [sceneError, setSceneError] = useState('');
   const [draft, setDraft] = useState(() => ({
     name: item.proposal?.name || item.product?.name || '',
     details: item.proposal?.details || item.product?.details || '',
@@ -217,6 +232,23 @@ export default function ProductRequestReviewDialog({
   }));
 
   const linking = reviewing && addition && mode === 'link';
+  // Opt-in hosts send `payload.gallery` (JSON string) and `payload.images` (files) as multipart.
+  const gallery = galleryReview && Array.isArray(item.proposal?.gallery?.entries) && item.proposal.gallery.entries.length ? item.proposal.gallery : null;
+  // A new card has nothing saved to compare against, so its uploads carry no «مضافة» tag.
+  const showGalleryChanges = Boolean(item.product);
+  const handleGalleryChange = useCallback((submission, images) => {
+    setGalleryDraft(submission);
+    setGalleryImages(images);
+  }, []);
+  const proposedImages = useMemo(() => {
+    if (!gallery) return [];
+    // An approved or rejected request shows a clean gallery: removals are gone and tags are cleared.
+    if (!pending) return proposalEntriesToImages(gallery.entries.filter((entry) => !entry.removed), { showChanges: false });
+    return proposalEntriesToImages(gallery.entries, { showChanges: showGalleryChanges });
+  }, [gallery, pending, showGalleryChanges]);
+  const currentGalleryImages = galleryImages ?? proposedImages;
+  const sceneInGallery = currentGalleryImages.some(isActiveScene);
+  const galleryFull = activeImagesCount(currentGalleryImages) >= MAX_GALLERY_IMAGES;
   const candidate = linking ? products.find((product) => product.id === candidateId) ?? null : null;
   const showFields = reviewing && (!addition || mode === 'new');
 
@@ -231,6 +263,8 @@ export default function ProductRequestReviewDialog({
   const details = item.proposal?.details || item.product?.details || item.resolved_product?.details;
   const scene = item.proposal?.marketing_scene;
   const sceneImage = scene?.preview_url || scene?.image_url;
+  // #131 records a waiting publication on the gallery; older requests keep it on the scene.
+  const publicationPending = item.proposal?.gallery_publication?.status === 'approved_pending_publication' || scene?.status === 'approved_pending_publication';
 
   const liveImpact = reviewing && needsImpact ? <ImpactTable
     english={english}
@@ -250,7 +284,12 @@ export default function ProductRequestReviewDialog({
   }
 
   function decide(decision) {
-    const payload = { decision, approve_scene: approveScene || scene?.status === 'approved_pending_publication' };
+    const approvingGallery = gallery && decision === 'approve' && showFields;
+    const payload = { decision, approve_scene: approvingGallery ? sceneInGallery || publicationPending : approveScene || publicationPending };
+    if (approvingGallery && galleryDraft) {
+      payload.gallery = JSON.stringify(galleryDraft.manifest);
+      payload.images = galleryDraft.files;
+    }
     if (decision === 'link') payload.linked_product_id = candidate.id;
     if (decision === 'reject') payload.rejection_reason = reason === OTHER_REASON ? note.trim() : reason;
     if (decision === 'approve' && showFields) {
@@ -259,6 +298,21 @@ export default function ProductRequestReviewDialog({
       payload.price = Number(draft.price);
     }
     onDecide(payload);
+  }
+
+  async function addSceneToGallery() {
+    setSceneAdding(true);
+    setSceneError('');
+    try {
+      await onAddSceneToGallery?.();
+    } catch (sceneAddError) {
+      console.error('ProductRequestReviewDialog.addSceneToGallery: scene add failed', { requestId: item.id, status: sceneAddError?.status });
+      setSceneError(sceneAddError?.status === 422
+        ? (english ? 'The gallery is full. Remove a photo, then add the scene.' : 'المعرض مكتمل. احذف صورة ثم أضف المشهد.')
+        : (english ? 'Could not add the scene to the gallery. Try again.' : 'تعذّر إضافة المشهد إلى المعرض. حاول مجدداً.'));
+    } finally {
+      setSceneAdding(false);
+    }
   }
 
   const BackArrow = english ? ArrowLeft : ArrowRight;
@@ -321,21 +375,63 @@ export default function ProductRequestReviewDialog({
           </div>
         </div>
 
-        {scene ? <section className={`${styles.sceneAttachment} ${sceneImage ? '' : styles.sceneTextOnly}`} aria-label={english ? 'Attached marketing scene' : 'المشهد التسويقي المرفق'}>
+        {gallery && (pending || readOnly) && !(reviewing && linking) ? (readOnly || !pending ? <ProductGalleryGrid
+          images={proposedImages}
+          readOnly
+          english={english}
+          productName={title}
+          title={addition
+            ? (english ? 'Submitted Product Photos' : 'صور الطلب المرفوعة')
+            : pending ? (english ? 'Proposed Photos' : 'الصور المقترحة') : (english ? 'Proposed / Approved Photos' : 'الصور المقترحة / المعتمدة')}
+        /> : <ProposalGalleryEditor
+          baseFingerprint={gallery.base_fingerprint ?? null}
+          baseRevision={gallery.revision ?? 0}
+          initialEntries={gallery.entries}
+          showChanges={showGalleryChanges}
+          onChange={handleGalleryChange}
+          busy={busy || sceneAdding}
+          productName={title}
+          heading={addition
+            ? (english ? 'Submitted Product Photos' : 'صور الطلب المرفوعة')
+            : (english ? 'Proposed Photos (Editable before Approval)' : 'الصور المقترحة (قابلة للتعديل قبل الاعتماد)')}
+        />) : null}
+        {gallery && !pending && !readOnly ? <ProductGalleryGrid
+          images={proposedImages}
+          readOnly
+          english={english}
+          productName={title}
+          title={english ? 'Proposed / Approved Photos' : 'الصور المقترحة / المعتمدة'}
+        /> : null}
+
+        {gallery && reviewing && !linking && scene?.status === 'pending' && !sceneInGallery ? <section className={styles.sceneAttachment} aria-label={english ? 'Attached marketing scene' : 'المشهد التسويقي المرفق'}>
+          <div>
+            <h3>{english ? 'Attached Marketing Scene' : 'المشهد التسويقي المرفق'}</h3>
+            <p>{galleryFull
+              ? (english ? 'Remove a photo above to make room, then add the scene to the gallery.' : 'احذف صورة من المعرض أعلاه لإفساح مكان، ثم أضف المشهد إليه.')
+              : (english ? 'Add the scene to the proposed gallery to approve it with the photos; it never becomes primary on its own.' : 'أضف المشهد إلى المعرض المقترح ليُعتمد مع الصور، ولن يصبح أساسياً تلقائياً.')}</p>
+            {sceneError ? <p className={styles.error} role="alert">{sceneError}</p> : null}
+            <button type="button" className={styles.secondaryButton} disabled={busy || sceneAdding || galleryFull || !onAddSceneToGallery} onClick={addSceneToGallery}>
+              <ImagePlus size={14} aria-hidden="true" />{sceneAdding ? (english ? 'Adding…' : 'جارٍ الإضافة…') : (english ? 'Add to gallery' : 'إضافة إلى المعرض')}
+            </button>
+          </div>
+          {sceneImage ? <img src={imageFor(sceneImage)} alt={`${english ? 'Marketing scene for request' : 'المشهد التسويقي للطلب'} ${item.number}`} /> : null}
+        </section> : null}
+
+        {scene && (!gallery || publicationPending || (!reviewing && scene.status === 'pending' && !sceneInGallery)) ? <section className={`${styles.sceneAttachment} ${sceneImage ? '' : styles.sceneTextOnly}`} aria-label={english ? 'Attached marketing scene' : 'المشهد التسويقي المرفق'}>
           <div>
             <h3>{english ? 'Attached Marketing Scene' : 'المشهد التسويقي المرفق'}</h3>
             <p>{scene.status === 'approved'
               ? (english ? 'The marketing scene was added to the product gallery.' : 'أُضيف المشهد التسويقي إلى معرض المنتج.')
-              : scene.status === 'approved_pending_publication'
+              : publicationPending
                 ? (english ? 'The request was approved, but the scene is waiting to publish. Its image is saved for a retry.' : 'اعتمد الطلب، لكن المشهد ينتظر النشر. بقيت صورته محفوظة للمحاولة مجدداً.')
                 : scene.status === 'not_approved' || scene.status === 'rejected'
                   ? (english ? 'The marketing scene was not approved.' : 'لم يُعتمد المشهد التسويقي.')
                   : (english ? 'Review alongside product photo before deciding.' : 'راجعه مع صورة القطعة قبل اتخاذ القرار.')}</p>
-            {reviewing && scene.status === 'pending' ? <label className={styles.sceneApproval}>
+            {reviewing && !gallery && scene.status === 'pending' ? <label className={styles.sceneApproval}>
               <input type="checkbox" aria-label={`${english ? 'Approve the scene and add it to the product gallery' : 'اعتماد المشهد وإضافته إلى معرض المنتج'} ${item.number}`} checked={approveScene} onChange={(event) => setApproveScene(event.target.checked)} />
               {english ? 'Approve the scene and add it to the product gallery' : 'اعتماد المشهد وإضافته إلى معرض المنتج'}
             </label> : null}
-            {!readOnly && scene.status === 'approved_pending_publication' && onRetryScene ? <button type="button" className={styles.secondaryButton} disabled={busy} onClick={onRetryScene}><RefreshCw size={14} aria-hidden="true" />{english ? 'Retry scene publishing' : 'إكمال نشر المشهد'}</button> : null}
+            {!readOnly && publicationPending && onRetryScene ? <button type="button" className={styles.secondaryButton} disabled={busy} onClick={onRetryScene}><RefreshCw size={14} aria-hidden="true" />{english ? 'Retry scene publishing' : 'إكمال نشر المشهد'}</button> : null}
           </div>
           {sceneImage ? <img src={imageFor(sceneImage)} alt={`${english ? 'Marketing scene for request' : 'المشهد التسويقي للطلب'} ${item.number}`} /> : null}
         </section> : null}
@@ -373,6 +469,19 @@ export default function ProductRequestReviewDialog({
               ))}
               {!matches.length ? <p role="status">{english ? 'No matching products.' : 'لا توجد منتجات مطابقة.'}</p> : null}
             </div>
+            {gallery && scene?.status === 'pending' ? <section className={styles.sceneAttachment} aria-label={english ? 'Attached marketing scene' : 'المشهد التسويقي المرفق'}>
+              <div>
+                <h3>{english ? 'Attached Marketing Scene' : 'المشهد التسويقي المرفق'}</h3>
+                <p>{english
+                  ? 'Linking keeps the existing card photos and primary (ADR 0008). The scene is appended only if you choose it.'
+                  : 'الربط يُبقي صور البطاقة الموجودة وصورتها الأساسية كما هي (ADR 0008). لا يُضاف المشهد إلا إذا اخترته.'}</p>
+                <label className={styles.sceneApproval}>
+                  <input type="checkbox" aria-label={`${english ? 'Approve the scene and add it to the product gallery' : 'اعتماد المشهد وإضافته إلى معرض المنتج'} ${item.number}`} checked={approveScene} onChange={(event) => setApproveScene(event.target.checked)} />
+                  {english ? 'Approve the scene and add it to the product gallery' : 'اعتماد المشهد وإضافته إلى معرض المنتج'}
+                </label>
+              </div>
+              {sceneImage ? <img src={imageFor(sceneImage)} alt={`${english ? 'Marketing scene for request' : 'المشهد التسويقي للطلب'} ${item.number}`} /> : null}
+            </section> : null}
             {liveImpact}
           </section> : null}
         </> : null}

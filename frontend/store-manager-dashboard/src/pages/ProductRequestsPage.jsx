@@ -8,6 +8,7 @@ import { resolveImageUrl } from '../utils/imageUrl.js';
 import styles from './ProductRequestsPage.module.css';
 import ProductRequestReviewDialog from '../../../shared/ProductRequestReviewDialog.jsx';
 import { onlineLocationRows } from '../../../shared/productImpact.mjs';
+import { reviewRequestBody } from '../../../shared/productGallery.mjs';
 
 const REVIEW_TYPES = ['addition', 'modification'];
 
@@ -37,7 +38,7 @@ export default function ProductRequestsPage() {
     setActionError('');
 
     try {
-      await request('reviewProductRequest', item.id, payload);
+      await request('reviewProductRequest', item.id, reviewRequestBody(payload));
       showToast({
         message: payload.decision === 'reject'
           ? (english ? 'Request rejected and the reason saved.' : 'رُفض الطلب مع حفظ السبب')
@@ -54,12 +55,20 @@ export default function ProductRequestsPage() {
         status: error?.status,
         message: error?.message,
       });
-      setActionError(error?.status === 422
-        ? (english ? 'Check the price, the rejection reason, or the selected card.' : 'راجع السعر أو سبب الرفض أو البطاقة المختارة.')
-        : (english ? 'The decision could not be saved. Refresh the list and try again.' : 'تعذّر حفظ القرار. حدّث القائمة وحاول مجددًا.'));
+      setActionError(error?.status === 409
+        ? (english ? 'The product gallery changed during review. Close the request and open it again.' : 'تغيّر معرض الصنف أثناء المراجعة. أغلق الطلب وافتحه مجدداً.')
+        : error?.status === 422
+          ? (english ? 'Check the price, the photos, the rejection reason, or the selected card.' : 'راجع السعر أو الصور أو سبب الرفض أو البطاقة المختارة.')
+          : (english ? 'The decision could not be saved. Refresh the list and try again.' : 'تعذّر حفظ القرار. حدّث القائمة وحاول مجددًا.'));
     } finally {
       setBusyId(null);
     }
+  }
+
+  // The reviewer adds a request scene into the proposed gallery before deciding.
+  async function addSceneToGallery(item) {
+    await request('addProductRequestSceneToGallery', item.id);
+    await requestsResource.refresh();
   }
 
   async function retryScenePublication(item) {
@@ -70,7 +79,7 @@ export default function ProductRequestsPage() {
 
     try {
       const result = await request('reviewProductRequest', item.id, payload);
-      const stillPending = result?.request?.proposal?.marketing_scene?.status === 'approved_pending_publication';
+      const stillPending = [result?.request?.proposal?.gallery_publication?.status, result?.request?.proposal?.marketing_scene?.status].includes('approved_pending_publication');
       showToast({
         message: stillPending ? (english ? 'The product was approved, but the scene could not be published. Retry once storage is back.' : 'تم اعتماد المنتج، لكن تعذّر نشر المشهد. أعد المحاولة عند عودة التخزين.') : (english ? 'The marketing scene was published.' : 'اكتمل نشر المشهد التسويقي.'),
         type: stillPending ? 'warning' : 'success',
@@ -125,6 +134,8 @@ export default function ProductRequestsPage() {
           error={actionError}
           onDecide={(payload) => decide(item, payload)}
           onRetryScene={() => retryScenePublication(item)}
+          galleryReview
+          onAddSceneToGallery={() => addSceneToGallery(item)}
           onClose={() => setSelectedRequestId(null)}
         />;
       })()}

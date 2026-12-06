@@ -2,18 +2,22 @@
 
 namespace App\Models;
 
+use App\Support\ApiPresenter;
+use App\Support\ProductImagePath;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Support\Facades\Storage;
 
 class Product extends Model
 {
     use HasFactory;
 
     protected $appends = ['images'];
+
+    protected $hidden = ['pending_initial_gallery_request_id'];
 
     protected $fillable = [
         'category_id',
@@ -25,6 +29,7 @@ class Product extends Model
         'image',
         'qr_enabled',
         'status',
+        'pending_initial_gallery_request_id',
         'online_hidden',
         'average_rate',
     ];
@@ -58,6 +63,23 @@ class Product extends Model
         return $this->qr_enabled ? static::qrCodeForId((int) $this->getKey()) : null;
     }
 
+    public function scopeCustomerVisible(Builder $query): Builder
+    {
+        return $query
+            ->whereNull('pending_initial_gallery_request_id')
+            ->where(function (Builder $statusQuery): void {
+                $statusQuery
+                    ->whereNull('status')
+                    ->orWhereRaw('LOWER(TRIM(status)) NOT IN (?, ?)', ['hidden', 'مخفي']);
+            });
+    }
+
+    public function isCustomerVisible(): bool
+    {
+        return $this->pending_initial_gallery_request_id === null
+            && ApiPresenter::normalizeProductStatus($this->status) !== 'hidden';
+    }
+
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
@@ -70,7 +92,7 @@ class Product extends Model
 
     public function productImages(): HasMany
     {
-        return $this->hasMany(ProductImage::class)->orderBy('id');
+        return $this->hasMany(ProductImage::class)->orderBy('sort_order')->orderBy('id');
     }
 
     /** @return array<int, string> */
@@ -80,10 +102,9 @@ class Product extends Model
             ? $this->getRelation('productImages')
             : $this->productImages()->get();
 
-        return collect([$this->image])
-            ->filter()
-            ->concat($gallery->map(fn (ProductImage $image): string => Storage::disk('public')->url($image->image_path)))
-            ->unique()
+        return $gallery
+            ->sortBy([['is_primary', 'desc'], ['sort_order', 'asc'], ['id', 'asc']])
+            ->map(fn (ProductImage $image): string => ProductImagePath::url($image->image_path))
             ->values()
             ->all();
     }

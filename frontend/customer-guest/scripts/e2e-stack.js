@@ -10,7 +10,7 @@
 // own backend/database/database.sqlite is never touched.
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { accessSync, constants, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { accessSync, constants, existsSync, lstatSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -64,6 +64,7 @@ const backendEnv = {
   REVERB_SERVER_PORT: String(reverbPort),
 };
 
+ensurePublicStorageLink(backendEnv);
 resetDatabase(backendEnv);
 
 // --no-reload passes this environment on to the PHP server it starts;
@@ -165,6 +166,32 @@ function resetDatabase(env) {
   });
   if (checkoutFixture.error) fail('resetDatabase', `could not seed checkout inventory fixture: ${checkoutFixture.error.message}`);
   if (checkoutFixture.status !== 0) fail('resetDatabase', `checkout inventory E2E seeder exited with code ${checkoutFixture.status}`);
+
+  const productGalleryFixtures = spawnSync('php', ['artisan', 'db:seed', '--class=E2EProductGallerySeeder', '--force', '--no-interaction'], {
+    cwd: backendDir,
+    env,
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  if (productGalleryFixtures.error) fail('resetDatabase', `could not seed product gallery E2E fixtures: ${productGalleryFixtures.error.message}`);
+  if (productGalleryFixtures.status !== 0) fail('resetDatabase', `product gallery E2E seeder exited with code ${productGalleryFixtures.status}`);
+}
+
+function ensurePublicStorageLink(env) {
+  const linkPath = path.join(backendDir, 'public', 'storage');
+  try {
+    lstatSync(linkPath);
+    return;
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+
+  const result = spawnSync('php', ['artisan', 'storage:link'], {
+    cwd: backendDir,
+    env,
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  if (result.error) fail('ensurePublicStorageLink', `could not create the public storage link: ${result.error.message}`);
+  if (result.status !== 0) fail('ensurePublicStorageLink', `"php artisan storage:link" exited with code ${result.status}`);
 }
 
 async function waitForBackend(url) {

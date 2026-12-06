@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\CustomerRegisterController;
 use App\Http\Controllers\Auth\PortalSessionController;
 use App\Http\Controllers\ChatbotController;
+use App\Http\Controllers\customers\VisualSearchController;
 use App\Http\Controllers\Messaging\FulfillmentMessageController;
 use App\Http\Controllers\Messaging\InternalConversationController;
 use App\Http\Controllers\Messaging\StaffBroadcastAuthController;
@@ -82,6 +83,11 @@ Route::middleware(AuthenticatePhoneScanner::class)->group(function (): void {
 Route::post('chat', [ChatbotController::class, 'send'])->middleware('throttle:10,1');
 Route::get('chat/health', [ChatbotController::class, 'health'])->middleware('throttle:30,1');
 
+// Customer visual search returns product cards resolved from indexed gallery
+// image IDs. It is public like the customer catalog and uses separate limits.
+Route::post('visual-search', [VisualSearchController::class, 'search'])->middleware('throttle:30,1');
+Route::post('visual-search/click', [VisualSearchController::class, 'logClick'])->middleware('throttle:60,1');
+
 // Scene generation (ai-services/scene-generation). Customer theme and edit
 // routes are scoped to the customer cookie session in Customers.php. Staff
 // themes and marketing drafts above require the staff cookie session and role.
@@ -94,6 +100,11 @@ Route::get('scene/marketing-requests/{productRequest}/preview', [SceneController
     ->whereNumber('productRequest')
     ->middleware('signed')
     ->name('scene.marketing-request.preview');
+Route::get('scene/product-requests/{productRequest}/images/{imageKey}/preview', [SceneController::class, 'previewProductRequestImage'])
+    ->whereNumber('productRequest')
+    ->whereUuid('imageKey')
+    ->middleware('signed')
+    ->name('scene.product-request-image.preview');
 
 Route::prefix('admin')->group(__DIR__.'/Admin.php');
 Route::prefix('customers')->group(__DIR__.'/Customers.php');

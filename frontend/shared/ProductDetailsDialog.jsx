@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Package } from 'lucide-react';
 import { productCode } from './productCode.mjs';
 import { moneyText, qtyText } from './productRequestLabels.js';
+import ProductGalleryViewer from './ProductGalleryViewer.jsx';
 import VisibilitySwitch from './VisibilitySwitch.jsx';
 import catalog from './productCatalog.module.css';
 import styles from './ProductDetailsDialog.module.css';
@@ -19,8 +20,11 @@ function Photo({ src, alt }) {
  * @param rows stock the signed-in role may see, `{ id, name, quantity }`; null while loading
  * @param visibility per-store online switches `{ id, label, name, checked, disabled, disabledText, onChange }[]`, or null
  * @param productSwitch the product-wide online switch, shown at the end of the actions row
+ * @param images optional saved gallery rows (`{ id, image_url, is_primary, source, sort_order }`);
+ *   shown with the approved #98 details gallery, primary first, falling back to `imageSrc`
+ * @param approvedScene optional legacy approved marketing-scene URL shown as a scene thumbnail
  */
-export default function ProductDetailsDialog({ Modal, Badge, product, imageSrc, english, stockTitle, rows, rowsError, size = 'lg', visibility = null, productSwitch = null, actions, onClose }) {
+export default function ProductDetailsDialog({ Modal, Badge, product, imageSrc, images = null, approvedScene = '', english, stockTitle, rows, rowsError, size = 'lg', visibility = null, productSwitch = null, actions, onClose }) {
   const category = product.category?.name ?? product.category;
   const code = [productCode(product.id), product.qr_code].filter(Boolean).join(' · ');
 
@@ -28,7 +32,14 @@ export default function ProductDetailsDialog({ Modal, Badge, product, imageSrc, 
     <Modal isOpen onClose={onClose} title={product.name} size={size} variant="approved-restock" dir={english ? 'ltr' : 'rtl'} closeLabel={english ? 'Close' : 'إغلاق'}>
       <div className={styles.detail} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}>
         <div className={styles.detailPhoto}>
-          <Photo src={imageSrc} alt={product.name} />
+          <ProductGalleryViewer
+            images={images}
+            fallbackImage={imageSrc}
+            approvedScene={approvedScene}
+            productName={product.name}
+            english={english}
+            placeholder={<Photo src="" alt={product.name} />}
+          />
           <span dir="ltr">{code}</span>
         </div>
         <div className={styles.detailInfo}>

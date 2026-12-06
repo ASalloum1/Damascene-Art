@@ -254,6 +254,10 @@ export function createProduct(fields) {
 
 /** PUT /api/admin/products/{id} → { product } */
 export function updateProduct(productId, fields) {
+  if (fields instanceof FormData) {
+    fields.append('_method', 'PUT');
+    return request(ENDPOINTS.product(productId), { method: 'POST', body: fields });
+  }
   return request(ENDPOINTS.product(productId), { method: 'PUT', body: fields });
 }
 
@@ -315,6 +319,10 @@ export function allocateRestockLine(lineId, fields) {
 
 export function updateRestockLine(lineId, action, fields) {
   return request(ENDPOINTS.restockLineAction(lineId, action), { method: 'POST', body: fields });
+}
+
+export function addProductRequestSceneToGallery(requestId) {
+  return request(`${ENDPOINTS.productRequests}/${requestId}/gallery/scene`, { method: 'POST' });
 }
 
 /** POST /api/admin/product-requests/{id}/review → { request } */

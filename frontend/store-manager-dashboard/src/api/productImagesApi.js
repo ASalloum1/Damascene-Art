@@ -112,19 +112,23 @@ export async function upload(productId, files, options = {}) {
 
   // Plain fetch path — used when the caller does not need per-byte progress.
   if (typeof onProgress !== 'function') {
-    return request(`/api/admin/products/${productId}/images`, {
+    return request(`/api/online-manager/products/${productId}/images`, {
       method: 'POST',
       body: formData,
       signal,
     });
   }
 
-  const response = await staffUpload(`/api/admin/products/${productId}/images`, formData, onProgress, signal);
+  const response = await staffUpload(`/api/online-manager/products/${productId}/images`, formData, onProgress, signal);
   if (response.status === 401) await staffSession.check();
   const parsed = await parseBody(response);
   if (!response.ok) throw new ApiError(parsed?.message || `Request failed with status ${response.status}`, response.status, parsed);
   try { onProgress({ loaded: 1, total: 1, percent: 100 }); } catch { /* Consumer callback errors do not change upload results. */ }
   return unwrap(parsed);
+}
+
+export async function list(productId, options = {}) {
+  return request(`/api/online-manager/products/${productId}/images`, { signal: options.signal });
 }
 
 /**
@@ -135,7 +139,7 @@ export async function upload(productId, files, options = {}) {
  * @param {Partial<{ image_role: string, sort_order: number, alt_text_ar: string|null, alt_text_en: string|null }>} fields
  */
 export async function patch(productId, imageId, fields) {
-  return request(`/api/admin/products/${productId}/images/${imageId}`, {
+  return request(`/api/online-manager/products/${productId}/images/${imageId}`, {
     method: 'PATCH',
     body: JSON.stringify(fields),
   });
@@ -146,10 +150,12 @@ export async function patch(productId, imageId, fields) {
  *
  * @param {number|string} productId
  * @param {number|string} imageId
+ * @param {number|string} [replacementImageId] the image that becomes primary when the primary is deleted
  */
-export async function deleteImage(productId, imageId) {
-  return request(`/api/admin/products/${productId}/images/${imageId}`, {
+export async function deleteImage(productId, imageId, replacementImageId) {
+  return request(`/api/online-manager/products/${productId}/images/${imageId}`, {
     method: 'DELETE',
+    body: replacementImageId ? JSON.stringify({ replacement_image_id: replacementImageId }) : undefined,
   });
 }
 
@@ -161,7 +167,7 @@ export async function deleteImage(productId, imageId) {
  * @param {Array<number|string|{ id: number|string, sort_order: number }>} order
  */
 export async function reorder(productId, order) {
-  return request(`/api/admin/products/${productId}/images/reorder`, {
+  return request(`/api/online-manager/products/${productId}/images/reorder`, {
     method: 'POST',
     body: JSON.stringify({ order }),
   });
@@ -174,7 +180,9 @@ export async function reorder(productId, order) {
  * @param {number|string} imageId
  */
 export async function setCover(productId, imageId) {
-  return request(`/api/admin/products/${productId}/images/${imageId}/set-cover`, {
+  return request(`/api/online-manager/products/${productId}/images/${imageId}/primary`, {
     method: 'POST',
   });
 }
+
+export const setPrimary = setCover;

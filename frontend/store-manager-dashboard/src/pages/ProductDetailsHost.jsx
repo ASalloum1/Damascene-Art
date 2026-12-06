@@ -1,20 +1,32 @@
-// The approved product details window (#86 prototype, commit 24c50983), the same wherever it opens.
+// The approved product details window (#86 prototype, commit 24c50983), the same wherever it opens,
+// with the #98 read-only gallery (primary first, scene thumbnails) once the saved gallery loads.
+import { useCallback } from 'react';
 import ProductDetailsDialog from '../../../shared/ProductDetailsDialog.jsx';
+import { useProductGallery } from '../../../shared/useProductGallery.js';
 import VisibilitySwitch from '../../../shared/VisibilitySwitch.jsx';
 import Badge from '../components/ui/Badge.jsx';
 import Button from '../components/ui/Button.jsx';
 import Modal from '../components/ui/Modal.jsx';
+import { useStoreManager } from '../context/StoreManagerContext.jsx';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 
 /** @param actions the prototype's detail actions `{ label, icon, disabled, onClick }[]` (everything but "View") */
 export default function ProductDetailsHost({ product, english, onlineManager, visibility, actions, onClose }) {
   const warehouseLabel = english ? 'Warehouse allowance' : 'منحة المستودع';
+  const { request } = useStoreManager();
+  const loadGallery = useCallback((productId, signal) => request('productImages', productId, signal), [request]);
+  // The window keeps the card photo when the gallery cannot load.
+  const gallery = useProductGallery(product.id, loadGallery, 'ProductDetailsHost.loadGallery');
+  const images = gallery?.length
+    ? gallery.map((image) => ({ ...image, image_url: resolveImageUrl(image.image_url) }))
+    : null;
   return (
     <ProductDetailsDialog
       Modal={Modal}
       Badge={Badge}
       product={{ ...product, category: product.categoryName }}
       imageSrc={resolveImageUrl(product.image)}
+      images={images}
       english={english}
       size={onlineManager ? 'xl' : 'lg'}
       stockTitle={onlineManager ? (english ? 'Stock by Store' : 'الأرصدة حسب المتجر') : (english ? 'Branch Stock' : 'رصيد الفرع')}

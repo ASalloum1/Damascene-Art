@@ -61,10 +61,16 @@ test('a branch submits new stock and the Online Manager approves it once', async
   await intake.getByLabel('المادة والمواصفات').fill('نحاس مطروق، حواف محفورة يدويًا');
   await intake.getByLabel('السعر المقترح').fill('240');
   await intake.getByLabel('الكمية الواردة').fill('4');
-  await intake.getByLabel('صورة الصنف').setInputFiles('tests/fixtures/product-request.png');
-  // The approved upload card (#86) previews the chosen photo and offers to change it.
-  await expect(intake.getByRole('img', 'معاينة صورة الصنف')).toBeVisible();
-  await expect(intake.getByText('تغيير الصورة')).toBeVisible();
+  // #131's proposed gallery replaces #130's temporary photo card in the branch add window.
+  await intake.getByLabel('اختيار صور المعرض').setInputFiles('tests/fixtures/product-request.png');
+  const addGallery = intake.getByRole('region', 'صور المنتج');
+  await expect(addGallery.getByRole('article', 'صورة المنتج رقم 1').getByText('الصورة الأساسية')).toBeVisible();
+  await expect(addGallery.getByText('1 / 5', { exact: true })).toBeVisible();
+  await expect(addGallery.getByText('مضافة')).toHaveCount(0);
+  expect(await browser.evaluate(() => {
+    const grid = document.querySelector('[role="dialog"] section[aria-label="صور المنتج"] article')?.parentElement;
+    return grid?.lastElementChild?.getAttribute('role') === 'button';
+  })).toBe(true);
   await app.screenshot('new-product-request-modal-ar-light-desktop');
   await browser.setViewport({ width: 390, height: 844 });
   await expectMobileDrawerClosed(browser);
@@ -525,4 +531,185 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   expect(longArabicThermal.suggestedFilename).toBe('long-qr-ar-thermal.pdf');
   const overflowingArabicThermal = await downloadLongIdentityPdf('thermal', 'ar', 'overflow');
   expect(overflowingArabicThermal.suggestedFilename).toBe('long-qr-ar-thermal-overflow.pdf');
+});
+
+test('a branch proposes a private gallery edit that a reviewer publishes for customers', async ({ app, browser, screen }) => {
+  const manager = credentials.user('manager');
+  const onlineManager = credentials.user('online');
+  const main = screen.getByRole('main');
+  const photo = 'tests/fixtures/product-request.png';
+
+  await browser.setViewport({ width: 1280, height: 800 });
+  await app.open('/staff/login');
+  await main.getByLabel('البريد الإلكتروني').fill(manager.username);
+  await main.getByLabel('كلمة المرور').fill(manager.password);
+  await main.getByRole('button', 'تسجيل الدخول').tap();
+  await expect(screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
+
+  const initialGallery = await browser.evaluate(async () => {
+    const productsResponse = await fetch('/api/store-manager/products', { headers: { Accept: 'application/json' } });
+    const products = (await productsResponse.json()).data.products;
+    const product = products.find((item: { id: number; name: string }) => item.name === 'Mosaic Mirror');
+    if (!product) throw new Error('The Mosaic Mirror E2E fixture is missing.');
+    const galleryResponse = await fetch(`/api/store-manager/products/${product.id}/images`, { headers: { Accept: 'application/json' } });
+    return { productId: product.id, images: (await galleryResponse.json()).data.images };
+  });
+  const saved = initialGallery.images.length;
+  expect(saved).toBeGreaterThan(0);
+  expect(saved).toBeLessThanOrEqual(2);
+  const initialGalleryPaths = initialGallery.images.map((image: { image_url: string }) => new URL(image.image_url, 'http://store.test').pathname);
+
+  // Branch edit request: English, dark, the approved #98 proposal grid.
+  await browser.evaluate(() => {
+    localStorage.setItem('damascene.auth.staff.language.v1', 'en');
+    localStorage.setItem('damascene.auth.staff.theme.v1', 'dark');
+  });
+  await app.open('/store/');
+  await screen.getByRole('navigation', 'Main navigation').getByRole('button', 'Products', { exact: true }).tap();
+  await findProduct(main, 'Mosaic Mirror', true);
+  const productRow = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
+  await productRow.getByRole('button', 'Options').tap();
+  await productRow.getByRole('menuitem', 'Request Edit').tap();
+  const editDialog = screen.getByRole('dialog', 'Request product card change');
+  const branchGallery = editDialog.getByRole('region', 'Proposed Product Photos');
+  const branchCard = (position: number) => branchGallery.getByRole('article', `Product photo ${position}`);
+  await expect(branchGallery).toHaveAttribute('lang', 'en');
+  await expect(branchGallery.getByRole('article')).toHaveCount(saved);
+  await expect(branchGallery.getByText(`${saved} / 5`, { exact: true })).toBeVisible();
+  await editDialog.getByLabel('Material and details').fill('Branch proposed catalog details');
+  await branchGallery.getByLabel('Choose gallery images').setInputFiles(photo);
+  await expect(branchGallery.getByRole('article')).toHaveCount(saved + 1);
+  await expect(branchCard(saved + 1).getByText('Added')).toBeVisible();
+  await expect(branchGallery.getByText(`${saved + 1} / 5`, { exact: true })).toBeVisible();
+
+  // Removing the saved primary marks it «To Remove» and promotes the first remaining active photo.
+  await browser.setViewport({ width: 390, height: 844 });
+  await branchCard(1).getByRole('button', 'Delete photo 1').tap();
+  await expect(branchCard(1).getByText('To Remove')).toBeVisible();
+  await expect(branchCard(1).getByText('Primary Photo')).toHaveCount(0);
+  await expect(branchGallery.getByText(`${saved} / 5`, { exact: true })).toBeVisible();
+  await expect(branchCard(2).getByText('Primary Photo')).toBeVisible();
+  await branchCard(1).getByRole('button', 'Keep Photo').tap();
+  await expect(branchCard(1).getByText('To Remove')).toHaveCount(0);
+  await expect(branchCard(2).getByText('Primary Photo')).toBeVisible();
+
+  // The added photo becomes primary, then moves to the front: the primary moves with it.
+  // With one saved photo the promotion above already chose the added photo.
+  if (saved > 1) await branchCard(saved + 1).getByRole('button', 'Set as Primary').tap();
+  await expect(branchCard(saved + 1).getByText('Primary Photo')).toBeVisible();
+  for (let position = saved + 1; position > 1; position -= 1) {
+    await branchCard(position).getByRole('button', `Move photo ${position} earlier`).tap();
+  }
+  await expect(branchCard(1).getByText('Added')).toBeVisible();
+  await expect(branchCard(1).getByText('Primary Photo')).toBeVisible();
+  await branchCard(1).getByRole('button', /^Zoom photo 1:/).tap();
+  await expect(screen.getByLabel('Close preview')).toBeVisible();
+  await app.screenshot('branch-proposed-gallery-en-dark-390');
+  await screen.getByLabel('Close preview').tap();
+  const branchViewport = await browser.evaluate(() => ({ width: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth }));
+  expect(branchViewport.scrollWidth).toBeLessThanOrEqual(branchViewport.width);
+  await browser.setViewport({ width: 1280, height: 800 });
+  await app.screenshot('branch-proposed-gallery-en-dark-1280');
+  const [submittedResponse] = await Promise.all([
+    browser.waitForResponse('**/api/store-manager/product-requests'),
+    editDialog.getByRole('button', 'Send change request').tap(),
+  ]);
+  expect(submittedResponse.status).toBe(201);
+  const submitted = (await submittedResponse.json()).data.request;
+  const submittedGallery = submitted.proposal.gallery.entries;
+  expect(submittedGallery.filter((entry: { product_image_id?: number }) => entry.product_image_id).map((entry: { product_image_id: number }) => entry.product_image_id).sort((a: number, b: number) => a - b)).toEqual(initialGallery.images.map((image: { id: number }) => image.id).sort((a: number, b: number) => a - b));
+  expect(submittedGallery[0].source).toBe('uploaded');
+  expect(submittedGallery[0].is_primary).toBe(true);
+  expect(submittedGallery[0].product_image_id).toBeUndefined();
+  expect(submittedGallery[0].draft_image_id).toMatch(/^[0-9a-f-]{36}$/i);
+
+  const customerGalleryBeforeApproval = await browser.evaluate(async () => {
+    const response = await fetch('/api/customers/products', { headers: { Accept: 'application/json' } });
+    return (await response.json()).data.products.find((item: { name: string }) => item.name === 'Mosaic Mirror');
+  });
+  expect(customerGalleryBeforeApproval.images.map((image: string) => new URL(image, 'http://customer.test').pathname).sort()).toEqual([...initialGalleryPaths].sort());
+
+  // Reviewer: Arabic, light, the same proposal grid with change tags, editable before approval.
+  await screen.getByRole('button', 'Account menu').tap();
+  await screen.getByRole('menuitem', 'Sign out').tap();
+  // Wait for the sign-out navigation to finish, or the evaluate below can lose its page.
+  await expect(screen.getByRole('heading', /^(Staff sign in|دخول المدراء)$/)).toBeVisible({ timeout: 10_000 });
+  await browser.evaluate(() => {
+    localStorage.setItem('damascene.auth.staff.language.v1', 'ar');
+    localStorage.setItem('damascene.auth.staff.theme.v1', 'light');
+  });
+  await app.open('/staff/login');
+  await main.getByLabel('البريد الإلكتروني').fill(onlineManager.username);
+  await main.getByLabel('كلمة المرور').fill(onlineManager.password);
+  await main.getByRole('button', 'تسجيل الدخول').tap();
+  const onlineNavigation = screen.getByRole('navigation', 'القائمة الرئيسية');
+  await expect(onlineNavigation.getByRole('button', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
+  await onlineNavigation.getByRole('button', 'إدارة المنتجات').tap();
+  await screen.getByRole('tab', 'مراجعة الطلبات').tap();
+  const reviewCard = () => main.getByRole('article').filter({ hasText: submitted.number });
+  await expect(reviewCard().getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
+  await reviewCard().getByRole('button', /مراجعة الطلب/).tap();
+  const reviewDialog = screen.getByRole('dialog', /مراجعة الطلب/);
+  const reviewGallery = reviewDialog.getByRole('region', 'الصور المقترحة (قابلة للتعديل قبل الاعتماد)');
+  const reviewCardAt = (position: number) => reviewGallery.getByRole('article', `صورة المنتج رقم ${position}`);
+  await expect(reviewGallery).toHaveAttribute('lang', 'ar');
+  await expect(reviewGallery.getByRole('article')).toHaveCount(saved + 1);
+  await expect(reviewGallery.getByText(`${saved + 1} / 5`, { exact: true })).toBeVisible();
+  await expect(reviewCardAt(1).getByText('مضافة')).toBeVisible();
+  await expect(reviewCardAt(1).getByText('الصورة الأساسية')).toBeVisible();
+  await expect(reviewCardAt(2).getByText('مضافة')).toHaveCount(0);
+
+  // The reviewer requests a saved photo's removal and keeps it again, then adds a photo and makes it primary.
+  await reviewCardAt(2).getByRole('button', 'حذف الصورة 2').tap();
+  await expect(reviewCardAt(2).getByText('مطلوب حذفها')).toBeVisible();
+  await reviewCardAt(2).getByRole('button', 'إبقاء الصورة').tap();
+  await expect(reviewCardAt(2).getByText('مطلوب حذفها')).toHaveCount(0);
+  await reviewGallery.getByLabel('اختيار صور المعرض').setInputFiles(photo);
+  await expect(reviewGallery.getByRole('article')).toHaveCount(saved + 2);
+  await expect(reviewCardAt(saved + 2).getByText('مضافة')).toBeVisible();
+  await reviewCardAt(saved + 2).getByRole('button', 'تعيين كرئيسية').tap();
+  await expect(reviewCardAt(saved + 2).getByText('الصورة الأساسية')).toBeVisible();
+  await expect(reviewCardAt(saved + 2)).toContainText(`#${saved + 2}`);
+  await app.screenshot('review-proposed-gallery-ar-light-1280');
+  await browser.setViewport({ width: 390, height: 844 });
+  const reviewViewport = await browser.evaluate(() => ({ width: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth }));
+  expect(reviewViewport.scrollWidth).toBeLessThanOrEqual(reviewViewport.width);
+  await app.screenshot('review-proposed-gallery-ar-light-390');
+  await browser.setViewport({ width: 1280, height: 800 });
+
+  const [reviewResponse] = await Promise.all([
+    browser.waitForResponse(`**/api/online-manager/product-requests/${submitted.id}/review`),
+    reviewDialog.getByRole('button', 'قبول', { exact: true }).tap(),
+  ]);
+  expect(reviewResponse.status).toBe(200);
+  await main.getByRole('group', 'حالة الطلبات').getByRole('button', 'كل الحالات').tap();
+  await expect(reviewCard().getByText('تم الاعتماد')).toBeVisible({ timeout: 10_000 });
+
+  const published = await browser.evaluate(async (name: string) => {
+    const response = await fetch('/api/customers/products', { headers: { Accept: 'application/json' } });
+    const products = (await response.json()).data.products;
+    return products.find((product: { name: string }) => product.name === name);
+  }, 'Mosaic Mirror');
+  expect(published.images).toHaveLength(saved + 2);
+  expect(published.image).toBe(published.images[0]);
+  const publishedPaths = published.images.map((image: string) => new URL(image, 'http://customer.test').pathname);
+  const newlyPublishedPaths = publishedPaths.filter((path: string) => !initialGalleryPaths.includes(path));
+  expect(newlyPublishedPaths).toHaveLength(2);
+  for (const path of initialGalleryPaths) expect(publishedPaths).toContain(path);
+  expect(published.images.some((image: string) => image.includes('/api/scene/product-requests/'))).toBe(false);
+  const staffGallery = await browser.evaluate(async (id: number) => {
+    const response = await fetch(`/api/online-manager/products/${id}/images`, { headers: { Accept: 'application/json' } });
+    return (await response.json()).data.images;
+  }, initialGallery.productId);
+  // Staff order is the arranged order; the reviewer's primary stays last.
+  expect(staffGallery).toHaveLength(saved + 2);
+  expect(staffGallery.findIndex((image: { is_primary: boolean }) => image.is_primary)).toBe(saved + 1);
+
+  // Approval clears the temporary tags; reopening shows the clean approved gallery.
+  await reviewCard().getByRole('button', /مراجعة الطلب/).tap();
+  const approvedGallery = screen.getByRole('dialog', /مراجعة الطلب/).getByRole('region', 'الصور المقترحة / المعتمدة');
+  await expect(approvedGallery.getByRole('article')).toHaveCount(saved + 2);
+  await expect(approvedGallery.getByText('مضافة')).toHaveCount(0);
+  await expect(approvedGallery.getByText('مطلوب حذفها')).toHaveCount(0);
+  await expect(approvedGallery.getByRole('button', 'تعيين كرئيسية')).toHaveCount(0);
 });

@@ -299,13 +299,22 @@ class PortalController extends Controller
                 'new_price' => ['nullable', 'numeric', 'min:0'],
                 'quantity' => ['nullable', 'integer', 'min:0'],
                 'amount' => ['nullable', 'integer', 'min:0'],
-                'image' => ['nullable', 'string', 'max:255'],
+                // The gallery is the source; products.image only mirrors its primary.
+                'image' => ['prohibited'],
+                'images' => ['sometimes', 'array', 'min:1', 'max:5'],
+                'images.*' => ['required', 'file', 'image', 'mimes:jpeg,jpg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:5120'],
                 'status' => ['nullable', 'string', 'max:255'],
                 'average_rate' => ['nullable', 'numeric', 'min:0'],
             ]);
+            $images = $data['images'] ?? [];
+            unset($data['images']);
 
             return [
-                'product' => $this->backofficeService->createProduct($data),
+                'product' => $this->backofficeService->createProduct(
+                    $data,
+                    images: $images,
+                    actor: $request->user(),
+                ),
             ];
         }, 'Product created successfully.', 'Unable to create product right now.', 201);
     }
@@ -331,13 +340,23 @@ class PortalController extends Controller
                 'new_price' => ['sometimes', 'nullable', 'numeric', 'min:0'],
                 'quantity' => ['sometimes', 'nullable', 'integer', 'min:0'],
                 'amount' => ['sometimes', 'nullable', 'integer', 'min:0'],
-                'image' => ['sometimes', 'nullable', 'string', 'max:255'],
+                // The gallery routes own the primary; products.image is only its mirror.
+                'image' => ['prohibited'],
+                'images' => ['sometimes', 'array', 'min:1', 'max:5'],
+                'images.*' => ['required', 'file', 'image', 'mimes:jpeg,jpg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:5120'],
                 'status' => ['sometimes', 'nullable', 'string', 'max:255'],
                 'average_rate' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             ]);
+            $images = $data['images'] ?? [];
+            unset($data['images']);
 
             return [
-                'product' => $this->backofficeService->updateProduct($product, $data),
+                'product' => $this->backofficeService->updateProduct(
+                    $product,
+                    $data,
+                    images: $images,
+                    actor: $request->user(),
+                ),
             ];
         }, 'Product updated successfully.', 'Unable to update product right now.');
     }
@@ -425,6 +444,13 @@ class PortalController extends Controller
         ], 'Stock locations retrieved successfully.', 'Unable to retrieve stock locations right now.');
     }
 
+    public function addProductRequestSceneToGallery(Request $request, int $productRequest): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'request' => $this->productRequestService->addMarketingSceneToGallery($request->user(), $productRequest),
+        ], 'Marketing scene added to the proposed gallery.', 'Unable to add the marketing scene right now.');
+    }
+
     public function reviewProductRequest(Request $request, int $productRequest): JsonResponse
     {
         return $this->respond(function () use ($request, $productRequest): array {
@@ -435,12 +461,21 @@ class PortalController extends Controller
                 'name' => ['sometimes', 'string', 'max:255'],
                 'details' => ['sometimes', 'nullable', 'string', 'max:10000'],
                 'price' => ['sometimes', 'numeric', 'min:0'],
-                'image' => ['sometimes', 'image', 'mimes:jpeg,jpg,png,webp', 'max:10240'],
+                'gallery' => ['nullable', 'string'],
+                'images' => ['sometimes', 'array', 'max:5'],
+                'images.*' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
+                'image' => ['sometimes', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
                 'approve_scene' => ['sometimes', 'boolean'],
             ]);
 
+            $images = $request->file('images', []);
+            $images = is_array($images) ? $images : [];
+            if ($request->file('image')) {
+                $images[] = $request->file('image');
+            }
+
             return [
-                'request' => $this->productRequestService->review($request->user(), $productRequest, $data, $request->file('image')),
+                'request' => $this->productRequestService->review($request->user(), $productRequest, $data, $data['gallery'] ?? null, $images),
             ];
         }, 'Product request reviewed successfully.', 'Unable to review product request right now.');
     }
@@ -513,13 +548,12 @@ class PortalController extends Controller
                 'name' => ['nullable', 'required_without:product_id', 'string', 'max:255'],
                 'details' => ['nullable', 'required_without:product_id', 'string', 'max:10000'],
                 'price' => ['nullable', 'required_without:product_id', 'numeric', 'min:0'],
-                'image' => ['nullable', 'required_without:product_id', 'image', 'mimes:jpeg,jpg,png,webp', 'max:10240'],
                 'qr_enabled' => ['nullable', 'boolean'],
-            ]);
+            ] + ProductRequestService::directAddImageRules());
             $store = Store::query()->findOrFail((int) $data['store_id']);
 
             return [
-                'request' => $this->productRequestService->directAdd($request->user(), $store, $data, $request->file('image')),
+                'request' => $this->productRequestService->directAdd($request->user(), $store, $data, $request->file('image'), $data['images'] ?? []),
             ];
         }, 'Stock added successfully.', 'Unable to add stock right now.', 201);
     }

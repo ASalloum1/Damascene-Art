@@ -21,6 +21,7 @@ use App\Models\SystemNotification;
 use App\Models\User;
 use App\Services\Auth\RevokeUserCredentials;
 use App\Services\shared\NotificationService;
+use App\Services\shared\ProductImageGalleryService;
 use App\Support\ApiPresenter;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -32,6 +33,7 @@ class BackofficeService
 {
     public function __construct(
         private readonly NotificationService $notificationService,
+        private readonly ProductImageGalleryService $galleryService,
     ) {}
 
     /**
@@ -391,23 +393,34 @@ class BackofficeService
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    public function createProduct(array $data, ?Store $store = null): array
+    public function createProduct(array $data, ?Store $store = null, array $images = [], ?User $actor = null): array
     {
         [$resolvedStore, $categoryId] = $this->resolveStoreAndCategory($data, $store);
         $price = (float) ($data['price'] ?? $data['new_price'] ?? 0);
         $quantity = (int) ($data['quantity'] ?? $data['amount'] ?? 0);
         $status = $data['status'] ?? ($quantity > 0 ? 'active' : 'out_of_stock');
 
-        $product = Product::query()->create([
-            'category_id' => $categoryId,
-            'name' => $data['name'],
-            'old_price' => $data['old_price'] ?? $price,
-            'new_price' => $data['new_price'] ?? $price,
-            'amount' => $quantity,
-            'image' => $data['image'] ?? null,
-            'status' => ApiPresenter::normalizeProductStatus((string) $status),
-            'average_rate' => $data['average_rate'] ?? 0,
-        ]);
+        $product = DB::transaction(function () use ($data, $categoryId, $price, $quantity, $status, $images, $actor): Product {
+            $product = Product::query()->create([
+                'category_id' => $categoryId,
+                'name' => $data['name'],
+                'old_price' => $data['old_price'] ?? $price,
+                'new_price' => $data['new_price'] ?? $price,
+                'amount' => $quantity,
+                'image' => null,
+                'status' => ApiPresenter::normalizeProductStatus((string) $status),
+                'average_rate' => $data['average_rate'] ?? 0,
+            ]);
+
+            if ($images !== []) {
+                if (! $actor) {
+                    throw new HttpException(401, 'A staff session is required to upload product images.');
+                }
+                $this->galleryService->upload($product, $images, $actor);
+            }
+
+            return $product->fresh();
+        });
 
         $this->notificationService->notifyLowStock($product->fresh('category.store'));
 
@@ -445,7 +458,7 @@ class BackofficeService
         return $this->mapProduct($product->fresh('category.store'));
     }
 
-    public function updateProduct(int $productId, array $data, ?Store $store = null): array
+    public function updateProduct(int $productId, array $data, ?Store $store = null, array $images = [], ?User $actor = null): array
     {
         $product = $this->resolveProduct($productId, $store);
 
@@ -453,21 +466,37 @@ class BackofficeService
 
         $price = (float) ($data['price'] ?? $data['new_price'] ?? $product->new_price ?? 0);
         $quantity = (int) ($data['quantity'] ?? $data['amount'] ?? $product->amount);
-        $status = $data['status'] ?? ($quantity > 0 ? $product->status : 'out_of_stock');
+        $requestedStatus = $data['status'] ?? null;
 
-        $product->forceFill([
-            'category_id' => $categoryId,
-            'name' => $data['name'] ?? $product->name,
-            'details' => array_key_exists('details', $data) ? $data['details'] : $product->details,
-            'old_price' => $data['old_price'] ?? $product->old_price ?? $price,
-            'new_price' => $data['new_price'] ?? $price,
-            'amount' => $quantity,
-            'image' => $data['image'] ?? $product->image,
-            'status' => ApiPresenter::normalizeProductStatus((string) $status),
-            'average_rate' => $data['average_rate'] ?? $product->average_rate,
-        ])->save();
+        // products.image mirrors the gallery primary; it is never written directly.
+        unset($data['image']);
+
+        DB::transaction(function () use ($productId, $data, $categoryId, $price, $quantity, $requestedStatus, $images, $actor): void {
+            if (DB::connection()->getDriverName() === 'sqlite') {
+                DB::table('products')->where('id', $productId)->update(['image' => DB::raw('image')]);
+            }
+            $lockedProduct = Product::query()->whereKey($productId)->lockForUpdate()->firstOrFail();
+            $lockedProduct->forceFill([
+                'category_id' => $categoryId,
+                'name' => $data['name'] ?? $lockedProduct->name,
+                'details' => array_key_exists('details', $data) ? $data['details'] : $lockedProduct->details,
+                'old_price' => $data['old_price'] ?? $lockedProduct->old_price ?? $price,
+                'new_price' => $data['new_price'] ?? $price,
+                'amount' => $quantity,
+                'status' => ApiPresenter::normalizeProductStatus((string) ($requestedStatus ?? ($quantity > 0 ? $lockedProduct->status : 'out_of_stock'))),
+                'average_rate' => $data['average_rate'] ?? $lockedProduct->average_rate,
+            ])->save();
+
+            if ($images !== []) {
+                if (! $actor) {
+                    throw new HttpException(401, 'A staff session is required to upload product images.');
+                }
+                $this->galleryService->upload($lockedProduct, $images, $actor);
+            }
+        });
 
         unset($resolvedStore);
+        $product = $product->fresh();
 
         $this->notificationService->notifyLowStock($product->fresh('category.store'));
 
@@ -478,13 +507,22 @@ class BackofficeService
     {
         $product = $this->resolveProduct($productId, $store);
 
-        if (StockTransfer::query()->where('product_id', $product->id)->whereNull('completed_at')->exists()) {
-            throw ValidationException::withMessages([
-                'product' => 'This product cannot be deleted while a transfer is still open.',
-            ]);
-        }
+        DB::transaction(function () use ($product): void {
+            if (DB::connection()->getDriverName() === 'sqlite') {
+                DB::table('products')->where('id', $product->id)->update(['image' => DB::raw('image')]);
+            }
+            $lockedProduct = Product::query()->whereKey($product->id)->lockForUpdate()->firstOrFail();
+            abort_if($lockedProduct->pending_initial_gallery_request_id !== null, 409, 'A product with an unpublished initial gallery cannot be deleted.');
+            $this->galleryService->lockForGalleryChange($lockedProduct);
 
-        $product->delete();
+            if (StockTransfer::query()->where('product_id', $lockedProduct->id)->whereNull('completed_at')->exists()) {
+                throw ValidationException::withMessages([
+                    'product' => 'This product cannot be deleted while a transfer is still open.',
+                ]);
+            }
+
+            $lockedProduct->delete();
+        });
     }
 
     /**
@@ -1304,13 +1342,14 @@ class BackofficeService
      */
     private function mapProduct(Product $product, ?Store $inventoryStore = null): array
     {
-        $product->loadMissing('category.store');
+        $product->loadMissing(['category.store', 'productImages']);
 
         return [
             'id' => $product->id,
             'name' => $product->name,
             'details' => $product->details,
             'image' => $product->image,
+            'images' => $product->images,
             'qr_enabled' => (bool) $product->qr_enabled,
             'qr_code' => $product->qr_code,
             'price' => (float) ($product->new_price ?? $product->old_price ?? 0),

@@ -41,7 +41,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await intake.getByLabel('المادة والمواصفات').fill('مزهرية خزفية بزخرفة شامية');
   await intake.getByLabel('السعر المقترح').fill('180');
   await intake.getByLabel('الكمية الواردة').fill('2');
-  await intake.getByLabel('صورة الصنف').setInputFiles('tests/fixtures/product-request.png');
+  await intake.getByLabel('اختيار صور المعرض').setInputFiles('tests/fixtures/product-request.png');
   const [createdResponse] = await Promise.all([
     browser.waitForResponse('**/api/store-manager/product-requests'),
     intake.getByRole('button', 'إرسال طلب الإضافة').tap(),
@@ -50,6 +50,12 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   const created = await createdResponse.json();
   const requestId = created.data.request.id;
   const requestNumber = created.data.request.number;
+  const pendingCustomerProduct = await browser.evaluate(async (name: string) => {
+    const response = await fetch('/api/customers/products', { headers: { Accept: 'application/json' } });
+    const payload = await response.json();
+    return payload.data.products.find((item: { name: string }) => item.name === name) ?? null;
+  }, product);
+  expect(pendingCustomerProduct).toBeNull();
 
   const otherProduct = `E2E Scene Bowl ${Date.now()}`;
   await main.getByRole('tab', 'المنتجات', { exact: true }).tap();
@@ -59,7 +65,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await secondIntake.getByLabel('المادة والمواصفات').fill('وعاء خزفي بزخرفة شامية');
   await secondIntake.getByLabel('السعر المقترح').fill('140');
   await secondIntake.getByLabel('الكمية الواردة').fill('2');
-  await secondIntake.getByLabel('صورة الصنف').setInputFiles('tests/fixtures/product-request.png');
+  await secondIntake.getByLabel('اختيار صور المعرض').setInputFiles('tests/fixtures/product-request.png');
   const [secondCreatedResponse] = await Promise.all([
     browser.waitForResponse('**/api/store-manager/product-requests'),
     secondIntake.getByRole('button', 'إرسال طلب الإضافة').tap(),
@@ -185,21 +191,83 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await reviewCard().getByRole('button', /مراجعة الطلب/).tap();
   const reviewDialog = screen.getByRole('dialog', /مراجعة الطلب/);
   await app.screenshot('online-review-detail-ar-light-desktop');
+  // #131: outside the link path the scene joins the proposed gallery with an explicit «إضافة إلى المعرض».
   const reviewImageAlt = `المشهد التسويقي للطلب ${requestNumber}`;
   await expect(reviewDialog.getByRole('img', reviewImageAlt)).toBeVisible();
   await expect.poll(() => imageIsLoaded(reviewImageAlt)).toBe(true);
-  await reviewDialog.getByLabel(`اعتماد المشهد وإضافته إلى معرض المنتج ${requestNumber}`).check();
+  await expect(reviewDialog.getByLabel(`اعتماد المشهد وإضافته إلى معرض المنتج ${requestNumber}`)).toHaveCount(0);
+  const reviewGallery = reviewDialog.getByRole('region', 'صور الطلب المرفوعة');
+  await expect(reviewGallery.getByRole('article')).toHaveCount(1);
+  const [sceneAddResponse] = await Promise.all([
+    browser.waitForResponse(`**/api/online-manager/product-requests/${requestId}/gallery/scene`),
+    reviewDialog.getByRole('button', 'إضافة إلى المعرض').tap(),
+  ]);
+  expect(sceneAddResponse.status).toBe(200);
+  await expect(reviewGallery.getByRole('article')).toHaveCount(2, { timeout: 10_000 });
+  const sceneCard = reviewGallery.getByRole('article', 'صورة المنتج رقم 2');
+  await expect(sceneCard.getByText('مشهد تسويقي')).toBeVisible();
+  await expect(sceneCard.getByRole('button', 'تعيين كرئيسية')).toBeVisible();
+  await expect(reviewDialog.getByRole('img', reviewImageAlt)).toHaveCount(0);
+  await app.screenshot('online-review-scene-in-gallery-ar-light-desktop');
+  await browser.setViewport({ width: 390, height: 844 });
+  const reviewViewport = await browser.evaluate(() => ({ width: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth }));
+  expect(reviewViewport.scrollWidth).toBeLessThanOrEqual(reviewViewport.width);
+  await app.screenshot('online-review-scene-in-gallery-ar-light-390');
+  await browser.setViewport({ width: 1280, height: 800 });
   const [reviewResponse] = await Promise.all([
     browser.waitForResponse(`**/api/online-manager/product-requests/${requestId}/review`),
     reviewDialog.getByRole('button', 'قبول', { exact: true }).tap(),
   ]);
   expect(reviewResponse.status).toBe(200);
+  const reviewedRequest = (await reviewResponse.json()).data.request;
+  expect(reviewedRequest.proposal.marketing_scene.status).toBe('approved');
+  expect(reviewedRequest.proposal.gallery.entries.filter((entry: { source: string }) => entry.source === 'marketing_scene')).toHaveLength(1);
+  expect(reviewedRequest.proposal.gallery.entries.find((entry: { source: string }) => entry.source === 'marketing_scene').is_primary).toBe(false);
   await main.getByRole('group', 'حالة الطلبات').getByRole('button', 'كل الحالات').tap();
   await expect(reviewCard().getByText('تم الاعتماد')).toBeVisible({ timeout: 10_000 });
   await reviewCard().getByRole('button', /مراجعة الطلب/).tap();
   const approvedDialog = screen.getByRole('dialog', /مراجعة الطلب/);
-  await expect(approvedDialog.getByText('أُضيف المشهد التسويقي إلى معرض المنتج.')).toBeVisible({ timeout: 10_000 });
+  const approvedGallery = approvedDialog.getByRole('region', 'الصور المقترحة / المعتمدة');
+  await expect(approvedGallery.getByRole('article')).toHaveCount(2, { timeout: 10_000 });
+  await expect(approvedGallery.getByText('مشهد تسويقي')).toBeVisible();
+  await expect(approvedGallery.getByText('مضافة')).toHaveCount(0);
   await approvedDialog.getByRole('button', 'إغلاق').tap();
+
+  // Linking keeps the existing card's gallery untouched (ADR 0008); only the link path keeps the scene checkbox.
+  const secondNumber = secondRequest.data.request.number;
+  const mirrorGallery = () => browser.evaluate(async () => {
+    const products = (await (await fetch('/api/online-manager/products', { headers: { Accept: 'application/json' } })).json()).data.products;
+    const mirror = products.find((item: { name: string }) => item.name === 'Mosaic Mirror');
+    const response = await fetch(`/api/online-manager/products/${mirror.id}/images`, { headers: { Accept: 'application/json' } });
+    return (await response.json()).data.images.map((image: { id: number; is_primary: boolean }) => ({ id: image.id, is_primary: image.is_primary }));
+  });
+  const mirrorBefore = await mirrorGallery();
+  await main.getByRole('group', 'حالة الطلبات').getByRole('button', 'كل الحالات').tap();
+  const secondCard = () => main.getByRole('article').filter({ hasText: secondNumber });
+  await secondCard().getByRole('button', /مراجعة الطلب/).tap();
+  const linkDialog = screen.getByRole('dialog', /مراجعة الطلب/);
+  await expect(linkDialog.getByRole('region', 'صور الطلب المرفوعة')).toBeVisible();
+  await linkDialog.getByRole('button', /ربط بمنتج موجود/).tap();
+  await expect(linkDialog.getByRole('region', 'صور الطلب المرفوعة')).toHaveCount(0);
+  await linkDialog.getByRole('button', /Mosaic Mirror/).tap();
+  const linkScene = linkDialog.getByLabel(`اعتماد المشهد وإضافته إلى معرض المنتج ${secondNumber}`);
+  await expect(linkScene).not.toBeChecked();
+  const [linkResponse] = await Promise.all([
+    browser.waitForResponse(`**/api/online-manager/product-requests/${secondRequest.data.request.id}/review`),
+    linkDialog.getByRole('button', 'تأكيد الربط وإضافة الكمية').tap(),
+  ]);
+  expect(linkResponse.status).toBe(200);
+  expect(await mirrorGallery()).toEqual(mirrorBefore);
+
+  const customerProduct = await browser.evaluate(async (name: string) => {
+    const response = await fetch('/api/customers/products', { headers: { Accept: 'application/json' } });
+    const payload = await response.json();
+    return payload.data.products.find((item: { name: string }) => item.name === name) ?? null;
+  }, product);
+  expect(customerProduct).not.toBeNull();
+  expect(customerProduct.images).toHaveLength(2);
+  expect(customerProduct.image).toBe(customerProduct.images[0]);
+  expect(customerProduct.images.some((image: string) => image.includes('/api/scene/product-requests/'))).toBe(false);
 
   const directErrorStarted = deferred();
   const releaseDirectError = deferred();
@@ -265,8 +333,11 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await main.getByRole('button', 'توليد المشهد').tap();
   await waitForDeferred(directErrorStarted, 'manager direct scene request');
   await chooseProduct('Wooden Box');
+  await expect(main.getByText('Wooden Box', { exact: true })).toBeVisible();
+  await expect(main.getByRole('listbox')).toHaveCount(0);
   releaseDirectError.resolve();
   await waitForDeferred(directErrorHandled, 'manager direct stale-error response release');
+  await expect(main.getByText('Wooden Box', { exact: true })).toBeVisible();
   const directTheme = main.getByRole('button', 'اختيار النمط: دمشق القديمة');
   await directTheme.tap();
   await expect(directTheme).toHaveAttribute('aria-pressed', 'true');

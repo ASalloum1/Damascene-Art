@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Http\Requests\customers\StoreCustomerSceneEditRequest;
 use App\Models\CustomerSceneEdit;
 use App\Models\MarketingSceneDraft;
+use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\ProductRequest;
 use App\Services\Auth\EnsurePortalGrant;
+use App\Services\shared\ProductImageGalleryService;
 use App\Services\shared\SceneGenerationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,6 +18,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Throwable;
 
@@ -69,12 +72,19 @@ class SceneController extends Controller
         ]);
     }
 
+    /**
+     * Admins and online managers draft a scene for a saved card (`product_id`) or, from an add
+     * window, without one. Store managers draft only product-less scenes, which reach the gallery
+     * through a product request that references them (ADR 0011: the reviewer approves them).
+     */
     public function storeMarketingDraft(Request $request): JsonResponse
     {
-        abort_unless(in_array($request->user()?->type, ['admin', 'online-manager'], true), 403);
+        $type = $request->user()?->type;
+        abort_unless(in_array($type, ['admin', 'online-manager', 'store-manager'], true), 403);
+        abort_if($type === 'store-manager' && $request->filled('product_id'), 403);
 
         $data = $request->validate([
-            'product_id' => ['required', 'integer', 'exists:products,id'],
+            'product_id' => ['nullable', 'integer', 'exists:products,id'],
             'theme_id' => ['required', 'string', 'max:100'],
             'image' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:10240'],
         ]);
@@ -95,7 +105,7 @@ class SceneController extends Controller
             $draft = MarketingSceneDraft::query()->create([
                 'id' => (string) Str::uuid(),
                 'user_id' => $request->user()->id,
-                'product_id' => $data['product_id'],
+                'product_id' => $data['product_id'] ?? null,
                 'theme_id' => $data['theme_id'],
                 'image_path' => $path,
                 'status' => 'pending',
@@ -121,6 +131,10 @@ class SceneController extends Controller
 
         $scene = MarketingSceneDraft::query()->findOrFail($draft);
         abort_unless((int) $scene->user_id === (int) $request->user()->id, 403, 'Only the scene creator can approve this preview.');
+        if ($scene->product_id === null) {
+            // An add-window draft joins its card through the direct addition that references it.
+            throw ValidationException::withMessages(['product_id' => 'Add this scene through the new product gallery.']);
+        }
 
         $scene = DB::transaction(function () use ($draft, $request): MarketingSceneDraft {
             app(EnsurePortalGrant::class)->insideTransaction($request);
@@ -151,6 +165,9 @@ class SceneController extends Controller
                 $request->user(),
                 marketingDraftId: $scene->id,
             );
+        } catch (ValidationException $exception) {
+            // A full gallery is a user decision, not a storage outage: free a slot and retry.
+            throw $exception;
         } catch (Throwable $exception) {
             Log::warning('SceneController::saveMarketingDraft could not publish an approved scene.', [
                 'marketing_scene_draft_id' => $scene->id,
@@ -175,6 +192,10 @@ class SceneController extends Controller
             }
         });
         DB::afterCommit(fn () => $this->sceneService->deleteMarketingDraftImage($path));
+        if ($scene->gallery_index !== null) {
+            // A direct addition's retried scene returns to its arranged place (it is never made primary here).
+            app(ProductImageGalleryService::class)->moveImage(Product::query()->findOrFail((int) $scene->product_id), (int) $image->id, $scene->gallery_index);
+        }
 
         return response()->json(['ok' => true]);
     }
@@ -198,6 +219,21 @@ class SceneController extends Controller
     {
         $request = ProductRequest::query()->findOrFail($productRequest);
         $path = $request->proposal['marketing_scene']['path'] ?? null;
+        abort_unless(is_string($path), 404);
+
+        return $this->privateImageResponse('local', $path);
+    }
+
+    public function previewProductRequestImage(int $productRequest, string $imageKey): BinaryFileResponse
+    {
+        $request = ProductRequest::query()->findOrFail($productRequest);
+        $entry = collect($request->proposal['gallery']['entries'] ?? [])->first(
+            fn (array $candidate): bool => ($candidate['draft_image_id'] ?? null) === $imageKey,
+        );
+        $path = $entry['private_path'] ?? null;
+        if (! is_string($path) && ($request->proposal['marketing_scene']['draft_image_id'] ?? null) === $imageKey) {
+            $path = $request->proposal['marketing_scene']['path'] ?? null;
+        }
         abort_unless(is_string($path), 404);
 
         return $this->privateImageResponse('local', $path);
