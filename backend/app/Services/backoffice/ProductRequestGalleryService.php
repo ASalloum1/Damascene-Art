@@ -146,16 +146,7 @@ class ProductRequestGalleryService
             $this->invalid('gallery', 'Choose exactly one primary image.');
         }
 
-        $primaryIndex = array_key_first(array_filter($entries, fn (array $entry): bool => ! $entry['removed'] && $entry['is_primary']));
-        if ($primaryIndex !== null && $primaryIndex !== 0) {
-            $primaryEntry = $entries[$primaryIndex];
-            array_splice($entries, $primaryIndex, 1);
-            array_unshift($entries, $primaryEntry);
-        }
-        foreach ($entries as $index => &$entry) {
-            $entry['sort_order'] = $index;
-        }
-        unset($entry);
+        // Entries keep the arranged order; the primary flag is independent of position.
 
         $baselineOrder = array_map(fn (array $image): int => (int) $image['product_image_id'], array_values($baseline));
         $proposedExistingOrder = array_values(array_map(
@@ -262,10 +253,6 @@ class ProductRequestGalleryService
             'is_primary' => count($active) === 0,
             'sort_order' => count($gallery['entries']),
         ];
-        if (count($active) === 0) {
-            $gallery['entries'][array_key_last($gallery['entries'])]['is_primary'] = true;
-            $gallery['entries'] = array_merge([array_pop($gallery['entries'])], $gallery['entries']);
-        }
         $gallery['changed'] = true;
         $gallery['revision'] = (int) ($gallery['revision'] ?? 0) + 1;
         $proposal['gallery'] = $gallery;
@@ -500,9 +487,10 @@ class ProductRequestGalleryService
                     return $entry;
                 }, $proposal['gallery']['entries'] ?? []),
             ]);
-            $first = collect($proposal['gallery']['entries'])->first(fn (array $entry): bool => ! ($entry['removed'] ?? false));
-            if ($first) {
-                $proposal['image'] = $first['image_url'] ?? null;
+            $primary = collect($proposal['gallery']['entries'])->first(fn (array $entry): bool => ! ($entry['removed'] ?? false) && ($entry['is_primary'] ?? false))
+                ?? collect($proposal['gallery']['entries'])->first(fn (array $entry): bool => ! ($entry['removed'] ?? false));
+            if ($primary) {
+                $proposal['image'] = $primary['image_url'] ?? null;
             }
             unset($proposal['gallery']['baseline']);
         }

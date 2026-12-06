@@ -359,13 +359,15 @@ class PortalController extends Controller
                 'name' => ['nullable', 'required_without:product_id', 'string', 'max:255'],
                 'details' => ['nullable', 'required_without:product_id', 'string', 'max:10000'],
                 'price' => ['nullable', 'required_without:product_id', 'numeric', 'min:0'],
-                'image' => ['nullable', 'required_without:product_id', 'image', 'mimes:jpeg,jpg,png,webp', 'max:10240'],
                 'qr_enabled' => ['nullable', 'boolean'],
-            ]);
+            ] + ProductRequestService::directAddImageRules());
             $store = Store::query()->where('system_key', 'online-store')->firstOrFail();
 
+            // ADR 0006: online responses never carry warehouse stock snapshots.
             return [
-                'request' => $this->productRequestService->directAdd($request->user(), $store, $data, $request->file('image')),
+                'request' => $this->productRequestService->withoutWarehouseStock([
+                    $this->productRequestService->directAdd($request->user(), $store, $data, $request->file('image'), $data['images'] ?? []),
+                ])[0],
             ];
         }, 'Stock added successfully.', 'Unable to add stock right now.', 201);
     }

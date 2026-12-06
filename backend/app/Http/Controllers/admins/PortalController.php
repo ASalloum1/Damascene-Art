@@ -339,7 +339,8 @@ class PortalController extends Controller
                 'new_price' => ['sometimes', 'nullable', 'numeric', 'min:0'],
                 'quantity' => ['sometimes', 'nullable', 'integer', 'min:0'],
                 'amount' => ['sometimes', 'nullable', 'integer', 'min:0'],
-                'image' => ['sometimes', 'nullable', 'string', 'max:255'],
+                // The gallery routes own the primary; products.image is only its mirror.
+                'image' => ['prohibited'],
                 'images' => ['sometimes', 'array', 'min:1', 'max:5'],
                 'images.*' => ['required', 'file', 'image', 'mimes:jpeg,jpg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:5120'],
                 'status' => ['sometimes', 'nullable', 'string', 'max:255'],
@@ -546,13 +547,12 @@ class PortalController extends Controller
                 'name' => ['nullable', 'required_without:product_id', 'string', 'max:255'],
                 'details' => ['nullable', 'required_without:product_id', 'string', 'max:10000'],
                 'price' => ['nullable', 'required_without:product_id', 'numeric', 'min:0'],
-                'image' => ['nullable', 'required_without:product_id', 'image', 'mimes:jpeg,jpg,png,webp', 'max:10240'],
                 'qr_enabled' => ['nullable', 'boolean'],
-            ]);
+            ] + ProductRequestService::directAddImageRules());
             $store = Store::query()->findOrFail((int) $data['store_id']);
 
             return [
-                'request' => $this->productRequestService->directAdd($request->user(), $store, $data, $request->file('image')),
+                'request' => $this->productRequestService->directAdd($request->user(), $store, $data, $request->file('image'), $data['images'] ?? []),
             ];
         }, 'Stock added successfully.', 'Unable to add stock right now.', 201);
     }

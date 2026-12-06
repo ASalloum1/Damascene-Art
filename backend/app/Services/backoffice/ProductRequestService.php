@@ -3,6 +3,7 @@
 namespace App\Services\backoffice;
 
 use App\Models\Product;
+use App\Models\ProductImage;
 use App\Models\ProductRequest;
 use App\Models\RestockRequest;
 use App\Models\RestockRequestAllocation;
@@ -209,9 +210,16 @@ class ProductRequestService
         abort_if($store && (int) $request->store_id !== $store->id, 404, 'Product request not found.');
 
         $proposal = $request->proposal ?? [];
-        $sourceEntry = collect($proposal['gallery']['entries'] ?? [])->first(fn (array $entry): bool => ! ($entry['removed'] ?? false));
+        // ADR 0011: the proposed primary is the default scene source; it need not be the first entry.
+        $activeEntries = collect($proposal['gallery']['entries'] ?? [])->reject(fn (array $entry): bool => (bool) ($entry['removed'] ?? false));
+        $sourceEntry = $activeEntries->first(fn (array $entry): bool => (bool) ($entry['is_primary'] ?? false)) ?? $activeEntries->first();
         $sourcePath = $sourceEntry['private_path'] ?? null;
         $sourceDisk = 'local';
+        if (! is_string($sourcePath) && isset($sourceEntry['product_image_id'])) {
+            $sourcePath = ProductImage::query()->whereKey((int) $sourceEntry['product_image_id'])->value('image_path');
+            $sourcePath = is_string($sourcePath) ? ProductImagePath::resolveStoragePath($sourcePath) : null;
+            $sourceDisk = 'public';
+        }
         if (! is_string($sourcePath)) {
             $sourcePath = $proposal['image'] ?? null;
             $sourceDisk = 'public';
@@ -544,10 +552,27 @@ class ProductRequestService
     }
 
     /**
+     * Validation for the new-card images of a direct addition. `images[]` is the
+     * ordered gallery (1-5 files); `image` is the single-file legacy field.
+     *
+     * @return array<string, array<int, string>>
+     */
+    public static function directAddImageRules(): array
+    {
+        return [
+            'image' => ['nullable', 'required_without_all:product_id,images', 'prohibits:images', 'image', 'mimes:jpeg,jpg,png,webp', 'max:10240'],
+            'images' => ['sometimes', 'array', 'min:1', 'max:'.ProductImageGalleryService::MAX_IMAGES, 'prohibits:product_id'],
+            'images.*' => ['required', 'file', 'image', 'mimes:jpeg,jpg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:5120'],
+            'primary_index' => ['sometimes', 'integer', 'min:0'],
+        ];
+    }
+
+    /**
      * @param  array<string, mixed>  $data
+     * @param  array<int, UploadedFile>  $images  ordered gallery for a new card
      * @return array<string, mixed>
      */
-    public function directAdd(User $actor, Store $store, array $data, ?UploadedFile $image = null): array
+    public function directAdd(User $actor, Store $store, array $data, ?UploadedFile $image = null, array $images = []): array
     {
         if ($actor->type === 'online-manager') {
             $onlineStoreId = Store::query()->where('system_key', 'online-store')->value('id');
@@ -559,34 +584,65 @@ class ProductRequestService
             abort(403);
         }
 
-        return DB::transaction(function () use ($actor, $store, $data, $image): array {
-            $proposal = isset($data['product_id']) ? [] : $this->finalProposal($data, [], $image);
-            $product = isset($data['product_id'])
-                ? Product::query()->findOrFail((int) $data['product_id'])
-                : $this->createProduct($proposal, $actor);
-            $before = $this->balanceQuantity($product->id, $store->id);
-            $this->addBalance($product->id, $store->id, (int) $data['quantity']);
-            $after = $this->balanceQuantity($product->id, $store->id);
+        $images = array_values($images);
+        if ($images === [] && $image) {
+            $images = [$image];
+        }
+        $primaryIndex = (int) ($data['primary_index'] ?? 0);
+        if (! isset($data['product_id']) && $primaryIndex >= count($images)) {
+            throw ValidationException::withMessages(['primary_index' => 'Choose one of the uploaded images as the primary image.']);
+        }
+        $storedPaths = [];
 
-            $request = ProductRequest::query()->create([
-                'type' => 'addition',
-                'status' => 'approved',
-                'requester_id' => $actor->id,
-                'requester_name' => $this->userName($actor),
-                'reviewer_id' => $actor->id,
-                'reviewer_name' => $this->userName($actor),
-                'store_id' => $store->id,
-                'product_id' => $product->id,
-                'resolved_product_id' => $product->id,
-                'quantity' => (int) $data['quantity'],
-                'proposal' => $proposal,
-                'decision' => 'direct_add',
-                'impact_before' => $this->impact($store, $before),
-                'impact_after' => $this->impact($store, $after),
-            ]);
+        try {
+            return DB::transaction(function () use ($actor, $store, $data, $images, $primaryIndex, &$storedPaths): array {
+                $proposal = [];
+                if (isset($data['product_id'])) {
+                    $product = Product::query()->findOrFail((int) $data['product_id']);
+                } else {
+                    $proposal = $this->finalProposal(
+                        array_diff_key($data, array_flip(['image', 'images', 'primary_index'])),
+                        [],
+                        null,
+                    );
+                    $product = $this->createProduct($proposal, $actor);
+                    $gallery = $this->galleryService->upload($product, $images, $actor);
+                    $storedPaths = array_column($gallery, 'image_path');
+                    $primaryId = (int) $gallery[$primaryIndex]['id'];
+                    $this->galleryService->setPrimary($product, $primaryId);
+                    $proposal['image'] = $gallery[$primaryIndex]['image_path'];
+                    $product = $product->fresh();
+                }
+                $before = $this->balanceQuantity($product->id, $store->id);
+                $this->addBalance($product->id, $store->id, (int) $data['quantity']);
+                $after = $this->balanceQuantity($product->id, $store->id);
 
-            return $this->map($request->fresh(['store', 'product', 'resolvedProduct']));
-        });
+                $request = ProductRequest::query()->create([
+                    'type' => 'addition',
+                    'status' => 'approved',
+                    'requester_id' => $actor->id,
+                    'requester_name' => $this->userName($actor),
+                    'reviewer_id' => $actor->id,
+                    'reviewer_name' => $this->userName($actor),
+                    'store_id' => $store->id,
+                    'product_id' => $product->id,
+                    'resolved_product_id' => $product->id,
+                    'quantity' => (int) $data['quantity'],
+                    'proposal' => $proposal,
+                    'decision' => 'direct_add',
+                    'impact_before' => $this->impact($store, $before),
+                    'impact_after' => $this->impact($store, $after),
+                ]);
+
+                return $this->map($request->fresh(['store', 'product', 'resolvedProduct']));
+            });
+        } catch (Throwable $exception) {
+            if ($storedPaths !== []) {
+                Storage::disk('public')->delete($storedPaths);
+            }
+
+            throw $exception;
+        }
     }
 
     /** @param array<string, mixed> $base @param array<string, mixed> $overrides @return array<string, mixed> */

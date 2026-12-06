@@ -685,7 +685,7 @@ Success `200`:
 { "ok": true }
 ```
 
-If the draft is approved but image publication is temporarily unavailable, the route returns `503` with `publication_pending: true`; it can be retried. Possible errors: `401`, `403`, `404`, `409`, `503`.
+The scene is appended to the end of the product gallery without becoming the primary image (unless the gallery was empty) and counts toward the five-image limit. If the gallery is already full, the route returns `422` with an `images` error; the draft stays approved and the save can be retried after an image is deleted. If the draft is approved but image publication is temporarily unavailable, the route returns `503` with `publication_pending: true`; it can be retried. Possible errors: `401`, `403`, `404`, `409`, `422`, `503`.
 
 ## Admin
 
@@ -2623,6 +2623,7 @@ Notes:
 
 - Send either `store_id` or `category_id`
 - If `category_id` is omitted, the backend creates or reuses `category_name`
+- `PUT /admin/products/{product}` rejects an `image` field with `422`. The primary image is managed through the gallery routes below; `image` in product responses is a read-only mirror of the gallery primary. The update still accepts `images[]` uploads, which are appended to the gallery.
 
 Status body for `POST /admin/products/{product}/status`:
 
@@ -2660,6 +2661,57 @@ Success shape:
   }
 }
 ```
+
+### Product image galleries
+
+`product_images` is the source of truth for a product's one to five images; `products.image` mirrors the primary image's URL. The same routes exist for the Admin (`/admin/...`) and the Online Manager (`/online-manager/...`), both under the staff cookie session (ADR 0014):
+
+| Method | Path | Body | Purpose |
+| --- | --- | --- | --- |
+| `GET` | `/{role}/products/{product}/images` | none | Current gallery plus `fingerprint`. |
+| `POST` | `/{role}/products/{product}/images` | `multipart/form-data`: `images[]` (1–5 JPEG/PNG/WebP files, max 5 MB each) | Append uploads in the given order. The first image of an empty gallery becomes primary. |
+| `POST` | `/{role}/products/{product}/images/reorder` | `{ "order": [imageId, ...] }`, every image exactly once | Store the staff order. The primary flag does not change. |
+| `POST` | `/{role}/products/{product}/images/{image}/primary` | none | Mark one image as primary without moving it. |
+| `DELETE` | `/{role}/products/{product}/images/{image}` | optional `{ "replacement_image_id": id }` | Delete one image. Deleting the primary promotes `replacement_image_id` when given, otherwise the first remaining image by `sort_order`. The last image cannot be deleted (`422`). |
+
+A marketing scene for an existing card is added through `POST /staff/scene/marketing` and `POST /staff/scene/marketing/{draft}/save`.
+
+Every route returns `data.images` in staff order (`sort_order`), with the primary marked by `is_primary`. `image_url` is the public-disk URL (`APP_URL/storage/...`):
+
+```json
+{
+  "data": {
+    "images": [
+      { "id": 7, "product_id": 3, "image_path": "product-images/3/a.png", "image_url": "http://localhost/storage/product-images/3/a.png", "source": "uploaded", "created_by_user_id": 1, "is_primary": false, "sort_order": 0, "created_at": "…" },
+      { "id": 8, "product_id": 3, "image_path": "product-images/3/b.png", "image_url": "http://localhost/storage/product-images/3/b.png", "source": "marketing_scene", "created_by_user_id": 1, "is_primary": true, "sort_order": 1, "created_at": "…" }
+    ]
+  }
+}
+```
+
+Customer product responses (`images`) list the primary first, then the remaining images by `sort_order`.
+
+#### Direct addition of a new card
+
+`POST /admin/product-requests/direct-add` (`store_id` required) and `POST /online-manager/product-requests/direct-add` (always the Online store) accept `multipart/form-data`:
+
+| Field | Rules |
+| --- | --- |
+| `product_id` | existing product id; adds stock only. Cannot be combined with `images`. |
+| `quantity` | required integer, at least 1 |
+| `name`, `details`, `price` | required without `product_id` |
+| `images[]` | new card gallery in display order: 1–5 JPEG/PNG/WebP files, max 5 MB each |
+| `primary_index` | optional 0-based index into `images[]`; defaults to `0` and must point at an uploaded image |
+| `image` | legacy single image (max 10 MB), treated as a one-image gallery. Cannot be combined with `images`. |
+| `qr_enabled` | optional boolean |
+
+A new card needs `images[]` or `image`. The response's `request.proposal.image` and `request.resolved_product.image` point at the chosen primary. The Online Manager response hides warehouse stock (`impact` and `preview_quantity` are `null` for warehouse requests, ADR 0006).
+
+#### Proposed galleries in product requests
+
+Branch submissions (`POST /store-manager/product-requests`) and reviews (`POST /{role}/product-requests/{productRequest}/review`) take an optional `gallery` field: a JSON string `{ "base_fingerprint": "…", "revision": 0, "entries": [...] }` plus `images[]` uploads. Each entry is one of `{ "product_image_id": id }`, `{ "draft_image_id": "uuid" }` or `{ "new_image_index": n }`, with `is_primary` and `removed` booleans. Entries keep the submitted order, and exactly one active entry is primary. The request's `proposal.gallery.entries` return in that order with `sort_order`, `status` (`added`, `deleted` or `null`) and `image_url`; `proposal.image` is the active primary's URL.
+
+On review, `approve_scene: true` approves a pending marketing scene. With `decision: approve` and no `gallery` manifest, the scene joins the proposed gallery as a non-primary entry before publication. With `decision: link`, it is appended to the linked card's gallery without changing that card's primary (ADR 0008); the call fails with `422` if that gallery is full. `POST /{role}/product-requests/{productRequest}/gallery/scene` adds the generated scene to the proposed gallery before review.
 
 ### Admin order management
 

@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Throwable;
 
@@ -151,6 +152,9 @@ class SceneController extends Controller
                 $request->user(),
                 marketingDraftId: $scene->id,
             );
+        } catch (ValidationException $exception) {
+            // A full gallery is a user decision, not a storage outage: free a slot and retry.
+            throw $exception;
         } catch (Throwable $exception) {
             Log::warning('SceneController::saveMarketingDraft could not publish an approved scene.', [
                 'marketing_scene_draft_id' => $scene->id,
