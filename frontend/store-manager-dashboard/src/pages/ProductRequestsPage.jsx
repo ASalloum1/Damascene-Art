@@ -8,20 +8,9 @@ import { resolveImageUrl } from '../utils/imageUrl.js';
 import styles from './ProductRequestsPage.module.css';
 import ProductRequestReviewDialog from '../../../shared/ProductRequestReviewDialog.jsx';
 import { onlineLocationRows } from '../../../shared/productImpact.mjs';
+import { reviewRequestBody } from '../../../shared/productGallery.mjs';
 
 const REVIEW_TYPES = ['addition', 'modification'];
-
-// A reviewed gallery travels as multipart: the manifest as a JSON string plus `images[]`.
-function reviewBody(payload) {
-  if (!payload.gallery) return payload;
-  const body = new FormData();
-  Object.entries(payload).forEach(([key, value]) => {
-    if (key === 'images') value.forEach((file) => body.append('images[]', file));
-    else if (typeof value === 'boolean') body.append(key, value ? '1' : '0');
-    else if (value !== undefined && value !== null) body.append(key, String(value));
-  });
-  return body;
-}
 
 export default function ProductRequestsPage() {
   const { preferences } = useAuthPreferences();
@@ -49,7 +38,7 @@ export default function ProductRequestsPage() {
     setActionError('');
 
     try {
-      await request('reviewProductRequest', item.id, reviewBody(payload));
+      await request('reviewProductRequest', item.id, reviewRequestBody(payload));
       showToast({
         message: payload.decision === 'reject'
           ? (english ? 'Request rejected and the reason saved.' : 'رُفض الطلب مع حفظ السبب')
