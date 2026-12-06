@@ -11,7 +11,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test:unit": "node --test tests/zxing-pairing-corpus.test.mjs tests/scanner-camera.test.mjs tests/scan-presentation.test.mjs",
+    "test:unit": "node --test tests/zxing-pairing-corpus.test.mjs tests/scanner-camera.test.mjs tests/scan-presentation.test.mjs tests/vite-zxing-cache.test.mjs",
     "test:readiness": "node --test tests/e2e-readiness.test.mjs",
     "test:reverb-lifecycle": "node --test ../tests/e2e-reverb-lifecycle.test.mjs",
     "test:e2e": "e2e run",
