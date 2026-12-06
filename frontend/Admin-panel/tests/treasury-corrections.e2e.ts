@@ -379,3 +379,34 @@ test('treasury corrections stay localized, left-to-right and within a 390px dark
   expect(await browser.evaluate(() => document.body.dataset.adminTheme)).toBe('dark');
   expect(await browser.evaluate(() => /[٠-٩]/.test(document.body.innerText))).toBe(false);
 });
+
+test('treasury variance closure stays right-to-left and within a 390px light Arabic viewport', { session: 'admin', tags: ['treasury'] }, async ({ app, browser, screen }) => {
+  const double = createTreasuryDouble();
+  await browser.route(/\/api\/admin\/treasury(\/|\?|$)/, double.handle);
+  await app.open('/');
+  await browser.evaluate(() => {
+    localStorage.setItem('damascene.auth.staff.language.v1', 'ar');
+    localStorage.setItem('damascene.auth.staff.theme.v1', 'light');
+  });
+  await browser.setViewport({ width: 390, height: 844 });
+  await app.restart();
+  const main = screen.getByRole('main');
+  await screen.getByRole('button', 'فتح القائمة').tap();
+  await screen.getByRole('navigation').getByRole('button', 'إدارة الخزائن').tap();
+  await expect(main.getByRole('heading', 'إدارة الخزائن', { level: 1 })).toBeVisible();
+
+  const branchRow = main.getByRole('row').filter({ hasText: double.branch.name });
+  await branchRow.getByRole('button', 'سحب نقد').tap();
+  const dialog = screen.getByRole('dialog');
+  expect(await dialog.getAttribute('dir')).toBe('rtl');
+  await dialog.getByText('+ تسجيل عدّ فعلي أو فرق جرد', { exact: true }).tap();
+  await dialog.getByLabel('النقد الفعلي قبل السحب').fill('120');
+  await dialog.getByRole('checkbox', /إغلاق الفرق بتسوية رصيد المتجر/).tap();
+  await dialog.getByLabel('سبب الفرق (إلزامي)').fill('Unrecorded cash sale');
+  await expect(dialog.getByTestId('management-after-withdrawal')).toHaveText('170.00 $');
+  await expect.poll(() => browser.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).opacity)).toBe('1');
+  await app.screenshot('116-withdrawal-variance-closure-arabic-light-390');
+  expect(await browser.evaluate(() => document.body.dataset.adminTheme)).toBe('light');
+  expect(await browser.evaluate(() => /[٠-٩]/.test(document.body.innerText))).toBe(false);
+});
