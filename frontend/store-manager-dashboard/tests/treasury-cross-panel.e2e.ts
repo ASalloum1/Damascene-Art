@@ -140,9 +140,11 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     const adjustmentMovement = statement.getByTestId('cash-movement-item').filter({ hasText: 'Cross-panel E2E unrecorded sale' });
     await expect(adjustmentMovement).toContainText('تسوية فرق جرد');
     await expect(adjustmentMovement).toContainText(adjustmentReference);
-    const reversalMovement = statement.getByTestId('cash-movement-item').filter({ hasText: reversalReference });
+    // The reversed adjustment carries a "معكوسة · TR-…" badge, so find the reversal by its reason.
+    await expect(adjustmentMovement).toContainText(`معكوسة · ${reversalReference}`);
+    const reversalMovement = statement.getByTestId('cash-movement-item').filter({ hasText: 'Cross-panel E2E sale was already recorded' });
     await expect(reversalMovement).toContainText('عكس حركة');
-    await expect(reversalMovement).toContainText('Cross-panel E2E sale was already recorded');
+    await expect(reversalMovement).toContainText(reversalReference);
     await statement.getByRole('button', 'إغلاق النافذة المنبثقة').tap();
 
     // English, dark and 390px states of the same section.
