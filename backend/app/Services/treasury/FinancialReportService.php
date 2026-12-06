@@ -361,8 +361,8 @@ class FinancialReportService
                 if ((int) $count->store_id !== $lockedStore->id) {
                     throw ValidationException::withMessages(['count_id' => 'The cash count belongs to another site.']);
                 }
-                $latestCount = TreasuryCashCount::query()->where('store_id', $lockedStore->id)
-                    ->orderByDesc('counted_at')->orderByDesc('id')->lockForUpdate()->first();
+                $latestCount = $this->latestCountQuery($lockedStore->id, CarbonImmutable::now($this->timezone)->format('Y-m-d H:i:s'))
+                    ->lockForUpdate()->first();
                 if (! $latestCount || $latestCount->id !== $count->id) {
                     throw new HttpException(409, 'Only the latest cash count can be adjusted.');
                 }
@@ -422,10 +422,11 @@ class FinancialReportService
                     'store_id' => $lockedStore->system_key === 'online-store' ? null : $lockedStore->id,
                     'type' => 'financial',
                     'title' => 'تسوية فرق جرد الخزينة',
-                    'description' => sprintf('سجّل %s تسوية فرق الجرد %s في %s. الرصيد الدفتري بعد التسوية %s. السبب: %s',
+                    'description' => sprintf('سجّل %s تسوية فرق الجرد %s في %s بمبلغ %s. الرصيد الدفتري بعد التسوية %s. السبب: %s',
                         ApiPresenter::fullName($actor->first_name, $actor->last_name) ?: 'مدير المتاجر',
                         $adjustment->reference,
                         $lockedStore->name,
+                        ($varianceCents < 0 ? '-' : '+').$this->money(abs($varianceCents)),
                         $this->money($balanceAfter),
                         $reason,
                     ),
@@ -517,7 +518,7 @@ class FinancialReportService
         $operation = $this->reversibleOperation($selectedMovement);
 
         try {
-            return DB::transaction(function () use ($actor, $movementId, $selectedMovement, $operation, $storeExpectedCents, $managementExpectedCents, $reason, $idempotencyKey, $fingerprint): array {
+            return DB::transaction(function () use ($actor, $selectedMovement, $operation, $storeExpectedCents, $managementExpectedCents, $reason, $idempotencyKey, $fingerprint): array {
                 $lockedStores = $this->lockStoresInOrder($operation['store_id'] === null ? [] : [$operation['store_id']]);
                 $store = $operation['store_id'] === null ? null : $lockedStores->get($operation['store_id']);
                 if ($operation['store_id'] !== null && ! $store) {
@@ -545,8 +546,7 @@ class FinancialReportService
                     ->where('source_type', $selectedMovement->source_type)
                     ->where('source_id', $selectedMovement->source_id)
                     ->orderBy('id')->lockForUpdate()->get();
-                if ($originalMovements->isEmpty() || $originalMovements->contains(fn (TreasuryMovement $movement): bool =>
-                    ($movement->store_id !== null && $movement->store_id !== $operation['store_id'])
+                if ($originalMovements->isEmpty() || $originalMovements->contains(fn (TreasuryMovement $movement): bool => ($movement->store_id !== null && $movement->store_id !== $operation['store_id'])
                     || ($movement->management_treasury_id !== null && $movement->management_treasury_id !== $operation['management_treasury_id'])
                 )) {
                     throw ValidationException::withMessages(['movement_id' => 'The original treasury operation has an invalid account movement group.']);
@@ -631,11 +631,12 @@ class FinancialReportService
                         'store_id' => $store->system_key === 'online-store' ? null : $store->id,
                         'type' => 'financial',
                         'title' => 'عكس حركة خزينة الإدارة',
-                        'description' => sprintf('سجّل %s القيد العكسي %s للحركة %s في %s. الرصيد الدفتري بعد العكس %s. السبب: %s',
+                        'description' => sprintf('سجّل %s القيد العكسي %s للحركة %s في %s بمبلغ %s. الرصيد الدفتري بعد العكس %s. السبب: %s',
                             ApiPresenter::fullName($actor->first_name, $actor->last_name) ?: 'مدير المتاجر',
                             $reversal->reference,
                             $operation['reference'],
                             $store->name,
+                            ($storeSignedCents < 0 ? '-' : '+').$this->money(abs($storeSignedCents)),
                             $this->money($storeAfter),
                             $reason,
                         ),
@@ -756,10 +757,21 @@ class FinancialReportService
     {
         $this->ensureAdmin($actor);
         $management = ManagementTreasury::query()->where('account_key', 'management')->firstOrFail();
-        $sites = $this->cashSites()->map(fn (Store $store): array => [
-            'store' => $this->mapCashSite($store),
-            'balance' => $this->money($this->balanceCentsForStore($store->id)),
-        ])->all();
+        $asOfSql = CarbonImmutable::now($this->timezone)->format('Y-m-d H:i:s');
+        $sites = $this->cashSites()->map(function (Store $store) use ($asOfSql): array {
+            $balanceCents = $this->balanceCentsForStore($store->id);
+            $latestCount = $this->latestCountThrough($store, $asOfSql);
+
+            return [
+                'store' => $this->mapCashSite($store),
+                'balance' => $this->money($balanceCents),
+                'latest_count' => $latestCount ? [
+                    ...$this->mapCount($latestCount),
+                    'adjustment_reference' => $this->activeVarianceAdjustment($latestCount->id)?->reference,
+                ] : null,
+                'cash_count_status' => $this->buildCashCountStatus($latestCount, $balanceCents),
+            ];
+        })->all();
         $movements = TreasuryWithdrawal::query()->with([
             'sourceStore:id,name,kind,system_key',
             'withdrawnBy:id,first_name,last_name',
@@ -1129,7 +1141,7 @@ class FinancialReportService
                     ? null
                     : TreasuryCashCount::query()->whereKey($cashCountId)->lockForUpdate()->firstOrFail();
                 if ($cashCount && ((int) $cashCount->store_id !== $lockedStore->id
-                    || $this->cents($cashCount->calculated_amount) !== $expectedCents)) {
+                    || $this->countSnapshotCents($cashCount) !== $expectedCents)) {
                     throw ValidationException::withMessages([
                         'cash_count_id' => 'Choose a cash count for this site and ledger snapshot.',
                     ]);
@@ -1447,8 +1459,13 @@ class FinancialReportService
             ->whereIn('original_source_type', $reversalSourceIds->pluck(0)->unique()->all())
             ->whereIn('original_source_id', $reversalSourceIds->pluck(1)->unique()->all())
             ->get()->keyBy(fn (TreasuryMovementReversal $reversal): string => $reversal->original_source_type.':'.$reversal->original_source_id);
+        $managementLegs = TreasuryMovement::query()->where('management_treasury_id', $managementTreasuryId)
+            ->whereIn('source_type', ['treasury_withdrawal', 'management_treasury_spending', 'management_treasury_deposit', 'site_cash_funding'])
+            ->get(['id', 'source_type', 'source_id'])
+            ->keyBy(fn (TreasuryMovement $movement): string => $movement->source_type.':'.$movement->source_id);
         $withReversalLink = fn (array $movement): array => [
             ...$movement,
+            'movement_id' => $managementLegs->get($movement['source_type'].':'.$movement['id'])?->id,
             'reversed_by' => $reversalRows->get($movement['source_type'].':'.$movement['id'])?->reference,
         ];
         $reversals = TreasuryMovementReversal::query()->with(['store:id,name,kind,system_key', 'reversedBy:id,first_name,last_name'])
@@ -1457,7 +1474,10 @@ class FinancialReportService
             ->map(fn (TreasuryMovementReversal $reversal): array => [
                 'id' => $reversal->id,
                 'type' => 'movement_reversal',
+                'source_type' => 'treasury_movement_reversal',
                 'reference' => $reversal->reference,
+                'movement_id' => null,
+                'reversed_by' => null,
                 'original_reference' => $reversal->original_reference,
                 'amount' => $this->money(abs($this->cents($reversal->management_signed_amount))),
                 'signed_amount' => $this->money($this->cents($reversal->management_signed_amount)),
@@ -1633,6 +1653,7 @@ class FinancialReportService
                 'id' => 'treasury_withdrawal-'.$withdrawal->id,
                 'type' => 'treasury_withdrawal',
                 'reference' => $withdrawal->reference,
+                'movement_id' => $this->storeLegId('treasury_withdrawal', $withdrawal->id, $store->id),
                 'reversed_by' => $this->reversalReference('treasury_withdrawal', $withdrawal->id),
                 'signed_amount' => '-'.$this->money($this->cents($withdrawal->amount)),
                 'direction' => 'outgoing',
@@ -1650,6 +1671,7 @@ class FinancialReportService
                 'id' => 'site_cash_funding-'.$funding->id,
                 'type' => 'site_cash_funding',
                 'reference' => $funding->reference,
+                'movement_id' => $this->storeLegId('site_cash_funding', $funding->id, $store->id),
                 'reversed_by' => $this->reversalReference('site_cash_funding', $funding->id),
                 'signed_amount' => $this->money($this->cents($funding->amount)),
                 'direction' => 'incoming',
@@ -1667,6 +1689,8 @@ class FinancialReportService
                 'id' => 'treasury_variance_adjustment-'.$adjustment->id,
                 'type' => 'treasury_variance_adjustment',
                 'reference' => $adjustment->reference,
+                'movement_id' => $this->storeLegId('treasury_variance_adjustment', $adjustment->id, $store->id),
+                'reversed_by' => $this->reversalReference('treasury_variance_adjustment', $adjustment->id),
                 'signed_amount' => $this->money($this->cents($adjustment->variance_amount)),
                 'direction' => $this->cents($adjustment->variance_amount) >= 0 ? 'incoming' : 'outgoing',
                 'amount' => $this->money(abs($this->cents($adjustment->variance_amount))),
@@ -1683,6 +1707,8 @@ class FinancialReportService
                 'id' => 'treasury_movement_reversal-'.$reversal->id,
                 'type' => 'movement_reversal',
                 'reference' => $reversal->reference,
+                'movement_id' => null,
+                'reversed_by' => null,
                 'reverses_reference' => $reversal->original_reference,
                 'signed_amount' => $this->money($this->cents($reversal->store_signed_amount)),
                 'direction' => $this->cents($reversal->store_signed_amount) >= 0 ? 'incoming' : 'outgoing',
@@ -1696,6 +1722,34 @@ class FinancialReportService
             ->sortBy(fn (array $movement): string => $movement['posted_at'].'-'.$movement['reference'])
             ->values()
             ->all();
+    }
+
+    /**
+     * The book balance a count reconciles with: its calculated snapshot, or, once an active
+     * (unreversed) variance adjustment closed its difference, the counted cash itself.
+     */
+    private function countSnapshotCents(TreasuryCashCount $count): int
+    {
+        return $this->activeVarianceAdjustment($count->id)
+            ? $this->cents($count->actual_amount)
+            : $this->cents($count->calculated_amount);
+    }
+
+    private function activeVarianceAdjustment(int $countId): ?TreasuryVarianceAdjustment
+    {
+        return TreasuryVarianceAdjustment::query()
+            ->where('treasury_cash_count_id', $countId)
+            ->whereNotExists(fn ($query) => $query->selectRaw('1')->from('treasury_movement_reversals')
+                ->where('original_source_type', 'treasury_variance_adjustment')
+                ->whereColumn('original_source_id', 'treasury_variance_adjustments.id'))
+            ->orderByDesc('id')
+            ->first();
+    }
+
+    private function storeLegId(string $sourceType, int $sourceId, int $storeId): ?int
+    {
+        return TreasuryMovement::query()->where('source_type', $sourceType)
+            ->where('source_id', $sourceId)->where('store_id', $storeId)->value('id');
     }
 
     private function reversalReference(string $sourceType, int $sourceId): ?string
@@ -1944,13 +1998,19 @@ class FinancialReportService
 
     private function latestCountThrough(Store $store, string $asOfSql): ?TreasuryCashCount
     {
-        return TreasuryCashCount::query()
+        return $this->latestCountQuery($store->id, $asOfSql)
             ->with(['store:id,name', 'countedBy:id,first_name,last_name'])
-            ->where('store_id', $store->id)
+            ->first();
+    }
+
+    /** The single definition of a site's latest cash count, shared by reports and variance adjustment. */
+    private function latestCountQuery(int $storeId, string $asOfSql): Builder
+    {
+        return TreasuryCashCount::query()
+            ->where('store_id', $storeId)
             ->where('counted_at', '<=', $asOfSql)
             ->orderByDesc('counted_at')
-            ->orderByDesc('id')
-            ->first();
+            ->orderByDesc('id');
     }
 
     /** @return array<string, mixed> */
@@ -1965,8 +2025,16 @@ class FinancialReportService
             ];
         }
 
-        $countedCents = $this->cents($latestCount->actual_amount);
-        $calculatedAtCountCents = $this->cents($latestCount->calculated_amount);
+        // Movements recorded against the count itself (its active variance adjustment and a
+        // withdrawal that consumed it) keep the count current instead of making it stale.
+        $linkedWithdrawalCents = $this->cents(TreasuryWithdrawal::query()
+            ->where('treasury_cash_count_id', $latestCount->id)
+            ->whereNotExists(fn ($query) => $query->selectRaw('1')->from('treasury_movement_reversals')
+                ->where('original_source_type', 'treasury_withdrawal')
+                ->whereColumn('original_source_id', 'treasury_withdrawals.id'))
+            ->sum('amount'));
+        $countedCents = $this->cents($latestCount->actual_amount) - $linkedWithdrawalCents;
+        $calculatedAtCountCents = $this->countSnapshotCents($latestCount) - $linkedWithdrawalCents;
         $currentDiffCents = $countedCents - $currentCalculatedCents;
         $balanceChanged = $currentCalculatedCents !== $calculatedAtCountCents;
 
@@ -2014,8 +2082,12 @@ class FinancialReportService
             'customer_return_refund' => 'RET-'.$movement->source_id,
             'branch_settlement_sent' => $settlement ? $settlement->reference() : 'BS-'.str_pad((string) $movement->source_id, 4, '0', STR_PAD_LEFT),
             'branch_settlement_receipt' => 'BS-'.str_pad((string) $movement->source_id, 4, '0', STR_PAD_LEFT),
+            'treasury_withdrawal' => TreasuryWithdrawal::query()->whereKey($movement->source_id)->value('reference'),
+            'site_cash_funding' => TreasuryFunding::query()->whereKey($movement->source_id)->value('reference'),
+            'treasury_variance_adjustment' => TreasuryVarianceAdjustment::query()->whereKey($movement->source_id)->value('reference'),
+            'treasury_movement_reversal' => $base['reference'],
             default => strtoupper($type).'-'.$movement->source_id,
-        };
+        } ?? strtoupper($type).'-'.$movement->source_id;
 
         [$descAr, $descEn] = match ($type) {
             'pos_sale' => ['فاتورة بيع حضوري مؤكدة', 'Confirmed in-store POS invoice'],
@@ -2032,10 +2104,15 @@ class FinancialReportService
             ],
             'branch_settlement_receipt' => ['استلام دفعة تسديد من المتجر الإلكتروني', 'Settlement payment received from Online Store'],
             'opening_cash' => ['رصيد نقدي افتتاحي مسجّل', 'Recorded opening cash entry'],
+            'treasury_withdrawal' => ['سحب إلى خزينة الإدارة', 'Withdrawal to Management Treasury'],
+            'site_cash_funding' => ['تحويل عهدة من خزينة الإدارة', 'Float Transfer from Management Treasury'],
+            'treasury_variance_adjustment' => ['تسوية فرق جرد', 'Treasury Variance Adjustment'],
+            'treasury_movement_reversal' => ['عكس حركة', 'Movement Reversal'],
             default => ['حركة خزينة نقدية ('.$type.')', 'Cash treasury movement ('.$type.')'],
         };
 
-        return $base + [
+        return [
+            ...$base,
             'time' => $time,
             'reference' => $ref,
             'description_ar' => $descAr,
