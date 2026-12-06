@@ -68,6 +68,7 @@ test('branch dashboard renders Design B, 3-section treasury, persisted cash coun
   await expect(screen.getByTestId('branch-treasury-section-1')).toBeVisible();
   await expect(screen.getByTestId('branch-treasury-section-2')).toBeVisible();
   await expect(screen.getByTestId('branch-treasury-section-3')).toBeVisible();
+  await expect(screen.getByTestId('conditional-admin-section')).toHaveCount(0);
   const movementsToggle = screen.getByTestId('cash-movements-toggle');
   await expect(movementsToggle).toHaveAttribute('aria-expanded', 'false');
   await movementsToggle.tap();

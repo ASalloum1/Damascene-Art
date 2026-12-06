@@ -68,6 +68,18 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     expect((await managerLogin).status).toBe(200);
     await expect(browser).toHaveURL('/store/');
 
+    // The home workbench statement shows the funding only in its conditional management section (#95).
+    await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+    await main.getByTestId('open-treasury-popup').tap();
+    const statement = screen.getByTestId('centered-popup-dialog');
+    const managementSection = statement.getByTestId('conditional-admin-section');
+    await expect(managementSection).toContainText('حركات الإدارة على الخزينة اليوم');
+    await expect(managementSection).toContainText('تمويل من خزينة الإدارة');
+    await expect(managementSection).toContainText(reference);
+    await expect(managementSection).toContainText('+25 $');
+    await expect(statement.getByTestId('branch-treasury-section-3')).toContainText('صافي حركات الإدارة (+25 $)');
+    await statement.getByRole('button', 'إغلاق النافذة المنبثقة').tap();
+
     await app.open('/store/?page=financial-reports&tab=treasury');
     await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
     const movements = main.getByRole('region', 'حركات إدارية على الخزينة');
@@ -81,8 +93,10 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await expect(main.getByRole('region', 'حركات إدارية على الخزينة').getByText(reference)).toBeVisible();
     await expect(main.getByText('225 $', { exact: true })).toBeVisible();
 
-    await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', /الإشعارات/).tap();
-    await expect(main.getByRole('heading', 'إدارة الإشعارات', { level: 1 })).toBeVisible();
-    await expect(screen.getByRole('listitem', new RegExp(`${reference}.*Cross-panel E2E funding`))).toBeVisible();
+    await screen.getByRole('button', /^الإشعارات/).tap();
+    const notifications = screen.getByRole('dialog', 'لوحة الإشعارات');
+    await expect(notifications).toBeVisible({ timeout: 10_000 });
+    await expect(notifications).toContainText(reference);
+    await expect(notifications).toContainText('Cross-panel E2E funding');
   });
 }

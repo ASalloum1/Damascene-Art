@@ -1042,6 +1042,33 @@
   background: var(--wb-surface);
 }
 
+.acctSection.acctSectionAdmin {
+  border-color: var(--wb-gold-border);
+}
+
+.acctSectionHead.acctSectionHeadAdmin {
+  background: var(--wb-gold-bg);
+  border-block-end-color: var(--wb-gold-border);
+}
+
+.adminMovementBody {
+  min-width: 0;
+}
+
+.adminMovementTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.adminMovementRef {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--wb-ink);
+  font-variant-numeric: tabular-nums;
+}
+
 .acctSectionHead {
   padding: 11px 14px;
   border-block-end: 1px solid var(--wb-border);
