@@ -560,7 +560,7 @@ class ProductRequestService
     public static function directAddImageRules(): array
     {
         return [
-            'image' => ['nullable', 'required_without_all:product_id,images', 'prohibits:images', 'image', 'mimes:jpeg,jpg,png,webp', 'max:10240'],
+            'image' => ['nullable', 'required_without_all:product_id,images', 'prohibits:images', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
             'images' => ['sometimes', 'array', 'min:1', 'max:'.ProductImageGalleryService::MAX_IMAGES, 'prohibits:product_id'],
             'images.*' => ['required', 'file', 'image', 'mimes:jpeg,jpg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:5120'],
             'primary_index' => ['sometimes', 'integer', 'min:0'],

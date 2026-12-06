@@ -299,7 +299,8 @@ class PortalController extends Controller
                 'new_price' => ['nullable', 'numeric', 'min:0'],
                 'quantity' => ['nullable', 'integer', 'min:0'],
                 'amount' => ['nullable', 'integer', 'min:0'],
-                'image' => ['nullable', 'string', 'max:255'],
+                // The gallery is the source; products.image only mirrors its primary.
+                'image' => ['prohibited'],
                 'images' => ['sometimes', 'array', 'min:1', 'max:5'],
                 'images.*' => ['required', 'file', 'image', 'mimes:jpeg,jpg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:5120'],
                 'status' => ['nullable', 'string', 'max:255'],

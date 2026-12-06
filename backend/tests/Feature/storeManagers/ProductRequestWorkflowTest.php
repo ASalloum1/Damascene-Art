@@ -811,6 +811,7 @@ class ProductRequestWorkflowTest extends TestCase
         $post(['images' => [$png('large.png')->size(5121)]])->assertUnprocessable();
         $post(['images' => [$png('a.png'), $png('b.png')], 'primary_index' => 2])->assertUnprocessable()->assertJsonValidationErrors('primary_index');
         $post(['images' => [$png('a.png')], 'image' => $png('legacy.png')])->assertUnprocessable();
+        $post(['image' => $png('legacy-large.png')->size(5121)])->assertUnprocessable()->assertJsonValidationErrors('image');
         $post([])->assertUnprocessable();
         $this->assertDatabaseCount('products', 0);
         $this->assertDatabaseCount('product_images', 0);
