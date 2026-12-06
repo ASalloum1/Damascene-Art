@@ -44,6 +44,16 @@ async function expectToast(screen, browser, { english, text }: { english: boolea
   }, !english)).toBe(true);
 }
 
+/** The computed direction of the innermost element in the open window that shows this message. */
+async function messageDirection(browser, text: string) {
+  return browser.evaluate((message: string) => {
+    const dialog = [...document.querySelectorAll('[role="dialog"]')].at(-1);
+    const holders = [...(dialog?.querySelectorAll('*') ?? [])].filter((node) => node.textContent?.includes(message));
+    const innermost = holders.find((node) => ![...node.children].some((child) => child.textContent?.includes(message)));
+    return innermost ? getComputedStyle(innermost).direction : 'missing';
+  }, text);
+}
+
 test('the Admin add and edit windows show the scene section under the gallery and raise toasts in the window language', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const productName = `E2E Window State ${Date.now()}`;
@@ -59,13 +69,18 @@ test('the Admin add and edit windows show the scene section under the gallery an
   await expect(scene.getByRole('button', 'Generate Scene')).toBeDisabled();
   await expectSceneUnderGallery(browser, 'Product Photos', 'Marketing Scene', 'Product name');
 
-  await intake.getByRole('region', 'Product Photos').getByRole('button', 'Upload product photos by dragging or clicking').setInputFiles(FIXTURE);
-  await expect(scene.getByText('Source photo ready for scene generation')).toBeVisible();
-  await expect(scene.getByRole('button', 'Generate Scene')).toBeEnabled();
+  // The submit error reads left to right in English.
   await intake.getByLabel('Product name').fill(productName);
   await intake.getByLabel('Approved price').fill('70');
   await intake.getByLabel('Material and specifications').fill('Damascene brass');
   await intake.getByLabel('Quantity').fill('1');
+  await intake.getByRole('button', 'Add & Approve Now').tap();
+  await expect(intake.getByRole('alert').filter({ hasText: 'Add at least one photo to create this product.' }).first()).toBeVisible();
+  expect(await messageDirection(browser, 'Add at least one photo to create this product.')).toBe('ltr');
+
+  await intake.getByRole('region', 'Product Photos').getByRole('button', 'Upload product photos by dragging or clicking').setInputFiles(FIXTURE);
+  await expect(scene.getByText('Source photo ready for scene generation')).toBeVisible();
+  await expect(scene.getByRole('button', 'Generate Scene')).toBeEnabled();
   const [created] = await Promise.all([
     browser.waitForResponse('**/api/admin/product-requests/direct-add'),
     intake.getByRole('button', 'Add & Approve Now').tap(),
