@@ -209,3 +209,9 @@
     max-height: 64svh;
   }
 }
+
+/* Prototype dark override: navigation arrows stay readable on the dark surface. */
+:global(body[data-auth-theme='dark']) .navBtn { color: #F3EDE2; background: #232B4A; }
+@media (prefers-color-scheme: dark) {
+  :global(body[data-auth-theme='system']) .navBtn { color: #F3EDE2; background: #232B4A; }
+}
