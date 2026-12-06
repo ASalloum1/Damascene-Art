@@ -1,7 +1,8 @@
 // The approved #86 add window for the stores manager (ProductIntakeDialogPrototype, commit 24c50983): a new card
 // from the header's "Add Product", or a batch for an existing card from its row menu, added and approved at once
-// into the chosen location. The photo control stays the app's own (#98 owns the image sections).
-import { useEffect, useMemo, useState } from 'react';
+// into the chosen location. A new card's photos use the approved #98 draft gallery (design A,
+// `prototype/product-multi-images` @ e13c4f18): 1 to 5 photos, the order as arranged and an independent primary.
+import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, QrCode } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import Modal from '../../components/ui/Modal.jsx';
@@ -11,7 +12,8 @@ import { productCode } from '../../../../shared/productCode.mjs';
 import { moneyText } from '../../../../shared/productRequestLabels.js';
 import '../../../../shared/approvedRestockTheme.css';
 import intake from '../../../../shared/productIntake.module.css';
-import PhotoUploadCard from '../../../../shared/PhotoUploadCard.jsx';
+import ProductGalleryDraftEditor from '../../../../shared/ProductGalleryDraftEditor.jsx';
+import { draftGallerySubmission } from '../../../../shared/productGallery.mjs';
 import { describeApiError, directAddProductRequest, fetchProductRequestLocations } from '../../api/adminApi.js';
 import { resolveImageUrl } from '../../utils/imageUrl.js';
 import QrCodePreview from '../../components/products/QrCodePreview.jsx';
@@ -27,16 +29,10 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
   const [locations, setLocations] = useState([]);
   const [loadError, setLoadError] = useState(null);
   const [form, setForm] = useState(INITIAL);
-  const [image, setImage] = useState(null);
+  const [images, setImages] = useState([]);
   const [qrEnabled, setQrEnabled] = useState(true);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
-  const imagePreview = useMemo(() => (image ? URL.createObjectURL(image) : ''), [image]);
-
-  useEffect(() => () => {
-    if (imagePreview) URL.revokeObjectURL(imagePreview);
-  }, [imagePreview]);
-
   useEffect(() => {
     const controller = new AbortController();
     fetchProductRequestLocations({ signal: controller.signal })
@@ -60,6 +56,11 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
 
   async function submit(event) {
     event.preventDefault();
+    const gallery = product ? null : draftGallerySubmission(images);
+    if (gallery && gallery.files.length === 0) {
+      setActionError(english ? 'Add at least one photo to create this product.' : 'أضف صورة واحدة على الأقل لإنشاء المنتج.');
+      return;
+    }
     setBusy(true);
     setActionError('');
     let body;
@@ -73,7 +74,8 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
       body.append('price', form.price);
       body.append('quantity', form.quantity);
       body.append('qr_enabled', qrEnabled ? '1' : '0');
-      if (image) body.append('image', image);
+      gallery.files.forEach((file) => body.append('images[]', file));
+      body.append('primary_index', String(gallery.primaryIndex));
     }
     try {
       await directAddProductRequest(body);
@@ -119,7 +121,7 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
           </div>
         ) : (
           <>
-            <div className={styles.wideField}><PhotoUploadCard file={image} previewUrl={imagePreview} onChange={setImage} required english={english} /></div>
+            <div className={styles.wideField}><ProductGalleryDraftEditor images={images} onChange={setImages} required busy={busy} productName={form.name.trim()} /></div>
             <label>{english ? 'Product name' : 'اسم الصنف'}<input required maxLength={255} value={form.name} onChange={change('name')} /></label>
             <label>{english ? 'Approved price' : 'السعر المعتمد'}<input required type="number" min="0" step="0.01" value={form.price} onChange={change('price')} /></label>
             <label className={styles.wideField}>{english ? 'Material and specifications' : 'المادة والمواصفات'}<textarea required rows={3} value={form.details} onChange={change('details')} /></label>
