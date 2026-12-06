@@ -96,6 +96,33 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     const reversalReference = (await reversal.json<{ data: { reversal: { reference: string } } }>()).data.reversal.reference;
     await expect(main.getByText(`تم تسجيل القيد العكسي للحركة ${adjustmentReference} مع حفظ الحركة الأصلية في السجل.`, { exact: true })).toBeVisible();
 
+    // Owner decision 4: the reopened variance is adjusted again from the store row, then that adjustment
+    // is reversed from the same row through the real backend (net zero on the store treasury).
+    await expect(branchRow.getByRole('button', 'عكس التسوية')).toHaveCount(0);
+    await branchRow.getByRole('button', 'تسوية الفرق').tap();
+    dialog = screen.getByRole('dialog');
+    await dialog.getByLabel('سبب الفرق (إلزامي)').fill('Cross-panel E2E row adjustment');
+    const rowAdjustmentResponse = browser.waitForResponse('**/api/admin/treasury/variance-adjustments');
+    await dialog.getByRole('button', /تثبيت تسوية/).tap();
+    const rowAdjustment = await rowAdjustmentResponse;
+    expect(rowAdjustment.status).toBe(201);
+    const rowAdjustmentReference = (await rowAdjustment.json<{ data: { adjustment: { reference: string } } }>()).data.adjustment.reference;
+    await expect(main.getByText('تم تسجيل تسوية فرق الجرد وإشعار مدير المتجر.', { exact: true })).toBeVisible();
+    await branchRow.getByRole('button', 'عكس التسوية').tap();
+    dialog = screen.getByRole('dialog');
+    await expect(dialog).toContainText(`عكس حركة (${rowAdjustmentReference})`);
+    await expect(dialog.getByTestId('reversal-store-effect')).toHaveText('-5.00 $ (220.00 $ → 215.00 $)');
+    await expect(dialog.getByTestId('reversal-management-effect')).toHaveCount(0);
+    await dialog.getByLabel('سبب القيد العكسي (إلزامي)').fill('Cross-panel E2E row reversal');
+    const rowReversalResponse = browser.waitForResponse('**/api/admin/treasury/reversals');
+    await dialog.getByRole('button', `تثبيت القيد العكسي لـ ${rowAdjustmentReference}`).tap();
+    const rowReversal = await rowReversalResponse;
+    expect(rowReversal.status).toBe(201);
+    expect((await rowReversal.json<{ data: { reversal: { original_reference: string } } }>()).data.reversal.original_reference).toBe(rowAdjustmentReference);
+    await expect(main.getByText(`تم تسجيل القيد العكسي للحركة ${rowAdjustmentReference} مع حفظ الحركة الأصلية في السجل.`, { exact: true })).toBeVisible();
+    await expect(branchRow.getByRole('button', 'عكس التسوية')).toHaveCount(0);
+    await expect(branchRow.getByRole('button', 'تسوية الفرق')).toBeVisible();
+
     // The Admin home rail card reads the same management treasury: 100 deposited, 25 funded, 10 withdrawn.
     await screen.getByRole('navigation').getByRole('button', 'الرئيسية').tap();
     const managementCard = main.getByTestId('management-treasury-rail-card');
