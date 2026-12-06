@@ -43,7 +43,7 @@ const reverbAppKey = 'damascene-e2e-key';
 // through the real backend draft and save routes. It answers with the image fixture.
 const sceneServicePort = await freePort();
 const sceneServiceUrl = `http://127.0.0.1:${sceneServicePort}`;
-const sceneImageBase64 = readFileSync(path.join(appDir, 'tests/fixtures/product-request.png')).toString('base64');
+const sceneImageBase64 = readFileSync(path.join(appDir, 'tests/fixtures/gallery-landscape.png')).toString('base64');
 const sceneService = createHttpServer(async (request, response) => {
   const url = new URL(request.url, sceneServiceUrl);
   response.setHeader('content-type', 'application/json');

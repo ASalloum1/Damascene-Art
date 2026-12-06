@@ -4,7 +4,8 @@ import { expect } from 'e2e';
 // Spec #131: the approved #98 gallery (design A, `prototype/product-multi-images` @ e13c4f18) in the Admin
 // direct-add window and the «تعديل البطاقة» window. Staff order is kept as arranged and the primary is
 // independent of position; deleting the primary promotes the first remaining photo; the upload card is last.
-const FIXTURE = 'tests/fixtures/product-request.png';
+const FIXTURE = 'tests/fixtures/gallery-landscape.png';
+const SCENE_PAGE_FIXTURE = 'tests/fixtures/product-request.png';
 const ARABIC_INDIC_DIGITS = /[٠-٩۰-۹]/;
 
 type GalleryRow = { id: number; is_primary: boolean; source: string; image_url: string; sort_order: number };
@@ -54,6 +55,17 @@ async function settleOn(browser, regionName: string) {
   }, regionName);
 }
 
+/** The open lightbox shows the full photo at a real size, not just its thumbnails. */
+async function lightboxImageWidth(browser) {
+  return browser.evaluate(async () => {
+    const dialog = [...document.querySelectorAll('[role="dialog"]')].at(-1);
+    const image = [...(dialog?.querySelectorAll('img') ?? [])].find((node) => !node.closest('button'));
+    await new Promise((resolve) => { setTimeout(resolve, 450); });
+    await image?.decode().catch(() => undefined);
+    return image ? image.getBoundingClientRect().width : 0;
+  });
+}
+
 async function noHorizontalScroll(browser) {
   return browser.evaluate(() => {
     const dialog = document.querySelector('[role="dialog"]');
@@ -101,6 +113,7 @@ test('an admin adds a card with an ordered gallery and manages its photos and sc
   await draft.getByRole('button', 'معاينة مكبّرة للصورة 1').tap();
   const lightbox = screen.getByRole('dialog', `معاينة صور: ${productName}`);
   await expect(lightbox).toBeVisible();
+  expect(await lightboxImageWidth(browser)).toBeGreaterThan(200);
   await lightbox.getByRole('button', 'الصورة التالية').tap();
   await lightbox.getByRole('button', 'إغلاق المعاينة').tap();
   await expect(lightbox).toHaveCount(0);
@@ -179,6 +192,18 @@ test('an admin adds a card with an ordered gallery and manages its photos and sc
   expect(await noHorizontalScroll(browser)).toBe(true);
   await settleOn(browser, 'إدارة صور المنتج');
   await app.screenshot('edit-card-ar-light-390');
+
+  // The details window shows the saved gallery read-only, the primary first.
+  await browser.setViewport({ width: 1280, height: 900 });
+  await edit.getByRole('button', 'إغلاق').first().tap();
+  await expect(edit).toHaveCount(0);
+  await row().getByRole('button', 'خيارات').tap();
+  await screen.getByRole('menuitem', 'عرض الصنف').tap();
+  const details = screen.getByRole('dialog', productName);
+  await expect(details.getByRole('button', 'تكبير صورة الصنف')).toContainText('الأساسية', { timeout: 10_000 });
+  await expect.poll(() => browser.evaluate(() => document.querySelectorAll('[aria-label="معرض صور الصنف"] button').length)).toBe(3);
+  await browser.evaluate(() => new Promise((resolve) => { setTimeout(resolve, 450); }));
+  await app.screenshot('details-ar-light-1280');
 });
 
 test('the gallery windows work in English dark at 390×844', { session: 'admin' }, async ({ app, browser, screen }) => {
@@ -242,6 +267,7 @@ test('the gallery windows work in English dark at 390×844', { session: 'admin' 
   await gallery.getByRole('button', 'Open full preview for photo 2').tap();
   const lightbox = screen.getByRole('dialog', `Photo preview: ${productName}`);
   await expect(lightbox).toBeVisible();
+  expect(await lightboxImageWidth(browser)).toBeGreaterThan(200);
   await app.screenshot('lightbox-en-dark-390');
   await lightbox.getByRole('button', 'Close preview').tap();
   await expect(lightbox).toHaveCount(0);
@@ -279,7 +305,7 @@ test('an admin explicitly adds a generated scene without promoting it to primary
   await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await main.getByLabel('ابحث عن منتج').fill('E2E Scene Gallery Product');
   await main.getByRole('option', /E2E Scene Gallery Product/).tap();
-  await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles(FIXTURE);
+  await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles(SCENE_PAGE_FIXTURE);
   const theme = main.getByRole('button', 'اختيار النمط: دمشق القديمة');
   await theme.tap();
   await expect(theme).toHaveAttribute('aria-pressed', 'true');
