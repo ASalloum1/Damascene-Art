@@ -9,17 +9,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import QRCode from 'qrcode';
-import {
-  BinaryBitmap,
-  HybridBinarizer,
-  QRCodeReader,
-  RGBLuminanceSource,
-} from '@zxing/library';
+import zxing from '@zxing/library';
 import {
   ERROR_CORRECTION_LEVEL,
   PAIRING_PIXELS_PER_MODULE,
   QUIET_ZONE_MODULES,
 } from '../src/utils/qrCodeImage.js';
+
+// Node 22 cannot detect this CJS build's named exports.
+const { BinaryBitmap, HybridBinarizer, QRCodeReader, RGBLuminanceSource } = zxing;
 
 const SEED = 0x183;
 const PAYLOAD_COUNT = 600;
