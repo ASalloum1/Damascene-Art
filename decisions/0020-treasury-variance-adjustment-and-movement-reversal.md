@@ -4,7 +4,7 @@ Accepted on 2026-12-06 for ticket #116 under spec #132, following the owner's de
 
 ## Variance adjustment
 
-- An adjustment applies only to the site's latest cash count, using the same "latest count as of now" query as the statement and withdrawal checks. Adjusting an older count would rewrite a balance that later counts already observed.
+- An adjustment applies only to the site's latest cash count, using the same "latest count as of now" query as the daily statement, the workbench and the management treasury view. Adjusting an older count would rewrite a balance that later counts already observed.
 - A count has at most one adjustment that is not reversed. After that adjustment is reversed, the same count may be adjusted again, with a new reason, while it is still the latest count. The original adjustment and its reversal stay in history.
 - The adjustment posts one site movement equal to the count's saved variance. It never touches the management treasury.
 - While an unreversed adjustment exists, the count's book snapshot is its counted cash, so a withdrawal citing that count passes the count check.
