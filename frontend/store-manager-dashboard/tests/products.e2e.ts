@@ -63,7 +63,14 @@ test('a branch submits new stock and the Online Manager approves it once', async
   await intake.getByLabel('الكمية الواردة').fill('4');
   // #131's proposed gallery replaces #130's temporary photo card in the branch add window.
   await intake.getByLabel('اختيار صور المعرض').setInputFiles('tests/fixtures/product-request.png');
-  await expect(intake.getByLabel('معاينة الصورة 1')).toBeVisible();
+  const addGallery = intake.getByRole('region', 'صور المنتج');
+  await expect(addGallery.getByRole('article', 'صورة المنتج رقم 1').getByText('الصورة الأساسية')).toBeVisible();
+  await expect(addGallery.getByText('1 / 5', { exact: true })).toBeVisible();
+  await expect(addGallery.getByText('مضافة')).toHaveCount(0);
+  expect(await browser.evaluate(() => {
+    const grid = document.querySelector('[role="dialog"] section[aria-label="صور المنتج"] article')?.parentElement;
+    return grid?.lastElementChild?.getAttribute('role') === 'button';
+  })).toBe(true);
   await app.screenshot('new-product-request-modal-ar-light-desktop');
   await browser.setViewport({ width: 390, height: 844 });
   await expectMobileDrawerClosed(browser);
