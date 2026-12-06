@@ -43,16 +43,16 @@ const ROLE_COPY = {
   },
   admin: {
     ar: {
-      scopeNote: 'حالات التدخل المفتوحة ومؤشرات القنوات وتدقيق مواقع البيع',
+      scopeNote: 'حالات التدخل المفتوحة ومؤشرات القنوات وتدقيق كل متجر',
       tasksTitle: 'بحاجة لمتابعتك',
       tasksHint: 'الفروقات وحالات التدخل المفتوحة أولاً، تليها مهام الإدارة الجارية.',
-      summaryTitle: 'ملخّص اليوم حسب القناة والمواقع',
+      summaryTitle: 'ملخّص اليوم حسب القناة والمتاجر',
     },
     en: {
-      scopeNote: 'Open interventions, channel indicators, and single-site auditing',
+      scopeNote: 'Open interventions, channel KPIs, and individual store auditing',
       tasksTitle: 'Needs Your Attention',
       tasksHint: 'Open discrepancies and interventions first, followed by active admin tasks.',
-      summaryTitle: 'Today by Channel & Locations',
+      summaryTitle: 'Today by Channel & Stores',
     },
   },
 };
@@ -120,7 +120,7 @@ function EmptyQueueState({ icons, role, isEn }) {
       </h3>
       <p>
         {role === 'admin'
-          ? (isEn ? 'All transfers, branch settlements, and physical cash counts are currently reconciled.' : 'جميع التحويلات ودفعات الفروع وعدّ الخزائن مطابقة حالياً، ويمكنك تدقيق أي موقع بيع من الجدول أدناه.')
+          ? (isEn ? 'All transfers, branch settlements, and physical cash counts are currently reconciled.' : 'جميع التحويلات ودفعات الفروع وعدّ الخزائن مطابقة حالياً، ويمكنك تدقيق أي متجر من الجدول أدناه.')
           : (isEn ? 'New transfers, settlement payments, or order tasks assigned to your scope will appear here automatically.' : 'أي تحويل جديد أو دفعة تسديد أو مهمة تجهيز ضمن نطاقك ستظهر هنا فور صدورها.')}
       </p>
     </div>
@@ -573,7 +573,7 @@ function CashMovementsAccordion({ icons, site, lang, isEn, onReverse }) {
             );
           }) : (
             <p className={styles.stateBox}>
-              {isEn ? 'No cash movements recorded for this site today.' : 'لا توجد حركات نقدية مسجّلة لهذا الموقع اليوم.'}
+              {isEn ? 'No cash movements recorded for this store today.' : 'لا توجد حركات نقدية مسجّلة لهذا المتجر اليوم.'}
             </p>
           )}
         </div>
@@ -665,13 +665,13 @@ function SitesAuditTable({ icons, sites, lang, isEn, onAuditSite, onWithdrawSite
         <div>
           <h2 id="admin-sites-heading" className={styles.panelTitle}>
             {isEn
-              ? `Sales Locations Comparison & Audit (${formatNum(sites.length)})`
-              : `مقارنة مواقع البيع وتدقيق حركة كل موقع (${formatNum(sites.length)})`}
+              ? `Stores Comparison & Audit (${formatNum(sites.length)})`
+              : `مقارنة المتاجر والأفرع وتدقيق حركتها (${formatNum(sites.length)})`}
           </h2>
           <p className={styles.panelHint}>
             {isEn
-              ? 'Online Store sales are reported separately from physical branch POS sales (Central Warehouse excluded). Select any location to open its treasury audit popup.'
-              : 'مبيعات الأونلاين منفصلة عن مبيعات الفروع الحضورية (مع استبعاد المستودع المركزي). اضغط على أي رقم أو زر «تدقيق» لعرض كشف الموقع.'}
+              ? 'Online Store sales are reported separately from physical branch POS sales (Central Warehouse excluded). Select any store to open its treasury audit popup.'
+              : 'مبيعات الأونلاين منفصلة عن مبيعات الفروع الحضورية (مع استبعاد المستودع المركزي). اضغط على أي رقم أو زر «تدقيق» لعرض كشف المتجر.'}
           </p>
         </div>
       </div>
@@ -679,7 +679,7 @@ function SitesAuditTable({ icons, sites, lang, isEn, onAuditSite, onWithdrawSite
         <table className={styles.dataTable} data-testid="admin-sites-table">
           <thead>
             <tr>
-              <th>{isEn ? 'Location' : 'الموقع'}</th>
+              <th>{isEn ? 'Store / Branch' : 'المتجر / الفرع'}</th>
               <th>{isEn ? 'Today Sales' : 'مبيعات اليوم'}</th>
               <th>{isEn ? 'Direct Refunds' : 'الإرجاعات المباشرة'}</th>
               <th>{isEn ? 'Treasury' : 'الخزينة المحسوبة'}</th>
@@ -1718,7 +1718,7 @@ export default function DailyWorkbench({
   }
 
   const headerTitle = role === 'admin'
-    ? (isEn ? `Home · All Sales Locations (${formatNum(sites.length)})` : `الرئيسية · جميع مواقع البيع (${formatNum(sites.length)})`)
+    ? (isEn ? `Home · All Stores (${formatNum(sites.length)})` : `الرئيسية · جميع المتاجر (${formatNum(sites.length)})`)
     : primarySite?.store_name
       ? (isEn ? `${primarySite.store_name}: Home` : `الرئيسية · ${primarySite.store_name}`)
       : (isEn ? 'Home' : 'الرئيسية');
@@ -1873,7 +1873,7 @@ export default function DailyWorkbench({
               onClick={() => setModal({ type: 'site', siteId: primarySite.store_id })}
             >
               <Eye size={16} aria-hidden="true" />
-              <span>{isEn ? 'Audit a Location' : 'تدقيق حركة موقع'}</span>
+              <span>{isEn ? 'Audit a Store' : 'تدقيق حركة متجر'}</span>
             </button>
           ) : null}
           {role === 'admin' && treasuryActions?.withdrawSite ? (

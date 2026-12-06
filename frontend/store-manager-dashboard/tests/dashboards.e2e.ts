@@ -43,6 +43,8 @@ test('branch dashboard renders Design B, 3-section treasury, persisted cash coun
   await expect(main.getByTestId('daily-workbench')).toBeVisible();
   await expect(main.getByTestId('management-treasury-rail-card')).toHaveCount(0);
   await expect(main.getByTestId('open-withdraw-dialog')).toHaveCount(0);
+  // #132 unified the term to "متجر / فرع" on every home.
+  await expect(main.getByTestId('daily-workbench')).not.toContainText(/مواقع البيع|موقع بيع/);
 
   const initialPageModules = await browser.evaluate(() => performance.getEntriesByType('resource')
     .map((entry) => new URL(entry.name).pathname)
@@ -131,6 +133,8 @@ test('online dashboard renders 3-section treasury, separate receivables, and inc
   await expect(main.getByTestId('daily-workbench')).toBeVisible();
   await expect(main.getByTestId('management-treasury-rail-card')).toHaveCount(0);
   await expect(main.getByTestId('open-withdraw-dialog')).toHaveCount(0);
+  // #132 unified the term to "متجر / فرع" on every home.
+  await expect(main.getByTestId('daily-workbench')).not.toContainText(/مواقع البيع|موقع بيع/);
 
   const initialPageModules = await browser.evaluate(() => performance.getEntriesByType('resource')
     .map((entry) => new URL(entry.name).pathname)
