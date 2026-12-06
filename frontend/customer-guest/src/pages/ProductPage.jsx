@@ -376,7 +376,7 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
                   key={`${src}-${i}`}
                   type="button"
                   onClick={() => setActiveImageIdx(i)}
-                  aria-label={english ? `Image ${i + 1}` : `صورة ${toArabicNumerals(i + 1)}`}
+                  aria-label={english ? `Image ${i + 1}` : `صورة ${i + 1}`}
                   aria-selected={i === activeImageIdx}
                   role="tab"
                   tabIndex={i === activeImageIdx ? 0 : -1}
