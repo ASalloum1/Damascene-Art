@@ -77,17 +77,6 @@ class NotificationService
         );
 
         $this->createNotification('admin', null, 'message', 'رسالة جديدة من العملاء', $description, '/admin/messages');
-
-        if ($contactUs->store_id) {
-            $this->createNotification(
-                'store-manager',
-                (int) $contactUs->store_id,
-                'message',
-                'رسالة جديدة من العملاء',
-                $description,
-                '/store/messages',
-            );
-        }
     }
 
     public function notifyNewSpecialOrder(SpecialOrder $specialOrder): void
@@ -106,17 +95,6 @@ class NotificationService
         );
 
         $this->createNotification('admin', null, 'message', 'طلب مخصص جديد', $description, '/admin/messages');
-
-        if ($specialOrder->store_id) {
-            $this->createNotification(
-                'store-manager',
-                (int) $specialOrder->store_id,
-                'message',
-                'طلب مخصص جديد',
-                $description,
-                '/store/messages',
-            );
-        }
     }
 
     public function notifyLowStock(Product $product): void
@@ -199,20 +177,6 @@ class NotificationService
             ->get()
             ->each(fn (Cart $cart) => $this->notifyNewOrder($cart));
 
-        ContactUs::query()
-            ->where('store_id', $store->id)
-            ->latest('id')
-            ->limit(5)
-            ->get()
-            ->each(fn (ContactUs $contactUs) => $this->notifyNewContact($contactUs));
-
-        SpecialOrder::query()
-            ->where('store_id', $store->id)
-            ->latest('id')
-            ->limit(5)
-            ->get()
-            ->each(fn (SpecialOrder $specialOrder) => $this->notifyNewSpecialOrder($specialOrder));
-
         Product::query()
             ->whereHas('category', fn ($query) => $query->where('store_id', $store->id))
             ->where('amount', '<=', 5)
@@ -222,11 +186,20 @@ class NotificationService
             ->each(fn (Product $product) => $this->notifyLowStock($product));
     }
 
-    public function markAllRead(string $audience, ?int $storeId = null): void
+    public function markAllRead(string $audience, ?int $storeId = null, ?int $userId = null): void
     {
         SystemNotification::query()
-            ->where('audience', $audience)
-            ->when($storeId, fn ($query) => $query->where('store_id', $storeId))
+            ->where(function ($query) use ($audience, $storeId, $userId): void {
+                $query->where(function ($shared) use ($audience, $storeId): void {
+                    $shared->whereNull('user_id')
+                        ->where('audience', $audience)
+                        ->when($storeId !== null, fn ($q) => $q->where('store_id', $storeId));
+                });
+
+                if ($userId !== null) {
+                    $query->orWhere('user_id', $userId);
+                }
+            })
             ->update(['is_read' => true]);
     }
 

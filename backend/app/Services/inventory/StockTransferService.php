@@ -3,6 +3,8 @@
 namespace App\Services\inventory;
 
 use App\Models\Product;
+use App\Models\ProductRequest;
+use App\Models\RestockRequestAllocation;
 use App\Models\StockTransfer;
 use App\Models\StockTransferEvent;
 use App\Models\Store;
@@ -181,6 +183,7 @@ class StockTransferService
             $this->setCompletionState($transfer);
             $transfer->save();
             $this->recordEvent($transfer, $actor, 'receipt', $quantity, null, $idempotencyKey);
+            $this->syncRestockLineCompletion($transfer);
 
             if ($transfer->status === 'shortage') {
                 $this->notifyShortage($transfer);
@@ -344,7 +347,13 @@ class StockTransferService
                 ->lockForUpdate()
                 ->first();
 
-            if (! $balance || $balance->availableQuantity() < $quantity) {
+            $awaitingSender = StockTransfer::query()
+                ->where('product_id', $product->id)
+                ->where('from_store_id', $source->id)
+                ->where('status', 'awaiting_sender')
+                ->sum('quantity');
+
+            if (! $balance || max(0, $balance->availableQuantity() - (int) $awaitingSender) < $quantity) {
                 throw ValidationException::withMessages([
                     'quantity' => 'The requested quantity exceeds stock available at the sender.',
                 ]);
@@ -380,6 +389,36 @@ class StockTransferService
 
         $transfer->status = 'shortage';
         $transfer->completed_at = null;
+    }
+
+    private function syncRestockLineCompletion(StockTransfer $transfer): void
+    {
+        $allocation = RestockRequestAllocation::query()
+            ->where('stock_transfer_id', $transfer->id)
+            ->first();
+        if (! $allocation) {
+            return;
+        }
+
+        $line = ProductRequest::query()
+            ->whereKey($allocation->product_request_id)
+            ->lockForUpdate()
+            ->first();
+        if (! $line || $line->quantity === null) {
+            return;
+        }
+
+        $received = RestockRequestAllocation::query()
+            ->join('stock_transfers', 'stock_transfers.id', '=', 'restock_request_allocations.stock_transfer_id')
+            ->where('restock_request_allocations.product_request_id', $line->id)
+            ->sum('stock_transfers.received_quantity');
+
+        if ((int) $received >= (int) $line->quantity) {
+            $line->forceFill([
+                'status' => 'fulfilled',
+                'decision' => 'fulfilled',
+            ])->save();
+        }
     }
 
     private function lockTransfer(int $transferId): StockTransfer
@@ -563,7 +602,7 @@ class StockTransferService
     private function mapTransfers(Collection $transfers): array
     {
         return $transfers
-            ->loadMissing(['fromStore', 'toStore', 'events.actor'])
+            ->loadMissing(['fromStore', 'toStore', 'events.actor', 'creator', 'restockAllocation.requestLine.restockRequest'])
             ->map(fn (StockTransfer $transfer): array => $this->mapTransfer($transfer))
             ->values()
             ->all();
@@ -572,7 +611,7 @@ class StockTransferService
     /** @return array<string, mixed> */
     private function mapTransfer(StockTransfer $transfer): array
     {
-        $transfer->loadMissing(['fromStore', 'toStore', 'events.actor']);
+        $transfer->loadMissing(['fromStore', 'toStore', 'events.actor', 'creator', 'restockAllocation.requestLine.restockRequest']);
 
         return [
             'id' => $transfer->id,
@@ -589,6 +628,8 @@ class StockTransferService
             'lost_quantity' => (int) $transfer->lost_quantity,
             'outstanding_quantity' => $transfer->outstandingQuantity(),
             'receivable_quantity' => $transfer->receivableQuantity(),
+            'creator_name' => ApiPresenter::fullName($transfer->creator?->first_name, $transfer->creator?->last_name),
+            'request_number' => $transfer->restockAllocation?->requestLine?->restockRequest?->request_number,
             'status' => $transfer->status,
             'created_at' => $transfer->created_at?->toIso8601String(),
             'shipped_at' => $transfer->shipped_at?->toIso8601String(),

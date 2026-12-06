@@ -110,6 +110,90 @@ class ProductRequestMarketingSceneTest extends TestCase
             ->assertJsonPath('data.products.0.images.1', ProductImagePath::url($image->image_path));
     }
 
+    public function test_approving_a_scene_with_the_request_adds_it_to_the_proposed_gallery_once(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+        Http::fake(['*' => Http::response(['image_base64' => self::PNG_BASE64], 200)]);
+        [$branchManager] = $this->createStoreManagerWithStore();
+        $admin = $this->createAdmin();
+
+        $this->signInPortal($branchManager);
+        $request = $this->submitNewProductRequest();
+        $this->postJson('/api/store-manager/product-requests/'.$request->id.'/scene', [
+            'theme_id' => 'damascus',
+        ])->assertOk();
+
+        $this->signInPortal($admin);
+        $reviewed = $this->postJson('/api/admin/product-requests/'.$request->id.'/review', [
+            'decision' => 'approve',
+            'approve_scene' => true,
+        ])->assertOk()->assertJsonPath('data.request.status', 'approved')->json('data.request');
+
+        $sceneEntries = array_values(array_filter(
+            $reviewed['proposal']['gallery']['entries'],
+            fn (array $entry): bool => ($entry['source'] ?? null) === 'marketing_scene',
+        ));
+        $this->assertCount(1, $sceneEntries);
+        $this->assertFalse((bool) $sceneEntries[0]['is_primary']);
+        $this->assertSame('approved', ProductRequest::query()->findOrFail($request->id)->proposal['marketing_scene']['status']);
+
+        $scene = ProductImage::query()->where('source', 'marketing_scene')->firstOrFail();
+        $this->assertFalse((bool) $scene->is_primary);
+        $this->assertSame(2, ProductImage::query()->where('product_id', $scene->product_id)->count());
+        $this->getJson('/api/customers/products')
+            ->assertOk()
+            ->assertJsonCount(2, 'data.products.0.images')
+            ->assertJsonPath('data.products.0.images.1', ProductImagePath::url($scene->image_path));
+    }
+
+    public function test_online_manager_scene_gallery_response_hides_warehouse_stock(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+        [$branchManager] = $this->createStoreManagerWithStore();
+        $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
+        $product = Product::query()->create([
+            'name' => 'Warehouse lantern',
+            'details' => 'Brass',
+            'old_price' => 90,
+            'new_price' => 90,
+            'amount' => 0,
+            'status' => 'active',
+        ]);
+        DB::table('store_stock_balances')->insert([
+            'product_id' => $product->id,
+            'store_id' => $warehouse->id,
+            'quantity' => 9,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        Storage::disk('local')->put('scenes/marketing-drafts/warehouse.png', base64_decode(self::PNG_BASE64));
+        $request = ProductRequest::query()->create([
+            'type' => 'addition',
+            'status' => 'pending',
+            'requester_id' => $branchManager->id,
+            'requester_name' => 'Warehouse keeper',
+            'store_id' => $warehouse->id,
+            'product_id' => $product->id,
+            'quantity' => 3,
+            'proposal' => ['marketing_scene' => [
+                'path' => 'scenes/marketing-drafts/warehouse.png',
+                'draft_image_id' => '00000000-0000-4000-8000-000000000001',
+                'theme_id' => 'damascus',
+                'status' => 'pending',
+                'generated_by_user_id' => $branchManager->id,
+            ]],
+        ]);
+
+        $this->signInPortal($this->createOnlineManager());
+        $this->postJson('/api/online-manager/product-requests/'.$request->id.'/gallery/scene')
+            ->assertOk()
+            ->assertJsonPath('data.request.store.id', $warehouse->id)
+            ->assertJsonPath('data.request.preview_quantity', null)
+            ->assertJsonPath('data.request.impact', null);
+    }
+
     public function test_approval_commits_before_publication_and_a_failed_publication_can_be_retried(): void
     {
         Storage::fake('public');

@@ -20,6 +20,7 @@ class ProductService
     {
         return $this->withCustomerAvailability(Product::query()
             ->customerVisible()
+            ->where('online_hidden', false)
             ->with(['category', 'productImages'])
             ->orderBy('id')
             ->get());
@@ -34,6 +35,7 @@ class ProductService
     {
         $product = Product::query()
             ->customerVisible()
+            ->where('online_hidden', false)
             ->with(['category', 'productImages'])
             ->whereKey($productId)
             ->firstOrFail();
@@ -54,6 +56,7 @@ class ProductService
 
         return $this->withCustomerAvailability(Product::query()
             ->customerVisible()
+            ->where('online_hidden', false)
             ->whereKey($productIds)
             ->with(['category', 'productImages'])
             ->get());
@@ -66,6 +69,7 @@ class ProductService
     {
         return $this->withCustomerAvailability(Product::query()
             ->customerVisible()
+            ->where('online_hidden', false)
             ->where('category_id', $category->id)
             ->with(['category', 'productImages'])
             ->orderBy('id')

@@ -1,6 +1,7 @@
 // Formatters — Eastern Arabic numerals (٠١٢٣٤٥٦٧٨٩) for all displayed data
 
 const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+const LATIN_DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
 /**
  * Converts Western Arabic digits (0-9) to Eastern Arabic numerals (٠-٩)
@@ -9,6 +10,11 @@ const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩
  */
 export function toArabicNum(num) {
   return String(num).replace(/[0-9]/g, (d) => ARABIC_DIGITS[parseInt(d, 10)]);
+}
+
+/** Formats stock and request quantities with Latin digits in both interface languages. */
+export function toLatinNum(num) {
+  return String(num).replace(/[٠-٩]/g, (digit) => LATIN_DIGITS['٠١٢٣٤٥٦٧٨٩'.indexOf(digit)]);
 }
 
 /**

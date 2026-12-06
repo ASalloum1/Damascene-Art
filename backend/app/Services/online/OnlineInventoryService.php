@@ -11,11 +11,19 @@ use App\Models\StoreStockBalance;
 use App\Support\ApiPresenter;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Throwable;
 
 class OnlineInventoryService
 {
+    private const GRANT_ERRORS = [
+        'stock' => 'The grant cannot exceed warehouse stock.',
+        'missing' => 'This product no longer exists.',
+        'failed' => 'This grant was not saved. Try again.',
+    ];
+
     /**
      * @return array<int, array<string, mixed>>
      */
@@ -40,6 +48,8 @@ class OnlineInventoryService
                 'image' => $product->image,
                 'price' => (float) ($product->new_price ?? $product->old_price ?? 0),
                 'category' => $product->category?->name,
+                'qr_code' => $product->qr_code,
+                'online_visible' => ! $product->online_hidden,
                 'own_stock' => $snapshot['own_stock'],
                 'available_quantity' => $snapshot['available_quantity'],
                 'sources' => $snapshot['sources'],
@@ -131,9 +141,9 @@ class OnlineInventoryService
         $snapshots = $this->snapshots($products, $this->onlineStore(), $this->sources());
 
         return $products->mapWithKeys(fn (Product $product): array => [
-            $product->id => $snapshots[$product->id]['has_location_stock']
+            $product->id => $product->online_hidden ? 0 : ($snapshots[$product->id]['has_location_stock']
                 ? $snapshots[$product->id]['available_quantity']
-                : (int) $product->amount,
+                : (int) $product->amount),
         ])->all();
     }
 
@@ -152,6 +162,15 @@ class OnlineInventoryService
         ];
     }
 
+    /** @return array{id:int,online_visible:bool} */
+    public function setProductOnlineVisible(int $productId, bool $visible): array
+    {
+        $product = Product::query()->findOrFail($productId);
+        $product->forceFill(['online_hidden' => ! $visible])->save();
+
+        return ['id' => $product->id, 'online_visible' => $visible];
+    }
+
     public function setProductSourceVisible(int $productId, int $storeId, bool $visible): array
     {
         $product = Product::query()->findOrFail($productId);
@@ -166,6 +185,41 @@ class OnlineInventoryService
             'product_id' => $product->id,
             'store_id' => $store->id,
             'visible' => (bool) $preference->visible,
+        ];
+    }
+
+    /**
+     * Stock per location for the review impact table. ADR 0006: the warehouse row carries
+     * the quantity offered online now, never the physical warehouse quantity.
+     *
+     * @return list<array{store_id:int,name:string,kind:string,quantity:int}>
+     */
+    public function locationStock(?int $productId): array
+    {
+        if ($productId !== null && ! Product::query()->whereKey($productId)->exists()) {
+            throw new NotFoundHttpException('Product not found.');
+        }
+
+        $warehouse = $this->warehouse();
+        $branches = $this->sources()->reject(fn (Store $store): bool => $store->id === $warehouse->id);
+        $stocked = $branches->concat([$this->onlineStore()]);
+        $balances = StoreStockBalance::query()
+            ->where('product_id', $productId)
+            ->whereIn('store_id', $stocked->pluck('id'))
+            ->pluck('quantity', 'store_id');
+        $row = fn (Store $store, string $kind, int $quantity): array => [
+            'store_id' => $store->id, 'name' => $store->name, 'kind' => $kind, 'quantity' => $quantity,
+        ];
+
+        return [
+            ...$stocked->map(fn (Store $store): array => $row(
+                $store,
+                $store->system_key === 'online-store' ? 'online' : 'branch',
+                (int) $balances->get($store->id, 0),
+            ))->values()->all(),
+            $row($warehouse, 'warehouse_grant', OnlineWarehouseAllowance::query()->where('product_id', $productId)->first()?->offeredQuantity(
+                StoreStockBalance::query()->where('product_id', $productId)->where('store_id', $warehouse->id)->first()?->availableQuantity() ?? 0
+            ) ?? 0),
         ];
     }
 
@@ -197,6 +251,8 @@ class OnlineInventoryService
                 'image' => $product->image,
                 'category' => $product->category?->name,
                 'warehouse_quantity' => (int) ($balance?->quantity ?? 0),
+                'available_quantity' => $balance?->availableQuantity() ?? 0,
+                'offered_quantity' => $allowance?->offeredQuantity($balance?->availableQuantity() ?? 0) ?? 0,
                 'granted_quantity' => (int) ($allowance?->granted_quantity ?? 0),
                 'consumed_quantity' => (int) ($allowance?->consumed_quantity ?? 0),
                 'remaining_quantity' => $allowance?->remainingQuantity() ?? 0,
@@ -213,41 +269,103 @@ class OnlineInventoryService
         $product = Product::query()->findOrFail($productId);
 
         return DB::transaction(function () use ($warehouse, $product, $quantity): array {
-            $balance = StoreStockBalance::query()
-                ->where('product_id', $product->id)
-                ->where('store_id', $warehouse->id)
-                ->lockForUpdate()
-                ->first();
-            $allowance = OnlineWarehouseAllowance::query()
-                ->where('product_id', $product->id)
-                ->lockForUpdate()
-                ->first();
-            $physicalQuantity = (int) ($balance?->quantity ?? 0);
-            $consumedQuantity = (int) ($allowance?->consumed_quantity ?? 0);
+            [$balance, $consumed] = $this->lockGrant($warehouse, $product->id);
 
-            if ($quantity > $physicalQuantity) {
-                throw ValidationException::withMessages([
-                    'quantity' => 'The grant cannot exceed warehouse stock.',
-                ]);
+            if ($quantity > ($balance?->availableQuantity() ?? 0)) {
+                throw ValidationException::withMessages(['quantity' => self::GRANT_ERRORS['stock']]);
             }
 
-            if ($quantity < $consumedQuantity) {
-                throw ValidationException::withMessages([
-                    'quantity' => 'The grant cannot be lower than stock already consumed.',
-                ]);
-            }
-
-            $allowance = OnlineWarehouseAllowance::query()->updateOrCreate(
-                ['product_id' => $product->id],
-                ['granted_quantity' => $quantity],
-            );
-
-            return [
-                'warehouse_quantity' => $physicalQuantity,
-                'granted_quantity' => (int) $allowance->granted_quantity,
-                'remaining_quantity' => $allowance->remainingQuantity(),
-            ];
+            return $this->saveGrant($product->id, $quantity, $consumed, $balance);
         });
+    }
+
+    /**
+     * Saves each grant in its own transaction and reports it, so one bad row never hides what was saved.
+     *
+     * @param  array<int, array{product_id:int|string, quantity:int|string}>  $grants
+     * @return array<int, array<string, int|bool|string>> one result per row, in request order
+     */
+    public function setWarehouseAllowances(array $grants): array
+    {
+        $warehouse = $this->warehouse();
+
+        return array_map(function (array $grant) use ($warehouse): array {
+            $productId = (int) $grant['product_id'];
+            $quantity = (int) $grant['quantity'];
+
+            try {
+                return DB::transaction(function () use ($warehouse, $productId, $quantity): array {
+                    if (! Product::query()->whereKey($productId)->exists()) {
+                        return $this->rejectedGrant($productId, 'missing');
+                    }
+
+                    [$balance, $consumed] = $this->lockGrant($warehouse, $productId);
+
+                    return $quantity > ($balance?->availableQuantity() ?? 0)
+                        ? $this->rejectedGrant($productId, 'stock', $balance)
+                        : ['product_id' => $productId, 'saved' => true] + $this->saveGrant($productId, $quantity, $consumed, $balance);
+                });
+            } catch (Throwable $exception) {
+                // Earlier rows are already committed: report this one instead of failing the whole response.
+                Log::error('OnlineInventoryService.setWarehouseAllowances: grant not saved', [
+                    'product_id' => $productId,
+                    'exception' => $exception::class,
+                ]);
+
+                return $this->rejectedGrant($productId, 'failed');
+            }
+        }, $grants);
+    }
+
+    /** @return array<string, int|bool|string> */
+    private function rejectedGrant(int $productId, string $errorCode, ?StoreStockBalance $balance = null): array
+    {
+        return ['product_id' => $productId, 'saved' => false]
+            + ($errorCode === 'stock' ? ['warehouse_quantity' => (int) ($balance?->quantity ?? 0), 'available_quantity' => $balance?->availableQuantity() ?? 0] : [])
+            + ['error_code' => $errorCode, 'error' => self::GRANT_ERRORS[$errorCode]];
+    }
+
+    /**
+     * Locks one product's warehouse balance and grant; call inside a transaction.
+     *
+     * @return array{0: StoreStockBalance|null, 1: int} the balance and the units already sold from the grant
+     */
+    private function lockGrant(Store $warehouse, int $productId): array
+    {
+        $balance = StoreStockBalance::query()
+            ->where('product_id', $productId)
+            ->where('store_id', $warehouse->id)
+            ->lockForUpdate()
+            ->first();
+        $allowance = OnlineWarehouseAllowance::query()
+            ->where('product_id', $productId)
+            ->lockForUpdate()
+            ->first();
+
+        return [$balance, (int) ($allowance?->consumed_quantity ?? 0)];
+    }
+
+    /**
+     * Stores the offered quantity on top of what was already sold, so cancellations can still give units back.
+     *
+     * @return array<string, int>
+     */
+    private function saveGrant(int $productId, int $offered, int $consumed, ?StoreStockBalance $balance): array
+    {
+        $allowance = OnlineWarehouseAllowance::query()->updateOrCreate(
+            ['product_id' => $productId],
+            ['granted_quantity' => $consumed + $offered],
+        );
+        // A first grant relies on the column default for consumed units.
+        $allowance->consumed_quantity ??= $consumed;
+
+        return [
+            'warehouse_quantity' => (int) ($balance?->quantity ?? 0),
+            'available_quantity' => $balance?->availableQuantity() ?? 0,
+            'granted_quantity' => (int) $allowance->granted_quantity,
+            'remaining_quantity' => $allowance->remainingQuantity(),
+            'offered_quantity' => $allowance->offeredQuantity($balance?->availableQuantity() ?? 0),
+        ];
     }
 
     /**
@@ -315,6 +433,7 @@ class OnlineInventoryService
                 if ($source->system_key === 'central-warehouse') {
                     $mappedSource['granted_quantity'] = (int) ($allowance?->granted_quantity ?? 0);
                     $mappedSource['warehouse_allowance_remaining'] = $remainingWarehouseGrant;
+                    $mappedSource['offered_quantity'] = $allowance?->offeredQuantity($availableAtSource) ?? 0;
                 } else {
                     $mappedSource['location_quantity'] = $quantity;
                 }

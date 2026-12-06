@@ -29,6 +29,10 @@
   transition: color var(--transition-base), background-color var(--transition-base);
 }
 
+.resetText {
+  display: inline;
+}
+
 .badge {
   display: inline-flex;
   align-items: center;
@@ -55,3 +59,4 @@
     transform: scale(1);
   }
 }
+.searchLabel { display:block; margin-block-end:8px; color:var(--color-text-secondary); font-size:var(--font-size-sm); font-weight:600; }

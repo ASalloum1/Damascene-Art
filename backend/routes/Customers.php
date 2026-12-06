@@ -9,6 +9,8 @@ use App\Http\Controllers\customers\ProductCartController;
 use App\Http\Controllers\customers\ProductController;
 use App\Http\Controllers\customers\SpecialOrderController;
 use App\Http\Controllers\customers\WishListController;
+use App\Http\Controllers\Messaging\CustomerBroadcastAuthController;
+use App\Http\Controllers\Messaging\CustomerSupportConversationController;
 use App\Http\Controllers\SceneController;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -51,4 +53,15 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::post('wish-lists', [WishListController::class, 'store']);
     Route::post('contact-us', [ContactUsController::class, 'store']);
     Route::post('special-orders', [SpecialOrderController::class, 'store']);
+
+    Route::post('broadcasting/auth', [CustomerBroadcastAuthController::class, 'authenticate']);
+    Route::prefix('support-conversations')->group(function (): void {
+        Route::get('linkables', [CustomerSupportConversationController::class, 'linkables']);
+        Route::get('', [CustomerSupportConversationController::class, 'index']);
+        Route::post('', [CustomerSupportConversationController::class, 'store']);
+        Route::get('{conversation}', [CustomerSupportConversationController::class, 'show'])->whereNumber('conversation');
+        Route::post('{conversation}/messages', [CustomerSupportConversationController::class, 'storeMessage'])->whereNumber('conversation');
+        Route::post('{conversation}/read', [CustomerSupportConversationController::class, 'markRead'])->whereNumber('conversation');
+        Route::get('{conversation}/attachments/{attachment}', [CustomerSupportConversationController::class, 'attachment'])->whereNumber(['conversation', 'attachment']);
+    });
 });

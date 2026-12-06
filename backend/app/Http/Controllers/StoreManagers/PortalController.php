@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
 use App\Models\Store;
 use App\Services\backoffice\BackofficeService;
+use App\Services\backoffice\DailyStockLogService;
 use App\Services\backoffice\DashboardService;
 use App\Services\backoffice\PointOfSaleService;
 use App\Services\backoffice\ProductRequestService;
@@ -23,6 +24,7 @@ class PortalController extends Controller
 
     public function __construct(
         private readonly BackofficeService $backofficeService,
+        private readonly DailyStockLogService $dailyStockLogService,
         private readonly DashboardService $dashboardService,
         private readonly PointOfSaleService $pointOfSaleService,
         private readonly ProductRequestService $productRequestService,
@@ -35,6 +37,18 @@ class PortalController extends Controller
     public function dashboard(Request $request): JsonResponse
     {
         return $this->respond($request, fn (Store $store): array => $this->dashboardService->forBranch($store, $request->user()), 'Dashboard retrieved successfully.', 'Unable to retrieve dashboard right now.');
+    }
+
+    public function dailyLog(Request $request): JsonResponse
+    {
+        $date = is_string($request->query('date')) ? $request->query('date') : null;
+
+        return $this->respond(
+            $request,
+            fn (Store $store): array => $this->dailyStockLogService->forStore($store, $date),
+            'Daily stock log retrieved successfully.',
+            'Unable to retrieve daily stock log right now.',
+        );
     }
 
     public function inventory(Request $request): JsonResponse
@@ -220,6 +234,22 @@ class PortalController extends Controller
     public function storeProductRequest(Request $request): JsonResponse
     {
         return $this->respond($request, function (Store $store) use ($request): array {
+            $type = $this->validateApiRequest($request, [
+                'type' => ['required', 'in:addition,modification,restock'],
+            ])['type'];
+
+            if ($type === 'restock') {
+                $data = $this->validateApiRequest($request, [
+                    'items' => ['required', 'array', 'min:1', 'max:100'],
+                    'items.*.product_id' => ['required', 'integer', 'distinct', 'exists:products,id'],
+                    'items.*.quantity' => ['sometimes', 'nullable', 'integer', 'min:1'],
+                ]);
+
+                return [
+                    'request' => $this->productRequestService->submitRestock($request->user(), $store, $data['items']),
+                ];
+            }
+
             $data = $this->validateApiRequest($request, [
                 'type' => ['required', 'in:addition,modification'],
                 'product_id' => ['nullable', 'integer', 'exists:products,id'],
@@ -231,6 +261,7 @@ class PortalController extends Controller
                 'images' => ['sometimes', 'array', 'max:5'],
                 'images.*' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
                 'image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
+                'qr_enabled' => ['sometimes', 'boolean'],
             ]);
 
             if ($data['type'] === 'modification' && ! isset($data['product_id'])) {
@@ -383,43 +414,36 @@ class PortalController extends Controller
 
     public function messages(Request $request): JsonResponse
     {
-        return $this->respond($request, fn (Store $store): array => [
-            'messages' => $this->backofficeService->messages($request->query(), $store),
-        ], 'Messages retrieved successfully.', 'Unable to retrieve messages right now.');
+        return response()->json([
+            'message' => 'Branch managers do not have access to customer support messages.',
+        ], 403);
     }
 
     public function updateMessageStatus(Request $request, string $kind, int $message): JsonResponse
     {
-        return $this->respond($request, function (Store $store) use ($request, $kind, $message): array {
-            $data = $this->validateApiRequest($request, [
-                'status' => ['required', 'string', 'max:255'],
-                'reply' => ['nullable', 'string'],
-            ]);
-
-            return [
-                'message_item' => $this->backofficeService->updateMessageStatus($kind, $message, $data, $store),
-            ];
-        }, 'Message updated successfully.', 'Unable to update message right now.');
+        return response()->json([
+            'message' => 'Branch managers do not have access to customer support messages.',
+        ], 403);
     }
 
     public function notifications(Request $request): JsonResponse
     {
         return $this->respond($request, fn (Store $store): array => [
-            'notifications' => $this->backofficeService->notifications($store),
+            'notifications' => $this->backofficeService->notifications($store, $request->user()),
         ], 'Notifications retrieved successfully.', 'Unable to retrieve notifications right now.');
     }
 
     public function markNotificationRead(Request $request, int $notification): JsonResponse
     {
         return $this->respond($request, fn (Store $store): array => [
-            'notification' => $this->backofficeService->markNotificationRead($notification, $store),
+            'notification' => $this->backofficeService->markNotificationRead($notification, $store, $request->user()),
         ], 'Notification marked as read successfully.', 'Unable to update notification right now.');
     }
 
     public function markAllNotificationsRead(Request $request): JsonResponse
     {
-        return $this->respond($request, function (Store $store): array {
-            $this->backofficeService->markAllNotificationsRead($store);
+        return $this->respond($request, function (Store $store) use ($request): array {
+            $this->backofficeService->markAllNotificationsRead($store, $request->user());
 
             return [];
         }, 'All notifications marked as read successfully.', 'Unable to update notifications right now.');

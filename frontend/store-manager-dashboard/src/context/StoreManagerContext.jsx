@@ -55,26 +55,42 @@ export function useStoreManager() {
 // eslint-disable-next-line react-refresh/only-export-components
 export function useStoreResource(endpoint) {
   const { request } = useStoreManager();
-  const [state, setState] = useState({ data: null, error: null, isLoading: true });
+  const [state, setState] = useState({ requestRef: request, endpoint, data: null, error: null, isLoading: true });
   const [version, setVersion] = useState(0);
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
 
   useEffect(() => {
     const controller = new AbortController();
     request(endpoint, controller.signal)
-      .then((data) => setState({ data, error: null, isLoading: false }))
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setState({ requestRef: request, endpoint, data, error: null, isLoading: false });
+        }
+      })
       .catch((err) => {
-        if (err?.name === 'AbortError') return;
+        if (err?.name === 'AbortError' || controller.signal.aborted) return;
         console.error(`useStoreResource: failed to load ${endpoint}`, {
           status: err?.status,
           message: err?.message,
         });
-        setState({ data: null, error: err, isLoading: false });
+        setState((prev) => ({
+          requestRef: request,
+          endpoint,
+          data: prev.requestRef === request && prev.endpoint === endpoint ? prev.data : null,
+          error: err,
+          isLoading: false,
+        }));
       });
     return () => controller.abort();
   }, [request, endpoint, version]);
 
-  return useMemo(() => ({ ...state, refresh }), [state, refresh]);
+  const isCurrent = state.requestRef === request && state.endpoint === endpoint;
+  return useMemo(() => ({
+    data: isCurrent ? state.data : null,
+    error: isCurrent ? state.error : null,
+    isLoading: isCurrent ? state.isLoading : true,
+    refresh,
+  }), [isCurrent, state.data, state.error, state.isLoading, refresh]);
 }
 
 export default StoreManagerContext;

@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  describeCashCountStatus,
+  formatBusinessDate,
+  formatMoney,
+  formatNum,
+  formatSignedMoney,
+  resolveEffectiveTheme,
+  sortMovementsChronologically,
+  toCents,
+} from './dailyWorkbenchHelpers.mjs';
+
+test('formats Western 0-9 numerals in both Arabic and English without Arabic-Indic digits', () => {
+  assert.equal(formatMoney('1420.00', 'ar'), '1,420 $');
+  assert.equal(formatMoney('1420.50', 'en'), '$1,420.50');
+  assert.equal(formatSignedMoney('-10.00', 'ar'), '-10 $');
+  assert.equal(formatSignedMoney('25', 'en'), '+$25');
+  assert.equal(formatNum(1050), '1,050');
+  assert.equal(formatBusinessDate('2026-11-26'), '26/11/2026');
+  assert.equal(toCents('225.25'), 22525);
+  assert.equal(toCents('-10.05'), -1005);
+});
+
+test('sorts cash movements oldest-to-newest with deterministic id tie-breaker', () => {
+  const sorted = sortMovementsChronologically([
+    { id: 12, posted_at: '2026-11-26T12:00:00+03:00' },
+    { id: 5, posted_at: '2026-11-26T10:00:00+03:00' },
+    { id: 4, posted_at: '2026-11-26T10:00:00+03:00' },
+  ]);
+  assert.deepEqual(sorted.map((item) => item.id), [4, 5, 12]);
+});
+
+test('describes dynamic cash count states cleanly (none, matched, mismatch, stale)', () => {
+  const none = describeCashCountStatus({ cash_count_status: { state: 'none' }, latest_count: null }, 'en');
+  assert.equal(none.state, 'none');
+  assert.equal(none.hasAlert, false);
+
+  const stale = describeCashCountStatus({
+    treasury: { calculated_balance: '285.00' },
+    latest_count: { actual_amount: '300.00', counted_at: '2026-11-26T13:10:00+03:00' },
+    cash_count_status: { state: 'stale', current_diff: '15.00', has_alert: true },
+  }, 'ar');
+  assert.equal(stale.state, 'stale');
+  assert.equal(stale.tone, 'warning');
+  assert.match(stale.pill, /تغيّر الرصيد/);
+});
+
+test('resolves theme honoring explicit preference or system dark mode', () => {
+  assert.equal(resolveEffectiveTheme('dark', false), 'dark');
+  assert.equal(resolveEffectiveTheme('light', true), 'light');
+  assert.equal(resolveEffectiveTheme('system', true), 'dark');
+  assert.equal(resolveEffectiveTheme('system', false), 'light');
+});

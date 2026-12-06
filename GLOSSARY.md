@@ -12,7 +12,11 @@ The point at which the customer secures all the requested quantities together an
 
 **Available stock**
 
-The quantity that can still be sold or reserved for another outgoing transfer. For location-managed stock, this is physical stock minus quantity held for confirmed outgoing transfers.
+The quantity that can still be sold or held for a confirmed outgoing shipment. For location-managed stock, this is physical stock minus reserved stock. A transfer awaiting shipment does not reduce available stock.
+
+**Transfer planning capacity**
+
+The available stock at a location minus quantities on outgoing transfers awaiting shipment. It prevents planning the same stock for multiple transfers, but it is not a reservation: sales may consume that stock until shipment confirmation rechecks availability and reserves it.
 
 **Cancellation**
 
@@ -64,6 +68,10 @@ The portion of physical stock held for confirmed outgoing transfers. It cannot b
 
 The product's common name, image, description, price, and category information, independent of stock at any one location.
 
+**Product code**
+
+The human-readable product identifier, DA- followed by the product number padded to at least three digits (DA-005). The product's QR code carries the same number as QR-DA-005; both name the same product.
+
 **Product request**
 
 A location-specific request to add incoming stock, propose a shared product card, or change an existing card. A pending request changes neither shared product information nor location stock until a reviewer decides it.
@@ -90,7 +98,7 @@ The saved visibility setting for one product at one online sales source. Disabli
 
 **Warehouse allowance**
 
-The quantity of a warehouse product the admin makes available for online sale.
+The quantity of a warehouse product the admin currently offers for online sale. Also called the warehouse grant. Units already sold online no longer count, and it never exceeds the stock available in the warehouse. It does not move or reserve stock: it is a quantity that may be offered online while the goods can still be sold or transferred elsewhere, and online availability falls with warehouse stock. The online manager sees the allowance, never the warehouse's physical stock.
 
 **Available online stock**
 

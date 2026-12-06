@@ -8,22 +8,24 @@ test('store manager session survives reload and ends on logout', async ({ app, b
   await screen.getByLabel('البريد الإلكتروني').fill(manager.username);
   await screen.getByLabel('كلمة المرور').fill(manager.password);
   await screen.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(screen.getByRole('button', 'تسجيل الخروج')).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('button', 'قائمة الحساب')).toBeVisible({ timeout: 10_000 });
   const [themes] = await Promise.all([
     browser.waitForResponse('**/api/staff/scene/themes'),
-    screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'مشهد تسويقي').tap(),
+    screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'توليد المشهد التسويقي').tap(),
   ]);
   expect(themes.status).toBe(200);
   expect((await browser.cookies()).some((cookie) => cookie.name === 'damascene_staff_session' && cookie.httpOnly)).toBe(true);
   await browser.reload();
-  await expect(screen.getByRole('button', 'تسجيل الخروج')).toBeVisible({ timeout: 10_000 });
-  await screen.getByRole('button', 'تسجيل الخروج').tap();
+  await expect(screen.getByRole('button', 'قائمة الحساب')).toBeVisible({ timeout: 10_000 });
+  await screen.getByRole('button', 'قائمة الحساب').tap();
+  await screen.getByRole('menuitem', 'تسجيل الخروج').tap();
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
 });
 
 test('same staff identity stays mounted but hidden until a bfcache session check succeeds', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   await app.open('/store/');
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'الملف الشخصي').tap();
+  await screen.getByRole('button', 'قائمة الحساب').tap();
+  await screen.getByRole('menuitem', 'الملف الشخصي').tap();
   await expect(screen.getByRole('button', 'تغيير الصورة')).toBeVisible();
   const draftName = screen.getByLabel('الاسم الأول');
   const draftEmail = screen.getByLabel('البريد الإلكتروني');
@@ -78,8 +80,9 @@ test('online manager opens the online dashboard with a staff session', async ({ 
   await screen.getByLabel('البريد الإلكتروني').fill(online.username);
   await screen.getByLabel('كلمة المرور').fill(online.password);
   await screen.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(screen.getByRole('heading', 'لوحة الأونلاين')).toBeVisible({ timeout: 10_000 });
-  await screen.getByRole('button', 'تسجيل الخروج').tap();
+  await expect(screen.getByRole('banner').getByRole('heading', 'الرئيسية')).toBeVisible({ timeout: 10_000 });
+  await screen.getByRole('button', 'قائمة الحساب').tap();
+  await screen.getByRole('menuitem', 'تسجيل الخروج').tap();
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
 });
 
@@ -90,7 +93,8 @@ test('unsupported avatar upload stays disabled and sends no request', async ({ a
   await screen.getByLabel('Email address').fill(manager.username);
   await screen.getByLabel('Password').fill(manager.password);
   await screen.getByRole('button', 'Sign in').tap();
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'الملف الشخصي').tap();
+  await screen.getByRole('button', 'Account menu').tap();
+  await screen.getByRole('menuitem', 'Profile').tap();
   await expect(screen.getByRole('button', 'Change photo')).toBeVisible();
   await expect(screen.getByText('Profile photo uploads are not available yet.')).toBeVisible();
   const result = await browser.evaluate(() => {
