@@ -1,0 +1,1924 @@
+/* Prototype styles for Issue #90: Employee Personal Phone QR Scanner Pairing.
+ * Strictly follows Damascene Art tokens, Arabic-first logical properties,
+ * WCAG AA contrast in Light & Dark themes, tabular numerals (0-9), and zero horizontal overflow. */
+
+:global(:root) {
+  --overlay-bg: rgba(17, 21, 40, 0.48);
+}
+
+:global(body[data-theme="dark"]) {
+  --overlay-bg: rgba(7, 10, 22, 0.72);
+}
+
+/* Ensure outline buttons inside pairing modals & phone scanner meet WCAG AA >= 4.5:1 in Light theme */
+.pairingModalBody :global([class*="variant-outline"]),
+.manageModalBody :global([class*="variant-outline"]),
+.modalFooterSpread :global([class*="variant-outline"]),
+.phoneViewport :global([class*="variant-outline"]) {
+  color: #1A1F3A;
+  border-color: #9A742B;
+}
+
+.pairingModalBody :global([class*="variant-outline"]:hover:not(:disabled)),
+.manageModalBody :global([class*="variant-outline"]:hover:not(:disabled)),
+.modalFooterSpread :global([class*="variant-outline"]:hover:not(:disabled)),
+.phoneViewport :global([class*="variant-outline"]:hover:not(:disabled)) {
+  background: var(--color-gold-bg);
+  color: #1A1F3A;
+}
+
+:global(body[data-theme="dark"]) .pairingModalBody :global([class*="variant-outline"]),
+:global(body[data-theme="dark"]) .manageModalBody :global([class*="variant-outline"]),
+:global(body[data-theme="dark"]) .modalFooterSpread :global([class*="variant-outline"]),
+:global(body[data-theme="dark"]) .phoneViewport :global([class*="variant-outline"]) {
+  color: #F3EDE2;
+  border-color: #4A5582;
+}
+
+/* ─── Laptop POS Header Controls (Beside Branch Badge) ────────────────────── */
+.headerMetaGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.mobileOnlyControl {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .mobileOnlyControl {
+    display: inline-flex;
+  }
+}
+
+.pairTriggerBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding-block: 6px;
+  padding-inline: 13px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-gold-dark);
+  background: var(--color-gold-bg);
+  color: var(--color-navy);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease;
+}
+
+.pairTriggerBtn:hover {
+  background: var(--color-gold);
+  color: #121628;
+}
+
+.pairTriggerBtn:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.connectedBadgeBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding-block: 6px;
+  padding-inline: 13px;
+  border-radius: var(--radius-md);
+  border: 1px solid #15803D;
+  background: #DCFCE7;
+  color: #14532D;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.connectedBadgeBtn:hover {
+  background: #BBF7D0;
+}
+
+.connectedBadgeBtn:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.connectedPulseDot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: #16A34A;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.22);
+}
+
+.phoneScanToast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid #15803D;
+  background: #DCFCE7;
+  color: #14532D;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.phoneScanToastWarn {
+  border-color: #B45309;
+  background: #FEF3C7;
+  color: #78350F;
+}
+
+.phoneScanToastMain {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ─── Prototype Workspace View Switcher Strip (Desktop + Phone 390x844) ──── */
+.prototypePreviewBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  margin-block-end: 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-cream-deep);
+  background: var(--color-white);
+  font-size: var(--font-size-xs);
+}
+
+.previewModeGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--radius-md);
+  background: var(--color-cream-dark);
+  border: 1px solid var(--color-cream-deep);
+  flex-wrap: wrap;
+}
+
+.previewModeBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding-block: 4px;
+  padding-inline: 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.previewModeBtn:hover {
+  color: var(--color-text-primary);
+}
+
+.previewModeBtn[aria-pressed="true"] {
+  background: var(--color-navy);
+  color: #FFFFFF;
+}
+
+.previewModeBtn:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.previewSimTools {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.simToggleChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding-block: 4px;
+  padding-inline: 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-cream-deep);
+  background: var(--color-cream);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.simToggleChip:hover {
+  border-color: var(--color-gold);
+  background: var(--color-gold-bg);
+}
+
+.simToggleChipActive {
+  border-color: #B45309;
+  background: #FEF3C7;
+  color: #78350F;
+}
+
+.loggedOutBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  margin-block-end: 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid #B45309;
+  background: #FEF3C7;
+  color: #78350F;
+  font-size: var(--font-size-sm);
+}
+
+.loggedOutBannerMain {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.loggedOutBannerMain strong {
+  display: block;
+  color: #78350F;
+  margin-block-end: 2px;
+}
+
+.loggedOutBannerMain p {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: #78350F;
+}
+
+/* Split live layout (Laptop POS + 390x844 Employee Phone side-by-side) */
+.splitWorkbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 390px;
+  gap: 20px;
+  align-items: start;
+}
+
+.splitLaptopPane {
+  min-width: 0;
+}
+
+.splitPhonePane {
+  position: sticky;
+  inset-block-start: 16px;
+  width: 390px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.phoneOnlyStage {
+  display: flex;
+  justify-content: center;
+  padding-block: 8px 24px;
+}
+
+@media (max-width: 1180px) {
+  .splitWorkbench {
+    grid-template-columns: 1fr;
+  }
+
+  .splitPhonePane {
+    position: static;
+    width: min(390px, 100%);
+    margin-inline: auto;
+  }
+}
+
+/* ─── Centered Popup Modal Bodies (Pairing QR & Paired Phones Management) ─── */
+.pairingModalBody,
+.manageModalBody {
+  display: grid;
+  gap: 16px;
+}
+
+.modalFooterSpread {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.footerActionCluster {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.footerCapacityHint {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.qrStageCard {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-cream-deep);
+  background: var(--color-cream);
+}
+
+@media (max-width: 560px) {
+  .qrStageCard {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+}
+
+.qrFrameWrap {
+  position: relative;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  background: #FFFFFF;
+  border: 1px solid var(--color-cream-deep);
+  width: fit-content;
+}
+
+.qrFrameExpired svg {
+  opacity: 0.16;
+  filter: grayscale(1);
+}
+
+.qrExpiredOverlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #991B1B;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.qrStageMeta {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  width: 100%;
+}
+
+.tokenRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tokenCode {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+  border: 1px solid var(--color-cream-deep);
+  color: var(--color-text-primary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.04em;
+}
+
+.scopePill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-gold-bg);
+  color: #7A5616;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: var(--font-weight-bold);
+}
+
+.countdownBlock {
+  display: grid;
+  gap: 6px;
+}
+
+.countdownHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.countdownLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.countdownClock {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-black);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-navy);
+}
+
+.countdownUrgent {
+  color: #B91C1C;
+}
+
+.progressTrack {
+  height: 7px;
+  border-radius: var(--radius-full);
+  background: var(--color-cream-deep);
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--color-gold-dark);
+  transition: width 300ms linear;
+}
+
+.progressUrgent {
+  background: #DC2626;
+}
+
+.qrStageActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.securityNoteGrid {
+  display: grid;
+  gap: 8px;
+}
+
+.securityNoteItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+.securityNoteItem svg {
+  flex-shrink: 0;
+  margin-block-start: 2px;
+  color: var(--color-gold-dark);
+}
+
+.simulatorBox {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--color-gold-dark);
+  background: var(--color-gold-alpha-05);
+}
+
+.simulatorHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: var(--font-size-sm);
+}
+
+.capacityTag {
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-white);
+  border: 1px solid var(--color-cream-deep);
+  font-size: 11px;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.simulatorFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 520px) {
+  .simulatorFields {
+    grid-template-columns: 1fr;
+  }
+}
+
+.fieldGroup {
+  display: grid;
+  gap: 5px;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.fieldGroup input,
+.fieldGroup select {
+  width: 100%;
+  min-height: 38px;
+  padding-block: 6px;
+  padding-inline: 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-cream-deep);
+  background: var(--color-white);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+}
+
+.fieldGroup input:focus-visible,
+.fieldGroup select:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
+
+.limitReachedBox {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid #B45309;
+  background: #FEF3C7;
+  color: #78350F;
+}
+
+.limitReachedBox svg {
+  flex-shrink: 0;
+  margin-block-start: 2px;
+}
+
+.limitReachedBox strong {
+  display: block;
+  margin-block-end: 4px;
+  color: #78350F;
+}
+
+.limitReachedBox p {
+  margin: 0 0 12px;
+  font-size: var(--font-size-sm);
+  color: #78350F;
+}
+
+.pairedSuccessBox {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid #15803D;
+  background: #DCFCE7;
+  color: #14532D;
+}
+
+.pairedSuccessHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.pairedSuccessHeader svg {
+  flex-shrink: 0;
+  margin-block-start: 2px;
+  color: #15803D;
+}
+
+.pairedSuccessHeader strong {
+  display: block;
+  margin-block-end: 4px;
+  font-size: var(--font-size-md);
+  color: #14532D;
+}
+
+.pairedSuccessHeader p {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: #14532D;
+  line-height: 1.5;
+}
+
+.pairedSuccessActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* ─── Paired Phones Management Modal ──────────────────────────────────────── */
+.manageSummaryStrip {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-cream-deep);
+  background: var(--color-cream);
+}
+
+.manageSummaryText {
+  display: grid;
+  gap: 4px;
+}
+
+.manageSummaryText strong {
+  font-size: var(--font-size-sm);
+  color: var(--color-navy);
+}
+
+.manageSummaryText span {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+.capacityBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  background: var(--color-navy);
+  color: #FFFFFF;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.confirmDangerBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid #B91C1C;
+  background: #FEF2F2;
+  color: #991B1B;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.confirmDangerActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.emptyPhonesState {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 28px 16px;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--color-cream-deep);
+  background: var(--color-cream);
+  color: var(--color-text-secondary);
+}
+
+.emptyPhonesState strong {
+  color: var(--color-text-primary);
+  font-size: var(--font-size-md);
+}
+
+.emptyPhonesState p {
+  margin: 0 0 6px;
+  max-width: 44ch;
+  font-size: var(--font-size-sm);
+}
+
+.phoneList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.phoneRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-cream-deep);
+  background: var(--color-white);
+}
+
+.phoneRowActive {
+  border-color: var(--color-gold-dark);
+  background: var(--color-gold-alpha-05);
+}
+
+.phoneRowMain {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.phoneIconWrap {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-md);
+  background: var(--color-cream);
+  border: 1px solid var(--color-cream-deep);
+  color: var(--color-navy);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.phoneStatusDot {
+  position: absolute;
+  inset-block-end: -2px;
+  inset-inline-end: -2px;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-full);
+  border: 2px solid var(--color-white);
+}
+
+.dotLive {
+  background: #16A34A;
+}
+
+.dotPaused {
+  background: #D97706;
+}
+
+.dotOffline {
+  background: var(--color-stone);
+}
+
+.phoneIdentity {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.phoneTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.phoneTitleRow strong {
+  font-size: var(--font-size-md);
+  color: var(--color-navy);
+}
+
+.renameTriggerBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-cream-deep);
+  background: var(--color-cream);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 11px;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.renameTriggerBtn:hover {
+  border-color: var(--color-gold-dark);
+  color: var(--color-text-primary);
+}
+
+.inlineRenameForm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.inlineRenameForm input {
+  min-height: 32px;
+  padding-block: 4px;
+  padding-inline: 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-gold-dark);
+  background: var(--color-white);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  width: min(210px, 100%);
+}
+
+.iconActionBtn,
+.iconActionBtnPrimary {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.iconActionBtn {
+  border: 1px solid var(--color-cream-deep);
+  background: var(--color-cream);
+  color: var(--color-text-primary);
+}
+
+.iconActionBtnPrimary {
+  border: 1px solid var(--color-gold-dark);
+  background: var(--color-gold);
+  color: #121628;
+}
+
+.phoneAutoMeta,
+.phoneStatsRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.phoneStatsRow b {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.phoneRowActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.disconnectBtn {
+  border-color: #DC2626 !important;
+  color: #B91C1C !important;
+}
+
+.disconnectBtn:hover {
+  background: #FEF2F2 !important;
+}
+
+/* ─── Employee Personal Phone Scanner Screen (390x844 Mobile Experience) ──── */
+.phoneViewport {
+  width: min(390px, 100%);
+  min-height: 760px;
+  max-height: 844px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 26px;
+  border: 2px solid var(--color-navy);
+  background: var(--color-cream);
+  color: var(--color-text-primary);
+  box-shadow: var(--shadow-elevated);
+  overflow: hidden;
+}
+
+.phoneViewportStandalone {
+  min-height: min(844px, calc(100dvh - 110px));
+}
+
+@media (max-width: 440px) {
+  .phoneViewportStandalone {
+    width: 100%;
+    height: calc(100dvh - 52px);
+    min-height: 0;
+    max-height: calc(100dvh - 52px);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+.phoneHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-block: 12px;
+  padding-inline: 16px;
+  background: var(--color-navy);
+  color: #FFFFFF;
+  border-block-end: 2px solid var(--color-gold);
+  flex-shrink: 0;
+}
+
+.phoneHeaderPrimary {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.phoneBranchSub {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: var(--font-weight-medium);
+  color: #D8D4CF;
+}
+
+.phoneBranchSub svg {
+  color: var(--color-gold-light);
+  flex-shrink: 0;
+}
+
+.phoneTitle {
+  margin: 0;
+  font-size: 15px;
+  font-weight: var(--font-weight-bold);
+  color: #FFFFFF;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.phoneHeaderTools {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.phoneHeaderStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  background: rgba(34, 197, 94, 0.18);
+  border: 1px solid rgba(134, 239, 172, 0.45);
+  color: #BBF7D0;
+  font-size: 11px;
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
+
+.phoneHeaderStatusDot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-full);
+  background: #4ADE80;
+  flex-shrink: 0;
+}
+
+.phoneHeaderStatusPaused {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #E5E7EB;
+}
+
+.phoneHeaderStatusPaused .phoneHeaderStatusDot {
+  background: #9CA3AF;
+}
+
+.phoneHeaderStatusWarn {
+  background: rgba(245, 158, 11, 0.2);
+  border-color: rgba(252, 211, 77, 0.5);
+  color: #FDE68A;
+}
+
+.phoneHeaderStatusWarn .phoneHeaderStatusDot {
+  background: #FBBF24;
+}
+
+.phoneIconBtn {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-full);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.phoneIconBtn:hover {
+  background: rgba(200, 164, 90, 0.26);
+  border-color: var(--color-gold);
+}
+
+.phoneIconBtn:focus-visible {
+  outline: 2px solid #E8D5A3;
+  outline-offset: 2px;
+}
+
+.phoneSwitcherStrip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: var(--color-cream-dark);
+  border-block-end: 1px solid var(--color-cream-deep);
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+
+.phoneSwitcherChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-cream-deep);
+  background: var(--color-white);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 11px;
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.phoneSwitcherChip[aria-pressed="true"] {
+  background: var(--color-gold);
+  border-color: var(--color-gold-dark);
+  color: #121628;
+}
+
+.phoneBody {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.unpairedPhoneState {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: 28px 16px;
+}
+
+.unpairedIconCircle {
+  width: 60px;
+  height: 60px;
+  border-radius: var(--radius-full);
+  background: var(--color-cream-dark);
+  border: 1px solid var(--color-cream-deep);
+  color: var(--color-navy);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.unpairedPhoneState h3 {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  color: var(--color-navy);
+}
+
+.unpairedPhoneState p {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  line-height: 1.55;
+}
+
+.unpairedPoints {
+  list-style: none;
+  margin: 4px 0;
+  padding: 12px;
+  width: 100%;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-cream-deep);
+  background: var(--color-white);
+  display: grid;
+  gap: 8px;
+  text-align: start;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.unpairedPoints li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.unpairedPoints svg {
+  flex-shrink: 0;
+  margin-block-start: 2px;
+  color: var(--color-gold-dark);
+}
+
+/* Camera Viewfinder Canvas */
+.cameraStage {
+  border-radius: var(--radius-lg);
+  background: #111528;
+  color: #F3EDE2;
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+  border: 1px solid #2D3460;
+  transition: box-shadow 200ms ease, border-color 200ms ease;
+}
+
+.cameraStagePaused {
+  background: #1B2036;
+}
+
+.cameraFlashSuccess {
+  border-color: #22C55E;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.32);
+}
+
+.cameraFlashWarn {
+  border-color: #F59E0B;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.32);
+}
+
+.cameraStageTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cameraLivePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.1);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.liveDot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-full);
+  background: #22C55E;
+}
+
+.liveDotOff {
+  background: #9CA3AF;
+}
+
+.cameraIndicators {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hapticChip,
+.debounceChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  font-size: 11px;
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.hapticChip {
+  background: rgba(34, 197, 94, 0.22);
+  color: #86EFAC;
+}
+
+.debounceChip {
+  background: rgba(212, 176, 98, 0.24);
+  color: #F3D999;
+}
+
+.viewfinderBox {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 12px 10px 6px;
+}
+
+.reticleCorners {
+  position: relative;
+  width: 170px;
+  height: 92px;
+  border-radius: 12px;
+  border: 2px solid rgba(212, 176, 98, 0.65);
+  background: radial-gradient(circle at center, rgba(212, 176, 98, 0.12), rgba(17, 21, 40, 0.4));
+  overflow: hidden;
+}
+
+.scanLaser {
+  position: absolute;
+  inset-inline: 10px;
+  inset-block-start: 14px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #E8D5A3, transparent);
+  animation: scanSweep 2.2s ease-in-out infinite;
+}
+
+@keyframes scanSweep {
+  0%, 100% {
+    transform: translateY(0);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translateY(62px);
+    opacity: 1;
+  }
+}
+
+.viewfinderCaption {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: #D8D4CF;
+  text-align: center;
+}
+
+.cameraPausedOverlay {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 14px 10px;
+  color: #E8E2D8;
+}
+
+.cameraPausedOverlay strong {
+  color: #FFFFFF;
+  font-size: var(--font-size-sm);
+}
+
+.cameraPausedOverlay p {
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: #C2BCB0;
+  line-height: 1.45;
+}
+
+/* Server Feedback Toast inside Phone */
+.phoneFeedbackBanner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.feedbackIcon {
+  flex-shrink: 0;
+  margin-block-start: 1px;
+}
+
+.feedbackText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.feedbackText strong {
+  font-size: var(--font-size-sm);
+}
+
+.feedbackSuccess {
+  background: #DCFCE7;
+  border-color: #15803D;
+  color: #14532D;
+}
+
+.feedbackSuccess strong {
+  color: #14532D;
+}
+
+.feedbackDebounce {
+  background: #FEF9C3;
+  border-color: #A16207;
+  color: #713F12;
+}
+
+.feedbackDebounce strong {
+  color: #713F12;
+}
+
+.feedbackWarning {
+  background: #FEF3C7;
+  border-color: #B45309;
+  color: #78350F;
+}
+
+.feedbackWarning strong {
+  color: #78350F;
+}
+
+.feedbackError {
+  background: #FEE2E2;
+  border-color: #B91C1C;
+  color: #7F1D1D;
+}
+
+.feedbackError strong {
+  color: #7F1D1D;
+}
+
+/* Scan Target Pad (NO PRICES) */
+.scanPadSection {
+  display: grid;
+  gap: 8px;
+}
+
+.scanPadHeading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.scanPadHeading h3 {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-navy);
+}
+
+.scanPadHeading span {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.scanItemGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.scanItemBtn {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-cream-deep);
+  background: var(--color-white);
+  color: var(--color-text-primary);
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+  min-width: 0;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.scanItemBtn:hover:not(:disabled) {
+  border-color: var(--color-gold-dark);
+  background: var(--color-gold-bg);
+}
+
+.scanItemBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.scanItemBtn:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.scanItemDebounced {
+  border-color: var(--color-gold-dark);
+  background: var(--color-gold-alpha-10);
+}
+
+.scanItemTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.scanItemCode {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: var(--font-weight-bold);
+  color: #7A5616;
+}
+
+.scanItemQtyBadge {
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  background: #DCFCE7;
+  color: #14532D;
+  font-size: 10px;
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.scanItemName {
+  font-size: 12px;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-navy);
+  line-height: 1.35;
+}
+
+.scanItemMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.edgeTestRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.edgeTestBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--color-cream-deep);
+  background: var(--color-white);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 11px;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.edgeTestBtn:hover:not(:disabled) {
+  border-color: var(--color-gold-dark);
+  color: var(--color-text-primary);
+}
+
+.edgeTestBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Recent Scans Log */
+.recentScansBox {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-cream-deep);
+  background: var(--color-white);
+}
+
+.recentScansHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.recentScansHeader h4 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-navy);
+}
+
+.recentScansList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.recentScanRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  padding-block-start: 6px;
+  border-block-start: 1px solid var(--color-cream-dark);
+}
+
+.recentScanRow:first-child {
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+
+.recentScanName {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.recentScanMeta {
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.iconOk {
+  color: #15803D;
+  flex-shrink: 0;
+}
+
+.iconWarn {
+  color: #B45309;
+  flex-shrink: 0;
+}
+
+.iconErr {
+  color: #B91C1C;
+  flex-shrink: 0;
+}
+
+.batteryPrivacyNote {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  line-height: 1.45;
+}
+
+.batteryPrivacyNote svg {
+  flex-shrink: 0;
+  margin-block-start: 2px;
+  color: var(--color-gold-dark);
+}
+
+/* Phone Footer */
+.phoneFooter {
+  padding: 12px 14px;
+  background: var(--color-white);
+  border-block-start: 1px solid var(--color-cream-deep);
+  flex-shrink: 0;
+}
+
+.phoneFooterButtons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.phonePrimaryControl {
+  flex: 1;
+}
+
+.phoneConfirmUnpair {
+  display: grid;
+  gap: 8px;
+  font-size: 12px;
+  color: #991B1B;
+  font-weight: var(--font-weight-semibold);
+}
+
+.phoneConfirmActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Standalone Route Wrapper (?prototype=qr-phone-scanner) */
+.standalonePage {
+  min-height: 100dvh;
+  background: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px;
+  gap: 12px;
+}
+
+@media (max-width: 440px) {
+  .standalonePage {
+    padding: 0;
+    gap: 0;
+  }
+}
+
+.standaloneTopControls {
+  width: min(390px, 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.standaloneTopControls button,
+.standaloneTopControls a {
+  gap: 6px !important;
+  padding-inline: 11px !important;
+}
+
+@media (max-width: 440px) {
+  .standaloneTopControls {
+    width: 100%;
+    padding: 8px 12px;
+    background: var(--color-cream-dark);
+    border-block-end: 1px solid var(--color-cream-deep);
+  }
+}
+
+/* ─── Dark Theme WCAG AA Overrides ────────────────────────────────────────── */
+:global(body[data-theme="dark"]) .pairTriggerBtn {
+  background: rgba(212, 176, 98, 0.16);
+  border-color: #D4B062;
+  color: #F3D999;
+}
+
+:global(body[data-theme="dark"]) .pairTriggerBtn:hover {
+  background: #D4B062;
+  color: #121628;
+}
+
+:global(body[data-theme="dark"]) .connectedBadgeBtn {
+  background: rgba(34, 197, 94, 0.18);
+  border-color: #4ADE80;
+  color: #86EFAC;
+}
+
+:global(body[data-theme="dark"]) .connectedBadgeBtn:hover {
+  background: rgba(34, 197, 94, 0.28);
+}
+
+:global(body[data-theme="dark"]) .phoneScanToast {
+  background: rgba(34, 197, 94, 0.16);
+  border-color: #4ADE80;
+  color: #BBF7D0;
+}
+
+:global(body[data-theme="dark"]) .phoneScanToastWarn {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: #FBBF24;
+  color: #FDE68A;
+}
+
+:global(body[data-theme="dark"]) .prototypePreviewBar,
+:global(body[data-theme="dark"]) .phoneRow,
+:global(body[data-theme="dark"]) .scanItemBtn,
+:global(body[data-theme="dark"]) .edgeTestBtn,
+:global(body[data-theme="dark"]) .recentScansBox,
+:global(body[data-theme="dark"]) .phoneFooter,
+:global(body[data-theme="dark"]) .unpairedPoints {
+  background: #181E34;
+  border-color: #30395C;
+  color: #F3EDE2;
+}
+
+:global(body[data-theme="dark"]) .previewModeGroup {
+  background: #121628;
+  border-color: #30395C;
+}
+
+:global(body[data-theme="dark"]) .previewModeBtn {
+  color: #C2BCB0;
+}
+
+:global(body[data-theme="dark"]) button.previewModeBtn[aria-pressed="true"] {
+  background: #D4B062 !important;
+  color: #121628 !important;
+}
+
+:global(body[data-theme="dark"]) button.previewModeBtn[aria-pressed="true"] svg,
+:global(body[data-theme="dark"]) button.previewModeBtn[aria-pressed="true"] span {
+  color: #121628 !important;
+}
+
+:global(body[data-theme="dark"]) .simToggleChip {
+  background: #1A2038;
+  border-color: #30395C;
+  color: #F3EDE2;
+}
+
+:global(body[data-theme="dark"]) .simToggleChipActive,
+:global(body[data-theme="dark"]) .loggedOutBanner {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: #FBBF24;
+  color: #FDE68A;
+}
+
+:global(body[data-theme="dark"]) .loggedOutBannerMain strong,
+:global(body[data-theme="dark"]) .loggedOutBannerMain p {
+  color: #FDE68A;
+}
+
+:global(body[data-theme="dark"]) .qrStageCard,
+:global(body[data-theme="dark"]) .manageSummaryStrip,
+:global(body[data-theme="dark"]) .emptyPhonesState,
+:global(body[data-theme="dark"]) .phoneIconWrap,
+:global(body[data-theme="dark"]) .renameTriggerBtn,
+:global(body[data-theme="dark"]) .unpairedIconCircle {
+  background: #14192D;
+  border-color: #30395C;
+  color: #F3EDE2;
+}
+
+:global(body[data-theme="dark"]) .tokenCode,
+:global(body[data-theme="dark"]) .capacityTag {
+  background: #181E34;
+  border-color: #3C4770;
+  color: #F3EDE2;
+}
+
+:global(body[data-theme="dark"]) .scopePill,
+:global(body[data-theme="dark"]) .scanItemCode {
+  color: #F3D999;
+}
+
+:global(body[data-theme="dark"]) .countdownClock,
+:global(body[data-theme="dark"]) .manageSummaryText strong,
+:global(body[data-theme="dark"]) .phoneTitleRow strong,
+:global(body[data-theme="dark"]) .scanPadHeading h3,
+:global(body[data-theme="dark"]) .scanItemName,
+:global(body[data-theme="dark"]) .recentScansHeader h4,
+:global(body[data-theme="dark"]) .unpairedPhoneState h3 {
+  color: #F3EDE2;
+}
+
+:global(body[data-theme="dark"]) .countdownUrgent {
+  color: #FF8A7A;
+}
+
+:global(body[data-theme="dark"]) .capacityBadge {
+  background: #D4B062;
+  color: #121628;
+}
+
+:global(body[data-theme="dark"]) .pairedSuccessBox,
+:global(body[data-theme="dark"]) .feedbackSuccess {
+  background: rgba(34, 197, 94, 0.16);
+  border-color: #4ADE80;
+  color: #BBF7D0;
+}
+
+:global(body[data-theme="dark"]) .pairedSuccessHeader strong,
+:global(body[data-theme="dark"]) .pairedSuccessHeader p,
+:global(body[data-theme="dark"]) .pairedSuccessHeader svg,
+:global(body[data-theme="dark"]) .feedbackSuccess strong {
+  color: #BBF7D0;
+}
+
+:global(body[data-theme="dark"]) .scanItemQtyBadge {
+  background: rgba(34, 197, 94, 0.22);
+  color: #86EFAC;
+}
+
+:global(body[data-theme="dark"]) .limitReachedBox,
+:global(body[data-theme="dark"]) .feedbackWarning {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: #FBBF24;
+  color: #FDE68A;
+}
+
+:global(body[data-theme="dark"]) .limitReachedBox strong,
+:global(body[data-theme="dark"]) .limitReachedBox p,
+:global(body[data-theme="dark"]) .feedbackWarning strong {
+  color: #FDE68A;
+}
+
+:global(body[data-theme="dark"]) .feedbackDebounce {
+  background: rgba(212, 176, 98, 0.2);
+  border-color: #D4B062;
+  color: #F3D999;
+}
+
+:global(body[data-theme="dark"]) .feedbackDebounce strong {
+  color: #F3D999;
+}
+
+:global(body[data-theme="dark"]) .confirmDangerBar,
+:global(body[data-theme="dark"]) .feedbackError {
+  background: rgba(192, 57, 43, 0.22);
+  border-color: #FF8A7A;
+  color: #FFD2CC;
+}
+
+:global(body[data-theme="dark"]) .feedbackError strong,
+:global(body[data-theme="dark"]) .phoneConfirmUnpair {
+  color: #FF8A7A;
+}
+
+:global(body[data-theme="dark"]) .disconnectBtn {
+  border-color: #FF8A7A !important;
+  color: #FF8A7A !important;
+}
+
+:global(body[data-theme="dark"]) .disconnectBtn:hover {
+  background: rgba(255, 138, 122, 0.14) !important;
+}
+
+:global(body[data-theme="dark"]) .phoneViewport {
+  border-color: #3C4770;
+  background: #121628;
+}
+
+:global(body[data-theme="dark"]) .phoneSwitcherStrip {
+  background: #1A2038;
+  border-color: #30395C;
+  color: #F3EDE2;
+}
+
+:global(body[data-theme="dark"]) .phoneSwitcherChip {
+  background: #14192D;
+  border-color: #30395C;
+  color: #F3EDE2;
+}
+
+:global(body[data-theme="dark"]) button.phoneSwitcherChip[aria-pressed="true"] {
+  background: #D4B062 !important;
+  border-color: #D4B062 !important;
+  color: #121628 !important;
+}
+
+:global(body[data-theme="dark"]) button.phoneSwitcherChip[aria-pressed="true"] svg,
+:global(body[data-theme="dark"]) button.phoneSwitcherChip[aria-pressed="true"] span {
+  color: #121628 !important;
+}
+
+:global(body[data-theme="dark"]) .iconOk {
+  color: #86EFAC;
+}
+
+:global(body[data-theme="dark"]) .iconWarn {
+  color: #FCD34D;
+}
+
+:global(body[data-theme="dark"]) .iconErr {
+  color: #FF8A7A;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scanLaser {
+    animation: none;
+  }
+}

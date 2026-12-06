@@ -49,6 +49,7 @@ php artisan key:generate
 touch database/database.sqlite
 php artisan migrate --seed
 php artisan serve            # http://127.0.0.1:8000
+php artisan reverb:start     # http://127.0.0.1:8080 (optional second terminal for live messaging/notifications)
 ```
 
 Run the tests (they use an in-memory SQLite database, no setup needed):
@@ -75,7 +76,7 @@ npm run dev
 
 `npm run dev` serves all three apps behind one gateway at `http://127.0.0.1:5173`: the customer site at `/`, the admin panel at `/admin/`, and the store-manager dashboard at `/store/`. Use `npm run dev:ports` to run each app on its own port instead, or `npm run dev:customer`, `npm run dev:admin`, `npm run dev:store` for a single app.
 
-Browser apps use relative API paths through the same-origin gateway or Vite proxy. The Vite server's `BACKEND_ORIGIN` selects Laravel and defaults to `http://127.0.0.1:8000`.
+Browser apps use relative API paths through the same-origin gateway or Vite proxy. The Vite server's `BACKEND_ORIGIN` selects Laravel (default `http://127.0.0.1:8000`) and `REVERB_ORIGIN` selects Laravel Reverb for `/app` WebSockets (default `http://127.0.0.1:8080`; keep `VITE_REVERB_APP_KEY` matching `REVERB_APP_KEY`). See [backend/README.md](backend/README.md#realtime-laravel-reverb).
 
 The admin panel opens only for an admin account: it shows its own login screen, and also accepts an admin session started from the customer site's login on the same origin. With the seeded database, log in as `admin@example.com` / `password123`.
 

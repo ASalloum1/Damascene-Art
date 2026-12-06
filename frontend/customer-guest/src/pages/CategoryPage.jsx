@@ -14,7 +14,7 @@ import styles from './CategoryPage.module.css';
  * Opened without a category (params.categoryId), for example from a product's
  * breadcrumb, it lists the categories to choose from instead.
  */
-export function CategoryPage({ onNavigate, params }) {
+export function CategoryPage({ onNavigate, onTitleChange, params }) {
   const { baseUrl, setSelectedProductId } = useApi();
   const categoryId = params?.categoryId ?? null;
   // The last finished request: { key, status, category, products, categories }.
@@ -42,7 +42,10 @@ export function CategoryPage({ onNavigate, params }) {
         }));
 
     request
-      .then((next) => setLoaded(next))
+      .then((next) => {
+        setLoaded(next);
+        onTitleChange?.(next.category?.name ?? '');
+      })
       .catch((err) => {
         if (controller.signal.aborted) return;
         console.error('CategoryPage: request failed', { categoryId, err });
@@ -55,13 +58,13 @@ export function CategoryPage({ onNavigate, params }) {
         });
       });
     return () => controller.abort();
-  }, [baseUrl, categoryId, requestKey]);
+  }, [baseUrl, categoryId, onTitleChange, requestKey]);
 
   const retry = useCallback(() => setReloadKey((key) => key + 1), []);
 
   const openProduct = (productId) => {
     setSelectedProductId(productId);
-    onNavigate?.('product');
+    onNavigate?.('product', { productId });
   };
 
   const current = loaded.key === requestKey;

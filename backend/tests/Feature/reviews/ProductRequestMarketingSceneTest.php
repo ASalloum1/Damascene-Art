@@ -110,6 +110,43 @@ class ProductRequestMarketingSceneTest extends TestCase
             ->assertJsonPath('data.products.0.images.1', ProductImagePath::url($image->image_path));
     }
 
+    public function test_approving_a_scene_with_the_request_adds_it_to_the_proposed_gallery_once(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+        Http::fake(['*' => Http::response(['image_base64' => self::PNG_BASE64], 200)]);
+        [$branchManager] = $this->createStoreManagerWithStore();
+        $admin = $this->createAdmin();
+
+        $this->signInPortal($branchManager);
+        $request = $this->submitNewProductRequest();
+        $this->postJson('/api/store-manager/product-requests/'.$request->id.'/scene', [
+            'theme_id' => 'damascus',
+        ])->assertOk();
+
+        $this->signInPortal($admin);
+        $reviewed = $this->postJson('/api/admin/product-requests/'.$request->id.'/review', [
+            'decision' => 'approve',
+            'approve_scene' => true,
+        ])->assertOk()->assertJsonPath('data.request.status', 'approved')->json('data.request');
+
+        $sceneEntries = array_values(array_filter(
+            $reviewed['proposal']['gallery']['entries'],
+            fn (array $entry): bool => ($entry['source'] ?? null) === 'marketing_scene',
+        ));
+        $this->assertCount(1, $sceneEntries);
+        $this->assertFalse((bool) $sceneEntries[0]['is_primary']);
+        $this->assertSame('approved', ProductRequest::query()->findOrFail($request->id)->proposal['marketing_scene']['status']);
+
+        $scene = ProductImage::query()->where('source', 'marketing_scene')->firstOrFail();
+        $this->assertFalse((bool) $scene->is_primary);
+        $this->assertSame(2, ProductImage::query()->where('product_id', $scene->product_id)->count());
+        $this->getJson('/api/customers/products')
+            ->assertOk()
+            ->assertJsonCount(2, 'data.products.0.images')
+            ->assertJsonPath('data.products.0.images.1', ProductImagePath::url($scene->image_path));
+    }
+
     public function test_approval_commits_before_publication_and_a_failed_publication_can_be_retried(): void
     {
         Storage::fake('public');

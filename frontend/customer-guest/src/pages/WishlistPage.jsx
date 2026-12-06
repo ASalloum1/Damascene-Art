@@ -128,7 +128,7 @@ export function WishlistPage({ onNavigate }) {
             <div key={product.id} className={styles.cardWrap}>
               <ProductCard
                 product={product}
-                onNavigate={() => onNavigate?.('product')}
+                onNavigate={() => onNavigate?.('product', { productId: product.id })}
               />
               <Button
                 variant="outline"

@@ -30,6 +30,7 @@ import { PromptInput } from './components/PromptInput.jsx';
 import { GenerateButton } from './components/GenerateButton.jsx';
 import { ResultPanel } from './components/ResultPanel.jsx';
 import { HistoryStrip } from './components/HistoryStrip.jsx';
+import { buildStorefrontUrl } from '../../router/storefrontRoutes.js';
 import styles from './SceneEditor.module.css';
 
 // Allowlist scrub — the server is supposed to strip telemetry at the
@@ -84,9 +85,9 @@ function describeError(err) {
   }
 }
 
-export default function SceneEditorPage({ onNavigate }) {
+export default function SceneEditorPage({ onNavigate, onReplaceUrl, params }) {
   // ─── Source selection ─────────────────────────────────────────────────
-  const [sourceType, setSourceType] = useState('upload'); // 'upload' | 'catalog'
+  const sourceType = params?.tab === 'catalog' ? 'catalog' : 'upload'; // 'upload' | 'catalog'
   const [uploadFile, setUploadFile] = useState(null);
   const [catalogProductId, setCatalogProductId] = useState(null);
 
@@ -113,10 +114,10 @@ export default function SceneEditorPage({ onNavigate }) {
   // Switching tabs also clears the other side's selection so source state
   // is never ambiguous when handleGenerate runs.
   const handleSourceTypeChange = useCallback((next) => {
-    setSourceType(next);
+    onReplaceUrl?.(buildStorefrontUrl('scene-editor', { tab: next }));
     if (next === 'upload') setCatalogProductId(null);
     if (next === 'catalog') setUploadFile(null);
-  }, []);
+  }, [onReplaceUrl]);
 
   const promptLen = prompt?.length ?? 0;
   const hasSource =

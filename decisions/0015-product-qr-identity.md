@@ -1,0 +1,3 @@
+# Derive product QR identity from the shared product ID
+
+Product labels use the canonical `QR-DA-` prefix followed by the shared product ID padded to at least three digits, so regenerating a label preserves its identity without storing a duplicate code. QR enablement is part of the pending shared-card proposal and takes effect only when the reviewer creates the product; pending proposals do not resolve at POS. This assumes product IDs remain stable and are not reused while labels circulate; imports that renumber products or multiple independent catalogs require a separately persisted public identifier.

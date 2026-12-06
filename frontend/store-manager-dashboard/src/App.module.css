@@ -22,6 +22,24 @@
   transition: background var(--transition-slow);
 }
 
+.layout[data-staff-theme="dark"] .content {
+  background: var(--color-navy-deepest, #111528);
+  color: var(--color-cream);
+}
+
+@media (prefers-color-scheme: dark) {
+  .layout[data-staff-theme="system"] .content {
+    background: var(--color-navy-deepest, #111528);
+    color: var(--color-cream);
+  }
+}
+
+@media (max-width: 768px) {
+  .content {
+    padding: var(--space-4);
+  }
+}
+
 .pageWrapper {
   animation: fadeInUp var(--transition-slow) ease-out both;
   min-height: 100%;

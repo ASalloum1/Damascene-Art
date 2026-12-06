@@ -6,20 +6,30 @@ import { Button } from '../components/Button.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { formatCount, searchProducts } from '../api/catalogApi.js';
+import { buildStorefrontUrl } from '../router/storefrontRoutes.js';
 import styles from './SearchPage.module.css';
 
 /**
  * Searches GET /api/customers/search?q=, which matches product, category and
  * store names. Opened with params.query, it searches for it right away.
  */
-export function SearchPage({ onNavigate, params }) {
+export function SearchPage({ onNavigate, onReplaceUrl, params }) {
   const { baseUrl, setSelectedProductId } = useApi();
-  const initialQuery = (params?.query ?? '').trim();
-  const [inputValue, setInputValue] = useState(initialQuery);
+  const routeQuery = (params?.query ?? '').trim();
+  const [inputValue, setInputValue] = useState(routeQuery);
+  const [prevRouteQuery, setPrevRouteQuery] = useState(routeQuery);
   // `attempt` makes a repeated search for the same words run again.
-  const [submitted, setSubmitted] = useState({ query: initialQuery, attempt: 0 });
+  const [submitted, setSubmitted] = useState({ query: routeQuery, attempt: 0 });
   // The last finished search: { key: submitted, status: 'ready' | 'error', results }.
   const [loaded, setLoaded] = useState({ key: null, results: [] });
+
+  if (routeQuery !== prevRouteQuery) {
+    setPrevRouteQuery(routeQuery);
+    setInputValue(routeQuery);
+    if (routeQuery !== submitted.query) {
+      setSubmitted((prev) => ({ query: routeQuery, attempt: prev.attempt + 1 }));
+    }
+  }
 
   useEffect(() => {
     if (!submitted.query) return undefined;
@@ -36,12 +46,14 @@ export function SearchPage({ onNavigate, params }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    setSubmitted((prev) => ({ query: inputValue.trim(), attempt: prev.attempt + 1 }));
+    const nextQuery = inputValue.trim();
+    onReplaceUrl?.(buildStorefrontUrl('search', { query: nextQuery }));
+    setSubmitted((prev) => ({ query: nextQuery, attempt: prev.attempt + 1 }));
   };
 
   const openProduct = (productId) => {
     setSelectedProductId(productId);
-    onNavigate?.('product');
+    onNavigate?.('product', { productId });
   };
 
   const query = submitted.query;

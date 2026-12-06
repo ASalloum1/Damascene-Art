@@ -141,20 +141,23 @@ function Toast({ kind, message, onDismiss }) {
 function ProductPicker({ products, productId, onChange }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
+  const pickerRef = useRef(null);
   const closeTimerRef = useRef(null);
 
-  const cancelCloseTimer = () => {
-    if (closeTimerRef.current !== null) {
-      window.clearTimeout(closeTimerRef.current);
-      closeTimerRef.current = null;
-    }
-  };
+  useEffect(() => () => clearTimeout(closeTimerRef.current), []);
 
-  useEffect(() => () => {
-    if (closeTimerRef.current !== null) {
-      window.clearTimeout(closeTimerRef.current);
-    }
-  }, []);
+  function openPicker() {
+    clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = null;
+    setOpen(true);
+  }
+
+  function scheduleClose() {
+    clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = setTimeout(() => {
+      if (!pickerRef.current?.contains(document.activeElement)) setOpen(false);
+    }, 150);
+  }
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -169,18 +172,7 @@ function ProductPicker({ products, productId, onChange }) {
   const selected = products.find((p) => p.id === productId);
 
   return (
-    <div
-      className={styles.picker}
-      onFocus={cancelCloseTimer}
-      onBlur={(event) => {
-        if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
-        cancelCloseTimer();
-        closeTimerRef.current = window.setTimeout(() => {
-          closeTimerRef.current = null;
-          setOpen(false);
-        }, 150);
-      }}
-    >
+    <div ref={pickerRef} className={styles.picker}>
       <div className={styles.pickerInputWrap}>
         <Search size={16} className={styles.pickerSearchIcon} />
         <input
@@ -188,8 +180,12 @@ function ProductPicker({ products, productId, onChange }) {
           className={styles.pickerInput}
           placeholder="ابحث عن منتج بالاسم أو الرقم..."
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onFocus={() => setOpen(true)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            openPicker();
+          }}
+          onFocus={openPicker}
+          onBlur={scheduleClose}
           aria-label="ابحث عن منتج"
         />
       </div>
@@ -220,11 +216,8 @@ function ProductPicker({ products, productId, onChange }) {
                 className={`${styles.pickerOption} ${
                   p.id === productId ? styles.pickerOptionSelected : ''
                 }`}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                }}
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
-                  cancelCloseTimer();
                   onChange(p.id);
                   setOpen(false);
                 }}

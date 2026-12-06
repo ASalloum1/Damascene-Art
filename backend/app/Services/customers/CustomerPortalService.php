@@ -200,6 +200,7 @@ class CustomerPortalService
     {
         $products = Product::query()
             ->customerVisible()
+            ->where('online_hidden', false)
             ->with(['category.store', 'productImages'])
             ->when($query, function ($builder, string $query): void {
                 $builder->where(function ($nested) use ($query): void {
@@ -232,6 +233,7 @@ class CustomerPortalService
     {
         $products = $category->products()
             ->customerVisible()
+            ->where('online_hidden', false)
             ->with(['category.store', 'productImages'])
             ->orderBy('id')
             ->get();

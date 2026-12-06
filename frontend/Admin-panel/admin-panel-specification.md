@@ -893,7 +893,6 @@ src/
 │       ├── Dashboard.jsx
 │       ├── UserManagement.jsx
 │       ├── StoresManagement.jsx
-│       ├── ProductsManagement.jsx
 │       ├── OrdersManagement.jsx
 │       ├── FinancialManagement.jsx
 │       ├── Analytics.jsx

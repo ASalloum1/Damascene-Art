@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
 use App\Models\Store;
 use App\Services\backoffice\BackofficeService;
+use App\Services\backoffice\DailyStockLogService;
 use App\Services\backoffice\DashboardService;
 use App\Services\backoffice\ProductRequestService;
 use App\Services\online\OnlineInventoryService;
@@ -21,6 +22,7 @@ class PortalController extends Controller
 
     public function __construct(
         private readonly BackofficeService $backofficeService,
+        private readonly DailyStockLogService $dailyStockLogService,
         private readonly DashboardService $dashboardService,
         private readonly OnlineInventoryService $onlineInventoryService,
         private readonly ProductRequestService $productRequestService,
@@ -34,6 +36,98 @@ class PortalController extends Controller
         return $this->respond(fn (): array => $this->dashboardService->forOnline($request->user()), 'Dashboard retrieved successfully.', 'Unable to retrieve dashboard right now.');
     }
 
+    public function dailyLog(Request $request): JsonResponse
+    {
+        $store = $request->user()->storeManager?->store;
+        $date = is_string($request->query('date')) ? $request->query('date') : null;
+
+        return $this->respond(
+            fn (): array => $this->dailyStockLogService->forStore($store, $date),
+            'Daily stock log retrieved successfully.',
+            'Unable to retrieve daily stock log right now.',
+        );
+    }
+
+    public function coupons(): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'coupons' => $this->backofficeService->coupons(),
+        ], 'Coupons retrieved successfully.', 'Unable to retrieve coupons right now.');
+    }
+
+    public function storeCoupon(Request $request): JsonResponse
+    {
+        return $this->respond(function () use ($request): array {
+            $data = $this->validateApiRequest($request, [
+                'name' => ['required', 'string', 'max:255'],
+                'code' => ['required', 'string', 'max:255', 'unique:coupons,code'],
+                'type' => ['required', 'in:fixed,percentage'],
+                'value' => ['required', 'numeric', 'min:0'],
+                'audience' => ['required', 'in:public,vip'],
+                'customer_ids' => ['nullable', 'array'],
+                'customer_ids.*' => ['integer', 'exists:customers,id'],
+                'is_active' => ['nullable', 'boolean'],
+            ]);
+
+            return [
+                'coupon' => $this->backofficeService->createCoupon(null, $data, $request->user()),
+            ];
+        }, 'Coupon created successfully.', 'Unable to create coupon right now.', 201);
+    }
+
+    public function updateCoupon(Request $request, string $audience, int $coupon): JsonResponse
+    {
+        return $this->respond(function () use ($request, $audience, $coupon): array {
+            $data = $this->validateApiRequest($request, [
+                'name' => ['sometimes', 'string', 'max:255'],
+                'code' => ['sometimes', 'string', 'max:255'],
+                'type' => ['sometimes', 'in:fixed,percentage'],
+                'value' => ['sometimes', 'numeric', 'min:0'],
+                'customer_ids' => ['sometimes', 'array'],
+                'customer_ids.*' => ['integer', 'exists:customers,id'],
+                'is_active' => ['sometimes', 'boolean'],
+            ]);
+
+            return [
+                'coupon' => $this->backofficeService->updateCoupon($audience, $coupon, $data),
+            ];
+        }, 'Coupon updated successfully.', 'Unable to update coupon right now.');
+    }
+
+    public function destroyCoupon(string $audience, int $coupon): JsonResponse
+    {
+        return $this->respond(function () use ($audience, $coupon): array {
+            $this->backofficeService->deleteCoupon($audience, $coupon);
+
+            return [];
+        }, 'Coupon deleted successfully.', 'Unable to delete coupon right now.');
+    }
+
+    public function messages(Request $request): JsonResponse
+    {
+        $store = $request->user()->storeManager?->store;
+
+        return $this->respond(fn (): array => [
+            'messages' => $this->backofficeService->messages($request->query(), $store),
+        ], 'Messages retrieved successfully.', 'Unable to retrieve messages right now.');
+    }
+
+    public function updateMessageStatus(Request $request, string $kind, int $message): JsonResponse
+    {
+        $store = $request->user()->storeManager?->store;
+
+        return $this->respond(function () use ($request, $kind, $message, $store): array {
+            $data = $this->validateApiRequest($request, [
+                'status' => ['required', 'string', 'max:255'],
+                'reply' => ['nullable', 'string'],
+            ]);
+
+            return [
+                'message_item' => $this->backofficeService->updateMessageStatus($kind, $message, $data, $store),
+            ];
+        }, 'Message updated successfully.', 'Unable to update message right now.');
+    }
+
     public function settlements(Request $request): JsonResponse
     {
         return $this->respond(
@@ -43,24 +137,24 @@ class PortalController extends Controller
         );
     }
 
-    public function notifications(): JsonResponse
+    public function notifications(Request $request): JsonResponse
     {
         return $this->respond(fn (): array => [
-            'notifications' => $this->backofficeService->onlineManagerNotifications(),
+            'notifications' => $this->backofficeService->onlineManagerNotifications($request->user()),
         ], 'Notifications retrieved successfully.', 'Unable to retrieve notifications right now.');
     }
 
-    public function markNotificationRead(int $notification): JsonResponse
+    public function markNotificationRead(Request $request, int $notification): JsonResponse
     {
         return $this->respond(fn (): array => [
-            'notification' => $this->backofficeService->markOnlineManagerNotificationRead($notification),
+            'notification' => $this->backofficeService->markOnlineManagerNotificationRead($notification, $request->user()),
         ], 'Notification marked as read successfully.', 'Unable to update notification right now.');
     }
 
-    public function markAllNotificationsRead(): JsonResponse
+    public function markAllNotificationsRead(Request $request): JsonResponse
     {
-        return $this->respond(function (): array {
-            $this->backofficeService->markAllOnlineManagerNotificationsRead();
+        return $this->respond(function () use ($request): array {
+            $this->backofficeService->markAllOnlineManagerNotificationsRead($request->user());
 
             return [];
         }, 'All notifications marked as read successfully.', 'Unable to update notifications right now.');
@@ -148,15 +242,40 @@ class PortalController extends Controller
     public function productRequests(Request $request): JsonResponse
     {
         return $this->respond(fn (): array => [
-            'requests' => $this->productRequestService->requests($request->query()),
+            'requests' => $this->productRequestService->withoutWarehouseStock(
+                $this->productRequestService->requests($request->query(), includeRestock: false),
+            ),
         ], 'Product requests retrieved successfully.', 'Unable to retrieve product requests right now.');
     }
 
-    public function productRequestLinkPreview(int $productRequest, int $product): JsonResponse
+    public function myProductRequests(Request $request): JsonResponse
     {
         return $this->respond(fn (): array => [
-            'preview' => $this->productRequestService->linkPreview($productRequest, $product),
-        ], 'Product request preview retrieved successfully.', 'Unable to preview product request right now.');
+            'requests' => $this->productRequestService->requests($request->query(), includeRestock: true, requester: $request->user()),
+        ], 'Your product requests retrieved successfully.', 'Unable to retrieve your product requests right now.');
+    }
+
+    public function storeRestockRequest(Request $request): JsonResponse
+    {
+        return $this->respond(function () use ($request): array {
+            $data = $this->validateApiRequest($request, [
+                'items' => ['required', 'array', 'min:1', 'max:100'],
+                'items.*.product_id' => ['required', 'integer', 'distinct', 'exists:products,id'],
+                'items.*.quantity' => ['sometimes', 'nullable', 'integer', 'min:1'],
+            ]);
+            $store = Store::query()->where('system_key', 'online-store')->firstOrFail();
+
+            return [
+                'request' => $this->productRequestService->submitRestock($request->user(), $store, $data['items']),
+            ];
+        }, 'Restock request submitted successfully.', 'Unable to submit restock request right now.', 201);
+    }
+
+    public function locationStock(?int $product = null): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'locations' => $this->onlineInventoryService->locationStock($product),
+        ], 'Location stock retrieved successfully.', 'Unable to retrieve location stock right now.');
     }
 
     public function addProductRequestSceneToGallery(Request $request, int $productRequest): JsonResponse
@@ -190,7 +309,9 @@ class PortalController extends Controller
             }
 
             return [
-                'request' => $this->productRequestService->review($request->user(), $productRequest, $data, $data['gallery'] ?? null, $images),
+                'request' => $this->productRequestService->withoutWarehouseStock([
+                    $this->productRequestService->review($request->user(), $productRequest, $data, $data['gallery'] ?? null, $images),
+                ])[0],
             ];
         }, 'Product request reviewed successfully.', 'Unable to review product request right now.');
     }
@@ -237,6 +358,7 @@ class PortalController extends Controller
                 'details' => ['nullable', 'required_without:product_id', 'string', 'max:10000'],
                 'price' => ['nullable', 'required_without:product_id', 'numeric', 'min:0'],
                 'image' => ['nullable', 'required_without:product_id', 'image', 'mimes:jpeg,jpg,png,webp', 'max:10240'],
+                'qr_enabled' => ['nullable', 'boolean'],
             ]);
             $store = Store::query()->where('system_key', 'online-store')->firstOrFail();
 
@@ -271,6 +393,32 @@ class PortalController extends Controller
                 'sources' => $this->onlineInventoryService->setSourceOrder($data['store_ids']),
             ];
         }, 'Source order updated successfully.', 'Unable to update source order right now.');
+    }
+
+    public function updateProduct(Request $request, int $product): JsonResponse
+    {
+        return $this->respond(function () use ($request, $product): array {
+            $data = $this->validateApiRequest($request, [
+                'name' => ['sometimes', 'string', 'max:255'],
+                'details' => ['sometimes', 'nullable', 'string', 'max:10000'],
+                'price' => ['sometimes', 'numeric', 'min:0'],
+            ]);
+
+            return ['product' => $this->backofficeService->updateCard($product, $data)];
+        }, 'Product updated successfully.', 'Unable to update the product right now.');
+    }
+
+    public function updateProductOnlineVisibility(Request $request, int $product): JsonResponse
+    {
+        return $this->respond(function () use ($request, $product): array {
+            $data = $this->validateApiRequest($request, [
+                'visible' => ['required', 'boolean'],
+            ]);
+
+            return [
+                'product' => $this->onlineInventoryService->setProductOnlineVisible($product, (bool) $data['visible']),
+            ];
+        }, 'Product online visibility updated successfully.', 'Unable to update product visibility right now.');
     }
 
     public function updateProductSource(Request $request, int $product, int $store): JsonResponse

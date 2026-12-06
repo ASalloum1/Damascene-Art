@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { staffSession } from '../../../shared/browserStaffSession.mjs';
 import { staffIdentityKey } from '../../../shared/staffAuth.mjs';
 import { fetchProfile } from '../api/adminApi.js';
+import { disconnectStaffEcho } from '../utils/staffEcho.js';
 import { isAdminUser } from '../utils/session.js';
 import { AdminContext } from './adminContext.js';
 
@@ -29,11 +30,16 @@ function CookieAdminProvider({ children }) {
             : identity.status === 'refreshing' && profileState.status === 'ready' ? 'refreshing'
               : profileState.status;
   const logout = useCallback(async () => {
+    disconnectStaffEcho();
     const response = await staffSession.logout();
     if (response.ok || response.status === 401) window.location.replace('/staff/login');
   }, []);
   const retry = useCallback(() => staffSession.check(), []);
-  const value = useMemo(() => ({ status, profile: profileState.profile, logout, retry }), [status, profileState.profile, logout, retry]);
+  const broadcastChannelKey = identity.user?.broadcast_channel_key ?? null;
+  const value = useMemo(
+    () => ({ status, profile: profileState.profile, broadcastChannelKey, logout, retry }),
+    [status, profileState.profile, broadcastChannelKey, logout, retry],
+  );
   return <AdminContext.Provider value={value}>{children}</AdminContext.Provider>;
 }
 
