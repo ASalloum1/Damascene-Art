@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, Crown, Sparkles, X } from 'lucide-react';
+import './approvedRestockTheme.css';
 import styles from './ImageLightbox.module.css';
 
 /**

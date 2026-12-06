@@ -4,8 +4,8 @@
  * the prototype's extra dark contrast overrides live in the local --gallery-* properties. */
 
 .managerRoot {
-  --gallery-added-bg: color-mix(in srgb, var(--color-green) 76%, #0D1120);
-  --gallery-restore-text: color-mix(in srgb, var(--color-green) 72%, #0D1120);
+  --gallery-added-bg: color-mix(in srgb, var(--color-green) 76%, var(--color-ink-deep));
+  --gallery-restore-text: color-mix(in srgb, var(--color-green) 72%, var(--color-ink-deep));
   --gallery-restore-bg: var(--color-white);
   --gallery-removed-border: var(--color-red);
   --gallery-removed-bg: color-mix(in srgb, var(--color-red-bg) 35%, var(--color-white));
@@ -193,12 +193,12 @@
 
 .addedBadge {
   background: var(--gallery-added-bg);
-  color: #FFFFFF;
+  color: var(--color-on-media);
 }
 
 .removedBadge {
   background: var(--color-red);
-  color: #FFFFFF;
+  color: var(--color-on-media);
 }
 
 .sceneBadge,
@@ -356,7 +356,7 @@
   border-radius: var(--radius-sm);
   border: 1px solid rgba(255, 255, 255, 0.2);
   background: var(--gallery-chip-bg);
-  color: #FFFFFF;
+  color: var(--color-on-media);
   z-index: 2;
 }
 
@@ -490,7 +490,7 @@
 
 .restoreBtn:hover:not(:disabled) {
   background: var(--gallery-added-bg);
-  color: #FFFFFF;
+  color: var(--color-on-media);
 }
 
 .primaryActivePill {
@@ -545,32 +545,32 @@
 
 /* Dark mode contrast from the prototype's dark overrides. */
 :global(body[data-auth-theme='dark']) .managerRoot {
-  --gallery-restore-text: #6FE39C;
-  --gallery-restore-bg: #232A46;
-  --gallery-removed-border: #FF8A7A;
-  --gallery-removed-bg: color-mix(in srgb, var(--color-red) 14%, #181E34);
+  --gallery-restore-text: var(--color-restore-text);
+  --gallery-restore-bg: var(--color-cream-mid);
+  --gallery-removed-border: var(--color-danger-text);
+  --gallery-removed-bg: color-mix(in srgb, var(--color-red) 14%, var(--color-white));
   --gallery-cta-bg: var(--color-gold);
-  --gallery-cta-text: #121628;
+  --gallery-cta-text: var(--color-on-gold);
   --gallery-set-primary-border: var(--color-gold);
-  --gallery-danger-text: #FF8A7A;
+  --gallery-danger-text: var(--color-danger-text);
 }
 
 @media (prefers-color-scheme: dark) {
   :global(body[data-auth-theme='system']) .managerRoot {
-    --gallery-restore-text: #6FE39C;
-    --gallery-restore-bg: #232A46;
-    --gallery-removed-border: #FF8A7A;
-    --gallery-removed-bg: color-mix(in srgb, var(--color-red) 14%, #181E34);
+    --gallery-restore-text: var(--color-restore-text);
+    --gallery-restore-bg: var(--color-cream-mid);
+    --gallery-removed-border: var(--color-danger-text);
+    --gallery-removed-bg: color-mix(in srgb, var(--color-red) 14%, var(--color-white));
     --gallery-cta-bg: var(--color-gold);
-    --gallery-cta-text: #121628;
+    --gallery-cta-text: var(--color-on-gold);
     --gallery-set-primary-border: var(--color-gold);
-    --gallery-danger-text: #FF8A7A;
+    --gallery-danger-text: var(--color-danger-text);
   }
 }
 
 /* Prototype dark overrides: navy text turns cream on the dark surfaces. */
 .managerRoot { --gallery-ink: var(--color-navy); }
-:global(body[data-auth-theme='dark']) .managerRoot { --gallery-ink: #F3EDE2; }
+:global(body[data-auth-theme='dark']) .managerRoot { --gallery-ink: var(--color-text-primary); }
 @media (prefers-color-scheme: dark) {
-  :global(body[data-auth-theme='system']) .managerRoot { --gallery-ink: #F3EDE2; }
+  :global(body[data-auth-theme='system']) .managerRoot { --gallery-ink: var(--color-text-primary); }
 }

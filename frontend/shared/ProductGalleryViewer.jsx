@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react';
 import { Crown, Maximize2, Sparkles } from 'lucide-react';
 import ImageLightbox from './ImageLightbox.jsx';
 import { imageDisplayLabel, imagesFromProductGallery, orderedGalleryForDisplay } from './productGallery.mjs';
+import './approvedRestockTheme.css';
 import styles from './ProductGalleryViewer.module.css';
 
 function displayImages(images, fallbackImage, approvedScene, english) {

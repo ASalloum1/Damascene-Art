@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import ImageLightbox from './ImageLightbox.jsx';
 import { MAX_GALLERY_IMAGES, activeImagesCount, imageDisplayLabel } from './productGallery.mjs';
+import './approvedRestockTheme.css';
 import styles from './MarketingSceneSection.module.css';
 
 /**

@@ -32,7 +32,7 @@
   padding: 14px 18px;
   border-block-end: 1px solid var(--color-navy);
   background: var(--color-navy);
-  color: #FFFFFF;
+  color: var(--color-on-media);
 }
 
 .titleBlock {
@@ -46,7 +46,7 @@
 .header h2 {
   margin: 0;
   font-size: var(--font-size-md);
-  color: #FFFFFF;
+  color: var(--color-on-media);
 }
 
 .primaryTag,
@@ -80,14 +80,14 @@
   border: 1px solid rgba(255, 255, 255, 0.28) !important;
   border-radius: var(--radius-sm);
   background: rgba(255, 255, 255, 0.12) !important;
-  color: #FFFFFF !important;
+  color: var(--color-on-media) !important;
   cursor: pointer;
 }
 
 .closeBtn:hover {
   border-color: var(--color-gold) !important;
   background: rgba(255, 255, 255, 0.24) !important;
-  color: #FFFFFF !important;
+  color: var(--color-on-media) !important;
 }
 
 .imageStage {
@@ -211,7 +211,7 @@
 }
 
 /* Prototype dark override: navigation arrows stay readable on the dark surface. */
-:global(body[data-auth-theme='dark']) .navBtn { color: #F3EDE2; background: #232B4A; }
+:global(body[data-auth-theme='dark']) .navBtn { color: var(--color-text-primary); background: var(--color-neutral-bg); }
 @media (prefers-color-scheme: dark) {
-  :global(body[data-auth-theme='system']) .navBtn { color: #F3EDE2; background: #232B4A; }
+  :global(body[data-auth-theme='system']) .navBtn { color: var(--color-text-primary); background: var(--color-neutral-bg); }
 }
