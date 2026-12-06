@@ -16,8 +16,10 @@ import ProposalGalleryEditor from '../../../shared/ProposalGalleryEditor.jsx';
 import ProductGalleryDraftEditor from '../../../shared/ProductGalleryDraftEditor.jsx';
 import ProductGalleryEditor from '../../../shared/ProductGalleryEditor.jsx';
 import MarketingSceneSection from '../../../shared/MarketingSceneSection.jsx';
-import { draftGallerySubmission } from '../../../shared/productGallery.mjs';
+import DraftMarketingScene from '../../../shared/DraftMarketingScene.jsx';
+import { addDraftSceneToImages, directAddGalleryFields, draftGallerySubmission, gallerySceneDraftId, proposalEntriesToImages } from '../../../shared/productGallery.mjs';
 import * as productImagesApi from '../api/productImagesApi.js';
+import * as sceneMarketingApi from '../api/sceneMarketingApi.js';
 import { fetchSceneThemes, generateMarketingScene, saveMarketingScene } from '../api/sceneMarketingApi.js';
 import { useToast } from '../components/ui/toastContext.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -153,6 +155,10 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
   // Online «تعديل البطاقة»: the live gallery saves at once; the scene section reads the same images.
   const [liveImages, setLiveImages] = useState([]);
   const [galleryReloadKey, setGalleryReloadKey] = useState(0);
+  // Branch add/edit windows: the proposal gallery's images (for the scene section) and the
+  // add-window scene handed to it by «إضافة إلى المعرض».
+  const [proposalImages, setProposalImages] = useState([]);
+  const [sceneHandover, setSceneHandover] = useState([]);
   const [scene, setScene] = useState(INITIAL_SCENE);
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState('');
@@ -242,6 +248,8 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
   function resetImages() {
     setDraftImages([]);
     setLiveImages([]);
+    setProposalImages([]);
+    setSceneHandover([]);
     setScene(INITIAL_SCENE);
   }
 
@@ -311,6 +319,30 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
 
   const handleLiveImages = useCallback((images) => setLiveImages(images), []);
   const handleDraftImages = useCallback((images) => setDraftImages(images), []);
+  const handleProposalChange = useCallback((submission, images) => {
+    setGalleryDraft(submission);
+    setProposalImages(images ?? []);
+  }, []);
+
+  // Until the first edit the proposal editor has not reported its images; start from the saved gallery.
+  const branchGalleryImages = useMemo(
+    () => (galleryDraft ? proposalImages : proposalEntriesToImages(gallerySnapshot?.images ?? [])),
+    [galleryDraft, proposalImages, gallerySnapshot],
+  );
+
+  // «مشهد تسويقي» in add windows (#131): an explicit «إضافة إلى المعرض» appends the scene last,
+  // never as the primary, and it counts toward 5. Online add appends to its draft gallery; branch
+  // windows hand it to the proposal gallery.
+  function addDraftScene(sceneImage) {
+    if (onlineManager) {
+      const result = addDraftSceneToImages(draftImages, sceneImage);
+      if (result.added) setDraftImages(result.nextImages);
+      return result;
+    }
+    const result = addDraftSceneToImages(branchGalleryImages, sceneImage);
+    if (result.added) setSceneHandover([sceneImage]);
+    return result;
+  }
 
   // «مشهد تسويقي» in the online card edit: generate from the chosen saved photo, then add it to
   // the gallery only on the explicit «إضافة إلى المعرض» click (it never becomes primary).
@@ -384,18 +416,18 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       // Online direct-add sends the draft gallery in order with its primary; branch requests send the proposal manifest.
       if (onlineManager) {
         if (kind === 'new') {
-          const submission = draftGallerySubmission(draftImages);
-          submission.files.forEach((file) => body.append('images[]', file));
-          body.append('primary_index', String(submission.primaryIndex));
+          directAddGalleryFields(draftGallerySubmission(draftImages)).forEach(([key, value]) => body.append(key, value));
         }
       } else if (galleryDraft) {
         body.append('gallery', JSON.stringify(galleryDraft.manifest));
         galleryDraft.files.forEach((file) => body.append('images[]', file));
+        const sceneDraftId = gallerySceneDraftId(proposalImages);
+        if (sceneDraftId) body.append('scene_draft_id', sceneDraftId);
       }
     }
 
     const missingPhoto = onlineManager
-      ? kind === 'new' && requestType === 'addition' && draftImages.length === 0
+      ? kind === 'new' && requestType === 'addition' && draftGallerySubmission(draftImages).files.length === 0
       : kind === 'new' && requestType === 'addition' && !galleryDraft?.manifest.entries.some((entry) => !entry.removed);
     if (missingPhoto) {
       setActionError(english ? 'Add at least one active product image.' : 'أضف صورة نشطة واحدة على الأقل للصنف.');
@@ -689,7 +721,10 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
           {selectedProduct ? <div className={styles.selectedProduct}><ProductImage image={selectedProduct.image} name={selectedProduct.name} className={styles.selectedImage} english={english} /><div><strong>{selectedProduct.name}</strong><p>{selectedProduct.details || (english ? 'No details recorded' : 'لا توجد مواصفات مسجلة')}</p><span>{displayCurrency(selectedProduct.price, true) /* 0–9 digits in both languages, as the reference window */}</span></div></div> : null}
           {kind === 'new' || requestType === 'modification' ? <>
             {/* #131: the approved #98 gallery replaces #130's temporary photo card in every add and edit window. */}
-            {onlineManager && kind === 'new' ? <ProductGalleryDraftEditor required images={draftImages} onChange={handleDraftImages} busy={submitting} productName={form.name} /> : null}
+            {onlineManager && kind === 'new' ? <>
+              <ProductGalleryDraftEditor required images={draftImages} onChange={handleDraftImages} busy={submitting} productName={form.name} />
+              <DraftMarketingScene images={draftImages} onAddScene={addDraftScene} api={sceneMarketingApi} english={english} busy={submitting} />
+            </> : null}
             {onlineManager && requestType === 'modification' && selectedProduct ? <>
               <ProductGalleryEditor
                 productId={selectedProduct.id}
@@ -712,8 +747,10 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
                 onAddSceneToGallery={addSceneToLiveGallery}
               />
             </> : null}
-            {!onlineManager && kind === 'new' ? <ProposalGalleryEditor key="new-product-gallery" required heading={english ? 'Product Photos' : 'صور المنتج'} productName={form.name} baseFingerprint={null} baseRevision={0} initialEntries={[]} onChange={setGalleryDraft} /> : null}
-            {!onlineManager && requestType === 'modification' ? (galleryLoading ? <p role="status">{english ? 'Loading current gallery…' : 'جارٍ تحميل المعرض الحالي…'}</p> : gallerySnapshot ? <ProposalGalleryEditor key={`product-gallery-${selectedProduct?.id}`} heading={english ? 'Proposed Product Photos' : 'صور المنتج المقترحة'} productName={form.name || selectedProduct?.name} baseFingerprint={gallerySnapshot.fingerprint} baseRevision={0} initialEntries={gallerySnapshot.images} onChange={setGalleryDraft} /> : null) : null}
+            {!onlineManager && kind === 'new' ? <ProposalGalleryEditor key="new-product-gallery" required heading={english ? 'Product Photos' : 'صور المنتج'} productName={form.name} baseFingerprint={null} baseRevision={0} initialEntries={[]} onChange={handleProposalChange} appendImages={sceneHandover} /> : null}
+            {!onlineManager && kind === 'new' ? <DraftMarketingScene images={branchGalleryImages} onAddScene={addDraftScene} api={sceneMarketingApi} english={english} busy={submitting} /> : null}
+            {!onlineManager && requestType === 'modification' ? (galleryLoading ? <p role="status">{english ? 'Loading current gallery…' : 'جارٍ تحميل المعرض الحالي…'}</p> : gallerySnapshot ? <ProposalGalleryEditor key={`product-gallery-${selectedProduct?.id}`} heading={english ? 'Proposed Product Photos' : 'صور المنتج المقترحة'} productName={form.name || selectedProduct?.name} baseFingerprint={gallerySnapshot.fingerprint} baseRevision={0} initialEntries={gallerySnapshot.images} onChange={handleProposalChange} appendImages={sceneHandover} /> : null) : null}
+            {!onlineManager && requestType === 'modification' && gallerySnapshot ? <DraftMarketingScene images={branchGalleryImages} onAddScene={addDraftScene} api={sceneMarketingApi} english={english} busy={submitting} /> : null}
             <label className={styles.field}>{english ? 'Product name' : 'اسم الصنف'}<input required maxLength={255} value={form.name} onChange={(event) => updateField('name', event.target.value)} /></label>
             <label className={styles.field}>{english ? 'Material and details' : 'المادة والمواصفات'}<textarea required maxLength={10000} rows={3} value={form.details} onChange={(event) => updateField('details', event.target.value)} /></label>
             <label className={styles.field}>{onlineManager && requestType === 'modification' ? (english ? 'Price' : 'السعر') : (english ? 'Suggested price' : 'السعر المقترح')}<input required type="number" min="0" step="0.01" value={form.price} onChange={(event) => updateField('price', event.target.value)} /></label>
