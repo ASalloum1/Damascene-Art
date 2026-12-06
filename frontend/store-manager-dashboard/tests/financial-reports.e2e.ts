@@ -104,9 +104,9 @@ test('store manager previews a cash-count variance and keeps the count in the tr
   await browser.reload();
   await expect.poll(() => browser.evaluate(() => localStorage.getItem('damascene.auth.staff.language.v1'))).toBe('en');
   await browser.setViewport({ width: 390, height: 844 });
-  await screen.getByRole('button', 'فتح القائمة').tap();
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'المبيعات والخزينة').tap();
-  await main.getByRole('tab', 'كشف الخزينة').tap();
+  await screen.getByRole('button', 'Open menu').tap();
+  await screen.getByRole('navigation', 'Main navigation').getByRole('button', 'Reports & Statistics').tap();
+  await main.getByRole('tab', 'Treasury', { exact: true }).tap();
   await main.getByLabel('تاريخ كشف الخزينة').fill('2026-11-18');
   const englishManagementMovementRegion = main.getByRole('region', 'Administration treasury movements').first();
   await expect(englishManagementMovementRegion).toBeVisible();

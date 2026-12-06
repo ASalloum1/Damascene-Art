@@ -117,6 +117,8 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await expect(statement.getByTestId('branch-treasury-section-3')).toContainText('صافي حركات الإدارة (+15 $)');
     // Reversing the adjustment reopens the counted surplus: 230 counted - 10 withdrawn vs 215 on the books.
     await expect(statement.getByTestId('popup-cash-count-status')).toHaveText('220 $ (فرق +5 $ عن المحسوب 215 $)');
+    await browser.evaluate(() => document.querySelector('[data-testid="conditional-admin-section"]')?.scrollIntoView({ block: 'center' }));
+    await app.screenshot('manager-home-management-section');
     await statement.getByRole('button', 'إغلاق النافذة المنبثقة').tap();
 
     await app.open('/store/?page=financial-reports&tab=treasury');
