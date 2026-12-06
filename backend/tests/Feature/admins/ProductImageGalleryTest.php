@@ -251,7 +251,7 @@ class ProductImageGalleryTest extends TestCase
         );
     }
 
-    public function test_legacy_product_image_update_uses_gallery_primary_selection(): void
+    public function test_card_update_cannot_replace_the_primary_with_a_text_path(): void
     {
         Storage::fake('public');
         [, , $store] = $this->createStoreManagerWithStore();
@@ -262,14 +262,17 @@ class ProductImageGalleryTest extends TestCase
         $this->post('/api/admin/products/'.$product->id.'/images', [
             'images' => [self::fakePng('front.png'), self::fakePng('side.png')],
         ], ['Accept' => 'application/json'])->assertCreated();
-        $newPrimaryPath = 'legacy-upload/product-front.png';
+        $before = ProductImage::query()->where('product_id', $product->id)->orderBy('sort_order')->get(['id', 'image_path', 'is_primary', 'sort_order'])->toArray();
+        $mirror = $product->fresh()->image;
 
-        $this->putJson('/api/admin/products/'.$product->id, ['image' => $newPrimaryPath])->assertOk();
+        $this->putJson('/api/admin/products/'.$product->id, ['image' => 'legacy-upload/product-front.png'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('image');
+        $this->putJson('/api/admin/products/'.$product->id, ['name' => 'Renamed card'])->assertOk();
 
-        $primary = ProductImage::query()->where('product_id', $product->id)->where('is_primary', true)->sole();
-        $this->assertSame($newPrimaryPath, $primary->image_path);
-        $this->assertSame(ProductImagePath::url($newPrimaryPath), $product->fresh()->image);
-        $this->assertSame(3, ProductImage::query()->where('product_id', $product->id)->count());
+        $this->assertSame($before, ProductImage::query()->where('product_id', $product->id)->orderBy('sort_order')->get(['id', 'image_path', 'is_primary', 'sort_order'])->toArray());
+        $this->assertSame($mirror, $product->fresh()->image);
+        $this->assertSame('Renamed card', $product->fresh()->name);
     }
 
     private function createOnlineManager(): User

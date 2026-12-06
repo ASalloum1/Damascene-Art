@@ -314,6 +314,38 @@ class ProductRequestMarketingSceneTest extends TestCase
         $this->assertCount(0, Storage::disk('local')->allFiles('scenes/marketing-drafts'));
     }
 
+    public function test_an_existing_card_scene_is_appended_without_promotion_and_a_full_gallery_is_rejected(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+        Http::fake(['*' => Http::response(['image_base64' => self::PNG_BASE64], 200)]);
+        [, , $store] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($store, 'Full gallery lamp');
+        $product->forceFill(['image' => null])->save();
+        $this->signInPortal($this->createAdmin('scene-admin@example.com'));
+        $png = fn (string $name) => UploadedFile::fake()->createWithContent($name, base64_decode(self::PNG_BASE64));
+        $this->post('/api/admin/products/'.$product->id.'/images', ['images' => [$png('1.png'), $png('2.png'), $png('3.png'), $png('4.png')]], ['Accept' => 'application/json'])
+            ->assertCreated();
+        $primaryBefore = $product->fresh()->image;
+        $draft = fn () => $this->post('/api/staff/scene/marketing', [
+            'product_id' => $product->id,
+            'theme_id' => 'damascus',
+            'image' => $png('source.png'),
+        ], ['Accept' => 'application/json'])->assertOk()->json('id');
+
+        $this->postJson('/api/staff/scene/marketing/'.$draft().'/save')->assertOk();
+        $gallery = $this->getJson('/api/admin/products/'.$product->id.'/images')->assertOk()->json('data.images');
+        $this->assertCount(5, $gallery);
+        $this->assertSame('marketing_scene', $gallery[4]['source']);
+        $this->assertFalse($gallery[4]['is_primary']);
+        $this->assertSame($primaryBefore, $product->fresh()->image);
+
+        $this->postJson('/api/staff/scene/marketing/'.$draft().'/save')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('images');
+        $this->assertSame(5, ProductImage::query()->where('product_id', $product->id)->count());
+    }
+
     public function test_direct_approval_is_committed_before_publication_and_can_be_retried(): void
     {
         Storage::fake('public');
