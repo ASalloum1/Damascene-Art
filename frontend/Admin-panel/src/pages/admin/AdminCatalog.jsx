@@ -2,7 +2,7 @@
 // commit 24c50983, "stores" role): filters, the table or grid with every location's stock, online visibility
 // (#59 comment 7133954258), the row menu, the details window and the store visibility section. Deleting and
 // disabling a card, which the prototype menu does not show, stay in the row menu so no working action is lost.
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Ban, Boxes, Eye, Grid2X2, List, Pencil, Plus, Trash2, Truck } from 'lucide-react';
 import ProductCatalog from '../../../../shared/ProductCatalog.jsx';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
@@ -30,6 +30,8 @@ import {
 import { resolveImageUrl } from '../../utils/imageUrl.js';
 import { QrBatchDialog, QrSelectionBar } from './AdminQrLabels.jsx';
 import qrStyles from './AdminQrLabels.module.css';
+import '../../../../shared/approvedRestockTheme.css';
+import AdminCardGallery from './AdminCardGallery.jsx';
 import AdminProductDetails from './AdminProductDetails.jsx';
 import { adminCatalogRows, sourceName, useAdminOnlineVisibility } from './adminOnlineVisibility.js';
 import DirectAddStock from './DirectAddStock.jsx';
@@ -38,7 +40,10 @@ import styles from './ProductRequestsManagement.module.css';
 const QR_CLASSES = { cluster: qrStyles.qrRowActions, button: qrStyles.quickQrIconBtn, active: qrStyles.quickQrIconBtnActive };
 const UI = { ActionMenu, Badge, DataTable, FilterBar };
 
-/** The approved edit window (name, specifications, price), plus the card's store and category the Admin also owns. */
+/**
+ * The approved edit window: the #98 photo gallery and «مشهد تسويقي» (saved at once), then name, specifications
+ * and price, plus the card's store and category the Admin also owns.
+ */
 function EditCardDialog({ product, stores, categories, english, onClose, onSaved }) {
   const [form, setForm] = useState({
     name: product.name ?? '',
@@ -49,6 +54,13 @@ function EditCardDialog({ product, stores, categories, english, onClose, onSaved
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const galleryChangedRef = useRef(false);
+  const markGalleryChanged = useCallback(() => { galleryChangedRef.current = true; }, []);
+  // Photo edits are saved as they happen, so the catalog refreshes its primary photo even without «حفظ».
+  const close = () => {
+    if (galleryChangedRef.current) onSaved();
+    onClose();
+  };
   const change = (field) => (event) => {
     const { value } = event.target;
     setForm((current) => ({ ...current, [field]: value, ...(field === 'store_id' ? { category_id: '' } : null) }));
@@ -80,19 +92,20 @@ function EditCardDialog({ product, stores, categories, english, onClose, onSaved
   return (
     <Modal
       isOpen
-      onClose={busy ? undefined : onClose}
+      onClose={busy ? undefined : close}
       title={`${english ? 'Edit Card' : 'تعديل البطاقة'}: ${product.name}`}
       closeLabel={english ? 'Close' : 'إغلاق'}
       dir={english ? 'ltr' : 'rtl'}
       size="lg"
       footer={(
         <div className={styles.modalFooter}>
-          <span>{english ? 'Changes apply to the shared card at once.' : 'يُطبّق التعديل على البطاقة المشتركة فوراً.'}</span>
+          <span>{english ? 'Direct edit saves immediately to the shared product card and its photos.' : 'التعديل المباشر يحدّث بطاقة الصنف المشتركة وصوره فوراً.'}</span>
           <div><Button type="submit" form="admin-edit-card" icon={Pencil} loading={busy}>{english ? 'Save Changes' : 'حفظ التغييرات'}</Button></div>
         </div>
       )}
     >
       <form id="admin-edit-card" className={styles.directForm} onSubmit={save}>
+        <div className={styles.wideField}><AdminCardGallery product={product} onGalleryChanged={markGalleryChanged} /></div>
         <label>{english ? 'Product name' : 'اسم الصنف'}<input required maxLength={255} value={form.name} onChange={change('name')} /></label>
         <label>{english ? 'Price' : 'السعر'}<input required type="number" min="0" step="0.01" value={form.price} onChange={change('price')} /></label>
         <label className={styles.wideField}>{english ? 'Material and specifications' : 'المادة والمواصفات'}<textarea rows={3} value={form.details} onChange={change('details')} /></label>
