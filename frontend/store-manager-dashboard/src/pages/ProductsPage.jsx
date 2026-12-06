@@ -14,13 +14,12 @@ import EmptyState from '../components/ui/EmptyState.jsx';
 import Modal from '../components/ui/Modal.jsx';
 import ProposalGalleryEditor from '../../../shared/ProposalGalleryEditor.jsx';
 import ProductGalleryDraftEditor from '../../../shared/ProductGalleryDraftEditor.jsx';
-import ProductGalleryEditor from '../../../shared/ProductGalleryEditor.jsx';
-import MarketingSceneSection from '../../../shared/MarketingSceneSection.jsx';
+import LiveCardGallery from '../../../shared/LiveCardGallery.jsx';
 import DraftMarketingScene from '../../../shared/DraftMarketingScene.jsx';
 import { addDraftSceneToImages, directAddGalleryFields, draftGallerySubmission, gallerySceneDraftId, proposalEntriesToImages } from '../../../shared/productGallery.mjs';
 import * as productImagesApi from '../api/productImagesApi.js';
 import * as sceneMarketingApi from '../api/sceneMarketingApi.js';
-import { fetchSceneThemes, generateMarketingScene, saveMarketingScene } from '../api/sceneMarketingApi.js';
+import { directAddResultToast } from '../../../shared/sceneSource.mjs';
 import { useToast } from '../components/ui/toastContext.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
@@ -38,16 +37,9 @@ const StockTransfersPage = lazy(() => import('./StockTransfersPage.jsx'));
 
 const INITIAL_FORM = { name: '', details: '', price: '', quantity: '' };
 const QR_PREVIEW_CODE = 'QR-DA-XXX';
-const INITIAL_SCENE = { sourceId: null, image: '', draftId: null, generating: false, added: false, error: '' };
 
 function westernNumber(value) {
   return String(value).replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
-}
-
-// Saved image URLs may name the backend origin; read them through the same-origin proxy path.
-function sameOriginImagePath(url) {
-  const parsed = new URL(url, window.location.href);
-  return /^\/(storage|api)\//.test(parsed.pathname) ? `${parsed.pathname}${parsed.search}` : parsed.href;
 }
 
 function displayNumber(value) {
@@ -152,14 +144,10 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
   const [galleryLoading, setGalleryLoading] = useState(false);
   // Online add (direct-add): the approved #98 draft gallery; sent as `images[]` + `primary_index`.
   const [draftImages, setDraftImages] = useState([]);
-  // Online «تعديل البطاقة»: the live gallery saves at once; the scene section reads the same images.
-  const [liveImages, setLiveImages] = useState([]);
-  const [galleryReloadKey, setGalleryReloadKey] = useState(0);
   // Branch add/edit windows: the proposal gallery's images (for the scene section) and the
   // add-window scene handed to it by «إضافة إلى المعرض».
   const [proposalImages, setProposalImages] = useState([]);
   const [sceneHandover, setSceneHandover] = useState([]);
-  const [scene, setScene] = useState(INITIAL_SCENE);
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState('');
   const [qrEnabled, setQrEnabled] = useState(true);
@@ -245,12 +233,13 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
 
   const detailRequest = requests.find((requestItem) => requestItem.id === requestDetailId) ?? null;
 
+  // Every window opens and closes with an empty gallery state (draft, proposal and its saved base).
   function resetImages() {
+    setGallerySnapshot(null);
+    setGalleryDraft(null);
     setDraftImages([]);
-    setLiveImages([]);
     setProposalImages([]);
     setSceneHandover([]);
-    setScene(INITIAL_SCENE);
   }
 
   function closeModal() {
@@ -260,8 +249,6 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     setModalOpen(false);
     setSelectedProduct(null);
     setForm(INITIAL_FORM);
-    setGallerySnapshot(null);
-    setGalleryDraft(null);
     setGalleryLoading(false);
     resetImages();
     setQrEnabled(true);
@@ -273,8 +260,6 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     setRequestType('addition');
     setSelectedProduct(product);
     setForm(INITIAL_FORM);
-    setGallerySnapshot(null);
-    setGalleryDraft(null);
     setGalleryLoading(false);
     resetImages();
     setQrEnabled(true);
@@ -292,8 +277,6 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       price: String(product.price ?? ''),
       quantity: '',
     });
-    setGallerySnapshot(null);
-    setGalleryDraft(null);
     setGalleryLoading(!onlineManager);
     resetImages();
     setActionError('');
@@ -317,8 +300,6 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     setForm((current) => ({ ...current, [field]: value }));
   }
 
-  const handleLiveImages = useCallback((images) => setLiveImages(images), []);
-  const handleDraftImages = useCallback((images) => setDraftImages(images), []);
   const handleProposalChange = useCallback((submission, images) => {
     setGalleryDraft(submission);
     setProposalImages(images ?? []);
@@ -344,56 +325,10 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     return result;
   }
 
-  // «مشهد تسويقي» in the online card edit: generate from the chosen saved photo, then add it to
-  // the gallery only on the explicit «إضافة إلى المعرض» click (it never becomes primary).
-  async function generateScene(sourceImage) {
-    if (!selectedProduct) return;
-    const productId = selectedProduct.id;
-    setScene((current) => ({ ...current, generating: true, error: '', image: '', draftId: null, added: false }));
-    try {
-      const [{ themes }, sourceFile] = await Promise.all([
-        fetchSceneThemes(),
-        fetch(sameOriginImagePath(sourceImage.url)).then((response) => {
-          if (!response.ok) throw new Error(`Source photo request failed with status ${response.status}`);
-          return response.blob();
-        }).then((blob) => new File([blob], `scene-source-${productId}.${(blob.type.split('/')[1] || 'png').replace('jpeg', 'jpg')}`, { type: blob.type || 'image/png' })),
-      ]);
-      // The approved section has no theme picker; the first configured theme is used.
-      const themeId = themes[0]?.id;
-      if (!themeId) throw new Error('No scene theme is configured.');
-      const result = await generateMarketingScene({ imageFile: sourceFile, themeId, productId });
-      setScene((current) => ({ ...current, generating: false, image: result.image_url, draftId: result.id }));
-    } catch (error) {
-      console.error('ProductsPage.generateScene: scene generation failed', { productId, status: error?.status, message: error?.message });
-      setScene((current) => ({ ...current, generating: false, error: english ? 'Could not generate the scene. Try again.' : 'تعذّر توليد المشهد. حاول مجدداً.' }));
-    }
-  }
-
-  async function addSceneToLiveGallery() {
-    if (!scene.draftId || !selectedProduct) return;
-    setScene((current) => ({ ...current, generating: true, error: '' }));
-    try {
-      await saveMarketingScene(scene.draftId);
-      setScene((current) => ({ ...current, generating: false, added: true }));
-      setGalleryReloadKey((value) => value + 1);
-    } catch (error) {
-      console.error('ProductsPage.addSceneToLiveGallery: scene save failed', { productId: selectedProduct.id, status: error?.status });
-      setScene((current) => ({
-        ...current,
-        generating: false,
-        error: error?.status === 422
-          ? (english ? 'The gallery is full. Delete a photo, then add the scene again.' : 'المعرض مكتمل. احذف صورة ثم أضف المشهد مجدداً.')
-          : (english ? 'Could not add the scene to the gallery. Try again.' : 'تعذّر إضافة المشهد إلى المعرض. حاول مجدداً.'),
-      }));
-    }
-  }
-
   function closeAfterSubmit() {
     setModalOpen(false);
     setSelectedProduct(null);
     setForm(INITIAL_FORM);
-    setGallerySnapshot(null);
-    setGalleryDraft(null);
     resetImages();
     setQrEnabled(true);
     productsResource.refresh();
@@ -446,26 +381,14 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       // The Online Manager adds stock to the online store at once (approved prototype: "Add & Approve Now").
       if (onlineManager) {
         const result = await request('directAddProductRequest', body);
-        // ADR 0011: the card exists, but its approved scene still awaits publication.
-        if (result?.request?.scene_publication_pending) {
-          showToast({ message: english ? 'The product was added, but its marketing scene could not be published yet. Add it again from «Edit Card».' : 'أُضيف الصنف، لكن تعذّر نشر المشهد التسويقي بعد. أضفه مجدداً من «تعديل البطاقة».', type: 'warning' });
-        } else {
-          showToast({ message: english ? 'The quantity was added to the Online store.' : 'أُضيفت الكمية مباشرة إلى متجر الأونلاين', type: 'success' });
-        }
+        // ADR 0011: the card may exist while its approved scene still awaits publication.
+        showToast(directAddResultToast(result, { english, success: { en: 'The quantity was added to the Online store.', ar: 'أُضيفت الكمية مباشرة إلى متجر الأونلاين' } }));
         closeAfterSubmit();
         return;
       }
       const result = await request('submitProductRequest', body);
       showToast({ message: english ? `Request ${result.request.number} was sent for review.` : `أُرسل الطلب ${result.request.number} للمراجعة`, type: 'success' });
-      setModalOpen(false);
-      setSelectedProduct(null);
-      setForm(INITIAL_FORM);
-      setGallerySnapshot(null);
-      setGalleryDraft(null);
-      resetImages();
-      setQrEnabled(true);
-      productsResource.refresh();
-      requestsResource.refresh();
+      closeAfterSubmit();
       if (onTabChange) onTabChange(onlineManager ? 'my-requests' : 'requests');
       else setTab('requests');
     } catch (error) {
@@ -727,31 +650,19 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
           {kind === 'new' || requestType === 'modification' ? <>
             {/* #131: the approved #98 gallery replaces #130's temporary photo card in every add and edit window. */}
             {onlineManager && kind === 'new' ? <>
-              <ProductGalleryDraftEditor required images={draftImages} onChange={handleDraftImages} busy={submitting} productName={form.name} />
+              <ProductGalleryDraftEditor required images={draftImages} onChange={setDraftImages} busy={submitting} productName={form.name} />
               <DraftMarketingScene images={draftImages} onAddScene={addDraftScene} api={sceneMarketingApi} english={english} busy={submitting} />
             </> : null}
-            {onlineManager && requestType === 'modification' && selectedProduct ? <>
-              <ProductGalleryEditor
+            {onlineManager && requestType === 'modification' && selectedProduct ? (
+              <LiveCardGallery
+                key={selectedProduct.id}
                 productId={selectedProduct.id}
-                api={productImagesApi}
-                onChange={handleLiveImages}
-                reloadKey={galleryReloadKey}
-                title={english ? 'Manage Product Photos' : 'إدارة صور المنتج'}
                 productName={form.name || selectedProduct.name}
-              />
-              <MarketingSceneSection
+                imagesApi={productImagesApi}
+                sceneApi={sceneMarketingApi}
                 english={english}
-                images={liveImages}
-                sourceImageId={scene.sourceId}
-                onSourceImageIdChange={(id) => setScene((current) => ({ ...current, sourceId: id }))}
-                sceneImage={scene.image}
-                generating={scene.generating}
-                error={scene.error}
-                sceneAdded={scene.added}
-                onGenerate={generateScene}
-                onAddSceneToGallery={addSceneToLiveGallery}
               />
-            </> : null}
+            ) : null}
             {!onlineManager && kind === 'new' ? <ProposalGalleryEditor key="new-product-gallery" required heading={english ? 'Product Photos' : 'صور المنتج'} productName={form.name} baseFingerprint={null} baseRevision={0} initialEntries={[]} onChange={handleProposalChange} appendImages={sceneHandover} /> : null}
             {!onlineManager && kind === 'new' ? <DraftMarketingScene images={branchGalleryImages} onAddScene={addDraftScene} api={sceneMarketingApi} english={english} busy={submitting} /> : null}
             {!onlineManager && requestType === 'modification' ? (galleryLoading ? <p role="status">{english ? 'Loading current gallery…' : 'جارٍ تحميل المعرض الحالي…'}</p> : gallerySnapshot ? <ProposalGalleryEditor key={`product-gallery-${selectedProduct?.id}`} heading={english ? 'Proposed Product Photos' : 'صور المنتج المقترحة'} productName={form.name || selectedProduct?.name} baseFingerprint={gallerySnapshot.fingerprint} baseRevision={0} initialEntries={gallerySnapshot.images} onChange={handleProposalChange} appendImages={sceneHandover} /> : null) : null}
