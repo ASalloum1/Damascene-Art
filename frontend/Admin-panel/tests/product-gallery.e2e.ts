@@ -1,3 +1,6 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
@@ -402,6 +405,52 @@ test('an admin adds a generated scene to a new card in the direct-add window', {
     ['uploaded', false],
   ]);
   expect(created.mirror).toBe(created.images[0].image_url);
+});
+
+test('the direct-add gallery rejects a wrong format and an oversized photo, and warns when the scene is still unpublished', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  // Rejected files are made per run, so no oversized fixture is committed.
+  const scratch = mkdtempSync(path.join(tmpdir(), 'admin-gallery-'));
+  const textFile = path.join(scratch, 'notes.txt');
+  const largeFile = path.join(scratch, 'large-photo.png');
+  writeFileSync(textFile, 'not an image');
+  writeFileSync(largeFile, Buffer.alloc(5 * 1024 * 1024 + 1024));
+  await browser.setViewport({ width: 1280, height: 900 });
+  await setPreferences(app, browser, 'ar', 'light', 'rejections-arabic-light');
+
+  await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
+  await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
+  const intake = screen.getByRole('dialog', 'إضافة صنف جديد');
+  const draft = intake.getByRole('region', 'صور المنتج');
+  const dropZone = draft.getByRole('button', 'منطقة رفع صور المنتج: اسحب الصور أو انقر للاختيار');
+
+  await dropZone.setInputFiles(textFile);
+  await expect(draft.getByRole('alert')).toContainText('صيغة الملف غير مدعومة (notes.txt): الصيغ المسموحة هي JPEG وPNG وWebP فقط.');
+  await expect(draft.getByRole('article')).toHaveCount(0);
+  await dropZone.setInputFiles(largeFile);
+  await expect(draft.getByRole('alert')).toContainText('حجم الملف "large-photo.png" يتجاوز الحد الأقصى 5 MB (5.0 MB).');
+  await expect(draft.getByRole('article')).toHaveCount(0);
+  expect(ARABIC_INDIC_DIGITS.test(await draft.textContent() ?? '')).toBe(false);
+
+  await dropZone.setInputFiles(FIXTURE);
+  await expect(draft.getByRole('article')).toHaveCount(1);
+  await expect(draft.getByRole('alert')).toHaveCount(0);
+
+  // The card was added while its approved scene awaits publication (ADR 0011): the window warns
+  // instead of confirming. The response is stubbed: a storage failure cannot be forced from the browser.
+  await browser.route('**/api/admin/product-requests/direct-add', (route) => route.fulfill({
+    status: 201,
+    json: { data: { request: { id: 9001, number: 'PR-9001', type: 'addition', status: 'approved', decision: 'direct_add', scene_publication_pending: true } } },
+  }));
+  await intake.getByLabel('اسم الصنف').fill(`E2E Pending Scene ${Date.now()}`);
+  await intake.getByLabel('السعر المعتمد').fill('120');
+  await intake.getByLabel('المادة والمواصفات').fill('نحاس مطروق');
+  await intake.getByLabel('الكمية').fill('1');
+  await intake.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي · مستودع' });
+  await intake.getByRole('button', 'إضافة واعتماد مباشرة').tap();
+  await expect(screen.getByText('أُضيف الصنف، لكن تعذّر نشر المشهد التسويقي بعد. أضفه مجدداً من «تعديل البطاقة».')).toBeVisible();
+  await expect(screen.getByText('أُضيفت الكمية إلى الموقع المختار')).toHaveCount(0);
 });
 
 /**
