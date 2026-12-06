@@ -1,5 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+// Product gallery manager, ported from the approved #98 prototype design A
+// (`prototype/product-multi-images` @ e13c4f18, ProductMultiImagesPrototype.jsx) without the
+// sandbox tools. One card grid for add, edit and review: upload card last, lightbox, desktop
+// drag (pointer + keyboard), earlier/later buttons, primary badge/pill, «تعيين كرئيسية» in
+// place, delete with promotion, «مضافة» / «مطلوب حذفها» badges and «إبقاء الصورة».
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   DndContext,
   KeyboardSensor,
@@ -17,11 +21,13 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import {
+  AlertCircle,
   Check,
   ChevronLeft,
   ChevronRight,
   Crown,
   GripVertical,
+  Info,
   Maximize2,
   Plus,
   RotateCcw,
@@ -30,350 +36,550 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import ImageLightbox from './ImageLightbox.jsx';
 import { useAuthPreferences } from './authPreferencesContext.js';
+import {
+  GALLERY_ACCEPT,
+  MAX_GALLERY_IMAGES,
+  activeImagesCount,
+  addFilesToImages,
+  galleryErrorMessage,
+  imageDisplayLabel,
+  moveImage,
+  removeImage,
+  reorderImages,
+  restoreImageFromRemoval,
+  setPrimaryImage,
+} from './productGallery.mjs';
 import styles from './ProductGalleryGrid.module.css';
 
-function GalleryCard({
+const GalleryCard = memo(function GalleryCard({
   image,
   index,
-  count,
-  activeCount,
+  total,
+  activeTotal,
   english,
+  readOnly,
   busy,
-  primaryPinned,
-  onMakePrimary,
+  onSetPrimary,
   onRestore,
-  onDelete,
   onMove,
+  onDelete,
   onZoom,
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: String(image.id),
-    disabled: busy || image.orderLocked || (primaryPinned && image.isPrimary),
+    id: image.id,
+    disabled: readOnly || busy,
   });
   const style = { transform: CSS.Transform.toString(transform), transition };
+  const lang = english ? 'en' : 'ar';
+  const label = imageDisplayLabel(image, index, lang);
+  const isAdded = image.reviewChange === 'added';
+  const isRemoved = image.reviewChange === 'removed';
+  const canDelete = isRemoved ? !image.keepOnRemove : activeTotal > 1;
   const EarlierIcon = english ? ChevronLeft : ChevronRight;
   const LaterIcon = english ? ChevronRight : ChevronLeft;
-  const canDelete = image.removed || activeCount > 1;
+
+  let deleteLabel;
+  let deleteTitle;
+  if (isRemoved) {
+    deleteLabel = canDelete
+      ? (english ? `Discard removed photo ${index + 1} from draft` : `استبعاد الصورة ${index + 1} نهائياً`)
+      : (english ? `Saved photo ${index + 1} stays in the request` : `تبقى الصورة ${index + 1} المحفوظة ضمن الطلب`);
+    deleteTitle = canDelete
+      ? (english ? 'Remove from draft' : 'استبعاد من المسودة')
+      : (english ? 'Use Keep Photo to cancel the removal' : 'استخدم «إبقاء الصورة» لإلغاء الحذف');
+  } else {
+    deleteLabel = canDelete
+      ? (english ? `Delete photo ${index + 1}` : `حذف الصورة ${index + 1}`)
+      : (english ? 'Cannot delete the only photo' : 'لا يمكن حذف الصورة الوحيدة');
+    deleteTitle = canDelete
+      ? (english ? 'Remove photo' : 'حذف الصورة')
+      : (english ? 'At least 1 photo is required' : 'يجب بقاء صورة واحدة على الأقل');
+  }
 
   return (
-    <li
+    <article
       ref={setNodeRef}
       style={style}
-      className={`${styles.card} ${image.isPrimary ? styles.cardPrimary : ''} ${image.removed ? styles.cardRemoved : ''} ${isDragging ? styles.dragging : ''}`}
+      className={[
+        styles.aCard,
+        image.isPrimary ? styles.aCardPrimary : '',
+        isRemoved ? styles.aCardRemoved : '',
+        isDragging ? styles.draggingCard : '',
+      ].filter(Boolean).join(' ')}
       aria-label={english ? `Product photo ${index + 1}` : `صورة المنتج رقم ${index + 1}`}
     >
-      <div className={styles.thumbWrap}>
+      <div className={styles.aThumbWrap}>
         <button
           type="button"
-          className={styles.thumbTrigger}
-          onClick={() => onZoom(String(image.id))}
-          aria-label={english ? `Zoom photo ${index + 1}: ${image.label}` : `تكبير الصورة ${index + 1}: ${image.label}`}
+          className={styles.aThumbTrigger}
+          onClick={() => onZoom(index)}
+          aria-label={english ? `Zoom photo ${index + 1}: ${label}` : `تكبير الصورة ${index + 1}: ${label}`}
         >
-          {image.url ? <img src={image.url} alt={image.label} className={styles.thumb} draggable="false" /> : null}
+          {image.url ? <img src={image.url} alt={label} className={styles.aThumb} draggable={false} /> : null}
         </button>
-          {!image.orderLocked && !image.removed ? (
+
+        {!readOnly ? (
           <button
             type="button"
             className={styles.dragChip}
             aria-label={english ? `Drag to reorder photo ${index + 1}` : `اسحب لإعادة ترتيب الصورة ${index + 1}`}
-            title={english ? 'Drag to reorder' : 'اسحب لإعادة الترتيب'}
-            disabled={busy || (primaryPinned && image.isPrimary)}
+            disabled={busy}
             {...attributes}
             {...listeners}
           >
             <GripVertical size={15} aria-hidden="true" />
           </button>
         ) : null}
+
         <button
           type="button"
           className={styles.zoomChip}
-          onClick={() => onZoom(String(image.id))}
+          onClick={() => onZoom(index)}
           aria-label={english ? `Open full preview for photo ${index + 1}` : `معاينة مكبّرة للصورة ${index + 1}`}
           title={english ? 'Full preview' : 'تكبير الصورة'}
         >
           <Maximize2 size={14} aria-hidden="true" />
         </button>
-        <div className={styles.badgeStack}>
-          {image.isPrimary && !image.removed ? <span className={styles.primaryBadge}><Crown size={12} aria-hidden="true" />{english ? 'Primary' : 'رئيسية'}</span> : null}
-          {image.source === 'marketing_scene' ? <span className={styles.sceneBadge}><Sparkles size={11} aria-hidden="true" />{english ? 'Marketing Scene' : 'مشهد تسويقي'}</span> : null}
-          {image.added ? <span className={styles.addedBadge}><Plus size={12} aria-hidden="true" />{english ? 'Added' : 'مضافة'}</span> : null}
-          {image.removed ? <span className={styles.removedBadge}><Trash2 size={12} aria-hidden="true" />{english ? 'To Remove' : 'مطلوب حذفها'}</span> : null}
+
+        <div className={styles.aBadgeStack}>
+          {image.isPrimary && !isRemoved ? (
+            <span className={styles.primaryBadge}>
+              <Crown size={12} aria-hidden="true" />
+              <span>{english ? 'Primary' : 'رئيسية'}</span>
+            </span>
+          ) : null}
+          {image.source === 'marketing_scene' ? (
+            <span className={styles.sceneBadge}>
+              <Sparkles size={11} aria-hidden="true" />
+              <span>{english ? 'Marketing Scene' : 'مشهد تسويقي'}</span>
+            </span>
+          ) : null}
+          {isAdded ? (
+            <span className={styles.addedBadge}>
+              <Plus size={12} aria-hidden="true" />
+              <span>{english ? 'Added' : 'مضافة'}</span>
+            </span>
+          ) : null}
+          {isRemoved ? (
+            <span className={styles.removedBadge}>
+              <Trash2 size={12} aria-hidden="true" />
+              <span>{english ? 'To Remove' : 'مطلوب حذفها'}</span>
+            </span>
+          ) : null}
         </div>
       </div>
 
-      <div className={styles.cardBody}>
-        <div className={styles.metaRow}>
-          <span className={styles.orderBadge}>#{index + 1}</span>
-          <span className={styles.fileName} title={image.label}>{image.label}</span>
-          <div className={styles.moveGroup}>
-            {!image.orderLocked ? (
-              <>
-                <button
-                  type="button"
-                  className={styles.moveButton}
-                  disabled={busy || index === 0 || (primaryPinned && index === 1)}
-                  onClick={() => onMove(index, index - 1)}
-                  aria-label={english ? `Move photo ${index + 1} earlier` : `تقديم الصورة ${index + 1}`}
-                  title={english ? 'Move earlier' : 'تقديم'}
-                ><EarlierIcon size={14} aria-hidden="true" /></button>
-                <button
-                  type="button"
-                  className={styles.moveButton}
-                  disabled={busy || index === count - 1 || (primaryPinned && index === 0)}
-                  onClick={() => onMove(index, index + 1)}
-                  aria-label={english ? `Move photo ${index + 1} later` : `تأخير الصورة ${index + 1}`}
-                  title={english ? 'Move later' : 'تأخير'}
-                ><LaterIcon size={14} aria-hidden="true" /></button>
-              </>
-            ) : null}
-          </div>
+      <div className={styles.aCardBody}>
+        <div className={styles.aMetaRow}>
+          <span className={styles.orderBadge} dir="ltr">#{index + 1}</span>
+          <span className={styles.fileName} title={label}>{label}</span>
+          {!readOnly && !isRemoved && total > 1 ? (
+            <div className={styles.miniMoveGroup}>
+              <button
+                type="button"
+                className={styles.miniIconBtn}
+                disabled={busy || index === 0}
+                onClick={() => onMove(index, index - 1)}
+                aria-label={english ? `Move photo ${index + 1} earlier` : `تقديم الصورة ${index + 1}`}
+                title={english ? 'Move earlier' : 'تقديم'}
+              >
+                <EarlierIcon size={14} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className={styles.miniIconBtn}
+                disabled={busy || index === total - 1}
+                onClick={() => onMove(index, index + 1)}
+                aria-label={english ? `Move photo ${index + 1} later` : `تأخير الصورة ${index + 1}`}
+                title={english ? 'Move later' : 'تأخير'}
+              >
+                <LaterIcon size={14} aria-hidden="true" />
+              </button>
+            </div>
+          ) : null}
         </div>
 
-        <div className={styles.actionsRow}>
-          {image.removed ? (
-            <button type="button" className={styles.restoreButton} disabled={busy} onClick={() => onRestore(image.id)}>
-              <RotateCcw size={14} aria-hidden="true" /><span>{english ? 'Keep Photo' : 'إبقاء الصورة'}</span>
+        {!readOnly ? (
+          <div className={styles.aActionsRow}>
+            {isRemoved ? (
+              <button type="button" className={styles.restoreBtn} disabled={busy} onClick={() => onRestore(image.id)}>
+                <RotateCcw size={14} aria-hidden="true" />
+                <span>{english ? 'Keep Photo' : 'إبقاء الصورة'}</span>
+              </button>
+            ) : image.isPrimary ? (
+              <span className={styles.primaryActivePill}>
+                <Check size={14} aria-hidden="true" />
+                <span>{english ? 'Primary Photo' : 'الصورة الأساسية'}</span>
+              </span>
+            ) : (
+              <button type="button" className={styles.setPrimaryBtn} disabled={busy} onClick={() => onSetPrimary(image.id)}>
+                <Crown size={14} aria-hidden="true" />
+                <span>{english ? 'Set as Primary' : 'تعيين كرئيسية'}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className={styles.deleteIconBtn}
+              disabled={busy || !canDelete}
+              onClick={() => onDelete(image.id)}
+              aria-label={deleteLabel}
+              title={deleteTitle}
+            >
+              <Trash2 size={15} aria-hidden="true" />
             </button>
-          ) : image.isPrimary ? (
-            <span className={styles.primaryPill}><Check size={14} aria-hidden="true" /><span>{english ? 'Primary Photo' : 'الصورة الأساسية'}</span></span>
-          ) : (
-            <button type="button" className={styles.setPrimaryButton} disabled={busy} onClick={() => onMakePrimary(image.id)}>
-              <Crown size={14} aria-hidden="true" /><span>{english ? 'Set as Primary' : 'تعيين كرئيسية'}</span>
-            </button>
-          )}
-          <button
-            type="button"
-            className={styles.deleteButton}
-            disabled={busy || !canDelete}
-            onClick={() => onDelete(image.id)}
-            aria-label={image.removed
-              ? (english ? `Discard removed photo ${index + 1} from draft` : `استبعاد الصورة ${index + 1} نهائياً`)
-              : canDelete
-                ? (english ? `Delete photo ${index + 1}` : `حذف الصورة ${index + 1}`)
-                : (english ? 'Cannot delete the only photo' : 'لا يمكن حذف الصورة الوحيدة')}
-            title={image.removed
-              ? (english ? 'Remove from draft' : 'استبعاد من المسودة')
-              : canDelete
-                ? (english ? 'Remove photo' : 'حذف الصورة')
-                : (english ? 'At least 1 photo is required' : 'يجب بقاء صورة واحدة على الأقل')}
-          ><Trash2 size={15} aria-hidden="true" /></button>
-        </div>
+          </div>
+        ) : null}
       </div>
-    </li>
+    </article>
   );
-}
+});
 
-export function GalleryLightbox({ images, imageId, onClose, onSelect, english, title }) {
-  const closeButtonRef = useRef(null);
-  const currentIndex = images.findIndex((image) => String(image.id) === imageId);
-  const image = images[currentIndex];
-  const galleryRef = useRef(images);
-  const indexRef = useRef(currentIndex);
-  const selectRef = useRef(onSelect);
-  const closeRef = useRef(onClose);
-
-  useEffect(() => {
-    galleryRef.current = images;
-    indexRef.current = currentIndex;
-    selectRef.current = onSelect;
-    closeRef.current = onClose;
-  }, [currentIndex, images, onClose, onSelect]);
-
-  useEffect(() => {
-    const previouslyFocused = document.activeElement;
-    closeButtonRef.current?.focus();
-
-    function handleKeyDown(event) {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        event.stopPropagation();
-        closeRef.current?.();
-      } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-        const gallery = galleryRef.current;
-        if (gallery.length < 2) return;
-        event.preventDefault();
-        event.stopPropagation();
-        const forward = english ? event.key === 'ArrowRight' : event.key === 'ArrowLeft';
-        const nextIndex = (indexRef.current + (forward ? 1 : -1) + gallery.length) % gallery.length;
-        selectRef.current?.(String(gallery[nextIndex].id));
-      } else if (event.key === 'Tab') {
-        const dialog = closeButtonRef.current?.closest('[role="dialog"]');
-        const buttons = dialog ? Array.from(dialog.querySelectorAll('button:not([disabled])')) : [];
-        const index = buttons.indexOf(document.activeElement);
-        const next = event.shiftKey ? (index <= 0 ? buttons.length - 1 : index - 1) : (index + 1) % buttons.length;
-        event.preventDefault();
-        buttons[next]?.focus();
-      }
-    }
-
-    document.addEventListener('keydown', handleKeyDown, true);
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown, true);
-      if (previouslyFocused instanceof HTMLElement && previouslyFocused.isConnected) previouslyFocused.focus();
-    };
-  }, [english]);
-
-  if (!image) return null;
-  const PreviousIcon = english ? ChevronLeft : ChevronRight;
-  const NextIcon = english ? ChevronRight : ChevronLeft;
-
-  return createPortal(
-    <div className={styles.lightboxBackdrop} dir={english ? 'ltr' : 'rtl'} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className={styles.lightboxDialog} role="dialog" aria-modal="true" aria-label={english ? 'Product photo preview' : 'معاينة صور المنتج'}>
-        <header className={styles.lightboxHeader}>
-          <div className={styles.lightboxTitle}>
-            <h2>{title}</h2>
-            {image.isPrimary ? <span className={styles.lightboxPrimary}><Crown size={12} aria-hidden="true" />{english ? 'Primary' : 'رئيسية'}</span> : null}
-            {image.source === 'marketing_scene' ? <span className={styles.lightboxScene}><Sparkles size={12} aria-hidden="true" />{english ? 'Marketing Scene' : 'مشهد تسويقي'}</span> : null}
-          </div>
-          <button ref={closeButtonRef} type="button" className={styles.lightboxClose} onClick={onClose} aria-label={english ? 'Close preview' : 'إغلاق المعاينة'}><X size={19} aria-hidden="true" /></button>
-        </header>
-        <div className={styles.lightboxStage}>
-          {images.length > 1 ? <button type="button" className={`${styles.lightboxNav} ${styles.lightboxPrev}`} onClick={() => onSelect(String(images[(currentIndex - 1 + images.length) % images.length].id))} aria-label={english ? 'Previous photo' : 'الصورة السابقة'}><PreviousIcon size={20} aria-hidden="true" /></button> : null}
-          <img src={image.url} alt={image.label} />
-          {images.length > 1 ? <button type="button" className={`${styles.lightboxNav} ${styles.lightboxNext}`} onClick={() => onSelect(String(images[(currentIndex + 1) % images.length].id))} aria-label={english ? 'Next photo' : 'الصورة التالية'}><NextIcon size={20} aria-hidden="true" /></button> : null}
-        </div>
-        <footer className={styles.lightboxFooter}>
-          <p className={styles.lightboxCaption}>{currentIndex + 1} / {images.length} · {image.label}</p>
-          {images.length > 1 ? <div className={styles.lightboxThumbs} aria-label={english ? 'Gallery thumbnails' : 'صور المعرض'}>
-            {images.map((entry, index) => <button key={entry.id} type="button" className={`${styles.lightboxThumb} ${index === currentIndex ? styles.lightboxThumbActive : ''}`} aria-label={english ? `View photo ${index + 1}` : `عرض الصورة ${index + 1}`} aria-pressed={index === currentIndex} onClick={() => onSelect(String(entry.id))}><img src={entry.url} alt="" /></button>)}
-          </div> : null}
-        </footer>
-      </section>
-    </div>,
-    document.body,
-  );
-}
-
+/**
+ * Controlled gallery manager. Every edit is computed with `productGallery.mjs` and reported
+ * as `onChange(nextImages, action)`, where `action` is one of
+ * `{ type: 'add', files, added }`, `{ type: 'set-primary', id }`, `{ type: 'remove', id, promotedId }`,
+ * `{ type: 'restore', id }` or `{ type: 'reorder', ids }`. Draft and proposal editors keep
+ * `nextImages`; the live editor turns `action` into an API call.
+ *
+ * @param images gallery images (see productGallery.mjs), in staff order
+ * @param title header title; defaults to «صور المنتج»
+ * @param productName used in the lightbox title
+ * @param readOnly hides upload, drag and card actions
+ * @param busy disables edits while a save is running
+ * @param addedChange 'added' marks new uploads with «مضافة» (proposal review of a saved card)
+ * @param english overrides the signed-in language preference
+ * @param notice / error optional status and error text from the owner (for example a failed save)
+ * @param headerAside optional node at the end of the header strip
+ */
 export default function ProductGalleryGrid({
-  images,
-  english,
-  busy = false,
-  uploadDisabled = false,
-  primaryPinned = false,
+  images = [],
+  onChange,
   title,
-  onFiles,
-  onMakePrimary,
-  onRestore,
-  onDelete,
-  onMove,
-  onReorder,
+  productName = '',
+  readOnly = false,
+  busy = false,
+  addedChange = null,
+  maxImages = MAX_GALLERY_IMAGES,
+  english: englishOverride,
+  notice = '',
+  error = '',
+  onDismissError,
+  headerAside = null,
 }) {
   const { preferences } = useAuthPreferences();
-  const inputRef = useRef(null);
-  const dragDepth = useRef(0);
-  const [dropOver, setDropOver] = useState(false);
-  const [lightboxId, setLightboxId] = useState(null);
-  const maxImages = 5;
-  const activeCount = images.filter((image) => !image.removed).length;
-  const disabled = busy || uploadDisabled || activeCount >= maxImages;
+  const english = englishOverride ?? preferences.language === 'en';
+  const lang = english ? 'en' : 'ar';
+  const inputId = useId();
+  const fileInputRef = useRef(null);
+  const dragDepthRef = useRef(0);
+  const createdUrlsRef = useRef(new Set());
+
+  const [isDropOver, setIsDropOver] = useState(false);
+  const [errors, setErrors] = useState([]);
+  const [statusMessage, setStatusMessage] = useState('');
+  const [zoomIndex, setZoomIndex] = useState(null);
+
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
+  const activeCount = activeImagesCount(images);
+  const galleryFull = activeCount >= maxImages;
+  const dropDisabled = readOnly || busy || galleryFull;
+  const remaining = Math.max(0, maxImages - activeCount);
+  const resolvedTitle = title || (english ? 'Product Photos' : 'صور المنتج');
+  const ids = useMemo(() => images.map((image) => image.id), [images]);
+  const shownErrors = error ? [error, ...errors] : errors;
+
+  // Revoke preview URLs this grid created once their image leaves the gallery.
   useEffect(() => {
-    if (lightboxId && !images.some((image) => String(image.id) === lightboxId)) setLightboxId(null);
-  }, [images, lightboxId]);
+    const present = new Set(images.map((image) => image.url));
+    for (const url of createdUrlsRef.current) {
+      if (!present.has(url)) {
+        URL.revokeObjectURL(url);
+        createdUrlsRef.current.delete(url);
+      }
+    }
+  }, [images]);
+  useEffect(() => {
+    const created = createdUrlsRef.current;
+    return () => {
+      for (const url of created) URL.revokeObjectURL(url);
+      created.clear();
+    };
+  }, []);
 
-  function receiveFiles(files) {
-    if (!disabled && files?.length) onFiles?.(Array.from(files));
-  }
+  const lightboxIndex = zoomIndex !== null && zoomIndex < images.length ? zoomIndex : null;
 
-  function moveTo(ids, from, to) {
-    const primaryId = images.find((image) => image.isPrimary && !image.removed)?.id;
-    const requested = arrayMove(ids, from, to);
-    const order = primaryPinned && primaryId != null
-      ? [String(primaryId), ...requested.filter((id) => id !== String(primaryId))]
-      : requested;
-    onReorder?.(order);
-  }
+  const messageFor = useCallback((value) => galleryErrorMessage(value, lang, maxImages), [lang, maxImages]);
 
-  function handleDragEnd(event) {
+  const processIncomingFiles = useCallback((fileList) => {
+    const files = Array.from(fileList || []);
+    if (files.length === 0) return;
+    const result = addFilesToImages(images, files, {
+      maxImages,
+      reviewChange: addedChange,
+      createUrl: (file) => {
+        const url = URL.createObjectURL(file);
+        createdUrlsRef.current.add(url);
+        return url;
+      },
+    });
+    setErrors(result.errors.map(messageFor));
+    if (result.addedCount > 0) {
+      onChange?.(result.nextImages, { type: 'add', files: result.added.map((image) => image.file), added: result.added });
+      const afterCount = activeImagesCount(result.nextImages);
+      setStatusMessage(english
+        ? `Added ${result.addedCount} ${result.addedCount === 1 ? 'photo' : 'photos'} (${afterCount}/${maxImages}).`
+        : `تمت إضافة ${result.addedCount === 1 ? 'صورة واحدة' : `${result.addedCount} صور`} (${afterCount}/${maxImages}).`);
+    }
+  }, [addedChange, english, images, maxImages, messageFor, onChange]);
+
+  const handleOpenPicker = useCallback(() => {
+    if (!dropDisabled) fileInputRef.current?.click();
+  }, [dropDisabled]);
+
+  const dropHandlers = {
+    onDragEnter: (event) => {
+      if (dropDisabled) return;
+      event.preventDefault();
+      dragDepthRef.current += 1;
+      setIsDropOver(true);
+    },
+    onDragOver: (event) => {
+      if (dropDisabled) return;
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+    },
+    onDragLeave: (event) => {
+      if (dropDisabled) return;
+      event.preventDefault();
+      dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+      if (dragDepthRef.current === 0) setIsDropOver(false);
+    },
+    onDrop: (event) => {
+      if (dropDisabled) return;
+      event.preventDefault();
+      event.stopPropagation();
+      dragDepthRef.current = 0;
+      setIsDropOver(false);
+      processIncomingFiles(event.dataTransfer?.files);
+    },
+  };
+
+  const handleSetPrimary = useCallback((id) => {
+    setErrors([]);
+    const next = setPrimaryImage(images, id);
+    onChange?.(next, { type: 'set-primary', id });
+    const index = next.findIndex((image) => image.id === id);
+    const label = imageDisplayLabel(next[index], index, lang);
+    setStatusMessage(english ? `"${label}" is now the primary photo.` : `تم تعيين "${label}" كصورة أساسية للمنتج.`);
+  }, [english, images, lang, onChange]);
+
+  const handleRestore = useCallback((id) => {
+    const result = restoreImageFromRemoval(images, id, { maxImages });
+    if (result.blocked) {
+      setErrors([messageFor(result.error)]);
+      return;
+    }
+    setErrors([]);
+    onChange?.(result.nextImages, { type: 'restore', id });
+    setStatusMessage(english ? 'Kept existing photo in the approved product gallery.' : 'تم الإبقاء على الصورة في معرض الصنف المعتمد.');
+  }, [english, images, maxImages, messageFor, onChange]);
+
+  const handleDelete = useCallback((id) => {
+    const result = removeImage(images, id);
+    if (result.blocked) {
+      setErrors([messageFor(result.error)]);
+      return;
+    }
+    setErrors([]);
+    onChange?.(result.nextImages, { type: 'remove', id, promotedId: result.promotedImage?.id ?? null });
+    if (result.promotedImage) {
+      const index = result.nextImages.findIndex((image) => image.id === result.promotedImage.id);
+      const label = imageDisplayLabel(result.promotedImage, index, lang);
+      setStatusMessage(english
+        ? `Primary photo removed. "${label}" was automatically promoted to primary.`
+        : `تم حذف الصورة الأساسية، وترقية "${label}" تلقائياً لتصبح الصورة الأساسية.`);
+    } else {
+      setStatusMessage(english ? 'Photo removed from gallery.' : 'تمت إزالة الصورة من المعرض.');
+    }
+  }, [english, images, lang, messageFor, onChange]);
+
+  const handleMove = useCallback((fromIndex, toIndex) => {
+    setErrors([]);
+    const next = moveImage(images, fromIndex, toIndex);
+    onChange?.(next, { type: 'reorder', ids: next.map((image) => image.id) });
+    setStatusMessage(english
+      ? `Updated photo order (#${fromIndex + 1} moved to #${toIndex + 1}).`
+      : `تم تحديث ترتيب الصور (انتقلت الصورة من #${fromIndex + 1} إلى #${toIndex + 1}).`);
+  }, [english, images, onChange]);
+
+  const handleDragEnd = useCallback((event) => {
     const { active, over } = event;
     if (!over || active.id === over.id) return;
-    if (primaryPinned && (String(active.id) === String(images.find((image) => image.isPrimary)?.id) || String(over.id) === String(images.find((image) => image.isPrimary)?.id))) return;
-    const ids = images.map((image) => String(image.id));
-    const from = ids.indexOf(String(active.id));
-    const to = ids.indexOf(String(over.id));
-    if (from >= 0 && to >= 0) moveTo(ids, from, to);
-  }
+    const oldIndex = ids.indexOf(active.id);
+    const newIndex = ids.indexOf(over.id);
+    if (oldIndex === -1 || newIndex === -1) return;
+    const order = arrayMove(ids, oldIndex, newIndex);
+    setErrors([]);
+    onChange?.(reorderImages(images, order), { type: 'reorder', ids: order });
+    setStatusMessage(english
+      ? `Reordered photos (#${oldIndex + 1} to #${newIndex + 1}).`
+      : `تمت إعادة ترتيب الصور (من #${oldIndex + 1} إلى #${newIndex + 1}).`);
+  }, [english, ids, images, onChange]);
 
-  const lightboxImages = images.filter((image) => image.url).map((image) => ({ ...image, label: image.label || title }));
+  const galleryForLightbox = useMemo(
+    () => images.map((image, index) => ({ ...image, alt: imageDisplayLabel(image, index, lang) })),
+    [images, lang],
+  );
+
+  const shownStatus = notice || statusMessage;
 
   return (
-    <div className={styles.root} data-auth-theme={preferences.theme}>
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-        <SortableContext items={images.map((image) => String(image.id))} strategy={rectSortingStrategy}>
-          <ol className={styles.grid} aria-label={english ? 'Product photo gallery' : 'معرض صور المنتج'}>
-            {images.map((image, index) => <GalleryCard
-              key={image.id}
-              image={image}
-              index={index}
-              count={images.length}
-              activeCount={activeCount}
-              english={english}
-              busy={busy}
-              primaryPinned={primaryPinned}
-              onMakePrimary={onMakePrimary}
-              onRestore={onRestore}
-              onDelete={onDelete}
-              onMove={onMove}
-              onZoom={setLightboxId}
-            />)}
-            {onFiles ? <li className={styles.uploadCell}>
-              <label
-                className={`${styles.dropZone} ${dropOver ? styles.dropZoneOver : ''} ${disabled ? styles.dropZoneDisabled : ''}`}
-                aria-disabled={disabled}
-                onDragEnter={(event) => {
-                  if (disabled) return;
-                  event.preventDefault();
-                  dragDepth.current += 1;
-                  setDropOver(true);
-                }}
-                onDragOver={(event) => {
-                  if (disabled) return;
-                  event.preventDefault();
-                  if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
-                }}
-                onDragLeave={(event) => {
-                  if (disabled) return;
-                  event.preventDefault();
-                  dragDepth.current = Math.max(0, dragDepth.current - 1);
-                  if (!dragDepth.current) setDropOver(false);
-                }}
-                onDrop={(event) => {
-                  if (disabled) return;
-                  event.preventDefault();
-                  event.stopPropagation();
-                  dragDepth.current = 0;
-                  setDropOver(false);
-                  receiveFiles(event.dataTransfer?.files);
-                }}
-              >
-                <input
-                  ref={inputRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  multiple
-                  disabled={disabled}
-                  aria-label={english ? 'Choose gallery images' : 'اختيار صور المعرض'}
-                  onChange={(event) => {
-                    receiveFiles(event.currentTarget.files);
-                    event.currentTarget.value = '';
-                  }}
+    <section className={styles.managerRoot} data-approved-theme="" aria-label={resolvedTitle} dir={english ? 'ltr' : 'rtl'} lang={lang}>
+      <div className={styles.headerStrip}>
+        <div className={styles.headerTitleGroup}>
+          <h3 className={styles.headerTitle}>{resolvedTitle}</h3>
+          <span dir="ltr" className={`${styles.countPill} ${galleryFull ? styles.countPillFull : ''}`}>
+            {activeCount} / {maxImages}
+          </span>
+        </div>
+        {headerAside}
+      </div>
+
+      {shownErrors.length > 0 ? (
+        <div className={styles.errorAlert} role="alert">
+          <AlertCircle size={16} aria-hidden="true" />
+          <div className={styles.alertMessages}>
+            {shownErrors.map((message, index) => <p key={index}>{message}</p>)}
+          </div>
+          <button
+            type="button"
+            className={styles.alertDismiss}
+            onClick={() => {
+              setErrors([]);
+              onDismissError?.();
+            }}
+            aria-label={english ? 'Dismiss alert' : 'إغلاق التنبيه'}
+          >
+            <X size={14} aria-hidden="true" />
+          </button>
+        </div>
+      ) : null}
+
+      {shownStatus ? (
+        <div className={styles.statusNote} role="status" aria-live="polite">
+          <Info size={15} aria-hidden="true" />
+          <span>{shownStatus}</span>
+        </div>
+      ) : null}
+
+      <input
+        ref={fileInputRef}
+        id={inputId}
+        type="file"
+        multiple
+        accept={GALLERY_ACCEPT}
+        className={styles.hiddenInput}
+        onChange={(event) => {
+          processIncomingFiles(event.target.files);
+          event.target.value = '';
+        }}
+        disabled={dropDisabled}
+        tabIndex={-1}
+        aria-hidden="true"
+      />
+
+      <div className={styles.variantRoot}>
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+          <SortableContext items={ids} strategy={rectSortingStrategy}>
+            <div className={styles.aGrid}>
+              {images.map((image, index) => (
+                <GalleryCard
+                  key={image.id}
+                  image={image}
+                  index={index}
+                  total={images.length}
+                  activeTotal={activeCount}
+                  english={english}
+                  readOnly={readOnly}
+                  busy={busy}
+                  onSetPrimary={handleSetPrimary}
+                  onRestore={handleRestore}
+                  onMove={handleMove}
+                  onDelete={handleDelete}
+                  onZoom={setZoomIndex}
                 />
-                <span className={styles.dropIcon}><Upload size={22} aria-hidden="true" /></span>
-                <strong className={styles.dropTitle}>{disabled ? (english ? `Gallery full (${maxImages} of ${maxImages})` : `اكتمل الحد الأقصى للصور (${maxImages} من ${maxImages})`) : (english ? 'Drag photos here or click to upload' : 'اسحب الصور هنا أو انقر للاختيار')}</strong>
-                <small className={styles.dropMeta}>{english ? `JPEG, PNG, WebP · max 5 MB each · ${maxImages - activeCount} of ${maxImages} slots left` : `JPEG · PNG · WebP · حد أقصى 5 MB · متبقّي ${maxImages - activeCount} من ${maxImages}`}</small>
-                {!disabled ? <span className={styles.dropCta}><Plus size={14} aria-hidden="true" />{english ? 'Choose Photos' : 'اختيار ملفات'}</span> : null}
-              </label>
-            </li> : null}
-          </ol>
-        </SortableContext>
-      </DndContext>
-      {lightboxId ? <GalleryLightbox images={lightboxImages} imageId={lightboxId} onClose={() => setLightboxId(null)} onSelect={setLightboxId} english={english} title={english ? 'Product Photos' : 'صور المنتج'} /> : null}
-    </div>
+              ))}
+              {!readOnly ? (
+                <div
+                  className={[
+                    styles.aDropZone,
+                    isDropOver ? styles.dropZoneOver : '',
+                    dropDisabled ? styles.dropZoneDisabled : '',
+                    busy ? styles.dropZoneBusy : '',
+                  ].filter(Boolean).join(' ')}
+                  role="button"
+                  tabIndex={dropDisabled ? -1 : 0}
+                  aria-disabled={dropDisabled}
+                  aria-busy={busy || undefined}
+                  aria-label={english ? 'Upload product photos by dragging or clicking' : 'منطقة رفع صور المنتج: اسحب الصور أو انقر للاختيار'}
+                  onClick={handleOpenPicker}
+                  onKeyDown={(event) => {
+                    if (dropDisabled) return;
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      handleOpenPicker();
+                    }
+                  }}
+                  {...dropHandlers}
+                >
+                  <span className={styles.aDropIcon}>
+                    <Upload size={22} aria-hidden="true" />
+                  </span>
+                  <strong className={styles.aDropTitle}>
+                    {galleryFull
+                      ? (english ? `Gallery full (${maxImages} of ${maxImages})` : `اكتمل الحد الأقصى للصور (${maxImages} من ${maxImages})`)
+                      : busy
+                        ? (english ? 'Saving photos…' : 'جارٍ حفظ الصور…')
+                        : (english ? 'Drag photos here or click to upload' : 'اسحب الصور هنا أو انقر للاختيار')}
+                  </strong>
+                  <small className={styles.aDropMeta}>
+                    {english
+                      ? `JPEG, PNG, WebP · max 5 MB each · ${remaining} of ${maxImages} slots left`
+                      : `JPEG · PNG · WebP · حد أقصى 5 MB · متبقّي ${remaining} من ${maxImages}`}
+                  </small>
+                  {!dropDisabled ? (
+                    <span className={styles.aDropCta} aria-hidden="true">
+                      <Plus size={14} />
+                      <span>{english ? 'Choose Photos' : 'اختيار ملفات'}</span>
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          </SortableContext>
+        </DndContext>
+      </div>
+
+      {lightboxIndex !== null ? (
+        <ImageLightbox
+          english={english}
+          src={galleryForLightbox[lightboxIndex].url}
+          alt={galleryForLightbox[lightboxIndex].alt}
+          title={productName
+            ? (english ? `Photo preview: ${productName}` : `معاينة صور: ${productName}`)
+            : (english ? 'Product Photo Preview' : 'معاينة صورة المنتج')}
+          gallery={galleryForLightbox}
+          activeIndex={lightboxIndex}
+          onIndexChange={setZoomIndex}
+          onClose={() => setZoomIndex(null)}
+        />
+      ) : null}
+    </section>
   );
 }
