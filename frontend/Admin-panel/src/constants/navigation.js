@@ -11,9 +11,11 @@ import {
   Star,
   TicketPercent,
   MessageSquare,
+  WalletCards,
 } from 'lucide-react';
 
-// Approved 12-item sidebar for Admin (Stores Manager) per #59 / #62 / #104.
+// Approved 12-item sidebar for Admin (Stores Manager) per #59 / #62 / #104,
+// plus the standalone Treasury Management item approved in #99 (owner decision, 2026-12-06).
 // Notifications (popover) and Profile / Sign out (account menu) live in the header.
 export const NAV_ITEMS = [
   { id: 'dashboard', slug: '', label: 'الرئيسية', labelEn: 'Home', icon: LayoutDashboard },
@@ -24,6 +26,7 @@ export const NAV_ITEMS = [
   { id: 'daily-log', slug: 'daily-log', label: 'السجل اليومي', labelEn: 'Daily Log', icon: ClipboardList },
   { id: 'expenses-vendors', slug: 'expenses-vendors', label: 'المصاريف والدفعات', labelEn: 'Expenses & Payments', icon: ReceiptText },
   { id: 'reports', slug: 'reports', label: 'التقارير والإحصائيات', labelEn: 'Reports & Statistics', icon: BarChart2 },
+  { id: 'treasury-management', slug: 'treasury-management', label: 'إدارة الخزائن', labelEn: 'Treasury Management', icon: WalletCards },
   { id: 'marketing-scene', slug: 'marketing-scene', label: 'توليد المشهد التسويقي', labelEn: 'Marketing Scene', icon: Sparkles },
   { id: 'reviews', slug: 'reviews', label: 'التقييمات والمراجعات', labelEn: 'Reviews & Ratings', icon: Star },
   { id: 'coupons', slug: 'coupons', label: 'الكوبونات', labelEn: 'Coupons', icon: TicketPercent },
@@ -60,6 +63,7 @@ export const ADMIN_ROUTES = [
     defaultTab: 'sales',
     tabsByRole: { admin: ['sales', 'treasury', 'settlements'] },
   },
+  { id: 'treasury-management', slug: 'treasury-management', roles: ['admin'], labels: { ar: 'إدارة الخزائن', en: 'Treasury Management' } },
   { id: 'marketing-scene', slug: 'marketing-scene', roles: ['admin'], labels: { ar: 'توليد المشهد التسويقي', en: 'Marketing Scene' } },
   { id: 'reviews', slug: 'reviews', roles: ['admin'], labels: { ar: 'التقييمات والمراجعات', en: 'Reviews & Ratings' } },
   { id: 'coupons', slug: 'coupons', roles: ['admin'], labels: { ar: 'الكوبونات', en: 'Coupons' } },

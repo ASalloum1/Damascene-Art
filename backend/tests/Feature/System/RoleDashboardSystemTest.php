@@ -635,6 +635,68 @@ class RoleDashboardSystemTest extends TestCase
         $this->signInPortal($onlineManager)->getJson('/api/admin/dashboard')->assertStatus(403);
     }
 
+    public function test_workbench_statement_keeps_management_movements_out_of_site_and_online_sections(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-03 14:00:00', config('app.timezone')));
+
+        $admin = $this->createAdmin('wb-management-admin@example.com');
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore('wb-management-branch@example.com', 'Management Branch');
+        $online = Store::query()->where('system_key', 'online-store')->firstOrFail();
+        $onlineManager = $this->createOnlineManager($online);
+
+        foreach ([[$branch, $branchManager, '100.00'], [$online, $onlineManager, '50.00']] as [$store, $actor, $amount]) {
+            TreasuryMovement::query()->create([
+                'store_id' => $store->id,
+                'movement_type' => 'opening_cash',
+                'source_type' => 'wb_management_test',
+                'source_id' => $store->id,
+                'signed_amount' => $amount,
+                'recorded_by_user_id' => $actor->id,
+                'posted_at' => now()->subDay(),
+            ]);
+        }
+
+        $withdrawal = $this->signInPortal($admin)->postJson('/api/admin/treasury/withdrawals', [
+            'store_id' => $branch->id,
+            'mode' => 'partial',
+            'amount' => '40.00',
+            'expected_balance' => '100.00',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated();
+        $funding = $this->signInPortal($admin)->postJson('/api/admin/treasury/funding', [
+            'store_id' => $online->id,
+            'amount' => '15.00',
+            'management_expected_balance' => '40.00',
+            'store_expected_balance' => '50.00',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated();
+
+        $branchTreasury = $this->signInPortal($branchManager)->getJson('/api/store-manager/dashboard')->assertOk()->json('data.workbench.site');
+        $this->assertSame('0.00', $branchTreasury['treasury']['other_branch_outflows']);
+        $this->assertSame('100.00', $branchTreasury['treasury']['branch_subtotal_before_online']);
+        $this->assertSame('-40.00', $branchTreasury['treasury']['net_management_impact']);
+        $this->assertSame('60.00', $branchTreasury['treasury']['calculated_balance']);
+        $this->assertSame('treasury_withdrawal', $branchTreasury['treasury']['management_movements'][0]['type']);
+        $this->assertSame($withdrawal->json('data.withdrawal.reference'), $branchTreasury['treasury']['management_movements'][0]['reference']);
+        $branchMovement = collect($branchTreasury['movements'])->firstWhere('type', 'treasury_withdrawal');
+        $this->assertSame('سحب إلى خزينة الإدارة', $branchMovement['description_ar']);
+        $this->assertSame($withdrawal->json('data.withdrawal.reference'), $branchMovement['reference']);
+        $this->assertSame($branchMovement['time'], $branchTreasury['treasury']['management_movements'][0]['time']);
+        $this->assertSame(now()->setTimezone(config('app.timezone'))->format('H:i'), $branchMovement['time']);
+
+        $onlineTreasury = $this->signInPortal($onlineManager)->getJson('/api/online-manager/dashboard')->assertOk()->json('data.workbench.site');
+        $this->assertSame('0.00', $onlineTreasury['treasury']['recorded_cash_inflows']);
+        $this->assertSame('50.00', $onlineTreasury['treasury']['subtotal_before_branch_settlements']);
+        $this->assertSame('15.00', $onlineTreasury['treasury']['net_management_impact']);
+        $this->assertSame('65.00', $onlineTreasury['treasury']['calculated_balance']);
+        $this->assertSame($funding->json('data.funding.reference'), $onlineTreasury['treasury']['management_movements'][0]['reference']);
+        $this->assertSame('تغذية من خزينة الإدارة', collect($onlineTreasury['movements'])->firstWhere('type', 'site_cash_funding')['description_ar']);
+
+        $adminSites = collect($this->signInPortal($admin)->getJson('/api/admin/dashboard')->assertOk()->json('data.workbench.sites'))->keyBy('store_id');
+        $this->assertSame('-40.00', $adminSites[$branch->id]['treasury']['net_management_impact']);
+        $this->assertSame('15.00', $adminSites[$online->id]['treasury']['net_management_impact']);
+    }
+
     public function test_latest_cash_count_persists_across_midnight_rollover_and_excludes_future_counts(): void
     {
         $tz = config('app.timezone');

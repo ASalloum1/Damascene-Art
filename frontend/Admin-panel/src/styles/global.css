@@ -14,8 +14,8 @@
 }
 
 /* ── Root ── */
+/* Direction comes from the dir attribute the shell sets on <html>, so portals such as Modal follow the language. */
 html {
-  direction: rtl;
   font-size: 16px;
 }
 
@@ -25,7 +25,6 @@ body {
   font-weight: var(--font-weight-normal);
   background-color: var(--color-cream);
   color: var(--color-text-primary);
-  direction: rtl;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

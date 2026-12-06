@@ -35,6 +35,8 @@ mkdirSync(cachePath, { recursive: true });
 accessSync(cachePath, constants.W_OK);
 const BACKEND_READY_TIMEOUT_MS = 60_000;
 const standalone = process.env.E2E_STANDALONE === 'true';
+// Opt-in Admin-to-store treasury check; it reaches Admin through this stack's /admin/ route.
+const crossPanelTreasury = process.env.E2E_TREASURY_CROSS_PANEL === 'true';
 const APP_BASE = standalone ? '/' : '/store/';
 
 const appPort = Number(process.env.PORT);
@@ -260,6 +262,16 @@ const store = await createServer({
 });
 viteServers.push(store);
 await store.listen();
+
+if (crossPanelTreasury) {
+  if (standalone) fail('main', 'the cross-panel treasury check needs the shared /admin/ route; unset E2E_STANDALONE');
+  const runtimeConfigDir = path.join(appDir, '.e2e');
+  mkdirSync(runtimeConfigDir, { recursive: true });
+  writeFileSync(
+    path.join(runtimeConfigDir, 'treasury-cross-panel.json'),
+    `${JSON.stringify({ adminUrl: `http://127.0.0.1:${appPort}/admin/` })}\n`,
+  );
+}
 store.printUrls();
 
 // Deletes the e2e database and rebuilds it from the migrations and seeders,

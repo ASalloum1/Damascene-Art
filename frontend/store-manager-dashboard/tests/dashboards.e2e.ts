@@ -39,6 +39,12 @@ test('branch dashboard renders Design B, 3-section treasury, persisted cash coun
   const main = screen.getByRole('main');
   await app.open('/store/');
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  // The management treasury card and withdraw actions are Admin only (spec #132).
+  await expect(main.getByTestId('daily-workbench')).toBeVisible();
+  await expect(main.getByTestId('management-treasury-rail-card')).toHaveCount(0);
+  await expect(main.getByTestId('open-withdraw-dialog')).toHaveCount(0);
+  // #132 unified the term to "متجر / فرع" on every home.
+  await expect(main.getByTestId('daily-workbench')).not.toContainText(/مواقع البيع|موقع بيع/);
 
   const initialPageModules = await browser.evaluate(() => performance.getEntriesByType('resource')
     .map((entry) => new URL(entry.name).pathname)
@@ -68,6 +74,7 @@ test('branch dashboard renders Design B, 3-section treasury, persisted cash coun
   await expect(screen.getByTestId('branch-treasury-section-1')).toBeVisible();
   await expect(screen.getByTestId('branch-treasury-section-2')).toBeVisible();
   await expect(screen.getByTestId('branch-treasury-section-3')).toBeVisible();
+  await expect(screen.getByTestId('conditional-admin-section')).toHaveCount(0);
   const movementsToggle = screen.getByTestId('cash-movements-toggle');
   await expect(movementsToggle).toHaveAttribute('aria-expanded', 'false');
   await movementsToggle.tap();
@@ -122,6 +129,12 @@ test('online dashboard renders 3-section treasury, separate receivables, and inc
   const main = screen.getByRole('main');
   await app.open('/store/');
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  // The management treasury card and withdraw actions are Admin only (spec #132).
+  await expect(main.getByTestId('daily-workbench')).toBeVisible();
+  await expect(main.getByTestId('management-treasury-rail-card')).toHaveCount(0);
+  await expect(main.getByTestId('open-withdraw-dialog')).toHaveCount(0);
+  // #132 unified the term to "متجر / فرع" on every home.
+  await expect(main.getByTestId('daily-workbench')).not.toContainText(/مواقع البيع|موقع بيع/);
 
   const initialPageModules = await browser.evaluate(() => performance.getEntriesByType('resource')
     .map((entry) => new URL(entry.name).pathname)

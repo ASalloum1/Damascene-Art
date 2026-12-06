@@ -122,15 +122,51 @@ The gallery image used as the product card's default image and shown first in th
 
 **Treasury movement**
 
-A cash record tied to the site and event that received or paid it. Receipts increase the recorded cash; payments reduce it.
+A signed cash record tied to one treasury account and the event that received or paid it. Receipts increase that account's recorded cash; payments reduce it.
 
 **Treasury balance**
 
-The site's net recorded cash after its treasury movements.
+An account's net recorded cash after its treasury movements.
+
+**Management treasury**
+
+The central Admin-owned cash account, separate from Store records. Its recorded cash comes from received store cash and direct cash deposits, less management spending and cash funded to stores.
+
+**Treasury withdrawal**
+
+A transfer of received cash from a physical store treasury or the online store's cash-on-delivery balance to the management treasury. The source debit and management receipt are paired signed movements; a cash count remains a separate audit record and does not reconcile a difference.
+
+**Management treasury spending**
+
+Cash paid directly from the management treasury for salaries, owner withdrawals, administration expenses, or another stated purpose.
+
+**Management treasury deposit**
+
+Cash received directly into the management treasury with a note describing the deposit.
+
+**Site cash funding**
+
+A transfer of cash from the management treasury to a physical store or the online store's cash-on-delivery treasury. The management debit and store credit are paired movements. The Arabic UI names the movement "تغذية من خزينة الإدارة" and the Admin action "تغذية متجر" (owner decision on spec #132, amending #99).
+_Avoid_: Store treasury funding, float transfer, تحويل عهدة, تمويل
 
 **Treasury cash count**
 
-An actor's timestamped observation of the cash physically counted at a site, saved beside the calculated treasury balance for comparison. A count is an audit record and does not change the treasury balance.
+An actor's timestamped observation of the cash physically counted at a site, saved beside the calculated treasury balance for comparison. A count is an audit record and does not change the treasury balance; only a **Treasury variance adjustment** closes its difference.
+
+**Latest cash count**
+
+The most recent **Treasury cash count** at a site. Only it can be closed by a **Treasury variance adjustment**, and it stays eligible after that adjustment is reversed until a newer count replaces it.
+_Avoid_: Current count, valid count
+
+**Treasury variance adjustment**
+
+A reasoned, Admin-recorded change to a site's treasury balance that closes the difference between the **Latest cash count** and the calculated balance. A count has at most one adjustment in effect. The Arabic UI names the movement "تسوية فرق جرد" and the Admin action "تسوية الفرق".
+_Avoid_: Variance settlement, count correction
+
+**Treasury movement reversal**
+
+A reasoned record that cancels one posted treasury operation by posting the opposite of each of its movements. The original stays in history marked as reversed, and an operation can be reversed only once.
+_Avoid_: Deletion, void, undo
 
 **Branch return receivable**
 
