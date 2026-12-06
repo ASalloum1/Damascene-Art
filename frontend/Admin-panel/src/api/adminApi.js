@@ -36,6 +36,8 @@ export const ENDPOINTS = {
   managementDeposits: '/api/admin/treasury/deposits',
   treasuryFunding: '/api/admin/treasury/funding',
   treasuryCounts: '/api/admin/treasury/counts',
+  treasuryVarianceAdjustments: '/api/admin/treasury/variance-adjustments',
+  treasuryReversals: '/api/admin/treasury/reversals',
   treasuryCount: (countId) => `/api/admin/treasury/counts/${countId}`,
   users: '/api/admin/users',
   user: (userId) => `/api/admin/users/${userId}`,
@@ -191,6 +193,16 @@ export function fetchTreasury({ date, store_id, signal }) {
 /** GET /api/admin/treasury/management → site cash accounts, management balance, and withdrawals. */
 export function fetchManagementTreasury(options) {
   return request(ENDPOINTS.managementTreasury, options);
+}
+
+/** POST /api/admin/treasury/variance-adjustments → an idempotent, reasoned adjustment closing the latest count's variance. */
+export function createTreasuryVarianceAdjustment(body) {
+  return request(ENDPOINTS.treasuryVarianceAdjustments, { method: 'POST', body });
+}
+
+/** POST /api/admin/treasury/reversals → an idempotent, reasoned reversal of one posted treasury operation. */
+export function createTreasuryReversal(body) {
+  return request(ENDPOINTS.treasuryReversals, { method: 'POST', body });
 }
 
 /** POST /api/admin/treasury/withdrawals → one atomic site-to-management cash transfer. */

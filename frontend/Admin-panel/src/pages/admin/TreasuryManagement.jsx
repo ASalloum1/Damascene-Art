@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, ArrowDownToLine, ArrowUpFromLine, PlusCircle, RefreshCw, Send, WalletCards } from 'lucide-react';
-import { ApiError, createManagementDeposit, createManagementSpending, createStoreTreasuryFunding, createTreasuryCashCount, createTreasuryWithdrawal, describeApiError, fetchManagementTreasury } from '../../api/adminApi.js';
+import { AlertTriangle, ArrowDownToLine, ArrowUpFromLine, Eye, PlusCircle, RefreshCw, Scale, Send, Undo2, WalletCards } from 'lucide-react';
+import { ApiError, createManagementDeposit, createManagementSpending, createStoreTreasuryFunding, createTreasuryCashCount, createTreasuryVarianceAdjustment, createTreasuryWithdrawal, describeApiError, fetchManagementTreasury } from '../../api/adminApi.js';
 import Button from '../../components/ui/Button.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
+import { CountStatusPill, ReverseMovementDialog, StoreStatementDialog, TypePill, VarianceAdjustmentDialog, VarianceClosureFields } from './TreasuryCorrections.jsx';
+import { CORRECTION_COPY, correctionConflict, hasOpenVariance, movementNote, reversalTarget } from './treasuryCorrectionsModel.js';
+import { cents, decimal, formatDateTime, money, newIdempotencyKey } from './treasuryMoney.js';
 import styles from './TreasuryManagement.module.css';
 
 const COPY = {
@@ -48,12 +51,15 @@ const COPY = {
     managementAfterWithdrawal: 'رصيد خزينة الإدارة بعد السحب',
     partialAmount: 'مبلغ السحب',
     note: 'ملاحظة (اختياري)',
-    countSummary: 'تسجيل العدّ الفعلي (اختياري)',
+    countSummary: '+ تسجيل عدّ فعلي أو فرق جرد',
     actualCash: 'النقد الفعلي قبل السحب',
-    countHint: 'يُحفظ العدّ كسجل تدقيق مستقل. لا يسوّي السحب فرق العدّ.',
+    countHint: 'يُحفظ العدّ كسجل تدقيق مستقل. يمكنك إغلاق الفرق بتسوية مسبّبة أو تركه لمراجعته لاحقاً.',
     remaining: 'الرصيد الدفتري بعد السحب',
-    discrepancy: 'فرق العدّ يبقى ظاهراً في الرصيد الدفتري، ولا يُسوّى بهذا الإجراء.',
-    countAboveBalance: 'العدّ أكبر من رصيد الدفتر. اختر سحباً جزئياً حتى الرصيد المتاح، أو عالج الفرق في مساره المخصص.',
+    discrepancy: 'سيبقى فرق العدّ ظاهراً في الرصيد الدفتري حتى تُسجّل تسوية مسبّبة.',
+    countAboveBalance: 'العدّ أكبر من رصيد الدفتر. أغلق الفرق بتسوية لسحب كامل النقد المعدود، أو اختر سحباً جزئياً حتى الرصيد المتاح.',
+    adjustmentSavedFailure: 'تم حفظ العدّ وتسوية الفرق. لم يكتمل السحب، أعد المحاولة لمتابعة السحب بالتسوية نفسها.',
+    adjustmentSuccess: 'تم تسجيل تسوية فرق الجرد وتحديث رصيد المتجر، ولم يُسجّل أي سحب.',
+    successWithAdjustment: 'تم تسجيل تسوية فرق الجرد والسحب وتحديث رصيد الخزانتين.',
     countSaved: 'تم حفظ العدّ كسجل تدقيق. سيستخدم السحب هذا السجل، ويمكن إعادة محاولة السحب دون تكرار العدّ.',
     countOnlySuccess: 'تم تسجيل العدّ الفعلي، ولم يُسجّل أي سحب.',
     countStale: 'تغير رصيد الدفتر. احتفظنا بالقيمة المدخلة، راجع الرصيد وأعد تأكيد العدّ.',
@@ -144,12 +150,15 @@ const COPY = {
     managementAfterWithdrawal: 'Management treasury after withdrawal',
     partialAmount: 'Withdrawal amount',
     note: 'Note (optional)',
-    countSummary: 'Record a cash count (optional)',
+    countSummary: '+ Record cash count or variance',
     actualCash: 'Physical cash before withdrawal',
-    countHint: 'The count is saved as a separate audit record. The withdrawal does not reconcile a variance.',
+    countHint: 'The count is saved as a separate audit record. Close the difference with a reasoned adjustment, or leave it for later review.',
     remaining: 'Book balance after withdrawal',
-    discrepancy: 'The count difference remains visible in the book balance. This action does not reconcile it.',
-    countAboveBalance: 'The physical count is above the book balance. Choose a partial withdrawal up to the available book balance, or resolve the difference through its supported flow.',
+    discrepancy: 'The count difference stays visible in the book balance until a reasoned adjustment is recorded.',
+    countAboveBalance: 'The physical count is above the book balance. Close the difference to withdraw all counted cash, or choose a partial withdrawal up to the available book balance.',
+    adjustmentSavedFailure: 'The count and variance adjustment are saved. The withdrawal did not finish; retry to continue with the same adjustment.',
+    adjustmentSuccess: 'Variance adjustment recorded and the store balance updated. No withdrawal was made.',
+    successWithAdjustment: 'Variance adjustment and withdrawal recorded. Both treasury balances are updated.',
     countSaved: 'The count is saved as a separate audit record. Withdrawal retries use this record without duplicating it.',
     countOnlySuccess: 'Cash count recorded. No withdrawal was made.',
     countStale: 'The book balance changed. Your entered count is retained; review the balance and confirm the count again.',
@@ -201,33 +210,11 @@ const COPY = {
   },
 };
 
-function cents(value) {
-  const amount = Number(value);
-  return Number.isFinite(amount) ? Math.round(amount * 100) : 0;
-}
-
-function money(value, currency) {
-  const valueCents = cents(value);
-  const whole = Math.trunc(Math.abs(valueCents) / 100);
-  const fraction = String(Math.abs(valueCents) % 100).padStart(2, '0');
-  const prefix = valueCents < 0 ? '-' : '';
-  return `${prefix}${whole}.${fraction} ${currency}`;
-}
-
-function decimal(centsValue) {
-  const prefix = centsValue < 0 ? '-' : '';
-  const absolute = Math.abs(centsValue);
-  return `${prefix}${Math.trunc(absolute / 100)}.${String(absolute % 100).padStart(2, '0')}`;
-}
-
-function newIdempotencyKey() {
-  return globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-}
-
 export default function TreasuryManagementPage() {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const copy = COPY[english ? 'en' : 'ar'];
+  const correctionCopy = CORRECTION_COPY[english ? 'en' : 'ar'];
   const [tab, setTab] = useState('sites');
   const [data, setData] = useState(null);
   const [loadState, setLoadState] = useState('loading');
@@ -239,12 +226,18 @@ export default function TreasuryManagementPage() {
   const [actualAmount, setActualAmount] = useState('');
   const [savedCount, setSavedCount] = useState(null);
   const [note, setNote] = useState('');
+  const [closeVariance, setCloseVariance] = useState(false);
+  const [varianceReason, setVarianceReason] = useState('');
+  const [savedAdjustment, setSavedAdjustment] = useState(null);
+  const [reverseTarget, setReverseTarget] = useState(null);
+  const [statementSite, setStatementSite] = useState(null);
+  const [adjustSite, setAdjustSite] = useState(null);
   const [saveState, setSaveState] = useState({ loading: false, error: '', success: '' });
   const [operation, setOperation] = useState(null);
   const [operationDraft, setOperationDraft] = useState({ amount: '', category: 'salaries', note: '' });
   const [operationState, setOperationState] = useState({ loading: false, error: '' });
   const operationKey = useRef(newIdempotencyKey());
-  const idempotencyKeys = useRef({ count: newIdempotencyKey(), withdrawal: newIdempotencyKey() });
+  const idempotencyKeys = useRef({ count: newIdempotencyKey(), adjustment: newIdempotencyKey(), withdrawal: newIdempotencyKey() });
   const currency = copy.currency;
 
   useEffect(() => {
@@ -293,11 +286,17 @@ export default function TreasuryManagementPage() {
   const withdrawalCents = mode === 'full'
     ? (countCents === null ? expectedCents : countCents)
     : partialCents;
-  const remainingCents = expectedCents - withdrawalCents;
+  const varianceCents = countCents === null ? 0 : countCents - expectedCents;
+  const applyVariance = countCents !== null && varianceCents !== 0 && closeVariance;
+  // Closing the variance first makes the counted cash the book balance available to withdraw.
+  const bookCents = applyVariance ? countCents : expectedCents;
+  const varianceReasonMissing = applyVariance && !varianceReason.trim();
+  const remainingCents = bookCents - withdrawalCents;
   const countBelowWithdrawal = mode === 'partial' && countCents !== null && partialCents > countCents;
-  const countAboveLedger = mode === 'full' && countCents !== null && countCents > expectedCents;
+  const countAboveLedger = mode === 'full' && countCents !== null && countCents > expectedCents && !applyVariance;
   const countOnly = countIsProvided && countCents === 0;
-  const amountInvalid = !countOnly && (withdrawalCents <= 0 || withdrawalCents > expectedCents || countBelowWithdrawal || countAboveLedger);
+  const amountInvalid = !countOnly && (withdrawalCents <= 0 || withdrawalCents > bookCents || countBelowWithdrawal || countAboveLedger);
+  const withdrawalBlocked = (!countOnly && amountInvalid) || varianceReasonMissing;
   const managementAfterWithdrawalCents = managementBalanceCents + (!countOnly && !amountInvalid ? withdrawalCents : 0);
   const operationAmountCents = cents(operationDraft.amount);
   const operationNoteRequired = operation?.type === 'deposit' || (operation?.type === 'spending' && operationDraft.category === 'other');
@@ -316,9 +315,12 @@ export default function TreasuryManagementPage() {
     setPartialAmount('');
     setActualAmount('');
     setSavedCount(null);
+    setSavedAdjustment(null);
+    setCloseVariance(false);
+    setVarianceReason('');
     setNote('');
     setSaveState({ loading: false, error: '', success: '' });
-    idempotencyKeys.current = { count: newIdempotencyKey(), withdrawal: newIdempotencyKey() };
+    idempotencyKeys.current = { count: newIdempotencyKey(), adjustment: newIdempotencyKey(), withdrawal: newIdempotencyKey() };
   };
 
   const openWithdrawalPicker = () => openWithdrawal(null);
@@ -338,6 +340,25 @@ export default function TreasuryManagementPage() {
   const refresh = () => {
     setLoadState('loading');
     setLoadRevision((value) => value + 1);
+  };
+
+  const reloadAfterConflict = async () => {
+    try {
+      const refreshed = await fetchManagementTreasury();
+      setData(refreshed);
+      setLoadState('ready');
+      setStatementSite((current) => current ? refreshed.sites.find((site) => site.store.id === current.store.id) ?? current : current);
+      setAdjustSite((current) => current ? refreshed.sites.find((site) => site.store.id === current.store.id) ?? current : current);
+    } catch (error) {
+      console.error('TreasuryManagementPage.reloadAfterConflict: failed to refresh balances', { status: error?.status, message: error?.message });
+    }
+  };
+
+  const finishCorrection = (message) => {
+    setReverseTarget(null);
+    setAdjustSite(null);
+    setSaveState({ loading: false, error: '', success: message });
+    refresh();
   };
 
   const openOperation = (type, site = null) => {
@@ -445,9 +466,10 @@ export default function TreasuryManagementPage() {
 
   const submitWithdrawal = async (event) => {
     event.preventDefault();
-    if (!selectedSite || (!countOnly && amountInvalid) || saveState.loading) return;
+    if (!selectedSite || withdrawalBlocked || saveState.loading) return;
     setSaveState({ loading: true, error: '', success: '' });
     let countForWithdrawal = savedCount;
+    let adjustmentForWithdrawal = savedAdjustment;
     try {
       if (countIsProvided && !countForWithdrawal) {
         const result = await createTreasuryCashCount({
@@ -460,8 +482,19 @@ export default function TreasuryManagementPage() {
         setSavedCount(result.count);
       }
 
+      if (applyVariance && !adjustmentForWithdrawal) {
+        const result = await createTreasuryVarianceAdjustment({
+          count_id: countForWithdrawal.id,
+          expected_balance: selectedSite.balance,
+          reason: varianceReason.trim(),
+          idempotency_key: idempotencyKeys.current.adjustment,
+        });
+        adjustmentForWithdrawal = result.adjustment;
+        setSavedAdjustment(result.adjustment);
+      }
+
       if (countOnly) {
-        setSaveState({ loading: false, error: '', success: copy.countOnlySuccess });
+        setSaveState({ loading: false, error: '', success: adjustmentForWithdrawal ? copy.adjustmentSuccess : copy.countOnlySuccess });
         setSelectedSite(null);
         refresh();
         return;
@@ -470,20 +503,21 @@ export default function TreasuryManagementPage() {
       await createTreasuryWithdrawal({
         store_id: selectedSite.store.id,
         mode,
-        expected_balance: selectedSite.balance,
+        expected_balance: adjustmentForWithdrawal ? adjustmentForWithdrawal.site_balance_after : selectedSite.balance,
         idempotency_key: idempotencyKeys.current.withdrawal,
         ...(mode === 'partial' ? { amount: decimal(partialCents) } : {}),
         ...(countForWithdrawal ? { cash_count_id: countForWithdrawal.id } : {}),
         ...(note.trim() ? { note: note.trim() } : {}),
       });
-      setSaveState({ loading: false, error: '', success: copy.success });
+      setSaveState({ loading: false, error: '', success: adjustmentForWithdrawal ? copy.successWithAdjustment : copy.success });
       setSelectedSite(null);
       refresh();
     } catch (error) {
-      console.error('TreasuryManagementPage.submitWithdrawal: failed to record withdrawal', { status: error?.status, message: error?.message });
+      console.error('TreasuryManagementPage.submitWithdrawal: failed to record withdrawal', { storeId: selectedSite.store.id, status: error?.status, message: error?.message });
       const conflict = error instanceof ApiError && error.status === 409;
+      const correction = applyVariance && countForWithdrawal && !adjustmentForWithdrawal ? correctionConflict(error) : null;
       let errorMessage = conflict
-        ? (countForWithdrawal ? copy.withdrawalStale : copy.countStale)
+        ? (correction && correction !== 'stale' ? correctionCopy.conflicts[correction] : (countForWithdrawal ? copy.withdrawalStale : copy.countStale))
         : describeApiError(error, copy.requestError);
 
       if (conflict) {
@@ -496,7 +530,10 @@ export default function TreasuryManagementPage() {
           console.error('TreasuryManagementPage.submitWithdrawal: failed to refresh after conflict', { status: refreshError?.status, message: refreshError?.message });
         }
         setSavedCount(null);
-        idempotencyKeys.current = { count: newIdempotencyKey(), withdrawal: newIdempotencyKey() };
+        setSavedAdjustment(null);
+        idempotencyKeys.current = { count: newIdempotencyKey(), adjustment: newIdempotencyKey(), withdrawal: newIdempotencyKey() };
+      } else if (adjustmentForWithdrawal) {
+        errorMessage = `${copy.adjustmentSavedFailure} ${errorMessage}`;
       } else if (countForWithdrawal) {
         errorMessage = `${copy.countSavedFailure} ${errorMessage}`;
       }
@@ -552,13 +589,16 @@ export default function TreasuryManagementPage() {
         <h2>{copy.sitesTab(sites.length)}</h2>
         {sites.length ? <div className={styles.tableWrap}>
           <table className={styles.table}>
-            <thead><tr><th scope="col">{copy.store}</th><th scope="col">{copy.cashKind}</th><th scope="col">{copy.balance}</th><th scope="col">{copy.action}</th></tr></thead>
-            <tbody>{sites.map((site) => <tr key={site.store.id}>
+            <thead><tr><th scope="col">{copy.store}</th><th scope="col">{copy.cashKind}</th><th scope="col">{copy.balance}</th><th scope="col">{correctionCopy.countColumn}</th><th scope="col">{copy.action}</th></tr></thead>
+            <tbody>{sites.map((site) => <tr key={site.store.id} data-testid={`treasury-site-${site.store.id}`}>
               <th scope="row">{site.store.name}</th>
               <td>{site.store.cash_type === 'cod' ? copy.onlineCash : copy.branchCash}</td>
               <td className={styles.number}>{money(site.balance, currency)}</td>
+              <td><CountStatusPill site={site} copy={correctionCopy} currency={currency} /></td>
               <td><div className={styles.rowActions}>
                 <Button size="sm" variant="outline" icon={ArrowDownToLine} onClick={() => openWithdrawal(site)} disabled={cents(site.balance) <= 0}>{copy.withdraw}</Button>
+                <Button size="sm" variant="ghost" icon={Eye} onClick={() => setStatementSite(site)}>{correctionCopy.statement}</Button>
+                {hasOpenVariance(site) ? <Button size="sm" variant="outline" icon={Scale} onClick={() => setAdjustSite(site)}>{correctionCopy.settleVariance}</Button> : null}
               </div></td>
             </tr>)}</tbody>
           </table>
@@ -569,16 +609,20 @@ export default function TreasuryManagementPage() {
         <h2>{copy.ledgerTitle}</h2>
         {ledgerMovements.length ? <div className={styles.tableWrap}>
           <table className={styles.table}>
-            <thead><tr><th scope="col">{copy.reference}</th><th scope="col">{copy.movement}</th><th scope="col">{copy.store}</th><th scope="col">{copy.amount}</th><th scope="col">{copy.destinationBalance}</th><th scope="col">{copy.recordedBy}</th><th scope="col">{copy.noteColumn}</th><th scope="col">{copy.date}</th></tr></thead>
-            <tbody>{ledgerMovements.map((movement) => <tr key={`${movement.type}-${movement.id}`}>
+            <thead><tr><th scope="col">{copy.reference}</th><th scope="col">{copy.movement}</th><th scope="col">{copy.store}</th><th scope="col">{copy.amount}</th><th scope="col">{copy.destinationBalance}</th><th scope="col">{copy.recordedBy}</th><th scope="col">{copy.noteColumn}</th><th scope="col">{copy.date}</th><th scope="col">{copy.action}</th></tr></thead>
+            <tbody>{ledgerMovements.map((movement) => <tr key={`${movement.type}-${movement.id}`} data-testid={`ledger-row-${movement.reference}`}>
               <th scope="row"><bdi>{movement.reference}</bdi></th>
-              <td>{movement.type === 'management_treasury_spending' ? copy.categories[movement.category] : (copy.movementTypes[movement.type] || movement.type)}</td>
+              <td>{movement.type === 'movement_reversal' ? <TypePill type="movement_reversal" copy={correctionCopy} /> : movement.type === 'management_treasury_spending' ? copy.categories[movement.category] : (copy.movementTypes[movement.type] || movement.type)}
+                {movement.reversed_by ? <> <span className={`${styles.pill} ${styles.pillNeutral}`}>{correctionCopy.reversedLabel} (<bdi>{movement.reversed_by}</bdi>)</span></> : null}</td>
               <td>{movement.store?.name || movement.source_store?.name || '—'}</td>
               <td className={styles.number}>{money(movement.signed_amount ?? movement.amount, currency)}</td>
               <td className={styles.number}>{money(movement.balance_after ?? movement.management_balance_after, currency)}</td>
               <td>{movement.recorded_by || movement.withdrawn_by || '—'}</td>
-              <td>{movement.note || '—'}</td>
-              <td><time dateTime={movement.posted_at}>{new Intl.DateTimeFormat(english ? 'en-US' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(movement.posted_at))}</time></td>
+              <td>{movementNote(movement, english)}</td>
+              <td><time dateTime={movement.posted_at}>{formatDateTime(movement.posted_at, english)}</time></td>
+              <td>{movement.type !== 'movement_reversal' && !movement.reversed_by && movement.movement_id
+                ? <button type="button" className={styles.reverseButton} onClick={() => setReverseTarget(reversalTarget(movement, 'management'))}><Undo2 size={12} aria-hidden="true" /><span>{correctionCopy.reverse}</span></button>
+                : <span className={styles.mutedLabel}>{movement.reversed_by ? (english ? 'Reversed' : 'معكوسة') : movement.type === 'movement_reversal' ? correctionCopy.reversalEntry : '—'}</span>}</td>
             </tr>)}</tbody>
           </table>
         </div> : <p className={styles.empty}>{copy.noMovements}</p>}
@@ -614,7 +658,7 @@ export default function TreasuryManagementPage() {
         footer={(
           <>
             <Button variant="ghost" onClick={closeWithdrawal} disabled={saveState.loading}>{copy.cancel}</Button>
-            {selectedSite ? <Button type="submit" form="treasury-withdrawal-form" loading={saveState.loading} disabled={!countOnly && amountInvalid}>{countOnly ? copy.recordCount : copy.confirm}</Button> : null}
+            {selectedSite ? <Button type="submit" form="treasury-withdrawal-form" loading={saveState.loading} disabled={withdrawalBlocked}>{countOnly ? copy.recordCount : copy.confirm}</Button> : null}
           </>
         )}
       >
@@ -652,6 +696,17 @@ export default function TreasuryManagementPage() {
               <input aria-label={copy.actualCash} lang="en" dir="ltr" type="number" min="0" step="0.01" inputMode="decimal" value={actualAmount} disabled={Boolean(savedCount)} onChange={(event) => { setActualAmount(event.target.value); idempotencyKeys.current.count = newIdempotencyKey(); }} />
             </label>
             <p>{savedCount ? copy.countSaved : copy.countHint}</p>
+            {countCents !== null ? <VarianceClosureFields
+              diffCents={varianceCents}
+              calculatedCents={expectedCents}
+              closeVariance={closeVariance}
+              onCloseVarianceChange={(checked) => { setCloseVariance(checked); idempotencyKeys.current.withdrawal = newIdempotencyKey(); }}
+              reason={varianceReason}
+              onReasonChange={(value) => { setVarianceReason(value); idempotencyKeys.current.adjustment = newIdempotencyKey(); }}
+              disabled={Boolean(savedAdjustment) || saveState.loading}
+              copy={correctionCopy}
+              currency={currency}
+            /> : null}
           </details>
 
           <label className={styles.field}>
@@ -664,11 +719,12 @@ export default function TreasuryManagementPage() {
             <div><dt>{copy.remaining}</dt><dd>{money(remainingCents / 100, currency)}</dd></div>
             <div><dt>{copy.managementAfterWithdrawal}</dt><dd data-testid="management-after-withdrawal">{money(managementAfterWithdrawalCents / 100, currency)}</dd></div>
           </dl>
-          {countCents !== null && countCents !== expectedCents ? <p className={styles.discrepancy} role="note">{copy.discrepancy}</p> : null}
+          {countCents !== null && countCents !== expectedCents && !applyVariance ? <p className={styles.discrepancy} role="note">{copy.discrepancy}</p> : null}
+          {varianceReasonMissing ? <p className={styles.noteHint} role="note">{correctionCopy.varianceReasonRequired}</p> : null}
           {countAboveLedger ? <p className={styles.validation} role="alert">{copy.countAboveBalance}</p> : null}
           {countBelowWithdrawal ? <p className={styles.validation} role="alert">{copy.partialCountError}</p> : null}
           {withdrawalCents <= 0 ? <p className={styles.validation} role="alert">{copy.noPositiveCash}</p> : null}
-          {withdrawalCents > expectedCents ? <p className={styles.validation} role="alert">{copy.amountExceeds}</p> : null}
+          {withdrawalCents > bookCents && !countAboveLedger ? <p className={styles.validation} role="alert">{copy.amountExceeds}</p> : null}
           {saveState.error ? <p className={styles.validation} role="alert">{saveState.error}</p> : null}
           </> : null}
         </form> : null}
@@ -740,6 +796,36 @@ export default function TreasuryManagementPage() {
           {operationState.error ? <p className={styles.validation} role="alert">{operationState.error}</p> : null}
         </form> : null}
       </Modal>
+
+      <StoreStatementDialog
+        site={statementSite}
+        english={english}
+        theme={preferences.theme}
+        revision={loadRevision}
+        onClose={() => setStatementSite(null)}
+        onReverse={(target) => { setStatementSite(null); setReverseTarget(target); }}
+        onWithdraw={(site) => { setStatementSite(null); openWithdrawal(site); }}
+      />
+      <VarianceAdjustmentDialog
+        key={adjustSite ? `adjust-${adjustSite.store.id}-${adjustSite.latest_count?.id}` : 'adjust-closed'}
+        site={adjustSite}
+        english={english}
+        theme={preferences.theme}
+        onClose={() => setAdjustSite(null)}
+        onPosted={finishCorrection}
+        onConflict={reloadAfterConflict}
+      />
+      <ReverseMovementDialog
+        key={reverseTarget ? `reverse-${reverseTarget.movementId}` : 'reverse-closed'}
+        target={reverseTarget}
+        sites={sites}
+        managementBalance={data?.management?.balance ?? '0.00'}
+        english={english}
+        theme={preferences.theme}
+        onClose={() => setReverseTarget(null)}
+        onPosted={finishCorrection}
+        onConflict={reloadAfterConflict}
+      />
     </div>
   );
 }

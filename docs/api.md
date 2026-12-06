@@ -131,6 +131,8 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/admin/treasury/spending` | Record a categorized management treasury payment with an expected balance and idempotency key. |
 | `POST` | `/admin/treasury/deposits` | Record a noted direct cash deposit into the management treasury. |
 | `POST` | `/admin/treasury/funding` | Atomically move management cash to an active physical-store or online COD treasury and notify its manager. |
+| `POST` | `/admin/treasury/variance-adjustments` | Close the latest cash count's variance with a reasoned site-treasury adjustment and notify the site manager. |
+| `POST` | `/admin/treasury/reversals` | Post a reasoned reversal of one treasury operation while keeping the original in history, and notify the affected site manager. |
 | `GET` | `/admin/treasury/counts?from=YYYY-MM-DD&to=YYYY-MM-DD&store_id=...` | Cash-count audit history with optional date and site filters. |
 | `GET` | `/admin/treasury/counts/{count}` | Detail for a saved cash count, including the counted and calculated amounts, actor, site, and variance. |
 | `GET` | `/admin/expenses-vendors` | Admin cross-store ledger review and branch filter for expenses, vendor invoices, payments, notes, discounts, and treasury movements. |
@@ -3778,7 +3780,7 @@ Money values are decimal strings with two fractional digits. The response includ
 
 `GET /admin/treasury?date=YYYY-MM-DD[&store_id=...]`, `GET /store-manager/treasury?date=YYYY-MM-DD`, and `GET /online-manager/treasury?date=YYYY-MM-DD` return `opening_balance`, `incoming_amount`, `outgoing_amount`, `calculated_balance`, posted movement details, and cash counts for the site and date. An administrator without `store_id` receives a `sites` array with one statement per active site.
 
-The opening balance sums signed movements before the local day's start. A current-day statement includes movements through its `as_of` timestamp; a past-day statement includes the full local day. A statement is calculated from treasury movements and does not write a movement. Store-manager and online-manager statements also include `management_movements` for same-day management withdrawals and funding to that site; these rows remain separate from sales, expenses, and the generic site movement list.
+The opening balance sums signed movements before the local day's start. A current-day statement includes movements through its `as_of` timestamp; a past-day statement includes the full local day. A statement is calculated from treasury movements and does not write a movement. Store-manager and online-manager statements also include `management_movements` for same-day management withdrawals, funding, variance adjustments, and reversals at that site; these rows remain separate from sales, expenses, and the generic site movement list. Each row carries `movement_id` (the site movement, for a reversal request) and `reversed_by` (the reversal reference, or `null`); a reversal row also carries `reverses_reference`, and its `note` is the reversal reason only (clients render the reversed reference in their own language).
 
 ### GET management treasury and POST management operations
 
@@ -3801,6 +3803,39 @@ The note is optional for each category and required for `other`. `POST /admin/tr
 `POST /admin/treasury/funding` accepts `store_id`, `amount`, `management_expected_balance`, `store_expected_balance`, `idempotency_key`, and an optional `note`. It transfers cash atomically from the management account to an active physical store or the online COD account, creates a manager notification in the transaction, and records paired signed movements against one funding record. The warehouse and inactive/noncash stores are rejected.
 
 For all three POST operations, the first request returns `201`; an identical retry returns `200` with `data.replayed: true` and creates no extra movement or notification. A changed request under the same key or stale expected balance returns `409`; invalid categories, missing required notes, nonpositive amounts, or management overspending return `422`. Funding includes both submitted balances in its request fingerprint. These operations affect only their treasury movements; they do not create sales, store expenses, vendor payments, receivables, or wallet entries.
+
+In the management response, each site includes `latest_count` (with `adjustment_reference` when an unreversed adjustment closed it) and `cash_count_status` (`state` is `none`, `matched`, `mismatch`, or `stale`; `counted_balance` is the counted cash less any unreversed withdrawal recorded against that count; `current_diff` compares it with the current balance). Each management ledger row includes `movement_id` (the management movement) and `reversed_by`; reversal rows have `source_type=treasury_movement_reversal` and no `movement_id`.
+
+### POST treasury variance adjustment and reversal
+
+`POST /admin/treasury/variance-adjustments` closes the variance of the site's latest cash count:
+
+```json
+{
+  "count_id": 42,
+  "expected_balance": "225.00",
+  "reason": "Unrecorded cash sale",
+  "idempotency_key": "<uuid>"
+}
+```
+
+It posts one site movement (`treasury_variance_adjustment`, reference `VA-…`) equal to the count's variance (counted cash less the calculated balance saved with the count). Only the latest count can be adjusted (`409`), and a count has at most one adjustment that is not reversed (`409`). After that adjustment is reversed, the same count can be adjusted again with a new reason and key while it is still the latest. A matching count, or an adjustment that would make the balance negative, returns `422`. A withdrawal may then cite the adjusted count with `cash_count_id` and `expected_balance` equal to the adjustment's `site_balance_after`.
+
+`POST /admin/treasury/reversals` reverses one withdrawal, store funding, management spending, management deposit, or variance adjustment:
+
+```json
+{
+  "movement_id": 310,
+  "store_expected_balance": "70.00",
+  "management_expected_balance": "120.00",
+  "reason": "Cash returned to the drawer",
+  "idempotency_key": "<uuid>"
+}
+```
+
+`movement_id` may be either leg of the operation. Each expected balance is required when the operation moved that account. The API posts the opposite of every original movement (`treasury_movement_reversal` on the site, `management_treasury_movement_reversal` on the management treasury) under one `TR-…` reference and keeps the original rows. An operation can be reversed once (`409`); reversals themselves, sales, and other movement types return `422`, as does a reversal that would make either balance negative.
+
+For both endpoints, the first request returns `201`; when a site treasury is affected, its manager is notified with the reference, signed amount, balance after, and reason. An identical retry returns `200` with `data.replayed: true`. A stale expected balance or a key reused for a different request returns `409`.
 
 ### POST daily treasury cash count
 

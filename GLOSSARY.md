@@ -140,7 +140,22 @@ A transfer of cash from the management treasury to a physical store or the onlin
 
 **Treasury cash count**
 
-An actor's timestamped observation of the cash physically counted at a site, saved beside the calculated treasury balance for comparison. A count is an audit record and does not change the treasury balance.
+An actor's timestamped observation of the cash physically counted at a site, saved beside the calculated treasury balance for comparison. A count is an audit record and does not change the treasury balance; only a **Treasury variance adjustment** closes its difference.
+
+**Latest cash count**
+
+The most recent **Treasury cash count** at a site. Only it can be closed by a **Treasury variance adjustment**, and it stays eligible after that adjustment is reversed until a newer count replaces it.
+_Avoid_: Current count, valid count
+
+**Treasury variance adjustment**
+
+A reasoned, Admin-recorded change to a site's treasury balance that closes the difference between the **Latest cash count** and the calculated balance. A count has at most one adjustment in effect.
+_Avoid_: Variance settlement, count correction
+
+**Treasury movement reversal**
+
+A reasoned record that cancels one posted treasury operation by posting the opposite of each of its movements. The original stays in history marked as reversed, and an operation can be reversed only once.
+_Avoid_: Deletion, void, undo
 
 **Branch return receivable**
 

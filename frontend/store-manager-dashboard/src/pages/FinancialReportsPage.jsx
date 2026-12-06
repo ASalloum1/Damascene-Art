@@ -56,8 +56,13 @@ function formatTreasuryDateTime(value) {
 function movementTypeLabel(type, english) {
   if (type === 'treasury_withdrawal') return english ? 'Transfer to management treasury' : 'سحب إلى خزينة الإدارة';
   if (type === 'site_cash_funding') return english ? 'Funding from management treasury' : 'تمويل من خزينة الإدارة';
+  if (type === 'treasury_variance_adjustment') return english ? 'Treasury variance adjustment' : 'تسوية فرق جرد';
+  if (type === 'movement_reversal' || type === 'treasury_movement_reversal') return english ? 'Movement reversal' : 'عكس حركة';
   return type;
 }
+
+// Site legs of management operations; they appear only in the management movements section.
+const MANAGEMENT_LEG_TYPES = new Set(['treasury_withdrawal', 'site_cash_funding', 'treasury_variance_adjustment', 'treasury_movement_reversal']);
 
 function formatManagementTimestamp(value, english) {
   if (!value) return '—';
@@ -218,7 +223,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
 
   const reportSales = report?.sales || [];
   const managementMovements = treasury?.management_movements || [];
-  const siteMovements = (treasury?.movements || []).filter((movement) => !['treasury_withdrawal', 'site_cash_funding'].includes(movement.type));
+  const siteMovements = (treasury?.movements || []).filter((movement) => !MANAGEMENT_LEG_TYPES.has(movement.type));
   const returnColumns = [
     { key: 'order_number', label: 'رقم الطلب' },
     { key: 'store', label: 'موقع ردّ المبلغ', render: (value) => value?.name || '—' },
@@ -283,7 +288,11 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
                 </div>
               </div>
               <MoneyTable label={english ? 'Administration treasury movements' : 'حركات إدارية على الخزينة'} rows={managementMovements} columns={[
-                { key: 'type', label: english ? 'Movement' : 'نوع الحركة', render: (value) => movementTypeLabel(value, english) },
+                { key: 'type', label: english ? 'Movement' : 'نوع الحركة', render: (value, row) => <>
+                  {movementTypeLabel(value, english)}
+                  {row.reverses_reference ? <span className={styles.movementLink}> · {english ? 'Reverses' : 'يعكس'} <bdi>{row.reverses_reference}</bdi></span> : null}
+                  {row.reversed_by ? <span className={styles.reversedBadge}>{english ? 'Reversed' : 'معكوسة'} (<bdi>{row.reversed_by}</bdi>)</span> : null}
+                </> },
                 { key: 'direction', label: english ? 'Direction' : 'الاتجاه', render: (value) => value === 'incoming' ? (english ? 'Incoming' : 'داخل') : (english ? 'Outgoing' : 'خارج') },
                 { key: 'reference', label: english ? 'Reference' : 'المرجع', render: (value) => <bdi>{value || '—'}</bdi> },
                 { key: 'signed_amount', label: english ? 'Amount' : 'المبلغ', render: formatWithdrawalCurrency },

@@ -165,6 +165,43 @@ class FinancialReportsController extends Controller
         }, 'Unable to record treasury cash count right now.', 'FinancialReportsController.storeManagementCount', translateHttpExceptions: true, translateModelNotFound: true);
     }
 
+    public function storeVarianceAdjustment(Request $request): JsonResponse
+    {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
+            $data = $this->validateApiRequest($request, [
+                'count_id' => ['required', 'integer', 'min:1', 'exists:treasury_cash_counts,id'],
+                'expected_balance' => ['required', 'numeric', 'min:-999999999999.99', 'max:999999999999.99', 'decimal:0,2'],
+                'reason' => ['required', 'string', 'min:1', 'max:1000'],
+                'idempotency_key' => ['required', 'string', 'min:1', 'max:120'],
+            ]);
+            $result = $this->service->adjustTreasuryVariance($request->user(), $data);
+
+            return response()->json([
+                'message' => $result['replayed'] ? 'The original treasury variance adjustment was returned.' : 'Treasury variance adjustment recorded successfully.',
+                'data' => $result,
+            ], $result['replayed'] ? 200 : 201);
+        }, 'Unable to adjust treasury variance right now.', 'FinancialReportsController.storeVarianceAdjustment', translateHttpExceptions: true, translateModelNotFound: true);
+    }
+
+    public function storeMovementReversal(Request $request): JsonResponse
+    {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
+            $data = $this->validateApiRequest($request, [
+                'movement_id' => ['required', 'integer', 'min:1', 'exists:treasury_movements,id'],
+                'store_expected_balance' => ['sometimes', 'numeric', 'min:-999999999999.99', 'max:999999999999.99', 'decimal:0,2'],
+                'management_expected_balance' => ['sometimes', 'numeric', 'min:0', 'max:999999999999.99', 'decimal:0,2'],
+                'reason' => ['required', 'string', 'min:1', 'max:1000'],
+                'idempotency_key' => ['required', 'string', 'min:1', 'max:120'],
+            ]);
+            $result = $this->service->reverseTreasuryMovement($request->user(), $data);
+
+            return response()->json([
+                'message' => $result['replayed'] ? 'The original treasury movement reversal was returned.' : 'Treasury movement reversal recorded successfully.',
+                'data' => $result,
+            ], $result['replayed'] ? 200 : 201);
+        }, 'Unable to reverse treasury movement right now.', 'FinancialReportsController.storeMovementReversal', translateHttpExceptions: true, translateModelNotFound: true);
+    }
+
     public function counts(Request $request): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request): JsonResponse {

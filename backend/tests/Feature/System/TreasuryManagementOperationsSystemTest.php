@@ -8,6 +8,7 @@ use App\Models\SystemNotification;
 use App\Models\TreasuryMovement;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
@@ -269,6 +270,337 @@ class TreasuryManagementOperationsSystemTest extends TestCase
         $this->assertEqualsCanonicalizing(['online', 'physical', 'physical', 'physical'], $sites->pluck('store.kind')->all());
         $this->assertTrue($sites->contains(fn (array $site): bool => $site['store']['id'] === $legacyOpenBranch->id));
         $this->assertFalse($sites->contains(fn (array $site): bool => $site['store']['id'] === $warehouse->id));
+    }
+
+    public function test_admin_can_close_the_latest_cash_count_variance_with_a_reasoned_site_only_movement(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 3)->setTime(12, 0)->setTimezone('Asia/Damascus'));
+        $admin = $this->createAdmin('treasury-variance-admin@example.com');
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore('treasury-variance-branch@example.com', 'Variance Branch');
+        $this->recordStoreMovement($branch, $branchManager, 'opening_balance', 1, '100.00');
+
+        $count = $this->signInPortal($admin)->postJson('/api/admin/treasury/counts', [
+            'store_id' => $branch->id,
+            'actual_amount' => '70.00',
+            'expected_balance' => '100.00',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated();
+        $countId = $count->json('data.count.id');
+        $payload = [
+            'count_id' => $countId,
+            'expected_balance' => '100.00',
+            'reason' => 'Shortage reviewed and approved',
+            'idempotency_key' => (string) Str::uuid(),
+        ];
+
+        $adjustment = $this->signInPortal($admin)->postJson('/api/admin/treasury/variance-adjustments', $payload)->assertCreated();
+        $adjustmentId = $adjustment->json('data.adjustment.id');
+        $adjustment->assertJsonPath('data.adjustment.count.id', $countId)
+            ->assertJsonPath('data.adjustment.variance_amount', '-30.00')
+            ->assertJsonPath('data.adjustment.site_balance_before', '100.00')
+            ->assertJsonPath('data.adjustment.site_balance_after', '70.00')
+            ->assertJsonPath('data.replayed', false);
+
+        $this->assertSame(2, TreasuryMovement::query()->where('store_id', $branch->id)->count());
+        $this->assertSame(0, TreasuryMovement::query()->whereNotNull('management_treasury_id')->count());
+        $this->assertDatabaseHas('treasury_cash_counts', [
+            'id' => $countId,
+            'actual_amount' => '70.00',
+            'calculated_amount' => '100.00',
+            'variance_amount' => '-30.00',
+        ]);
+
+        $retry = $this->signInPortal($admin)->postJson('/api/admin/treasury/variance-adjustments', $payload)->assertOk();
+        $retry->assertJsonPath('data.adjustment.id', $adjustmentId)->assertJsonPath('data.replayed', true);
+        $this->signInPortal($branchManager)->postJson('/api/admin/treasury/variance-adjustments', $payload)->assertForbidden();
+        $this->signInPortal($branchManager)->getJson('/api/store-manager/treasury?date=2026-12-03')->assertOk()
+            ->assertJsonPath('data.calculated_balance', '70.00')
+            ->assertJsonPath('data.movements.1.source_type', 'treasury_variance_adjustment');
+    }
+
+    public function test_delayed_variance_adjustment_applies_to_the_current_ledger_balance(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 3)->setTime(12, 0)->setTimezone('Asia/Damascus'));
+        $admin = $this->createAdmin('treasury-variance-delayed-admin@example.com');
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore('treasury-variance-delayed-branch@example.com', 'Delayed Variance Branch');
+        $this->recordStoreMovement($branch, $branchManager, 'opening_balance', 1, '100.00');
+
+        $count = $this->signInPortal($admin)->postJson('/api/admin/treasury/counts', [
+            'store_id' => $branch->id,
+            'actual_amount' => '70.00',
+            'expected_balance' => '100.00',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated();
+        $this->recordStoreMovement($branch, $branchManager, 'cash_sale', 2, '50.00');
+
+        $this->signInPortal($admin)->postJson('/api/admin/treasury/variance-adjustments', [
+            'count_id' => $count->json('data.count.id'),
+            'expected_balance' => '150.00',
+            'reason' => 'Deferred shortage review',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated()
+            ->assertJsonPath('data.adjustment.variance_amount', '-30.00')
+            ->assertJsonPath('data.adjustment.site_balance_before', '150.00')
+            ->assertJsonPath('data.adjustment.site_balance_after', '120.00');
+
+        $sites = $this->signInPortal($admin)->getJson('/api/admin/treasury/management')->assertOk()->json('data.sites');
+        $site = collect($sites)->firstWhere('store.id', $branch->id);
+        $this->assertSame('120.00', $site['balance']);
+    }
+
+    public function test_only_the_latest_cash_count_can_have_its_variance_adjusted(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 3)->setTime(12, 0)->setTimezone('Asia/Damascus'));
+        $admin = $this->createAdmin('treasury-variance-latest-admin@example.com');
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore('treasury-variance-latest-branch@example.com', 'Latest Variance Branch');
+        $this->recordStoreMovement($branch, $branchManager, 'opening_balance', 1, '100.00');
+
+        $oldCount = $this->signInPortal($admin)->postJson('/api/admin/treasury/counts', [
+            'store_id' => $branch->id,
+            'actual_amount' => '90.00',
+            'expected_balance' => '100.00',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated();
+        $newCount = $this->signInPortal($admin)->postJson('/api/admin/treasury/counts', [
+            'store_id' => $branch->id,
+            'actual_amount' => '80.00',
+            'expected_balance' => '100.00',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated();
+        $payload = [
+            'count_id' => $oldCount->json('data.count.id'),
+            'expected_balance' => '100.00',
+            'reason' => 'Older count variance',
+            'idempotency_key' => (string) Str::uuid(),
+        ];
+
+        $this->signInPortal($admin)->postJson('/api/admin/treasury/variance-adjustments', $payload)->assertStatus(409);
+        $this->signInPortal($admin)->postJson('/api/admin/treasury/variance-adjustments', [
+            ...$payload,
+            'count_id' => $newCount->json('data.count.id'),
+            'reason' => 'Latest count variance',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated()->assertJsonPath('data.adjustment.site_balance_after', '80.00');
+        $counts = $this->signInPortal($admin)->getJson('/api/admin/treasury/counts?store_id='.$branch->id)
+            ->assertOk()->json('data.counts');
+        $this->assertCount(2, $counts);
+    }
+
+    public function test_admin_reverses_a_site_withdrawal_as_one_notified_and_idempotent_transfer(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 3)->setTime(12, 0)->setTimezone('Asia/Damascus'));
+        $admin = $this->createAdmin('treasury-reversal-admin@example.com');
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore('treasury-reversal-branch@example.com', 'Reversal Branch');
+        $this->recordStoreMovement($branch, $branchManager, 'opening_balance', 1, '100.00');
+        $withdrawal = $this->signInPortal($admin)->postJson('/api/admin/treasury/withdrawals', [
+            'store_id' => $branch->id,
+            'mode' => 'full',
+            'expected_balance' => '100.00',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated();
+        $siteLeg = TreasuryMovement::query()->where('source_type', 'treasury_withdrawal')
+            ->where('store_id', $branch->id)->firstOrFail();
+        $payload = [
+            'movement_id' => $siteLeg->id,
+            'store_expected_balance' => '0.00',
+            'management_expected_balance' => '100.00',
+            'reason' => 'Withdrawal was entered in error',
+            'idempotency_key' => (string) Str::uuid(),
+        ];
+
+        $reversal = $this->signInPortal($admin)->postJson('/api/admin/treasury/reversals', $payload)->assertCreated();
+        $reversalId = $reversal->json('data.reversal.id');
+        $reversal->assertJsonPath('data.reversal.original_reference', $withdrawal->json('data.withdrawal.reference'))
+            ->assertJsonPath('data.reversal.original_type', 'treasury_withdrawal')
+            ->assertJsonPath('data.reversal.store_balance_after', '100.00')
+            ->assertJsonPath('data.reversal.management_balance_after', '0.00')
+            ->assertJsonPath('data.replayed', false);
+        $this->assertSame(5, TreasuryMovement::query()->count());
+
+        $retry = $this->signInPortal($admin)->postJson('/api/admin/treasury/reversals', $payload)->assertOk();
+        $retry->assertJsonPath('data.reversal.id', $reversalId)->assertJsonPath('data.replayed', true);
+        $this->signInPortal($admin)->postJson('/api/admin/treasury/reversals', [
+            ...$payload,
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertStatus(409);
+        $this->assertSame('0.00', $this->signInPortal($admin)->getJson('/api/admin/treasury/management')->assertOk()
+            ->json('data.management.balance'));
+
+        $siteStatement = $this->signInPortal($branchManager)->getJson('/api/store-manager/treasury?date=2026-12-03')->assertOk();
+        $siteStatement->assertJsonPath('data.calculated_balance', '100.00')
+            ->assertJsonPath('data.movements.2.source_type', 'treasury_movement_reversal');
+        $this->assertDatabaseHas('system_notifications', [
+            'audience' => 'store-manager',
+            'store_id' => $branch->id,
+            'title' => 'عكس حركة خزينة الإدارة',
+        ]);
+    }
+
+    public function test_reversed_variance_adjustment_can_be_reposted_for_the_same_latest_count(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 3)->setTime(12, 0)->setTimezone('Asia/Damascus'));
+        $admin = $this->createAdmin('treasury-variance-repost-admin@example.com');
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore('treasury-variance-repost-branch@example.com', 'Reposted Variance Branch');
+        $this->recordStoreMovement($branch, $branchManager, 'opening_balance', 1, '100.00');
+        $count = $this->signInPortal($admin)->postJson('/api/admin/treasury/counts', [
+            'store_id' => $branch->id,
+            'actual_amount' => '70.00',
+            'expected_balance' => '100.00',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated();
+        $countId = $count->json('data.count.id');
+        $firstAdjustment = $this->signInPortal($admin)->postJson('/api/admin/treasury/variance-adjustments', [
+            'count_id' => $countId,
+            'expected_balance' => '100.00',
+            'reason' => 'First variance review',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated();
+        $adjustmentMovement = TreasuryMovement::query()->where('source_type', 'treasury_variance_adjustment')->firstOrFail();
+
+        $this->signInPortal($admin)->postJson('/api/admin/treasury/reversals', [
+            'movement_id' => $adjustmentMovement->id,
+            'store_expected_balance' => '70.00',
+            'reason' => 'First adjustment needs correction',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated()->assertJsonPath('data.reversal.store_balance_after', '100.00');
+
+        $secondAdjustment = $this->signInPortal($admin)->postJson('/api/admin/treasury/variance-adjustments', [
+            'count_id' => $countId,
+            'expected_balance' => '100.00',
+            'reason' => 'Corrected variance review',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated()->assertJsonPath('data.adjustment.site_balance_after', '70.00');
+
+        $this->assertNotSame($firstAdjustment->json('data.adjustment.id'), $secondAdjustment->json('data.adjustment.id'));
+        $this->assertDatabaseHas('treasury_cash_counts', [
+            'id' => $countId,
+            'actual_amount' => '70.00',
+            'calculated_amount' => '100.00',
+            'variance_amount' => '-30.00',
+        ]);
+        $this->assertSame(2, TreasuryMovement::query()->where('source_type', 'treasury_variance_adjustment')->count());
+        $this->assertNotSame($firstAdjustment->json('data.adjustment.reference'), $secondAdjustment->json('data.adjustment.reference'));
+        $this->assertSame(1, TreasuryMovement::query()->where('source_type', 'treasury_movement_reversal')->count(), 'The first adjustment and its reversal stay in the ledger.');
+
+        $secondMovement = TreasuryMovement::query()->where('source_type', 'treasury_variance_adjustment')
+            ->where('source_id', $secondAdjustment->json('data.adjustment.id'))->firstOrFail();
+        $this->signInPortal($admin)->postJson('/api/admin/treasury/reversals', [
+            'movement_id' => $secondMovement->id,
+            'store_expected_balance' => '70.00',
+            'reason' => 'Second adjustment needs correction',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated();
+        $this->travel(1)->minutes();
+        $this->signInPortal($admin)->postJson('/api/admin/treasury/counts', [
+            'store_id' => $branch->id,
+            'actual_amount' => '100.00',
+            'expected_balance' => '100.00',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated();
+
+        $this->signInPortal($admin)->postJson('/api/admin/treasury/variance-adjustments', [
+            'count_id' => $countId,
+            'expected_balance' => '100.00',
+            'reason' => 'Superseded count review',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertStatus(409);
+    }
+
+    public function test_reversal_rejects_insufficient_management_or_site_cash_without_partial_movements(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 3)->setTime(12, 0)->setTimezone('Asia/Damascus'));
+        $admin = $this->createAdmin('treasury-reversal-funds-admin@example.com');
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore('treasury-reversal-funds-branch@example.com', 'Reversal Funds Branch');
+        $this->recordManagementMovement($admin, 'management_opening', 1, '200.00');
+        $this->recordStoreMovement($branch, $branchManager, 'opening_balance', 1, '100.00');
+
+        $withdrawal = $this->signInPortal($admin)->postJson('/api/admin/treasury/withdrawals', [
+            'store_id' => $branch->id,
+            'mode' => 'full',
+            'expected_balance' => '100.00',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated();
+        $this->signInPortal($admin)->postJson('/api/admin/treasury/spending', [
+            'amount' => '250.00',
+            'category' => 'salaries',
+            'expected_balance' => '300.00',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated();
+
+        $withdrawalLeg = TreasuryMovement::query()->where('source_type', 'treasury_withdrawal')->where('store_id', $branch->id)->firstOrFail();
+        $this->signInPortal($admin)->postJson('/api/admin/treasury/reversals', [
+            'movement_id' => $withdrawalLeg->id,
+            'store_expected_balance' => '0.00',
+            'management_expected_balance' => '50.00',
+            'reason' => 'Cannot refund cash no longer held',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertUnprocessable();
+
+        $funding = $this->signInPortal($admin)->postJson('/api/admin/treasury/funding', [
+            'store_id' => $branch->id,
+            'amount' => '40.00',
+            'management_expected_balance' => '50.00',
+            'store_expected_balance' => '0.00',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated();
+        $this->recordStoreMovement($branch, $branchManager, 'store_expense', 2, '-35.00');
+        $fundingLeg = TreasuryMovement::query()->where('source_type', 'site_cash_funding')
+            ->where('management_treasury_id', 1)->firstOrFail();
+
+        $this->signInPortal($admin)->postJson('/api/admin/treasury/reversals', [
+            'movement_id' => $fundingLeg->id,
+            'store_expected_balance' => '5.00',
+            'management_expected_balance' => '10.00',
+            'reason' => 'Cannot recall cash already spent at the site',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertUnprocessable();
+
+        $this->assertSame(8, TreasuryMovement::query()->count());
+        $this->assertSame(0, DB::table('treasury_movement_reversals')->count());
+        $this->assertSame(1, $withdrawal->json('data.withdrawal.id'));
+        $this->assertSame(1, $funding->json('data.funding.id'));
+    }
+
+    public function test_reversals_of_management_spending_and_deposit_are_single_account_movements(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 3)->setTime(12, 0)->setTimezone('Asia/Damascus'));
+        $admin = $this->createAdmin('treasury-reversal-management-admin@example.com');
+        $this->recordManagementMovement($admin, 'management_opening', 1, '100.00');
+
+        $spending = $this->signInPortal($admin)->postJson('/api/admin/treasury/spending', [
+            'amount' => '30.00',
+            'category' => 'general_admin',
+            'expected_balance' => '100.00',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated();
+        $spendingMovement = TreasuryMovement::query()->where('source_type', 'management_treasury_spending')->firstOrFail();
+        $this->signInPortal($admin)->postJson('/api/admin/treasury/reversals', [
+            'movement_id' => $spendingMovement->id,
+            'management_expected_balance' => '70.00',
+            'reason' => 'Spending was duplicated in the register',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated()->assertJsonPath('data.reversal.management_balance_after', '100.00');
+
+        $deposit = $this->signInPortal($admin)->postJson('/api/admin/treasury/deposits', [
+            'amount' => '10.00',
+            'expected_balance' => '100.00',
+            'note' => 'Cash received back',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated();
+        $depositMovement = TreasuryMovement::query()->where('source_type', 'management_treasury_deposit')->firstOrFail();
+        $this->signInPortal($admin)->postJson('/api/admin/treasury/reversals', [
+            'movement_id' => $depositMovement->id,
+            'management_expected_balance' => '110.00',
+            'reason' => 'Deposit was entered under the wrong account',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated()->assertJsonPath('data.reversal.management_balance_after', '100.00');
+
+        $management = $this->signInPortal($admin)->getJson('/api/admin/treasury/management')->assertOk();
+        $management->assertJsonPath('data.management.balance', '100.00');
+        $this->assertSame(0, TreasuryMovement::query()->whereNotNull('store_id')->count());
+        $this->assertSame(2, collect($management->json('data.movements'))->where('type', 'movement_reversal')->count());
+        $this->assertSame(1, $spending->json('data.spending.id'));
+        $this->assertSame(1, $deposit->json('data.deposit.id'));
     }
 
     private function createOnlineManager(Store $onlineStore): User
