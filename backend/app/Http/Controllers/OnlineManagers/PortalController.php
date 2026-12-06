@@ -281,7 +281,9 @@ class PortalController extends Controller
     public function addProductRequestSceneToGallery(Request $request, int $productRequest): JsonResponse
     {
         return $this->respond(fn (): array => [
-            'request' => $this->productRequestService->addMarketingSceneToGallery($request->user(), $productRequest),
+            'request' => $this->productRequestService->withoutWarehouseStock([
+                $this->productRequestService->addMarketingSceneToGallery($request->user(), $productRequest),
+            ])[0],
         ], 'Marketing scene added to the proposed gallery.', 'Unable to add the marketing scene right now.');
     }
 
