@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { CheckCircle2, XCircle, AlertTriangle, Info, X } from 'lucide-react';
+import { documentToastLocale } from '../../../../shared/toastLocale.mjs';
 import styles from './Toast.module.css';
 
 // ── Context ──────────────────────────────────────────────────────────────────
@@ -21,7 +22,7 @@ const ICONS = {
   info: Info,
 };
 
-function ToastItem({ id, message, type = 'info', onDismiss }) {
+function ToastItem({ id, message, type = 'info', locale, onDismiss }) {
   const Icon = ICONS[type] || Info;
   const [visible, setVisible] = useState(false);
 
@@ -47,6 +48,8 @@ function ToastItem({ id, message, type = 'info', onDismiss }) {
         .join(' ')}
       role="alert"
       aria-live="polite"
+      lang={locale.lang}
+      dir={locale.dir}
     >
       <Icon size={18} strokeWidth={1.8} className={styles.toastIcon} />
       <span className={styles.toastMessage}>{message}</span>
@@ -54,7 +57,7 @@ function ToastItem({ id, message, type = 'info', onDismiss }) {
         type="button"
         onClick={handleDismiss}
         className={styles.dismissBtn}
-        aria-label="إغلاق الإشعار"
+        aria-label={locale.dismissLabel}
       >
         <X size={14} strokeWidth={1.8} />
       </button>
@@ -75,7 +78,8 @@ export function ToastProvider({ children }) {
     ({ message, type = 'info', duration = 4000 }) => {
       const id = `toast-${++counterRef.current}`;
       setToasts((prev) => {
-        const updated = [...prev, { id, message, type }];
+        // The toast keeps the language of the page that raised it (#131 owner review).
+        const updated = [...prev, { id, message, type, locale: documentToastLocale() }];
         return updated.slice(-5); // max 5 visible
       });
       if (duration > 0) {
@@ -87,19 +91,22 @@ export function ToastProvider({ children }) {
 
   const container =
     typeof document !== 'undefined' ? document.body : null;
+  // The stack sits at the inline end of the newest toast's language.
+  const containerLocale = toasts.at(-1)?.locale ?? documentToastLocale();
 
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
       {container ? (
         createPortal(
-          <div className={styles.container} aria-label="الإشعارات">
+          <div className={styles.container} role="region" aria-label={containerLocale.regionLabel} lang={containerLocale.lang} dir={containerLocale.dir}>
             {toasts.map((t) => (
               <ToastItem
                 key={t.id}
                 id={t.id}
                 message={t.message}
                 type={t.type}
+                locale={t.locale}
                 onDismiss={dismiss}
               />
             ))}
