@@ -739,6 +739,84 @@ class ProductRequestWorkflowTest extends TestCase
         $this->assertTrue((bool) Product::query()->where('name', 'Direct With QR')->value('qr_enabled'));
     }
 
+    public function test_admin_direct_addition_of_a_new_card_publishes_an_ordered_gallery_with_the_chosen_primary(): void
+    {
+        Storage::fake('public');
+        $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
+        $this->signInPortal($this->createAdmin());
+        $png = fn (string $name) => UploadedFile::fake()->createWithContent($name, base64_decode(self::PNG_BASE64));
+
+        $response = $this->post('/api/admin/product-requests/direct-add', [
+            'store_id' => $warehouse->id,
+            'name' => 'Inlaid chess box',
+            'details' => 'Walnut, 30 cm',
+            'price' => 300,
+            'quantity' => 4,
+            'images' => [$png('front.png'), $png('side.png'), $png('detail.png')],
+            'primary_index' => 1,
+        ], ['Accept' => 'application/json'])->assertCreated()
+            ->assertJsonPath('data.request.decision', 'direct_add')
+            ->assertJsonPath('data.request.impact.after.quantity', 4);
+
+        $product = Product::query()->where('name', 'Inlaid chess box')->sole();
+        $gallery = ProductImage::query()->where('product_id', $product->id)->orderBy('sort_order')->get();
+        $this->assertCount(3, $gallery);
+        $this->assertSame([false, true, false], $gallery->pluck('is_primary')->map(fn ($value): bool => (bool) $value)->all());
+        $this->assertSame([0, 1, 2], $gallery->pluck('sort_order')->map(fn ($value): int => (int) $value)->all());
+        foreach ($gallery as $image) {
+            Storage::disk('public')->assertExists($image->image_path);
+            $this->assertDatabaseHas('product_image_visual_search_outbox', ['product_image_id' => $image->id, 'action' => 'upsert']);
+        }
+        $primaryUrl = ProductImagePath::url($gallery->get(1)->image_path);
+        $this->assertSame($primaryUrl, $product->image);
+        $this->assertSame($primaryUrl, $response->json('data.request.resolved_product.image'));
+        $this->assertStringEndsWith($gallery->get(1)->image_path, $response->json('data.request.proposal.image'));
+        $this->getJson('/api/admin/products/'.$product->id.'/images')
+            ->assertOk()
+            ->assertJsonPath('data.images.1.is_primary', true);
+    }
+
+    public function test_online_direct_addition_accepts_a_gallery_and_defaults_the_primary_to_the_first_image(): void
+    {
+        Storage::fake('public');
+        $this->signInPortal($this->createOnlineManager());
+        $png = fn (string $name) => UploadedFile::fake()->createWithContent($name, base64_decode(self::PNG_BASE64));
+
+        $this->post('/api/online-manager/product-requests/direct-add', [
+            'name' => 'Online lantern',
+            'details' => 'Brass',
+            'price' => 80,
+            'quantity' => 1,
+            'images' => [$png('one.png'), $png('two.png')],
+        ], ['Accept' => 'application/json'])->assertCreated()
+            ->assertJsonPath('data.request.store.id', Store::query()->where('system_key', 'online-store')->value('id'));
+
+        $product = Product::query()->where('name', 'Online lantern')->sole();
+        $gallery = ProductImage::query()->where('product_id', $product->id)->orderBy('sort_order')->get();
+        $this->assertCount(2, $gallery);
+        $this->assertTrue((bool) $gallery->get(0)->is_primary);
+        $this->assertSame(ProductImagePath::url($gallery->get(0)->image_path), $product->image);
+    }
+
+    public function test_direct_addition_validates_the_gallery_limits_formats_and_primary_index(): void
+    {
+        Storage::fake('public');
+        $this->signInPortal($this->createOnlineManager());
+        $png = fn (string $name) => UploadedFile::fake()->createWithContent($name, base64_decode(self::PNG_BASE64));
+        $card = ['name' => 'Rejected card', 'details' => 'Brass', 'price' => 10, 'quantity' => 1];
+        $post = fn (array $fields) => $this->post('/api/online-manager/product-requests/direct-add', $card + $fields, ['Accept' => 'application/json']);
+
+        $post(['images' => array_map(fn (int $i) => $png("{$i}.png"), range(1, 6))])->assertUnprocessable()->assertJsonValidationErrors('images');
+        $post(['images' => [UploadedFile::fake()->create('anim.gif', 5, 'image/gif')]])->assertUnprocessable();
+        $post(['images' => [$png('large.png')->size(5121)]])->assertUnprocessable();
+        $post(['images' => [$png('a.png'), $png('b.png')], 'primary_index' => 2])->assertUnprocessable()->assertJsonValidationErrors('primary_index');
+        $post(['images' => [$png('a.png')], 'image' => $png('legacy.png')])->assertUnprocessable();
+        $post([])->assertUnprocessable();
+        $this->assertDatabaseCount('products', 0);
+        $this->assertDatabaseCount('product_images', 0);
+        $this->assertCount(0, Storage::disk('public')->allFiles());
+    }
+
     public function test_branch_product_table_uses_shared_cards_and_only_its_own_location_balance(): void
     {
         [$branchManager, , $branch] = $this->createStoreManagerWithStore();

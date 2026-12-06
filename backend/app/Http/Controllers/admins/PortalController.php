@@ -546,13 +546,12 @@ class PortalController extends Controller
                 'name' => ['nullable', 'required_without:product_id', 'string', 'max:255'],
                 'details' => ['nullable', 'required_without:product_id', 'string', 'max:10000'],
                 'price' => ['nullable', 'required_without:product_id', 'numeric', 'min:0'],
-                'image' => ['nullable', 'required_without:product_id', 'image', 'mimes:jpeg,jpg,png,webp', 'max:10240'],
                 'qr_enabled' => ['nullable', 'boolean'],
-            ]);
+            ] + ProductRequestService::directAddImageRules());
             $store = Store::query()->findOrFail((int) $data['store_id']);
 
             return [
-                'request' => $this->productRequestService->directAdd($request->user(), $store, $data, $request->file('image')),
+                'request' => $this->productRequestService->directAdd($request->user(), $store, $data, $request->file('image'), $data['images'] ?? []),
             ];
         }, 'Stock added successfully.', 'Unable to add stock right now.', 201);
     }
