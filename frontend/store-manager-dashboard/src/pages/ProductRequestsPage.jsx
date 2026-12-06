@@ -11,6 +11,18 @@ import { onlineLocationRows } from '../../../shared/productImpact.mjs';
 
 const REVIEW_TYPES = ['addition', 'modification'];
 
+// A reviewed gallery travels as multipart: the manifest as a JSON string plus `images[]`.
+function reviewBody(payload) {
+  if (!payload.gallery) return payload;
+  const body = new FormData();
+  Object.entries(payload).forEach(([key, value]) => {
+    if (key === 'images') value.forEach((file) => body.append('images[]', file));
+    else if (typeof value === 'boolean') body.append(key, value ? '1' : '0');
+    else if (value !== undefined && value !== null) body.append(key, String(value));
+  });
+  return body;
+}
+
 export default function ProductRequestsPage() {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
@@ -37,7 +49,7 @@ export default function ProductRequestsPage() {
     setActionError('');
 
     try {
-      await request('reviewProductRequest', item.id, payload);
+      await request('reviewProductRequest', item.id, reviewBody(payload));
       showToast({
         message: payload.decision === 'reject'
           ? (english ? 'Request rejected and the reason saved.' : 'رُفض الطلب مع حفظ السبب')
@@ -54,12 +66,20 @@ export default function ProductRequestsPage() {
         status: error?.status,
         message: error?.message,
       });
-      setActionError(error?.status === 422
-        ? (english ? 'Check the price, the rejection reason, or the selected card.' : 'راجع السعر أو سبب الرفض أو البطاقة المختارة.')
-        : (english ? 'The decision could not be saved. Refresh the list and try again.' : 'تعذّر حفظ القرار. حدّث القائمة وحاول مجددًا.'));
+      setActionError(error?.status === 409
+        ? (english ? 'The product gallery changed during review. Close the request and open it again.' : 'تغيّر معرض الصنف أثناء المراجعة. أغلق الطلب وافتحه مجدداً.')
+        : error?.status === 422
+          ? (english ? 'Check the price, the photos, the rejection reason, or the selected card.' : 'راجع السعر أو الصور أو سبب الرفض أو البطاقة المختارة.')
+          : (english ? 'The decision could not be saved. Refresh the list and try again.' : 'تعذّر حفظ القرار. حدّث القائمة وحاول مجددًا.'));
     } finally {
       setBusyId(null);
     }
+  }
+
+  // The reviewer adds a request scene into the proposed gallery before deciding.
+  async function addSceneToGallery(item) {
+    await request('addProductRequestSceneToGallery', item.id);
+    await requestsResource.refresh();
   }
 
   async function retryScenePublication(item) {
@@ -125,6 +145,8 @@ export default function ProductRequestsPage() {
           error={actionError}
           onDecide={(payload) => decide(item, payload)}
           onRetryScene={() => retryScenePublication(item)}
+          galleryReview
+          onAddSceneToGallery={() => addSceneToGallery(item)}
           onClose={() => setSelectedRequestId(null)}
         />;
       })()}

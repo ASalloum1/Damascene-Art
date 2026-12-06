@@ -21,6 +21,8 @@ import styles from './ProductGalleryEditor.module.css';
  * @param heading grid title; description optional hint under it
  * @param required shows the 1-photo minimum hint while the gallery is empty
  * @param readOnly view-only (decided requests)
+ * @param showChanges overrides when «مضافة» / «مطلوب حذفها» badges show; by default they show
+ *   against a saved gallery (a base fingerprint or any saved image)
  */
 export default function ProposalGalleryEditor({
   baseFingerprint = null,
@@ -33,10 +35,11 @@ export default function ProposalGalleryEditor({
   readOnly = false,
   busy = false,
   productName,
+  showChanges: showChangesOverride,
 }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
-  const showChanges = baseFingerprint != null || initialEntries.some((entry) => entry.product_image_id != null);
+  const showChanges = showChangesOverride ?? (baseFingerprint != null || initialEntries.some((entry) => entry.product_image_id != null));
   const [images, setImages] = useState(() => proposalEntriesToImages(initialEntries, { showChanges }));
   const [syncedRevision, setSyncedRevision] = useState(baseRevision);
   const [appendedRevision, setAppendedRevision] = useState(baseRevision);
