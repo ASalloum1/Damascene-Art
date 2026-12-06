@@ -13,7 +13,9 @@ import { moneyText } from '../../../../shared/productRequestLabels.js';
 import '../../../../shared/approvedRestockTheme.css';
 import intake from '../../../../shared/productIntake.module.css';
 import ProductGalleryDraftEditor from '../../../../shared/ProductGalleryDraftEditor.jsx';
-import { draftGallerySubmission } from '../../../../shared/productGallery.mjs';
+import DraftMarketingScene from '../../../../shared/DraftMarketingScene.jsx';
+import { addDraftSceneToImages, directAddGalleryFields, draftGallerySubmission } from '../../../../shared/productGallery.mjs';
+import * as sceneMarketingApi from '../../api/sceneMarketingApi.js';
 import { describeApiError, directAddProductRequest, fetchProductRequestLocations } from '../../api/adminApi.js';
 import { resolveImageUrl } from '../../utils/imageUrl.js';
 import QrCodePreview from '../../components/products/QrCodePreview.jsx';
@@ -54,6 +56,13 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
     if (next.length) setActionError('');
   };
 
+  // «مشهد تسويقي» (#131): an explicit «إضافة إلى المعرض» appends the scene last, never primary.
+  const addScene = (sceneImage) => {
+    const result = addDraftSceneToImages(images, sceneImage);
+    if (result.added) changeImages(result.nextImages);
+    return result;
+  };
+
   const change = (field) => (event) => {
     const { value } = event.target;
     setForm((current) => ({ ...current, [field]: value }));
@@ -79,8 +88,7 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
       body.append('price', form.price);
       body.append('quantity', form.quantity);
       body.append('qr_enabled', qrEnabled ? '1' : '0');
-      gallery.files.forEach((file) => body.append('images[]', file));
-      body.append('primary_index', String(gallery.primaryIndex));
+      directAddGalleryFields(gallery).forEach(([key, value]) => body.append(key, value));
     }
     try {
       await directAddProductRequest(body);
@@ -127,6 +135,7 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
         ) : (
           <>
             <div className={styles.wideField}><ProductGalleryDraftEditor images={images} onChange={changeImages} required busy={busy} productName={form.name.trim()} /></div>
+            <div className={styles.wideField}><DraftMarketingScene images={images} onAddScene={addScene} api={sceneMarketingApi} english={english} busy={busy} /></div>
             <label>{english ? 'Product name' : 'اسم الصنف'}<input required maxLength={255} value={form.name} onChange={change('name')} /></label>
             <label>{english ? 'Approved price' : 'السعر المعتمد'}<input required type="number" min="0" step="0.01" value={form.price} onChange={change('price')} /></label>
             <label className={styles.wideField}>{english ? 'Material and specifications' : 'المادة والمواصفات'}<textarea required rows={3} value={form.details} onChange={change('details')} /></label>
