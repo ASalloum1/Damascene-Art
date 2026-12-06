@@ -1,21 +1,13 @@
-// API surface for product-images. Selects mock vs real implementation based
-// on `VITE_PRODUCT_IMAGES_USE_MOCK` at runtime.
-//
-// Both modules are imported statically (no top-level await) — the mock
-// adds ~3KB to the bundle but keeps Vite/HMR/test runners simple. Tree
-// shaking will not drop the unused side, by design.
+// API surface for product images: the real staff-session client. The in-memory mock is no
+// longer selectable (#131 wires every gallery window to the backend routes).
 
 import * as realApi from './productImagesApi.js';
-import * as mockApi from './productImagesApi.mock.js';
 
-const useMock = import.meta.env.VITE_PRODUCT_IMAGES_USE_MOCK === 'true';
-const impl = useMock ? mockApi : realApi;
-
-export const upload = impl.upload;
-export const patch = impl.patch;
-export const deleteImage = impl.deleteImage;
-export const reorder = impl.reorder;
-export const setCover = impl.setCover;
+export const upload = realApi.upload;
+export const patch = realApi.patch;
+export const deleteImage = realApi.deleteImage;
+export const reorder = realApi.reorder;
+export const setCover = realApi.setCover;
 
 // Spec §3.2 destructures `delete: deleteImage` from the impl. JavaScript
 // doesn't allow `delete` as a binding, but it can be re-exported as one.
