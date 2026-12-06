@@ -11,7 +11,8 @@ The dashboard decodes QR codes with ZXing: product labels in the in-app camera s
 ## Decision
 
 - Port the upstream ZXing Java triangle checks (`d8845fcf`, `653ac2a3`, `282319c8`) into the local patch.
-- Add a retry that upstream does not have: when the chosen triple does not decode, rescan without the early stop or the row skip and try up to 8 other confirmed triples, closest to an isosceles right triangle first; Reed-Solomon decoding decides which is the code. It runs only after three or more centers were confirmed, and the original error is rethrown when all fail.
+- Add a retry that upstream does not have: when the chosen triple does not decode, rescan without the early stop and try up to 8 other confirmed triples, closest to an isosceles right triangle first; Reed-Solomon decoding decides which is the code. It runs only after three or more centers were confirmed, and the original error is rethrown when all fail.
+- Amended 2026-12-06 (owner decision, [#183](https://github.com/ASalloum1/Damascene-Art/issues/183)): the retry scan also skips no rows. The first version still jumped down the image after two confirmed centers, so a real corner confirmed only once never became a candidate: 1 of 600 seeded pairing payloads failed when its 2 px/module image was scaled to 150, 228, 264 or 352 px in Chromium. `tests/zxing-pairing-corpus.test.mjs` guards this in CI.
 
 ## Rationale
 
@@ -27,5 +28,3 @@ Only decoding separates a real corner from a data pattern that forms a plausible
 ## Consequences
 
 The local patch now diverges from upstream zxing-js in a part no release contains; removing it requires the regressions listed in the patch notes. A false decode needs a triple to pass format-information BCH and Reed-Solomon checks, so the risk is low but grows with each attempt. Checkouts holding the previous patched files must reinstall with `npm ci`.
-
-Amended for [#183](https://github.com/ASalloum1/Damascene-Art/issues/183): the first version of the retry scan still skipped rows after two confirmed centers, so a real corner confirmed once could be skipped and never become a candidate (1 of 600 seeded pairing payloads at 150 to 352 px, confirmed in Chromium). The retry scan no longer skips rows, and `tests/zxing-pairing-corpus.test.mjs` guards it in CI.

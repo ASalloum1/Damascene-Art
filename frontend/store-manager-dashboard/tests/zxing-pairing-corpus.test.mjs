@@ -15,16 +15,17 @@ import {
   QRCodeReader,
   RGBLuminanceSource,
 } from '@zxing/library';
-import { ERROR_CORRECTION_LEVEL, QUIET_ZONE_MODULES } from '../src/utils/qrCodeImage.js';
+import {
+  ERROR_CORRECTION_LEVEL,
+  PAIRING_PIXELS_PER_MODULE,
+  QUIET_ZONE_MODULES,
+} from '../src/utils/qrCodeImage.js';
 
 const SEED = 0x183;
 const PAYLOAD_COUNT = 600;
 const SECRET_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 const PIXELS_PER_MODULE = [2, 3, 4];
-// PhonePairingControls.jsx renders the pairing code at this density, and the
-// browser scales it to the displayed size.
-const PAIRING_PIXELS_PER_MODULE = 2;
-// Non-integer display sizes of the 2 px/module image.
+// Non-integer display sizes of the pairing image, as the browser scales it.
 const SMOOTHED_WIDTHS = [150, 352];
 
 // mulberry32: small, deterministic, good enough for corpus generation.
@@ -73,7 +74,7 @@ function drawCrisp(modules, pixelsPerModule) {
 }
 
 // Bilinear resize of a crisp image to `width`, like canvas drawImage smoothing.
-function resize({ pixels: source, width: sourceWidth }, width) {
+function drawSmoothed({ pixels: source, width: sourceWidth }, width) {
   const scale = sourceWidth / width;
   const pixels = new Uint8ClampedArray(width * width);
   const last = sourceWidth - 1;
@@ -109,7 +110,7 @@ test(`${PAYLOAD_COUNT} seeded pairing payloads decode exactly at every drawn siz
   const payloads = pairingPayloads(PAYLOAD_COUNT, seededRandom(SEED));
   const renderings = [
     ...PIXELS_PER_MODULE.map((ppm) => ({ label: `${ppm} px/module`, draw: (m) => drawCrisp(m, ppm) })),
-    ...SMOOTHED_WIDTHS.map((width) => ({ label: `${width} px smoothed`, draw: (m) => resize(drawCrisp(m, PAIRING_PIXELS_PER_MODULE), width) })),
+    ...SMOOTHED_WIDTHS.map((width) => ({ label: `${width} px smoothed`, draw: (m) => drawSmoothed(drawCrisp(m, PAIRING_PIXELS_PER_MODULE), width) })),
   ];
   const reader = new QRCodeReader();
   const failures = [];

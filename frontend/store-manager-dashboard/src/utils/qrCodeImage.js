@@ -1,6 +1,8 @@
 export const QUIET_ZONE_MODULES = 4;
 const PIXELS_PER_MODULE = 12;
 export const ERROR_CORRECTION_LEVEL = 'Q';
+// Pairing codes are drawn small and scaled by the browser to the displayed size.
+export const PAIRING_PIXELS_PER_MODULE = 2;
 
 export async function generateQrCodeImage(value, { pixelsPerModule = PIXELS_PER_MODULE } = {}) {
   const module = await import('qrcode');
