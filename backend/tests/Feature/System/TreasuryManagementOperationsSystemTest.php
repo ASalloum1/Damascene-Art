@@ -7,9 +7,11 @@ use App\Models\StoreManager;
 use App\Models\SystemNotification;
 use App\Models\TreasuryMovement;
 use App\Models\User;
+use App\Services\treasury\FinancialReportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -219,6 +221,17 @@ class TreasuryManagementOperationsSystemTest extends TestCase
                 $this->signInPortal($unauthorizedActor)->postJson($path, $payload)->assertForbidden();
             }
         }
+    }
+
+    public function test_the_service_names_the_refused_operation_for_non_admin_actors(): void
+    {
+        [$branchManager] = $this->createStoreManagerWithStore('treasury-operations-message-branch@example.com', 'Message Branch');
+
+        $this->expectException(HttpException::class);
+        $this->expectExceptionMessage('Only the store administrator can spend from the management treasury.');
+        app(FinancialReportService::class)->spendManagementTreasury($branchManager, [
+            'amount' => '1.00', 'category' => 'salaries', 'expected_balance' => '0.00', 'idempotency_key' => (string) Str::uuid(),
+        ]);
     }
 
     public function test_online_cod_funding_is_visible_to_its_manager_and_notified_to_online_audience(): void
