@@ -12,7 +12,8 @@
 // start; your own backend/database/database.sqlite is never touched.
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { accessSync, constants, existsSync, lstatSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { accessSync, constants, existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer as createHttpServer } from 'node:http';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,6 +39,41 @@ const reverbPort = await freePort();
 const backendUrl = `http://127.0.0.1:${backendPort}`;
 const reverbUrl = `http://127.0.0.1:${reverbPort}`;
 const reverbAppKey = 'damascene-e2e-key';
+// A stand-in for the scene-generation service, so the card edit window's «مشهد تسويقي» runs
+// through the real backend draft and save routes. It answers with the image fixture.
+const sceneServicePort = await freePort();
+const sceneServiceUrl = `http://127.0.0.1:${sceneServicePort}`;
+const sceneImageBase64 = readFileSync(path.join(appDir, 'tests/fixtures/product-request.png')).toString('base64');
+const sceneService = createHttpServer(async (request, response) => {
+  const url = new URL(request.url, sceneServiceUrl);
+  response.setHeader('content-type', 'application/json');
+  if (request.headers['x-api-key'] !== 'e2e-scene-key') {
+    response.writeHead(403).end(JSON.stringify({ error: 'invalid test key' }));
+    return;
+  }
+  if (request.method === 'GET' && url.pathname === '/themes') {
+    response.writeHead(200).end(JSON.stringify({
+      themes: [{ id: 'old_damascus_wall', name_en: 'Old Damascus', name_ar: 'دمشق القديمة' }],
+    }));
+    return;
+  }
+  if (request.method === 'POST' && url.pathname === '/marketing') {
+    const chunks = [];
+    for await (const chunk of request) chunks.push(chunk);
+    const multipartBody = Buffer.concat(chunks).toString('latin1');
+    if (!multipartBody.includes('name="image"') || !multipartBody.includes('name="theme_id"')) {
+      response.writeHead(422).end(JSON.stringify({ error: 'expected image and theme' }));
+      return;
+    }
+    response.writeHead(200).end(JSON.stringify({ image_base64: sceneImageBase64 }));
+    return;
+  }
+  response.writeHead(404).end(JSON.stringify({ error: 'not found' }));
+});
+await new Promise((resolve, reject) => {
+  sceneService.once('error', reject);
+  sceneService.listen(sceneServicePort, '127.0.0.1', resolve);
+});
 // Environment variables win over backend/.env (Laravel never overwrites
 // them), so a developer's own .env keeps working and is never edited.
 const backendEnv = {
@@ -64,6 +100,8 @@ const backendEnv = {
   REVERB_SCHEME: 'http',
   REVERB_SERVER_HOST: '127.0.0.1',
   REVERB_SERVER_PORT: String(reverbPort),
+  SCENE_SERVICE_URL: sceneServiceUrl,
+  SCENE_SERVICE_API_KEY: 'e2e-scene-key',
 };
 
 ensurePublicStorageLink(backendEnv);
@@ -91,6 +129,7 @@ async function stop(code) {
   if (stopping) return;
   stopping = true;
   await vite?.close().catch(() => {});
+  await new Promise((resolve) => (sceneService.listening ? sceneService.close(resolve) : resolve()));
   if (reverb.exitCode === null && reverb.signalCode === null) reverb.kill('SIGTERM');
   if (backend.exitCode === null && backend.signalCode === null) backend.kill('SIGTERM');
   process.exit(code);
