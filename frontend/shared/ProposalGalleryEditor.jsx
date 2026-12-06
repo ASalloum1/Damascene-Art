@@ -76,7 +76,7 @@ export default function ProposalGalleryEditor({
   if (appendImages !== syncedAppend) {
     setSyncedAppend(appendImages);
     let next = images;
-    for (const image of appendImages) next = addDraftSceneToImages(next, image).nextImages;
+    for (const image of appendImages) next = addDraftSceneToImages(next, showChanges ? { ...image, reviewChange: 'added' } : image).nextImages;
     if (next !== images) {
       setImages(next);
       setAppendTick((tick) => tick + 1);
