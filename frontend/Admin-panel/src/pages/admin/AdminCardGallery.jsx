@@ -77,20 +77,19 @@ export default function AdminCardGallery({ product, onGalleryChanged }) {
   }
 
   async function addSceneToGallery() {
-    if (!scene.id) return;
-    setGenerating(true);
+    if (!scene.id || sceneAdded) return;
+    // Shown as added (and disabled) while the save runs; a failed save restores the button.
+    setSceneAdded(true);
     setSceneError('');
     try {
       await saveMarketingScene(scene.id);
-      setSceneAdded(true);
       setReloadKey((key) => key + 1);
     } catch (error) {
+      setSceneAdded(false);
       console.error('AdminCardGallery.addSceneToGallery: scene save failed', { productId: product.id, sceneId: scene.id, status: error?.status });
       setSceneError(error?.status === 422
         ? (english ? 'The gallery already has 5 photos. Delete one, then add the scene.' : 'اكتمل المعرض بخمس صور. احذف صورة ثم أضف المشهد.')
         : (english ? 'The scene could not be added to the gallery. Try again.' : 'تعذّرت إضافة المشهد إلى المعرض. حاول مجدداً.'));
-    } finally {
-      setGenerating(false);
     }
   }
 

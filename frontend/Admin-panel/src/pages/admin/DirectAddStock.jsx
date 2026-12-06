@@ -49,6 +49,11 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
     return () => controller.abort();
   }, []);
 
+  const changeImages = (next) => {
+    setImages(next);
+    if (next.length) setActionError('');
+  };
+
   const change = (field) => (event) => {
     const { value } = event.target;
     setForm((current) => ({ ...current, [field]: value }));
@@ -121,7 +126,7 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
           </div>
         ) : (
           <>
-            <div className={styles.wideField}><ProductGalleryDraftEditor images={images} onChange={setImages} required busy={busy} productName={form.name.trim()} /></div>
+            <div className={styles.wideField}><ProductGalleryDraftEditor images={images} onChange={changeImages} required busy={busy} productName={form.name.trim()} /></div>
             <label>{english ? 'Product name' : 'اسم الصنف'}<input required maxLength={255} value={form.name} onChange={change('name')} /></label>
             <label>{english ? 'Approved price' : 'السعر المعتمد'}<input required type="number" min="0" step="0.01" value={form.price} onChange={change('price')} /></label>
             <label className={styles.wideField}>{english ? 'Material and specifications' : 'المادة والمواصفات'}<textarea required rows={3} value={form.details} onChange={change('details')} /></label>
