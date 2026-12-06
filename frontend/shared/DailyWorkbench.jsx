@@ -1374,7 +1374,7 @@ function ManagementTreasuryRailCard({ icons, treasury, lang, isEn, actions }) {
         </div>
         <div className={styles.railRow}>
           <span>{isEn ? 'Disbursed & Store Funding' : 'الصرف وتغذية المتاجر'}</span>
-          <strong className={styles.amountOut} data-testid="mgmt-treasury-out">-{formatMoney(today.outgoing_amount, lang)}</strong>
+          <strong className={styles.amountOut} data-testid="mgmt-treasury-out">{toCents(today.outgoing_amount) > 0 ? '-' : ''}{formatMoney(today.outgoing_amount, lang)}</strong>
         </div>
         {actions ? (
           <div className={styles.mgmtQuickGrid}>
