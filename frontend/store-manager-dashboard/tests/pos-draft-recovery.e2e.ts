@@ -1,6 +1,7 @@
 import { chromium } from 'playwright-core';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { openStaffApiPage } from './staff-api-page';
 
 test('a hidden product can be removed after reopening and a new sale can be completed', { session: 'store-manager' }, async ({ app, screen, browser }) => {
   await app.open('/store/');
@@ -17,7 +18,7 @@ test('a hidden product can be removed after reopening and a new sale can be comp
   const peer = await chromium.launch({ headless: true });
   const page = await peer.newPage();
   try {
-    await page.goto(`${origin}/staff/login`);
+    await openStaffApiPage(page, origin);
     const status = await page.evaluate(async ({ email, password, id }) => {
       const cookie = () => decodeURIComponent(document.cookie.split('; ').find((part) => part.startsWith('XSRF-STAFF='))?.split('=')[1] || '');
       await fetch('/sanctum/staff/csrf-cookie', { credentials: 'include' });

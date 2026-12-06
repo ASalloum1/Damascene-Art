@@ -2,7 +2,9 @@
 
 namespace App\Services\backoffice;
 
+use App\Models\MarketingSceneDraft;
 use App\Models\Product;
+use App\Models\ProductImage;
 use App\Models\ProductRequest;
 use App\Models\RestockRequest;
 use App\Models\RestockRequestAllocation;
@@ -19,6 +21,7 @@ use App\Support\ProductImagePath;
 use App\Support\RestockProgress;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -77,6 +80,13 @@ class ProductRequestService
                     'proposal' => $proposal,
                 ]);
 
+                $scenePath = null;
+                if (isset($data['scene_draft_id'])) {
+                    $proposal['marketing_scene'] = $this->claimSceneDraft($requester, (string) $data['scene_draft_id'], $product);
+                    $scenePath = $proposal['marketing_scene']['path'];
+                    $request->proposal = $proposal;
+                }
+
                 if ($galleryManifest === null && $images !== []) {
                     $snapshot = $product
                         ? $this->galleryService->snapshot($product)
@@ -97,7 +107,8 @@ class ProductRequestService
                     $gallery = $this->requestGalleryService->storeProposalGallery($request, $product, $requester, $galleryManifest, $images, storedPaths: $storedPaths);
                     $proposal['gallery'] = $gallery;
                     foreach ($gallery['entries'] as $entry) {
-                        if (is_string($entry['private_path'] ?? null)) {
+                        // A rollback restores the claimed scene draft, so its file must survive.
+                        if (is_string($entry['private_path'] ?? null) && $entry['private_path'] !== $scenePath) {
                             $storedPaths[] = $entry['private_path'];
                         }
                     }
@@ -118,6 +129,38 @@ class ProductRequestService
             $this->cleanupService->queue($storedPaths);
             throw $exception;
         }
+    }
+
+    /**
+     * Moves an add-window scene draft (ADR 0011) into a product request: the request now owns the
+     * private image as its pending `marketing_scene`, and the draft can no longer be published or
+     * reused. Only the requester's own pending draft for no card, or for the requested card, qualifies.
+     *
+     * @return array<string, mixed>
+     */
+    private function claimSceneDraft(User $requester, string $draftId, ?Product $product): array
+    {
+        $draft = MarketingSceneDraft::query()->whereKey($draftId)->lockForUpdate()->first();
+        $usable = $draft
+            && (int) $draft->user_id === (int) $requester->id
+            && $draft->status === 'pending'
+            && ($draft->product_id === null || (int) $draft->product_id === (int) $product?->id)
+            && is_string($draft->image_path)
+            && Storage::disk('local')->exists($draft->image_path);
+        if (! $usable) {
+            throw ValidationException::withMessages(['scene_draft_id' => 'Generate the marketing scene again before submitting.']);
+        }
+
+        $path = $draft->image_path;
+        $draft->forceFill(['status' => 'attached', 'image_path' => null])->save();
+
+        return [
+            'path' => $path,
+            'draft_image_id' => $draft->id,
+            'theme_id' => $draft->theme_id,
+            'status' => 'pending',
+            'generated_by_user_id' => $requester->id,
+        ];
     }
 
     /** @param array<int, array{product_id:int,quantity?:int|null}> $items */
@@ -209,9 +252,16 @@ class ProductRequestService
         abort_if($store && (int) $request->store_id !== $store->id, 404, 'Product request not found.');
 
         $proposal = $request->proposal ?? [];
-        $sourceEntry = collect($proposal['gallery']['entries'] ?? [])->first(fn (array $entry): bool => ! ($entry['removed'] ?? false));
+        // ADR 0011: the proposed primary is the default scene source; it need not be the first entry.
+        $activeEntries = collect($proposal['gallery']['entries'] ?? [])->reject(fn (array $entry): bool => (bool) ($entry['removed'] ?? false));
+        $sourceEntry = $activeEntries->first(fn (array $entry): bool => (bool) ($entry['is_primary'] ?? false)) ?? $activeEntries->first();
         $sourcePath = $sourceEntry['private_path'] ?? null;
         $sourceDisk = 'local';
+        if (! is_string($sourcePath) && isset($sourceEntry['product_image_id'])) {
+            $sourcePath = ProductImage::query()->whereKey((int) $sourceEntry['product_image_id'])->value('image_path');
+            $sourcePath = is_string($sourcePath) ? ProductImagePath::resolveStoragePath($sourcePath) : null;
+            $sourceDisk = 'public';
+        }
         if (! is_string($sourcePath)) {
             $sourcePath = $proposal['image'] ?? null;
             $sourceDisk = 'public';
@@ -544,10 +594,30 @@ class ProductRequestService
     }
 
     /**
+     * Validation for the new-card images of a direct addition. `images[]` is the
+     * ordered gallery (1-5 files); `image` is the single-file legacy field.
+     *
+     * @return array<string, array<int, string>>
+     */
+    public static function directAddImageRules(): array
+    {
+        return [
+            'image' => ['nullable', 'required_without_all:product_id,images', 'prohibits:images', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
+            'images' => ['sometimes', 'array', 'min:1', 'max:'.ProductImageGalleryService::MAX_IMAGES, 'prohibits:product_id'],
+            'images.*' => ['required', 'file', 'image', 'mimes:jpeg,jpg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:5120'],
+            'primary_index' => ['sometimes', 'integer', 'min:0'],
+            // An add-window marketing scene (product-less draft) placed at `scene_index` of the gallery.
+            'scene_draft_id' => ['nullable', 'uuid', 'prohibits:product_id', 'required_with:scene_index'],
+            'scene_index' => ['sometimes', 'integer', 'min:0'],
+        ];
+    }
+
+    /**
      * @param  array<string, mixed>  $data
+     * @param  array<int, UploadedFile>  $images  ordered gallery for a new card
      * @return array<string, mixed>
      */
-    public function directAdd(User $actor, Store $store, array $data, ?UploadedFile $image = null): array
+    public function directAdd(User $actor, Store $store, array $data, ?UploadedFile $image = null, array $images = []): array
     {
         if ($actor->type === 'online-manager') {
             $onlineStoreId = Store::query()->where('system_key', 'online-store')->value('id');
@@ -559,34 +629,154 @@ class ProductRequestService
             abort(403);
         }
 
-        return DB::transaction(function () use ($actor, $store, $data, $image): array {
-            $proposal = isset($data['product_id']) ? [] : $this->finalProposal($data, [], $image);
-            $product = isset($data['product_id'])
-                ? Product::query()->findOrFail((int) $data['product_id'])
-                : $this->createProduct($proposal, $actor);
-            $before = $this->balanceQuantity($product->id, $store->id);
-            $this->addBalance($product->id, $store->id, (int) $data['quantity']);
-            $after = $this->balanceQuantity($product->id, $store->id);
+        $images = array_values($images);
+        if ($images === [] && $image) {
+            $images = [$image];
+        }
+        // Gallery positions cover the uploads plus an optional scene; `primary_index` and
+        // `scene_index` both count over that combined order.
+        $sceneDraftId = isset($data['scene_draft_id']) ? (string) $data['scene_draft_id'] : null;
+        $galleryCount = count($images) + ($sceneDraftId === null ? 0 : 1);
+        if ($galleryCount > ProductImageGalleryService::MAX_IMAGES) {
+            throw ValidationException::withMessages(['images' => 'A product gallery holds at most five images, including the marketing scene.']);
+        }
+        $sceneIndex = $sceneDraftId === null ? null : min((int) ($data['scene_index'] ?? count($images)), count($images));
+        // Without a chosen primary the first upload is primary; a scene is primary only when named.
+        $primaryIndex = isset($data['primary_index']) ? (int) $data['primary_index'] : ($sceneIndex === 0 ? 1 : 0);
+        if (! isset($data['product_id']) && $primaryIndex >= $galleryCount) {
+            throw ValidationException::withMessages(['primary_index' => 'Choose one of the uploaded images as the primary image.']);
+        }
+        $sceneIsPrimary = $sceneIndex !== null && $primaryIndex === $sceneIndex;
+        // Until the scene is published the card keeps an uploaded primary.
+        $uploadPrimaryIndex = $sceneIsPrimary ? 0 : ($sceneIndex !== null && $primaryIndex > $sceneIndex ? $primaryIndex - 1 : $primaryIndex);
+        $storedPaths = [];
+        $scene = null;
 
-            $request = ProductRequest::query()->create([
-                'type' => 'addition',
-                'status' => 'approved',
-                'requester_id' => $actor->id,
-                'requester_name' => $this->userName($actor),
-                'reviewer_id' => $actor->id,
-                'reviewer_name' => $this->userName($actor),
-                'store_id' => $store->id,
-                'product_id' => $product->id,
-                'resolved_product_id' => $product->id,
-                'quantity' => (int) $data['quantity'],
-                'proposal' => $proposal,
-                'decision' => 'direct_add',
-                'impact_before' => $this->impact($store, $before),
-                'impact_after' => $this->impact($store, $after),
+        try {
+            $result = DB::transaction(function () use ($actor, $store, $data, $images, $uploadPrimaryIndex, $sceneDraftId, &$scene, &$storedPaths): array {
+                $proposal = [];
+                if (isset($data['product_id'])) {
+                    $product = Product::query()->findOrFail((int) $data['product_id']);
+                } else {
+                    $proposal = $this->finalProposal(
+                        array_diff_key($data, array_flip(['image', 'images', 'primary_index'])),
+                        [],
+                        null,
+                    );
+                    $product = $this->createProduct($proposal, $actor);
+                    if ($sceneDraftId !== null) {
+                        $scene = $this->approveDirectSceneDraft($actor, $sceneDraftId, $product);
+                    }
+                    $gallery = $this->galleryService->upload($product, $images, $actor);
+                    $storedPaths = array_column($gallery, 'image_path');
+                    $primaryId = (int) $gallery[$uploadPrimaryIndex]['id'];
+                    $this->galleryService->setPrimary($product, $primaryId);
+                    $proposal['image'] = $gallery[$uploadPrimaryIndex]['image_path'];
+                    $product = $product->fresh();
+                }
+                $before = $this->balanceQuantity($product->id, $store->id);
+                $this->addBalance($product->id, $store->id, (int) $data['quantity']);
+                $after = $this->balanceQuantity($product->id, $store->id);
+
+                $request = ProductRequest::query()->create([
+                    'type' => 'addition',
+                    'status' => 'approved',
+                    'requester_id' => $actor->id,
+                    'requester_name' => $this->userName($actor),
+                    'reviewer_id' => $actor->id,
+                    'reviewer_name' => $this->userName($actor),
+                    'store_id' => $store->id,
+                    'product_id' => $product->id,
+                    'resolved_product_id' => $product->id,
+                    'quantity' => (int) $data['quantity'],
+                    'proposal' => $proposal,
+                    'decision' => 'direct_add',
+                    'impact_before' => $this->impact($store, $before),
+                    'impact_after' => $this->impact($store, $after),
+                ]);
+
+                return ['request_id' => $request->id];
+            });
+        } catch (Throwable $exception) {
+            if ($storedPaths !== []) {
+                Storage::disk('public')->delete($storedPaths);
+            }
+
+            throw $exception;
+        }
+
+        $request = ProductRequest::query()->findOrFail($result['request_id']);
+        $scenePending = false;
+        if ($scene !== null) {
+            $scenePath = $this->publishDirectScene($actor, $scene, (int) $request->product_id, (int) $sceneIndex, $sceneIsPrimary);
+            $scenePending = $scenePath === null;
+            if ($sceneIsPrimary && $scenePath !== null) {
+                $request->forceFill(['proposal' => ['image' => $scenePath] + ($request->proposal ?? [])])->save();
+            }
+        }
+
+        return $this->map($request->fresh(['store', 'product', 'resolvedProduct']))
+            + ($scenePending ? ['scene_publication_pending' => true] : []);
+    }
+
+    /**
+     * A direct addition is the central approval of its add-window scene (ADR 0011): the draft is
+     * bound to the new card and approved inside the card's transaction, then published after commit.
+     */
+    private function approveDirectSceneDraft(User $actor, string $draftId, Product $product): MarketingSceneDraft
+    {
+        $draft = MarketingSceneDraft::query()->whereKey($draftId)->lockForUpdate()->first();
+        $usable = $draft
+            && (int) $draft->user_id === (int) $actor->id
+            && $draft->status === 'pending'
+            && $draft->product_id === null
+            && is_string($draft->image_path)
+            && Storage::disk('local')->exists($draft->image_path);
+        if (! $usable) {
+            throw ValidationException::withMessages(['scene_draft_id' => 'Generate the marketing scene again before adding the product.']);
+        }
+        $draft->forceFill(['product_id' => $product->id, 'status' => 'approved', 'approved_at' => now()])->save();
+
+        return $draft;
+    }
+
+    /**
+     * Copies the approved scene to the card's gallery, then moves it to its arranged place and,
+     * when chosen, makes it the primary. A storage failure keeps the card and the approved draft;
+     * `POST /api/staff/scene/marketing/{draft}/save` retries the publication (appended last).
+     */
+    private function publishDirectScene(User $actor, MarketingSceneDraft $scene, int $productId, int $sceneIndex, bool $primary): ?string
+    {
+        $path = (string) $scene->image_path;
+        try {
+            $image = $this->sceneGenerationService->publishMarketingDraftImage($path, $productId, $actor, marketingDraftId: $scene->id);
+        } catch (Throwable $exception) {
+            Log::warning('ProductRequestService::publishDirectScene could not publish an approved scene.', [
+                'marketing_scene_draft_id' => $scene->id,
+                'product_id' => $productId,
+                'exception' => $exception::class,
             ]);
 
-            return $this->map($request->fresh(['store', 'product', 'resolvedProduct']));
-        });
+            return null;
+        }
+
+        $scene->forceFill(['published_at' => now(), 'image_path' => null])->save();
+        $this->sceneGenerationService->deleteMarketingDraftImage($path);
+
+        $product = Product::query()->findOrFail($productId);
+        $order = collect($this->galleryService->gallery($product))
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->reject(fn (int $id): bool => $id === (int) $image->id)
+            ->values()
+            ->all();
+        array_splice($order, $sceneIndex, 0, [(int) $image->id]);
+        $this->galleryService->reorder($product, $order);
+        if ($primary) {
+            $this->galleryService->setPrimary($product, (int) $image->id);
+        }
+
+        return $image->image_path;
     }
 
     /** @param array<string, mixed> $base @param array<string, mixed> $overrides @return array<string, mixed> */

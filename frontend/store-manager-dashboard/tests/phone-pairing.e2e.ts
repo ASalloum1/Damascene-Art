@@ -165,6 +165,37 @@ test('displayed pairing QR images decode across varied payloads', { session: 'st
   expect(failures).toBe(0);
 });
 
+// #173: these payloads put a finder-like pattern in the QR data that ZXing took for a corner.
+test('pairing QR images decode for origins whose data holds a finder-like pattern', { session: 'store-manager', requires: ['browser'] }, async ({ app, browser }) => {
+  await app.open('/store/');
+  const failures = await browser.evaluate(async () => {
+    const { generateQrCodeImage } = await import(new URL('src/utils/qrCodeImage.js', document.baseURI).href);
+    const { BrowserQRCodeReader } = await import(new URL('tests/browser-modules.js', document.baseURI).href);
+    const reader = new BrowserQRCodeReader();
+    const corpusSecret = (i: number) => Array.from({ length: 64 }, (_, j) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'[(i * 17 + j * j * 7 + j * 13) % 62]).join('');
+    const pairing = (port: number, secret: string) => `http://127.0.0.1:${port}/store/phone-scanner#${secret}`;
+    // [payload, pixels per module of the generated image, drawn size]: 2 px drawn at 176 is the pairing
+    // dialog at device pixel ratio 1, at 352 ratio 2; 4 px at 228 is a crisp double-size rendering.
+    const cases: [string, number, number][] = [
+      ...[[46861, 0], [46861, 16], [46861, 38], [38613, 12], [36105, 5], [43501, 5], [32993, 31], [45980, 1], [50271, 37], [52812, 16]]
+        .map(([port, i]): [string, number, number] => [pairing(port, corpusSecret(i)), 2, 176]),
+      ...['klmGcvUf2iPYI6ypY7MMRhZOt4XKdjFyrRn8uwK8LoXrcMNTmXEGKp11H8nazCCS', 'aPn5cutlSFkQxw1cizlKpxzl5HOw1VTAoOzvbVnNcMrehJzJxD6OsHfdwYjh4cSf', 'vHPgnwIWsl2JmPmwalFVX1XsuoQkDB1bSBegeK0SX6B9HfLyR7bGZi3En2snR3lq']
+        .flatMap((secret, n): [string, number, number][] => { const value = pairing([53987, 59177, 53782][n], secret); return [[value, 4, 228], [value, 2, 352]]; }),
+    ];
+    const failures: string[] = [];
+    for (const [value, pixelsPerModule, size] of cases) {
+      const image = new Image(); image.src = (await generateQrCodeImage(value, { pixelsPerModule })).dataUrl; await image.decode();
+      const canvas = document.createElement('canvas'); canvas.width = canvas.height = size;
+      canvas.getContext('2d')!.drawImage(image, 0, 0, size, size);
+      let text = '';
+      try { text = reader.decodeFromCanvas(canvas).getText(); } catch (error) { text = (error as Error).name; }
+      if (text !== value) failures.push(`${value.slice(17, 22)}#${value.slice(-6)} ${pixelsPerModule}px@${size}: ${text}`);
+    }
+    return failures;
+  });
+  expect(failures).toEqual([]);
+});
+
 test('concurrent redemption cannot exceed five paired phones', { session: 'store-manager', requires: ['browser'] }, async ({ app, browser }) => {
   await app.open('/store/');
   const outcomes = await browser.evaluate(async () => {

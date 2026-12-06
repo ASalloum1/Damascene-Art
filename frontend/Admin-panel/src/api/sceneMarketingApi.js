@@ -138,7 +138,8 @@ export async function generateMarketingScene(
   const form = new FormData();
   form.append('image', imageFile);
   form.append('theme_id', String(themeId));
-  form.append('product_id', String(productId));
+  // Add windows draft a scene before the card exists (#131): no product id.
+  if (productId != null) form.append('product_id', String(productId));
 
   // Note: no Content-Type — the browser sets the multipart boundary.
   const response = await sceneRequest('/api/staff/scene/marketing', {

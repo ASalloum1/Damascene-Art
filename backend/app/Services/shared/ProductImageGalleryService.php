@@ -194,10 +194,7 @@ class ProductImageGalleryService
             }
 
             $primary = $ordered->firstWhere('id', $primaryId);
-            $ordered = $ordered
-                ->reject(fn (ProductImage $image): bool => (int) $image->id === (int) $primary->id)
-                ->prepend($primary)
-                ->values();
+            $ordered = $ordered->values();
             foreach ($ordered as $index => $image) {
                 $changes = [
                     'is_primary' => (int) $image->id === (int) $primary->id,
@@ -254,11 +251,7 @@ class ProductImageGalleryService
             $byId = $images->keyBy('id');
             $requested = collect($order)->map(fn ($id) => $byId->get((int) $id));
             $primaryId = $images->firstWhere('is_primary', true)?->id;
-            $requested = $requested
-                ->reject(fn (ProductImage $image): bool => (int) $image->id === (int) $primaryId)
-                ->prepend($byId->get((int) $primaryId))
-                ->filter()
-                ->values();
+            $requested = $requested->filter()->values();
 
             foreach ($requested as $index => $image) {
                 if ($image->sort_order !== $index) {
@@ -286,12 +279,10 @@ class ProductImageGalleryService
 
             $replacement = null;
             if ($selected->is_primary) {
-                if ($replacementImageId === null) {
-                    throw ValidationException::withMessages([
-                        'replacement_image_id' => 'Choose a replacement primary image before removing the current primary.',
-                    ]);
-                }
-                $replacement = $images->firstWhere('id', $replacementImageId);
+                // Without an explicit choice the first remaining image in staff order is promoted.
+                $replacement = $replacementImageId === null
+                    ? $images->first(fn (ProductImage $image): bool => (int) $image->id !== (int) $selected->id)
+                    : $images->firstWhere('id', $replacementImageId);
                 if (! $replacement || (int) $replacement->id === (int) $selected->id) {
                     throw ValidationException::withMessages(['replacement_image_id' => 'Choose another image in this gallery.']);
                 }
@@ -421,13 +412,11 @@ class ProductImageGalleryService
             return [];
         }
 
+        // Staff order is kept as arranged; the primary flag is independent of position.
         $primary = $images->firstWhere('id', $preferredPrimaryId)
             ?? $images->firstWhere('is_primary', true)
             ?? $images->first();
-        $ordered = $images
-            ->reject(fn (ProductImage $image): bool => (int) $image->id === (int) $primary->id)
-            ->prepend($primary)
-            ->values();
+        $ordered = $images->values();
 
         foreach ($ordered as $index => $image) {
             $changes = [
@@ -451,7 +440,7 @@ class ProductImageGalleryService
     private function serializeGallery(Collection $images): array
     {
         return $images
-            ->sortBy([['is_primary', 'desc'], ['sort_order', 'asc'], ['id', 'asc']])
+            ->sortBy([['sort_order', 'asc'], ['id', 'asc']])
             ->map(fn (ProductImage $image): array => [
                 'id' => $image->id,
                 'product_id' => $image->product_id,
@@ -538,7 +527,7 @@ class ProductImageGalleryService
         if (! $primary) {
             return false;
         }
-        $expected = $expected->reject(fn (ProductImage $image): bool => $image->id === $primary->id)->prepend($primary)->values();
+        $expected = $expected->values();
         if ($expected->count() !== $current->count()) {
             return false;
         }

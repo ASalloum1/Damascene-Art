@@ -412,9 +412,6 @@ class BackofficeService
                 'average_rate' => $data['average_rate'] ?? 0,
             ]);
 
-            if (isset($data['image']) && is_string($data['image']) && $data['image'] !== '') {
-                $this->galleryService->setPrimaryByPath($product, $data['image'], $actor);
-            }
             if ($images !== []) {
                 if (! $actor) {
                     throw new HttpException(401, 'A staff session is required to upload product images.');
@@ -471,11 +468,10 @@ class BackofficeService
         $quantity = (int) ($data['quantity'] ?? $data['amount'] ?? $product->amount);
         $requestedStatus = $data['status'] ?? null;
 
-        $hasLegacyImage = array_key_exists('image', $data);
-        $legacyImage = $data['image'] ?? null;
+        // products.image mirrors the gallery primary; it is never written directly.
         unset($data['image']);
 
-        DB::transaction(function () use ($productId, $data, $categoryId, $price, $quantity, $requestedStatus, $hasLegacyImage, $legacyImage, $images, $actor): void {
+        DB::transaction(function () use ($productId, $data, $categoryId, $price, $quantity, $requestedStatus, $images, $actor): void {
             if (DB::connection()->getDriverName() === 'sqlite') {
                 DB::table('products')->where('id', $productId)->update(['image' => DB::raw('image')]);
             }
@@ -490,13 +486,6 @@ class BackofficeService
                 'status' => ApiPresenter::normalizeProductStatus((string) ($requestedStatus ?? ($quantity > 0 ? $lockedProduct->status : 'out_of_stock'))),
                 'average_rate' => $data['average_rate'] ?? $lockedProduct->average_rate,
             ])->save();
-
-            if ($hasLegacyImage) {
-                if (! is_string($legacyImage) || trim($legacyImage) === '') {
-                    throw ValidationException::withMessages(['image' => 'Choose a replacement image instead of clearing the product image.']);
-                }
-                $this->galleryService->setPrimaryByPath($lockedProduct, $legacyImage, $actor);
-            }
 
             if ($images !== []) {
                 if (! $actor) {

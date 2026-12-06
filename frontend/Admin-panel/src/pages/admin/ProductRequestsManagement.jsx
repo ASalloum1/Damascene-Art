@@ -9,7 +9,9 @@ import { RestockRequestFooter, RestockRequestHead } from '../../../../shared/Res
 import restockStyles from '../../../../shared/restockLine.module.css';
 import ProductRequestReviewDialog from '../../../../shared/ProductRequestReviewDialog.jsx';
 import { adminLocationRows } from '../../../../shared/productImpact.mjs';
+import { reviewRequestBody } from '../../../../shared/productGallery.mjs';
 import {
+  addProductRequestSceneToGallery,
   describeApiError,
   fetchStockTransfers,
   fetchProductRequests,
@@ -81,7 +83,8 @@ export default function ProductRequestsManagementPage({ onNavigate }) {
     setBusyId(item.id);
     setActionError('');
     try {
-      await reviewProductRequest(item.id, payload);
+      // An edited proposal gallery travels as multipart, as in the store-manager reviewer.
+      await reviewProductRequest(item.id, reviewRequestBody(payload));
       showToast({
         message: payload.decision === 'reject'
           ? (english ? 'Request rejected and the reason saved.' : 'رُفض الطلب مع حفظ السبب')
@@ -92,12 +95,22 @@ export default function ProductRequestsManagementPage({ onNavigate }) {
       reload();
     } catch (error) {
       console.error('ProductRequestsManagementPage.decide: review failed', { requestId: item.id, decision: payload.decision, status: error?.status, message: error?.message });
-      setActionError(error?.status === 422
-        ? (english ? 'Check the price, the rejection reason, or the selected card.' : 'راجع السعر أو سبب الرفض أو البطاقة المختارة.')
+      setActionError(error?.status === 409
+        ? (english ? 'The product gallery changed during review. Close the request and open it again.' : 'تغيّر معرض الصنف أثناء المراجعة. أغلق الطلب وافتحه مجدداً.')
+        : error?.status === 422
+        ? (english ? 'Check the price, the photos, the rejection reason, or the selected card.' : 'راجع السعر أو الصور أو سبب الرفض أو البطاقة المختارة.')
         : describeApiError(error, english ? 'The decision could not be saved.' : 'تعذّر حفظ القرار'));
     } finally {
       setBusyId(null);
     }
+  }
+
+  // The reviewer adds a request scene into the proposed gallery before deciding; the dialog then
+  // shows it from the refreshed request.
+  async function addSceneToGallery(item) {
+    const result = await addProductRequestSceneToGallery(item.id);
+    if (result?.request) setRequests((current) => current.map((request) => (request.id === item.id ? result.request : request)));
+    else reload();
   }
 
   async function retryScenePublication(item) {
@@ -180,6 +193,8 @@ export default function ProductRequestsManagementPage({ onNavigate }) {
           error={actionError}
           onDecide={(payload) => decide(item, payload)}
           onRetryScene={() => retryScenePublication(item)}
+          galleryReview
+          onAddSceneToGallery={() => addSceneToGallery(item)}
           onClose={closeRequest}
         />;
       })()}
