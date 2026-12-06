@@ -91,6 +91,7 @@ function EditCardDialog({ product, stores, categories, english, onClose, onSaved
 
   return (
     <Modal
+      variant="approved-restock"
       isOpen
       onClose={busy ? undefined : close}
       title={`${english ? 'Edit Card' : 'تعديل البطاقة'}: ${product.name}`}
