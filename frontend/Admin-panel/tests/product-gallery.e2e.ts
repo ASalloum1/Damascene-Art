@@ -395,11 +395,15 @@ test('an admin adds a generated scene to a new card in the direct-add window', {
   expect(created.mirror).toBe(created.images[0].image_url);
 });
 
-/** Signs this browser in as another staff member through the staff API (ADR 0014 cookie session). */
+/**
+ * Signs this browser in as another staff member through the staff API (ADR 0014 cookie session).
+ * It drops this context's cookies instead of logging out, so the saved admin session that other
+ * tests reuse stays valid on the server.
+ */
 async function signInStaff(browser, email: string) {
+  await browser.clearCookies();
   const status = await browser.evaluate(async (address: string) => {
     const readToken = () => decodeURIComponent(document.cookie.split('; ').find((part) => part.startsWith('XSRF-STAFF='))?.slice('XSRF-STAFF='.length) ?? '');
-    await fetch('/api/staff/logout', { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json', 'X-XSRF-TOKEN': readToken() } });
     await fetch('/sanctum/staff/csrf-cookie', { credentials: 'same-origin' });
     const token = readToken();
     const response = await fetch('/api/staff/login', {
