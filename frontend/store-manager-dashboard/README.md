@@ -21,7 +21,7 @@ Reports, JUnit, traces, and per-invocation stack logs are retained under `.e2e/c
 
 ### Cross-panel treasury persistence
 
-The Admin-to-store funding browser check starts the Admin Vite server only for this opt-in run. It uses the manager stack's same seeded Laravel process and SQLite database, performs a direct deposit and funding through the real Admin UI, then signs in as the funded branch manager and verifies the persisted statement, reload, and notification.
+The opt-in Admin-to-store funding browser check reaches the Admin panel through the stack's same-origin `/admin/` route, so it uses the manager stack's same seeded Laravel process and SQLite database. It performs a direct deposit and funding through the real Admin UI, then signs in as the funded branch manager and verifies the persisted statement, reload, and notification.
 
 ```sh
 TREASURY_RUN_ID="$(date +%Y%m%d%H%M%S)-$$"
