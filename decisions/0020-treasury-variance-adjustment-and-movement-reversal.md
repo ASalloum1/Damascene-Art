@@ -4,9 +4,9 @@ Accepted on 2026-12-06 for ticket #116 under spec #132, following the owner's de
 
 ## Variance adjustment
 
-- An adjustment applies only to the site's latest cash count, using the same "latest count as of now" query as the daily statement, the workbench and the management treasury view. Adjusting an older count would rewrite a balance that later counts already observed.
+- An adjustment applies only to the site's latest cash count overall, using the same "latest count as of now" query as the daily statement, the workbench and the management treasury view. That count must have a nonzero variance and no adjustment in effect. Older counts are audit history: adjusting one would rewrite a balance that later counts already observed. A count has no time expiry; it stays adjustable until a newer count replaces it (owner decision on spec #132).
 - A count has at most one adjustment that is not reversed. After that adjustment is reversed, the same count may be adjusted again, with a new reason, while it is still the latest count. The original adjustment and its reversal stay in history.
-- The adjustment posts one site movement equal to the count's saved variance. It never touches the management treasury.
+- The adjustment posts one site movement equal to the count's saved variance, the difference observed at count time, and applies it to the site's current balance. Movements recorded after the count are not re-measured. It never touches the management treasury.
 - While an unreversed adjustment exists, the count's book snapshot is its counted cash, so a withdrawal citing that count passes the count check.
 
 ## Movement reversal
@@ -25,7 +25,3 @@ We rejected two alternatives:
 
 - **Editing the count or the original movement in place.** This would lose the audit trail the owner requires.
 - **A generic "correction" record with free-form signed amounts.** It could drift from the operation it corrects. A reversal derived from the original legs cannot.
-
-## Open question
-
-"Valid latest count" is enforced only as the most recent count with a nonzero variance and no unreversed adjustment. The owner has not defined count expiry or other validity rules.

@@ -134,9 +134,10 @@ Cash paid directly from the management treasury for salaries, owner withdrawals,
 
 Cash received directly into the management treasury with a note describing the deposit.
 
-**Store treasury funding**
+**Site cash funding**
 
-A transfer of cash from the management treasury to a physical store or the online store's cash-on-delivery treasury. The management debit and store credit are paired movements.
+A transfer of cash from the management treasury to a physical store or the online store's cash-on-delivery treasury. The management debit and store credit are paired movements. The Arabic UI names the movement "تغذية من خزينة الإدارة" and the Admin action "تغذية متجر" (owner decision on spec #132, amending #99).
+_Avoid_: Store treasury funding, float transfer, تحويل عهدة, تمويل
 
 **Treasury cash count**
 
@@ -149,7 +150,7 @@ _Avoid_: Current count, valid count
 
 **Treasury variance adjustment**
 
-A reasoned, Admin-recorded change to a site's treasury balance that closes the difference between the **Latest cash count** and the calculated balance. A count has at most one adjustment in effect.
+A reasoned, Admin-recorded change to a site's treasury balance that closes the difference between the **Latest cash count** and the calculated balance. A count has at most one adjustment in effect. The Arabic UI names the movement "تسوية فرق جرد" and the Admin action "تسوية الفرق".
 _Avoid_: Variance settlement, count correction
 
 **Treasury movement reversal**

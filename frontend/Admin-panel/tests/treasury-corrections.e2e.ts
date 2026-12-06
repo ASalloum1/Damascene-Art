@@ -102,6 +102,35 @@ function createTreasuryDouble() {
     };
   }
 
+  // The statement ("كشف") is the workbench site audit popup, fed by the Admin dashboard payload.
+  function dashboardPayload() {
+    const managementRows = (storeId: number) => statementPayload(storeId).management_movements.map((row: any) => ({
+      ...row, direction: Number(row.signed_amount) >= 0 ? 'incoming' : 'outgoing', time: '10:00',
+    }));
+    const workbenchSites = sites.map((store) => {
+      const rows = managementRows(store.id);
+      const balance = money(state.balances.get(store.id)!);
+      const net = money(rows.reduce((sum: number, row: any) => sum + Number(row.signed_amount), 0));
+      const treasury = store.kind === 'online'
+        ? { kind: 'online', opening_balance: balance, recorded_cash_inflows: '0.00', direct_shipping_refunds: '0.00', operating_expenses: '0.00', other_non_settlement_outflows: '0.00', subtotal_before_branch_settlements: balance, settlement_payments_today: [], paid_to_branches_today: '0.00' }
+        : { kind: 'branch', opening_balance: money(Number(balance) - Number(net)), pos_sales: '0.00', other_branch_inflows: '0.00', pos_returns: '0.00', net_pos_sales: '0.00', operating_expenses: '0.00', other_branch_outflows: '0.00', branch_subtotal_before_online: money(Number(balance) - Number(net)), online_settlements_received: '0.00', online_returns_paid: '0.00', net_online_impact: '0.00' };
+      return {
+        store_id: store.id, store_name: store.name, kind: store.kind === 'online' ? 'online' : 'branch',
+        sales: { today_sales: '0.00' }, receivables: { receivable_amount: '0.00' },
+        treasury: { ...treasury, net_management_impact: net, management_movements: rows, total_inflows: '0.00', total_outflows: '0.00', calculated_balance: balance },
+        latest_count: latestCount(store.id), cash_count_status: { state: 'none' },
+        movements: rows.map((row: any, index: number) => {
+          const [type, sourceId] = String(row.id).split(/-(?=\d+$)/);
+          return { id: 900 + index, type, source_id: Number(sourceId), reference: row.reference, time: '10:00', direction: row.direction, amount: row.amount, description_ar: row.type, description_en: row.type };
+        }),
+      };
+    });
+    return {
+      scope: 'admin', business_date: '2026-12-03',
+      workbench: { role: 'admin', business_date: '2026-12-03', tasks: [], sites: workbenchSites, receivables: [], totals: { combined_treasury: '0.00', total_receivables: '0.00' } },
+    };
+  }
+
   async function handle(route: any) {
     const request = route.request;
     const url = new URL(request.url);
@@ -110,7 +139,7 @@ function createTreasuryDouble() {
     const reply = (status: number, data: any, message = 'ok') => route.fulfill({ status, json: { message, data } });
 
     if (method === 'GET' && pathname === '/api/admin/treasury/management') return reply(200, managementPayload());
-    if (method === 'GET' && pathname === '/api/admin/treasury') return reply(200, statementPayload(Number(url.searchParams.get('store_id'))));
+    if (method === 'GET' && pathname === '/api/admin/dashboard') return reply(200, dashboardPayload());
     if (method !== 'POST') return route.continue();
 
     const payload = JSON.parse(request.postData || '{}');
@@ -204,7 +233,7 @@ async function openTreasury(app: any, screen: any, english = false) {
 
 test('admin closes a counted surplus with a reasoned adjustment and withdraws the counted cash', { session: 'admin', tags: ['treasury'] }, async ({ app, browser, screen }) => {
   const double = createTreasuryDouble();
-  await browser.route(/\/api\/admin\/treasury(\/|\?|$)/, double.handle);
+  await browser.route(/\/api\/admin\/(treasury|dashboard)(\/|\?|$)/, double.handle);
   await browser.setViewport({ width: 1280, height: 900 });
   const main = await openTreasury(app, screen);
 
@@ -228,7 +257,7 @@ test('admin closes a counted surplus with a reasoned adjustment and withdraws th
   await dialog.getByRole('button', 'أقر باستلام المبلغ المعروض').tap();
 
   await expect(main.getByText('تم تسجيل تسوية فرق الجرد والسحب وتحديث رصيد الخزانتين.', { exact: true })).toBeVisible();
-  await dialog.getByRole('button', 'إلغاء').tap();
+  await expect(screen.getByRole('dialog')).toHaveCount(0);
   expect(double.state.posts.map((post) => post.pathname)).toEqual([
     '/api/admin/treasury/counts',
     '/api/admin/treasury/variance-adjustments',
@@ -243,7 +272,7 @@ test('admin closes a counted surplus with a reasoned adjustment and withdraws th
 
 test('admin reverses a withdrawal from the ledger and a variance adjustment from the store statement', { session: 'admin', tags: ['treasury'] }, async ({ app, browser, screen }) => {
   const double = createTreasuryDouble();
-  await browser.route(/\/api\/admin\/treasury(\/|\?|$)/, double.handle);
+  await browser.route(/\/api\/admin\/(treasury|dashboard)(\/|\?|$)/, double.handle);
   await browser.setViewport({ width: 1280, height: 900 });
   const main = await openTreasury(app, screen);
 
@@ -257,7 +286,6 @@ test('admin reverses a withdrawal from the ledger and a variance adjustment from
   await expect(dialog.getByText('سيبقى فرق العدّ ظاهراً في الرصيد الدفتري حتى تُسجّل تسوية مسبّبة.', { exact: true })).toBeVisible();
   await dialog.getByRole('button', 'أقر باستلام المبلغ المعروض').tap();
   await expect(main.getByText('تم تسجيل السحب وتحديث رصيد الخزانتين.', { exact: true })).toBeVisible();
-  await dialog.getByRole('button', 'إلغاء').tap();
   await expect(branchRow).toContainText('30.00 $');
   await expect(branchRow).toContainText('فرق -30.00 $');
 
@@ -302,12 +330,18 @@ test('admin reverses a withdrawal from the ledger and a variance adjustment from
   await branchRow.getByRole('button', 'كشف').tap();
   dialog = screen.getByRole('dialog');
   await expect(dialog).toContainText('تدقيق وكشف خزينة: Damascus branch');
-  const adjustmentRow = dialog.getByTestId('statement-movement-VA-00000001');
+  await expect(dialog).toContainText('الحسابات اليومية ليوم 03/12/2026');
+  await expect(dialog.getByTestId('audit-site-switcher').getByRole('button')).toHaveCount(2);
+  await expect(dialog.getByTestId('audit-modal-withdraw-btn')).toBeVisible();
+  await expect(dialog.getByTestId('conditional-admin-section')).toBeVisible();
+  const adjustmentRow = dialog.getByTestId('management-movement-VA-00000001');
   await expect(adjustmentRow).toContainText('تسوية فرق جرد');
-  await expect(dialog.getByTestId('statement-movement-TW-00000001')).toContainText(/معكوسة\s*\(\s*TR-00000001\s*\)/);
+  await expect(dialog.getByTestId('management-movement-TW-00000001')).toContainText(/معكوسة\s*\(\s*TR-00000001\s*\)/);
+  await dialog.getByTestId('cash-movements-toggle').tap();
+  await expect(dialog.getByTestId('reverse-movement-TW-00000001')).toHaveCount(0);
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).opacity)).toBe('1');
   await app.screenshot('116-store-statement-arabic-light-1280');
-  await adjustmentRow.getByRole('button', 'عكس حركة').tap();
+  await dialog.getByTestId('reverse-movement-VA-00000001').tap();
   dialog = screen.getByRole('dialog');
   await expect(dialog).toContainText('عكس حركة (VA-00000001)');
   await expect(dialog.getByTestId('reversal-store-effect')).toHaveText('+30.00 $ (70.00 $ → 100.00 $)');
@@ -321,17 +355,17 @@ test('admin reverses a withdrawal from the ledger and a variance adjustment from
   // The original adjustment stays in the statement and the count variance reopens for a new reason.
   await branchRow.getByRole('button', 'كشف').tap();
   dialog = screen.getByRole('dialog');
-  await expect(dialog.getByTestId('statement-movement-VA-00000001')).toContainText(/معكوسة\s*\(\s*TR-00000002\s*\)/);
-  await expect(dialog.getByTestId('statement-movement-TR-00000002')).toContainText('عكس حركة');
-  await expect(dialog.getByTestId('statement-movement-TR-00000002')).toContainText('عكس VA-00000001: Missing cash found in the safe');
-  await dialog.getByRole('button', 'إغلاق').first().tap();
+  await expect(dialog.getByTestId('management-movement-VA-00000001')).toContainText(/معكوسة\s*\(\s*TR-00000002\s*\)/);
+  await expect(dialog.getByTestId('management-movement-TR-00000002')).toContainText('عكس حركة');
+  await expect(dialog.getByTestId('management-movement-TR-00000002')).toContainText('عكس VA-00000001: Missing cash found in the safe');
+  await dialog.getByRole('button', 'إغلاق النافذة المنبثقة').tap();
   await expect(branchRow).toContainText('100.00 $');
   await expect(branchRow.getByRole('button', 'تسوية الفرق')).toBeVisible();
 });
 
 test('treasury corrections stay localized, left-to-right and within a 390px dark English viewport', { session: 'admin', tags: ['treasury'] }, async ({ app, browser, screen }) => {
   const double = createTreasuryDouble();
-  await browser.route(/\/api\/admin\/treasury(\/|\?|$)/, double.handle);
+  await browser.route(/\/api\/admin\/(treasury|dashboard)(\/|\?|$)/, double.handle);
   await app.open('/');
   await browser.evaluate(() => {
     localStorage.setItem('damascene.auth.staff.language.v1', 'en');
@@ -356,7 +390,6 @@ test('treasury corrections stay localized, left-to-right and within a 390px dark
   await app.screenshot('116-withdrawal-variance-closure-english-dark-390');
   await dialog.getByRole('button', 'I received the amount shown').tap();
   await expect(main.getByText('Variance adjustment and withdrawal recorded. Both treasury balances are updated.', { exact: true })).toBeVisible();
-  await dialog.getByRole('button', 'Cancel').tap();
   await expect(branchRow).toContainText(/Adjusted · \s*VA-00000001/);
 
   await main.getByRole('tab', 'Management treasury ledger').tap();
@@ -372,8 +405,11 @@ test('treasury corrections stay localized, left-to-right and within a 390px dark
   await main.getByRole('tab', /Store treasuries/).tap();
   await branchRow.getByRole('button', 'Statement').tap();
   dialog = screen.getByRole('dialog');
-  await expect(dialog.getByTestId('statement-movement-VA-00000001')).toContainText('Treasury Variance Adjustment');
-  await expect(dialog.getByTestId('statement-movement-VA-00000001')).toContainText('-10.00 $');
+  expect(await dialog.getAttribute('dir')).not.toBe('rtl');
+  await expect(dialog).toContainText('Treasury & Audit: Damascus branch');
+  await expect(dialog.getByTestId('management-movement-VA-00000001')).toContainText('Treasury Variance Adjustment');
+  await expect(dialog.getByTestId('management-movement-VA-00000001')).toContainText('-$10');
+  await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).direction)).toBe('ltr');
   await expect.poll(noOverflow).toBe(true);
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).opacity)).toBe('1');
   await app.screenshot('116-store-statement-english-dark-390');
@@ -383,7 +419,7 @@ test('treasury corrections stay localized, left-to-right and within a 390px dark
 
 test('treasury variance closure stays right-to-left and within a 390px light Arabic viewport', { session: 'admin', tags: ['treasury'] }, async ({ app, browser, screen }) => {
   const double = createTreasuryDouble();
-  await browser.route(/\/api\/admin\/treasury(\/|\?|$)/, double.handle);
+  await browser.route(/\/api\/admin\/(treasury|dashboard)(\/|\?|$)/, double.handle);
   await app.open('/');
   await browser.evaluate(() => {
     localStorage.setItem('damascene.auth.staff.language.v1', 'ar');

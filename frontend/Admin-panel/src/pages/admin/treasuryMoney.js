@@ -1,5 +1,6 @@
 // Integer-cent money helpers shared by the treasury management page and its correction dialogs.
 // Amounts always render with ASCII digits 0-9 in both languages.
+import { generateIdempotencyKey } from '../../../../shared/dailyWorkbenchHelpers.mjs';
 
 export function cents(value) {
   const amount = Number(value);
@@ -26,15 +27,10 @@ export function decimal(centsValue) {
 }
 
 export function newIdempotencyKey() {
-  return globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  return generateIdempotencyKey('treasury');
 }
 
 export function formatDateTime(value, english) {
   if (!value) return '—';
   return new Intl.DateTimeFormat(english ? 'en-US' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
-}
-
-export function localDay() {
-  const date = new Date();
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }

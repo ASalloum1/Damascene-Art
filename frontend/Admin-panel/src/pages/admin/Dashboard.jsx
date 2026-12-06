@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowDownToLine,
   ArrowLeft,
   ArrowRight,
+  ArrowUpFromLine,
+  BarChart2,
   Calculator,
   CheckCircle2,
   ChevronDown,
@@ -10,15 +13,18 @@ import {
   ClipboardCheck,
   Eye,
   Globe,
+  Landmark,
   LayoutDashboard,
   Moon,
   PackageCheck,
+  PlusCircle,
   ReceiptText,
   RefreshCw,
   Send,
   Store,
   Sun,
   Truck,
+  Undo2,
   Wallet,
   X,
 } from 'lucide-react';
@@ -30,15 +36,23 @@ import { useAdmin } from '../../context/adminContext.js';
 import {
   describeApiError,
   fetchDashboard,
+  fetchManagementTreasury,
   handoffOrderFulfillmentTask,
   receiveBranchSettlement,
   releaseBranchSettlementShortfall,
 } from '../../api/adminApi.js';
+import { ReverseMovementDialog } from './TreasuryCorrections.jsx';
+import { ManagementOperationDialog, WithdrawalDialog } from './TreasuryDialogs.jsx';
+import { useAdminTreasuryTheme } from './useAdminTreasuryTheme.js';
+import { reversalTarget } from './treasuryCorrectionsModel.js';
 
 const WORKBENCH_ICONS = {
   AlertTriangle,
+  ArrowDownToLine,
   ArrowLeft,
   ArrowRight,
+  ArrowUpFromLine,
+  BarChart2,
   Calculator,
   CheckCircle2,
   ChevronDown,
@@ -46,15 +60,18 @@ const WORKBENCH_ICONS = {
   ClipboardCheck,
   Eye,
   Globe,
+  Landmark,
   LayoutDashboard,
   Moon,
   PackageCheck,
+  PlusCircle,
   ReceiptText,
   RefreshCw,
   Send,
   Store,
   Sun,
   Truck,
+  Undo2,
   Wallet,
   X,
 };
@@ -65,6 +82,15 @@ export default function DashboardPage({ onNavigate = () => {} }) {
   const adminScopeKey = profile?.id ? `${profile.id}:admin` : 'admin';
   const [state, setState] = useState({ scopeKey: adminScopeKey, data: null, error: null, loading: true });
   const [revision, setRevision] = useState(0);
+  // Admin-only management treasury (#95 section 6): the rail card and the withdraw, spend, fund,
+  // deposit and reverse dialogs the approved prototype opens from the home page.
+  const [treasury, setTreasury] = useState({ scopeKey: adminScopeKey, data: null });
+  const [withdrawRequest, setWithdrawRequest] = useState(null);
+  const [operationRequest, setOperationRequest] = useState(null);
+  const [reverseTarget, setReverseTarget] = useState(null);
+  const [notice, setNotice] = useState('');
+  const english = preferences.language === 'en';
+  useAdminTreasuryTheme(preferences.theme);
 
   const isCurrentScope = state.scopeKey === adminScopeKey;
   const data = isCurrentScope ? state.data : null;
@@ -94,9 +120,63 @@ export default function DashboardPage({ onNavigate = () => {} }) {
     return () => controller.abort();
   }, [adminScopeKey, revision]);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchManagementTreasury({ signal: controller.signal })
+      .then((result) => {
+        if (!controller.signal.aborted) setTreasury({ scopeKey: adminScopeKey, data: result });
+      })
+      .catch((loadError) => {
+        if (controller.signal.aborted) return;
+        console.error('AdminDashboardPage: failed to load the management treasury', {
+          status: loadError?.status,
+          message: loadError?.message,
+        });
+      });
+    return () => controller.abort();
+  }, [adminScopeKey, revision]);
+
   const refresh = useCallback(() => {
     setRevision((current) => current + 1);
   }, []);
+
+  const treasuryData = treasury.scopeKey === adminScopeKey ? treasury.data : null;
+  const treasurySites = treasuryData?.sites;
+  const managementBalance = treasuryData?.management?.balance ?? '0.00';
+  const setTreasuryData = useCallback((next) => setTreasury({ scopeKey: adminScopeKey, data: next }), [adminScopeKey]);
+
+  const treasuryActions = useMemo(() => {
+    if (!treasurySites) return null;
+    const siteFor = (storeId) => treasurySites.find((site) => site.store.id === storeId) ?? null;
+    return {
+      withdrawSite: (storeId) => {
+        setNotice('');
+        setWithdrawRequest({ id: Date.now(), site: storeId === null ? null : siteFor(storeId) });
+      },
+      openOperation: (type) => {
+        setNotice('');
+        setOperationRequest({ id: Date.now(), type, site: null });
+      },
+      openLedger: () => onNavigate('treasury-management', { tab: 'ledger' }),
+      reverseMovement: (movement, site) => {
+        setNotice('');
+        setReverseTarget(reversalTarget({ ...movement, store: { id: site.store_id, name: site.store_name } }, 'store'));
+      },
+    };
+  }, [treasurySites, onNavigate]);
+
+  const posted = useCallback((message) => {
+    setNotice(message);
+    refresh();
+  }, [refresh]);
+
+  const reloadTreasury = useCallback(async () => {
+    try {
+      setTreasuryData(await fetchManagementTreasury());
+    } catch (loadError) {
+      console.error('AdminDashboardPage.reloadTreasury: failed to refresh balances', { status: loadError?.status, message: loadError?.message });
+    }
+  }, [setTreasuryData]);
 
   useWorkbenchLiveRefresh({
     enabled: Boolean(adminScopeKey),
@@ -122,18 +202,61 @@ export default function DashboardPage({ onNavigate = () => {} }) {
   }), []);
 
   return (
-    <DailyWorkbench
-      icons={WORKBENCH_ICONS}
-      role="admin"
-      data={data}
-      isLoading={loading}
-      error={error}
-      errorMessage={error ? describeApiError(error) : ''}
-      preferences={preferences}
-      setPreference={setPreference}
-      onRefresh={refresh}
-      onNavigate={onNavigate}
-      actions={actions}
-    />
+    <>
+      <DailyWorkbench
+        icons={WORKBENCH_ICONS}
+        role="admin"
+        data={data}
+        isLoading={loading}
+        error={error}
+        errorMessage={error ? describeApiError(error) : ''}
+        preferences={preferences}
+        setPreference={setPreference}
+        onRefresh={refresh}
+        onNavigate={onNavigate}
+        actions={actions}
+        managementTreasury={treasuryData?.management ?? null}
+        treasuryActions={treasuryActions}
+        notice={notice}
+        onDismissNotice={() => setNotice('')}
+      />
+      {treasurySites ? (
+        <>
+          <WithdrawalDialog
+            key={withdrawRequest ? `withdraw-${withdrawRequest.id}` : 'withdraw-closed'}
+            request={withdrawRequest}
+            sites={treasurySites}
+            managementBalance={managementBalance}
+            english={english}
+            theme={preferences.theme}
+            onClose={() => setWithdrawRequest(null)}
+            onPosted={(message) => { setWithdrawRequest(null); posted(message); }}
+            onDataRefreshed={setTreasuryData}
+          />
+          <ManagementOperationDialog
+            key={operationRequest ? `operation-${operationRequest.id}` : 'operation-closed'}
+            request={operationRequest}
+            sites={treasurySites}
+            managementBalance={managementBalance}
+            english={english}
+            theme={preferences.theme}
+            onClose={() => setOperationRequest(null)}
+            onPosted={(message) => { setOperationRequest(null); posted(message); }}
+            onDataRefreshed={setTreasuryData}
+          />
+          <ReverseMovementDialog
+            key={reverseTarget ? `reverse-${reverseTarget.movementId}` : 'reverse-closed'}
+            target={reverseTarget}
+            sites={treasurySites}
+            managementBalance={managementBalance}
+            english={english}
+            theme={preferences.theme}
+            onClose={() => setReverseTarget(null)}
+            onPosted={(message) => { setReverseTarget(null); posted(message); }}
+            onConflict={reloadTreasury}
+          />
+        </>
+      ) : null}
+    </>
   );
 }

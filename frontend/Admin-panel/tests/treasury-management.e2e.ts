@@ -217,13 +217,13 @@ test('admin manages spending, direct deposits, and store funding from the three 
   expect(posted[1]).toMatchObject({ pathname: '/api/admin/treasury/deposits', payload: { amount: '5.00', note: 'Cash added after office close', expected_balance: '90.00' } });
   await expect(treasuryCard).toContainText('95.00 $');
 
-  await treasuryCard.getByRole('button', 'تحويل لمتجر').tap();
+  await treasuryCard.getByRole('button', 'تغذية متجر').tap();
   dialog = screen.getByRole('dialog');
   await dialog.getByLabel('المتجر / الفرع').selectOption({ value: '41' });
   await expect(dialog.getByLabel('المتجر / الفرع')).toHaveValue('41');
   await dialog.getByLabel('المبلغ').fill('25');
-  await dialog.getByRole('button', 'تأكيد التمويل').tap();
-  await expect(main.getByText('تم تحويل النقد إلى خزينة المتجر.', { exact: true })).toBeVisible();
+  await dialog.getByRole('button', 'تأكيد التغذية').tap();
+  await expect(main.getByText('تمت تغذية خزينة المتجر من خزينة الإدارة.', { exact: true })).toBeVisible();
   expect(posted[2]).toMatchObject({ pathname: '/api/admin/treasury/funding', payload: { store_id: 41, amount: '25.00', management_expected_balance: '95.00', store_expected_balance: '50.00' } });
 
   await main.getByRole('tab', 'سجل خزينة الإدارة').tap();

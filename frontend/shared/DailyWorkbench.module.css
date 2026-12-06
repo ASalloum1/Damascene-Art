@@ -1406,3 +1406,64 @@
     transform: none;
   }
 }
+
+/* ─── Admin treasury actions (approved prototype a4e996fd, #95/#99) ── */
+.mgmtRailCard {
+  border-color: var(--wb-gold-border);
+}
+
+.mgmtRailHead {
+  background: var(--wb-gold-bg);
+}
+
+.mgmtQuickGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-block-start: 4px;
+}
+
+.railSubNote {
+  margin: 0;
+  font-size: 11px;
+  color: var(--wb-ink-muted);
+  line-height: 1.45;
+}
+
+.tableActionsRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.auditToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.movementSide {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.reverseBtn {
+  min-height: 26px;
+  padding-inline: 9px;
+  border-radius: 7px;
+  border: 1px solid var(--wb-danger-border);
+  background: var(--wb-danger-bg);
+  color: var(--wb-danger);
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}

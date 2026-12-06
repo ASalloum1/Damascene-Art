@@ -1,27 +1,22 @@
 // Ticket #116: variance adjustment and movement reversal on the Treasury Management page.
 // Ported from the approved prototype (prototype/treasury-withdrawal @ a4e996fd): the withdrawal
-// modal's count/variance section, ReverseMovementForm, the ledger's reverse action, and the
-// store statement's management movement rows.
-import { useEffect, useRef, useState } from 'react';
-import { ArrowDownToLine, Scale, Undo2 } from 'lucide-react';
-import { createTreasuryReversal, createTreasuryVarianceAdjustment, describeApiError, fetchTreasury } from '../../api/adminApi.js';
+// modal's count/variance section, ReverseMovementForm and the ledger's reverse action. The store
+// statement ("كشف") is the shared workbench site audit popup.
+import { useRef, useState } from 'react';
+import { Scale, Undo2 } from 'lucide-react';
+import { createTreasuryReversal, createTreasuryVarianceAdjustment, describeApiError } from '../../api/adminApi.js';
 import Button from '../../components/ui/Button.jsx';
 import Modal from '../../components/ui/Modal.jsx';
-import { cents, formatDateTime, localDay, money, newIdempotencyKey, signedMoneyCents } from './treasuryMoney.js';
-import { CORRECTION_COPY, correctionConflict, movementNote, reversalTarget } from './treasuryCorrectionsModel.js';
+import { managementMovementMeta, treasuryMovementLabel } from '../../../../shared/treasuryMovementLabels.mjs';
+import { cents, formatDateTime, money, newIdempotencyKey, signedMoneyCents } from './treasuryMoney.js';
+import { CORRECTION_COPY, correctionConflict } from './treasuryCorrectionsModel.js';
 import styles from './TreasuryManagement.module.css';
 
-const TYPE_TONES = {
-  treasury_withdrawal: 'pillGold',
-  site_cash_funding: 'pillInfo',
-  treasury_variance_adjustment: 'pillWarning',
-  movement_reversal: 'pillDanger',
-  management_treasury_spending: 'pillWarning',
-  management_treasury_deposit: 'pillSuccess',
-};
+const TONE_CLASSES = { gold: 'pillGold', info: 'pillInfo', warning: 'pillWarning', danger: 'pillDanger', success: 'pillSuccess' };
 
-export function TypePill({ type, copy }) {
-  return <span className={`${styles.pill} ${styles[TYPE_TONES[type]] || styles.pillNeutral}`}>{copy.types[type] || type}</span>;
+export function TypePill({ type, english }) {
+  const tone = TONE_CLASSES[managementMovementMeta(type)?.tone];
+  return <span className={`${styles.pill} ${styles[tone] || styles.pillNeutral}`}>{treasuryMovementLabel(type, english ? 'en' : 'ar')}</span>;
 }
 
 /** The prototype's cash-count status pill for a store row, from the API's cash_count_status. */
@@ -125,7 +120,7 @@ export function ReverseMovementDialog({ target, sites, managementBalance, englis
       footer={(
         <>
           <Button variant="ghost" onClick={close} disabled={state.loading}>{copy.cancel}</Button>
-          <Button type="submit" form="treasury-reversal-form" variant="danger" icon={Undo2} loading={state.loading} disabled={!canSubmit}>{target ? copy.confirmReverse(target.reference) : ''}</Button>
+          <Button type="submit" form="treasury-reversal-form" icon={Undo2} loading={state.loading} disabled={!canSubmit}>{target ? copy.confirmReverse(target.reference) : ''}</Button>
         </>
       )}
     >
@@ -133,7 +128,7 @@ export function ReverseMovementDialog({ target, sites, managementBalance, englis
         <p className={`${styles.notice} ${styles.noticeWarn}`}>{copy.reverseIntro}</p>
         <dl className={styles.kvList}>
           <div><dt>{copy.originalReference}</dt><dd><bdi>{target.reference}</bdi> · {formatDateTime(target.postedAt, english)}</dd></div>
-          <div><dt>{copy.movementType}</dt><dd><TypePill type={target.type} copy={copy} /></dd></div>
+          <div><dt>{copy.movementType}</dt><dd><TypePill type={target.type} english={english} /></dd></div>
           {storeName ? <div><dt>{copy.affectedStore}</dt><dd>{storeName}</dd></div> : null}
           <div><dt>{copy.originalNote}</dt><dd>{target.note}</dd></div>
           {managementAfter !== null ? <div><dt>{copy.managementEffect}</dt><dd className={target.managementDelta >= 0 ? styles.amountIn : styles.amountOut} data-testid="reversal-management-effect"><bdi dir="ltr">{signedMoneyCents(target.managementDelta, currency)} ({money(managementCents / 100, currency)} → {money(managementAfter / 100, currency)})</bdi></dd></div> : null}
@@ -221,95 +216,6 @@ export function VarianceAdjustmentDialog({ site, english, theme, onClose, onPost
         </label>
         {state.error ? <p className={styles.validation} role="alert">{state.error}</p> : null}
       </form> : null}
-    </Modal>
-  );
-}
-
-/**
- * The store's daily statement for Admin: balance line plus the conditional management movements
- * section, where withdrawals, funding, variance adjustments and reversals can be reversed.
- */
-export function StoreStatementDialog({ site, english, theme, revision, onClose, onReverse, onWithdraw }) {
-  const copy = CORRECTION_COPY[english ? 'en' : 'ar'];
-  const currency = '$';
-  const modalProps = useModalProps({ english, theme });
-  const [date, setDate] = useState(localDay);
-  const [result, setResult] = useState({ key: '', statement: null, error: false });
-  const storeId = site?.store.id;
-  const requestKey = storeId ? `${storeId}|${date}|${revision}` : '';
-
-  useEffect(() => {
-    if (!storeId) return undefined;
-    const controller = new AbortController();
-    fetchTreasury({ date, store_id: storeId, signal: controller.signal }).then((statement) => {
-      if (!controller.signal.aborted) setResult({ key: `${storeId}|${date}|${revision}`, statement, error: false });
-    }).catch((error) => {
-      if (controller.signal.aborted) return;
-      console.error('StoreStatementDialog: failed to load store treasury statement', { storeId, date, status: error?.status, message: error?.message });
-      setResult({ key: `${storeId}|${date}|${revision}`, statement: null, error: true });
-    });
-    return () => controller.abort();
-  }, [storeId, date, revision]);
-
-  const loading = Boolean(requestKey) && result.key !== requestKey;
-  const statement = result.key === requestKey ? result.statement : null;
-  const movements = statement?.management_movements || [];
-
-  return (
-    <Modal isOpen={Boolean(site)} onClose={onClose} title={site ? copy.statementTitle(site.store.name) : ''} size="lg" {...modalProps}
-      footer={(
-        <>
-          <Button variant="ghost" onClick={onClose}>{copy.close}</Button>
-          {site ? <Button icon={ArrowDownToLine} onClick={() => onWithdraw(site)} disabled={cents(site.balance) <= 0}>{english ? 'Withdraw' : 'سحب نقد'}</Button> : null}
-        </>
-      )}
-    >
-      {site ? <div className={styles.operationForm}>
-        <label className={styles.field}>
-          <span>{copy.statementDate}</span>
-          <input aria-label={copy.statementDate} lang="en" dir="ltr" type="date" value={date} max={localDay()} onChange={(event) => setDate(event.target.value || localDay())} />
-        </label>
-        {loading ? <p className={styles.loading} role="status">{copy.loadingStatement}</p> : null}
-        {!loading && result.error ? <p className={styles.validation} role="alert">{copy.statementError}</p> : null}
-        {statement ? <>
-          <dl className={styles.preview}>
-            <div><dt>{copy.opening}</dt><dd>{money(statement.opening_balance, currency)}</dd></div>
-            <div><dt>{copy.incoming}</dt><dd>{money(statement.incoming_amount, currency)}</dd></div>
-            <div><dt>{copy.outgoing}</dt><dd>{money(statement.outgoing_amount, currency)}</dd></div>
-            <div><dt>{copy.calculatedBalance}</dt><dd data-testid="statement-calculated-balance">{money(statement.calculated_balance, currency)}</dd></div>
-          </dl>
-          <section className={styles.statementSection} aria-labelledby="statement-management-movements">
-            <header>
-              <h3 id="statement-management-movements">{copy.managementMovementsTitle}</h3>
-              <p>{copy.managementMovementsHint}</p>
-            </header>
-            {movements.length ? <ul className={styles.movementList}>
-              {movements.map((movement) => {
-                const signedCents = cents(movement.signed_amount);
-                const canReverse = movement.type !== 'movement_reversal' && !movement.reversed_by && movement.movement_id;
-                return (
-                  <li key={movement.id} className={styles.movementItem} data-testid={`statement-movement-${movement.reference}`}>
-                    <div>
-                      <div className={styles.movementTitleRow}>
-                        <TypePill type={movement.type} copy={copy} />
-                        {movement.reversed_by ? <span className={`${styles.pill} ${styles.pillNeutral}`}>{copy.reversedLabel} (<bdi>{movement.reversed_by}</bdi>)</span> : null}
-                      </div>
-                      <p className={styles.movementNote}>{movementNote(movement, english)}</p>
-                      <p className={styles.movementMeta}><bdi>{movement.reference}</bdi> · {formatDateTime(movement.posted_at, english)} · {movement.recorded_by || '—'}</p>
-                    </div>
-                    <div className={styles.movementSide}>
-                      <strong className={signedCents >= 0 ? styles.amountIn : styles.amountOut}><bdi dir="ltr">{signedMoneyCents(signedCents, currency)}</bdi></strong>
-                      {canReverse ? <button type="button" className={styles.reverseButton} onClick={() => onReverse(reversalTarget({ ...movement, store: site.store }, 'store'))}>
-                        <Undo2 size={12} aria-hidden="true" /><span>{copy.reverse}</span>
-                      </button> : null}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul> : <p className={styles.empty}>{copy.noManagementMovements}</p>}
-          </section>
-        </> : null}
-      </div> : null}
     </Modal>
   );
 }

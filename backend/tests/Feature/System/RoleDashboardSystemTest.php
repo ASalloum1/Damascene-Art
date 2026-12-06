@@ -690,7 +690,7 @@ class RoleDashboardSystemTest extends TestCase
         $this->assertSame('15.00', $onlineTreasury['treasury']['net_management_impact']);
         $this->assertSame('65.00', $onlineTreasury['treasury']['calculated_balance']);
         $this->assertSame($funding->json('data.funding.reference'), $onlineTreasury['treasury']['management_movements'][0]['reference']);
-        $this->assertSame('تمويل من خزينة الإدارة', collect($onlineTreasury['movements'])->firstWhere('type', 'site_cash_funding')['description_ar']);
+        $this->assertSame('تغذية من خزينة الإدارة', collect($onlineTreasury['movements'])->firstWhere('type', 'site_cash_funding')['description_ar']);
 
         $adminSites = collect($this->signInPortal($admin)->getJson('/api/admin/dashboard')->assertOk()->json('data.workbench.sites'))->keyBy('store_id');
         $this->assertSame('-40.00', $adminSites[$branch->id]['treasury']['net_management_impact']);

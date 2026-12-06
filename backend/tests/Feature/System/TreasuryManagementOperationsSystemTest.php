@@ -7,9 +7,11 @@ use App\Models\StoreManager;
 use App\Models\SystemNotification;
 use App\Models\TreasuryMovement;
 use App\Models\User;
+use App\Services\treasury\FinancialReportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -169,7 +171,7 @@ class TreasuryManagementOperationsSystemTest extends TestCase
         ]);
         $notification = SystemNotification::query()->where('audience', 'store-manager')->firstOrFail();
         $this->assertSame($branch->id, $notification->store_id);
-        $this->assertSame('تحويل عهدة من خزينة الإدارة', $notification->title);
+        $this->assertSame('تغذية من خزينة الإدارة', $notification->title);
         $this->assertStringContainsString('/store/?page=financial-reports', $notification->link);
         $this->assertStringContainsString('25.00', $notification->description);
 
@@ -221,6 +223,55 @@ class TreasuryManagementOperationsSystemTest extends TestCase
         }
     }
 
+    public function test_management_view_reports_todays_opening_inflows_and_outflows(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 2)->setTime(12, 0));
+        $admin = $this->createAdmin('treasury-operations-today-admin@example.com');
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore('treasury-operations-today-branch@example.com', 'Today Branch');
+        $this->recordManagementMovement($admin, 'management_opening', 1, '100.00');
+        $this->recordStoreMovement($branch, $branchManager, 'opening_balance', 1, '40.00');
+
+        $this->travelTo(now()->setDate(2026, 12, 3)->setTime(9, 0));
+        $this->signInPortal($admin)->postJson('/api/admin/treasury/withdrawals', [
+            'store_id' => $branch->id,
+            'mode' => 'partial',
+            'amount' => '15.00',
+            'expected_balance' => '40.00',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated();
+        $this->signInPortal($admin)->postJson('/api/admin/treasury/spending', [
+            'amount' => '30.00',
+            'category' => 'salaries',
+            'expected_balance' => '115.00',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated();
+        $this->signInPortal($admin)->postJson('/api/admin/treasury/funding', [
+            'store_id' => $branch->id,
+            'amount' => '5.00',
+            'management_expected_balance' => '85.00',
+            'store_expected_balance' => '25.00',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated();
+
+        $this->signInPortal($admin)->getJson('/api/admin/treasury/management')->assertOk()
+            ->assertJsonPath('data.management.balance', '80.00')
+            ->assertJsonPath('data.management.today.business_date', '2026-12-03')
+            ->assertJsonPath('data.management.today.opening_balance', '100.00')
+            ->assertJsonPath('data.management.today.incoming_amount', '15.00')
+            ->assertJsonPath('data.management.today.outgoing_amount', '35.00');
+    }
+
+    public function test_the_service_names_the_refused_operation_for_non_admin_actors(): void
+    {
+        [$branchManager] = $this->createStoreManagerWithStore('treasury-operations-message-branch@example.com', 'Message Branch');
+
+        $this->expectException(HttpException::class);
+        $this->expectExceptionMessage('Only the store administrator can spend from the management treasury.');
+        app(FinancialReportService::class)->spendManagementTreasury($branchManager, [
+            'amount' => '1.00', 'category' => 'salaries', 'expected_balance' => '0.00', 'idempotency_key' => (string) Str::uuid(),
+        ]);
+    }
+
     public function test_online_cod_funding_is_visible_to_its_manager_and_notified_to_online_audience(): void
     {
         $this->travelTo(now()->setDate(2026, 12, 3)->setTime(14, 0)->setTimezone('Asia/Damascus'));
@@ -250,7 +301,7 @@ class TreasuryManagementOperationsSystemTest extends TestCase
 
         $notification = SystemNotification::query()->where('audience', 'online-manager')->firstOrFail();
         $this->assertNull($notification->store_id);
-        $this->assertSame('تحويل عهدة من خزينة الإدارة', $notification->title);
+        $this->assertSame('تغذية من خزينة الإدارة', $notification->title);
         $this->assertStringContainsString($onlineStore->name, $notification->description);
     }
 
