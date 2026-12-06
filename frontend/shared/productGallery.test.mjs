@@ -4,7 +4,11 @@ import {
   addFilesToImages,
   addSceneToImages,
   activeImagesCount,
+  addDraftSceneToImages,
   buildProposalSubmission,
+  directAddGalleryFields,
+  draftSceneImage,
+  gallerySceneDraftId,
   draftGallerySubmission,
   galleryErrorMessage,
   imagesFromProductGallery,
@@ -219,4 +223,55 @@ test('a proposal manifest leaves out images it cannot submit', () => {
   const submission = buildProposalSubmission(list, { baseFingerprint: 'fp' });
   assert.deepEqual(submission.files, []);
   assert.deepEqual(submission.manifest.entries, [{ product_image_id: 4, removed: false, is_primary: true }]);
+});
+
+const fileOf = (name) => ({ name, size: 1000, type: 'image/png' });
+
+test('an add-window scene joins the gallery last, never primary, and replaces an earlier scene', () => {
+  const base = addFilesToImages([], [fileOf('a.png'), fileOf('b.png')], { createUrl: (file) => `blob:${file.name}` }).nextImages;
+  const first = addDraftSceneToImages(base, draftSceneImage({ id: 'uuid-1', image_url: 'https://x/1' })).nextImages;
+  assert.deepEqual(first.map((image) => image.source), ['uploaded', 'uploaded', 'marketing_scene']);
+  assert.equal(first[2].isPrimary, false);
+  assert.equal(gallerySceneDraftId(first), 'uuid-1');
+
+  const second = addDraftSceneToImages(first, draftSceneImage({ id: 'uuid-2', image_url: 'https://x/2' })).nextImages;
+  assert.equal(second.length, 3);
+  assert.equal(gallerySceneDraftId(second), 'uuid-2');
+});
+
+test('an add-window scene counts toward the five-photo limit', () => {
+  const files = ['1', '2', '3', '4', '5'].map((name) => fileOf(`${name}.png`));
+  const full = addFilesToImages([], files, { createUrl: (file) => `blob:${file.name}` }).nextImages;
+  const result = addDraftSceneToImages(full, draftSceneImage({ id: 'uuid-1', image_url: 'https://x/1' }));
+  assert.equal(result.added, false);
+  assert.equal(result.error.code, 'limit');
+});
+
+test('a direct addition sends files, the combined primary position and the scene position', () => {
+  const base = addFilesToImages([], [fileOf('a.png'), fileOf('b.png')], { createUrl: (file) => `blob:${file.name}` }).nextImages;
+  const withScene = addDraftSceneToImages(base, draftSceneImage({ id: 'uuid-1', image_url: 'https://x/1' })).nextImages;
+  const arranged = setPrimaryImage(moveImage(withScene, 2, 1), withScene[2].id);
+  const fields = directAddGalleryFields(draftGallerySubmission(arranged));
+  assert.deepEqual(fields.map(([key, value]) => [key, typeof value === 'string' ? value : value.name]), [
+    ['images[]', 'a.png'],
+    ['images[]', 'b.png'],
+    ['primary_index', '1'],
+    ['scene_draft_id', 'uuid-1'],
+    ['scene_index', '1'],
+  ]);
+});
+
+test('a direct addition without a scene sends only files and the primary index', () => {
+  const base = addFilesToImages([], [fileOf('a.png'), fileOf('b.png')], { createUrl: (file) => `blob:${file.name}` }).nextImages;
+  const fields = directAddGalleryFields(draftGallerySubmission(setPrimaryImage(base, base[1].id)));
+  assert.deepEqual(fields.map(([key]) => key), ['images[]', 'images[]', 'primary_index']);
+  assert.equal(fields[2][1], '1');
+});
+
+test('a proposal submits an add-window scene as its draft image', () => {
+  const base = addFilesToImages([], [fileOf('a.png')], { createUrl: (file) => `blob:${file.name}` }).nextImages;
+  const withScene = addDraftSceneToImages(base, draftSceneImage({ id: 'uuid-1', image_url: 'https://x/1' })).nextImages;
+  const { manifest, files } = buildProposalSubmission(withScene);
+  assert.equal(files.length, 1);
+  assert.deepEqual(manifest.entries[1], { draft_image_id: 'uuid-1', removed: false, is_primary: false });
 });

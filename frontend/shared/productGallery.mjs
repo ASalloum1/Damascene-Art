@@ -176,6 +176,65 @@ export function addSceneToImages(list = [], scene, { maxImages = MAX_GALLERY_IMA
   return { added: true, nextImages: normalizeImages([...base, entry]), error: null };
 }
 
+/**
+ * An add-window scene (a product-less draft from `POST /api/staff/scene/marketing`) as a gallery
+ * image. Its `draftImageId` is the draft UUID, so a proposal manifest submits it as
+ * `{ draft_image_id }` and a direct addition as `scene_draft_id`.
+ */
+export function draftSceneImage(draft) {
+  return {
+    id: `scene-${draft.id}`,
+    url: draft.image_url,
+    source: 'marketing_scene',
+    sceneDraftId: draft.id,
+    draftImageId: draft.id,
+    name: 'مشهد تسويقي',
+    nameEn: 'Marketing scene',
+  };
+}
+
+/** The add-window scene currently in the gallery, if any (a submission carries at most one). */
+export function gallerySceneDraftId(list = []) {
+  return (list || []).find((image) => image.sceneDraftId && !isRemoved(image))?.sceneDraftId ?? null;
+}
+
+/** Appends an add-window scene like `addSceneToImages`, replacing an earlier add-window scene. */
+export function addDraftSceneToImages(list = [], scene, options = {}) {
+  const base = normalizeImages((list || []).filter((image) => !image.sceneDraftId || image.sceneDraftId === scene?.sceneDraftId));
+  return addSceneToImages(base, scene, options);
+}
+
+/**
+ * Multipart fields for a direct addition (`POST /{role}/product-requests/direct-add`):
+ * `images[]` in gallery order, `primary_index` over the combined order and, with an add-window
+ * scene, `scene_draft_id` and its `scene_index`.
+ */
+export function directAddGalleryFields(submission) {
+  const fields = submission.files.map((file) => ['images[]', file]);
+  fields.push(['primary_index', String(submission.primaryIndex)]);
+  const sceneIndex = submission.entries.findIndex((entry) => entry.image?.sceneDraftId);
+  if (sceneIndex !== -1) {
+    fields.push(['scene_draft_id', submission.entries[sceneIndex].image.sceneDraftId]);
+    fields.push(['scene_index', String(sceneIndex)]);
+  }
+  return fields;
+}
+
+/**
+ * A review decision as sent by `ProductRequestReviewDialog`: JSON without a gallery, multipart when
+ * the reviewer edited the proposal (`gallery` JSON string plus `images[]`).
+ */
+export function reviewRequestBody(payload) {
+  if (!payload.gallery) return payload;
+  const body = new FormData();
+  Object.entries(payload).forEach(([key, value]) => {
+    if (key === 'images') value.forEach((file) => body.append('images[]', file));
+    else if (typeof value === 'boolean') body.append(key, value ? '1' : '0');
+    else if (value !== undefined && value !== null) body.append(key, String(value));
+  });
+  return body;
+}
+
 /** Product details order: the primary first, then the others in staff order. */
 export function orderedGalleryForDisplay(list = []) {
   const active = (list || []).filter((image) => !isRemoved(image));

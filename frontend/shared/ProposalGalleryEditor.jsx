@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuthPreferences } from './authPreferencesContext.js';
 import ProductGalleryGrid from './ProductGalleryGrid.jsx';
-import { buildProposalSubmission, normalizeImages, proposalEntriesToImages } from './productGallery.mjs';
+import { addDraftSceneToImages, buildProposalSubmission, normalizeImages, proposalEntriesToImages } from './productGallery.mjs';
 import styles from './ProductGalleryEditor.module.css';
 
 /**
@@ -21,9 +21,14 @@ import styles from './ProductGalleryEditor.module.css';
  * @param heading grid title; description optional hint under it
  * @param required shows the 1-photo minimum hint while the gallery is empty
  * @param readOnly view-only (decided requests)
+ * @param appendImages add-window scenes (`draftSceneImage`) to append once each, last and never
+ *   primary, without changing the revision (a new request's manifest stays at revision 0); a new
+ *   add-window scene replaces an earlier one; pass a new array for each hand-over
  * @param showChanges overrides when «مضافة» / «مطلوب حذفها» badges show; by default they show
  *   against a saved gallery (a base fingerprint or any saved image)
  */
+const NO_IMAGES = [];
+
 export default function ProposalGalleryEditor({
   baseFingerprint = null,
   baseRevision = 0,
@@ -36,6 +41,7 @@ export default function ProposalGalleryEditor({
   busy = false,
   productName,
   showChanges: showChangesOverride,
+  appendImages = NO_IMAGES,
 }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
@@ -44,6 +50,9 @@ export default function ProposalGalleryEditor({
   const [syncedRevision, setSyncedRevision] = useState(baseRevision);
   const [appendedRevision, setAppendedRevision] = useState(baseRevision);
   const emittedRevision = useRef(baseRevision);
+  const [syncedAppend, setSyncedAppend] = useState(appendImages);
+  const [appendTick, setAppendTick] = useState(0);
+  const emittedAppendTick = useRef(0);
 
   const emit = useCallback((next) => {
     setImages(next);
@@ -62,6 +71,23 @@ export default function ProposalGalleryEditor({
       setAppendedRevision(baseRevision);
     }
   }
+
+  // Add-window scenes the window hands over are appended during render, then reported after commit.
+  if (appendImages !== syncedAppend) {
+    setSyncedAppend(appendImages);
+    let next = images;
+    for (const image of appendImages) next = addDraftSceneToImages(next, image).nextImages;
+    if (next !== images) {
+      setImages(next);
+      setAppendTick((tick) => tick + 1);
+    }
+  }
+
+  useEffect(() => {
+    if (emittedAppendTick.current === appendTick) return;
+    emittedAppendTick.current = appendTick;
+    onChange?.(buildProposalSubmission(images, { baseFingerprint, baseRevision }), images);
+  }, [appendTick, baseFingerprint, baseRevision, images, onChange]);
 
   useEffect(() => {
     if (emittedRevision.current === appendedRevision) return;
