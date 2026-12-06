@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AlertTriangle, RefreshCw, WalletCards } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import Tabs from '../../components/ui/Tabs.jsx';
+import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import {
   fetchFinancialReport,
   fetchStores,
@@ -74,28 +75,42 @@ function TreasurySite({ site }) {
   );
 }
 
-export default function FinancialReportsPage({ navigationOptions }) {
-  const initialDate = navigationOptions?.filters?.date || todayLocal();
-  const initialCountId = navigationOptions?.filters?.countId ? String(navigationOptions.filters.countId) : '';
-  const [activeTab, setActiveTab] = useState(VALID_TABS.has(navigationOptions?.tab) ? navigationOptions.tab : 'sales');
-  const [from, setFrom] = useState(initialDate);
-  const [to, setTo] = useState(initialDate);
-  const [treasuryDate, setTreasuryDate] = useState(initialDate);
-  const [storeId, setStoreId] = useState(navigationOptions?.filters?.storeId ? String(navigationOptions.filters.storeId) : '');
+export default function FinancialReportsPage({ navigationOptions, onFilterChange, embedded = false }) {
+  const { preferences } = useAuthPreferences();
+  const english = preferences.language === 'en';
+  const navTab = navigationOptions?.tab;
+  const navSection = navigationOptions?.section;
+  const navDate = navigationOptions?.filters?.date || '';
+  const navFrom = navigationOptions?.filters?.from || '';
+  const navTo = navigationOptions?.filters?.to || '';
+  const navStoreId = navigationOptions?.filters?.storeId ? String(navigationOptions.filters.storeId) : '';
+  const navCountId = navigationOptions?.filters?.countId ? String(navigationOptions.filters.countId) : '';
+
   const [stores, setStores] = useState([]);
   const [report, setReport] = useState(null);
   const [treasury, setTreasury] = useState(null);
   const [counts, setCounts] = useState([]);
-  const [countId, setCountId] = useState(initialCountId);
   const [countDetail, setCountDetail] = useState(null);
-  const [initialCountResolved, setInitialCountResolved] = useState(() => !initialCountId);
+  const [resolvedCountId, setResolvedCountId] = useState('');
   const [loadState, setLoadState] = useState({ key: '', status: 'loading', error: '' });
   const [revision, setRevision] = useState(0);
+
+  const activeTab = VALID_TABS.has(navSection)
+    ? navSection
+    : (VALID_TABS.has(navTab) ? navTab : 'sales');
+  const countId = navCountId;
+  const activeCountDetail = countId && countDetail && String(countDetail.id) === countId ? countDetail : null;
+  const defaultDay = todayLocal();
+  const from = navFrom || navDate || defaultDay;
+  const to = navTo || navDate || defaultDay;
+  const treasuryDate = navDate || (activeCountDetail ? activeCountDetail.counted_at.slice(0, 10) : defaultDay);
+  const storeId = navStoreId || (activeCountDetail ? String(activeCountDetail.store.id) : '');
+  const isWaitingForCount = Boolean(countId) && resolvedCountId !== countId;
   const siteFilter = storeId ? Number(storeId) : undefined;
   const requestKey = activeTab === 'treasury'
     ? `treasury:${treasuryDate}:${storeId || 'all'}:${revision}`
     : `report:${activeTab}:${from}:${to}:${storeId || 'all'}:${revision}`;
-  const isLoading = loadState.key !== requestKey || loadState.status === 'loading';
+  const isLoading = isWaitingForCount || loadState.key !== requestKey || loadState.status === 'loading';
   const error = loadState.key === requestKey && loadState.status === 'error' ? loadState.error : '';
 
   useEffect(() => {
@@ -109,7 +124,7 @@ export default function FinancialReportsPage({ navigationOptions }) {
   }, []);
 
   useEffect(() => {
-    if (!initialCountResolved) return undefined;
+    if (isWaitingForCount) return undefined;
     const controller = new AbortController();
     const load = activeTab === 'treasury'
       ? Promise.all([
@@ -131,7 +146,7 @@ export default function FinancialReportsPage({ navigationOptions }) {
       setLoadState({ key: requestKey, status: 'error', error: 'تعذر تحميل التقرير. تحقق من الفلاتر ثم أعد المحاولة.' });
     });
     return () => controller.abort();
-  }, [activeTab, from, to, treasuryDate, storeId, requestKey, siteFilter, initialCountResolved]);
+  }, [activeTab, from, to, treasuryDate, storeId, requestKey, siteFilter, isWaitingForCount]);
 
   useEffect(() => {
     if (!countId) return undefined;
@@ -139,18 +154,52 @@ export default function FinancialReportsPage({ navigationOptions }) {
     fetchTreasuryCount(countId, { signal: controller.signal }).then((result) => {
       if (controller.signal.aborted) return;
       setCountDetail(result.count);
-      setStoreId(String(result.count.store.id));
-      setTreasuryDate(result.count.counted_at.slice(0, 10));
-      setInitialCountResolved(true);
+      setResolvedCountId(countId);
     }).catch((failure) => {
       if (!controller.signal.aborted) {
         console.error('AdminFinancialReportsPage: failed to load count detail', { countId, status: failure?.status, message: failure?.message });
         setCountDetail(null);
-        setInitialCountResolved(true);
+        setResolvedCountId(countId);
       }
     });
     return () => controller.abort();
   }, [countId]);
+
+  function handleTabChange(nextTab) {
+    if (nextTab === 'treasury') {
+      onFilterChange?.({ tab: 'treasury', section: undefined });
+      return;
+    }
+    if (nextTab === 'sales') {
+      onFilterChange?.({ tab: 'sales', section: undefined, countId: undefined });
+      return;
+    }
+    onFilterChange?.({ tab: 'sales', section: nextTab, countId: undefined });
+  }
+
+  function handleFromChange(nextFrom) {
+    onFilterChange?.({ from: nextFrom || undefined, to: to || undefined, date: undefined });
+  }
+
+  function handleToChange(nextTo) {
+    onFilterChange?.({ from: from || undefined, to: nextTo || undefined, date: undefined });
+  }
+
+  function handleTreasuryDateChange(nextDate) {
+    onFilterChange?.({ tab: 'treasury', section: undefined, date: nextDate || undefined, countId: undefined });
+  }
+
+  function handleStoreIdChange(nextStoreId) {
+    if (activeTab === 'treasury') {
+      onFilterChange?.({ storeId: nextStoreId || undefined, countId: undefined });
+      return;
+    }
+    onFilterChange?.({ storeId: nextStoreId || undefined });
+  }
+
+  function handleSelectCount(nextCountId) {
+    onFilterChange?.({ tab: 'treasury', section: undefined, countId: String(nextCountId) });
+  }
 
   const rows = report?.sales || [];
   const treasurySites = treasury?.sites || (treasury?.store ? [treasury] : []);
@@ -163,11 +212,13 @@ export default function FinancialReportsPage({ navigationOptions }) {
         <Button variant="outline" icon={RefreshCw} onClick={() => setRevision((value) => value + 1)}>تحديث</Button>
       </header>
       <div className={styles.filtersBar}>
-        <Tabs tabs={TABS} activeTab={activeTab} onChange={setActiveTab} variant="underline" />
-        {activeTab === 'treasury' ? <label className={styles.treasuryDate}>تاريخ الكشف<input aria-label="تاريخ كشف الخزينة" type="date" value={treasuryDate} onChange={(event) => setTreasuryDate(event.target.value)} /></label> : null}
+        {!embedded ? <Tabs tabs={TABS} activeTab={activeTab} onChange={handleTabChange} variant="underline" /> : activeTab === 'sales' || activeTab === 'returns' ? <label>{english ? 'Record type' : 'نوع السجل'}<select aria-label={english ? 'Record type' : 'نوع السجل'} value={activeTab} onChange={(event) => handleTabChange(event.target.value)}>
+          <option value="sales">{english ? 'Sales' : 'المبيعات'}</option><option value="returns">{english ? 'Returns' : 'الإرجاعات'}</option>
+        </select></label> : null}
+        {activeTab === 'treasury' ? <label className={styles.treasuryDate}>تاريخ الكشف<input aria-label="تاريخ كشف الخزينة" type="date" value={treasuryDate} onChange={(event) => handleTreasuryDateChange(event.target.value)} /></label> : null}
       </div>
-      {activeTab !== 'treasury' ? <ReportFilters from={from} to={to} setFrom={setFrom} setTo={setTo} stores={stores} storeId={storeId} setStoreId={setStoreId} /> : (
-        <label className={styles.siteFilter}>الموقع<select aria-label="الموقع" value={storeId} onChange={(event) => setStoreId(event.target.value)}>
+      {activeTab !== 'treasury' ? <ReportFilters from={from} to={to} setFrom={handleFromChange} setTo={handleToChange} stores={stores} storeId={storeId} setStoreId={handleStoreIdChange} /> : (
+        <label className={styles.siteFilter}>الموقع<select aria-label="الموقع" value={storeId} onChange={(event) => handleStoreIdChange(event.target.value)}>
           <option value="">كل المواقع</option>{stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}
         </select></label>
       )}
@@ -217,12 +268,12 @@ export default function FinancialReportsPage({ navigationOptions }) {
         <h2>كشف الخزائن اليومي</h2><p className={styles.caption}>رصيد اليوم الجاري حتى لحظة العرض. التاريخ السابق يعرض حركة اليوم كاملة.</p>
         {treasurySites.length ? treasurySites.map((site) => <TreasurySite key={site.store?.id} site={site} />) : <p className={styles.emptyText}>لا توجد مواقع نشطة لعرضها.</p>}
         <h2>سجل العدّ الفعلي</h2>
-        {countDetail ? <article className={styles.countDetail} aria-live="polite">
-          <div><h3>تفاصيل العدّ رقم {countDetail.id}</h3><p>{countDetail.store.name} · {formatDate(countDetail.counted_at)} · {formatTime(countDetail.counted_at)} · {countDetail.counted_by}</p></div>
-          <dl><div><dt>النقد الفعلي</dt><dd>{formatCurrency(countDetail.actual_amount)}</dd></div><div><dt>الرصيد المحسوب</dt><dd>{formatCurrency(countDetail.calculated_amount)}</dd></div><div><dt>الفرق</dt><dd>{formatCurrency(countDetail.variance_amount)}</dd></div></dl>
+        {activeCountDetail ? <article className={styles.countDetail} aria-live="polite">
+          <div><h3>تفاصيل العدّ رقم {activeCountDetail.id}</h3><p>{activeCountDetail.store.name} · {formatDate(activeCountDetail.counted_at)} · {formatTime(activeCountDetail.counted_at)} · {activeCountDetail.counted_by}</p></div>
+          <dl><div><dt>النقد الفعلي</dt><dd>{formatCurrency(activeCountDetail.actual_amount)}</dd></div><div><dt>الرصيد المحسوب</dt><dd>{formatCurrency(activeCountDetail.calculated_amount)}</dd></div><div><dt>الفرق</dt><dd>{formatCurrency(activeCountDetail.variance_amount)}</dd></div></dl>
         </article> : null}
         <MoneyTable label="سجل العدّ الفعلي" rows={counts} columns={[
-          { key: 'id', label: 'رقم العدّ', render: (value, row) => <button className={styles.detailLink} type="button" onClick={() => setCountId(String(row.id))}>عرض #{value}</button> },
+          { key: 'id', label: 'رقم العدّ', render: (value, row) => <button className={styles.detailLink} type="button" onClick={() => handleSelectCount(row.id)}>عرض #{value}</button> },
           { key: 'store', label: 'الموقع', render: (value) => value?.name },
           { key: 'counted_at', label: 'وقت العدّ', render: (value) => `${formatDate(value)} · ${formatTime(value)}` },
           { key: 'actual_amount', label: 'النقد الفعلي', render: formatCurrency },

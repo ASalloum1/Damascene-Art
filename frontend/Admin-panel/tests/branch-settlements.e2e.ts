@@ -5,7 +5,7 @@ test('admin documents a missing settlement amount and sees the branch available 
   const main = screen.getByRole('main');
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/');
-  await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
 
   const apiRoute = /\/api\//;
   const failures = { settlementLoad: true, release: true, notifications: true };
@@ -28,7 +28,8 @@ test('admin documents a missing settlement amount and sees the branch available 
   });
   const navigation = screen.getByRole('navigation');
   const initialSettlementsResponse = browser.waitForResponse(/\/api\/admin\/branch-settlements(?:\?|$)/);
-  await navigation.getByRole('button', 'تسويات الفروع').tap();
+  await navigation.getByRole('button', 'التقارير والإحصائيات').tap();
+  await screen.getByRole('tab', 'مستحقّات الفروع').tap();
   expect((await initialSettlementsResponse).status).toBe(503);
   await expect(main.getByRole('heading', 'متابعة تسويات الفروع', { level: 1 })).toBeVisible();
   await expect(main.getByRole('alert')).toContainText('تعذّر تحميل التسويات.');
@@ -61,16 +62,22 @@ test('admin documents a missing settlement amount and sees the branch available 
   await dismissToasts(screen);
   await screenshotFullPage(app, browser, 'admin-branch-settlements-desktop');
 
-  await navigation.getByRole('button', /إدارة الإشعارات/).tap();
-  await expect(main.getByRole('heading', 'إدارة الإشعارات', { level: 1 })).toBeVisible();
-  await expect(main.getByRole('alert')).toContainText('تعذّر تحميل الإشعارات.');
-  await expect(main.getByText('سكون في الأرجاء')).toHaveCount(0);
+  const notificationsButton = screen.getByRole('button', /^الإشعارات/);
+  const failedNotificationsResponse = browser.waitForResponse(/\/api\/admin\/notifications(?:\?|$)/);
+  await notificationsButton.tap();
+  expect((await failedNotificationsResponse).status).toBe(503);
+  const notificationsDialog = screen.getByRole('dialog', 'لوحة الإشعارات');
+  await expect(notificationsDialog).toBeVisible();
+  await expect(notificationsDialog.getByRole('alert')).toContainText('تعذّر تحميل الإشعارات.');
+  await expect(notificationsDialog.getByText('لا توجد إشعارات حالياً.')).toHaveCount(0);
   failures.notifications = false;
-  await main.getByRole('button', 'إعادة المحاولة').tap();
-  await expect(main.getByText(/الفرق البالغ 20\.00 قيد التحقق/)).toBeVisible();
+  await notificationsDialog.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(notificationsDialog.getByText(/الفرق البالغ 20\.00 قيد التحقق/)).toBeVisible();
+  await notificationsButton.tap();
+  await expect(notificationsDialog).toHaveCount(0);
 
   await browser.setViewport({ width: 390, height: 844 });
-  await navigation.getByRole('button', 'تسويات الفروع').tap();
+  await expect(main.getByRole('heading', 'متابعة تسويات الفروع', { level: 1 })).toBeVisible();
   await expectRtlViewport(browser, 390);
   await dismissToasts(screen);
   await screenshotFullPage(app, browser, 'admin-branch-settlements-mobile');

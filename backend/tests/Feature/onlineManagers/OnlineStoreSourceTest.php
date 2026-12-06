@@ -59,6 +59,8 @@ class OnlineStoreSourceTest extends TestCase
 
         $initialCatalog = $this->getJson('/api/online-manager/products')
             ->assertOk()
+            // The product details window shows the shared QR code beside the product code.
+            ->assertJsonPath('data.products.0.qr_code', $product->fresh()->qr_code)
             ->assertJsonPath('data.products.0.own_stock', 0)
             ->assertJsonPath('data.products.0.available_quantity', 8);
 
@@ -269,6 +271,38 @@ class OnlineStoreSourceTest extends TestCase
         $this->getJson('/api/customers/products')
             ->assertOk()
             ->assertJsonPath('data.products.0.amount', 3);
+    }
+
+    public function test_the_warehouse_source_reports_what_is_offered_now(): void
+    {
+        $onlineManager = $this->createOnlineManager();
+        [, , $branch] = $this->createStoreManagerWithStore('source@example.com', 'Branch');
+        $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
+        $product = $this->createProduct($branch, 'Granted Bowl', amount: 40);
+        StoreStockBalance::query()->create([
+            'product_id' => $product->id,
+            'store_id' => $warehouse->id,
+            'quantity' => 4,
+            'reserved_quantity' => 1,
+        ]);
+        $allowance = OnlineWarehouseAllowance::query()->create([
+            'product_id' => $product->id,
+            'granted_quantity' => 9,
+            'consumed_quantity' => 4,
+        ]);
+
+        $this->signInPortal($onlineManager);
+        $warehouseSource = fn (): array => collect($this->getJson('/api/online-manager/products')->assertOk()->json('data.products.0.sources'))
+            ->firstWhere('store_id', $warehouse->id);
+
+        // 5 of the grant are unsold but only 3 are available in the warehouse.
+        $this->assertSame(3, $warehouseSource()['offered_quantity']);
+        $this->assertArrayNotHasKey('location_quantity', $warehouseSource());
+        // The physical warehouse balance (4) never reaches the online manager's catalog (ADR 0006).
+        $this->assertNotContains(4, array_values(array_filter($warehouseSource(), 'is_int')));
+
+        $allowance->update(['consumed_quantity' => 9]);
+        $this->assertSame(0, $warehouseSource()['offered_quantity']);
     }
 
     private function createOnlineManager(): User

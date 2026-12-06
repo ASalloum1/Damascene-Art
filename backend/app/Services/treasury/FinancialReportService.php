@@ -1752,8 +1752,9 @@ class FinancialReportService
         $counts = TreasuryCashCount::query()->with('countedBy:id,first_name,last_name')
             ->where('store_id', $store->id)
             ->where('counted_at', '>=', $start->format('Y-m-d H:i:s'))
-            ->where('counted_at', '<', $endExclusive->format('Y-m-d H:i:s'))
-            ->orderBy('counted_at')->get();
+            ->where('counted_at', '<=', $asOfSql)
+            ->orderBy('counted_at')->orderBy('id')->get();
+        $latestCountModel = $this->latestCountThrough($store, $asOfSql);
 
         return [
             'store' => ['id' => $store->id, 'name' => $store->name],
@@ -1767,7 +1768,278 @@ class FinancialReportService
             'movements' => $movements->map(fn (TreasuryMovement $movement): array => $this->mapMovement($movement))->all(),
             'management_movements' => $this->siteManagementMovements($store, $start, $asOfSql),
             'counts' => $counts->map(fn (TreasuryCashCount $count): array => $this->mapCount($count))->all(),
-            'latest_count' => $counts->last() ? $this->mapCount($counts->last()) : null,
+            'latest_count' => $latestCountModel ? $this->mapCount($latestCountModel) : null,
+        ];
+    }
+
+    /**
+     * Exact integer-cent 3-section daily treasury reconciliation for the Design B workbench.
+     * Reuses the same local-day half-open boundary and signed-ledger authority as dailyTreasury().
+     *
+     * @return array<string, mixed>
+     */
+    public function workbenchSiteTreasury(Store $store, CarbonImmutable $asOf): array
+    {
+        $localAsOf = $asOf->setTimezone($this->timezone)->startOfSecond();
+        $date = $localAsOf->toDateString();
+        $start = $this->start($date);
+        $asOfSql = $localAsOf->format('Y-m-d H:i:s');
+        $startSql = $start->format('Y-m-d H:i:s');
+
+        $opening = $this->movementCents(
+            TreasuryMovement::query()->where('store_id', $store->id)->where('posted_at', '<', $startSql)
+        );
+        $movements = TreasuryMovement::query()
+            ->with('recordedBy:id,first_name,last_name')
+            ->where('store_id', $store->id)
+            ->where('posted_at', '>=', $startSql)
+            ->where('posted_at', '<=', $asOfSql)
+            ->orderBy('posted_at')
+            ->orderBy('id')
+            ->get();
+
+        $incoming = $movements->sum(fn (TreasuryMovement $movement): int => max(0, $this->cents($movement->signed_amount)));
+        $outgoing = $movements->sum(fn (TreasuryMovement $movement): int => max(0, -$this->cents($movement->signed_amount)));
+        $balance = $opening + $incoming - $outgoing;
+
+        $latestCountModel = $this->latestCountThrough($store, $asOfSql);
+        $latestCount = $latestCountModel ? $this->mapCount($latestCountModel) : null;
+        $cashCountStatus = $this->buildCashCountStatus($latestCountModel, $balance);
+
+        $isOnline = $store->system_key === 'online-store';
+
+        $settlementIds = $movements
+            ->where('movement_type', 'branch_settlement_sent')
+            ->pluck('source_id')
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+        $settlementMap = $settlementIds !== []
+            ? BranchSettlement::query()->with('branchStore:id,name')->whereIn('id', $settlementIds)->get()->keyBy('id')
+            : collect();
+
+        if ($isOnline) {
+            $recordedCashInflows = 0;
+            $directShippingRefunds = 0;
+            $operatingExpenses = 0;
+            $otherNonSettlementOutflows = 0;
+            $paidToBranchesToday = 0;
+            $settlementPaymentsToday = [];
+
+            foreach ($movements as $movement) {
+                $signed = $this->cents($movement->signed_amount);
+                $type = (string) $movement->movement_type;
+
+                if ($type === 'branch_settlement_sent' && $signed < 0) {
+                    $debit = -$signed;
+                    $paidToBranchesToday += $debit;
+                    $settlement = $settlementMap->get($movement->source_id);
+                    $settlementPaymentsToday[] = [
+                        'id' => $movement->id,
+                        'settlement_id' => $movement->source_id,
+                        'reference' => $settlement ? $settlement->reference() : 'BS-'.str_pad((string) $movement->source_id, 4, '0', STR_PAD_LEFT),
+                        'branch_id' => $settlement?->branch_store_id,
+                        'branch_name' => $settlement?->branchStore?->name ?? '',
+                        'time' => $movement->posted_at?->setTimezone($this->timezone)->format('H:i') ?? '',
+                        'posted_at' => $movement->posted_at?->toIso8601String(),
+                        'amount' => $this->money($debit),
+                    ];
+                } elseif ($signed >= 0) {
+                    $recordedCashInflows += $signed;
+                } elseif ($type === 'customer_return_refund') {
+                    $directShippingRefunds += -$signed;
+                } elseif (in_array($type, ['store_expense', 'vendor_invoice_payment'], true)) {
+                    $operatingExpenses += -$signed;
+                } else {
+                    $otherNonSettlementOutflows += -$signed;
+                }
+            }
+
+            $subtotalBeforeBranchSettlements = $opening
+                + $recordedCashInflows
+                - $directShippingRefunds
+                - $operatingExpenses
+                - $otherNonSettlementOutflows;
+
+            $treasury = [
+                'kind' => 'online',
+                'opening_balance' => $this->money($opening),
+                'recorded_cash_inflows' => $this->money($recordedCashInflows),
+                'direct_shipping_refunds' => $this->money($directShippingRefunds),
+                'operating_expenses' => $this->money($operatingExpenses),
+                'other_non_settlement_outflows' => $this->money($otherNonSettlementOutflows),
+                'subtotal_before_branch_settlements' => $this->money($subtotalBeforeBranchSettlements),
+                'settlement_payments_today' => $settlementPaymentsToday,
+                'paid_to_branches_today' => $this->money($paidToBranchesToday),
+                'total_inflows' => $this->money($incoming),
+                'total_outflows' => $this->money($outgoing),
+                'calculated_balance' => $this->money($balance),
+            ];
+        } else {
+            $posSales = 0;
+            $otherBranchInflows = 0;
+            $posReturns = 0;
+            $operatingExpenses = 0;
+            $otherBranchOutflows = 0;
+            $onlineSettlementsReceived = 0;
+            $onlineReturnsPaid = 0;
+
+            foreach ($movements as $movement) {
+                $signed = $this->cents($movement->signed_amount);
+                $type = (string) $movement->movement_type;
+
+                if ($type === 'branch_settlement_receipt' && $signed >= 0) {
+                    $onlineSettlementsReceived += $signed;
+                } elseif ($type === 'pos_sale' && $signed >= 0) {
+                    $posSales += $signed;
+                } elseif ($signed >= 0) {
+                    $otherBranchInflows += $signed;
+                } elseif ($type === 'customer_return_refund') {
+                    $onlineReturnsPaid += -$signed;
+                } elseif ($type === 'pos_return_refund') {
+                    $posReturns += -$signed;
+                } elseif (in_array($type, ['store_expense', 'vendor_invoice_payment'], true)) {
+                    $operatingExpenses += -$signed;
+                } else {
+                    $otherBranchOutflows += -$signed;
+                }
+            }
+
+            $netPosSales = $posSales - $posReturns;
+            $branchSubtotalBeforeOnline = $opening
+                + $posSales
+                + $otherBranchInflows
+                - $posReturns
+                - $operatingExpenses
+                - $otherBranchOutflows;
+            $netOnlineImpact = $onlineSettlementsReceived - $onlineReturnsPaid;
+
+            $treasury = [
+                'kind' => 'branch',
+                'opening_balance' => $this->money($opening),
+                'pos_sales' => $this->money($posSales),
+                'other_branch_inflows' => $this->money($otherBranchInflows),
+                'pos_returns' => $this->money($posReturns),
+                'net_pos_sales' => $this->money($netPosSales),
+                'operating_expenses' => $this->money($operatingExpenses),
+                'other_branch_outflows' => $this->money($otherBranchOutflows),
+                'branch_subtotal_before_online' => $this->money($branchSubtotalBeforeOnline),
+                'online_settlements_received' => $this->money($onlineSettlementsReceived),
+                'online_returns_paid' => $this->money($onlineReturnsPaid),
+                'net_online_impact' => $this->money($netOnlineImpact),
+                'total_inflows' => $this->money($incoming),
+                'total_outflows' => $this->money($outgoing),
+                'calculated_balance' => $this->money($balance),
+            ];
+        }
+
+        return [
+            'treasury' => $treasury,
+            'latest_count' => $latestCount,
+            'cash_count_status' => $cashCountStatus,
+            'movements' => $movements->map(fn (TreasuryMovement $movement): array => $this->mapWorkbenchMovement($movement, $settlementMap))->all(),
+        ];
+    }
+
+    private function latestCountThrough(Store $store, string $asOfSql): ?TreasuryCashCount
+    {
+        return TreasuryCashCount::query()
+            ->with(['store:id,name', 'countedBy:id,first_name,last_name'])
+            ->where('store_id', $store->id)
+            ->where('counted_at', '<=', $asOfSql)
+            ->orderByDesc('counted_at')
+            ->orderByDesc('id')
+            ->first();
+    }
+
+    /** @return array<string, mixed> */
+    private function buildCashCountStatus(?TreasuryCashCount $latestCount, int $currentCalculatedCents): array
+    {
+        if (! $latestCount) {
+            return [
+                'state' => 'none',
+                'current_diff' => null,
+                'balance_changed_since_count' => false,
+                'has_alert' => false,
+            ];
+        }
+
+        $countedCents = $this->cents($latestCount->actual_amount);
+        $calculatedAtCountCents = $this->cents($latestCount->calculated_amount);
+        $currentDiffCents = $countedCents - $currentCalculatedCents;
+        $balanceChanged = $currentCalculatedCents !== $calculatedAtCountCents;
+
+        if ($balanceChanged) {
+            return [
+                'state' => 'stale',
+                'current_diff' => $this->money($currentDiffCents),
+                'balance_changed_since_count' => true,
+                'has_alert' => true,
+            ];
+        }
+
+        if ($currentDiffCents === 0) {
+            return [
+                'state' => 'matched',
+                'current_diff' => '0.00',
+                'balance_changed_since_count' => false,
+                'has_alert' => false,
+            ];
+        }
+
+        return [
+            'state' => 'mismatch',
+            'current_diff' => $this->money($currentDiffCents),
+            'balance_changed_since_count' => false,
+            'has_alert' => true,
+        ];
+    }
+
+    /**
+     * @param  Collection<int, BranchSettlement>  $settlementMap
+     * @return array<string, mixed>
+     */
+    private function mapWorkbenchMovement(TreasuryMovement $movement, $settlementMap): array
+    {
+        $base = $this->mapMovement($movement);
+        $time = $movement->posted_at?->setTimezone($this->timezone)->format('H:i') ?? '';
+        $type = (string) $movement->movement_type;
+        $settlement = $type === 'branch_settlement_sent' ? $settlementMap->get($movement->source_id) : null;
+
+        $ref = match ($type) {
+            'pos_sale' => 'POS-'.$movement->source_id,
+            'store_expense' => 'EXP-'.$movement->source_id,
+            'vendor_invoice_payment' => 'VND-'.$movement->source_id,
+            'customer_return_refund' => 'RET-'.$movement->source_id,
+            'branch_settlement_sent' => $settlement ? $settlement->reference() : 'BS-'.str_pad((string) $movement->source_id, 4, '0', STR_PAD_LEFT),
+            'branch_settlement_receipt' => 'BS-'.str_pad((string) $movement->source_id, 4, '0', STR_PAD_LEFT),
+            default => strtoupper($type).'-'.$movement->source_id,
+        };
+
+        [$descAr, $descEn] = match ($type) {
+            'pos_sale' => ['فاتورة بيع حضوري مؤكدة', 'Confirmed in-store POS invoice'],
+            'store_expense' => ['مصروف تشغيلي للمتجر', 'Store operating expense'],
+            'vendor_invoice_payment' => ['دفعة فاتورة مورّد', 'Vendor invoice payment'],
+            'customer_return_refund' => ['دفع مرتجع طلب أونلاين', 'Online order return refund'],
+            'branch_settlement_sent' => [
+                $settlement?->branchStore?->name
+                    ? 'تسديد لـ'.$settlement->branchStore->name.' ('.$ref.')'
+                    : 'دفعة تسديد مرسلة لفرع ('.$ref.')',
+                $settlement?->branchStore?->name
+                    ? 'Settlement paid to '.$settlement->branchStore->name.' ('.$ref.')'
+                    : 'Settlement dispatched to branch ('.$ref.')',
+            ],
+            'branch_settlement_receipt' => ['استلام دفعة تسديد من المتجر الإلكتروني', 'Settlement payment received from Online Store'],
+            'opening_cash' => ['رصيد نقدي افتتاحي مسجّل', 'Recorded opening cash entry'],
+            default => ['حركة خزينة نقدية ('.$type.')', 'Cash treasury movement ('.$type.')'],
+        };
+
+        return $base + [
+            'time' => $time,
+            'reference' => $ref,
+            'description_ar' => $descAr,
+            'description_en' => $descEn,
         ];
     }
 

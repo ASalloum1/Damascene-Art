@@ -3,7 +3,14 @@
 use App\Http\Controllers\Auth\CustomerRegisterController;
 use App\Http\Controllers\Auth\PortalSessionController;
 use App\Http\Controllers\ChatbotController;
+use App\Http\Controllers\Messaging\FulfillmentMessageController;
+use App\Http\Controllers\Messaging\InternalConversationController;
+use App\Http\Controllers\Messaging\StaffBroadcastAuthController;
+use App\Http\Controllers\Messaging\StaffSupportConversationController;
 use App\Http\Controllers\SceneController;
+use App\Http\Controllers\StoreManagers\PhonePairingController;
+use App\Http\Controllers\StoreManagers\PhoneScanController;
+use App\Http\Middleware\AuthenticatePhoneScanner;
 use App\Http\Middleware\BootstrapPortalSession;
 use App\Http\Middleware\CustomerRegistrationGate;
 use App\Http\Middleware\PortalCsrf;
@@ -28,7 +35,47 @@ Route::prefix('staff/scene')->middleware([EncryptCookies::class, AddQueuedCookie
     Route::post('marketing/{draft}/save', [SceneController::class, 'saveMarketingDraft'])->whereUuid('draft');
 });
 
+Route::prefix('staff')->middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'portal-protected:staff', 'auth:sanctum', 'reject-personal-access-token', 'portal-csrf:staff', 'actor:staff'])->group(function (): void {
+    Route::post('broadcasting/auth', [StaffBroadcastAuthController::class, 'authenticate']);
+
+    Route::prefix('internal-conversations')->group(function (): void {
+        Route::get('contacts', [InternalConversationController::class, 'contacts']);
+        Route::get('', [InternalConversationController::class, 'index']);
+        Route::post('', [InternalConversationController::class, 'store']);
+        Route::get('{conversation}', [InternalConversationController::class, 'show'])->whereNumber('conversation');
+        Route::post('{conversation}/messages', [InternalConversationController::class, 'storeMessage'])->whereNumber('conversation');
+        Route::post('{conversation}/read', [InternalConversationController::class, 'markRead'])->whereNumber('conversation');
+        Route::get('{conversation}/attachments/{attachment}', [InternalConversationController::class, 'attachment'])->whereNumber(['conversation', 'attachment']);
+    });
+
+    Route::prefix('support-conversations')->group(function (): void {
+        Route::get('customers', [StaffSupportConversationController::class, 'customers']);
+        Route::get('', [StaffSupportConversationController::class, 'index']);
+        Route::post('', [StaffSupportConversationController::class, 'store']);
+        Route::get('{conversation}', [StaffSupportConversationController::class, 'show'])->whereNumber('conversation');
+        Route::post('{conversation}/messages', [StaffSupportConversationController::class, 'storeMessage'])->whereNumber('conversation');
+        Route::post('{conversation}/claim', [StaffSupportConversationController::class, 'claim'])->whereNumber('conversation');
+        Route::post('{conversation}/release', [StaffSupportConversationController::class, 'release'])->whereNumber('conversation');
+        Route::post('{conversation}/status', [StaffSupportConversationController::class, 'updateStatus'])->whereNumber('conversation');
+        Route::post('{conversation}/read', [StaffSupportConversationController::class, 'markRead'])->whereNumber('conversation');
+        Route::get('{conversation}/attachments/{attachment}', [StaffSupportConversationController::class, 'attachment'])->whereNumber(['conversation', 'attachment']);
+    });
+
+    Route::prefix('fulfillment-messages')->group(function (): void {
+        Route::get('', [FulfillmentMessageController::class, 'index']);
+        Route::post('{allocation}/messages', [FulfillmentMessageController::class, 'storeMessage'])->whereNumber('allocation');
+    });
+});
+
 // Shared API routes go here.
+Route::post('pos/phone-pairings', [PhonePairingController::class, 'redeem'])->middleware('throttle:30,1');
+Route::middleware(AuthenticatePhoneScanner::class)->group(function (): void {
+    Route::get('pos/phone', [PhonePairingController::class, 'phone']);
+    Route::post('pos/phone/heartbeat', [PhonePairingController::class, 'heartbeat']);
+    Route::delete('pos/phone', [PhonePairingController::class, 'end']);
+    Route::post('pos/phone/scans', [PhoneScanController::class, 'store']);
+    Route::get('pos/phone/scans/{requestId}', [PhoneScanController::class, 'show'])->whereUuid('requestId');
+});
 
 // Customer chat widget: open to guests (the widget sends no token).
 // The chatbot service has no rate limit of its own (INTEGRATION.md section 7).

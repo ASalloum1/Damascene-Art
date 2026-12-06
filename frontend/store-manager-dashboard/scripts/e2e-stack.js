@@ -1,6 +1,6 @@
-// Starts everything the store-manager dashboard's e2e tests need: the Laravel
-// backend on a freshly seeded SQLite database, the customer site (which owns
-// the shared login page), and this app, all pointed at that backend.
+// Starts the shared reviewer-to-requester E2E environment: a fresh Laravel
+// database, the customer login at `/`, manager app at `/store/`, and Admin at
+// `/admin/`, all on one origin and pointed at the same backend.
 // Adapted from frontend/Admin-panel/scripts/e2e-stack.js. The difference: this
 // app has no login screen of its own, so the browser signs in on the customer
 // site at "/" and is sent to "/store/", as in `npm run dev` in frontend/.
@@ -10,8 +10,8 @@
 //
 //   PORT  the port the browser uses (the runner passes the free port it picked)
 //
-// On PORT, this app's Vite server answers /store/ and proxies every other path
-// to the customer site's Vite server on a free port of its own. Both share the
+// On PORT, this app's Vite server answers /store/, routes /admin/ to Admin
+// Vite, and proxies remaining paths to the customer site on its own free port. Both share the
 // origin, so the separate customer and staff cookie sessions work through the
 // same browser origin.
 //
@@ -20,7 +20,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { createServer as createHttpServer } from 'node:http';
-import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { accessSync, constants, existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,8 +30,12 @@ const customerDir = path.resolve(appDir, '../customer-guest');
 const adminDir = path.resolve(appDir, '../Admin-panel');
 const backendDir = path.resolve(appDir, '../../backend');
 const databasePath = process.env.E2E_DATABASE_PATH || path.join(backendDir, 'database', 'e2e-store.sqlite');
+const cachePath = path.resolve(`${databasePath}.cache`);
+mkdirSync(cachePath, { recursive: true });
+accessSync(cachePath, constants.W_OK);
 const BACKEND_READY_TIMEOUT_MS = 60_000;
 const standalone = process.env.E2E_STANDALONE === 'true';
+// Opt-in Admin-to-store treasury check; it reaches Admin through this stack's /admin/ route.
 const crossPanelTreasury = process.env.E2E_TREASURY_CROSS_PANEL === 'true';
 const APP_BASE = standalone ? '/' : '/store/';
 
@@ -45,22 +49,22 @@ if (!existsSync(path.join(backendDir, 'vendor', 'autoload.php'))) {
 if (!existsSync(path.join(customerDir, 'node_modules', 'vite'))) {
   fail('main', `the customer site serves the login page; run "npm ci" in ${customerDir}`);
 }
-if (crossPanelTreasury && !existsSync(path.join(adminDir, 'node_modules', 'vite'))) {
-  fail('main', `the cross-panel treasury check needs Admin Vite; run "npm ci" in ${adminDir}`);
+if (!standalone && !existsSync(path.join(adminDir, 'node_modules', 'vite'))) {
+  fail('main', `the admin reviewer portal serves /admin/ in this stack; run "npm ci" in ${adminDir}`);
 }
 
+const handedOut = new Set([appPort]);
 const backendPort = await freePort();
+const reverbPort = await freePort();
 const customerPort = await freePort();
+const adminPort = standalone ? null : await freePort();
 const sceneServicePort = await freePort();
-let adminPort;
-if (crossPanelTreasury) {
-  const occupiedPorts = new Set([appPort, backendPort, customerPort, sceneServicePort]);
-  do { adminPort = await freePort(); } while (occupiedPorts.has(adminPort));
-}
 const backendUrl = `http://127.0.0.1:${backendPort}`;
+const reverbUrl = `http://127.0.0.1:${reverbPort}`;
+const reverbAppKey = 'damascene-e2e-key';
 const customerUrl = `http://127.0.0.1:${customerPort}`;
+const adminUrl = adminPort ? `http://127.0.0.1:${adminPort}` : null;
 const sceneServiceUrl = `http://127.0.0.1:${sceneServicePort}`;
-const adminUrl = crossPanelTreasury ? `http://127.0.0.1:${adminPort}` : null;
 const sceneImageBase64 = readFileSync(path.join(appDir, 'tests/fixtures/product-request.png')).toString('base64');
 const sceneService = createHttpServer(async (request, response) => {
   const url = new URL(request.url, sceneServiceUrl);
@@ -105,20 +109,24 @@ const backendEnv = {
   APP_DEBUG: 'true',
   APP_KEY: `base64:${randomBytes(32).toString('base64')}`,
   APP_URL: backendUrl,
-  CORS_ALLOWED_ORIGINS: [
-    `http://127.0.0.1:${appPort}`,
-    customerUrl,
-    ...(adminUrl ? [adminUrl] : []),
-  ].join(','),
-  SANCTUM_STATEFUL_DOMAINS: [
-    `127.0.0.1:${appPort}`,
-    `127.0.0.1:${customerPort}`,
-    ...(adminPort ? [`127.0.0.1:${adminPort}`] : []),
-  ].join(','),
+  CORS_ALLOWED_ORIGINS: `http://127.0.0.1:${appPort},${customerUrl}`,
+  SANCTUM_STATEFUL_DOMAINS: `127.0.0.1:${appPort},127.0.0.1:${customerPort}`,
   DB_CONNECTION: 'sqlite',
   DB_DATABASE: databasePath,
+  // Share cache across PHP/Reverb without polling the business database during writes.
+  CACHE_STORE: 'file',
+  CACHE_FILE_PATH: cachePath,
   LOG_CHANNEL: 'stderr',
   MAIL_MAILER: 'log',
+  BROADCAST_CONNECTION: 'reverb',
+  REVERB_APP_ID: 'damascene-e2e',
+  REVERB_APP_KEY: reverbAppKey,
+  REVERB_APP_SECRET: 'damascene-e2e-secret',
+  REVERB_HOST: '127.0.0.1',
+  REVERB_PORT: String(reverbPort),
+  REVERB_SCHEME: 'http',
+  REVERB_SERVER_HOST: '127.0.0.1',
+  REVERB_SERVER_PORT: String(reverbPort),
   SCENE_SERVICE_URL: sceneServiceUrl,
   SCENE_SERVICE_API_KEY: 'e2e-scene-key',
 };
@@ -135,6 +143,13 @@ const backend = spawn(
 );
 backend.on('error', (error) => fail('main', `could not start "php artisan serve": ${error.message}`));
 
+const reverb = spawn(
+  'php',
+  ['artisan', 'reverb:start', '--host=127.0.0.1', `--port=${reverbPort}`],
+  { cwd: backendDir, env: backendEnv, stdio: ['ignore', 'inherit', 'inherit'] },
+);
+reverb.on('error', (error) => fail('main', `could not start "php artisan reverb:start": ${error.message}`));
+
 const viteServers = [];
 let stopping = false;
 async function stop(code) {
@@ -147,6 +162,7 @@ async function stop(code) {
       else resolve();
     }),
   ]);
+  if (reverb.exitCode === null && reverb.signalCode === null) reverb.kill('SIGTERM');
   if (backend.exitCode === null && backend.signalCode === null) backend.kill('SIGTERM');
   process.exit(code);
 }
@@ -155,15 +171,25 @@ backend.on('exit', (code, signal) => {
   console.error(`[e2e-stack] main: backend exited (${signal ?? `code ${code}`})`);
   stop(1);
 });
+reverb.on('exit', (code, signal) => {
+  if (stopping) return;
+  console.error(`[e2e-stack] main: reverb exited (${signal ?? `code ${code}`})`);
+  stop(1);
+});
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => stop(0));
 
-await waitForBackend(`${backendUrl}/up`);
-console.log(`[e2e-stack] backend ready at ${backendUrl}`);
+await Promise.all([
+  waitForBackend(`${backendUrl}/up`),
+  waitForPort('127.0.0.1', reverbPort),
+]);
+console.log(`[e2e-stack] backend ready at ${backendUrl}, reverb ready at ${reverbUrl}`);
 
 // Both Vite servers run in this process, so ending this process ends them.
 // Browser API paths are relative; BACKEND_ORIGIN selects the server-side Vite
 // proxy target. HMR is off and tests never edit source files.
 process.env.BACKEND_ORIGIN = backendUrl;
+process.env.REVERB_ORIGIN = reverbUrl;
+process.env.VITE_REVERB_APP_KEY = reverbAppKey;
 process.env.VITE_API_BASE_URL = '';
 if (standalone) {
   process.env.VITE_STANDALONE_STORE_PORT = String(appPort);
@@ -179,6 +205,17 @@ viteServers.push(customer);
 await customer.listen();
 console.log(`[e2e-stack] customer site ready at ${customerUrl}`);
 
+if (adminUrl) {
+  const admin = await createServer({
+    root: adminDir,
+    base: '/admin/',
+    server: { host: '127.0.0.1', port: adminPort, strictPort: true, hmr: false },
+  });
+  viteServers.push(admin);
+  await admin.listen();
+  console.log(`[e2e-stack] admin reviewer ready at ${adminUrl}/admin/`);
+}
+
 if (standalone) {
   let offlineAdminPort;
   do { offlineAdminPort = await freePort(); } while (offlineAdminPort === appPort);
@@ -191,36 +228,44 @@ if (standalone) {
 const store = await createServer({
   root: appDir,
   base: APP_BASE,
+  plugins: [{
+    name: 'e2e-bodyless-readiness',
+    configureServer(server) {
+      // Run before base rewriting, proxying, and HTML fallback. The runner
+      // does not consume readiness bodies, which can crash Undici at EOF.
+      server.middlewares.use((request, response, next) => {
+        if (request.url !== '/__e2e/ready') return next();
+        response.writeHead(204).end();
+      });
+    },
+  }],
   server: {
     host: '127.0.0.1',
     port: appPort,
     strictPort: true,
     hmr: false,
-    proxy: standalone ? {} : { '^/(?!store(/|$))': { target: customerUrl } },
+    proxy: standalone
+      ? {}
+      : {
+          '^/app(?:/|$)': { target: reverbUrl, changeOrigin: false, ws: true },
+          '^/admin(?:/|$)': { target: adminUrl, changeOrigin: false },
+          '^/(?!store(/|$))': { target: customerUrl },
+        },
   },
 });
 viteServers.push(store);
 await store.listen();
-store.printUrls();
 
 if (crossPanelTreasury) {
-  const admin = await createServer({
-    root: adminDir,
-    base: '/',
-    server: { host: '127.0.0.1', port: adminPort, strictPort: true, hmr: false },
-  });
-  viteServers.push(admin);
-  await admin.listen();
-  console.log(`[e2e-stack] Admin panel ready at ${adminUrl}`);
-
+  if (standalone) fail('main', 'the cross-panel treasury check needs the shared /admin/ route; unset E2E_STANDALONE');
   const runtimeConfigDir = path.join(appDir, '.e2e');
   mkdirSync(runtimeConfigDir, { recursive: true });
-  writeFileSync(path.join(runtimeConfigDir, 'treasury-cross-panel.json'), `${JSON.stringify({ adminUrl })}\n`);
+  writeFileSync(
+    path.join(runtimeConfigDir, 'treasury-cross-panel.json'),
+    `${JSON.stringify({ adminUrl: `http://127.0.0.1:${appPort}/admin/` })}\n`,
+  );
 }
-
-await waitForReady(`${customerUrl}/`, 'customer site');
-await waitForReady(`http://127.0.0.1:${appPort}${APP_BASE}`, 'store manager app');
-if (adminUrl) await waitForReady(`${adminUrl}/`, 'Admin panel');
+store.printUrls();
 
 // Deletes the e2e database and rebuilds it from the migrations and seeders,
 // so every run starts from the same data (both manager logins, the catalog and
@@ -301,6 +346,7 @@ async function waitForBackend(url) {
   while (Date.now() < deadline) {
     try {
       const response = await fetch(url, { signal: AbortSignal.timeout(2000) });
+      await response.body?.cancel();
       if (response.ok) return;
     } catch {
       // Not listening yet.
@@ -310,21 +356,26 @@ async function waitForBackend(url) {
   fail('waitForBackend', `backend did not answer ${url} within ${BACKEND_READY_TIMEOUT_MS} ms`);
 }
 
-async function waitForReady(url, name) {
+function waitForPort(host, port) {
   const deadline = Date.now() + BACKEND_READY_TIMEOUT_MS;
-  while (Date.now() < deadline) {
-    try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(2000) });
-      if (response.ok) {
-        console.log(`[e2e-stack] ${name} ready at ${url}`);
-        return;
-      }
-    } catch {
-      // The Vite server may still be finishing its first request.
-    }
-    await new Promise((resolve) => setTimeout(resolve, 250));
-  }
-  fail('waitForReady', `${name} did not answer ${url} within ${BACKEND_READY_TIMEOUT_MS} ms`);
+  return new Promise((resolve, reject) => {
+    const attempt = () => {
+      const socket = net.connect(port, host);
+      socket.once('connect', () => {
+        socket.end();
+        resolve();
+      });
+      socket.once('error', () => {
+        socket.destroy();
+        if (Date.now() >= deadline) {
+          reject(new Error(`port ${host}:${port} did not open within ${BACKEND_READY_TIMEOUT_MS} ms`));
+          return;
+        }
+        setTimeout(attempt, 200);
+      });
+    };
+    attempt();
+  });
 }
 
 function freePort() {
@@ -333,7 +384,8 @@ function freePort() {
     server.on('error', reject);
     server.listen(0, '127.0.0.1', () => {
       const { port } = server.address();
-      server.close(() => resolve(port));
+      // The kernel can return a just-closed port again before its server has taken it.
+      server.close(() => resolve(handedOut.has(port) ? freePort() : (handedOut.add(port), port)));
     });
   });
 }

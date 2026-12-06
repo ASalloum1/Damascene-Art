@@ -33,10 +33,11 @@ test('an admin changes an order status, reviews content, and keeps scene results
   const nav = screen.getByRole('navigation');
 
   await app.open('/');
-  await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
 
   // Orders list: GET /api/admin/orders.
-  await nav.getByRole('button', 'إدارة الطلبات').tap();
+  await nav.getByRole('button', 'طلبات الزبائن').tap();
+  await screen.getByRole('tab', 'كل الطلبات').tap();
   await expect(main.getByRole('heading', 'إدارة الطلبات', { level: 1 })).toBeVisible();
   const orderRow = main.getByRole('row').filter({ hasText: SEED.orderCustomer });
   await expect(orderRow).toBeVisible({ timeout: 10_000 });
@@ -80,7 +81,7 @@ test('an admin changes an order status, reviews content, and keeps scene results
   // Reviews list: GET /api/admin/reviews.
   // The sidebar button's name ends with a badge count that is still mock
   // (AdminLayout.jsx), so match the button by its text instead.
-  await nav.getByRole('button').filter({ hasText: 'إدارة التقييمات' }).tap();
+  await nav.getByRole('button').filter({ hasText: 'التقييمات والمراجعات' }).tap();
   await expect(main.getByRole('heading', 'إدارة التقييمات', { level: 1 })).toBeVisible();
   const reviewCard = main.getByRole('article').filter({ hasText: SEED.reviewText });
   await expect(reviewCard).toBeVisible({ timeout: 10_000 });
@@ -109,13 +110,38 @@ test('an admin changes an order status, reviews content, and keeps scene results
     generationHandled.resolve();
   });
 
-  await nav.getByRole('button', 'مشهد تسويقي').tap();
+  await nav.getByRole('button', 'توليد المشهد التسويقي').tap();
   await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible();
   const chooseProduct = async (name: string) => {
     await main.getByLabel('ابحث عن منتج').fill(name);
     await main.getByRole('option', new RegExp(name)).tap();
   };
   await chooseProduct('Mosaic Mirror');
+  const productSearch = main.getByLabel('ابحث عن منتج');
+  expect(await browser.evaluate(() => document.activeElement?.getAttribute('aria-label') === 'ابحث عن منتج')).toBe(true);
+  await productSearch.fill('Wooden Box');
+  const woodenBoxOption = main.getByRole('option', /Wooden Box/);
+  await expect(woodenBoxOption).toBeVisible();
+  await woodenBoxOption.tap();
+  await expect(main.getByText('Wooden Box', { exact: true })).toBeVisible();
+  await productSearch.fill('Mosaic Mirror');
+  await expect(main.getByRole('option', /Mosaic Mirror/)).toBeVisible();
+  await main.getByRole('option', /Mosaic Mirror/).tap();
+  await productSearch.fill('Wooden Box');
+  const keyboardOption = main.getByRole('option', /Wooden Box/);
+  await expect(keyboardOption).toBeVisible();
+  await productSearch.press('Tab');
+  await browser.keyboard.press('Tab');
+  expect(await browser.evaluate(() => document.activeElement?.getAttribute('role'))).toBe('option');
+  await browser.keyboard.press('Enter');
+  await expect(main.getByText('Wooden Box', { exact: true })).toBeVisible();
+  await productSearch.fill('Mosaic Mirror');
+  await expect(main.getByRole('option', /Mosaic Mirror/)).toBeVisible();
+  await main.getByRole('option', /Mosaic Mirror/).tap();
+  await productSearch.fill('Wooden Box');
+  await expect(keyboardOption).toBeVisible();
+  await main.getByRole('button', 'منطقة رفع الصورة').focus();
+  await expect(main.getByRole('listbox')).toHaveCount(0);
   await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles('tests/fixtures/product-request.png');
   const theme = main.getByRole('button', 'اختيار النمط: دمشق القديمة');
   await expect(theme).toBeVisible();

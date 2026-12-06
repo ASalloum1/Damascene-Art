@@ -165,20 +165,14 @@ class WholeSystemFlowTest extends TestCase
             ->assertJsonMissing(['email' => 'customer@example.com']);
 
         $this->getJson('/api/store-manager/messages')
-            ->assertOk()
-            ->assertJsonFragment([
-                'subject' => 'Question about my order',
-            ])
-            ->assertJsonFragment([
-                'subject' => 'طلب مخصص: Furniture',
-            ]);
+            ->assertForbidden();
 
         $this->getJson('/api/store-manager/notifications')
             ->assertOk()
             ->assertJsonFragment([
                 'type' => 'order',
             ])
-            ->assertJsonFragment([
+            ->assertJsonMissing([
                 'type' => 'message',
             ])
             ->assertJsonFragment([
@@ -202,7 +196,7 @@ class WholeSystemFlowTest extends TestCase
             'link' => '/admin/orders/'.$orderId,
         ]);
 
-        $this->assertDatabaseHas('system_notifications', [
+        $this->assertDatabaseMissing('system_notifications', [
             'audience' => 'store-manager',
             'store_id' => $store->id,
             'type' => 'message',

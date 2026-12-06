@@ -4,6 +4,7 @@ import net from 'node:net';
 
 const publicPort = Number(process.env.PUBLIC_PORT || 5173);
 const backendOrigin = new URL(process.env.BACKEND_ORIGIN || 'http://127.0.0.1:8000');
+const reverbOrigin = new URL(process.env.REVERB_ORIGIN || 'http://127.0.0.1:8080');
 
 const routes = [
   {
@@ -33,6 +34,13 @@ const backend = {
   protocol: backendOrigin.protocol,
 };
 
+const reverb = {
+  name: 'reverb',
+  targetHost: reverbOrigin.hostname,
+  targetPort: Number(reverbOrigin.port || (reverbOrigin.protocol === 'https:' ? 443 : 80)),
+  protocol: reverbOrigin.protocol,
+};
+
 function splitUrl(rawUrl = '/') {
   const qIndex = rawUrl.indexOf('?');
   if (qIndex === -1) {
@@ -52,6 +60,10 @@ function ensureTrailingSlashRedirect(pathname) {
 
 function resolveRoute(rawUrl = '/') {
   const { pathname, search } = splitUrl(rawUrl);
+
+  if (pathname === '/app' || pathname.startsWith('/app/')) {
+    return { route: reverb, upstreamPath: `${pathname}${search}` };
+  }
 
   if (['/api', '/sanctum', '/storage'].some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
     return { route: backend, upstreamPath: `${pathname}${search}` };

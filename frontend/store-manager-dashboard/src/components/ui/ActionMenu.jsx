@@ -7,9 +7,28 @@ import styles from './ActionMenu.module.css';
  *
  * @param {Array<{label, icon, onClick, danger?, disabled?}>} actions
  */
-export default function ActionMenu({ actions = [] }) {
+export default function ActionMenu({ actions = [], label = 'خيارات' }) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef(null);
+  const triggerRef = useRef(null);
+  const focusEdgeRef = useRef('first');
+
+  const enabledItems = () => Array.from(containerRef.current?.querySelectorAll('[role="menuitem"]:not([disabled])') ?? []);
+
+  // Focus the first (or, after ArrowUp, last) enabled item on open.
+  useEffect(() => {
+    if (!isOpen) return;
+    const frame = window.requestAnimationFrame(() => {
+      const items = enabledItems();
+      items[focusEdgeRef.current === 'last' ? items.length - 1 : 0]?.focus();
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [isOpen]);
+
+  function openMenu(edge = 'first') {
+    focusEdgeRef.current = edge;
+    setIsOpen(true);
+  }
 
   // Close on click outside
   useEffect(() => {
@@ -23,11 +42,32 @@ export default function ActionMenu({ actions = [] }) {
     return () => document.removeEventListener('click', handleClick, { capture: true });
   }, [isOpen]);
 
-  // Close on Escape key
+  // Arrow, Home, End and Escape handling (prototype commit 24c50983).
   useEffect(() => {
     if (!isOpen) return;
     const handleKey = (e) => {
-      if (e.key === 'Escape') setIsOpen(false);
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsOpen(false);
+        triggerRef.current?.focus();
+        return;
+      }
+      if (e.key === 'Tab') {
+        setIsOpen(false);
+        return;
+      }
+      const items = enabledItems();
+      const current = items.indexOf(document.activeElement);
+      const target = {
+        ArrowDown: (current + 1) % items.length,
+        ArrowUp: current > 0 ? current - 1 : items.length - 1,
+        Home: 0,
+        End: items.length - 1,
+      }[e.key];
+      if (target === undefined || !items.length) return;
+      e.preventDefault();
+      items[target]?.focus();
     };
     document.addEventListener('keydown', handleKey);
     return () => document.removeEventListener('keydown', handleKey);
@@ -36,14 +76,20 @@ export default function ActionMenu({ actions = [] }) {
   return (
     <div ref={containerRef} className={styles.container}>
       <button
+        ref={triggerRef}
         type="button"
         className={[styles.trigger, isOpen ? styles.triggerOpen : '']
           .filter(Boolean)
           .join(' ')}
-        onClick={() => setIsOpen((v) => !v)}
+        onClick={() => (isOpen ? setIsOpen(false) : openMenu())}
+        onKeyDown={(e) => {
+          if (isOpen || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
+          e.preventDefault();
+          openMenu(e.key === 'ArrowUp' ? 'last' : 'first');
+        }}
         aria-haspopup="menu"
         aria-expanded={isOpen}
-        aria-label="خيارات"
+        aria-label={label}
       >
         <MoreVertical size={18} strokeWidth={1.8} />
       </button>

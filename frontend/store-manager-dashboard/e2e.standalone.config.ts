@@ -14,6 +14,7 @@ export default {
       engine: web(),
       app: {
         url: 'http://127.0.0.1:0',
+        readyUrl: 'http://127.0.0.1:{port}/__e2e/ready',
         command: {
           executable: process.execPath,
           args: ['scripts/e2e-stack.js'],

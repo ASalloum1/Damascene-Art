@@ -1,0 +1,211 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  AUTH_REQUIRED_PAGES,
+  buildStorefrontUrl,
+  formatStorefrontTitle,
+  getActiveNavId,
+  parseShopQuery,
+  parseStorefrontLocation,
+  resolveHistoryAction,
+  serializeShopQuery,
+} from '../src/router/storefrontRoutes.js';
+
+test('parses clean static storefront paths and dynamic detail paths', () => {
+  assert.deepEqual(parseStorefrontLocation('/', ''), { pageId: 'home', params: null, query: {} });
+  assert.deepEqual(parseStorefrontLocation('/shop', ''), { pageId: 'shop', params: null, query: {} });
+  assert.deepEqual(parseStorefrontLocation('/shop/', ''), { pageId: 'shop', params: null, query: {} });
+  assert.deepEqual(parseStorefrontLocation('/products/42', ''), {
+    pageId: 'product',
+    params: { productId: '42' },
+    query: {},
+  });
+  assert.deepEqual(parseStorefrontLocation('/categories', ''), {
+    pageId: 'category',
+    params: null,
+    query: {},
+  });
+  assert.deepEqual(parseStorefrontLocation('/categories/7', ''), {
+    pageId: 'category',
+    params: { categoryId: '7' },
+    query: {},
+  });
+  assert.deepEqual(parseStorefrontLocation('/orders', ''), {
+    pageId: 'my-orders',
+    params: null,
+    query: {},
+  });
+  assert.deepEqual(parseStorefrontLocation('/orders/19', ''), {
+    pageId: 'my-orders',
+    params: { orderId: '19' },
+    query: {},
+  });
+  assert.deepEqual(parseStorefrontLocation('/tracking', ''), {
+    pageId: 'tracking',
+    params: null,
+    query: {},
+  });
+  assert.deepEqual(parseStorefrontLocation('/tracking/19', ''), {
+    pageId: 'tracking',
+    params: { orderId: '19' },
+    query: {},
+  });
+  assert.deepEqual(parseStorefrontLocation('/staff/login', ''), {
+    pageId: 'staff-login',
+    params: null,
+    query: {},
+  });
+  assert.deepEqual(parseStorefrontLocation('/confirmation', '', { order: { id: 5 } }), {
+    pageId: 'confirmation',
+    params: { order: { id: 5 } },
+    query: {},
+  });
+});
+
+test('returns not-found for unknown paths and invalid dynamic identifiers', () => {
+  assert.equal(parseStorefrontLocation('/non-existent', '').pageId, 'not-found');
+  assert.equal(parseStorefrontLocation('/products', '').pageId, 'not-found');
+  assert.equal(parseStorefrontLocation('/products/abc', '').pageId, 'not-found');
+  assert.equal(parseStorefrontLocation('/products/0', '').pageId, 'not-found');
+  assert.equal(parseStorefrontLocation('/categories/xyz', '').pageId, 'not-found');
+  assert.equal(parseStorefrontLocation('/orders/-1', '').pageId, 'not-found');
+  assert.equal(parseStorefrontLocation('/tracking/bad', '').pageId, 'not-found');
+});
+
+test('parses and serializes shop filters, search query, and scene-editor tab', () => {
+  const shopParsed = parseStorefrontLocation(
+    '/shop',
+    '?store=2&category=5&min_price=10&max_price=200&min_rating=4&in_stock=1&sort=price-asc&page=2',
+  );
+  assert.equal(shopParsed.pageId, 'shop');
+  assert.deepEqual(parseShopQuery(shopParsed.query), {
+    filters: {
+      storeId: '2',
+      categoryId: '5',
+      minPrice: '10',
+      maxPrice: '200',
+      minRating: 4,
+      inStockOnly: true,
+      sort: 'price-asc',
+    },
+    page: 2,
+  });
+
+  // Default values are omitted from serialized query string.
+  assert.equal(
+    serializeShopQuery({
+      storeId: '',
+      categoryId: '5',
+      minPrice: '',
+      maxPrice: '',
+      minRating: 0,
+      inStockOnly: false,
+      sort: 'newest',
+    }, 1),
+    '?category=5',
+  );
+  assert.equal(
+    serializeShopQuery({
+      storeId: '',
+      categoryId: '',
+      minPrice: '',
+      maxPrice: '',
+      minRating: 0,
+      inStockOnly: false,
+      sort: 'newest',
+    }, 1),
+    '',
+  );
+
+  const searchParsed = parseStorefrontLocation('/search', '?q=Copper+Tray');
+  assert.deepEqual(searchParsed, {
+    pageId: 'search',
+    params: { query: 'Copper Tray' },
+    query: { q: 'Copper Tray' },
+  });
+
+  const sceneParsed = parseStorefrontLocation('/scene-editor', '?tab=catalog');
+  assert.deepEqual(sceneParsed, {
+    pageId: 'scene-editor',
+    params: { tab: 'catalog' },
+    query: { tab: 'catalog' },
+  });
+});
+
+test('builds clean URLs with Western digits and omits default query params', () => {
+  assert.equal(buildStorefrontUrl('home'), '/');
+  assert.equal(buildStorefrontUrl('shop'), '/shop');
+  assert.equal(buildStorefrontUrl('product', { productId: 42 }), '/products/42');
+  assert.equal(buildStorefrontUrl('category', { categoryId: 7 }), '/categories/7');
+  assert.equal(buildStorefrontUrl('category'), '/categories');
+  assert.equal(buildStorefrontUrl('my-orders'), '/orders');
+  assert.equal(buildStorefrontUrl('my-orders', { orderId: 19 }), '/orders/19');
+  assert.equal(buildStorefrontUrl('tracking', { orderId: 19 }), '/tracking/19');
+  assert.equal(buildStorefrontUrl('search', { query: 'Copper Tray' }), '/search?q=Copper+Tray');
+  assert.equal(buildStorefrontUrl('scene-editor', { tab: 'catalog' }), '/scene-editor?tab=catalog');
+  assert.equal(buildStorefrontUrl('scene-editor', { tab: 'upload' }), '/scene-editor');
+  assert.equal(buildStorefrontUrl('confirmation'), '/confirmation');
+  assert.equal(buildStorefrontUrl('staff-login'), '/staff/login');
+});
+
+test('enforces browser history policy for push vs replace vs noop', () => {
+  // Normal page navigation pushes a new entry.
+  assert.equal(
+    resolveHistoryAction({ fromUrl: '/', toUrl: '/shop', fromPage: 'home', toPage: 'shop' }),
+    'push',
+  );
+  // Navigating to the exact same URL does not push a duplicate entry.
+  assert.equal(
+    resolveHistoryAction({ fromUrl: '/account', toUrl: '/account', fromPage: 'account', toPage: 'account' }),
+    'none',
+  );
+  // Checkout -> confirmation replaces checkout so Back never returns to checkout.
+  assert.equal(
+    resolveHistoryAction({ fromUrl: '/checkout', toUrl: '/confirmation', fromPage: 'checkout', toPage: 'confirmation' }),
+    'replace',
+  );
+  // Explicit replace option (filters, tabs, login redirect, logout, guard redirect).
+  assert.equal(
+    resolveHistoryAction({ fromUrl: '/shop', toUrl: '/shop?sort=price-asc', fromPage: 'shop', toPage: 'shop', replace: true }),
+    'replace',
+  );
+  // Protected pages include confirmation so Back after logout cannot expose order details.
+  assert.equal(AUTH_REQUIRED_PAGES.has('confirmation'), true);
+  assert.equal(AUTH_REQUIRED_PAGES.has('account'), true);
+  assert.equal(AUTH_REQUIRED_PAGES.has('shop'), false);
+});
+
+test('formats unified document.title in Arabic and English with Western digits', () => {
+  assert.equal(
+    formatStorefrontTitle('home', { language: 'ar' }),
+    'الرئيسية | متجر الزبائن: فن دمشقي',
+  );
+  assert.equal(
+    formatStorefrontTitle('shop', { language: 'ar' }),
+    'المتجر | متجر الزبائن: فن دمشقي',
+  );
+  assert.equal(
+    formatStorefrontTitle('product', { language: 'ar', entityTitle: 'Copper Tray' }),
+    'Copper Tray | متجر الزبائن: فن دمشقي',
+  );
+  assert.equal(
+    formatStorefrontTitle('not-found', { language: 'ar' }),
+    'الصفحة غير موجودة (404) | متجر الزبائن: فن دمشقي',
+  );
+  assert.equal(
+    formatStorefrontTitle('home', { language: 'en' }),
+    'Home | Customer Storefront: Damascene Art',
+  );
+  assert.equal(
+    formatStorefrontTitle('not-found', { language: 'en' }),
+    'Page Not Found (404) | Customer Storefront: Damascene Art',
+  );
+});
+
+test('maps pages to active navbar link ids', () => {
+  assert.equal(getActiveNavId('home'), 'home');
+  assert.equal(getActiveNavId('shop'), 'shop');
+  assert.equal(getActiveNavId('product'), 'shop');
+  assert.equal(getActiveNavId('category'), 'shop');
+  assert.equal(getActiveNavId('not-found'), null);
+});

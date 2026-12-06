@@ -1,0 +1,88 @@
+[
+  {
+    "factor": 0,
+    "results": {
+      "baseline": {
+        "match": true,
+        "durationMs": 25.18361500000003
+      },
+      "candidate": {
+        "match": true,
+        "durationMs": 31.86061499999994
+      }
+    }
+  },
+  {
+    "factor": 0.02,
+    "results": {
+      "baseline": {
+        "match": true,
+        "durationMs": 12.985210000000052
+      },
+      "candidate": {
+        "match": true,
+        "durationMs": 12.02155700000003
+      }
+    }
+  },
+  {
+    "factor": 0.04,
+    "results": {
+      "baseline": {
+        "match": false,
+        "error": "ChecksumException",
+        "durationMs": 5.324869999999919
+      },
+      "candidate": {
+        "match": false,
+        "error": "ChecksumException",
+        "durationMs": 5.453972999999905
+      }
+    }
+  },
+  {
+    "factor": 0.08,
+    "results": {
+      "baseline": {
+        "match": false,
+        "error": "ChecksumException",
+        "durationMs": 4.481033000000025
+      },
+      "candidate": {
+        "match": false,
+        "error": "ChecksumException",
+        "durationMs": 5.253693999999996
+      }
+    }
+  },
+  {
+    "factor": 0.12,
+    "results": {
+      "baseline": {
+        "match": false,
+        "error": "ChecksumException",
+        "durationMs": 6.234765999999922
+      },
+      "candidate": {
+        "match": false,
+        "error": "ChecksumException",
+        "durationMs": 5.104569000000083
+      }
+    }
+  },
+  {
+    "factor": "browser-hard",
+    "results": {
+      "baseline": {
+        "match": false,
+        "error": "ChecksumException",
+        "durationMs": 3.061362000000031
+      },
+      "candidate": {
+        "match": false,
+        "error": "ChecksumException",
+        "durationMs": 2.9148500000000013
+      }
+    }
+  }
+]

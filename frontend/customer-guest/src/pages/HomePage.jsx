@@ -62,7 +62,7 @@ export function HomePage({ onNavigate }) {
 
   const openProduct = (productId) => {
     setSelectedProductId(productId);
-    onNavigate?.('product');
+    onNavigate?.('product', { productId });
   };
 
   const loadError = (
