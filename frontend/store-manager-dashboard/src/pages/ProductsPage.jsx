@@ -445,8 +445,13 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       }
       // The Online Manager adds stock to the online store at once (approved prototype: "Add & Approve Now").
       if (onlineManager) {
-        await request('directAddProductRequest', body);
-        showToast({ message: english ? 'The quantity was added to the Online store.' : 'أُضيفت الكمية مباشرة إلى متجر الأونلاين', type: 'success' });
+        const result = await request('directAddProductRequest', body);
+        // ADR 0011: the card exists, but its approved scene still awaits publication.
+        if (result?.request?.scene_publication_pending) {
+          showToast({ message: english ? 'The product was added, but its marketing scene could not be published yet. Add it again from «Edit Card».' : 'أُضيف الصنف، لكن تعذّر نشر المشهد التسويقي بعد. أضفه مجدداً من «تعديل البطاقة».', type: 'warning' });
+        } else {
+          showToast({ message: english ? 'The quantity was added to the Online store.' : 'أُضيفت الكمية مباشرة إلى متجر الأونلاين', type: 'success' });
+        }
         closeAfterSubmit();
         return;
       }

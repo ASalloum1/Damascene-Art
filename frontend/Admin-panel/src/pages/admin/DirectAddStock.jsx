@@ -91,8 +91,13 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
       directAddGalleryFields(gallery).forEach(([key, value]) => body.append(key, value));
     }
     try {
-      await directAddProductRequest(body);
-      showToast({ message: english ? 'The quantity was added to the selected location.' : 'أُضيفت الكمية إلى الموقع المختار', type: 'success' });
+      const result = await directAddProductRequest(body);
+      // ADR 0011: the card exists, but its approved scene still awaits publication.
+      if (result?.request?.scene_publication_pending) {
+        showToast({ message: english ? 'The product was added, but its marketing scene could not be published yet. Add it again from «Edit Card».' : 'أُضيف الصنف، لكن تعذّر نشر المشهد التسويقي بعد. أضفه مجدداً من «تعديل البطاقة».', type: 'warning' });
+      } else {
+        showToast({ message: english ? 'The quantity was added to the selected location.' : 'أُضيفت الكمية إلى الموقع المختار', type: 'success' });
+      }
       onAdded?.();
       onClose();
     } catch (error) {
