@@ -55,6 +55,15 @@ async function settleOn(browser, regionName: string) {
   }, regionName);
 }
 
+/** Brings one gallery card into view before an evidence screenshot, so the shot shows the scene inside the gallery. */
+async function settleOnCard(browser, cardName: string) {
+  await browser.evaluate(async (name: string) => {
+    const card = [...document.querySelectorAll('article[aria-label]')].find((node) => node.getAttribute('aria-label') === name);
+    card?.scrollIntoView({ block: 'center' });
+    await new Promise((resolve) => { setTimeout(resolve, 450); });
+  }, cardName);
+}
+
 /** The open lightbox shows the full photo at a real size, not just its thumbnails. */
 async function lightboxImageWidth(browser) {
   return browser.evaluate(async () => {
@@ -367,11 +376,11 @@ test('an admin adds a generated scene to a new card in the direct-add window', {
   await expect(scene.getByRole('button', 'إعادة التوليد')).toBeDisabled();
   await expect(scene.getByRole('alert')).toBeVisible();
   expect(ARABIC_INDIC_DIGITS.test(await intake.textContent() ?? '')).toBe(false);
-  await settleOn(browser, 'مشهد تسويقي');
+  await settleOnCard(browser, 'صورة المنتج رقم 5');
   await app.screenshot('direct-add-scene-ar-light-1280');
   await browser.setViewport({ width: 390, height: 844 });
   expect(await noHorizontalScroll(browser)).toBe(true);
-  await settleOn(browser, 'مشهد تسويقي');
+  await settleOnCard(browser, 'صورة المنتج رقم 5');
   await app.screenshot('direct-add-scene-ar-light-390');
   await browser.setViewport({ width: 1280, height: 900 });
 

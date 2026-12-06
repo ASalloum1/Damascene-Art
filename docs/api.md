@@ -2701,7 +2701,7 @@ Customer product responses (`images`) list the primary first, then the remaining
 | `quantity` | required integer, at least 1 |
 | `name`, `details`, `price` | required without `product_id` |
 | `images[]` | new card gallery in display order: 1–5 JPEG/PNG/WebP files, max 5 MB each |
-| `primary_index` | optional 0-based gallery position; defaults to `0`. Without a scene it indexes `images[]`; with `scene_draft_id` it counts over the combined order (uploads plus the scene) and may point at the scene |
+| `primary_index` | optional 0-based gallery position; defaults to the first upload (`0`, or `1` when `scene_index` is `0`), never the scene. Without a scene it indexes `images[]`; with `scene_draft_id` it counts over the combined order (uploads plus the scene) and may point at the scene |
 | `scene_draft_id` | optional UUID of the actor's own pending product-less draft from `POST /staff/scene/marketing`. Cannot be combined with `product_id`. The scene counts toward the five-image limit (`422` on `images` when uploads plus the scene exceed five) |
 | `scene_index` | optional 0-based position of the scene in the gallery; defaults to last |
 | `image` | legacy single image (max 5 MB, like `images[]`), treated as a one-image gallery. Cannot be combined with `images`. |

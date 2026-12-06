@@ -31,6 +31,15 @@ async function settleOn(browser, regionName: string) {
   }, regionName);
 }
 
+/** Brings one gallery card into view before an evidence screenshot, so the shot shows the scene inside the gallery. */
+async function settleOnCard(browser, cardName: string) {
+  await browser.evaluate(async (name: string) => {
+    const card = [...document.querySelectorAll('[role="dialog"] article[aria-label]')].find((node) => node.getAttribute('aria-label') === name);
+    card?.scrollIntoView({ block: 'center' });
+    await new Promise((resolve) => { setTimeout(resolve, 450); });
+  }, cardName);
+}
+
 test('a branch manager adds a generated scene to a new product request', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const product = `E2E Branch Scene ${Date.now()}`;
@@ -66,7 +75,7 @@ test('a branch manager adds a generated scene to a new product request', { sessi
   await app.screenshot('branch-add-scene-ar-light-1280');
   await browser.setViewport({ width: 390, height: 844 });
   await expectNoHorizontalScroll(browser);
-  await settleOn(browser, 'مشهد تسويقي');
+  await settleOnCard(browser, 'صورة المنتج رقم 3');
   await app.screenshot('branch-add-scene-ar-light-390');
   await browser.setViewport({ width: 1280, height: 800 });
 
@@ -115,7 +124,7 @@ test('a branch manager proposes a generated scene in an English dark edit reques
   await expect(sceneCard.getByText('Added')).toBeVisible();
   await expect(sceneCard.getByText('Primary Photo')).toHaveCount(0);
   await expect(gallery.getByText(`${saved + 1} / 5`, { exact: true })).toBeVisible();
-  await settleOn(browser, 'Marketing Scene');
+  await settleOnCard(browser, `Product photo ${saved + 1}`);
   await app.screenshot('branch-edit-scene-en-dark-1280');
   await browser.setViewport({ width: 390, height: 844 });
   await expectNoHorizontalScroll(browser);
@@ -161,7 +170,7 @@ test('an online manager fills the fifth photo with a generated scene in the add 
   await dialog.getByLabel('المادة والمواصفات').fill('صندوق صدف دمشقي');
   await dialog.getByLabel('السعر المقترح').fill('130');
   await dialog.getByLabel('الكمية الواردة').fill('1');
-  await settleOn(browser, 'مشهد تسويقي');
+  await settleOnCard(browser, 'صورة المنتج رقم 5');
   await app.screenshot('online-add-scene-ar-light-1280');
 
   const [response] = await Promise.all([
