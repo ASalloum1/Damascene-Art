@@ -190,7 +190,7 @@ test('the online add and edit windows show the scene section and raise toasts in
     json: { data: { request: { id: 9101, number: 'PR-9101', type: 'addition', status: 'approved', decision: 'direct_add', scene_publication_pending: true } } },
   }));
 
-  async function addWithPendingScene(english: boolean) {
+  async function addProduct(english: boolean, { pending = true } = {}) {
     await main.getByRole('button', english ? 'Add Product' : 'إضافة منتج', { exact: true }).tap();
     const dialog = screen.getByRole('dialog', english ? 'Add New Product' : 'إضافة صنف جديد');
     const galleryName = english ? 'Product Photos' : 'صور المنتج';
@@ -218,7 +218,9 @@ test('the online add and edit windows show the scene section and raise toasts in
     await dialog.getByRole('button', english ? 'Add & Approve Now' : 'إضافة واعتماد مباشرة').tap();
     await expectToast(screen, browser, {
       english,
-      text: english ? 'The product was added, but its marketing scene could not be published yet.' : 'أُضيف الصنف، لكن تعذّر نشر المشهد التسويقي بعد.',
+      text: !pending
+        ? (english ? 'The quantity was added to the Online store.' : 'أُضيفت الكمية مباشرة إلى متجر الأونلاين')
+        : (english ? 'The product was added, but its marketing scene could not be published yet.' : 'أُضيف الصنف، لكن تعذّر نشر المشهد التسويقي بعد.'),
     });
     await expect(dialog).toHaveCount(0);
   }
@@ -226,7 +228,7 @@ test('the online add and edit windows show the scene section and raise toasts in
   await usePreferences(app, browser, 'en', 'dark');
   await browser.setViewport({ width: 1280, height: 800 });
   await screen.getByRole('navigation', 'Main navigation').getByRole('button', 'Products', { exact: true }).tap();
-  await addWithPendingScene(true);
+  await addProduct(true);
 
   // The online «تعديل البطاقة» window: live gallery, then the scene section, then the fields.
   await main.getByLabel('Search name or QR...').fill('Mosaic Mirror');
@@ -244,5 +246,9 @@ test('the online add and edit windows show the scene section and raise toasts in
 
   await usePreferences(app, browser, 'ar', 'light');
   await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'إدارة المنتجات').tap();
-  await addWithPendingScene(false);
+  await addProduct(false);
+
+  // The real direct add, unstubbed: its success toast in Arabic.
+  await browser.unroute('**/api/online-manager/product-requests/direct-add');
+  await addProduct(false, { pending: false });
 });
