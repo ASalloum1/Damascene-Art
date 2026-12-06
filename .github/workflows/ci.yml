@@ -42,6 +42,11 @@ jobs:
         if: matrix.app == 'store-manager-dashboard'
         run: npm run verify:zxing-patch
 
+      # Scanner unit tests, including the ZXing pairing decoder corpus.
+      - name: Scanner unit tests
+        if: matrix.app == 'store-manager-dashboard'
+        run: npm run test:unit
+
       - name: Lint
         run: npm run lint
 

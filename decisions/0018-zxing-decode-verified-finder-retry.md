@@ -12,6 +12,7 @@ The dashboard decodes QR codes with ZXing: product labels in the in-app camera s
 
 - Port the upstream ZXing Java triangle checks (`d8845fcf`, `653ac2a3`, `282319c8`) into the local patch.
 - Add a retry that upstream does not have: when the chosen triple does not decode, rescan without the early stop and try up to 8 other confirmed triples, closest to an isosceles right triangle first; Reed-Solomon decoding decides which is the code. It runs only after three or more centers were confirmed, and the original error is rethrown when all fail.
+- Amended 2026-12-06 (owner decision, [#183](https://github.com/ASalloum1/Damascene-Art/issues/183)): the retry scan also skips no rows. The first version still jumped down the image after two confirmed centers, so a real corner confirmed only once never became a candidate: 1 of 600 seeded pairing payloads failed when its 2 px/module image was scaled to 150, 228, 264 or 352 px in Chromium. `tests/zxing-pairing-corpus.test.mjs` guards this in CI.
 
 ## Rationale
 
