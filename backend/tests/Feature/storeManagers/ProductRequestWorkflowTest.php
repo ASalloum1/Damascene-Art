@@ -815,6 +815,14 @@ class ProductRequestWorkflowTest extends TestCase
         $this->assertDatabaseCount('products', 0);
         $this->assertDatabaseCount('product_images', 0);
         $this->assertCount(0, Storage::disk('public')->allFiles());
+
+        $existing = $this->createProduct(Store::query()->where('system_key', 'online-store')->firstOrFail(), amount: 0);
+        $this->post('/api/online-manager/product-requests/direct-add', [
+            'product_id' => $existing->id,
+            'quantity' => 1,
+            'images' => [$png('a.png')],
+        ], ['Accept' => 'application/json'])->assertUnprocessable()->assertJsonValidationErrors('images');
+        $this->assertDatabaseCount('product_images', 0);
     }
 
     public function test_branch_product_table_uses_shared_cards_and_only_its_own_location_balance(): void

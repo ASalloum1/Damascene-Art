@@ -3,6 +3,7 @@
 namespace App\Services\backoffice;
 
 use App\Models\Product;
+use App\Models\ProductImage;
 use App\Models\ProductRequest;
 use App\Models\RestockRequest;
 use App\Models\RestockRequestAllocation;
@@ -209,9 +210,16 @@ class ProductRequestService
         abort_if($store && (int) $request->store_id !== $store->id, 404, 'Product request not found.');
 
         $proposal = $request->proposal ?? [];
-        $sourceEntry = collect($proposal['gallery']['entries'] ?? [])->first(fn (array $entry): bool => ! ($entry['removed'] ?? false));
+        // ADR 0011: the proposed primary is the default scene source; it need not be the first entry.
+        $activeEntries = collect($proposal['gallery']['entries'] ?? [])->reject(fn (array $entry): bool => (bool) ($entry['removed'] ?? false));
+        $sourceEntry = $activeEntries->first(fn (array $entry): bool => (bool) ($entry['is_primary'] ?? false)) ?? $activeEntries->first();
         $sourcePath = $sourceEntry['private_path'] ?? null;
         $sourceDisk = 'local';
+        if (! is_string($sourcePath) && isset($sourceEntry['product_image_id'])) {
+            $sourcePath = ProductImage::query()->whereKey((int) $sourceEntry['product_image_id'])->value('image_path');
+            $sourcePath = is_string($sourcePath) ? ProductImagePath::resolveStoragePath($sourcePath) : null;
+            $sourceDisk = 'public';
+        }
         if (! is_string($sourcePath)) {
             $sourcePath = $proposal['image'] ?? null;
             $sourceDisk = 'public';

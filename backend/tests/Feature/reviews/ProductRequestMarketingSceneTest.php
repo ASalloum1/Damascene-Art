@@ -280,6 +280,42 @@ class ProductRequestMarketingSceneTest extends TestCase
         $this->postJson('/api/customers/products/details', ['id' => $product->id])->assertNotFound();
     }
 
+    public function test_a_request_scene_is_generated_from_the_proposed_primary_even_when_it_is_not_first(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+        Http::fake(['*' => Http::response(['image_base64' => self::PNG_BASE64], 200)]);
+        [$branchManager] = $this->createStoreManagerWithStore();
+        $this->signInPortal($branchManager);
+        $png = base64_decode(self::PNG_BASE64);
+
+        $request = $this->post('/api/store-manager/product-requests', [
+            'type' => 'addition',
+            'name' => 'Two-view tray',
+            'details' => 'Brass',
+            'price' => 90,
+            'quantity' => 1,
+            'gallery' => json_encode([
+                'base_fingerprint' => null,
+                'revision' => 0,
+                'entries' => [
+                    ['new_image_index' => 0, 'is_primary' => false],
+                    ['new_image_index' => 1, 'is_primary' => true],
+                ],
+            ], JSON_THROW_ON_ERROR),
+            'images' => [
+                UploadedFile::fake()->createWithContent('side.png', $png.'SIDE-VIEW-MARKER'),
+                UploadedFile::fake()->createWithContent('front.png', $png.'PRIMARY-VIEW-MARKER'),
+            ],
+        ], ['Accept' => 'application/json'])->assertCreated()->json('data.request');
+
+        $this->postJson('/api/store-manager/product-requests/'.$request['id'].'/scene', ['theme_id' => 'damascus'])->assertOk();
+
+        $sent = Http::recorded()->map(fn ($pair) => $pair[0]->body())->implode('');
+        $this->assertStringContainsString('PRIMARY-VIEW-MARKER', $sent);
+        $this->assertStringNotContainsString('SIDE-VIEW-MARKER', $sent);
+    }
+
     public function test_central_roles_can_generate_and_approve_directly_but_branch_managers_cannot(): void
     {
         Storage::fake('public');
