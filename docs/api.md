@@ -2676,14 +2676,14 @@ Success shape:
 
 A marketing scene for an existing card is added through `POST /staff/scene/marketing` and `POST /staff/scene/marketing/{draft}/save`.
 
-Every route returns `data.images` in staff order (`sort_order`), with the primary marked by `is_primary`:
+Every route returns `data.images` in staff order (`sort_order`), with the primary marked by `is_primary`. `image_url` is the public-disk URL (`APP_URL/storage/...`):
 
 ```json
 {
   "data": {
     "images": [
-      { "id": 7, "product_id": 3, "image_path": "product-images/3/a.png", "image_url": "/storage/product-images/3/a.png", "source": "uploaded", "created_by_user_id": 1, "is_primary": false, "sort_order": 0, "created_at": "…" },
-      { "id": 8, "product_id": 3, "image_path": "product-images/3/b.png", "image_url": "/storage/product-images/3/b.png", "source": "marketing_scene", "created_by_user_id": 1, "is_primary": true, "sort_order": 1, "created_at": "…" }
+      { "id": 7, "product_id": 3, "image_path": "product-images/3/a.png", "image_url": "http://localhost/storage/product-images/3/a.png", "source": "uploaded", "created_by_user_id": 1, "is_primary": false, "sort_order": 0, "created_at": "…" },
+      { "id": 8, "product_id": 3, "image_path": "product-images/3/b.png", "image_url": "http://localhost/storage/product-images/3/b.png", "source": "marketing_scene", "created_by_user_id": 1, "is_primary": true, "sort_order": 1, "created_at": "…" }
     ]
   }
 }
