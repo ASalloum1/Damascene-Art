@@ -119,7 +119,35 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await expect(statement.getByTestId('popup-cash-count-status')).toHaveText('220 $ (فرق +5 $ عن المحسوب 215 $)');
     await browser.evaluate(() => document.querySelector('[data-testid="conditional-admin-section"]')?.scrollIntoView({ block: 'center' }));
     await app.screenshot('manager-home-management-section');
+    await statement.getByTestId('cash-movements-toggle').tap();
+    const fundingMovement = statement.getByTestId('cash-movement-item').filter({ hasText: reference });
+    await expect(fundingMovement).toContainText('تمويل من خزينة الإدارة');
+    await expect(fundingMovement).toContainText('Cross-panel E2E funding');
+    await expect(fundingMovement).toContainText('Admin User');
     await statement.getByRole('button', 'إغلاق النافذة المنبثقة').tap();
+
+    // English, dark and 390px states of the same section.
+    await main.getByTestId('workbench-lang-toggle').tap();
+    await main.getByTestId('workbench-theme-toggle').tap();
+    await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'ltr');
+    await expect(main.getByTestId('daily-workbench')).toHaveAttribute('data-theme', 'dark');
+    await browser.setViewport({ width: 390, height: 844 });
+    await main.getByTestId('open-treasury-popup').tap();
+    const englishSection = screen.getByTestId('centered-popup-dialog').getByTestId('conditional-admin-section');
+    await expect(englishSection).toContainText('Management Treasury Movements Today');
+    await expect(englishSection).toContainText('Funding from Management Treasury');
+    await expect(englishSection).toContainText('+$25');
+    await browser.evaluate(() => document.querySelector('[data-testid="conditional-admin-section"]')?.scrollIntoView({ block: 'center' }));
+    await expect.poll(() => browser.evaluate(() => {
+      const section = document.querySelector('[data-testid="conditional-admin-section"]');
+      return Boolean(section) && section.scrollWidth <= section.clientWidth && document.documentElement.scrollWidth <= window.innerWidth;
+    })).toBe(true);
+    await app.screenshot('manager-home-management-section-en-dark-390');
+    await screen.getByTestId('centered-popup-dialog').getByRole('button', 'Close popup window').tap();
+    await browser.setViewport({ width: 1280, height: 720 });
+    await main.getByTestId('workbench-theme-toggle').tap();
+    await main.getByTestId('workbench-lang-toggle').tap();
+    await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'rtl');
 
     await app.open('/store/?page=financial-reports&tab=treasury');
     await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();

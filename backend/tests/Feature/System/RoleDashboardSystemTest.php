@@ -681,6 +681,8 @@ class RoleDashboardSystemTest extends TestCase
         $branchMovement = collect($branchTreasury['movements'])->firstWhere('type', 'treasury_withdrawal');
         $this->assertSame('سحب إلى خزينة الإدارة', $branchMovement['description_ar']);
         $this->assertSame($withdrawal->json('data.withdrawal.reference'), $branchMovement['reference']);
+        $this->assertSame($branchMovement['time'], $branchTreasury['treasury']['management_movements'][0]['time']);
+        $this->assertSame(now()->setTimezone(config('app.timezone'))->format('H:i'), $branchMovement['time']);
 
         $onlineTreasury = $this->signInPortal($onlineManager)->getJson('/api/online-manager/dashboard')->assertOk()->json('data.workbench.site');
         $this->assertSame('0.00', $onlineTreasury['treasury']['recorded_cash_inflows']);

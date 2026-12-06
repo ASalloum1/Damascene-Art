@@ -495,6 +495,10 @@ function CashMovementsAccordion({ icons, site, lang, isEn }) {
     () => sortMovementsChronologically(site?.movements || []),
     [site?.movements],
   );
+  const managementById = useMemo(
+    () => new Map((site?.treasury?.management_movements || []).map((mv) => [mv.id, mv])),
+    [site?.treasury?.management_movements],
+  );
 
   return (
     <div className={styles.movementsSection}>
@@ -525,17 +529,32 @@ function CashMovementsAccordion({ icons, site, lang, isEn }) {
 
       {open ? (
         <div className={styles.cashLogBody} data-testid="cash-movements-list">
-          {orderedMovements.length > 0 ? orderedMovements.map((mv) => (
-            <div key={mv.id} className={styles.movementItem} data-testid="cash-movement-item">
-              <div>
-                <div className={styles.movementDesc}>{isEn ? mv.description_en : mv.description_ar}</div>
-                <div className={styles.movementMeta}>{mv.reference} · {mv.time}</div>
+          {orderedMovements.length > 0 ? orderedMovements.map((mv) => {
+            const managementMeta = MANAGEMENT_MOVEMENT_META[mv.type];
+            const management = managementMeta ? managementById.get(`${mv.type}-${mv.source_id}`) : null;
+            const description = isEn ? mv.description_en : mv.description_ar;
+            return (
+              <div key={mv.id} className={styles.movementItem} data-testid="cash-movement-item">
+                <div className={styles.adminMovementBody}>
+                  {managementMeta ? (
+                    <div className={styles.adminMovementTitle}>
+                      <span className={`${styles.pill} ${pillClass(managementMeta.tone)}`}>
+                        {isEn ? managementMeta.en : managementMeta.ar}
+                      </span>
+                    </div>
+                  ) : null}
+                  <div className={styles.movementDesc}>{management?.note || description}</div>
+                  <div className={styles.movementMeta}>
+                    {mv.reference} · {mv.time}
+                    {management?.recorded_by ? ` · ${management.recorded_by}` : ''}
+                  </div>
+                </div>
+                <span className={`${styles.movementAmount} ${mv.direction === 'incoming' ? styles.amountIn : styles.amountOut}`}>
+                  {mv.direction === 'incoming' ? '+' : '-'}{formatMoney(mv.amount, lang)}
+                </span>
               </div>
-              <span className={`${styles.movementAmount} ${mv.direction === 'incoming' ? styles.amountIn : styles.amountOut}`}>
-                {mv.direction === 'incoming' ? '+' : '-'}{formatMoney(mv.amount, lang)}
-              </span>
-            </div>
-          )) : (
+            );
+          }) : (
             <p className={styles.stateBox}>
               {isEn ? 'No cash movements recorded for this site today.' : 'لا توجد حركات نقدية مسجّلة لهذا الموقع اليوم.'}
             </p>
