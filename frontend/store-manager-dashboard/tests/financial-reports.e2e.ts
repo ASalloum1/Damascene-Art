@@ -70,7 +70,10 @@ test('store manager previews a cash-count variance and keeps the count in the tr
   await main.getByLabel('تاريخ كشف الخزينة').fill('2026-11-18');
   await expect(main.getByText('130 $', { exact: true })).toBeVisible();
   const movementRegion = main.getByRole('region', 'حركات الخزينة');
-  await expect(movementRegion.getByText('pos_sale')).toBeVisible();
+  // Movement type and source read as labels, not raw keys (review item on #132).
+  const saleRow = movementRegion.getByRole('row').filter({ hasText: 'فاتورة بيع حضوري مؤكدة' });
+  await expect(saleRow).toContainText('بيع حضوري');
+  await expect(movementRegion.getByText('pos_sale')).toHaveCount(0);
   await expect(movementRegion.getByText('سحب إلى خزينة الإدارة')).toHaveCount(0);
   await expect(movementRegion.getByText('تغذية من خزينة الإدارة')).toHaveCount(0);
   const managementMovementRegion = main.getByRole('region', 'حركات إدارية على الخزينة');
