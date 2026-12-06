@@ -1,119 +1,45 @@
-import { useEffect, useRef, useState } from 'react';
+// Draft product gallery for windows that create a product with its photos in one submit
+// (online add, Admin direct-add): the approved #98 card grid over local files.
+import { useCallback } from 'react';
 import { useAuthPreferences } from './authPreferencesContext.js';
 import ProductGalleryGrid from './ProductGalleryGrid.jsx';
+import { draftGallerySubmission } from './productGallery.mjs';
 import styles from './ProductGalleryEditor.module.css';
 
-const MAX_IMAGES = 5;
-const MAX_FILE_BYTES = 5 * 1024 * 1024;
-const ACCEPTED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
-
-export default function ProductGalleryDraftEditor({ onChange, required = false, busy = false }) {
+/**
+ * Controlled: the window owns `images` so the «مشهد تسويقي» section can read the same list
+ * and append a scene with `addSceneToImages`. Keep this editor mounted while the draft lives;
+ * the grid revokes the preview URLs it created when it unmounts.
+ *
+ * @param images draft gallery images (start with `[]`)
+ * @param onChange `(nextImages, submission) => void`; `submission` is
+ *   `draftGallerySubmission(nextImages)`: `{ files, primaryIndex, entries }` where `files` are the
+ *   uploads in gallery order, `primaryIndex` is the primary's position among all `entries`, and
+ *   `entries[i].kind` is `'file'`, `'scene'` or `'image'` (a scene keeps its payload, e.g. a token)
+ * @param required shows the 1-photo minimum hint while the gallery is empty
+ * @param busy disables edits during the window's submit
+ */
+export default function ProductGalleryDraftEditor({ images = [], onChange, required = false, busy = false, title, productName }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
-  const [images, setImages] = useState([]);
-  const [error, setError] = useState('');
-  const objectUrls = useRef(new Set());
 
-  useEffect(() => () => {
-    for (const url of objectUrls.current) URL.revokeObjectURL(url);
-  }, []);
-
-  function emit(nextImages) {
-    setImages(nextImages);
-    onChange?.(nextImages.map((image) => image.file));
-  }
-
-  function addFiles(files) {
-    const next = [...images];
-    let nextError = '';
-    for (const file of files) {
-      if (!ACCEPTED_TYPES.has(file.type)) {
-        nextError = english ? 'Choose JPEG, PNG, or WebP images.' : 'اختر صورًا بصيغة JPEG أو PNG أو WebP.';
-        continue;
-      }
-      if (file.size > MAX_FILE_BYTES) {
-        nextError = english ? 'Each image must be 5 MB or smaller.' : 'يجب ألا يتجاوز حجم الصورة 5 ميغابايت.';
-        continue;
-      }
-      if (next.length >= MAX_IMAGES) {
-        nextError = english ? `Keep no more than ${MAX_IMAGES} product images.` : `أبقِ خمس صور كحد أقصى للمنتج.`;
-        continue;
-      }
-      const url = URL.createObjectURL(file);
-      objectUrls.current.add(url);
-      next.push({ id: `draft-${globalThis.crypto?.randomUUID?.() || `${Date.now()}-${next.length}`}`, file, url, isPrimary: next.length === 0 });
-    }
-    setError(nextError);
-    if (next.length !== images.length) emit(next);
-  }
-
-  function setPrimary(id) {
-    const next = images.map((image) => ({ ...image, isPrimary: image.id === id }));
-    const primaryIndex = next.findIndex((image) => image.isPrimary);
-    if (primaryIndex > 0) next.unshift(next.splice(primaryIndex, 1)[0]);
-    emit(next);
-  }
-
-  function remove(id) {
-    const next = images.filter((image) => image.id !== id);
-    if (next.length === images.length) return;
-    const removed = images.find((image) => image.id === id);
-    if (removed) {
-      URL.revokeObjectURL(removed.url);
-      objectUrls.current.delete(removed.url);
-    }
-    if (removed?.isPrimary && next.length) next[0].isPrimary = true;
-    emit(next);
-  }
-
-  function move(from, to) {
-    if (to < 0 || to >= images.length) return;
-    const next = [...images];
-    [next[from], next[to]] = [next[to], next[from]];
-    emit(next);
-  }
-
-  function reorder(ids) {
-    const byId = new Map(images.map((image) => [image.id, image]));
-    const next = ids.map((id) => byId.get(String(id))).filter(Boolean);
-    if (next.length === images.length) emit(next);
-  }
-
-  const galleryImages = images.map((image, index) => ({
-    id: image.id,
-    url: image.url,
-    label: `${english ? 'Image' : 'الصورة'} ${index + 1}`,
-    source: 'uploaded',
-    isPrimary: image.isPrimary,
-    added: true,
-    removed: false,
-  }));
+  const handleChange = useCallback((next) => {
+    onChange?.(next, draftGallerySubmission(next));
+  }, [onChange]);
 
   return (
-    <section className={styles.editor} data-auth-theme={preferences.theme} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} aria-labelledby="new-product-gallery-heading">
-      <header className={styles.header}>
-        <div>
-          <h2 id="new-product-gallery-heading">{english ? 'Product gallery' : 'معرض صور المنتج'}</h2>
-          <p>{english ? 'Add, arrange, and choose the primary image.' : 'أضف الصور ورتّبها واختر الصورة الأساسية.'}</p>
-        </div>
-        <span className={styles.count}>{images.length} / {MAX_IMAGES}</span>
-      </header>
-      {!images.length && required ? <p className={styles.status}>{english ? 'Add at least one image to create this product.' : 'أضف صورة واحدة على الأقل لإنشاء المنتج.'}</p> : null}
-      {error ? <p className={styles.error} role="alert">{error}</p> : null}
+    <div className={styles.editor}>
       <ProductGalleryGrid
-        images={galleryImages}
+        images={images}
+        onChange={handleChange}
+        busy={busy}
         english={english}
-        busy={false}
-        uploadDisabled={images.length >= MAX_IMAGES}
-        title={english ? 'Product Photos' : 'صور المنتج'}
-        onFiles={addFiles}
-        onMakePrimary={setPrimary}
-        onDelete={remove}
-    busy={busy}
-    primaryPinned
-        onMove={move}
-        onReorder={reorder}
+        title={title}
+        productName={productName}
       />
-    </section>
+      {required && images.length === 0 ? (
+        <p className={styles.required}>{english ? 'Add at least one photo to create this product.' : 'أضف صورة واحدة على الأقل لإنشاء المنتج.'}</p>
+      ) : null}
+    </div>
   );
 }

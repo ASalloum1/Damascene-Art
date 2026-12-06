@@ -1,180 +1,19 @@
+/* Wrapper for the live, draft and proposal gallery editors. The card grid itself is
+ * ProductGalleryGrid.module.css (ported from the approved #98 prototype). */
 .editor {
   display: grid;
-  gap: var(--space-4);
-  padding: var(--space-5);
-  color: var(--color-text-primary);
-  background: var(--color-white);
-  border: 1px solid var(--color-cream-dark);
-  border-radius: var(--radius-lg);
+  gap: 8px;
+  min-inline-size: 0;
 }
 
-.header,
-.itemHeading,
-.actions,
-.uploadButton {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.header {
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-
-.header h2 {
-  margin: 0;
-  color: var(--color-navy);
-  font-size: var(--font-size-lg);
-}
-
-.header p,
 .status {
-  margin: var(--space-1) 0 0;
-  color: var(--color-text-secondary);
-}
-
-.count {
-  flex: 0 0 auto;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
-  font-variant-numeric: tabular-nums;
-}
-
-.uploadRow { display: flex; }
-
-.uploadButton {
-  position: relative;
-  min-block-size: 2.75rem;
-  padding-inline: var(--space-4);
-  color: var(--color-navy);
-  background: var(--color-gold-bg);
-  border: 1px solid var(--color-gold-alpha-25);
-  border-radius: var(--radius-md);
-  font-weight: var(--font-weight-bold);
-  cursor: pointer;
-}
-
-.uploadButton:focus-within,
-.actions button:focus-visible,
-.deletePanel select:focus-visible {
-  outline: 2px solid var(--color-navy);
-  outline-offset: 2px;
-}
-
-.uploadButton input {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  opacity: 0;
-  overflow: hidden;
-}
-
-.uploadButton:has(input:disabled) { opacity: 0.6; cursor: not-allowed; }
-
-.list {
-  display: grid;
-  gap: var(--space-3);
   margin: 0;
-  padding: 0;
-  list-style: none;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
 }
 
-.item {
-  display: grid;
-  grid-template-columns: 5.5rem minmax(0, 1fr);
-  gap: var(--space-4);
-  padding: var(--space-3);
-  border: 1px solid var(--color-cream-dark);
-  border-radius: var(--radius-md);
-}
-
-.preview {
-  inline-size: 5.5rem;
-  block-size: 5.5rem;
-  object-fit: cover;
-  background: var(--color-cream);
-  border-radius: var(--radius-sm);
-}
-
-.itemBody { display: grid; align-content: center; gap: var(--space-3); min-inline-size: 0; }
-.itemHeading { justify-content: space-between; flex-wrap: wrap; }
-.itemName { font-weight: var(--font-weight-bold); }
-
-.primary {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  color: var(--color-gold-dark);
-  font-size: var(--font-size-sm);
-}
-
-.actions { flex-wrap: wrap; }
-
-.actions button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-1);
-  min-block-size: 2.75rem;
-  padding-inline: var(--space-3);
-  color: var(--color-navy);
-  background: var(--color-white);
-  border: 1px solid var(--color-cream-dark);
-  border-radius: var(--radius-sm);
-  font: inherit;
-  cursor: pointer;
-}
-
-.actions button:hover:not(:disabled) { background: var(--color-cream); }
-.actions button:disabled { opacity: 0.5; cursor: not-allowed; }
-.actions .danger { color: var(--color-red); }
-
-.deletePanel {
-  display: grid;
-  gap: var(--space-3);
-  padding-block-start: var(--space-3);
-  border-block-start: 1px solid var(--color-cream-dark);
-}
-
-.deletePanel label { display: grid; gap: var(--space-2); }
-.deletePanel select { min-block-size: 2.75rem; padding-inline: var(--space-3); background: var(--color-white); color: var(--color-text-primary); border: 1px solid var(--color-cream-dark); border-radius: var(--radius-sm); font: inherit; }
-.error { margin: 0; padding: var(--space-3); color: var(--color-red); background: var(--color-red-bg); border-radius: var(--radius-sm); }
-
-.editor[data-auth-theme="dark"] {
-  color: var(--color-cream);
-  background: var(--color-navy-mid);
-  border-color: var(--color-navy-light);
-  color-scheme: dark;
-}
-
-.editor[data-auth-theme="dark"] .header h2,
-.editor[data-auth-theme="dark"] .actions button { color: var(--color-cream); }
-.editor[data-auth-theme="dark"] .item,
-.editor[data-auth-theme="dark"] .deletePanel { border-color: var(--color-navy-light); }
-.editor[data-auth-theme="dark"] .actions button,
-.editor[data-auth-theme="dark"] .deletePanel select { background: var(--color-navy); border-color: var(--color-navy-light); }
-.editor[data-auth-theme="dark"] .primary { color: var(--color-gold-light); }
-
-@media (prefers-color-scheme: dark) {
-  .editor[data-auth-theme="system"] {
-    color: var(--color-cream);
-    background: var(--color-navy-mid);
-    border-color: var(--color-navy-light);
-    color-scheme: dark;
-  }
-  .editor[data-auth-theme="system"] .header h2,
-  .editor[data-auth-theme="system"] .actions button { color: var(--color-cream); }
-  .editor[data-auth-theme="system"] .item,
-  .editor[data-auth-theme="system"] .deletePanel { border-color: var(--color-navy-light); }
-  .editor[data-auth-theme="system"] .actions button,
-  .editor[data-auth-theme="system"] .deletePanel select { background: var(--color-navy); border-color: var(--color-navy-light); }
-}
-
-@media (max-width: 640px) {
-  .editor { padding: var(--space-4); }
-  .header { align-items: flex-start; flex-direction: column; }
-  .item { grid-template-columns: 4.5rem minmax(0, 1fr); gap: var(--space-3); }
-  .preview { inline-size: 4.5rem; block-size: 4.5rem; }
-  .actions button { flex: 1 1 auto; }
+.required {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
 }
