@@ -1718,7 +1718,7 @@ export default function DailyWorkbench({
   }
 
   const headerTitle = role === 'admin'
-    ? (isEn ? `Home · All Stores (${formatNum(sites.length)})` : `الرئيسية · جميع المتاجر (${formatNum(sites.length)})`)
+    ? (isEn ? `All Stores (${formatNum(sites.length)}): Home` : `الرئيسية · جميع المتاجر (${formatNum(sites.length)})`)
     : primarySite?.store_name
       ? (isEn ? `${primarySite.store_name}: Home` : `الرئيسية · ${primarySite.store_name}`)
       : (isEn ? 'Home' : 'الرئيسية');

@@ -29,7 +29,7 @@ test('admin dashboard renders Design B, excludes warehouse from sales sites, aud
   // Verify AR/EN and Light/Dark toggles
   await main.getByTestId('workbench-lang-toggle').tap();
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'ltr');
-  await expect(main.getByRole('heading', /^Home · All Stores \(\d+\)$/, { level: 1 })).toBeVisible();
+  await expect(main.getByRole('heading', /^All Stores \(\d+\): Home$/, { level: 1 })).toBeVisible();
   await expect(workbench).toContainText('individual store auditing');
   await expect(workbench).toContainText('Today by Channel & Stores');
   await expect(main.getByRole('heading', /^Stores Comparison & Audit \(\d+\)$/, { level: 2 })).toBeVisible();
