@@ -8,9 +8,7 @@ import { resolveConfig } from 'vite';
 const appRoot = fileURLToPath(new URL('..', import.meta.url));
 const patchPath = fileURLToPath(new URL('../patches/zxing-library-0.23.0.patch', import.meta.url));
 
-// #184: Vite keys its prebundle cache on the lockfile and config, not on patched
-// node_modules content. The config must carry the patch hash in an option Vite
-// hashes (optimizeDeps.rolldownOptions), so a patch change re-optimises ZXing.
+// #184: guards the patch-hash wiring explained in vite.config.js.
 test('the dependency optimizer config carries the ZXing patch hash', async () => {
   const config = await resolveConfig({ root: appRoot }, 'serve', 'development');
   const expected = createHash('sha256').update(readFileSync(patchPath)).digest('hex');

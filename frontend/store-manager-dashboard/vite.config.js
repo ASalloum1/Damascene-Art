@@ -31,8 +31,8 @@ export default defineConfig({
     proxy: backendProxy(),
   },
   optimizeDeps: {
-    // Pre-bundle barrel-imported icon library to eliminate
-    // 200-800ms cold-start cost from lucide-react's barrel index.
+    // Pre-bundle lucide-react's barrel index (200-800ms cold-start cost)
+    // and the patched ZXing decoder.
     include: ['lucide-react', '@zxing/browser'],
     rolldownOptions: {
       transform: {
