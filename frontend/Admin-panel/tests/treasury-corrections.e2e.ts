@@ -1,0 +1,381 @@
+import { test } from '@e2e-dev/web';
+import { expect } from 'e2e';
+
+// Ticket #116: variance adjustment and movement reversal on Treasury Management.
+// A stateful API double keeps balances, counts, adjustments and reversals consistent so the
+// page's requests and the resulting states can be asserted exactly, with no model steps.
+type Site = { id: number; name: string; kind: string; cash_type: string };
+
+const POSTED_AT = '2026-12-03T10:00:00+03:00';
+
+function money(value: number) {
+  return value.toFixed(2);
+}
+
+function createTreasuryDouble() {
+  const branch: Site = { id: 41, name: 'Damascus branch', kind: 'physical', cash_type: 'cash' };
+  const online: Site = { id: 42, name: 'Online store', kind: 'online', cash_type: 'cod' };
+  const sites = [branch, online];
+  const state = {
+    management: 50,
+    balances: new Map<number, number>([[branch.id, 100], [online.id, 40]]),
+    counts: [] as any[],
+    adjustments: [] as any[],
+    withdrawals: [] as any[],
+    reversals: [] as any[],
+    posts: [] as { pathname: string; payload: any }[],
+  };
+  let movementId = 100;
+
+  const activeAdjustment = (countId: number) => state.adjustments.find((adjustment) => adjustment.count_id === countId && !adjustment.reversed_by);
+  const latestCount = (storeId: number) => [...state.counts].reverse().find((count) => count.store.id === storeId) || null;
+
+  function countStatus(storeId: number) {
+    const count = latestCount(storeId);
+    if (!count) return { state: 'none', current_diff: null };
+    const balance = state.balances.get(storeId)!;
+    const adjusted = activeAdjustment(count.id);
+    const linked = state.withdrawals.filter((withdrawal) => withdrawal.cash_count_id === count.id && !withdrawal.reversed_by)
+      .reduce((sum, withdrawal) => sum + withdrawal.amount, 0);
+    const book = (adjusted ? Number(count.actual_amount) : Number(count.calculated_amount)) - linked;
+    const diff = Number(count.actual_amount) - linked - balance;
+    if (book !== balance) return { state: 'stale', current_diff: money(diff) };
+    return diff === 0 ? { state: 'matched', current_diff: '0.00' } : { state: 'mismatch', current_diff: money(diff) };
+  }
+
+  function managementPayload() {
+    const movements = [
+      ...state.withdrawals.map((withdrawal) => ({
+        id: withdrawal.id, type: 'treasury_withdrawal', source_type: 'treasury_withdrawal', reference: withdrawal.reference,
+        movement_id: withdrawal.management_movement_id, reversed_by: withdrawal.reversed_by, amount: money(withdrawal.amount),
+        signed_amount: money(withdrawal.amount), balance_after: money(withdrawal.management_after), store: withdrawal.store,
+        recorded_by: 'Admin User', note: withdrawal.note, posted_at: POSTED_AT,
+      })),
+      ...state.reversals.filter((reversal) => reversal.management_signed !== null).map((reversal) => ({
+        id: reversal.id, type: 'movement_reversal', source_type: 'treasury_movement_reversal', reference: reversal.reference,
+        movement_id: null, reversed_by: null, original_reference: reversal.original_reference, amount: money(Math.abs(reversal.management_signed)),
+        signed_amount: money(reversal.management_signed), balance_after: money(reversal.management_after), store: reversal.store,
+        recorded_by: 'Admin User', note: `عكس ${reversal.original_reference}: ${reversal.reason}`, posted_at: POSTED_AT,
+      })),
+    ];
+    return {
+      management: { id: 1, name: 'Management treasury', balance: money(state.management) },
+      sites: sites.map((store) => {
+        const count = latestCount(store.id);
+        return {
+          store,
+          balance: money(state.balances.get(store.id)!),
+          latest_count: count ? { ...count, adjustment_reference: activeAdjustment(count.id)?.reference ?? null } : null,
+          cash_count_status: countStatus(store.id),
+        };
+      }),
+      withdrawals: [],
+      movements,
+      spending_summary: { by_category: { salaries: '0.00', owner_draw: '0.00', general_admin: '0.00', other: '0.00' }, total: '0.00' },
+    };
+  }
+
+  function statementPayload(storeId: number) {
+    const store = sites.find((site) => site.id === storeId)!;
+    const rows = [
+      ...state.adjustments.filter((adjustment) => adjustment.store.id === storeId).map((adjustment) => ({
+        id: `treasury_variance_adjustment-${adjustment.id}`, type: 'treasury_variance_adjustment', reference: adjustment.reference,
+        movement_id: adjustment.movement_id, reversed_by: adjustment.reversed_by, signed_amount: money(adjustment.variance),
+        amount: money(Math.abs(adjustment.variance)), posted_at: POSTED_AT, recorded_by: 'Admin User', note: adjustment.reason,
+      })),
+      ...state.withdrawals.filter((withdrawal) => withdrawal.store.id === storeId).map((withdrawal) => ({
+        id: `treasury_withdrawal-${withdrawal.id}`, type: 'treasury_withdrawal', reference: withdrawal.reference,
+        movement_id: withdrawal.store_movement_id, reversed_by: withdrawal.reversed_by, signed_amount: money(-withdrawal.amount),
+        amount: money(withdrawal.amount), posted_at: POSTED_AT, recorded_by: 'Admin User', note: withdrawal.note,
+      })),
+      ...state.reversals.filter((reversal) => reversal.store?.id === storeId).map((reversal) => ({
+        id: `treasury_movement_reversal-${reversal.id}`, type: 'movement_reversal', reference: reversal.reference,
+        movement_id: null, reversed_by: null, reverses_reference: reversal.original_reference, signed_amount: money(reversal.store_signed),
+        amount: money(Math.abs(reversal.store_signed)), posted_at: POSTED_AT, recorded_by: 'Admin User', note: `عكس ${reversal.original_reference}: ${reversal.reason}`,
+      })),
+    ];
+    const balance = state.balances.get(storeId)!;
+    return {
+      store: { id: store.id, name: store.name }, date: '2026-12-03', timezone: 'Asia/Damascus', as_of: POSTED_AT,
+      opening_balance: '0.00', incoming_amount: money(Math.max(balance, 0)), outgoing_amount: '0.00', calculated_balance: money(balance),
+      movements: [], management_movements: rows, counts: [], latest_count: latestCount(storeId),
+    };
+  }
+
+  async function handle(route: any) {
+    const request = route.request;
+    const url = new URL(request.url);
+    const { pathname } = url;
+    const method = request.method;
+    const reply = (status: number, data: any, message = 'ok') => route.fulfill({ status, json: { message, data } });
+
+    if (method === 'GET' && pathname === '/api/admin/treasury/management') return reply(200, managementPayload());
+    if (method === 'GET' && pathname === '/api/admin/treasury') return reply(200, statementPayload(Number(url.searchParams.get('store_id'))));
+    if (method !== 'POST') return route.continue();
+
+    const payload = JSON.parse(request.postData || '{}');
+    state.posts.push({ pathname, payload });
+
+    if (pathname === '/api/admin/treasury/counts') {
+      const store = sites.find((site) => site.id === payload.store_id)!;
+      const count = {
+        id: state.counts.length + 1, store: { id: store.id, name: store.name }, actual_amount: payload.actual_amount,
+        calculated_amount: payload.expected_balance, variance_amount: money(Number(payload.actual_amount) - Number(payload.expected_balance)),
+        counted_at: POSTED_AT, counted_by: 'Admin User',
+      };
+      state.counts.push(count);
+      return reply(201, { count, replayed: false });
+    }
+
+    if (pathname === '/api/admin/treasury/variance-adjustments') {
+      const count = state.counts.find((candidate) => candidate.id === payload.count_id);
+      if (latestCount(count.store.id)?.id !== count.id) return reply(409, null, 'Only the latest cash count can be adjusted.');
+      if (activeAdjustment(count.id)) return reply(409, null, 'This cash count variance has already been adjusted.');
+      const before = state.balances.get(count.store.id)!;
+      if (money(before) !== payload.expected_balance) return reply(409, null, 'The site treasury balance changed.');
+      const variance = Number(count.variance_amount);
+      state.balances.set(count.store.id, before + variance);
+      const adjustment = {
+        id: state.adjustments.length + 1, reference: `VA-${String(state.adjustments.length + 1).padStart(8, '0')}`,
+        count_id: count.id, store: count.store, variance, reason: payload.reason, movement_id: (movementId += 1), reversed_by: null,
+      };
+      state.adjustments.push(adjustment);
+      return reply(201, { adjustment: { id: adjustment.id, reference: adjustment.reference, variance_amount: money(variance), site_balance_before: money(before), site_balance_after: money(before + variance) }, replayed: false });
+    }
+
+    if (pathname === '/api/admin/treasury/withdrawals') {
+      const store = sites.find((site) => site.id === payload.store_id)!;
+      const before = state.balances.get(store.id)!;
+      if (money(before) !== payload.expected_balance) return reply(409, null, 'The treasury balance changed.');
+      const count = state.counts.find((candidate) => candidate.id === payload.cash_count_id);
+      const amount = payload.mode === 'partial' ? Number(payload.amount) : (count ? Number(count.actual_amount) : before);
+      state.balances.set(store.id, before - amount);
+      state.management += amount;
+      const withdrawal = {
+        id: state.withdrawals.length + 1, reference: `TW-${String(state.withdrawals.length + 1).padStart(8, '0')}`, store,
+        amount, cash_count_id: payload.cash_count_id ?? null, note: payload.note ?? null, management_after: state.management,
+        store_movement_id: (movementId += 1), management_movement_id: (movementId += 1), reversed_by: null,
+      };
+      state.withdrawals.push(withdrawal);
+      return reply(201, { withdrawal: { id: withdrawal.id, reference: withdrawal.reference, amount: money(amount) }, replayed: false });
+    }
+
+    if (pathname === '/api/admin/treasury/reversals') {
+      const withdrawal = state.withdrawals.find((candidate) => [candidate.store_movement_id, candidate.management_movement_id].includes(payload.movement_id));
+      const adjustment = state.adjustments.find((candidate) => candidate.movement_id === payload.movement_id);
+      const original = withdrawal || adjustment;
+      if (original.reversed_by) return reply(409, null, 'This treasury operation has already been reversed.');
+      const store = original.store;
+      const storeSigned = withdrawal ? withdrawal.amount : -adjustment.variance;
+      const managementSigned = withdrawal ? -withdrawal.amount : null;
+      if (money(state.balances.get(store.id)!) !== payload.store_expected_balance) return reply(409, null, 'The site treasury balance changed.');
+      if (managementSigned !== null && money(state.management) !== payload.management_expected_balance) return reply(409, null, 'The management treasury balance changed.');
+      state.balances.set(store.id, state.balances.get(store.id)! + storeSigned);
+      if (managementSigned !== null) state.management += managementSigned;
+      const reversal = {
+        id: state.reversals.length + 1, reference: `TR-${String(state.reversals.length + 1).padStart(8, '0')}`,
+        original_reference: original.reference, store, store_signed: storeSigned, management_signed: managementSigned,
+        management_after: state.management, reason: payload.reason,
+      };
+      original.reversed_by = reversal.reference;
+      state.reversals.push(reversal);
+      return reply(201, { reversal: { id: reversal.id, reference: reversal.reference }, replayed: false });
+    }
+
+    return route.continue();
+  }
+
+  return { branch, online, state, handle };
+}
+
+async function openTreasury(app: any, screen: any, english = false) {
+  const main = screen.getByRole('main');
+  if (english) {
+    await app.restart();
+    await screen.getByRole('button', 'Open menu').tap();
+  } else {
+    await app.open('/');
+    await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
+  }
+  await screen.getByRole('navigation').getByRole('button', english ? 'Treasury Management' : 'إدارة الخزائن').tap();
+  await expect(main.getByRole('heading', english ? 'Treasury Management' : 'إدارة الخزائن', { level: 1 })).toBeVisible();
+  return main;
+}
+
+test('admin closes a counted surplus with a reasoned adjustment and withdraws the counted cash', { session: 'admin', tags: ['treasury'] }, async ({ app, browser, screen }) => {
+  const double = createTreasuryDouble();
+  await browser.route(/\/api\/admin\/treasury(\/|\?|$)/, double.handle);
+  await browser.setViewport({ width: 1280, height: 900 });
+  const main = await openTreasury(app, screen);
+
+  const branchRow = main.getByRole('row').filter({ hasText: double.branch.name });
+  await expect(branchRow).toContainText('بلا عدّ');
+  await branchRow.getByRole('button', 'سحب نقد').tap();
+  const dialog = screen.getByRole('dialog');
+  await dialog.getByText('+ تسجيل عدّ فعلي أو فرق جرد', { exact: true }).tap();
+  await dialog.getByLabel('النقد الفعلي قبل السحب').fill('120');
+  await expect(dialog.getByText('فرق زيادة 20.00 $ عن المحسوب (100.00 $).', { exact: true })).toBeVisible();
+  await expect(dialog.getByRole('alert')).toContainText('أغلق الفرق بتسوية');
+  await expect(dialog.getByRole('button', 'أقر باستلام المبلغ المعروض')).toBeDisabled();
+
+  await dialog.getByRole('checkbox', /إغلاق الفرق بتسوية رصيد المتجر/).tap();
+  await expect(dialog.getByRole('button', 'أقر باستلام المبلغ المعروض')).toBeDisabled();
+  await expect(dialog.getByText('اكتب سبب الفرق قبل التأكيد.', { exact: true })).toBeVisible();
+  await dialog.getByLabel('سبب الفرق (إلزامي)').fill('Unrecorded cash sale');
+  await expect(dialog.getByTestId('management-after-withdrawal')).toHaveText('170.00 $');
+  await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).opacity)).toBe('1');
+  await app.screenshot('116-withdrawal-variance-closure-arabic-light-1280');
+  await dialog.getByRole('button', 'أقر باستلام المبلغ المعروض').tap();
+
+  await expect(main.getByText('تم تسجيل تسوية فرق الجرد والسحب وتحديث رصيد الخزانتين.', { exact: true })).toBeVisible();
+  await dialog.getByRole('button', 'إلغاء').tap();
+  expect(double.state.posts.map((post) => post.pathname)).toEqual([
+    '/api/admin/treasury/counts',
+    '/api/admin/treasury/variance-adjustments',
+    '/api/admin/treasury/withdrawals',
+  ]);
+  expect(double.state.posts[1].payload).toMatchObject({ count_id: 1, expected_balance: '100.00', reason: 'Unrecorded cash sale' });
+  expect(double.state.posts[2].payload).toMatchObject({ store_id: 41, mode: 'full', expected_balance: '120.00', cash_count_id: 1 });
+  await expect(branchRow).toContainText('0.00 $');
+  await expect(branchRow).toContainText(/مسوّى · \s*VA-00000001/);
+  await expect(main.getByRole('region', 'إدارة الخزائن')).toContainText('170.00 $');
+});
+
+test('admin reverses a withdrawal from the ledger and a variance adjustment from the store statement', { session: 'admin', tags: ['treasury'] }, async ({ app, browser, screen }) => {
+  const double = createTreasuryDouble();
+  await browser.route(/\/api\/admin\/treasury(\/|\?|$)/, double.handle);
+  await browser.setViewport({ width: 1280, height: 900 });
+  const main = await openTreasury(app, screen);
+
+  // A deferred shortage: count 70 against 100, withdraw only the counted cash, close later.
+  const branchRow = main.getByRole('row').filter({ hasText: double.branch.name });
+  await branchRow.getByRole('button', 'سحب نقد').tap();
+  let dialog = screen.getByRole('dialog');
+  await dialog.getByText('+ تسجيل عدّ فعلي أو فرق جرد', { exact: true }).tap();
+  await dialog.getByLabel('النقد الفعلي قبل السحب').fill('70');
+  await expect(dialog.getByText('فرق نقص 30.00 $ عن المحسوب (100.00 $). يدخل خزينة الإدارة المبلغ المستلم فعلياً فقط.', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('سيبقى فرق العدّ ظاهراً في الرصيد الدفتري حتى تُسجّل تسوية مسبّبة.', { exact: true })).toBeVisible();
+  await dialog.getByRole('button', 'أقر باستلام المبلغ المعروض').tap();
+  await expect(main.getByText('تم تسجيل السحب وتحديث رصيد الخزانتين.', { exact: true })).toBeVisible();
+  await dialog.getByRole('button', 'إلغاء').tap();
+  await expect(branchRow).toContainText('30.00 $');
+  await expect(branchRow).toContainText('فرق -30.00 $');
+
+  await branchRow.getByRole('button', 'تسوية الفرق').tap();
+  dialog = screen.getByRole('dialog');
+  await expect(dialog).toContainText('تسوية فرق جرد: Damascus branch');
+  await expect(dialog.getByTestId('variance-balance-after')).toHaveText('0.00 $');
+  await expect(dialog.getByRole('button', 'تثبيت تسوية -30.00 $')).toBeDisabled();
+  await dialog.getByLabel('سبب الفرق (إلزامي)').fill('Shortage approved after review');
+  await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).opacity)).toBe('1');
+  await app.screenshot('116-deferred-variance-adjustment-arabic-light-1280');
+  await dialog.getByRole('button', 'تثبيت تسوية -30.00 $').tap();
+  await expect(main.getByText('تم تسجيل تسوية فرق الجرد وإشعار مدير المتجر.', { exact: true })).toBeVisible();
+  await expect(branchRow).toContainText(/مسوّى · \s*VA-00000001/);
+  await expect(branchRow.getByRole('button', 'تسوية الفرق')).toHaveCount(0);
+
+  // Reverse the withdrawal from the management ledger.
+  await main.getByRole('tab', 'سجل خزينة الإدارة').tap();
+  const ledger = main.getByRole('tabpanel', 'سجل خزينة الإدارة');
+  await ledger.getByTestId('ledger-row-TW-00000001').getByRole('button', 'عكس حركة').tap();
+  dialog = screen.getByRole('dialog');
+  await expect(dialog).toContainText('عكس حركة (TW-00000001)');
+  await expect(dialog).toContainText('تبقى الحركة الأصلية محفوظة في السجل وتُضاف حركة عكسية جديدة تعدّل الرصيد.');
+  await expect(dialog.getByTestId('reversal-management-effect')).toHaveText('-70.00 $ (120.00 $ → 50.00 $)');
+  await expect(dialog.getByTestId('reversal-store-effect')).toHaveText('+70.00 $ (0.00 $ → 70.00 $)');
+  await expect(dialog.getByRole('button', 'تثبيت القيد العكسي لـ TW-00000001')).toBeDisabled();
+  await dialog.getByLabel('سبب القيد العكسي (إلزامي)').fill('Cash returned to the drawer');
+  await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).opacity)).toBe('1');
+  await app.screenshot('116-reverse-withdrawal-arabic-light-1280');
+  await dialog.getByRole('button', 'تثبيت القيد العكسي لـ TW-00000001').tap();
+  await expect(main.getByText('تم تسجيل القيد العكسي للحركة TW-00000001 مع حفظ الحركة الأصلية في السجل.', { exact: true })).toBeVisible();
+  await main.getByRole('tab', 'سجل خزينة الإدارة').tap();
+  await expect(ledger.getByTestId('ledger-row-TW-00000001')).toContainText(/معكوسة\s*\(\s*TR-00000001\s*\)/);
+  await expect(ledger.getByTestId('ledger-row-TW-00000001').getByRole('button', 'عكس حركة')).toHaveCount(0);
+  await expect(ledger.getByTestId('ledger-row-TR-00000001')).toContainText('قيد عكسي');
+  expect(double.state.posts.at(-1)).toMatchObject({ pathname: '/api/admin/treasury/reversals', payload: {
+    movement_id: 102, store_expected_balance: '0.00', management_expected_balance: '120.00', reason: 'Cash returned to the drawer',
+  } });
+
+  // Reverse the variance adjustment from the store statement; the original stays visible.
+  await main.getByRole('tab', /خزائن المتاجر/).tap();
+  await branchRow.getByRole('button', 'كشف').tap();
+  dialog = screen.getByRole('dialog');
+  await expect(dialog).toContainText('تدقيق وكشف خزينة: Damascus branch');
+  const adjustmentRow = dialog.getByTestId('statement-movement-VA-00000001');
+  await expect(adjustmentRow).toContainText('تسوية فرق جرد');
+  await expect(dialog.getByTestId('statement-movement-TW-00000001')).toContainText(/معكوسة\s*\(\s*TR-00000001\s*\)/);
+  await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).opacity)).toBe('1');
+  await app.screenshot('116-store-statement-arabic-light-1280');
+  await adjustmentRow.getByRole('button', 'عكس حركة').tap();
+  dialog = screen.getByRole('dialog');
+  await expect(dialog).toContainText('عكس حركة (VA-00000001)');
+  await expect(dialog.getByTestId('reversal-store-effect')).toHaveText('+30.00 $ (70.00 $ → 100.00 $)');
+  await expect(dialog.getByTestId('reversal-management-effect')).toHaveCount(0);
+  await dialog.getByLabel('سبب القيد العكسي (إلزامي)').fill('Missing cash found in the safe');
+  await dialog.getByRole('button', 'تثبيت القيد العكسي لـ VA-00000001').tap();
+  await expect(main.getByText('تم تسجيل القيد العكسي للحركة VA-00000001 مع حفظ الحركة الأصلية في السجل.', { exact: true })).toBeVisible();
+  expect(double.state.posts.at(-1)).toMatchObject({ pathname: '/api/admin/treasury/reversals', payload: { movement_id: 103, store_expected_balance: '70.00' } });
+  expect(double.state.posts.at(-1)?.payload).not.toHaveProperty('management_expected_balance');
+
+  // The original adjustment stays in the statement and the count variance reopens for a new reason.
+  await branchRow.getByRole('button', 'كشف').tap();
+  dialog = screen.getByRole('dialog');
+  await expect(dialog.getByTestId('statement-movement-VA-00000001')).toContainText(/معكوسة\s*\(\s*TR-00000002\s*\)/);
+  await expect(dialog.getByTestId('statement-movement-TR-00000002')).toContainText('عكس حركة');
+  await dialog.getByRole('button', 'إغلاق').first().tap();
+  await expect(branchRow).toContainText('100.00 $');
+  await expect(branchRow.getByRole('button', 'تسوية الفرق')).toBeVisible();
+});
+
+test('treasury corrections stay localized, left-to-right and within a 390px dark English viewport', { session: 'admin', tags: ['treasury'] }, async ({ app, browser, screen }) => {
+  const double = createTreasuryDouble();
+  await browser.route(/\/api\/admin\/treasury(\/|\?|$)/, double.handle);
+  await app.open('/');
+  await browser.evaluate(() => {
+    localStorage.setItem('damascene.auth.staff.language.v1', 'en');
+    localStorage.setItem('damascene.auth.staff.theme.v1', 'dark');
+  });
+  await browser.setViewport({ width: 390, height: 844 });
+  const main = await openTreasury(app, screen, true);
+  const noOverflow = () => browser.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+
+  const branchRow = main.getByRole('row').filter({ hasText: double.branch.name });
+  await branchRow.getByRole('button', 'Withdraw cash').tap();
+  let dialog = screen.getByRole('dialog');
+  expect(await dialog.getAttribute('dir')).toBe('ltr');
+  await dialog.getByText('+ Record cash count or variance', { exact: true }).tap();
+  await dialog.getByLabel('Physical cash before withdrawal').fill('90');
+  await expect(dialog.getByText('Shortage of 10.00 $ vs calculated (100.00 $). Only the cash actually received enters Management Treasury.', { exact: true })).toBeVisible();
+  await dialog.getByRole('checkbox', /Close difference on site/).tap();
+  await dialog.getByLabel('Reason for difference (Required)').fill('Change given twice');
+  await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).direction)).toBe('ltr');
+  await expect.poll(noOverflow).toBe(true);
+  await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).opacity)).toBe('1');
+  await app.screenshot('116-withdrawal-variance-closure-english-dark-390');
+  await dialog.getByRole('button', 'I received the amount shown').tap();
+  await expect(main.getByText('Variance adjustment and withdrawal recorded. Both treasury balances are updated.', { exact: true })).toBeVisible();
+  await dialog.getByRole('button', 'Cancel').tap();
+  await expect(branchRow).toContainText(/Adjusted · \s*VA-00000001/);
+
+  await main.getByRole('tab', 'Management treasury ledger').tap();
+  await main.getByTestId('ledger-row-TW-00000001').getByRole('button', 'Reverse').tap();
+  dialog = screen.getByRole('dialog');
+  expect(await dialog.getAttribute('dir')).toBe('ltr');
+  await expect(dialog.getByTestId('reversal-store-effect')).toHaveText('+90.00 $ (0.00 $ → 90.00 $)');
+  await expect.poll(noOverflow).toBe(true);
+  await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).opacity)).toBe('1');
+  await app.screenshot('116-reverse-withdrawal-english-dark-390');
+  await dialog.getByRole('button', 'Cancel').tap();
+
+  await main.getByRole('tab', /Store treasuries/).tap();
+  await branchRow.getByRole('button', 'Statement').tap();
+  dialog = screen.getByRole('dialog');
+  await expect(dialog.getByTestId('statement-movement-VA-00000001')).toContainText('Treasury Variance Adjustment');
+  await expect(dialog.getByTestId('statement-movement-VA-00000001')).toContainText('-10.00 $');
+  await expect.poll(noOverflow).toBe(true);
+  await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).opacity)).toBe('1');
+  await app.screenshot('116-store-statement-english-dark-390');
+  expect(await browser.evaluate(() => document.body.dataset.adminTheme)).toBe('dark');
+  expect(await browser.evaluate(() => /[٠-٩]/.test(document.body.innerText))).toBe(false);
+});

@@ -31,7 +31,7 @@ export function CountStatusPill({ site, copy, currency }) {
   if (!status || status.state === 'none') return <span className={`${styles.pill} ${styles.pillNeutral}`}>{copy.noCount}</span>;
   const diffCents = cents(status.current_diff);
   if (status.state === 'matched') {
-    return <span className={`${styles.pill} ${styles.pillSuccess}`}>{adjustment ? copy.closed(adjustment) : copy.matched}</span>;
+    return <span className={`${styles.pill} ${styles.pillSuccess}`}>{adjustment ? <>{copy.closedLabel} · <bdi>{adjustment}</bdi></> : copy.matched}</span>;
   }
   if (status.state === 'stale') return <span className={`${styles.pill} ${styles.pillWarning}`}><bdi>{copy.changed(signedMoneyCents(diffCents, currency))}</bdi></span>;
   return <span className={`${styles.pill} ${styles.pillDanger}`}><bdi>{copy.diff(signedMoneyCents(diffCents, currency))}</bdi></span>;
@@ -136,8 +136,8 @@ export function ReverseMovementDialog({ target, sites, managementBalance, englis
           <div><dt>{copy.movementType}</dt><dd><TypePill type={target.type} copy={copy} /></dd></div>
           {storeName ? <div><dt>{copy.affectedStore}</dt><dd>{storeName}</dd></div> : null}
           <div><dt>{copy.originalNote}</dt><dd>{target.note}</dd></div>
-          {managementAfter !== null ? <div><dt>{copy.managementEffect}</dt><dd className={target.managementDelta >= 0 ? styles.amountIn : styles.amountOut} data-testid="reversal-management-effect"><bdi>{signedMoneyCents(target.managementDelta, currency)} ({money(managementCents / 100, currency)} → {money(managementAfter / 100, currency)})</bdi></dd></div> : null}
-          {storeAfter !== null ? <div><dt>{copy.storeEffect(storeName)}</dt><dd className={target.storeDelta >= 0 ? styles.amountIn : styles.amountOut} data-testid="reversal-store-effect"><bdi>{signedMoneyCents(target.storeDelta, currency)} ({money(storeBalanceCents / 100, currency)} → {money(storeAfter / 100, currency)})</bdi></dd></div> : null}
+          {managementAfter !== null ? <div><dt>{copy.managementEffect}</dt><dd className={target.managementDelta >= 0 ? styles.amountIn : styles.amountOut} data-testid="reversal-management-effect"><bdi dir="ltr">{signedMoneyCents(target.managementDelta, currency)} ({money(managementCents / 100, currency)} → {money(managementAfter / 100, currency)})</bdi></dd></div> : null}
+          {storeAfter !== null ? <div><dt>{copy.storeEffect(storeName)}</dt><dd className={target.storeDelta >= 0 ? styles.amountIn : styles.amountOut} data-testid="reversal-store-effect"><bdi dir="ltr">{signedMoneyCents(target.storeDelta, currency)} ({money(storeBalanceCents / 100, currency)} → {money(storeAfter / 100, currency)})</bdi></dd></div> : null}
         </dl>
         {blocked ? <p className={styles.validation} role="alert">{managementInsufficient
           ? copy.managementInsufficient(money(managementCents / 100, currency), money(Math.abs(target.managementDelta) / 100, currency))
@@ -211,7 +211,7 @@ export function VarianceAdjustmentDialog({ site, english, theme, onClose, onPost
           <div><dt>{copy.countedCash}</dt><dd>{money(count.actual_amount, currency)}</dd></div>
           <div><dt>{copy.calculatedAtCount}</dt><dd>{money(count.calculated_amount, currency)}</dd></div>
           <div><dt>{copy.currentBalance}</dt><dd>{money(site.balance, currency)}</dd></div>
-          <div><dt>{copy.adjustmentAmount}</dt><dd className={varianceCents >= 0 ? styles.amountIn : styles.amountOut}><bdi>{signedMoneyCents(varianceCents, currency)}</bdi></dd></div>
+          <div><dt>{copy.adjustmentAmount}</dt><dd className={varianceCents >= 0 ? styles.amountIn : styles.amountOut}><bdi dir="ltr">{signedMoneyCents(varianceCents, currency)}</bdi></dd></div>
           <div><dt>{copy.balanceAfterAdjustment}</dt><dd data-testid="variance-balance-after">{money(afterCents / 100, currency)}</dd></div>
         </dl>
         {negative ? <p className={styles.validation} role="alert">{copy.adjustmentNegative}</p> : null}
@@ -292,13 +292,13 @@ export function StoreStatementDialog({ site, english, theme, revision, onClose, 
                     <div>
                       <div className={styles.movementTitleRow}>
                         <TypePill type={movement.type} copy={copy} />
-                        {movement.reversed_by ? <span className={`${styles.pill} ${styles.pillNeutral}`}><bdi>{copy.reversed(movement.reversed_by)}</bdi></span> : null}
+                        {movement.reversed_by ? <span className={`${styles.pill} ${styles.pillNeutral}`}>{copy.reversedLabel} (<bdi>{movement.reversed_by}</bdi>)</span> : null}
                       </div>
                       <p className={styles.movementNote}>{movement.note || '—'}</p>
                       <p className={styles.movementMeta}><bdi>{movement.reference}</bdi> · {formatDateTime(movement.posted_at, english)} · {movement.recorded_by || '—'}</p>
                     </div>
                     <div className={styles.movementSide}>
-                      <strong className={signedCents >= 0 ? styles.amountIn : styles.amountOut}><bdi>{signedMoneyCents(signedCents, currency)}</bdi></strong>
+                      <strong className={signedCents >= 0 ? styles.amountIn : styles.amountOut}><bdi dir="ltr">{signedMoneyCents(signedCents, currency)}</bdi></strong>
                       {canReverse ? <button type="button" className={styles.reverseButton} onClick={() => onReverse(reversalTarget({ ...movement, store: site.store }, 'store'))}>
                         <Undo2 size={12} aria-hidden="true" /><span>{copy.reverse}</span>
                       </button> : null}

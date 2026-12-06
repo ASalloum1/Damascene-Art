@@ -191,6 +191,8 @@ function CashCountForm({ site, lang, isEn, busy, onSave }) {
 const MANAGEMENT_MOVEMENT_META = {
   treasury_withdrawal: { ar: 'سحب إلى خزينة الإدارة', en: 'Transfer to Management Treasury', tone: 'gold' },
   site_cash_funding: { ar: 'تمويل من خزينة الإدارة', en: 'Funding from Management Treasury', tone: 'info' },
+  treasury_variance_adjustment: { ar: 'تسوية فرق جرد', en: 'Treasury Variance Adjustment', tone: 'warning' },
+  movement_reversal: { ar: 'عكس حركة', en: 'Movement Reversal', tone: 'danger' },
 };
 
 // Conditional section from the approved #95/#99 prototype: shown only on days with management movements.
@@ -215,6 +217,11 @@ function ManagementMovementsStatementSection({ movements, netImpact, lang, isEn 
                 <div className={styles.adminMovementTitle}>
                   <span className={`${styles.pill} ${pillClass(meta.tone)}`}>{isEn ? meta.en : meta.ar}</span>
                   <span className={styles.adminMovementRef}>{mv.reference} · {mv.time}</span>
+                  {mv.reversed_by ? (
+                    <span className={`${styles.pill} ${styles.pillNeutral}`}>
+                      {isEn ? 'Reversed' : 'معكوسة'} (<bdi>{mv.reversed_by}</bdi>)
+                    </span>
+                  ) : null}
                 </div>
                 <div className={styles.movementMeta}>
                   {[mv.note, mv.recorded_by].filter(Boolean).join(' · ')}

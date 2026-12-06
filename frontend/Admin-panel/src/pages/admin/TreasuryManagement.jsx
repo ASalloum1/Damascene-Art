@@ -613,7 +613,7 @@ export default function TreasuryManagementPage() {
             <tbody>{ledgerMovements.map((movement) => <tr key={`${movement.type}-${movement.id}`} data-testid={`ledger-row-${movement.reference}`}>
               <th scope="row"><bdi>{movement.reference}</bdi></th>
               <td>{movement.type === 'movement_reversal' ? <TypePill type="movement_reversal" copy={correctionCopy} /> : movement.type === 'management_treasury_spending' ? copy.categories[movement.category] : (copy.movementTypes[movement.type] || movement.type)}
-                {movement.reversed_by ? <> <span className={`${styles.pill} ${styles.pillNeutral}`}><bdi>{correctionCopy.reversed(movement.reversed_by)}</bdi></span></> : null}</td>
+                {movement.reversed_by ? <> <span className={`${styles.pill} ${styles.pillNeutral}`}>{correctionCopy.reversedLabel} (<bdi>{movement.reversed_by}</bdi>)</span></> : null}</td>
               <td>{movement.store?.name || movement.source_store?.name || '—'}</td>
               <td className={styles.number}>{money(movement.signed_amount ?? movement.amount, currency)}</td>
               <td className={styles.number}>{money(movement.balance_after ?? movement.management_balance_after, currency)}</td>
@@ -803,7 +803,7 @@ export default function TreasuryManagementPage() {
         theme={preferences.theme}
         revision={loadRevision}
         onClose={() => setStatementSite(null)}
-        onReverse={setReverseTarget}
+        onReverse={(target) => { setStatementSite(null); setReverseTarget(target); }}
         onWithdraw={(site) => { setStatementSite(null); openWithdrawal(site); }}
       />
       <VarianceAdjustmentDialog

@@ -75,7 +75,7 @@ test('admin records counted cash before withdrawing and can record a zero count 
   await expect(dialog.getByRole('button', 'أقر باستلام المبلغ المعروض')).toBeVisible();
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).opacity)).toBe('1');
   await app.screenshot('treasury-withdrawal-arabic-light-modal');
-  await dialog.getByText('تسجيل العدّ الفعلي (اختياري)', { exact: true }).tap();
+  await dialog.getByText('+ تسجيل عدّ فعلي أو فرق جرد', { exact: true }).tap();
   await dialog.getByLabel('النقد الفعلي قبل السحب').fill('80');
   await expect(dialog).toContainText('80.00 $');
   await expect(dialog).toContainText('20.00 $');
@@ -113,7 +113,7 @@ test('admin records counted cash before withdrawing and can record a zero count 
   await expect(onlineDialog.getByRole('button', 'I received the amount shown')).toBeVisible();
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).opacity)).toBe('1');
   await app.screenshot('treasury-withdrawal-english-dark-mobile-modal');
-  await onlineDialog.getByText('Record a cash count (optional)', { exact: true }).tap();
+  await onlineDialog.getByText('+ Record cash count or variance', { exact: true }).tap();
   await onlineDialog.getByLabel('Physical cash before withdrawal').fill('0');
   await onlineDialog.getByRole('button', 'Record count only').tap();
 

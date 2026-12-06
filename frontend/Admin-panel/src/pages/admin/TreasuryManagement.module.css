@@ -488,6 +488,7 @@
 
 .operationForm {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   color: var(--tm-text);
 }
@@ -664,6 +665,7 @@
 
 .statementSection {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   padding: var(--space-4);
   border: 1px solid var(--color-gold);
@@ -683,6 +685,7 @@
 
 .movementList {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -706,6 +709,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1);
+}
+
+.movementTitleRow .pill {
+  white-space: normal;
 }
 
 .movementNote,
