@@ -72,6 +72,19 @@ test('admin home shows the management treasury card and withdraws or funds from 
   await dialog.getByRole('button', 'إلغاء').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
 
+  // Dark theme reaches the portalled treasury dialog's fields, not only its frame.
+  await main.getByTestId('workbench-theme-toggle').tap();
+  await main.getByTestId('open-withdraw-dialog').tap();
+  const fieldLuminance = () => browser.evaluate(() => {
+    const select = document.querySelector('[role="dialog"] select') as HTMLElement;
+    const [r, g, b] = getComputedStyle(select).color.match(/\d+(\.\d+)?/g)!.map(Number);
+    return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  });
+  await expect.poll(fieldLuminance, { message: 'the dark dialog field text should be light' }).toBeGreaterThan(0.6);
+  await screen.getByRole('dialog').getByRole('button', 'إلغاء').tap();
+  await main.getByTestId('workbench-theme-toggle').tap();
+  await expect(main.getByTestId('daily-workbench')).toHaveAttribute('data-theme', 'light');
+
   // Site row action: the dialog opens on that site.
   await main.getByTestId(`withdraw-site-${site!.id}`).tap();
   dialog = screen.getByRole('dialog');

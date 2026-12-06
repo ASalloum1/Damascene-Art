@@ -25,6 +25,7 @@ import { CORRECTION_COPY, hasOpenVariance, movementNote, reversalTarget } from '
 import { SPENDING_CATEGORIES, TREASURY_COPY } from './treasuryCopy.js';
 import { cents, formatDateTime, money } from './treasuryMoney.js';
 import styles from './TreasuryManagement.module.css';
+import { useAdminTreasuryTheme } from './useAdminTreasuryTheme.js';
 
 const TAB_IDS = ['sites', 'ledger', 'summary'];
 const TAB_ELEMENT_IDS = { sites: 'treasury-sites-tab', ledger: 'management-ledger-tab', summary: 'spending-summary-tab' };
@@ -49,15 +50,7 @@ export default function TreasuryManagementPage({ navigationOptions = {} }) {
   const [audit, setAudit] = useState({ revision: -1, sites: [], businessDate: '' });
   const currency = copy.currency;
 
-  useEffect(() => {
-    const body = document.body;
-    const previous = body.dataset.adminTheme;
-    body.dataset.adminTheme = preferences.theme;
-    return () => {
-      if (previous === undefined) delete body.dataset.adminTheme;
-      else body.dataset.adminTheme = previous;
-    };
-  }, [preferences.theme]);
+  useAdminTreasuryTheme(preferences.theme);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -178,7 +171,7 @@ export default function TreasuryManagementPage({ navigationOptions = {} }) {
             <small>{copy.managementBalanceHint}</small>
           </article>
           <article className={styles.siteBalance}>
-            <span>{copy.sitesBalance}</span>
+            <span>{copy.sitesBalance(sites.length)}</span>
             <strong>{data ? money(totalSitesBalance, currency) : '—'}</strong>
             <small>{copy.sitesBalanceHint}</small>
           </article>

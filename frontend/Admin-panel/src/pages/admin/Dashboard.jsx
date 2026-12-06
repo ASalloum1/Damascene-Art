@@ -43,6 +43,7 @@ import {
 } from '../../api/adminApi.js';
 import { ReverseMovementDialog } from './TreasuryCorrections.jsx';
 import { ManagementOperationDialog, WithdrawalDialog } from './TreasuryDialogs.jsx';
+import { useAdminTreasuryTheme } from './useAdminTreasuryTheme.js';
 import { reversalTarget } from './treasuryCorrectionsModel.js';
 
 const WORKBENCH_ICONS = {
@@ -89,6 +90,7 @@ export default function DashboardPage({ onNavigate = () => {} }) {
   const [reverseTarget, setReverseTarget] = useState(null);
   const [notice, setNotice] = useState('');
   const english = preferences.language === 'en';
+  useAdminTreasuryTheme(preferences.theme);
 
   const isCurrentScope = state.scopeKey === adminScopeKey;
   const data = isCurrentScope ? state.data : null;
