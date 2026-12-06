@@ -21,8 +21,11 @@ const SEED = 0x183;
 const PAYLOAD_COUNT = 600;
 const SECRET_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 const PIXELS_PER_MODULE = [2, 3, 4];
-// Non-integer scale, drawn with bilinear smoothing like a canvas drawImage.
-const SMOOTHED_WIDTHS = [352];
+// PhonePairingControls.jsx renders the pairing code at this density, and the
+// browser scales it to the displayed size.
+const PAIRING_PIXELS_PER_MODULE = 2;
+// Non-integer display sizes of the 2 px/module image.
+const SMOOTHED_WIDTHS = [150, 352];
 
 // mulberry32: small, deterministic, good enough for corpus generation.
 function seededRandom(seed) {
@@ -54,7 +57,7 @@ function moduleLuminance(modules, mx, my) {
   const x = mx - QUIET_ZONE_MODULES;
   const y = my - QUIET_ZONE_MODULES;
   if (x < 0 || y < 0 || x >= modules.size || y >= modules.size) return 255;
-  return modules.get(x, y) ? 0 : 255;
+  return modules.get(y, x) ? 0 : 255;
 }
 
 function drawCrisp(modules, pixelsPerModule) {
@@ -69,16 +72,12 @@ function drawCrisp(modules, pixelsPerModule) {
   return { pixels, width };
 }
 
-// Scales the one-pixel-per-module image (quiet zone included) to `width`.
-function drawSmoothed(modules, width) {
-  const span = modules.size + QUIET_ZONE_MODULES * 2;
-  const scale = span / width;
+// Bilinear resize of a crisp image to `width`, like canvas drawImage smoothing.
+function resize({ pixels: source, width: sourceWidth }, width) {
+  const scale = sourceWidth / width;
   const pixels = new Uint8ClampedArray(width * width);
-  const sample = (mx, my) => moduleLuminance(
-    modules,
-    Math.min(span - 1, Math.max(0, mx)),
-    Math.min(span - 1, Math.max(0, my)),
-  );
+  const last = sourceWidth - 1;
+  const at = (x, y) => source[Math.min(last, Math.max(0, y)) * sourceWidth + Math.min(last, Math.max(0, x))];
   for (let y = 0; y < width; y += 1) {
     const sy = (y + 0.5) * scale - 0.5;
     const y0 = Math.floor(sy);
@@ -87,8 +86,8 @@ function drawSmoothed(modules, width) {
       const sx = (x + 0.5) * scale - 0.5;
       const x0 = Math.floor(sx);
       const fx = sx - x0;
-      const top = sample(x0, y0) * (1 - fx) + sample(x0 + 1, y0) * fx;
-      const bottom = sample(x0, y0 + 1) * (1 - fx) + sample(x0 + 1, y0 + 1) * fx;
+      const top = at(x0, y0) * (1 - fx) + at(x0 + 1, y0) * fx;
+      const bottom = at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx;
       pixels[y * width + x] = Math.round(top * (1 - fy) + bottom * fy);
     }
   }
@@ -110,7 +109,7 @@ test(`${PAYLOAD_COUNT} seeded pairing payloads decode exactly at every drawn siz
   const payloads = pairingPayloads(PAYLOAD_COUNT, seededRandom(SEED));
   const renderings = [
     ...PIXELS_PER_MODULE.map((ppm) => ({ label: `${ppm} px/module`, draw: (m) => drawCrisp(m, ppm) })),
-    ...SMOOTHED_WIDTHS.map((width) => ({ label: `${width} px smoothed`, draw: (m) => drawSmoothed(m, width) })),
+    ...SMOOTHED_WIDTHS.map((width) => ({ label: `${width} px smoothed`, draw: (m) => resize(drawCrisp(m, PAIRING_PIXELS_PER_MODULE), width) })),
   ];
   const reader = new QRCodeReader();
   const failures = [];
