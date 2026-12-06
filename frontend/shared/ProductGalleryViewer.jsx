@@ -1,74 +1,115 @@
-import { useEffect, useMemo, useState } from 'react';
+// Read-only gallery for the product details window, ported from the approved #98 prototype
+// (`prototype/product-multi-images` @ e13c4f18, ProductsManagementIntegrationPrototype.jsx
+// "Product Details Modal"): main photo with primary/scene chips and zoom, a thumbnail strip that
+// switches between product photos and the approved marketing scene, and the shared lightbox.
+import { useMemo, useState } from 'react';
 import { Crown, Maximize2, Sparkles } from 'lucide-react';
-import { useAuthPreferences } from './authPreferencesContext.js';
-import { GalleryLightbox } from './ProductGalleryGrid.jsx';
+import ImageLightbox from './ImageLightbox.jsx';
+import { imageDisplayLabel, imagesFromProductGallery, orderedGalleryForDisplay } from './productGallery.mjs';
 import styles from './ProductGalleryViewer.module.css';
 
-export default function ProductGalleryViewer({ images = [], fallbackImage, productName }) {
-  const { preferences } = useAuthPreferences();
-  const english = preferences.language === 'en';
-  const gallery = useMemo(() => {
-    const source = Array.isArray(images) && images.length ? images : (fallbackImage ? [{ image_url: fallbackImage, is_primary: true }] : []);
-    return source.map((image, index) => ({
-      id: String(image.id ?? `image-${index}`),
-      url: image.image_url || image.image_path || image.url || fallbackImage || '',
-      label: `${english ? 'Photo' : 'الصورة'} ${index + 1}`,
-      source: image.source ?? 'uploaded',
-      isPrimary: Boolean(image.is_primary ?? image.isPrimary ?? index === 0),
-    })).filter((image) => image.url);
-  }, [english, fallbackImage, images]);
-  const [selectedId, setSelectedId] = useState(() => gallery[0]?.id ?? null);
-  const [lightboxId, setLightboxId] = useState(null);
-  const selected = gallery.find((image) => image.id === selectedId) ?? gallery[0];
+function displayImages(images, fallbackImage, approvedScene, english) {
+  const saved = Array.isArray(images) && images.length
+    ? (images[0]?.image_url !== undefined || images[0]?.is_primary !== undefined ? imagesFromProductGallery(images) : images)
+    : [];
+  const list = saved.length
+    ? saved
+    : fallbackImage
+      ? [{ id: 'primary', url: fallbackImage, isPrimary: true, source: 'uploaded', name: 'الصورة الأساسية', nameEn: 'Primary photo' }]
+      : [];
+  const withScene = approvedScene && !list.some((image) => image.url === approvedScene)
+    ? [...list, { id: 'approved-scene', url: approvedScene, isPrimary: false, source: 'marketing_scene', name: 'مشهد تسويقي معتمد', nameEn: 'Approved marketing scene' }]
+    : list;
+  return orderedGalleryForDisplay(withScene)
+    .filter((image) => image.url)
+    .map((image, index) => ({ ...image, label: imageDisplayLabel(image, index, english ? 'en' : 'ar') }));
+}
 
-  useEffect(() => {
-    if (!gallery.some((image) => image.id === selectedId)) setSelectedId(gallery[0]?.id ?? null);
-    if (lightboxId && !gallery.some((image) => image.id === lightboxId)) setLightboxId(null);
-  }, [gallery, lightboxId, selectedId]);
+/**
+ * @param images saved gallery rows (`{ id, image_url, is_primary, source, sort_order }`) or
+ *   gallery images; shown primary first, then the rest in staff order
+ * @param fallbackImage legacy single `products.image` when no gallery rows exist
+ * @param approvedScene legacy approved marketing-scene URL, added as a scene thumbnail when it
+ *   is not already in the gallery
+ * @param productName alt text and lightbox title
+ * @param english language (the details dialog passes its own flag)
+ * @param placeholder node shown when there is no photo at all
+ */
+export default function ProductGalleryViewer({ images = [], fallbackImage = '', approvedScene = '', productName = '', english = false, placeholder = null }) {
+  const gallery = useMemo(
+    () => displayImages(images, fallbackImage, approvedScene, english),
+    [approvedScene, english, fallbackImage, images],
+  );
+  const [selection, setSelection] = useState({ key: '', index: 0 });
+  const [zoomOpen, setZoomOpen] = useState(false);
+  const galleryKey = gallery.map((image) => image.id).join('|');
+  const activeIndex = selection.key === galleryKey ? Math.min(selection.index, Math.max(0, gallery.length - 1)) : 0;
+  const active = gallery[activeIndex];
+  const select = (index) => setSelection({ key: galleryKey, index });
 
-  if (!selected) return null;
+  if (!active) return placeholder;
 
   return (
-    <section className={styles.gallery} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme} aria-label={english ? 'Product photo gallery' : 'معرض صور المنتج'}>
+    <div className={styles.gallery} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}>
       <button
         type="button"
-        className={styles.mainButton}
-        onClick={() => setLightboxId(selected.id)}
-        aria-label={english ? 'Zoom product photo' : 'تكبير صورة المنتج'}
+        className={styles.detailMainBtn}
+        onClick={() => setZoomOpen(true)}
+        aria-label={english ? 'Zoom product photo' : 'تكبير صورة الصنف'}
       >
-        <img src={selected.url} alt={productName || selected.label} />
-        {selected.isPrimary ? <span className={styles.primaryChip}><Crown size={11} aria-hidden="true" />{english ? 'Primary' : 'الأساسية'}</span> : null}
-        {selected.source === 'marketing_scene' ? <span className={styles.sceneChip}><Sparkles size={11} aria-hidden="true" />{english ? 'Marketing Scene' : 'مشهد تسويقي'}</span> : null}
-        <span className={styles.zoomHint}><Maximize2 size={12} aria-hidden="true" /><span>{english ? 'Zoom' : 'تكبير'}</span></span>
+        <img src={active.url} alt={productName || active.label} />
+        {active.isPrimary ? (
+          <span className={styles.detailPrimaryChip}>
+            <Crown size={11} aria-hidden="true" />
+            {english ? 'Primary' : 'الأساسية'}
+          </span>
+        ) : null}
+        {active.source === 'marketing_scene' ? (
+          <span className={styles.detailSceneChip}>
+            <Sparkles size={11} aria-hidden="true" />
+            {english ? 'Marketing Scene' : 'مشهد تسويقي'}
+          </span>
+        ) : null}
+        <span className={styles.detailZoomHint}>
+          <Maximize2 size={12} aria-hidden="true" />
+          <span>{english ? 'Zoom' : 'تكبير'}</span>
+        </span>
       </button>
       {gallery.length > 1 ? (
-        <div className={styles.thumbnails} aria-label={english ? 'Product photo gallery' : 'معرض صور المنتج'}>
+        <div className={styles.detailThumbStrip} aria-label={english ? 'Product photo gallery' : 'معرض صور الصنف'}>
           {gallery.map((image, index) => (
             <button
-              key={image.id}
+              key={image.id || index}
               type="button"
-              className={styles.thumbnail}
-              aria-pressed={selected.id === image.id}
-              aria-label={`${english ? 'Photo' : 'الصورة'} ${index + 1}`}
-              title={`${english ? 'Photo' : 'الصورة'} ${index + 1}`}
-              onClick={() => setSelectedId(image.id)}
+              className={styles.detailThumbBtn}
+              aria-pressed={activeIndex === index}
+              aria-label={image.label}
+              title={image.label}
+              onClick={() => select(index)}
             >
-              <img src={image.url} alt="" />
-              {image.isPrimary ? <span className={styles.thumbnailPrimary} aria-hidden="true"><Crown size={9} /></span> : null}
+              <img src={image.url} alt={image.label} />
+              {image.isPrimary ? (
+                <span className={styles.detailThumbCrown} aria-hidden="true"><Crown size={9} /></span>
+              ) : null}
+              {image.source === 'marketing_scene' ? (
+                <span className={styles.detailThumbScene} aria-hidden="true"><Sparkles size={9} /></span>
+              ) : null}
             </button>
           ))}
         </div>
       ) : null}
-      {lightboxId ? (
-        <GalleryLightbox
-          images={gallery}
-          imageId={lightboxId}
-          onClose={() => setLightboxId(null)}
-          onSelect={(id) => { setSelectedId(id); setLightboxId(id); }}
+      {zoomOpen ? (
+        <ImageLightbox
           english={english}
-          title={productName || (english ? 'Product Photos' : 'صور المنتج')}
+          src={active.url}
+          alt={active.label}
+          title={productName || (english ? 'Product Photo Preview' : 'معاينة صورة المنتج')}
+          gallery={gallery.map((image) => ({ ...image, alt: image.label }))}
+          activeIndex={activeIndex}
+          onIndexChange={select}
+          onClose={() => setZoomOpen(false)}
         />
       ) : null}
-    </section>
+    </div>
   );
 }
