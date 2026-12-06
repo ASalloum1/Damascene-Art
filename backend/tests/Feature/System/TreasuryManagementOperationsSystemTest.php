@@ -171,7 +171,7 @@ class TreasuryManagementOperationsSystemTest extends TestCase
         ]);
         $notification = SystemNotification::query()->where('audience', 'store-manager')->firstOrFail();
         $this->assertSame($branch->id, $notification->store_id);
-        $this->assertSame('تحويل عهدة من خزينة الإدارة', $notification->title);
+        $this->assertSame('تغذية من خزينة الإدارة', $notification->title);
         $this->assertStringContainsString('/store/?page=financial-reports', $notification->link);
         $this->assertStringContainsString('25.00', $notification->description);
 
@@ -301,7 +301,7 @@ class TreasuryManagementOperationsSystemTest extends TestCase
 
         $notification = SystemNotification::query()->where('audience', 'online-manager')->firstOrFail();
         $this->assertNull($notification->store_id);
-        $this->assertSame('تحويل عهدة من خزينة الإدارة', $notification->title);
+        $this->assertSame('تغذية من خزينة الإدارة', $notification->title);
         $this->assertStringContainsString($onlineStore->name, $notification->description);
     }
 

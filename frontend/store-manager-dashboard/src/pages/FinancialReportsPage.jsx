@@ -7,6 +7,7 @@ import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { formatCurrency, formatDate, formatTime } from '../utils/formatters.js';
+import { treasuryDirectionLabel, treasuryMovementLabel, treasurySourceLabel } from '../../../shared/treasuryMovementLabels.mjs';
 import styles from './FinancialReportsPage.module.css';
 
 const TABS = [
@@ -54,11 +55,7 @@ function formatTreasuryDateTime(value) {
 }
 
 function movementTypeLabel(type, english) {
-  if (type === 'treasury_withdrawal') return english ? 'Transfer to management treasury' : 'سحب إلى خزينة الإدارة';
-  if (type === 'site_cash_funding') return english ? 'Funding from management treasury' : 'تمويل من خزينة الإدارة';
-  if (type === 'treasury_variance_adjustment') return english ? 'Treasury variance adjustment' : 'تسوية فرق جرد';
-  if (type === 'movement_reversal' || type === 'treasury_movement_reversal') return english ? 'Movement reversal' : 'عكس حركة';
-  return type;
+  return treasuryMovementLabel(type, english ? 'en' : 'ar');
 }
 
 // Site legs of management operations; they appear only in the management movements section.
@@ -273,13 +270,13 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
             </form>
             <div className={styles.sectionHeader}><div><h3>حركات الموقع</h3><p>{treasury.store?.name} · {treasury.date} · {treasury.timezone}</p></div></div>
             <MoneyTable label={english ? 'Store treasury movements' : 'حركات الخزينة'} rows={siteMovements} columns={[
-              { key: 'type', label: 'نوع الحركة', render: (value) => movementTypeLabel(value, english) },
-              { key: 'direction', label: 'الاتجاه', render: (value, row) => row.type === 'treasury_withdrawal' ? (english ? 'Outgoing' : 'خارج') : (value === 'incoming' ? 'داخل' : 'خارج') },
-              { key: 'amount', label: 'المبلغ', render: (value, row) => row.type === 'treasury_withdrawal' ? formatWithdrawalCurrency(value) : formatTreasuryCurrency(value) },
-              { key: 'source_type', label: 'المصدر', render: (value, row) => row.type === 'treasury_withdrawal' ? (english ? 'Management treasury' : 'خزينة الإدارة') : value },
-              { key: 'posted_at', label: 'الوقت', render: formatTreasuryDateTime },
-              { key: 'recorded_by', label: 'سجّله' },
-            ]} />
+              { key: 'type', label: english ? 'Movement' : 'نوع الحركة', render: (value) => movementTypeLabel(value, english) },
+              { key: 'direction', label: english ? 'Direction' : 'الاتجاه', render: (value) => treasuryDirectionLabel(value, english ? 'en' : 'ar') },
+              { key: 'amount', label: english ? 'Amount' : 'المبلغ', render: (value, row) => row.type === 'treasury_withdrawal' ? formatWithdrawalCurrency(value) : formatTreasuryCurrency(value) },
+              { key: 'source_type', label: english ? 'Source' : 'المصدر', render: (value) => treasurySourceLabel(value, english ? 'en' : 'ar') },
+              { key: 'posted_at', label: english ? 'Recorded at' : 'الوقت', render: formatTreasuryDateTime },
+              { key: 'recorded_by', label: english ? 'Recorded by' : 'سجّله' },
+            ]} emptyText={english ? 'No movements in the selected period.' : undefined} />
             {managementMovements.length ? <section className={styles.managementMovements} aria-label={english ? 'Administration treasury movements' : 'حركات إدارية على الخزينة'} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
               <div className={styles.sectionHeader}>
                 <div>
@@ -293,7 +290,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
                   {row.reverses_reference ? <span className={styles.movementLink}> · {english ? 'Reverses' : 'يعكس'} <bdi>{row.reverses_reference}</bdi></span> : null}
                   {row.reversed_by ? <span className={styles.reversedBadge}>{english ? 'Reversed' : 'معكوسة'} (<bdi>{row.reversed_by}</bdi>)</span> : null}
                 </> },
-                { key: 'direction', label: english ? 'Direction' : 'الاتجاه', render: (value) => value === 'incoming' ? (english ? 'Incoming' : 'داخل') : (english ? 'Outgoing' : 'خارج') },
+                { key: 'direction', label: english ? 'Direction' : 'الاتجاه', render: (value) => treasuryDirectionLabel(value, english ? 'en' : 'ar') },
                 { key: 'reference', label: english ? 'Reference' : 'المرجع', render: (value) => <bdi>{value || '—'}</bdi> },
                 { key: 'signed_amount', label: english ? 'Amount' : 'المبلغ', render: formatWithdrawalCurrency },
                 { key: 'posted_at', label: english ? 'Recorded at' : 'الوقت', render: (value) => formatManagementTimestamp(value, english) },

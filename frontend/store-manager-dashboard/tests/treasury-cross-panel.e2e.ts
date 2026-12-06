@@ -34,7 +34,7 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await expect(treasuryCard).toContainText('100.00 $');
     await expect(main.getByRole('row').filter({ hasText: 'Damascene Art Downtown' })).toBeVisible();
 
-    await main.getByRole('button', 'تحويل لمتجر').tap();
+    await main.getByRole('button', 'تغذية متجر').tap();
     dialog = screen.getByRole('dialog');
     const destinationOption = dialog.getByRole('option', /Damascene Art Downtown/);
     const destinationStoreId = await destinationOption.getAttribute('value');
@@ -42,10 +42,10 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await dialog.getByLabel('المتجر / الفرع').selectOption({ value: destinationStoreId });
     await expect(dialog.getByRole('heading', /Damascene Art Downtown/)).toBeVisible();
     await dialog.getByLabel('المبلغ').fill('25');
-    await dialog.getByLabel('ملاحظة التحويل (اختيارية)').fill('Cross-panel E2E funding');
+    await dialog.getByLabel('ملاحظة التغذية (اختيارية)').fill('Cross-panel E2E funding');
     const fundingResponse = browser.waitForResponse('**/api/admin/treasury/funding');
     const managementRefresh = browser.waitForResponse('**/api/admin/treasury/management');
-    await dialog.getByRole('button', 'تأكيد التمويل').tap();
+    await dialog.getByRole('button', 'تأكيد التغذية').tap();
     const response = await fundingResponse;
     expect(response.status).toBe(201);
     const fundingPayload = await response.json<{ data: { funding: { reference: string } } }>();
@@ -53,7 +53,7 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     const refreshedManagement = await managementRefresh;
     const managementPayload = await refreshedManagement.json<{ data: { movements: Array<{ reference: string }> } }>();
     expect(managementPayload.data.movements.some((movement) => movement.reference === reference)).toBe(true);
-    await expect(main.getByText('تم تحويل النقد إلى خزينة المتجر.', { exact: true })).toBeVisible();
+    await expect(main.getByText('تمت تغذية خزينة المتجر من خزينة الإدارة.', { exact: true })).toBeVisible();
 
     await main.getByRole('tab', 'سجل خزينة الإدارة').tap();
     await expect(main.getByRole('tabpanel', 'سجل خزينة الإدارة').getByText(reference)).toBeVisible();
@@ -78,11 +78,14 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     const adjustmentReference = (await adjustment.json<{ data: { adjustment: { reference: string } } }>()).data.adjustment.reference;
     expect((await withdrawalResponse).status).toBe(201);
     await expect(main.getByText('تم تسجيل تسوية فرق الجرد والسحب وتحديث رصيد الخزانتين.', { exact: true })).toBeVisible();
-    await dialog.getByRole('button', 'إلغاء').tap();
 
+    // The statement is the full site audit popup: management section plus reversible cash movements.
     await branchRow.getByRole('button', 'كشف').tap();
-    dialog = screen.getByRole('dialog');
-    await dialog.getByTestId(`statement-movement-${adjustmentReference}`).getByRole('button', 'عكس حركة').tap();
+    dialog = screen.getByTestId('centered-popup-dialog');
+    await expect(dialog).toContainText('تدقيق وكشف خزينة: Damascene Art Downtown');
+    await expect(dialog.getByTestId('conditional-admin-section')).toContainText(adjustmentReference);
+    await dialog.getByTestId('cash-movements-toggle').tap();
+    await dialog.getByTestId(`reverse-movement-${adjustmentReference}`).tap();
     dialog = screen.getByRole('dialog');
     await expect(dialog.getByTestId('reversal-store-effect')).toHaveText('-5.00 $ (220.00 $ → 215.00 $)');
     await dialog.getByLabel('سبب القيد العكسي (إلزامي)').fill('Cross-panel E2E sale was already recorded');
@@ -92,6 +95,14 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     expect(reversal.status).toBe(201);
     const reversalReference = (await reversal.json<{ data: { reversal: { reference: string } } }>()).data.reversal.reference;
     await expect(main.getByText(`تم تسجيل القيد العكسي للحركة ${adjustmentReference} مع حفظ الحركة الأصلية في السجل.`, { exact: true })).toBeVisible();
+
+    // The Admin home rail card reads the same management treasury: 100 deposited, 25 funded, 10 withdrawn.
+    await screen.getByRole('navigation').getByRole('button', 'الرئيسية').tap();
+    const managementCard = main.getByTestId('management-treasury-rail-card');
+    await expect(managementCard).toContainText('خزينة الإدارة');
+    await expect(managementCard).toContainText('للمدير حصراً');
+    await expect(managementCard.getByTestId('mgmt-treasury-balance')).toHaveText('85 $');
+    await expect(managementCard.getByTestId('mgmt-treasury-out')).toHaveText('-25 $');
 
     await browser.clearCookies();
     await app.open('/staff/login');
@@ -109,7 +120,7 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     const statement = screen.getByTestId('centered-popup-dialog');
     const managementSection = statement.getByTestId('conditional-admin-section');
     await expect(managementSection).toContainText('حركات الإدارة على الخزينة اليوم');
-    await expect(managementSection).toContainText('تمويل من خزينة الإدارة');
+    await expect(managementSection).toContainText('تغذية من خزينة الإدارة');
     await expect(managementSection).toContainText(reference);
     await expect(managementSection).toContainText('+25 $');
     await expect(managementSection).toContainText(adjustmentReference);
@@ -121,7 +132,7 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await app.screenshot('manager-home-management-section');
     await statement.getByTestId('cash-movements-toggle').tap();
     const fundingMovement = statement.getByTestId('cash-movement-item').filter({ hasText: reference });
-    await expect(fundingMovement).toContainText('تمويل من خزينة الإدارة');
+    await expect(fundingMovement).toContainText('تغذية من خزينة الإدارة');
     await expect(fundingMovement).toContainText('Cross-panel E2E funding');
     await expect(fundingMovement).toContainText('Admin User');
     const adjustmentMovement = statement.getByTestId('cash-movement-item').filter({ hasText: 'Cross-panel E2E unrecorded sale' });

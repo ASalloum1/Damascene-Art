@@ -72,10 +72,10 @@ test('store manager previews a cash-count variance and keeps the count in the tr
   const movementRegion = main.getByRole('region', 'حركات الخزينة');
   await expect(movementRegion.getByText('pos_sale')).toBeVisible();
   await expect(movementRegion.getByText('سحب إلى خزينة الإدارة')).toHaveCount(0);
-  await expect(movementRegion.getByText('تمويل من خزينة الإدارة')).toHaveCount(0);
+  await expect(movementRegion.getByText('تغذية من خزينة الإدارة')).toHaveCount(0);
   const managementMovementRegion = main.getByRole('region', 'حركات إدارية على الخزينة');
   await expect(managementMovementRegion.getByText('سحب إلى خزينة الإدارة')).toBeVisible();
-  await expect(managementMovementRegion.getByText('تمويل من خزينة الإدارة')).toBeVisible();
+  await expect(managementMovementRegion.getByText('تغذية من خزينة الإدارة')).toBeVisible();
   const withdrawalRow = managementMovementRegion.getByRole('row').filter({ hasText: 'TW-00000007' });
   const fundingRow = managementMovementRegion.getByRole('row').filter({ hasText: 'SF-00000008' });
   await expect(withdrawalRow.getByText('-10.00 $', { exact: true })).toBeVisible();

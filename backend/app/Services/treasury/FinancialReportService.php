@@ -1517,7 +1517,7 @@ class FinancialReportService
         $online = $store->system_key === 'online-store';
         $actorName = ApiPresenter::fullName($actor->first_name, $actor->last_name) ?: 'مدير المتاجر';
         $description = sprintf(
-            'سجّل %s تحويل عهدة %s إلى %s من خزينة الإدارة. الرصيد الدفتري المتبقي %s. المرجع %s.%s',
+            'سجّل %s تغذية بمبلغ %s من خزينة الإدارة إلى %s. الرصيد الدفتري بعد التغذية %s. المرجع %s.%s',
             $actorName,
             $this->money($amountCents),
             $store->name,
@@ -1529,7 +1529,7 @@ class FinancialReportService
             'audience' => $online ? 'online-manager' : 'store-manager',
             'store_id' => $online ? null : $store->id,
             'type' => 'financial',
-            'title' => 'تحويل عهدة من خزينة الإدارة',
+            'title' => 'تغذية من خزينة الإدارة',
             'description' => $description,
             'link' => '/store/?page=financial-reports&tab=treasury&date='.$funding->posted_at->toDateString(),
             'is_read' => false,
@@ -2022,8 +2022,8 @@ class FinancialReportService
             ],
             'branch_settlement_receipt' => ['استلام دفعة تسديد من المتجر الإلكتروني', 'Settlement payment received from Online Store'],
             'opening_cash' => ['رصيد نقدي افتتاحي مسجّل', 'Recorded opening cash entry'],
-            'treasury_withdrawal' => ['سحب إلى خزينة الإدارة', 'Transfer to management treasury'],
-            'site_cash_funding' => ['تمويل من خزينة الإدارة', 'Funding from management treasury'],
+            'treasury_withdrawal' => ['سحب إلى خزينة الإدارة', 'Withdrawal to Management Treasury'],
+            'site_cash_funding' => ['تغذية من خزينة الإدارة', 'Funding from Management Treasury'],
             'treasury_variance_adjustment' => ['تسوية فرق جرد', 'Treasury Variance Adjustment'],
             'treasury_movement_reversal' => ['عكس حركة', 'Movement Reversal'],
             default => ['حركة خزينة نقدية ('.$type.')', 'Cash treasury movement ('.$type.')'],
