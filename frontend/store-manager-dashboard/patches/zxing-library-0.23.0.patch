@@ -1,5 +1,92 @@
+--- a/cjs/core/qrcode/QRCodeReader.js
++++ b/cjs/core/qrcode/QRCodeReader.js
+@@ -65,9 +65,30 @@
+             points = QRCodeReader.NO_POINTS;
+         }
+         else {
+-            var detectorResult = new Detector_1.default(image.getBlackMatrix()).detect(hints);
+-            decoderResult = this.decoder.decodeBitMatrix(detectorResult.getBits(), hints);
+-            points = detectorResult.getPoints();
++            var detector = new Detector_1.default(image.getBlackMatrix());
++            try {
++                var detectorResult = detector.detect(hints);
++                decoderResult = this.decoder.decodeBitMatrix(detectorResult.getBits(), hints);
++                points = detectorResult.getPoints();
++            }
++            catch (firstFailure) {
++                // Not in upstream ZXing: a pattern inside the data may have been taken for a corner.
++                // Try the other candidate triples; Reed-Solomon decoding decides which is the code.
++                var alternatives = detector.alternativeFinderPatternInfos(hints);
++                for (var a = 0; a < alternatives.length && !decoderResult; a++) {
++                    try {
++                        var alternativeResult = detector.processFinderPatternInfo(alternatives[a]);
++                        decoderResult = this.decoder.decodeBitMatrix(alternativeResult.getBits(), hints);
++                        points = alternativeResult.getPoints();
++                    }
++                    catch (ignored) {
++                        // try the next triple
++                    }
++                }
++                if (!decoderResult) {
++                    throw firstFailure;
++                }
++            }
+         }
+         // If the code was mirrored: swap the bottom-left and the top-right points.
+         if (decoderResult.getOther() instanceof QRCodeDecoderMetaData_1.default) {
+--- a/cjs/core/qrcode/detector/Detector.js
++++ b/cjs/core/qrcode/detector/Detector.js
+@@ -64,10 +64,22 @@
+      * @throws NotFoundException if QR Code cannot be found
+      * @throws FormatException if a QR Code cannot be decoded
+      */
++    /**
++     * Not in upstream ZXing: other finder pattern triples to try after the result of detect() did not
++     * decode. Empty unless detect() confirmed at least three centers, so frames without a code cost
++     * nothing more.
++     */
++    Detector.prototype.alternativeFinderPatternInfos = function (hints) {
++        if (!this.lastFinder || this.lastFinder.getConfirmedCenterCount() < 3) {
++            return [];
++        }
++        return new FinderPatternFinder_1.default(this.image, this.resultPointCallback).findAlternatives(hints, Detector.MAX_ALTERNATIVES);
++    };
+     Detector.prototype.detect = function (hints) {
+         this.resultPointCallback = (hints === null || hints === undefined) ? null :
+             /*(ResultPointCallback) */ hints.get(DecodeHintType_1.default.NEED_RESULT_POINT_CALLBACK);
+         var finder = new FinderPatternFinder_1.default(this.image, this.resultPointCallback);
++        this.lastFinder = finder;
+         var info = finder.find(hints);
+         return this.processFinderPatternInfo(info);
+     };
+@@ -323,6 +335,7 @@
+         var alignmentFinder = new AlignmentPatternFinder_1.default(this.image, alignmentAreaLeftX, alignmentAreaTopY, alignmentAreaRightX - alignmentAreaLeftX, alignmentAreaBottomY - alignmentAreaTopY, overallEstModuleSize, this.resultPointCallback);
+         return alignmentFinder.find();
+     };
++    Detector.MAX_ALTERNATIVES = 8;
+     return Detector;
+ }());
+ exports.default = Detector;
 --- a/cjs/core/qrcode/detector/FinderPatternFinder.js
 +++ b/cjs/core/qrcode/detector/FinderPatternFinder.js
+@@ -111,7 +111,7 @@
+                                     // expensive and didn't improve performance.
+                                     iSkip = 2;
+                                     if (this.hasSkipped === true) {
+-                                        done = this.haveMultiplyConfirmedCenters();
++                                        done = !this.keepScanning && this.haveMultiplyConfirmedCenters();
+                                     }
+                                     else {
+                                         var rowSkip = this.findRowSkip();
+@@ -165,7 +165,7 @@
+                     iSkip = stateCount[0];
+                     if (this.hasSkipped) {
+                         // Found a third one
+-                        done = this.haveMultiplyConfirmedCenters();
++                        done = !this.keepScanning && this.haveMultiplyConfirmedCenters();
+                     }
+                 }
+             }
 @@ -186,7 +186,7 @@
       * @return true iff the proportions of the counts is close enough to the 1/1/3/1/1 ratios
       *         used by finder patterns to be considered a match
@@ -112,8 +199,316 @@
                  var estimatedModuleSize /*float*/ = stateCountTotal / 7.0;
                  var found = false;
                  var possibleCenters = this.possibleCenters;
+@@ -563,7 +513,36 @@
+             }
+             finally { if (e_3) throw e_3.error; }
+         }
+-        return totalDeviation <= 0.05 * totalModuleSize;
++        if (totalDeviation > 0.05 * totalModuleSize) {
++            return false;
++        }
++        // Three patterns that cannot be the corners of a QR code are not the answer either: one of
++        // them is a pattern inside the data. With exactly 3 confirmed centers, nothing else can
++        // replace it, so keep scanning for the real corner (zxing/zxing d8845fcf).
++        var confirmed = this.possibleCenters.filter(function (pattern) { return pattern.getCount() >= FinderPatternFinder.CENTER_QUORUM; });
++        return confirmed.length > 3 || FinderPatternFinder.isPlausibleTriangle(confirmed[0], confirmed[1], confirmed[2]);
++    };
++    /**
++     * @return false iff the three patterns are far from the corners of an isosceles right triangle,
++     *         even allowing for a QR code that is seen at an angle
++     */
++    FinderPatternFinder.isPlausibleTriangle = function (p0, p1, p2) {
++        var sides = [
++            FinderPatternFinder.squaredDistance(p0, p1),
++            FinderPatternFinder.squaredDistance(p1, p2),
++            FinderPatternFinder.squaredDistance(p0, p2)
++        ].sort(function (a, b) { return a - b; });
++        // Same measure as selectBestPatterns(): it is 0 for an isosceles right triangle
++        var distortion = Math.abs(sides[2] - 2 * sides[1]) + Math.abs(sides[2] - 2 * sides[0]);
++        return distortion <= sides[2] / 2;
++    };
++    /**
++     * Get square of distance between a and b.
++     */
++    FinderPatternFinder.squaredDistance = function (a, b) {
++        var x = a.getX() - b.getX();
++        var y = a.getY() - b.getY();
++        return x * x + y * y;
+     };
+     /**
+      * @return the 3 best {@link FinderPattern}s from our list of candidates. The "best" are
+@@ -571,97 +550,104 @@
+      *         size differs from the average among those patterns the least
+      * @throws NotFoundException if 3 such finder patterns do not exist
+      */
++    /**
++     * Not in upstream ZXing: scans the whole image without stopping at the first three confirmed
++     * centers and returns up to limit triples of confirmed centers, closest to an isosceles right
++     * triangle first. A pattern inside the data can form such a triangle with two real corners, so
++     * only decoding can tell which triple is the code; the caller tries them in order.
++     */
++    FinderPatternFinder.prototype.findAlternatives = function (hints, limit) {
++        this.keepScanning = true;
++        try {
++            this.find(hints);
++        }
++        catch (ignored) {
++            // the ranked triples below are what is wanted
++        }
++        var centers = this.possibleCenters.filter(function (pattern) { return pattern.getCount() >= FinderPatternFinder.CENTER_QUORUM; });
++        if (centers.length < 3 || centers.length > FinderPatternFinder.MAX_FINDER_PATTERN_CANDIDATES) {
++            return [];
++        }
++        var triples = [];
++        for (var i = 0; i < centers.length - 2; i++) {
++            for (var j = i + 1; j < centers.length - 1; j++) {
++                for (var k = j + 1; k < centers.length; k++) {
++                    var triple = [centers[i], centers[j], centers[k]];
++                    var sizes = triple.map(function (pattern) { return pattern.getEstimatedModuleSize(); });
++                    if (Math.max.apply(null, sizes) > Math.min.apply(null, sizes) * 1.4) {
++                        continue;
++                    }
++                    var sides = [
++                        FinderPatternFinder.squaredDistance(triple[0], triple[1]),
++                        FinderPatternFinder.squaredDistance(triple[1], triple[2]),
++                        FinderPatternFinder.squaredDistance(triple[0], triple[2])
++                    ].sort(function (a, b) { return a - b; });
++                    triples.push({
++                        patterns: triple,
++                        distortion: Math.abs(sides[2] - 2 * sides[1]) + Math.abs(sides[2] - 2 * sides[0]),
++                        count: triple[0].getCount() + triple[1].getCount() + triple[2].getCount()
++                    });
++                }
++            }
++        }
++        triples.sort(function (a, b) { return a.distortion - b.distortion || b.count - a.count; });
++        return triples.slice(0, limit).map(function (triple) {
++            var patterns = triple.patterns.slice();
++            ResultPoint_1.default.orderBestPatterns(patterns);
++            return new FinderPatternInfo_1.default(patterns);
++        });
++    };
++    /**
++     * @return number of centers confirmed at least CENTER_QUORUM times
++     */
++    FinderPatternFinder.prototype.getConfirmedCenterCount = function () {
++        return this.possibleCenters.filter(function (pattern) { return pattern.getCount() >= FinderPatternFinder.CENTER_QUORUM; }).length;
++    };
+     FinderPatternFinder.prototype.selectBestPatterns = function () {
+-        var e_4, _a, e_5, _b;
+         var startSize = this.possibleCenters.length;
+         if (startSize < 3) {
+             // Couldn't find enough finder patterns
+             throw new NotFoundException_1.default();
+         }
+         var possibleCenters = this.possibleCenters;
+-        var average;
+-        // Filter outlier possibilities whose module size is too different
+-        if (startSize > 3) {
+-            // But we can only afford to do so if we have at least 4 possibilities to choose from
+-            var totalModuleSize = 0.0;
+-            var square = 0.0;
+-            try {
+-                for (var _c = __values(this.possibleCenters), _d = _c.next(); !_d.done; _d = _c.next()) {
+-                    var center = _d.value;
+-                    var size = center.getEstimatedModuleSize();
+-                    totalModuleSize += size;
+-                    square += size * size;
+-                }
+-            }
+-            catch (e_4_1) { e_4 = { error: e_4_1 }; }
+-            finally {
+-                try {
+-                    if (_d && !_d.done && (_a = _c.return)) _a.call(_c);
+-                }
+-                finally { if (e_4) throw e_4.error; }
+-            }
+-            average = totalModuleSize / startSize;
+-            var stdDev = Math.sqrt(square / startSize - average * average);
+-            possibleCenters.sort(
+-            /**
+-             * <p>Orders by furthest from average</p>
+-             */
+-            // FurthestFromAverageComparator implements Comparator<FinderPattern>
+-            function (center1, center2) {
+-                var dA = Math.abs(center2.getEstimatedModuleSize() - average);
+-                var dB = Math.abs(center1.getEstimatedModuleSize() - average);
+-                return dA < dB ? -1 : dA > dB ? 1 : 0;
+-            });
+-            var limit = Math.max(0.2 * average, stdDev);
+-            for (var i = 0; i < possibleCenters.length && possibleCenters.length > 3; i++) {
+-                var pattern = possibleCenters[i];
+-                if (Math.abs(pattern.getEstimatedModuleSize() - average) > limit) {
+-                    possibleCenters.splice(i, 1);
+-                    i--;
++        var confirmedCount = possibleCenters.filter(function (pattern) { return pattern.getCount() >= FinderPatternFinder.CENTER_QUORUM; }).length;
++        if (confirmedCount >= 3 || startSize > FinderPatternFinder.MAX_FINDER_PATTERN_CANDIDATES) {
++            possibleCenters = possibleCenters.filter(function (pattern) { return pattern.getCount() >= FinderPatternFinder.CENTER_QUORUM; });
++        }
++        possibleCenters = possibleCenters.slice().sort(function (a, b) { return a.getEstimatedModuleSize() - b.getEstimatedModuleSize(); });
++        // The best three have similar module sizes and are closest to an isosceles right triangle
++        // (zxing/zxing 653ac2a3, 282319c8).
++        var distortion = Infinity;
++        var bestPatterns = null;
++        for (var i = 0; i < possibleCenters.length - 2; i++) {
++            var fpi = possibleCenters[i];
++            var minModuleSize = fpi.getEstimatedModuleSize();
++            for (var j = i + 1; j < possibleCenters.length - 1; j++) {
++                var fpj = possibleCenters[j];
++                var squares0 = FinderPatternFinder.squaredDistance(fpi, fpj);
++                for (var k = j + 1; k < possibleCenters.length; k++) {
++                    var fpk = possibleCenters[k];
++                    if (fpk.getEstimatedModuleSize() > minModuleSize * 1.4) {
++                        // module size is not similar
++                        continue;
++                    }
++                    var sides = [squares0, FinderPatternFinder.squaredDistance(fpj, fpk), FinderPatternFinder.squaredDistance(fpi, fpk)].sort(function (a, b) { return a - b; });
++                    // a^2 + b^2 = c^2 (Pythagorean theorem), and a = b (isosceles triangle).
++                    var d = Math.abs(sides[2] - 2 * sides[1]) + Math.abs(sides[2] - 2 * sides[0]);
++                    if (d < distortion) {
++                        distortion = d;
++                        bestPatterns = [fpi, fpj, fpk];
++                    }
+                 }
+             }
+         }
+-        if (possibleCenters.length > 3) {
+-            // Throw away all but those first size candidate points we found.
+-            var totalModuleSize = 0.0;
+-            try {
+-                for (var possibleCenters_1 = __values(possibleCenters), possibleCenters_1_1 = possibleCenters_1.next(); !possibleCenters_1_1.done; possibleCenters_1_1 = possibleCenters_1.next()) {
+-                    var possibleCenter = possibleCenters_1_1.value;
+-                    totalModuleSize += possibleCenter.getEstimatedModuleSize();
+-                }
+-            }
+-            catch (e_5_1) { e_5 = { error: e_5_1 }; }
+-            finally {
+-                try {
+-                    if (possibleCenters_1_1 && !possibleCenters_1_1.done && (_b = possibleCenters_1.return)) _b.call(possibleCenters_1);
+-                }
+-                finally { if (e_5) throw e_5.error; }
+-            }
+-            average = totalModuleSize / possibleCenters.length;
+-            possibleCenters.sort(
+-            /**
+-             * <p>Orders by {@link FinderPattern#getCount()}, descending.</p>
+-             */
+-            // CenterComparator implements Comparator<FinderPattern>
+-            function (center1, center2) {
+-                if (center2.getCount() === center1.getCount()) {
+-                    var dA = Math.abs(center2.getEstimatedModuleSize() - average);
+-                    var dB = Math.abs(center1.getEstimatedModuleSize() - average);
+-                    return dA < dB ? 1 : dA > dB ? -1 : 0;
+-                }
+-                else {
+-                    return center2.getCount() - center1.getCount();
+-                }
+-            });
+-            possibleCenters.splice(3); // this is not realy necessary as we only return first 3 anyway
++        if (bestPatterns === null) {
++            throw new NotFoundException_1.default();
+         }
+-        return [
+-            possibleCenters[0],
+-            possibleCenters[1],
+-            possibleCenters[2]
+-        ];
++        return bestPatterns;
+     };
+     FinderPatternFinder.CENTER_QUORUM = 2;
++    FinderPatternFinder.MAX_FINDER_PATTERN_CANDIDATES = 25;
+     FinderPatternFinder.MIN_SKIP = 3; // 1 pixel/module times 3 modules/center
+     FinderPatternFinder.MAX_MODULES = 57; // support up to version 10 for mobile clients
+     return FinderPatternFinder;
+--- a/esm/core/qrcode/QRCodeReader.js
++++ b/esm/core/qrcode/QRCodeReader.js
+@@ -60,9 +60,30 @@
+             points = QRCodeReader.NO_POINTS;
+         }
+         else {
+-            var detectorResult = new Detector(image.getBlackMatrix()).detect(hints);
+-            decoderResult = this.decoder.decodeBitMatrix(detectorResult.getBits(), hints);
+-            points = detectorResult.getPoints();
++            var detector = new Detector(image.getBlackMatrix());
++            try {
++                var detectorResult = detector.detect(hints);
++                decoderResult = this.decoder.decodeBitMatrix(detectorResult.getBits(), hints);
++                points = detectorResult.getPoints();
++            }
++            catch (firstFailure) {
++                // Not in upstream ZXing: a pattern inside the data may have been taken for a corner.
++                // Try the other candidate triples; Reed-Solomon decoding decides which is the code.
++                var alternatives = detector.alternativeFinderPatternInfos(hints);
++                for (var a = 0; a < alternatives.length && !decoderResult; a++) {
++                    try {
++                        var alternativeResult = detector.processFinderPatternInfo(alternatives[a]);
++                        decoderResult = this.decoder.decodeBitMatrix(alternativeResult.getBits(), hints);
++                        points = alternativeResult.getPoints();
++                    }
++                    catch (ignored) {
++                        // try the next triple
++                    }
++                }
++                if (!decoderResult) {
++                    throw firstFailure;
++                }
++            }
+         }
+         // If the code was mirrored: swap the bottom-left and the top-right points.
+         if (decoderResult.getOther() instanceof QRCodeDecoderMetaData) {
+--- a/esm/core/qrcode/detector/Detector.js
++++ b/esm/core/qrcode/detector/Detector.js
+@@ -59,10 +59,22 @@
+      * @throws NotFoundException if QR Code cannot be found
+      * @throws FormatException if a QR Code cannot be decoded
+      */
++    /**
++     * Not in upstream ZXing: other finder pattern triples to try after the result of detect() did not
++     * decode. Empty unless detect() confirmed at least three centers, so frames without a code cost
++     * nothing more.
++     */
++    Detector.prototype.alternativeFinderPatternInfos = function (hints) {
++        if (!this.lastFinder || this.lastFinder.getConfirmedCenterCount() < 3) {
++            return [];
++        }
++        return new FinderPatternFinder(this.image, this.resultPointCallback).findAlternatives(hints, Detector.MAX_ALTERNATIVES);
++    };
+     Detector.prototype.detect = function (hints) {
+         this.resultPointCallback = (hints === null || hints === undefined) ? null :
+             /*(ResultPointCallback) */ hints.get(DecodeHintType.NEED_RESULT_POINT_CALLBACK);
+         var finder = new FinderPatternFinder(this.image, this.resultPointCallback);
++        this.lastFinder = finder;
+         var info = finder.find(hints);
+         return this.processFinderPatternInfo(info);
+     };
+@@ -318,6 +330,7 @@
+         var alignmentFinder = new AlignmentPatternFinder(this.image, alignmentAreaLeftX, alignmentAreaTopY, alignmentAreaRightX - alignmentAreaLeftX, alignmentAreaBottomY - alignmentAreaTopY, overallEstModuleSize, this.resultPointCallback);
+         return alignmentFinder.find();
+     };
++    Detector.MAX_ALTERNATIVES = 8;
+     return Detector;
+ }());
+ export default Detector;
 --- a/esm/core/qrcode/detector/FinderPatternFinder.js
 +++ b/esm/core/qrcode/detector/FinderPatternFinder.js
+@@ -106,7 +106,7 @@
+                                     // expensive and didn't improve performance.
+                                     iSkip = 2;
+                                     if (this.hasSkipped === true) {
+-                                        done = this.haveMultiplyConfirmedCenters();
++                                        done = !this.keepScanning && this.haveMultiplyConfirmedCenters();
+                                     }
+                                     else {
+                                         var rowSkip = this.findRowSkip();
+@@ -160,7 +160,7 @@
+                     iSkip = stateCount[0];
+                     if (this.hasSkipped) {
+                         // Found a third one
+-                        done = this.haveMultiplyConfirmedCenters();
++                        done = !this.keepScanning && this.haveMultiplyConfirmedCenters();
+                     }
+                 }
+             }
 @@ -181,7 +181,7 @@
       * @return true iff the proportions of the counts is close enough to the 1/1/3/1/1 ratios
       *         used by finder patterns to be considered a match
@@ -226,3 +621,224 @@
                  var estimatedModuleSize /*float*/ = stateCountTotal / 7.0;
                  var found = false;
                  var possibleCenters = this.possibleCenters;
+@@ -558,7 +508,36 @@
+             }
+             finally { if (e_3) throw e_3.error; }
+         }
+-        return totalDeviation <= 0.05 * totalModuleSize;
++        if (totalDeviation > 0.05 * totalModuleSize) {
++            return false;
++        }
++        // Three patterns that cannot be the corners of a QR code are not the answer either: one of
++        // them is a pattern inside the data. With exactly 3 confirmed centers, nothing else can
++        // replace it, so keep scanning for the real corner (zxing/zxing d8845fcf).
++        var confirmed = this.possibleCenters.filter(function (pattern) { return pattern.getCount() >= FinderPatternFinder.CENTER_QUORUM; });
++        return confirmed.length > 3 || FinderPatternFinder.isPlausibleTriangle(confirmed[0], confirmed[1], confirmed[2]);
++    };
++    /**
++     * @return false iff the three patterns are far from the corners of an isosceles right triangle,
++     *         even allowing for a QR code that is seen at an angle
++     */
++    FinderPatternFinder.isPlausibleTriangle = function (p0, p1, p2) {
++        var sides = [
++            FinderPatternFinder.squaredDistance(p0, p1),
++            FinderPatternFinder.squaredDistance(p1, p2),
++            FinderPatternFinder.squaredDistance(p0, p2)
++        ].sort(function (a, b) { return a - b; });
++        // Same measure as selectBestPatterns(): it is 0 for an isosceles right triangle
++        var distortion = Math.abs(sides[2] - 2 * sides[1]) + Math.abs(sides[2] - 2 * sides[0]);
++        return distortion <= sides[2] / 2;
++    };
++    /**
++     * Get square of distance between a and b.
++     */
++    FinderPatternFinder.squaredDistance = function (a, b) {
++        var x = a.getX() - b.getX();
++        var y = a.getY() - b.getY();
++        return x * x + y * y;
+     };
+     /**
+      * @return the 3 best {@link FinderPattern}s from our list of candidates. The "best" are
+@@ -566,97 +545,104 @@
+      *         size differs from the average among those patterns the least
+      * @throws NotFoundException if 3 such finder patterns do not exist
+      */
++    /**
++     * Not in upstream ZXing: scans the whole image without stopping at the first three confirmed
++     * centers and returns up to limit triples of confirmed centers, closest to an isosceles right
++     * triangle first. A pattern inside the data can form such a triangle with two real corners, so
++     * only decoding can tell which triple is the code; the caller tries them in order.
++     */
++    FinderPatternFinder.prototype.findAlternatives = function (hints, limit) {
++        this.keepScanning = true;
++        try {
++            this.find(hints);
++        }
++        catch (ignored) {
++            // the ranked triples below are what is wanted
++        }
++        var centers = this.possibleCenters.filter(function (pattern) { return pattern.getCount() >= FinderPatternFinder.CENTER_QUORUM; });
++        if (centers.length < 3 || centers.length > FinderPatternFinder.MAX_FINDER_PATTERN_CANDIDATES) {
++            return [];
++        }
++        var triples = [];
++        for (var i = 0; i < centers.length - 2; i++) {
++            for (var j = i + 1; j < centers.length - 1; j++) {
++                for (var k = j + 1; k < centers.length; k++) {
++                    var triple = [centers[i], centers[j], centers[k]];
++                    var sizes = triple.map(function (pattern) { return pattern.getEstimatedModuleSize(); });
++                    if (Math.max.apply(null, sizes) > Math.min.apply(null, sizes) * 1.4) {
++                        continue;
++                    }
++                    var sides = [
++                        FinderPatternFinder.squaredDistance(triple[0], triple[1]),
++                        FinderPatternFinder.squaredDistance(triple[1], triple[2]),
++                        FinderPatternFinder.squaredDistance(triple[0], triple[2])
++                    ].sort(function (a, b) { return a - b; });
++                    triples.push({
++                        patterns: triple,
++                        distortion: Math.abs(sides[2] - 2 * sides[1]) + Math.abs(sides[2] - 2 * sides[0]),
++                        count: triple[0].getCount() + triple[1].getCount() + triple[2].getCount()
++                    });
++                }
++            }
++        }
++        triples.sort(function (a, b) { return a.distortion - b.distortion || b.count - a.count; });
++        return triples.slice(0, limit).map(function (triple) {
++            var patterns = triple.patterns.slice();
++            ResultPoint.orderBestPatterns(patterns);
++            return new FinderPatternInfo(patterns);
++        });
++    };
++    /**
++     * @return number of centers confirmed at least CENTER_QUORUM times
++     */
++    FinderPatternFinder.prototype.getConfirmedCenterCount = function () {
++        return this.possibleCenters.filter(function (pattern) { return pattern.getCount() >= FinderPatternFinder.CENTER_QUORUM; }).length;
++    };
+     FinderPatternFinder.prototype.selectBestPatterns = function () {
+-        var e_4, _a, e_5, _b;
+         var startSize = this.possibleCenters.length;
+         if (startSize < 3) {
+             // Couldn't find enough finder patterns
+             throw new NotFoundException();
+         }
+         var possibleCenters = this.possibleCenters;
+-        var average;
+-        // Filter outlier possibilities whose module size is too different
+-        if (startSize > 3) {
+-            // But we can only afford to do so if we have at least 4 possibilities to choose from
+-            var totalModuleSize = 0.0;
+-            var square = 0.0;
+-            try {
+-                for (var _c = __values(this.possibleCenters), _d = _c.next(); !_d.done; _d = _c.next()) {
+-                    var center = _d.value;
+-                    var size = center.getEstimatedModuleSize();
+-                    totalModuleSize += size;
+-                    square += size * size;
+-                }
+-            }
+-            catch (e_4_1) { e_4 = { error: e_4_1 }; }
+-            finally {
+-                try {
+-                    if (_d && !_d.done && (_a = _c.return)) _a.call(_c);
+-                }
+-                finally { if (e_4) throw e_4.error; }
+-            }
+-            average = totalModuleSize / startSize;
+-            var stdDev = Math.sqrt(square / startSize - average * average);
+-            possibleCenters.sort(
+-            /**
+-             * <p>Orders by furthest from average</p>
+-             */
+-            // FurthestFromAverageComparator implements Comparator<FinderPattern>
+-            function (center1, center2) {
+-                var dA = Math.abs(center2.getEstimatedModuleSize() - average);
+-                var dB = Math.abs(center1.getEstimatedModuleSize() - average);
+-                return dA < dB ? -1 : dA > dB ? 1 : 0;
+-            });
+-            var limit = Math.max(0.2 * average, stdDev);
+-            for (var i = 0; i < possibleCenters.length && possibleCenters.length > 3; i++) {
+-                var pattern = possibleCenters[i];
+-                if (Math.abs(pattern.getEstimatedModuleSize() - average) > limit) {
+-                    possibleCenters.splice(i, 1);
+-                    i--;
++        var confirmedCount = possibleCenters.filter(function (pattern) { return pattern.getCount() >= FinderPatternFinder.CENTER_QUORUM; }).length;
++        if (confirmedCount >= 3 || startSize > FinderPatternFinder.MAX_FINDER_PATTERN_CANDIDATES) {
++            possibleCenters = possibleCenters.filter(function (pattern) { return pattern.getCount() >= FinderPatternFinder.CENTER_QUORUM; });
++        }
++        possibleCenters = possibleCenters.slice().sort(function (a, b) { return a.getEstimatedModuleSize() - b.getEstimatedModuleSize(); });
++        // The best three have similar module sizes and are closest to an isosceles right triangle
++        // (zxing/zxing 653ac2a3, 282319c8).
++        var distortion = Infinity;
++        var bestPatterns = null;
++        for (var i = 0; i < possibleCenters.length - 2; i++) {
++            var fpi = possibleCenters[i];
++            var minModuleSize = fpi.getEstimatedModuleSize();
++            for (var j = i + 1; j < possibleCenters.length - 1; j++) {
++                var fpj = possibleCenters[j];
++                var squares0 = FinderPatternFinder.squaredDistance(fpi, fpj);
++                for (var k = j + 1; k < possibleCenters.length; k++) {
++                    var fpk = possibleCenters[k];
++                    if (fpk.getEstimatedModuleSize() > minModuleSize * 1.4) {
++                        // module size is not similar
++                        continue;
++                    }
++                    var sides = [squares0, FinderPatternFinder.squaredDistance(fpj, fpk), FinderPatternFinder.squaredDistance(fpi, fpk)].sort(function (a, b) { return a - b; });
++                    // a^2 + b^2 = c^2 (Pythagorean theorem), and a = b (isosceles triangle).
++                    var d = Math.abs(sides[2] - 2 * sides[1]) + Math.abs(sides[2] - 2 * sides[0]);
++                    if (d < distortion) {
++                        distortion = d;
++                        bestPatterns = [fpi, fpj, fpk];
++                    }
+                 }
+             }
+         }
+-        if (possibleCenters.length > 3) {
+-            // Throw away all but those first size candidate points we found.
+-            var totalModuleSize = 0.0;
+-            try {
+-                for (var possibleCenters_1 = __values(possibleCenters), possibleCenters_1_1 = possibleCenters_1.next(); !possibleCenters_1_1.done; possibleCenters_1_1 = possibleCenters_1.next()) {
+-                    var possibleCenter = possibleCenters_1_1.value;
+-                    totalModuleSize += possibleCenter.getEstimatedModuleSize();
+-                }
+-            }
+-            catch (e_5_1) { e_5 = { error: e_5_1 }; }
+-            finally {
+-                try {
+-                    if (possibleCenters_1_1 && !possibleCenters_1_1.done && (_b = possibleCenters_1.return)) _b.call(possibleCenters_1);
+-                }
+-                finally { if (e_5) throw e_5.error; }
+-            }
+-            average = totalModuleSize / possibleCenters.length;
+-            possibleCenters.sort(
+-            /**
+-             * <p>Orders by {@link FinderPattern#getCount()}, descending.</p>
+-             */
+-            // CenterComparator implements Comparator<FinderPattern>
+-            function (center1, center2) {
+-                if (center2.getCount() === center1.getCount()) {
+-                    var dA = Math.abs(center2.getEstimatedModuleSize() - average);
+-                    var dB = Math.abs(center1.getEstimatedModuleSize() - average);
+-                    return dA < dB ? 1 : dA > dB ? -1 : 0;
+-                }
+-                else {
+-                    return center2.getCount() - center1.getCount();
+-                }
+-            });
+-            possibleCenters.splice(3); // this is not realy necessary as we only return first 3 anyway
++        if (bestPatterns === null) {
++            throw new NotFoundException();
+         }
+-        return [
+-            possibleCenters[0],
+-            possibleCenters[1],
+-            possibleCenters[2]
+-        ];
++        return bestPatterns;
+     };
+     FinderPatternFinder.CENTER_QUORUM = 2;
++    FinderPatternFinder.MAX_FINDER_PATTERN_CANDIDATES = 25;
+     FinderPatternFinder.MIN_SKIP = 3; // 1 pixel/module times 3 modules/center
+     FinderPatternFinder.MAX_MODULES = 57; // support up to version 10 for mobile clients
+     return FinderPatternFinder;
