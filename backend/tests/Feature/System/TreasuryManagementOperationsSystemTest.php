@@ -557,6 +557,53 @@ class TreasuryManagementOperationsSystemTest extends TestCase
         ])->assertStatus(409);
     }
 
+    public function test_management_view_exposes_an_earlier_days_active_adjustment_so_it_can_be_reversed(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 1)->setTime(12, 0)->setTimezone('Asia/Damascus'));
+        $admin = $this->createAdmin('treasury-variance-earlier-admin@example.com');
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore('treasury-variance-earlier-branch@example.com', 'Earlier Adjustment Branch');
+        $this->recordStoreMovement($branch, $branchManager, 'opening_balance', 1, '100.00');
+        $count = $this->signInPortal($admin)->postJson('/api/admin/treasury/counts', [
+            'store_id' => $branch->id,
+            'actual_amount' => '70.00',
+            'expected_balance' => '100.00',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated();
+        $adjustment = $this->signInPortal($admin)->postJson('/api/admin/treasury/variance-adjustments', [
+            'count_id' => $count->json('data.count.id'),
+            'expected_balance' => '100.00',
+            'reason' => 'Shortage approved two days ago',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated();
+
+        $this->travelTo(now()->setDate(2026, 12, 3)->setTime(12, 0)->setTimezone('Asia/Damascus'));
+        $site = collect($this->signInPortal($admin)->getJson('/api/admin/treasury/management')->assertOk()->json('data.sites'))
+            ->firstWhere('store.id', $branch->id);
+        $active = $site['latest_count']['adjustment'];
+        $this->assertSame($adjustment->json('data.adjustment.id'), $active['id']);
+        $this->assertSame($adjustment->json('data.adjustment.reference'), $active['reference']);
+        $this->assertSame($adjustment->json('data.adjustment.reference'), $site['latest_count']['adjustment_reference']);
+        $this->assertSame('-30.00', $active['variance_amount']);
+        $this->assertSame('Shortage approved two days ago', $active['reason']);
+        $this->assertStringStartsWith('2026-12-01', $active['posted_at']);
+        $this->assertSame('70.00', $site['balance']);
+
+        $this->signInPortal($admin)->postJson('/api/admin/treasury/reversals', [
+            'movement_id' => $active['movement_id'],
+            'store_expected_balance' => $site['balance'],
+            'reason' => 'Missing cash found in the safe',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated()
+            ->assertJsonPath('data.reversal.original_reference', $active['reference'])
+            ->assertJsonPath('data.reversal.store_balance_after', '100.00');
+
+        $site = collect($this->signInPortal($admin)->getJson('/api/admin/treasury/management')->assertOk()->json('data.sites'))
+            ->firstWhere('store.id', $branch->id);
+        $this->assertNull($site['latest_count']['adjustment']);
+        $this->assertNull($site['latest_count']['adjustment_reference']);
+        $this->assertSame('-30.00', $site['latest_count']['variance_amount'], 'The count stays as the audit record and its variance reopens.');
+    }
+
     public function test_reversal_rejects_insufficient_management_or_site_cash_without_partial_movements(): void
     {
         $this->travelTo(now()->setDate(2026, 12, 3)->setTime(12, 0)->setTimezone('Asia/Damascus'));

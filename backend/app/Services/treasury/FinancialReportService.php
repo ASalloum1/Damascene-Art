@@ -700,13 +700,15 @@ class FinancialReportService
         $sites = $this->cashSites()->map(function (Store $store) use ($asOfSql): array {
             $balanceCents = $this->balanceCentsForStore($store->id);
             $latestCount = $this->latestCountThrough($store, $asOfSql);
+            $adjustment = $latestCount ? $this->activeVarianceAdjustment($latestCount->id) : null;
 
             return [
                 'store' => $this->mapCashSite($store),
                 'balance' => $this->money($balanceCents),
                 'latest_count' => $latestCount ? [
                     ...$this->mapCount($latestCount),
-                    'adjustment_reference' => $this->activeVarianceAdjustment($latestCount->id)?->reference,
+                    'adjustment_reference' => $adjustment?->reference,
+                    'adjustment' => $adjustment ? $this->mapActiveVarianceAdjustment($adjustment) : null,
                 ] : null,
                 'cash_count_status' => $this->buildCashCountStatus($latestCount, $balanceCents),
             ];
@@ -1639,6 +1641,24 @@ class FinancialReportService
                 ->whereColumn('original_source_id', 'treasury_variance_adjustments.id'))
             ->orderByDesc('id')
             ->first();
+    }
+
+    /**
+     * The latest count's unreversed adjustment, with the site movement the reversal endpoint takes,
+     * so it stays reversible from the store row on any later day.
+     *
+     * @return array<string, mixed>
+     */
+    private function mapActiveVarianceAdjustment(TreasuryVarianceAdjustment $adjustment): array
+    {
+        return [
+            'id' => $adjustment->id,
+            'reference' => $adjustment->reference,
+            'movement_id' => $this->storeLegId('treasury_variance_adjustment', $adjustment->id, $adjustment->store_id),
+            'variance_amount' => $this->money($this->cents($adjustment->variance_amount)),
+            'reason' => $adjustment->reason,
+            'posted_at' => $adjustment->posted_at?->toIso8601String(),
+        ];
     }
 
     private function managementReference(string $type, int $sourceId): ?string
