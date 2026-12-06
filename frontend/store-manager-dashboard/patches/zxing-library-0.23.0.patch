@@ -69,16 +69,21 @@
  exports.default = Detector;
 --- a/cjs/core/qrcode/detector/FinderPatternFinder.js
 +++ b/cjs/core/qrcode/detector/FinderPatternFinder.js
-@@ -111,7 +111,7 @@
+@@ -111,9 +111,11 @@
                                      // expensive and didn't improve performance.
                                      iSkip = 2;
                                      if (this.hasSkipped === true) {
 -                                        done = this.haveMultiplyConfirmedCenters();
 +                                        done = !this.keepScanning && this.haveMultiplyConfirmedCenters();
                                      }
-                                     else {
+-                                    else {
++                                    else if (!this.keepScanning) {
++                                        // Not in upstream ZXing: the alternatives scan must not jump past
++                                        // rows where a real corner would be confirmed again.
                                          var rowSkip = this.findRowSkip();
-@@ -165,7 +165,7 @@
+                                         if (rowSkip > stateCount[2]) {
+                                             // Skip rows between row of lower confirmed center
+@@ -165,7 +167,7 @@
                      iSkip = stateCount[0];
                      if (this.hasSkipped) {
                          // Found a third one
@@ -87,7 +92,7 @@
                      }
                  }
              }
-@@ -186,7 +186,7 @@
+@@ -186,7 +188,7 @@
       * @return true iff the proportions of the counts is close enough to the 1/1/3/1/1 ratios
       *         used by finder patterns to be considered a match
       */
@@ -96,7 +101,7 @@
          var totalModuleSize = 0;
          for (var i = 0; i < 5; i++) {
              var count = stateCount[i];
-@@ -199,7 +199,7 @@
+@@ -199,7 +201,7 @@
              return false;
          }
          var moduleSize /*float*/ = totalModuleSize / 7.0;
@@ -105,7 +110,7 @@
          // Allow less than 50% variance from 1-1-3-1-1 proportions
          return Math.abs(moduleSize - stateCount[0]) < maxVariance &&
              Math.abs(moduleSize - stateCount[1]) < maxVariance &&
-@@ -223,70 +223,20 @@
+@@ -223,70 +225,20 @@
       * @param originalStateCountTotal The original state count total.
       * @return true if proportions are withing expected limits
       */
@@ -190,7 +195,7 @@
      };
      /**
       * <p>After a horizontal scan finds a potential finder pattern, this method
-@@ -448,7 +398,7 @@
+@@ -448,7 +400,7 @@
              // Re-cross check
              centerJ = this.crossCheckHorizontal(/*(int) */ Math.floor(centerJ), /*(int) */ Math.floor(centerI), stateCount[2], stateCountTotal);
              if (!isNaN(centerJ) &&
@@ -199,7 +204,7 @@
                  var estimatedModuleSize /*float*/ = stateCountTotal / 7.0;
                  var found = false;
                  var possibleCenters = this.possibleCenters;
-@@ -563,7 +513,36 @@
+@@ -563,7 +515,36 @@
              }
              finally { if (e_3) throw e_3.error; }
          }
@@ -237,7 +242,7 @@
      };
      /**
       * @return the 3 best {@link FinderPattern}s from our list of candidates. The "best" are
-@@ -571,97 +550,104 @@
+@@ -571,97 +552,104 @@
       *         size differs from the average among those patterns the least
       * @throws NotFoundException if 3 such finder patterns do not exist
       */
@@ -491,16 +496,21 @@
  export default Detector;
 --- a/esm/core/qrcode/detector/FinderPatternFinder.js
 +++ b/esm/core/qrcode/detector/FinderPatternFinder.js
-@@ -106,7 +106,7 @@
+@@ -106,9 +106,11 @@
                                      // expensive and didn't improve performance.
                                      iSkip = 2;
                                      if (this.hasSkipped === true) {
 -                                        done = this.haveMultiplyConfirmedCenters();
 +                                        done = !this.keepScanning && this.haveMultiplyConfirmedCenters();
                                      }
-                                     else {
+-                                    else {
++                                    else if (!this.keepScanning) {
++                                        // Not in upstream ZXing: the alternatives scan must not jump past
++                                        // rows where a real corner would be confirmed again.
                                          var rowSkip = this.findRowSkip();
-@@ -160,7 +160,7 @@
+                                         if (rowSkip > stateCount[2]) {
+                                             // Skip rows between row of lower confirmed center
+@@ -160,7 +162,7 @@
                      iSkip = stateCount[0];
                      if (this.hasSkipped) {
                          // Found a third one
@@ -509,7 +519,7 @@
                      }
                  }
              }
-@@ -181,7 +181,7 @@
+@@ -181,7 +183,7 @@
       * @return true iff the proportions of the counts is close enough to the 1/1/3/1/1 ratios
       *         used by finder patterns to be considered a match
       */
@@ -518,7 +528,7 @@
          var totalModuleSize = 0;
          for (var i = 0; i < 5; i++) {
              var count = stateCount[i];
-@@ -194,7 +194,7 @@
+@@ -194,7 +196,7 @@
              return false;
          }
          var moduleSize /*float*/ = totalModuleSize / 7.0;
@@ -527,7 +537,7 @@
          // Allow less than 50% variance from 1-1-3-1-1 proportions
          return Math.abs(moduleSize - stateCount[0]) < maxVariance &&
              Math.abs(moduleSize - stateCount[1]) < maxVariance &&
-@@ -218,70 +218,20 @@
+@@ -218,70 +220,20 @@
       * @param originalStateCountTotal The original state count total.
       * @return true if proportions are withing expected limits
       */
@@ -612,7 +622,7 @@
      };
      /**
       * <p>After a horizontal scan finds a potential finder pattern, this method
-@@ -443,7 +393,7 @@
+@@ -443,7 +395,7 @@
              // Re-cross check
              centerJ = this.crossCheckHorizontal(/*(int) */ Math.floor(centerJ), /*(int) */ Math.floor(centerI), stateCount[2], stateCountTotal);
              if (!isNaN(centerJ) &&
@@ -621,7 +631,7 @@
                  var estimatedModuleSize /*float*/ = stateCountTotal / 7.0;
                  var found = false;
                  var possibleCenters = this.possibleCenters;
-@@ -558,7 +508,36 @@
+@@ -558,7 +510,36 @@
              }
              finally { if (e_3) throw e_3.error; }
          }
@@ -659,7 +669,7 @@
      };
      /**
       * @return the 3 best {@link FinderPattern}s from our list of candidates. The "best" are
-@@ -566,97 +545,104 @@
+@@ -566,97 +547,104 @@
       *         size differs from the average among those patterns the least
       * @throws NotFoundException if 3 such finder patterns do not exist
       */
