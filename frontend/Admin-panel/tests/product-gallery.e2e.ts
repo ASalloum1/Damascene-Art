@@ -69,6 +69,17 @@ async function settleAtTop(browser) {
   });
 }
 
+/** Brings the «مشهد تسويقي» section (named by its heading) into view before an evidence screenshot. */
+async function settleOnScene(browser, sceneName: string) {
+  await browser.evaluate(async (name: string) => {
+    const dialog = [...document.querySelectorAll('[role="dialog"]')].at(-1);
+    const scene = [...(dialog?.querySelectorAll('section[aria-labelledby]') ?? [])]
+      .find((node) => document.getElementById(node.getAttribute('aria-labelledby') ?? '')?.textContent === name);
+    scene?.scrollIntoView({ block: 'end' });
+    await new Promise((resolve) => { setTimeout(resolve, 450); });
+  }, sceneName);
+}
+
 /** Brings one gallery card into view before an evidence screenshot, so the shot shows the scene inside the gallery. */
 async function settleOnCard(browser, cardName: string) {
   await browser.evaluate(async (name: string) => {
@@ -208,7 +219,7 @@ test('an admin adds a card with an ordered gallery and manages its photos and sc
   ]);
   expect(withScene.mirror).toBe(withScene.images[0].image_url);
   expect(ARABIC_INDIC_DIGITS.test(await edit.textContent() ?? '')).toBe(false);
-  await settleOn(browser, 'إدارة صور المنتج');
+  await settleOnScene(browser, 'مشهد تسويقي');
   await app.screenshot('edit-card-scene-ar-light-1280');
 
   await browser.setViewport({ width: 390, height: 844 });
