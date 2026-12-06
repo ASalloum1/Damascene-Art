@@ -2072,6 +2072,7 @@ class FinancialReportService
         if ($balanceChanged) {
             return [
                 'state' => 'stale',
+                'counted_balance' => $this->money($countedCents),
                 'current_diff' => $this->money($currentDiffCents),
                 'balance_changed_since_count' => true,
                 'has_alert' => true,
@@ -2081,6 +2082,7 @@ class FinancialReportService
         if ($currentDiffCents === 0) {
             return [
                 'state' => 'matched',
+                'counted_balance' => $this->money($countedCents),
                 'current_diff' => '0.00',
                 'balance_changed_since_count' => false,
                 'has_alert' => false,
@@ -2089,6 +2091,7 @@ class FinancialReportService
 
         return [
             'state' => 'mismatch',
+            'counted_balance' => $this->money($countedCents),
             'current_diff' => $this->money($currentDiffCents),
             'balance_changed_since_count' => false,
             'has_alert' => true,

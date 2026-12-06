@@ -127,6 +127,7 @@ class TreasuryVarianceClosureSystemTest extends TestCase
         $this->assertSame('30.00', $site['balance']);
         $this->assertSame('mismatch', $site['cash_count_status']['state']);
         $this->assertSame('-30.00', $site['cash_count_status']['current_diff']);
+        $this->assertSame('0.00', $site['cash_count_status']['counted_balance'], 'The status reports the cash left after the withdrawal that consumed the count.');
 
         $this->adjust($admin, $countId, '30.00', 'Deferred shortage approved')->assertCreated()
             ->assertJsonPath('data.adjustment.site_balance_after', '0.00');

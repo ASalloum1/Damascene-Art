@@ -46,6 +46,15 @@ test('describes dynamic cash count states cleanly (none, matched, mismatch, stal
   assert.match(stale.pill, /تغيّر الرصيد/);
 });
 
+test('shows the cash still counted after a withdrawal that consumed the count', () => {
+  const mismatch = describeCashCountStatus({
+    treasury: { calculated_balance: '215.00' },
+    latest_count: { actual_amount: '230.00', counted_at: '2026-11-26T13:10:00+03:00' },
+    cash_count_status: { state: 'mismatch', current_diff: '5.00', counted_balance: '220.00', has_alert: true },
+  }, 'en');
+  assert.equal(mismatch.detail, '$220 (+$5 vs calculated $215)');
+});
+
 test('resolves theme honoring explicit preference or system dark mode', () => {
   assert.equal(resolveEffectiveTheme('dark', false), 'dark');
   assert.equal(resolveEffectiveTheme('light', true), 'light');

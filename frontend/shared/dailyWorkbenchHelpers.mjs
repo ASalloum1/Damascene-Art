@@ -82,7 +82,7 @@ export function describeCashCountStatus(site, lang = 'ar') {
     };
   }
 
-  const counted = latest.actual_amount;
+  const counted = status.counted_balance ?? latest.actual_amount;
   const time = formatTimeShort(latest.counted_at);
   const diff = Number(status.current_diff ?? 0);
 
