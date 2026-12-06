@@ -194,7 +194,15 @@
 }
 
 .galleryButton:focus-visible { outline: 2px solid var(--color-navy); outline-offset: 2px; }
-.galleryCell { padding: var(--space-4) !important; background: var(--color-cream); }
+.galleryModalFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  inline-size: 100%;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
 
 .quantity {
   color: var(--color-gold-dark);
@@ -262,5 +270,10 @@
     align-items: flex-start;
     flex-direction: column;
     padding-inline: var(--space-4);
+  }
+
+  .galleryModalFooter {
+    align-items: stretch;
+    flex-direction: column;
   }
 }

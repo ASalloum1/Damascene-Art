@@ -275,16 +275,20 @@ export default function ProductRequestsManagementPage() {
         const draft = draftFor(item);
         const imageUrl = resolveImageUrl(item.proposal?.image || item.product?.image);
         const rejectOpen = Boolean(rejectTargets[`${item.id}:open`]);
+        const sceneInProposalGallery = item.proposal?.gallery?.entries?.some((entry) => entry.source === 'marketing_scene');
+        const linkSceneReview = item.type === 'addition' && Boolean(linkTargets[item.id]) && item.proposal?.marketing_scene?.status === 'pending';
+        const showSceneReview = Boolean(item.proposal?.marketing_scene?.preview_url)
+          && (linkSceneReview || (item.status === 'pending' && !sceneInProposalGallery));
         return <article className={styles.requestCard} key={item.id}>
           <div className={styles.cardHeader}><div><h2>{requestTitle(item)}</h2><p>{item.number} · {item.store.name} · {item.requester.name}</p></div><Badge text={STATUS_LABELS[item.status] || item.status} variant={statusVariant(item.status)} /></div>
           <div className={styles.cardBody}>
             {imageUrl ? <img className={styles.productImage} src={imageUrl} alt={requestTitle(item)} /> : <div className={styles.productImage} aria-hidden="true"><Package size={25} /></div>}
             <div className={styles.requestContent}>
               <div className={styles.requestFacts}><span>{item.type === 'addition' ? `الكمية المطلوبة: ${toArabicNum(item.quantity)}` : 'تعديل بيانات البطاقة المشتركة'}</span>{item.type === 'addition' ? <span>الموقع: {item.store.name}</span> : null}</div>
-              {item.proposal?.marketing_scene?.preview_url ? (
+              {showSceneReview ? (
                 <div className={styles.sceneReview}>
                   <img src={resolveImageUrl(item.proposal.marketing_scene.preview_url)} alt={`المشهد التسويقي للطلب ${item.number}`} />
-                  {item.type === 'addition' && linkTargets[item.id] ? (
+                  {linkSceneReview ? (
                     <label><input type="checkbox" aria-label={`اعتماد المشهد التسويقي ${item.number}`} checked={Boolean(sceneApprovals[item.id])} disabled={item.proposal.marketing_scene.status !== 'pending'} onChange={(event) => setSceneApprovals((current) => ({ ...current, [item.id]: event.target.checked }))} />{english ? 'Append the scene to the linked product if space is available' : 'إضافة المشهد إلى البطاقة المرتبطة إذا توفرت مساحة'}</label>
                   ) : item.status === 'pending' && !item.proposal?.gallery?.entries?.some((entry) => entry.source === 'marketing_scene') ? (
                     <Button size="sm" variant="outline" icon={ImagePlus} loading={busyId === item.id} disabled={busyId !== null} onClick={() => addSceneToGallery(item)}>{english ? 'Add scene to proposed gallery' : 'إضافة المشهد إلى المعرض المقترح'}</Button>

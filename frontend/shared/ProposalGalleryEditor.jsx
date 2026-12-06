@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useAuthPreferences } from './authPreferencesContext.js';
+import ProductGalleryGrid from './ProductGalleryGrid.jsx';
 import styles from './ProposalGalleryEditor.module.css';
 
 const MAX_IMAGES = 5;
@@ -60,10 +61,6 @@ export default function ProposalGalleryEditor({
   const headingId = useId();
   const [entries, setEntries] = useState(() => initialEntries.map(normalizeEntry));
   const [error, setError] = useState('');
-  const [lightbox, setLightbox] = useState(null);
-  const [draggedKey, setDraggedKey] = useState(null);
-  const uploadRef = useRef(null);
-  const dialogRef = useRef(null);
   const objectUrls = useRef(new Set());
   const synchronizedRevision = useRef(baseRevision);
 
@@ -71,46 +68,20 @@ export default function ProposalGalleryEditor({
     heading: heading || 'Proposed product gallery',
     description: description || 'Add, arrange, and choose the primary image. Changes stay private until a reviewer approves them.',
     count: (count) => `${formatCount(count)} of ${formatCount(MAX_IMAGES)} active images`,
-    upload: 'Add images',
-    fileHint: 'JPEG, PNG, or WebP, up to 5 MB per image',
     empty: required ? 'Add at least one image to submit this new product.' : 'No gallery changes proposed.',
-    primary: 'Primary',
-    makePrimary: 'Make primary',
-    added: 'Added',
-    deleteRequested: 'Removal requested',
-    restore: 'Restore image',
-    remove: 'Request removal',
-    previous: 'Move earlier',
-    next: 'Move later',
-    openPreview: (position) => `Preview image ${formatCount(position)}`,
-    closePreview: 'Close image preview',
     typeError: 'Choose JPEG, PNG, or WebP images.',
     sizeError: 'Each image must be 5 MB or smaller.',
     countError: `Keep no more than ${MAX_IMAGES} active images. Remove one or more images before adding another.`,
     minimumError: 'Keep at least one active image in the proposed gallery.',
-    uploadLabel: 'Choose gallery images',
   } : {
     heading: heading || 'معرض الصور المقترح',
     description: description || 'أضف الصور ورتّبها واختر الأساسية. تبقى التغييرات خاصة حتى يعتمدها المراجع.',
     count: (count) => `${formatCount(count)} من ${formatCount(MAX_IMAGES)} صور نشطة`,
-    upload: 'إضافة صور',
-    fileHint: 'JPEG أو PNG أو WebP، حتى 5 ميغابايت للصورة',
     empty: required ? 'أضف صورة واحدة على الأقل لإرسال الصنف الجديد.' : 'لا توجد تغييرات مقترحة على المعرض.',
-    primary: 'أساسية',
-    makePrimary: 'تعيين كرئيسية',
-    added: 'مضافة',
-    deleteRequested: 'مطلوب حذفها',
-    restore: 'استعادة الصورة',
-    remove: 'طلب حذف الصورة',
-    previous: 'تقديم الصورة',
-    next: 'تأخير الصورة',
-    openPreview: (position) => `معاينة الصورة ${formatCount(position)}`,
-    closePreview: 'إغلاق معاينة الصورة',
     typeError: 'اختر صورًا بصيغة JPEG أو PNG أو WebP.',
     sizeError: 'يجب ألا يتجاوز حجم الصورة 5 ميغابايت.',
     countError: `أبقِ خمس صور نشطة كحد أقصى. احذف صورة قبل إضافة أخرى.`,
     minimumError: 'أبقِ صورة واحدة نشطة على الأقل في المعرض المقترح.',
-    uploadLabel: 'اختيار صور المعرض',
   };
 
   useEffect(() => () => {
@@ -132,19 +103,12 @@ export default function ProposalGalleryEditor({
     onChange?.(buildSubmission(nextEntries, baseFingerprint, baseRevision));
   }, [baseFingerprint, baseRevision, entries, initialEntries, onChange]);
 
-  useEffect(() => {
-    if (!lightbox || !dialogRef.current || dialogRef.current.open) return;
-    dialogRef.current.showModal();
-  }, [lightbox]);
-
   function emit(nextEntries) {
     setEntries(nextEntries);
     onChange?.(buildSubmission(nextEntries, baseFingerprint, baseRevision));
   }
 
-  function addFiles(event) {
-    const picked = Array.from(event.currentTarget.files || []);
-    event.currentTarget.value = '';
+  function addFiles(picked) {
     if (!picked.length) return;
 
     const activeCount = entries.filter((entry) => !entry.removed).length;
@@ -187,7 +151,10 @@ export default function ProposalGalleryEditor({
 
   function setPrimary(key) {
     setError('');
-    emit(entries.map((entry) => ({ ...entry, is_primary: !entry.removed && entry.key === key })));
+    const next = entries.map((entry) => ({ ...entry, is_primary: !entry.removed && entry.key === key }));
+    const primaryIndex = next.findIndex((entry) => entry.is_primary);
+    if (primaryIndex > 0) next.unshift(next.splice(primaryIndex, 1)[0]);
+    emit(next);
   }
 
   function toggleRemoved(key) {
@@ -209,33 +176,53 @@ export default function ProposalGalleryEditor({
       const promoted = next.find((entry) => !entry.removed);
       if (promoted) promoted.is_primary = true;
     }
+    const primaryIndex = next.findIndex((entry) => !entry.removed && entry.is_primary);
+    if (primaryIndex > 0) next.unshift(next.splice(primaryIndex, 1)[0]);
     setError('');
     emit(next);
   }
 
-  function move(key, offset) {
-    const from = entries.findIndex((entry) => entry.key === key);
-    const to = from + offset;
-    if (from < 0 || to < 0 || to >= entries.length) return;
+  function moveTo(from, to) {
+    if (from < 0 || to < 0 || from >= entries.length || to >= entries.length) return;
     const next = [...entries];
     [next[from], next[to]] = [next[to], next[from]];
     emit(next);
   }
 
-  function dropOn(key) {
-    if (!draggedKey || draggedKey === key) return;
-    const from = entries.findIndex((entry) => entry.key === draggedKey);
-    const to = entries.findIndex((entry) => entry.key === key);
-    if (from < 0 || to < 0) return;
-    const next = [...entries];
-    const [entry] = next.splice(from, 1);
-    next.splice(to, 0, entry);
+  function reorder(keys) {
+    const byKey = new Map(entries.map((entry) => [entry.key, entry]));
+    const next = keys.map((key) => byKey.get(String(key))).filter(Boolean);
+    if (next.length !== entries.length) return;
+    const primaryIndex = next.findIndex((entry) => !entry.removed && entry.is_primary);
+    if (primaryIndex > 0) next.unshift(next.splice(primaryIndex, 1)[0]);
     emit(next);
-    setDraggedKey(null);
+  }
+
+  function discard(key) {
+    const entry = entries.find((candidate) => candidate.key === key);
+    if (!entry) return;
+    if (entry.file && entry.image_url) {
+      URL.revokeObjectURL(entry.image_url);
+      objectUrls.current.delete(entry.image_url);
+    }
+    const next = entries.filter((candidate) => candidate.key !== key);
+    if (entry.is_primary) {
+      const promoted = next.find((candidate) => !candidate.removed);
+      if (promoted) promoted.is_primary = true;
+    }
+    emit(next);
   }
 
   const activeCount = entries.filter((entry) => !entry.removed).length;
-  const currentLightbox = entries.find((entry) => entry.key === lightbox);
+  const galleryImages = entries.map((entry, index) => ({
+    id: entry.key,
+    url: entry.image_url,
+    label: english ? `Image ${formatCount(index + 1)}` : `الصورة ${formatCount(index + 1)}`,
+    source: entry.source,
+    isPrimary: entry.is_primary,
+    added: Boolean(entry.draft_image_id || entry.file),
+    removed: entry.removed,
+  }));
 
   return (
     <section
@@ -254,78 +241,20 @@ export default function ProposalGalleryEditor({
       </header>
 
       {entries.length === 0 ? <p className={styles.empty}>{text.empty}</p> : null}
-      <ol className={styles.list}>
-        {entries.map((entry, index) => {
-          const label = english ? `Image ${formatCount(index + 1)}` : `الصورة ${formatCount(index + 1)}`;
-          const isAdded = Boolean(entry.draft_image_id || entry.file);
-          return (
-            <li
-              className={`${styles.item} ${entry.removed ? styles.removed : ''}`}
-              key={entry.key}
-              draggable
-              onDragStart={(event) => {
-                setDraggedKey(entry.key);
-                event.dataTransfer.effectAllowed = 'move';
-                event.dataTransfer.setData('text/plain', entry.key);
-              }}
-              onDragOver={(event) => event.preventDefault()}
-              onDrop={(event) => { event.preventDefault(); dropOn(entry.key); }}
-              onDragEnd={() => setDraggedKey(null)}
-            >
-              <button
-                type="button"
-                className={styles.previewButton}
-                aria-label={text.openPreview(index + 1)}
-                onClick={() => setLightbox(entry.key)}
-              >
-                {entry.image_url ? <img src={entry.image_url} alt={label} className={styles.preview} /> : <span className={styles.previewPlaceholder} aria-hidden="true" />}
-              </button>
-              <div className={styles.body}>
-                <div className={styles.headingRow}>
-                  <span className={styles.name}>{label}</span>
-                  <div className={styles.badges}>
-                    {isAdded ? <span className={styles.added}>{text.added}</span> : null}
-                    {entry.removed ? <span className={styles.deleted}>{text.deleteRequested}</span> : null}
-                    {!entry.removed && entry.is_primary ? <span className={styles.primary}>{text.primary}</span> : null}
-                  </div>
-                </div>
-                <div className={styles.actions}>
-                  {!entry.removed && !entry.is_primary ? <button type="button" onClick={() => setPrimary(entry.key)}>{text.makePrimary}</button> : null}
-                  <button type="button" aria-label={`${text.previous} ${label}`} disabled={index === 0} onClick={() => move(entry.key, -1)}>{text.previous}</button>
-                  <button type="button" aria-label={`${text.next} ${label}`} disabled={index === entries.length - 1} onClick={() => move(entry.key, 1)}>{text.next}</button>
-                  <button type="button" className={entry.removed ? styles.restore : styles.remove} onClick={() => toggleRemoved(entry.key)}>{entry.removed ? text.restore : text.remove}</button>
-                </div>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
-
-      <label className={styles.upload}>
-        <span>{text.upload}</span>
-        <small>{text.fileHint}</small>
-        <input
-          ref={uploadRef}
-          type="file"
-          multiple
-          accept="image/jpeg,image/png,image/webp"
-          aria-label={text.uploadLabel}
-          disabled={activeCount >= MAX_IMAGES}
-          onChange={addFiles}
-        />
-      </label>
+      <ProductGalleryGrid
+        images={galleryImages}
+        english={english}
+        uploadDisabled={activeCount >= MAX_IMAGES}
+        primaryPinned
+        title={text.heading}
+        onFiles={addFiles}
+        onMakePrimary={setPrimary}
+        onRestore={toggleRemoved}
+        onDelete={discard}
+        onMove={moveTo}
+        onReorder={reorder}
+      />
       {error ? <p className={styles.error} role="alert">{error}</p> : null}
-
-      <dialog
-        ref={dialogRef}
-        className={styles.lightbox}
-        aria-label={text.closePreview}
-        onClick={(event) => { if (event.target === dialogRef.current) dialogRef.current.close(); }}
-        onClose={() => setLightbox(null)}
-      >
-        <button type="button" className={styles.close} onClick={() => dialogRef.current?.close()}>{text.closePreview}</button>
-        {currentLightbox?.image_url ? <img src={currentLightbox.image_url} alt={text.openPreview(entries.findIndex((entry) => entry.key === lightbox) + 1)} /> : null}
-      </dialog>
     </section>
   );
 }

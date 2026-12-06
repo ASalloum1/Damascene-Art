@@ -23,6 +23,8 @@ import SelectField from '../../components/ui/SelectField.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import ProductGalleryEditor from '../../../../shared/ProductGalleryEditor.jsx';
+import ProductGalleryDraftEditor from '../../../../shared/ProductGalleryDraftEditor.jsx';
+import ProductGalleryViewer from '../../../../shared/ProductGalleryViewer.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import {
   ApiError,
@@ -300,6 +302,9 @@ export default function ProductsManagementPage() {
   async function handleSaveProduct(event) {
     event?.preventDefault();
     const errors = validateForm(productForm);
+    if (!editingProduct && selectedImages.length === 0) {
+      errors.images = english ? 'Add at least one product image.' : 'أضف صورة واحدة على الأقل للمنتج.';
+    }
     setFormErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
@@ -556,32 +561,17 @@ export default function ProductsManagementPage() {
                 required
               />
               {!isEditMode ? (
-                <label className={styles.imageUploadField}>
-                  <span>{english ? 'Product images (up to 5)' : 'صور المنتج (حتى ٥ صور)'}</span>
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    multiple
-                    aria-label={english ? 'Product images' : 'صور المنتج'}
-                    onChange={(event) => {
-                      const files = Array.from(event.currentTarget.files || []);
-                      event.currentTarget.value = '';
-                      if (files.length > 5 || files.some((file) => file.size > 5 * 1024 * 1024)) {
-                        setSelectedImages([]);
-                        setFormErrors((current) => ({ ...current, images: english ? 'Choose up to five images, 5 MB each.' : 'اختر خمس صور كحد أقصى، وبحجم ٥ ميغابايت للصورة.' }));
-                        return;
-                      }
-                      setFormErrors((current) => ({ ...current, images: undefined }));
+                <div>
+                  <ProductGalleryDraftEditor
+                    busy={isSubmittingProduct}
+                    onChange={(files) => {
                       setSelectedImages(files);
+                      setFormErrors((current) => ({ ...current, images: undefined }));
                     }}
+                    required
                   />
-                  <span className={styles.imageUploadHint}>
-                    {selectedImages.length
-                      ? (english ? `${selectedImages.length} images selected` : `تم اختيار ${toArabicNum(selectedImages.length)} صور`)
-                      : (english ? 'JPG, PNG, or WebP, up to 5 MB each' : 'JPG أو PNG أو WebP، حتى ٥ ميغابايت للصورة')}
-                  </span>
-                  {formErrors.images ? <span className={styles.imageUploadError} role="alert">{formErrors.images}</span> : null}
-                </label>
+                  {formErrors.images ? <p className={styles.imageUploadError} role="alert">{formErrors.images}</p> : null}
+                </div>
               ) : null}
             </div>
 
@@ -782,9 +772,14 @@ export default function ProductsManagementPage() {
         isOpen={viewOpen}
         onClose={() => setViewOpen(false)}
         title={`عرض المنتج: ${viewProduct?.name}`}
-        size="sm"
+        size="lg"
       >
         <div className={styles.viewProductContent}>
+          <ProductGalleryViewer
+            images={viewProduct?.images}
+            fallbackImage={viewProduct?.image}
+            productName={viewProduct?.name}
+          />
           <div className={styles.viewField}>
             <label>اسم المنتج</label>
             <p>{viewProduct?.name}</p>
