@@ -632,6 +632,8 @@ test('a branch proposes a private gallery edit that a reviewer publishes for cus
   // Reviewer: Arabic, light, the same proposal grid with change tags, editable before approval.
   await screen.getByRole('button', 'Account menu').tap();
   await screen.getByRole('menuitem', 'Sign out').tap();
+  // Wait for the sign-out navigation to finish, or the evaluate below can lose its page.
+  await expect(screen.getByRole('heading', /^(Staff sign in|دخول المدراء)$/)).toBeVisible({ timeout: 10_000 });
   await browser.evaluate(() => {
     localStorage.setItem('damascene.auth.staff.language.v1', 'ar');
     localStorage.setItem('damascene.auth.staff.theme.v1', 'light');
