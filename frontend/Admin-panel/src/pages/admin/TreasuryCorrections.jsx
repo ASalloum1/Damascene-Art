@@ -8,7 +8,7 @@ import { createTreasuryReversal, createTreasuryVarianceAdjustment, describeApiEr
 import Button from '../../components/ui/Button.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import { cents, formatDateTime, localDay, money, newIdempotencyKey, signedMoneyCents } from './treasuryMoney.js';
-import { CORRECTION_COPY, correctionConflict, reversalTarget } from './treasuryCorrectionsModel.js';
+import { CORRECTION_COPY, correctionConflict, movementNote, reversalTarget } from './treasuryCorrectionsModel.js';
 import styles from './TreasuryManagement.module.css';
 
 const TYPE_TONES = {
@@ -294,7 +294,7 @@ export function StoreStatementDialog({ site, english, theme, revision, onClose, 
                         <TypePill type={movement.type} copy={copy} />
                         {movement.reversed_by ? <span className={`${styles.pill} ${styles.pillNeutral}`}>{copy.reversedLabel} (<bdi>{movement.reversed_by}</bdi>)</span> : null}
                       </div>
-                      <p className={styles.movementNote}>{movement.note || '—'}</p>
+                      <p className={styles.movementNote}>{movementNote(movement, english)}</p>
                       <p className={styles.movementMeta}><bdi>{movement.reference}</bdi> · {formatDateTime(movement.posted_at, english)} · {movement.recorded_by || '—'}</p>
                     </div>
                     <div className={styles.movementSide}>

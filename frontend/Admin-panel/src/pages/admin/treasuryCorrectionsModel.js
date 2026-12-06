@@ -204,3 +204,10 @@ export function reversalTarget(row, perspective) {
     managementDelta,
   };
 }
+
+/** A reversal row's note names the reversed reference in the viewer's language. */
+export function movementNote(movement, english) {
+  const reversed = movement.reverses_reference ?? (movement.type === 'movement_reversal' ? movement.original_reference : null);
+  if (!reversed) return movement.note || '—';
+  return `${english ? 'Reverses' : 'عكس'} ${reversed}${movement.note ? `: ${movement.note}` : ''}`;
+}

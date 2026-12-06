@@ -156,6 +156,7 @@ class TreasuryVarianceClosureSystemTest extends TestCase
         $reversalRow = $rows->firstWhere('type', 'movement_reversal');
         $this->assertSame($adjustmentReference, $reversalRow['reverses_reference']);
         $this->assertSame('30.00', $reversalRow['signed_amount']);
+        $this->assertSame('Cash was found in the safe', $reversalRow['note'], 'Clients localize the reversed reference; the note keeps only the reason.');
 
         $site = $this->managementSite($admin, $branch);
         $this->assertSame('100.00', $site['balance']);

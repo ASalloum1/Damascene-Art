@@ -1491,7 +1491,7 @@ class FinancialReportService
                 'balance_after' => $this->money($this->cents($reversal->management_balance_after)),
                 'store' => $reversal->store ? $this->mapCashSite($reversal->store) : null,
                 'recorded_by' => ApiPresenter::fullName($reversal->reversedBy?->first_name, $reversal->reversedBy?->last_name),
-                'note' => 'عكس '.$reversal->original_reference.': '.$reversal->reason,
+                'note' => $reversal->reason,
                 'posted_at' => $reversal->posted_at?->toIso8601String(),
             ]);
 
@@ -1721,7 +1721,7 @@ class FinancialReportService
                 'amount' => $this->money(abs($this->cents($reversal->store_signed_amount))),
                 'posted_at' => $reversal->posted_at?->toIso8601String(),
                 'recorded_by' => ApiPresenter::fullName($reversal->reversedBy?->first_name, $reversal->reversedBy?->last_name),
-                'note' => 'عكس '.$reversal->original_reference.': '.$reversal->reason,
+                'note' => $reversal->reason,
             ]);
 
         return $withdrawals->concat($fundings)->concat($varianceAdjustments)->concat($reversals)

@@ -194,6 +194,8 @@ const MANAGEMENT_MOVEMENT_META = {
   treasury_variance_adjustment: { ar: 'تسوية فرق جرد', en: 'Treasury Variance Adjustment', tone: 'warning' },
   movement_reversal: { ar: 'عكس حركة', en: 'Movement Reversal', tone: 'danger' },
 };
+// The cash movements list keys rows by ledger movement type; a site reversal leg uses this one.
+MANAGEMENT_MOVEMENT_META.treasury_movement_reversal = MANAGEMENT_MOVEMENT_META.movement_reversal;
 
 // Conditional section from the approved #95/#99 prototype: shown only on days with management movements.
 function ManagementMovementsStatementSection({ movements, netImpact, lang, isEn }) {
@@ -224,7 +226,7 @@ function ManagementMovementsStatementSection({ movements, netImpact, lang, isEn 
                   ) : null}
                 </div>
                 <div className={styles.movementMeta}>
-                  {[mv.note, mv.recorded_by].filter(Boolean).join(' · ')}
+                  {[mv.reverses_reference ? `${isEn ? 'Reverses' : 'عكس'} ${mv.reverses_reference}: ${mv.note}` : mv.note, mv.recorded_by].filter(Boolean).join(' · ')}
                 </div>
               </div>
               <strong className={signed >= 0 ? styles.amountIn : styles.amountOut}>

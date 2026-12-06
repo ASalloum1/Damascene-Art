@@ -124,6 +124,12 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await expect(fundingMovement).toContainText('تمويل من خزينة الإدارة');
     await expect(fundingMovement).toContainText('Cross-panel E2E funding');
     await expect(fundingMovement).toContainText('Admin User');
+    const adjustmentMovement = statement.getByTestId('cash-movement-item').filter({ hasText: 'Cross-panel E2E unrecorded sale' });
+    await expect(adjustmentMovement).toContainText('تسوية فرق جرد');
+    await expect(adjustmentMovement).toContainText(adjustmentReference);
+    const reversalMovement = statement.getByTestId('cash-movement-item').filter({ hasText: reversalReference });
+    await expect(reversalMovement).toContainText('عكس حركة');
+    await expect(reversalMovement).toContainText('Cross-panel E2E sale was already recorded');
     await statement.getByRole('button', 'إغلاق النافذة المنبثقة').tap();
 
     // English, dark and 390px states of the same section.
@@ -137,6 +143,10 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await expect(englishSection).toContainText('Management Treasury Movements Today');
     await expect(englishSection).toContainText('Funding from Management Treasury');
     await expect(englishSection).toContainText('+$25');
+    await expect(englishSection).toContainText('Treasury Variance Adjustment');
+    await expect(englishSection).toContainText('Movement Reversal');
+    await expect(englishSection).toContainText(`Reverses ${adjustmentReference}: Cross-panel E2E sale was already recorded`);
+    await expect(englishSection).toContainText(new RegExp(`Reversed\\s*\\(\\s*${reversalReference}\\s*\\)`));
     await browser.evaluate(() => document.querySelector('[data-testid="conditional-admin-section"]')?.scrollIntoView({ block: 'center' }));
     await expect.poll(() => browser.evaluate(() => {
       const section = document.querySelector('[data-testid="conditional-admin-section"]');

@@ -5,7 +5,7 @@ import Button from '../../components/ui/Button.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { CountStatusPill, ReverseMovementDialog, StoreStatementDialog, TypePill, VarianceAdjustmentDialog, VarianceClosureFields } from './TreasuryCorrections.jsx';
-import { CORRECTION_COPY, correctionConflict, hasOpenVariance, reversalTarget } from './treasuryCorrectionsModel.js';
+import { CORRECTION_COPY, correctionConflict, hasOpenVariance, movementNote, reversalTarget } from './treasuryCorrectionsModel.js';
 import { cents, decimal, formatDateTime, money, newIdempotencyKey } from './treasuryMoney.js';
 import styles from './TreasuryManagement.module.css';
 
@@ -618,7 +618,7 @@ export default function TreasuryManagementPage() {
               <td className={styles.number}>{money(movement.signed_amount ?? movement.amount, currency)}</td>
               <td className={styles.number}>{money(movement.balance_after ?? movement.management_balance_after, currency)}</td>
               <td>{movement.recorded_by || movement.withdrawn_by || '—'}</td>
-              <td>{movement.note || '—'}</td>
+              <td>{movementNote(movement, english)}</td>
               <td><time dateTime={movement.posted_at}>{formatDateTime(movement.posted_at, english)}</time></td>
               <td>{movement.type !== 'movement_reversal' && !movement.reversed_by && movement.movement_id
                 ? <button type="button" className={styles.reverseButton} onClick={() => setReverseTarget(reversalTarget(movement, 'management'))}><Undo2 size={12} aria-hidden="true" /><span>{correctionCopy.reverse}</span></button>

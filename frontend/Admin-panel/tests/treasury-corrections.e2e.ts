@@ -55,7 +55,7 @@ function createTreasuryDouble() {
         id: reversal.id, type: 'movement_reversal', source_type: 'treasury_movement_reversal', reference: reversal.reference,
         movement_id: null, reversed_by: null, original_reference: reversal.original_reference, amount: money(Math.abs(reversal.management_signed)),
         signed_amount: money(reversal.management_signed), balance_after: money(reversal.management_after), store: reversal.store,
-        recorded_by: 'Admin User', note: `عكس ${reversal.original_reference}: ${reversal.reason}`, posted_at: POSTED_AT,
+        recorded_by: 'Admin User', note: reversal.reason, posted_at: POSTED_AT,
       })),
     ];
     return {
@@ -91,7 +91,7 @@ function createTreasuryDouble() {
       ...state.reversals.filter((reversal) => reversal.store?.id === storeId).map((reversal) => ({
         id: `treasury_movement_reversal-${reversal.id}`, type: 'movement_reversal', reference: reversal.reference,
         movement_id: null, reversed_by: null, reverses_reference: reversal.original_reference, signed_amount: money(reversal.store_signed),
-        amount: money(Math.abs(reversal.store_signed)), posted_at: POSTED_AT, recorded_by: 'Admin User', note: `عكس ${reversal.original_reference}: ${reversal.reason}`,
+        amount: money(Math.abs(reversal.store_signed)), posted_at: POSTED_AT, recorded_by: 'Admin User', note: reversal.reason,
       })),
     ];
     const balance = state.balances.get(storeId)!;
@@ -323,6 +323,7 @@ test('admin reverses a withdrawal from the ledger and a variance adjustment from
   dialog = screen.getByRole('dialog');
   await expect(dialog.getByTestId('statement-movement-VA-00000001')).toContainText(/معكوسة\s*\(\s*TR-00000002\s*\)/);
   await expect(dialog.getByTestId('statement-movement-TR-00000002')).toContainText('عكس حركة');
+  await expect(dialog.getByTestId('statement-movement-TR-00000002')).toContainText('عكس VA-00000001: Missing cash found in the safe');
   await dialog.getByRole('button', 'إغلاق').first().tap();
   await expect(branchRow).toContainText('100.00 $');
   await expect(branchRow.getByRole('button', 'تسوية الفرق')).toBeVisible();
