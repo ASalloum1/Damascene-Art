@@ -175,6 +175,13 @@ reverb.on('exit', (code, signal) => {
   stop(1);
 });
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => stop(0));
+// A startup error after the PHP servers spawn (such as a Vite port already in
+// use) must take them down too. Otherwise the backend keeps answering on its
+// port and the runner sees a live stack that serves the wrong app.
+process.on('uncaughtException', (error) => {
+  console.error(`[e2e-stack] main: ${error.stack ?? error}`);
+  stop(1);
+});
 
 await Promise.all([
   waitForBackend(`${backendUrl}/up`),
@@ -350,7 +357,8 @@ async function waitForBackend(url) {
     }
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
-  fail('waitForBackend', `backend did not answer ${url} within ${BACKEND_READY_TIMEOUT_MS} ms`);
+  console.error(`[e2e-stack] waitForBackend: backend did not answer ${url} within ${BACKEND_READY_TIMEOUT_MS} ms`);
+  await stop(1);
 }
 
 function waitForPort(host, port) {
