@@ -58,4 +58,8 @@ test('a customer sees the gallery primary first in both languages and themes', a
   const arabicImageSrc = await arabicGallery.getByTestId('product-gallery-primary').getAttribute('src');
   expect(arabicImageSrc).toContain(new URL(arabicProduct.images[0]).pathname);
   expect(arabicProduct.image).toBe(arabicProduct.images[0]);
+  // Thumbnail labels use Western digits 0–9 in Arabic too.
+  const thumbnails = arabicGallery.getByRole('tablist', 'صور المنتج');
+  await expect(thumbnails.getByRole('tab', 'صورة 1', { exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(thumbnails.getByRole('tab', 'صورة 2', { exact: true })).toBeVisible();
 });

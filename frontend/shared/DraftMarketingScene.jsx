@@ -7,25 +7,7 @@
 import { useRef, useState } from 'react';
 import MarketingSceneSection from './MarketingSceneSection.jsx';
 import { draftSceneImage, galleryErrorMessage } from './productGallery.mjs';
-
-/** Saved gallery URLs point at the backend's public disk; read them through this origin's `/storage` proxy. */
-function sameOriginImageUrl(url) {
-  try {
-    const parsed = new URL(url, window.location.origin);
-    return parsed.pathname.startsWith('/storage/') ? `${parsed.pathname}${parsed.search}` : url;
-  } catch {
-    return url;
-  }
-}
-
-async function sourceImageFile(image) {
-  if (image.file) return image.file;
-  const response = await fetch(sameOriginImageUrl(image.url), { credentials: 'same-origin' });
-  if (!response.ok) throw Object.assign(new Error(`Source photo request failed with status ${response.status}`), { status: response.status });
-  const blob = await response.blob();
-  const extension = blob.type === 'image/webp' ? 'webp' : blob.type === 'image/png' ? 'png' : 'jpg';
-  return new File([blob], `scene-source.${extension}`, { type: blob.type || 'image/jpeg' });
-}
+import { sceneSourceFile } from './sceneSource.mjs';
 
 /**
  * @param images the window's gallery images (draft or proposal)
@@ -50,7 +32,7 @@ export default function DraftMarketingScene({ images = [], onAddScene, api, engl
         themeIdRef.current = themes?.[0]?.id ?? null;
         if (!themeIdRef.current) throw Object.assign(new Error('No scene themes are available.'), { status: 503 });
       }
-      const imageFile = await sourceImageFile(sourceImage);
+      const imageFile = await sceneSourceFile(sourceImage, { origin: window.location.origin });
       const draft = await api.generateMarketingScene({ imageFile, themeId: themeIdRef.current });
       setScene(draftSceneImage(draft));
     } catch (generateError) {

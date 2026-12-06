@@ -150,9 +150,9 @@ export async function patch(productId, imageId, fields) {
  *
  * @param {number|string} productId
  * @param {number|string} imageId
+ * @param {number|string} [replacementImageId] the image that becomes primary when the primary is deleted
  */
-export async function deleteImage(productId, imageId) {
-  const replacementImageId = arguments[2];
+export async function deleteImage(productId, imageId, replacementImageId) {
   return request(`/api/online-manager/products/${productId}/images/${imageId}`, {
     method: 'DELETE',
     body: replacementImageId ? JSON.stringify({ replacement_image_id: replacementImageId }) : undefined,

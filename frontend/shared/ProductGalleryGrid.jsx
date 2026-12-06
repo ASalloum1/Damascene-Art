@@ -51,6 +51,7 @@ import {
   restoreImageFromRemoval,
   setPrimaryImage,
 } from './productGallery.mjs';
+import './approvedRestockTheme.css';
 import styles from './ProductGalleryGrid.module.css';
 
 const GalleryCard = memo(function GalleryCard({
@@ -278,7 +279,10 @@ export default function ProductGalleryGrid({
 
   const [isDropOver, setIsDropOver] = useState(false);
   const [errors, setErrors] = useState([]);
-  const [statusMessage, setStatusMessage] = useState('');
+  // A status describes the gallery at one active count; once the count changes elsewhere (a scene
+  // added from «مشهد تسويقي», a reload) it is stale and hidden.
+  const [status, setStatus] = useState({ text: '', count: 0 });
+  const announce = useCallback((text, nextImages) => setStatus({ text, count: activeImagesCount(nextImages) }), []);
   const [zoomIndex, setZoomIndex] = useState(null);
 
   const sensors = useSensors(
@@ -332,11 +336,11 @@ export default function ProductGalleryGrid({
     if (result.addedCount > 0) {
       onChange?.(result.nextImages, { type: 'add', files: result.added.map((image) => image.file), added: result.added });
       const afterCount = activeImagesCount(result.nextImages);
-      setStatusMessage(english
+      announce(english
         ? `Added ${result.addedCount} ${result.addedCount === 1 ? 'photo' : 'photos'} (${afterCount}/${maxImages}).`
-        : `تمت إضافة ${result.addedCount === 1 ? 'صورة واحدة' : `${result.addedCount} صور`} (${afterCount}/${maxImages}).`);
+        : `تمت إضافة ${result.addedCount === 1 ? 'صورة واحدة' : `${result.addedCount} صور`} (${afterCount}/${maxImages}).`, result.nextImages);
     }
-  }, [addedChange, english, images, maxImages, messageFor, onChange]);
+  }, [addedChange, announce, english, images, maxImages, messageFor, onChange]);
 
   const handleOpenPicker = useCallback(() => {
     if (!dropDisabled) fileInputRef.current?.click();
@@ -376,8 +380,8 @@ export default function ProductGalleryGrid({
     onChange?.(next, { type: 'set-primary', id });
     const index = next.findIndex((image) => image.id === id);
     const label = imageDisplayLabel(next[index], index, lang);
-    setStatusMessage(english ? `"${label}" is now the primary photo.` : `تم تعيين "${label}" كصورة أساسية للمنتج.`);
-  }, [english, images, lang, onChange]);
+    announce(english ? `"${label}" is now the primary photo.` : `تم تعيين "${label}" كصورة أساسية للمنتج.`, next);
+  }, [announce, english, images, lang, onChange]);
 
   const handleRestore = useCallback((id) => {
     const result = restoreImageFromRemoval(images, id, { maxImages });
@@ -387,8 +391,8 @@ export default function ProductGalleryGrid({
     }
     setErrors([]);
     onChange?.(result.nextImages, { type: 'restore', id });
-    setStatusMessage(english ? 'Kept existing photo in the approved product gallery.' : 'تم الإبقاء على الصورة في معرض الصنف المعتمد.');
-  }, [english, images, maxImages, messageFor, onChange]);
+    announce(english ? 'Kept existing photo in the approved product gallery.' : 'تم الإبقاء على الصورة في معرض الصنف المعتمد.', result.nextImages);
+  }, [announce, english, images, maxImages, messageFor, onChange]);
 
   const handleDelete = useCallback((id) => {
     const result = removeImage(images, id);
@@ -401,22 +405,22 @@ export default function ProductGalleryGrid({
     if (result.promotedImage) {
       const index = result.nextImages.findIndex((image) => image.id === result.promotedImage.id);
       const label = imageDisplayLabel(result.promotedImage, index, lang);
-      setStatusMessage(english
+      announce(english
         ? `Primary photo removed. "${label}" was automatically promoted to primary.`
-        : `تم حذف الصورة الأساسية، وترقية "${label}" تلقائياً لتصبح الصورة الأساسية.`);
+        : `تم حذف الصورة الأساسية، وترقية "${label}" تلقائياً لتصبح الصورة الأساسية.`, result.nextImages);
     } else {
-      setStatusMessage(english ? 'Photo removed from gallery.' : 'تمت إزالة الصورة من المعرض.');
+      announce(english ? 'Photo removed from gallery.' : 'تمت إزالة الصورة من المعرض.', result.nextImages);
     }
-  }, [english, images, lang, messageFor, onChange]);
+  }, [announce, english, images, lang, messageFor, onChange]);
 
   const handleMove = useCallback((fromIndex, toIndex) => {
     setErrors([]);
     const next = moveImage(images, fromIndex, toIndex);
     onChange?.(next, { type: 'reorder', ids: next.map((image) => image.id) });
-    setStatusMessage(english
+    announce(english
       ? `Updated photo order (#${fromIndex + 1} moved to #${toIndex + 1}).`
-      : `تم تحديث ترتيب الصور (انتقلت الصورة من #${fromIndex + 1} إلى #${toIndex + 1}).`);
-  }, [english, images, onChange]);
+      : `تم تحديث ترتيب الصور (انتقلت الصورة من #${fromIndex + 1} إلى #${toIndex + 1}).`, next);
+  }, [announce, english, images, onChange]);
 
   const handleDragEnd = useCallback((event) => {
     const { active, over } = event;
@@ -426,18 +430,19 @@ export default function ProductGalleryGrid({
     if (oldIndex === -1 || newIndex === -1) return;
     const order = arrayMove(ids, oldIndex, newIndex);
     setErrors([]);
-    onChange?.(reorderImages(images, order), { type: 'reorder', ids: order });
-    setStatusMessage(english
+    const next = reorderImages(images, order);
+    onChange?.(next, { type: 'reorder', ids: order });
+    announce(english
       ? `Reordered photos (#${oldIndex + 1} to #${newIndex + 1}).`
-      : `تمت إعادة ترتيب الصور (من #${oldIndex + 1} إلى #${newIndex + 1}).`);
-  }, [english, ids, images, onChange]);
+      : `تمت إعادة ترتيب الصور (من #${oldIndex + 1} إلى #${newIndex + 1}).`, next);
+  }, [announce, english, ids, images, onChange]);
 
   const galleryForLightbox = useMemo(
     () => images.map((image, index) => ({ ...image, alt: imageDisplayLabel(image, index, lang) })),
     [images, lang],
   );
 
-  const shownStatus = shownErrors.length ? '' : notice || statusMessage;
+  const shownStatus = shownErrors.length ? '' : notice || (status.count === activeCount ? status.text : '');
 
   return (
     <section className={styles.managerRoot} data-approved-theme="" aria-label={resolvedTitle} dir={english ? 'ltr' : 'rtl'} lang={lang}>

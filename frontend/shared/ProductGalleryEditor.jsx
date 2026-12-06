@@ -14,8 +14,7 @@ function galleryRows(result) {
 
 /**
  * @param productId saved product id
- * @param api the app's `src/api/productImagesApi.js` module (import it directly; `api/index.js`
- *   exports neither `list` nor `setPrimary`): `list(productId, { signal })`,
+ * @param api the app's `src/api/productImagesApi.js` module: `list(productId, { signal })`,
  *   `upload(productId, files)`, `reorder(productId, ids)`, `setPrimary(productId, imageId)`,
  *   `deleteImage(productId, imageId, replacementImageId)`; each resolves to `{ images }`
  * @param onChange optional `(images) => void` with the saved gallery (`imagesFromProductGallery`

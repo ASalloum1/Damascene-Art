@@ -470,7 +470,7 @@
   padding: 0 4px;
   border-radius: 4px;
   background: rgba(26, 31, 58, 0.82);
-  color: #FFFFFF;
+  color: var(--color-on-media);
   font-size: 10px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -541,28 +541,28 @@
 :global(body[data-auth-theme='dark']) .generate:not(:disabled) {
   border-color: var(--color-gold);
   background: var(--color-gold);
-  color: #121628;
+  color: var(--color-on-gold);
 }
 
 :global(body[data-auth-theme='dark']) .generate:not(:disabled) svg {
-  color: #121628;
+  color: var(--color-on-gold);
 }
 
 @media (prefers-color-scheme: dark) {
   :global(body[data-auth-theme='system']) .generate:not(:disabled) {
     border-color: var(--color-gold);
     background: var(--color-gold);
-    color: #121628;
+    color: var(--color-on-gold);
   }
 
   :global(body[data-auth-theme='system']) .generate:not(:disabled) svg {
-    color: #121628;
+    color: var(--color-on-gold);
   }
 }
 
 /* Prototype dark overrides: navy text turns cream on the dark surfaces. */
 .scene { --gallery-ink: var(--color-navy); }
-:global(body[data-auth-theme='dark']) .scene { --gallery-ink: #F3EDE2; }
+:global(body[data-auth-theme='dark']) .scene { --gallery-ink: var(--color-text-primary); }
 @media (prefers-color-scheme: dark) {
-  :global(body[data-auth-theme='system']) .scene { --gallery-ink: #F3EDE2; }
+  :global(body[data-auth-theme='system']) .scene { --gallery-ink: var(--color-text-primary); }
 }

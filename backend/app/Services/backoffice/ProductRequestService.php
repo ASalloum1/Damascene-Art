@@ -653,7 +653,7 @@ class ProductRequestService
         $scene = null;
 
         try {
-            $result = DB::transaction(function () use ($actor, $store, $data, $images, $uploadPrimaryIndex, $sceneDraftId, &$scene, &$storedPaths): array {
+            $result = DB::transaction(function () use ($actor, $store, $data, $images, $uploadPrimaryIndex, $sceneDraftId, $sceneIndex, &$scene, &$storedPaths): array {
                 $proposal = [];
                 if (isset($data['product_id'])) {
                     $product = Product::query()->findOrFail((int) $data['product_id']);
@@ -665,7 +665,7 @@ class ProductRequestService
                     );
                     $product = $this->createProduct($proposal, $actor);
                     if ($sceneDraftId !== null) {
-                        $scene = $this->approveDirectSceneDraft($actor, $sceneDraftId, $product);
+                        $scene = $this->approveDirectSceneDraft($actor, $sceneDraftId, $product, (int) $sceneIndex);
                     }
                     $gallery = $this->galleryService->upload($product, $images, $actor);
                     $storedPaths = array_column($gallery, 'image_path');
@@ -722,8 +722,9 @@ class ProductRequestService
     /**
      * A direct addition is the central approval of its add-window scene (ADR 0011): the draft is
      * bound to the new card and approved inside the card's transaction, then published after commit.
+     * It keeps its arranged gallery position, so a retried publication returns it there.
      */
-    private function approveDirectSceneDraft(User $actor, string $draftId, Product $product): MarketingSceneDraft
+    private function approveDirectSceneDraft(User $actor, string $draftId, Product $product, int $sceneIndex): MarketingSceneDraft
     {
         $draft = MarketingSceneDraft::query()->whereKey($draftId)->lockForUpdate()->first();
         $usable = $draft
@@ -735,7 +736,7 @@ class ProductRequestService
         if (! $usable) {
             throw ValidationException::withMessages(['scene_draft_id' => 'Generate the marketing scene again before adding the product.']);
         }
-        $draft->forceFill(['product_id' => $product->id, 'status' => 'approved', 'approved_at' => now()])->save();
+        $draft->forceFill(['product_id' => $product->id, 'status' => 'approved', 'approved_at' => now(), 'gallery_index' => $sceneIndex])->save();
 
         return $draft;
     }
@@ -743,7 +744,8 @@ class ProductRequestService
     /**
      * Copies the approved scene to the card's gallery, then moves it to its arranged place and,
      * when chosen, makes it the primary. A storage failure keeps the card and the approved draft;
-     * `POST /api/staff/scene/marketing/{draft}/save` retries the publication (appended last).
+     * `POST /api/staff/scene/marketing/{draft}/save` retries the publication at the draft's
+     * `gallery_index` (clamped to the gallery as it is then).
      */
     private function publishDirectScene(User $actor, MarketingSceneDraft $scene, int $productId, int $sceneIndex, bool $primary): ?string
     {
@@ -764,14 +766,7 @@ class ProductRequestService
         $this->sceneGenerationService->deleteMarketingDraftImage($path);
 
         $product = Product::query()->findOrFail($productId);
-        $order = collect($this->galleryService->gallery($product))
-            ->pluck('id')
-            ->map(fn ($id): int => (int) $id)
-            ->reject(fn (int $id): bool => $id === (int) $image->id)
-            ->values()
-            ->all();
-        array_splice($order, $sceneIndex, 0, [(int) $image->id]);
-        $this->galleryService->reorder($product, $order);
+        $this->galleryService->moveImage($product, (int) $image->id, $sceneIndex);
         if ($primary) {
             $this->galleryService->setPrimary($product, (int) $image->id);
         }

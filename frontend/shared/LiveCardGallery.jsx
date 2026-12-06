@@ -1,0 +1,102 @@
+// Photos of a saved card in the Admin and online «تعديل البطاقة» windows, ported from the approved
+// #98 design A (`prototype/product-multi-images` @ e13c4f18, the direct edit window): the live gallery
+// grid saved through `/api/{admin|online-manager}/products/{product}/images…`, then the «مشهد تسويقي»
+// section. A generated scene joins the gallery only on an explicit «إضافة إلى المعرض», last and never
+// as the primary. Mount it with `key={productId}` so another card starts from a clean scene.
+import { useCallback, useRef, useState } from 'react';
+import MarketingSceneSection from './MarketingSceneSection.jsx';
+import ProductGalleryEditor from './ProductGalleryEditor.jsx';
+import { sceneSourceFile } from './sceneSource.mjs';
+
+const EMPTY_SCENE = { id: null, url: '' };
+
+/**
+ * @param productId the saved card
+ * @param productName used in the gallery's lightbox title
+ * @param imagesApi the app's `src/api/productImagesApi.js` module (see ProductGalleryEditor)
+ * @param sceneApi `{ fetchSceneThemes, generateMarketingScene, saveMarketingScene }` from the app's `sceneMarketingApi.js`
+ * @param onGalleryChanged called after the saved gallery changed (an edit or an added scene),
+ *   so the catalog can refresh its primary photo when the window closes
+ */
+export default function LiveCardGallery({ productId, productName, imagesApi, sceneApi, english = false, onGalleryChanged }) {
+  const [images, setImages] = useState([]);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [sourceImageId, setSourceImageId] = useState(null);
+  const [scene, setScene] = useState(EMPTY_SCENE);
+  const [sceneAdded, setSceneAdded] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  const [sceneError, setSceneError] = useState('');
+  const loadsRef = useRef(0);
+  const themeIdRef = useRef(null);
+
+  const handleGalleryChange = useCallback((next) => {
+    setImages(next);
+    // The first call is the initial load; every later one follows a saved edit or reload.
+    loadsRef.current += 1;
+    if (loadsRef.current > 1) onGalleryChanged?.();
+  }, [onGalleryChanged]);
+
+  async function generate(sourceImage) {
+    setGenerating(true);
+    setSceneError('');
+    try {
+      // The approved section has no theme picker; the first configured theme is used.
+      const [themeId, imageFile] = await Promise.all([
+        themeIdRef.current ?? sceneApi.fetchSceneThemes().then(({ themes }) => themes?.[0]?.id ?? null),
+        sceneSourceFile(sourceImage, { origin: window.location.origin }),
+      ]);
+      if (!themeId) throw Object.assign(new Error('No scene themes are available.'), { status: 503 });
+      themeIdRef.current = themeId;
+      const generated = await sceneApi.generateMarketingScene({ imageFile, themeId, productId });
+      setScene({ id: generated.id, url: generated.image_url });
+      setSceneAdded(false);
+    } catch (error) {
+      console.error('LiveCardGallery.generate: scene generation failed', { productId, status: error?.status, errorCode: error?.errorCode });
+      setSceneError(english ? 'The marketing scene could not be generated. Try again.' : 'تعذّر توليد المشهد التسويقي. حاول مجدداً.');
+    } finally {
+      setGenerating(false);
+    }
+  }
+
+  async function addSceneToGallery() {
+    if (!scene.id || sceneAdded) return;
+    // Shown as added (and disabled) while the save runs; a failed save restores the button.
+    setSceneAdded(true);
+    setSceneError('');
+    try {
+      await sceneApi.saveMarketingScene(scene.id);
+      setReloadKey((key) => key + 1);
+    } catch (error) {
+      setSceneAdded(false);
+      console.error('LiveCardGallery.addSceneToGallery: scene save failed', { productId, sceneId: scene.id, status: error?.status });
+      setSceneError(error?.status === 422
+        ? (english ? 'The gallery already has 5 photos. Delete one, then add the scene.' : 'اكتمل المعرض بخمس صور. احذف صورة ثم أضف المشهد.')
+        : (english ? 'The scene could not be added to the gallery. Try again.' : 'تعذّرت إضافة المشهد إلى المعرض. حاول مجدداً.'));
+    }
+  }
+
+  return (
+    <>
+      <ProductGalleryEditor
+        productId={productId}
+        api={imagesApi}
+        onChange={handleGalleryChange}
+        reloadKey={reloadKey}
+        title={english ? 'Manage Product Photos' : 'إدارة صور المنتج'}
+        productName={productName}
+      />
+      <MarketingSceneSection
+        images={images}
+        sourceImageId={sourceImageId}
+        onSourceImageIdChange={setSourceImageId}
+        sceneImage={scene.url}
+        generating={generating}
+        error={sceneError}
+        onGenerate={generate}
+        onAddSceneToGallery={addSceneToGallery}
+        sceneAdded={sceneAdded}
+        english={english}
+      />
+    </>
+  );
+}

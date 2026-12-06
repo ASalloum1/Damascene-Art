@@ -15,6 +15,7 @@ import intake from '../../../../shared/productIntake.module.css';
 import ProductGalleryDraftEditor from '../../../../shared/ProductGalleryDraftEditor.jsx';
 import DraftMarketingScene from '../../../../shared/DraftMarketingScene.jsx';
 import { addDraftSceneToImages, directAddGalleryFields, draftGallerySubmission } from '../../../../shared/productGallery.mjs';
+import { directAddResultToast } from '../../../../shared/sceneSource.mjs';
 import * as sceneMarketingApi from '../../api/sceneMarketingApi.js';
 import { describeApiError, directAddProductRequest, fetchProductRequestLocations } from '../../api/adminApi.js';
 import { resolveImageUrl } from '../../utils/imageUrl.js';
@@ -92,12 +93,8 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
     }
     try {
       const result = await directAddProductRequest(body);
-      // ADR 0011: the card exists, but its approved scene still awaits publication.
-      if (result?.request?.scene_publication_pending) {
-        showToast({ message: english ? 'The product was added, but its marketing scene could not be published yet. Add it again from «Edit Card».' : 'أُضيف الصنف، لكن تعذّر نشر المشهد التسويقي بعد. أضفه مجدداً من «تعديل البطاقة».', type: 'warning' });
-      } else {
-        showToast({ message: english ? 'The quantity was added to the selected location.' : 'أُضيفت الكمية إلى الموقع المختار', type: 'success' });
-      }
+      // ADR 0011: the card may exist while its approved scene still awaits publication.
+      showToast(directAddResultToast(result, { english, success: { en: 'The quantity was added to the selected location.', ar: 'أُضيفت الكمية إلى الموقع المختار' } }));
       onAdded?.();
       onClose();
     } catch (error) {

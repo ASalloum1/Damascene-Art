@@ -230,6 +230,33 @@ class AddWindowMarketingSceneTest extends TestCase
         $this->assertSame(['uploaded', 'marketing_scene'], ProductImage::query()->where('product_id', $product->id)->orderBy('sort_order')->pluck('source')->all());
     }
 
+    public function test_a_retried_direct_add_scene_publication_keeps_its_arranged_position(): void
+    {
+        $this->signInPortal($this->createOnlineManager());
+        $draft = $this->generateDraft();
+        $failing = \Mockery::mock(SceneGenerationService::class)->makePartial();
+        $failing->shouldReceive('publishMarketingDraftImage')->once()->andThrow(new \RuntimeException('Simulated storage failure.'));
+        $this->app->instance(SceneGenerationService::class, $failing);
+
+        $this->post('/api/online-manager/product-requests/direct-add', [
+            'name' => 'Retried scene tray',
+            'details' => 'Copper',
+            'price' => 55,
+            'quantity' => 1,
+            'images' => [$this->png('front.png'), $this->png('side.png')],
+            'scene_draft_id' => $draft['id'],
+            'scene_index' => 1,
+        ], ['Accept' => 'application/json'])->assertCreated()->assertJsonPath('data.request.scene_publication_pending', true);
+
+        $this->app->forgetInstance(SceneGenerationService::class);
+        $this->postJson('/api/staff/scene/marketing/'.$draft['id'].'/save')->assertOk()->assertJsonPath('ok', true);
+
+        $product = Product::query()->where('name', 'Retried scene tray')->sole();
+        $gallery = ProductImage::query()->where('product_id', $product->id)->orderBy('sort_order')->get();
+        $this->assertSame(['uploaded', 'marketing_scene', 'uploaded'], $gallery->pluck('source')->all());
+        $this->assertSame([true, false, false], $gallery->pluck('is_primary')->map(fn ($value): bool => (bool) $value)->all());
+    }
+
     public function test_a_scene_placed_first_does_not_become_primary_without_being_chosen(): void
     {
         $this->signInPortal($this->createOnlineManager());

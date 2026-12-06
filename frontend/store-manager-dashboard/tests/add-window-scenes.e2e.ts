@@ -53,6 +53,8 @@ test('a branch manager adds a generated scene to a new product request', { sessi
   const card = (position: number) => gallery.getByRole('article', `صورة المنتج رقم ${position}`);
   await gallery.getByLabel('اختيار صور المعرض').setInputFiles([PHOTO, PHOTO]);
   await expect(gallery.getByRole('article')).toHaveCount(2);
+  await expect(gallery.getByText('تمت إضافة 2 صور (2/5).')).toBeVisible();
+  await expect(dialog).toHaveAttribute('dir', 'rtl');
 
   const scene = dialog.getByRole('region', 'مشهد تسويقي');
   await scene.getByRole('button', 'توليد المشهد').tap();
@@ -62,6 +64,8 @@ test('a branch manager adds a generated scene to a new product request', { sessi
   await expect(scene.getByRole('button', 'مضافة إلى المعرض')).toBeDisabled();
   await expect(gallery.getByRole('article')).toHaveCount(3);
   await expect(gallery.getByText('3 / 5', { exact: true })).toBeVisible();
+  // The earlier upload notice («2/5») no longer describes the gallery once the scene joined it.
+  await expect(gallery.getByText('تمت إضافة 2 صور (2/5).')).toHaveCount(0);
   await expect(card(3)).toContainText('مشهد تسويقي');
   await expect(card(3).getByText('الصورة الأساسية')).toHaveCount(0);
   await expect(card(1).getByText('الصورة الأساسية')).toBeVisible();
@@ -111,6 +115,8 @@ test('a branch manager proposes a generated scene in an English dark edit reques
   await row.getByRole('button', 'Options').tap();
   await row.getByRole('menuitem', 'Request Edit').tap();
   const dialog = screen.getByRole('dialog', 'Request product card change');
+  // The window follows the English direction (LTR), not only its content.
+  await expect(dialog).toHaveAttribute('dir', 'ltr');
   const gallery = dialog.getByRole('region', 'Proposed Product Photos');
   const saved = before.images.length;
   await expect(gallery.getByRole('article')).toHaveCount(saved, { timeout: 10_000 });
