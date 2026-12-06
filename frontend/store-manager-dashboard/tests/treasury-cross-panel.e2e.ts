@@ -103,6 +103,8 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await expect(managementCard).toContainText('للمدير حصراً');
     await expect(managementCard.getByTestId('mgmt-treasury-balance')).toHaveText('85 $');
     await expect(managementCard.getByTestId('mgmt-treasury-out')).toHaveText('-25 $');
+    await browser.evaluate(() => document.querySelector('[data-testid="management-treasury-rail-card"]')?.scrollIntoView({ block: 'center' }));
+    await app.screenshot('admin-home-management-card');
 
     await browser.clearCookies();
     await app.open('/staff/login');
@@ -184,6 +186,7 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await expect(reversalRow).toContainText(reversalReference);
     await expect(reversalRow).toContainText(new RegExp(`يعكس\\s*${adjustmentReference}`));
     await expect(main.getByText('215 $', { exact: true })).toBeVisible();
+    await app.screenshot('manager-financial-report-management-movements');
 
     await browser.reload();
     await expect(main.getByRole('region', 'حركات إدارية على الخزينة').getByText(reference)).toBeVisible();
@@ -193,10 +196,12 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     const notifications = screen.getByRole('dialog', 'لوحة الإشعارات');
     await expect(notifications).toBeVisible({ timeout: 10_000 });
     await expect(notifications).toContainText(reference);
+    await expect(notifications).toContainText('تغذية من خزينة الإدارة');
     await expect(notifications).toContainText('Cross-panel E2E funding');
     await expect(notifications).toContainText(`تسوية فرق الجرد ${adjustmentReference}`);
     await expect(notifications).toContainText('بمبلغ +5.00');
     await expect(notifications).toContainText(`القيد العكسي ${reversalReference} للحركة ${adjustmentReference}`);
     await expect(notifications).toContainText('بمبلغ -5.00');
+    await app.screenshot('manager-treasury-notifications');
   });
 }
