@@ -14,6 +14,10 @@ Accepted on 2026-12-03 for ticket #114 under spec #132, following #95 and the ap
 - Put the production flow under `/api/admin/*` and in the authenticated Admin panel. In the accepted Arabic contract, `مدير المتاجر` maps to `user.type=admin`; singular `مدير متجر` maps to the branch `user.type=store-manager` and is excluded, as is `online-manager`. The prototype's location in the store-manager dashboard does not grant site managers withdrawal authority.
 - On SQLite, begin each count or withdrawal transaction by issuing a no-op update against the sorted source Store row IDs, then read and lock those Stores in ascending ID order before locking the management account and any dependent rows. This acquires SQLite's database-wide writer reservation before a transactional read. These service operations must own the outermost transaction because a nested reservation cannot repair a read snapshot opened by its caller. Retry recognized lock contention up to five transaction attempts; exhausted contention returns a retryable 503 with `Retry-After`. Other database drivers retain row-level `lockForUpdate()` behavior.
 
+## Placement
+
+The Admin panel shows "إدارة الخزائن" (Treasury Management, route `treasury-management`) as a standalone 13th sidebar item, directly after "التقارير والإحصائيات". It is added to the 12-item hub sidebar approved in #59 and #104; the Reports hub and its three tabs stay unchanged. This follows the treasury interaction approved in #99 and the owner's decision of 2026-12-06, which chose a standalone item over a fourth Reports tab.
+
 ## Rationale and alternatives
 
 A treasury is an account, not a selling location. Reusing `Store` for management would make store listings, assignments, inventory queries, and future site totals depend on every caller excluding an artificial location. A narrow management account and an exactly-one-owner constraint preserve the existing Store meaning without introducing a general polymorphic account framework.
