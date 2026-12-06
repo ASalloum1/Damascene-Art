@@ -1,4 +1,4 @@
-# 0018. Record site-to-management treasury withdrawals as paired account movements
+# 0019. Record site-to-management treasury withdrawals as paired account movements
 
 Accepted on 2026-12-03 for ticket #114 under spec #132, following #95 and the approved interaction in #99. This decision implements only cash withdrawals and their shared transaction foundation; other treasury operations remain with their successor tickets.
 

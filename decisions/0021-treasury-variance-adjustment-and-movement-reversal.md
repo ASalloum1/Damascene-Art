@@ -1,4 +1,4 @@
-# 0020. Close count variances and correct treasury operations with appended records
+# 0021. Close count variances and correct treasury operations with appended records
 
 Accepted on 2026-12-06 for ticket #116 under spec #132, following the owner's decisions for that ticket. A cash count stays an independent audit record (ADR 0013). Its difference changes the books only through a reasoned **treasury variance adjustment**, and a posted treasury operation is corrected only through a **treasury movement reversal**. Both append signed `TreasuryMovement` rows (ADR 0007), so the original rows are never updated or deleted.
 

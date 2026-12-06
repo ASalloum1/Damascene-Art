@@ -1,4 +1,4 @@
-# 0019. Record management treasury operations as explicit cash movements
+# 0020. Record management treasury operations as explicit cash movements
 
 Accepted on 2026-12-03 for ticket #115 under spec #132. Management spending, direct cash deposits, and management-to-store funding each have an operation-specific record with its own idempotency key and request fingerprint; `TreasuryMovement` remains the sole source of account balances. Store funding writes one management debit and one equal store credit against the same funding record, and saves the affected-site notification in that transaction.
 
