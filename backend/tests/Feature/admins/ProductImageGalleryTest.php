@@ -275,6 +275,24 @@ class ProductImageGalleryTest extends TestCase
         $this->assertSame('Renamed card', $product->fresh()->name);
     }
 
+    public function test_card_creation_rejects_a_text_image_path_because_the_gallery_is_the_source(): void
+    {
+        Storage::fake('public');
+        [, , $store] = $this->createStoreManagerWithStore();
+        $existingProduct = $this->createProduct($store);
+        $this->signInPortal($this->createAdmin());
+
+        $this->postJson('/api/admin/products', [
+            'name' => 'Path-only card',
+            'category_id' => $existingProduct->category_id,
+            'price' => 40,
+            'image' => 'legacy-upload/product-front.png',
+        ])->assertUnprocessable()->assertJsonValidationErrors('image');
+
+        $this->assertDatabaseMissing('products', ['name' => 'Path-only card']);
+        $this->assertDatabaseCount('product_images', 0);
+    }
+
     private function createOnlineManager(): User
     {
         $user = User::query()->create([

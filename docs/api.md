@@ -2613,7 +2613,6 @@ Create body for `POST /admin/products`:
   "old_price": 130,
   "new_price": 120,
   "quantity": 6,
-  "image": "mirror.jpg",
   "status": "active",
   "average_rate": 4.7
 }
@@ -2623,7 +2622,8 @@ Notes:
 
 - Send either `store_id` or `category_id`
 - If `category_id` is omitted, the backend creates or reuses `category_name`
-- `PUT /admin/products/{product}` rejects an `image` field with `422`. The primary image is managed through the gallery routes below; `image` in product responses is a read-only mirror of the gallery primary. The update still accepts `images[]` uploads, which are appended to the gallery.
+- Photos are sent as multipart `images[]` (1–5 JPEG, PNG or WebP files, max 5 MB each); the first becomes the primary.
+- `POST /admin/products` and `PUT /admin/products/{product}` both reject an `image` field with `422`. The primary image is managed through the gallery routes below; `image` in product responses is a read-only mirror of the gallery primary. The update still accepts `images[]` uploads, which are appended to the gallery.
 
 Status body for `POST /admin/products/{product}/status`:
 
@@ -2702,7 +2702,7 @@ Customer product responses (`images`) list the primary first, then the remaining
 | `name`, `details`, `price` | required without `product_id` |
 | `images[]` | new card gallery in display order: 1–5 JPEG/PNG/WebP files, max 5 MB each |
 | `primary_index` | optional 0-based index into `images[]`; defaults to `0` and must point at an uploaded image |
-| `image` | legacy single image (max 10 MB), treated as a one-image gallery. Cannot be combined with `images`. |
+| `image` | legacy single image (max 5 MB, like `images[]`), treated as a one-image gallery. Cannot be combined with `images`. |
 | `qr_enabled` | optional boolean |
 
 A new card needs `images[]` or `image`. The response's `request.proposal.image` and `request.resolved_product.image` point at the chosen primary. The Online Manager response hides warehouse stock (`impact` and `preview_quantity` are `null` for warehouse requests, ADR 0006).

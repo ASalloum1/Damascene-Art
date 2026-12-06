@@ -412,9 +412,6 @@ class BackofficeService
                 'average_rate' => $data['average_rate'] ?? 0,
             ]);
 
-            if (isset($data['image']) && is_string($data['image']) && $data['image'] !== '') {
-                $this->galleryService->setPrimaryByPath($product, $data['image'], $actor);
-            }
             if ($images !== []) {
                 if (! $actor) {
                     throw new HttpException(401, 'A staff session is required to upload product images.');
