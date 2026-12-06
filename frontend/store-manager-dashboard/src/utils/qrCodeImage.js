@@ -1,6 +1,6 @@
-const QUIET_ZONE_MODULES = 4;
+export const QUIET_ZONE_MODULES = 4;
 const PIXELS_PER_MODULE = 12;
-const ERROR_CORRECTION_LEVEL = 'Q';
+export const ERROR_CORRECTION_LEVEL = 'Q';
 
 export async function generateQrCodeImage(value, { pixelsPerModule = PIXELS_PER_MODULE } = {}) {
   const module = await import('qrcode');

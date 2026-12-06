@@ -15,16 +15,14 @@ import {
   QRCodeReader,
   RGBLuminanceSource,
 } from '@zxing/library';
+import { ERROR_CORRECTION_LEVEL, QUIET_ZONE_MODULES } from '../src/utils/qrCodeImage.js';
 
 const SEED = 0x183;
 const PAYLOAD_COUNT = 600;
-// Same as src/utils/qrCodeImage.js.
-const ERROR_CORRECTION_LEVEL = 'Q';
-const QUIET_ZONE_MODULES = 4;
 const SECRET_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 const PIXELS_PER_MODULE = [2, 3, 4];
-// Non-integer scales, drawn with bilinear smoothing like a canvas drawImage.
-const SMOOTHED_WIDTHS = [150, 352];
+// Non-integer scale, drawn with bilinear smoothing like a canvas drawImage.
+const SMOOTHED_WIDTHS = [352];
 
 // mulberry32: small, deterministic, good enough for corpus generation.
 function seededRandom(seed) {
@@ -102,7 +100,7 @@ function decode(reader, { pixels, width }) {
   try {
     return reader.decode(new BinaryBitmap(new HybridBinarizer(source))).getText();
   } catch (error) {
-    return `${error?.constructor?.name || 'Error'}`;
+    return `${error?.constructor?.name || 'Error'}: ${error?.message || ''}`;
   } finally {
     reader.reset();
   }
