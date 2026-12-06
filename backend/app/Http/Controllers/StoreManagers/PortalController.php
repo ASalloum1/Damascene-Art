@@ -258,6 +258,7 @@ class PortalController extends Controller
                 'details' => ['nullable', 'required_without:product_id', 'string', 'max:10000'],
                 'price' => ['nullable', 'required_without:product_id', 'numeric', 'min:0'],
                 'gallery' => ['nullable', 'string'],
+                'scene_draft_id' => ['nullable', 'uuid'],
                 'images' => ['sometimes', 'array', 'max:5'],
                 'images.*' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
                 'image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
