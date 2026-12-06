@@ -78,6 +78,7 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await expect(managementSection).toContainText(reference);
     await expect(managementSection).toContainText('+25 $');
     await expect(statement.getByTestId('branch-treasury-section-3')).toContainText('صافي حركات الإدارة (+25 $)');
+    await browser.evaluate(() => document.querySelector('[data-testid="conditional-admin-section"]')?.scrollIntoView({ block: 'center' }));
     await app.screenshot('manager-home-management-section');
     await statement.getByRole('button', 'إغلاق النافذة المنبثقة').tap();
 
