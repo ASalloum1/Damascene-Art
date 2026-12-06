@@ -458,7 +458,14 @@ test('an admin reviews a card-edit request in the editable proposal gallery', { 
     const snapshot = (await (await fetch(`/api/store-manager/products/${id}/images`, { headers: { Accept: 'application/json' } })).json()).data;
     const entries = snapshot.images.map((image: { id: number; is_primary: boolean }, index: number) => ({ product_image_id: image.id, is_primary: image.is_primary, removed: index === 1 }));
     entries.push({ new_image_index: 0, is_primary: false, removed: false });
+    // An add-window scene sent with the request but not placed in its gallery: the reviewer adds it.
+    const themes = (await (await fetch('/api/staff/scene/themes', { headers: { Accept: 'application/json' } })).json()).themes;
+    const sceneForm = new FormData();
+    sceneForm.append('image', await makePng(), 'source.png');
+    sceneForm.append('theme_id', String(themes[0].id));
+    const draft = await (await fetch('/api/staff/scene/marketing', { method: 'POST', body: sceneForm, headers: { Accept: 'application/json', 'X-XSRF-TOKEN': token } })).json();
     const body = new FormData();
+    body.append('scene_draft_id', draft.id);
     body.append('type', 'modification');
     body.append('product_id', String(id));
     body.append('gallery', JSON.stringify({ base_fingerprint: snapshot.fingerprint, revision: 0, entries }));
@@ -480,6 +487,17 @@ test('an admin reviews a card-edit request in the editable proposal gallery', { 
   await expect(gallery.getByRole('article', 'صورة المنتج رقم 2')).toContainText('مطلوب حذفها');
   await expect(gallery.getByRole('article', 'صورة المنتج رقم 3')).toContainText('مضافة');
   await expect(gallery.getByRole('article', 'صورة المنتج رقم 1')).toContainText('الصورة الأساسية');
+
+  // The request's scene enters the proposed gallery only through «إضافة إلى المعرض»: last, not primary.
+  const [sceneResponse] = await Promise.all([
+    browser.waitForResponse('**/api/admin/product-requests/*/gallery/scene'),
+    dialog.getByRole('region', 'المشهد التسويقي المرفق').getByRole('button', 'إضافة إلى المعرض').tap(),
+  ]);
+  expect(sceneResponse.status).toBe(200);
+  await expect(gallery.getByRole('article')).toHaveCount(4, { timeout: 10_000 });
+  await expect(gallery.getByRole('article', 'صورة المنتج رقم 4')).toContainText('مشهد تسويقي');
+  await expect(gallery.getByRole('article', 'صورة المنتج رقم 4')).not.toContainText('الصورة الأساسية');
+  await expect(dialog.getByRole('region', 'المشهد التسويقي المرفق')).toHaveCount(0);
   expect(ARABIC_INDIC_DIGITS.test(await dialog.textContent() ?? '')).toBe(false);
   await settleOn(browser, 'الصور المقترحة (قابلة للتعديل قبل الاعتماد)');
   await app.screenshot('review-gallery-ar-light-1280');
@@ -500,5 +518,5 @@ test('an admin reviews a card-edit request in the editable proposal gallery', { 
   ]);
   expect(reviewResponse.status).toBe(200);
   await expect.poll(async () => (await readGallery(browser, productId)).images.map((image) => [image.source, image.is_primary]))
-    .toEqual([['uploaded', false], ['uploaded', false], ['uploaded', true]]);
+    .toEqual([['uploaded', false], ['uploaded', false], ['uploaded', true], ['marketing_scene', false]]);
 });
