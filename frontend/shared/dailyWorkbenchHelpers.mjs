@@ -82,6 +82,8 @@ export function describeCashCountStatus(site, lang = 'ar') {
     };
   }
 
+  // Matched and mismatch states compare the cash left after any withdrawal that used the count;
+  // the stale sentence keeps the amount physically counted.
   const counted = status.counted_balance ?? latest.actual_amount;
   const time = formatTimeShort(latest.counted_at);
   const diff = Number(status.current_diff ?? 0);
@@ -95,8 +97,8 @@ export function describeCashCountStatus(site, lang = 'ar') {
         ? `Changed (${formatSignedMoney(diff, 'en')})`
         : `تغيّر الرصيد (${formatSignedMoney(diff, 'ar')})`,
       detail: lang === 'en'
-        ? `Counted ${formatMoney(counted, 'en')} at ${time} · Balance later changed to ${formatMoney(calculated, 'en')} (current diff ${formatSignedMoney(diff, 'en')})`
-        : `عُدّ ${formatMoney(counted, 'ar')} الساعة ${time} · تغيّر الرصيد بعد العدّ إلى ${formatMoney(calculated, 'ar')} (فرق حالي ${formatSignedMoney(diff, 'ar')})`,
+        ? `Counted ${formatMoney(latest.actual_amount, 'en')} at ${time} · Balance later changed to ${formatMoney(calculated, 'en')} (current diff ${formatSignedMoney(diff, 'en')})`
+        : `عُدّ ${formatMoney(latest.actual_amount, 'ar')} الساعة ${time} · تغيّر الرصيد بعد العدّ إلى ${formatMoney(calculated, 'ar')} (فرق حالي ${formatSignedMoney(diff, 'ar')})`,
     };
   }
 

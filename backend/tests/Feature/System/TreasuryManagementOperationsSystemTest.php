@@ -479,6 +479,31 @@ class TreasuryManagementOperationsSystemTest extends TestCase
             'variance_amount' => '-30.00',
         ]);
         $this->assertSame(2, TreasuryMovement::query()->where('source_type', 'treasury_variance_adjustment')->count());
+        $this->assertNotSame($firstAdjustment->json('data.adjustment.reference'), $secondAdjustment->json('data.adjustment.reference'));
+        $this->assertSame(1, TreasuryMovement::query()->where('source_type', 'treasury_movement_reversal')->count(), 'The first adjustment and its reversal stay in the ledger.');
+
+        $secondMovement = TreasuryMovement::query()->where('source_type', 'treasury_variance_adjustment')
+            ->where('source_id', $secondAdjustment->json('data.adjustment.id'))->firstOrFail();
+        $this->signInPortal($admin)->postJson('/api/admin/treasury/reversals', [
+            'movement_id' => $secondMovement->id,
+            'store_expected_balance' => '70.00',
+            'reason' => 'Second adjustment needs correction',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated();
+        $this->travel(1)->minutes();
+        $this->signInPortal($admin)->postJson('/api/admin/treasury/counts', [
+            'store_id' => $branch->id,
+            'actual_amount' => '100.00',
+            'expected_balance' => '100.00',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated();
+
+        $this->signInPortal($admin)->postJson('/api/admin/treasury/variance-adjustments', [
+            'count_id' => $countId,
+            'expected_balance' => '100.00',
+            'reason' => 'Superseded count review',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertStatus(409);
     }
 
     public function test_reversal_rejects_insufficient_management_or_site_cash_without_partial_movements(): void
