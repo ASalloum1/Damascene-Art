@@ -230,6 +230,27 @@ class AddWindowMarketingSceneTest extends TestCase
         $this->assertSame(['uploaded', 'marketing_scene'], ProductImage::query()->where('product_id', $product->id)->orderBy('sort_order')->pluck('source')->all());
     }
 
+    public function test_a_scene_placed_first_does_not_become_primary_without_being_chosen(): void
+    {
+        $this->signInPortal($this->createOnlineManager());
+        $draft = $this->generateDraft();
+
+        $this->post('/api/online-manager/product-requests/direct-add', [
+            'name' => 'Scene first bowl',
+            'details' => 'Copper',
+            'price' => 70,
+            'quantity' => 1,
+            'images' => [$this->png('bowl.png')],
+            'scene_draft_id' => $draft['id'],
+            'scene_index' => 0,
+        ], ['Accept' => 'application/json'])->assertCreated();
+
+        $product = Product::query()->where('name', 'Scene first bowl')->sole();
+        $gallery = ProductImage::query()->where('product_id', $product->id)->orderBy('sort_order')->get();
+        $this->assertSame(['marketing_scene', 'uploaded'], $gallery->pluck('source')->all());
+        $this->assertSame([false, true], $gallery->pluck('is_primary')->map(fn ($value): bool => (bool) $value)->all());
+    }
+
     /** @return array{id:string,image_url:string} */
     private function generateDraft(array $extra = []): array
     {

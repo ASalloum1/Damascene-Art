@@ -641,7 +641,8 @@ class ProductRequestService
             throw ValidationException::withMessages(['images' => 'A product gallery holds at most five images, including the marketing scene.']);
         }
         $sceneIndex = $sceneDraftId === null ? null : min((int) ($data['scene_index'] ?? count($images)), count($images));
-        $primaryIndex = (int) ($data['primary_index'] ?? 0);
+        // Without a chosen primary the first upload is primary; a scene is primary only when named.
+        $primaryIndex = isset($data['primary_index']) ? (int) $data['primary_index'] : ($sceneIndex === 0 ? 1 : 0);
         if (! isset($data['product_id']) && $primaryIndex >= $galleryCount) {
             throw ValidationException::withMessages(['primary_index' => 'Choose one of the uploaded images as the primary image.']);
         }
