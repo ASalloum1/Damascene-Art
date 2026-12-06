@@ -17,7 +17,7 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     const adminLogin = browser.waitForResponse('**/api/staff/login');
     await screen.getByRole('button', 'تسجيل الدخول').tap();
     expect((await adminLogin).status).toBe(200);
-    await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 10_000 });
+    await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
 
     await screen.getByRole('navigation').getByRole('button', 'إدارة الخزائن').tap();
     await expect(main.getByRole('heading', 'إدارة الخزائن', { level: 1 })).toBeVisible();
