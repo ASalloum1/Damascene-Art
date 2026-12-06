@@ -209,6 +209,11 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await expect(sceneCard.getByRole('button', 'تعيين كرئيسية')).toBeVisible();
   await expect(reviewDialog.getByRole('img', reviewImageAlt)).toHaveCount(0);
   await app.screenshot('online-review-scene-in-gallery-ar-light-desktop');
+  await browser.setViewport({ width: 390, height: 844 });
+  const reviewViewport = await browser.evaluate(() => ({ width: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth }));
+  expect(reviewViewport.scrollWidth).toBeLessThanOrEqual(reviewViewport.width);
+  await app.screenshot('online-review-scene-in-gallery-ar-light-390');
+  await browser.setViewport({ width: 1280, height: 800 });
   const [reviewResponse] = await Promise.all([
     browser.waitForResponse(`**/api/online-manager/product-requests/${requestId}/review`),
     reviewDialog.getByRole('button', 'قبول', { exact: true }).tap(),
