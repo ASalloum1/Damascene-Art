@@ -722,6 +722,7 @@ class FinancialReportService
                 'id' => $management->id,
                 'name' => $management->name,
                 'balance' => $this->money($this->managementBalanceCents($management->id)),
+                'today' => $this->managementToday($management->id),
             ],
             'sites' => $sites,
             'withdrawals' => $movements->map(fn (TreasuryWithdrawal $withdrawal): array => $this->mapWithdrawal($withdrawal))->all(),
@@ -1462,6 +1463,28 @@ class FinancialReportService
     private function managementBalanceCents(int $managementTreasuryId): int
     {
         return $this->movementCents(TreasuryMovement::query()->where('management_treasury_id', $managementTreasuryId));
+    }
+
+    /**
+     * The management treasury's business day so far: the balance carried in, and the cash received
+     * and paid out since the day started (Admin home card, #95 §6).
+     *
+     * @return array{business_date: string, opening_balance: string, incoming_amount: string, outgoing_amount: string}
+     */
+    private function managementToday(int $managementTreasuryId): array
+    {
+        $start = CarbonImmutable::now($this->timezone)->startOfDay();
+        $startSql = $start->format('Y-m-d H:i:s');
+        $ledger = fn (): Builder => TreasuryMovement::query()->where('management_treasury_id', $managementTreasuryId);
+        $todayCents = $ledger()->where('posted_at', '>=', $startSql)->get(['signed_amount'])
+            ->map(fn (TreasuryMovement $movement): int => $this->cents($movement->signed_amount));
+
+        return [
+            'business_date' => $start->toDateString(),
+            'opening_balance' => $this->money($this->movementCents($ledger()->where('posted_at', '<', $startSql))),
+            'incoming_amount' => $this->money($todayCents->filter(fn (int $cents): bool => $cents > 0)->sum()),
+            'outgoing_amount' => $this->money(-$todayCents->filter(fn (int $cents): bool => $cents < 0)->sum()),
+        ];
     }
 
     /** @param array<string, mixed> $store */

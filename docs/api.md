@@ -3786,6 +3786,8 @@ The opening balance sums signed movements before the local day's start. A curren
 
 `GET /admin/treasury/management` is limited to Admin users. It returns the management balance, active physical stores and the online COD store (never the warehouse), the combined management ledger, and spending totals by category (`salaries`, `owner_draw`, `general_admin`, `other`).
 
+`management.today` summarizes the current business day for the Admin home card: `business_date`, `opening_balance` (the balance carried in from earlier days), `incoming_amount` (cash received today, including store withdrawals and direct deposits) and `outgoing_amount` (spending and store funding paid out today, as a positive amount). A reversal counts on the side its movement falls.
+
 Spending is recorded with `POST /admin/treasury/spending`:
 
 ```json
