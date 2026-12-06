@@ -411,7 +411,7 @@ export function ManagementOperationDialog({ request, sites, managementBalance, e
 
         <dl className={styles.preview}>
           <div><dt>{copy.operationAmount}</dt><dd>{money(amountCents / 100, currency)}</dd></div>
-          {operation.type !== 'deposit' ? <div><dt>{copy.remaining}</dt><dd>{money((managementCents - amountCents) / 100, currency)}</dd></div> : null}
+          {operation.type !== 'deposit' ? <div><dt>{copy.managementAfterOperation}</dt><dd>{money((managementCents - amountCents) / 100, currency)}</dd></div> : null}
         </dl>
         {draft.amount && amountCents <= 0 ? <p className={styles.validation} role="alert">{copy.amountMustBePositive}</p> : null}
         {exceedsBalance ? <p className={styles.validation} role="alert">{copy.operationOverBalance}</p> : null}
