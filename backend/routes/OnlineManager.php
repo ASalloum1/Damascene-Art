@@ -3,12 +3,27 @@
 use App\Http\Controllers\FinancialReportsController;
 use App\Http\Controllers\OnlineManagers\PortalController;
 use App\Http\Controllers\StockTransfers\StockTransferController;
+use App\Http\Controllers\StoreManagers\ExpensesVendorsController;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'portal-protected:staff', 'auth:sanctum', 'reject-personal-access-token', 'portal-csrf:staff', 'actor:online-manager'])->group(function (): void {
     Route::get('dashboard', [PortalController::class, 'dashboard']);
+    Route::get('daily-log', [PortalController::class, 'dailyLog']);
+    Route::get('expenses-vendors', [ExpensesVendorsController::class, 'index']);
+    Route::post('expenses', [ExpensesVendorsController::class, 'storeExpense']);
+    Route::post('vendor-invoices', [ExpensesVendorsController::class, 'storeInvoice']);
+    Route::post('vendor-invoices/{invoice}/payments', [ExpensesVendorsController::class, 'storePayment']);
+    Route::post('vendor-invoices/{invoice}/notes', [ExpensesVendorsController::class, 'storeNote']);
+    Route::post('vendor-invoices/{invoice}/discounts', [ExpensesVendorsController::class, 'storeDiscount']);
+    Route::patch('vendor-invoices/{invoice}/status', [ExpensesVendorsController::class, 'updateInvoiceStatus']);
+    Route::get('coupons', [PortalController::class, 'coupons']);
+    Route::post('coupons', [PortalController::class, 'storeCoupon']);
+    Route::put('coupons/{audience}/{coupon}', [PortalController::class, 'updateCoupon']);
+    Route::delete('coupons/{audience}/{coupon}', [PortalController::class, 'destroyCoupon']);
+    Route::get('messages', [PortalController::class, 'messages']);
+    Route::post('messages/{kind}/{message}/status', [PortalController::class, 'updateMessageStatus']);
     Route::get('settlements', [PortalController::class, 'settlements']);
     Route::get('reports/financial', [FinancialReportsController::class, 'report']);
     Route::get('treasury', [FinancialReportsController::class, 'treasury']);
@@ -30,15 +45,19 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::post('orders/{order}/cancel', [PortalController::class, 'cancelOrder']);
     Route::post('orders/{order}/ship', [PortalController::class, 'shipOrder']);
     Route::get('products', [PortalController::class, 'products']);
+    Route::get('location-stock/{product?}', [PortalController::class, 'locationStock'])->whereNumber('product');
+    Route::get('product-requests/mine', [PortalController::class, 'myProductRequests']);
+    Route::post('product-requests/restock', [PortalController::class, 'storeRestockRequest']);
     Route::get('product-requests', [PortalController::class, 'productRequests']);
     Route::post('product-requests/direct-add', [PortalController::class, 'directAddProductRequest']);
-    Route::get('product-requests/{productRequest}/link-preview/{product}', [PortalController::class, 'productRequestLinkPreview'])->whereNumber(['productRequest', 'product']);
     Route::post('product-requests/{productRequest}/review', [PortalController::class, 'reviewProductRequest']);
     Route::get('reviews', [PortalController::class, 'reviews']);
     Route::post('reviews/{source}/{review}/status', [PortalController::class, 'updateReviewStatus']);
     Route::post('reviews/{source}/{review}/reply', [PortalController::class, 'replyToReview']);
     Route::put('sources/order', [PortalController::class, 'updateSourceOrder']);
     Route::put('sources/{store}/status', [PortalController::class, 'updateSourceStatus']);
+    Route::put('products/{product}', [PortalController::class, 'updateProduct'])->whereNumber('product');
+    Route::put('products/{product}/online-visibility', [PortalController::class, 'updateProductOnlineVisibility'])->whereNumber('product');
     Route::put('products/{product}/sources/{store}', [PortalController::class, 'updateProductSource']);
     Route::get('transfers', [StockTransferController::class, 'managerIndex']);
     Route::post('transfers', [StockTransferController::class, 'managerStore']);

@@ -304,24 +304,38 @@
   }
 }
 
+.backdrop {
+  display: none;
+}
+
 @media (max-width: 720px) {
+  .backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(17, 21, 40, 0.55);
+    z-index: 40;
+  }
+
   .sidebar {
-    width: var(--sidebar-width-collapsed);
-    min-width: 0;
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 50;
+    width: var(--sidebar-width);
+    transform: translateX(100%);
+    transition: transform var(--transition-base);
   }
 
-  .logo {
-    padding: var(--space-4);
+  :global([dir="ltr"]) .sidebar {
+    transform: translateX(-100%);
   }
 
-  .logoText,
-  .navLabel,
-  .badge {
+  .sidebar.mobileOpen {
+    transform: translateX(0);
+  }
+
+  .toggle {
     display: none;
-  }
-
-  .navItem {
-    justify-content: center;
-    padding-inline: var(--space-2);
   }
 }

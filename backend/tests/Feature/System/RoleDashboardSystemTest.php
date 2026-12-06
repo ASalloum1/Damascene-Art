@@ -12,6 +12,7 @@ use App\Models\ProductCart;
 use App\Models\StockTransfer;
 use App\Models\Store;
 use App\Models\StoreManager;
+use App\Models\TreasuryCashCount;
 use App\Models\TreasuryMovement;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -392,6 +393,330 @@ class RoleDashboardSystemTest extends TestCase
             ->assertJsonPath('data.metrics.4.amount', 130)
             ->assertJsonPath('data.sites.0.store_id', $onlineStore->id)
             ->assertJsonMissing(['reference' => 'ORD-ADMIN-ONLINE']);
+    }
+
+    public function test_online_workbench_reconciles_three_sections_with_actual_settlements_and_dynamic_cash_count(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-26 14:00:00', config('app.timezone')));
+
+        $onlineManager = $this->createOnlineManager();
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore('wb-online-branch@example.com', 'Al-Midan Branch');
+        $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
+        [, $customer] = $this->createCustomer('wb-online-customer@example.com');
+
+        // Confirmed online order sales today (separate from ledger movements per ADR 0013)
+        $order = $this->createOrder($customer->id, 'completed', 'ORD-WB-ONLINE-1', '1390.00', now()->subHours(2));
+
+        // Branch paid an online return so branch has a $150 receivable on Online
+        CustomerReturnVisit::query()->create([
+            'cart_id' => $order->id,
+            'store_id' => $branch->id,
+            'status' => 'confirmed',
+            'merchandise_due_amount' => '150.00',
+            'shipping_due_amount' => '0.00',
+            'due_amount' => '150.00',
+            'actual_paid' => '150.00',
+            'created_by_user_id' => $branchManager->id,
+            'confirmed_by_user_id' => $branchManager->id,
+            'confirmed_at' => now()->subHours(2),
+        ]);
+
+        // Online opening ledger balance (prior day): $300.00
+        TreasuryMovement::query()->create([
+            'store_id' => $onlineStore->id,
+            'movement_type' => 'opening_cash',
+            'source_type' => 'wb_test',
+            'source_id' => 1,
+            'signed_amount' => '300.00',
+            'recorded_by_user_id' => $onlineManager->id,
+            'posted_at' => now()->subDay(),
+        ]);
+        // Today's online recorded cash inflow (+100.00), direct shipping refund (-30.00), expense (-20.00)
+        TreasuryMovement::query()->create([
+            'store_id' => $onlineStore->id,
+            'movement_type' => 'cash_inflow',
+            'source_type' => 'wb_test',
+            'source_id' => 2,
+            'signed_amount' => '100.00',
+            'recorded_by_user_id' => $onlineManager->id,
+            'posted_at' => now()->subHours(3),
+        ]);
+        TreasuryMovement::query()->create([
+            'store_id' => $onlineStore->id,
+            'movement_type' => 'customer_return_refund',
+            'source_type' => 'wb_test',
+            'source_id' => 3,
+            'signed_amount' => '-30.00',
+            'recorded_by_user_id' => $onlineManager->id,
+            'posted_at' => now()->subHours(2),
+        ]);
+        TreasuryMovement::query()->create([
+            'store_id' => $onlineStore->id,
+            'movement_type' => 'store_expense',
+            'source_type' => 'wb_test',
+            'source_id' => 4,
+            'signed_amount' => '-20.00',
+            'recorded_by_user_id' => $onlineManager->id,
+            'posted_at' => now()->subHour(),
+        ]);
+
+        // Actual paid settlement sent today to branch: $50.00 (leaves $100.00 available + $50.00 in transit)
+        $this->signInPortal($onlineManager)->postJson('/api/online-manager/settlements', [
+            'branch_store_id' => $branch->id,
+            'amount' => '50.00',
+            'idempotency_key' => 'wb-online-settle-1',
+        ])->assertCreated();
+
+        $dashboard = $this->signInPortal($onlineManager)->getJson('/api/online-manager/dashboard')->assertOk();
+        $treasury = $this->signInPortal($onlineManager)->getJson('/api/online-manager/treasury?date='.now()->toDateString())->assertOk();
+
+        // Section 1: 300 + 100 - 30 - 20 = 350.00; Section 2: 50.00 paid; Section 3: 300.00 === ledger treasury
+        $dashboard
+            ->assertJsonPath('data.workbench.site.treasury.opening_balance', '300.00')
+            ->assertJsonPath('data.workbench.site.treasury.recorded_cash_inflows', '100.00')
+            ->assertJsonPath('data.workbench.site.treasury.direct_shipping_refunds', '30.00')
+            ->assertJsonPath('data.workbench.site.treasury.operating_expenses', '20.00')
+            ->assertJsonPath('data.workbench.site.treasury.subtotal_before_branch_settlements', '350.00')
+            ->assertJsonPath('data.workbench.site.treasury.paid_to_branches_today', '50.00')
+            ->assertJsonPath('data.workbench.site.treasury.calculated_balance', $treasury->json('data.calculated_balance'))
+            ->assertJsonPath('data.workbench.site.treasury.calculated_balance', '300.00')
+            ->assertJsonPath('data.workbench.site.sales.today_sales', '1390.00')
+            ->assertJsonPath('data.workbench.site.sales.direct_shipping_refunds', '30.00')
+            ->assertJsonPath('data.workbench.site.sales.direct_daily_net_sales', '1360.00')
+            ->assertJsonPath('data.workbench.site.treasury.settlement_payments_today.0.amount', '50.00')
+            ->assertJsonPath('data.workbench.site.cash_count_status.state', 'none')
+            ->assertJsonPath('data.workbench.receivables.0.receivable_amount', '150.00')
+            ->assertJsonPath('data.workbench.receivables.0.available_amount', '100.00')
+            ->assertJsonPath('data.workbench.receivables.0.in_transit_amount', '50.00');
+
+        // Chronological oldest-to-newest movements
+        $movements = $dashboard->json('data.workbench.site.movements');
+        $this->assertCount(4, $movements);
+        $this->assertSame('cash_inflow', $movements[0]['type']);
+        $this->assertSame('branch_settlement_sent', $movements[3]['type']);
+
+        // Save matching cash count ($300.00) -> status becomes matched
+        $this->signInPortal($onlineManager)->postJson('/api/online-manager/treasury/counts', [
+            'actual_amount' => '300.00',
+            'expected_balance' => '300.00',
+        ])->assertCreated();
+
+        $afterCount = $this->signInPortal($onlineManager)->getJson('/api/online-manager/dashboard')->assertOk();
+        $afterCount
+            ->assertJsonPath('data.workbench.site.cash_count_status.state', 'matched')
+            ->assertJsonPath('data.workbench.site.cash_count_status.current_diff', '0.00');
+
+        // A new movement arrives later -> status dynamically becomes stale and stale expected_balance is rejected with 409
+        $this->travel(1)->minutes();
+        TreasuryMovement::query()->create([
+            'store_id' => $onlineStore->id,
+            'movement_type' => 'store_expense',
+            'source_type' => 'wb_test',
+            'source_id' => 5,
+            'signed_amount' => '-15.00',
+            'recorded_by_user_id' => $onlineManager->id,
+            'posted_at' => now(),
+        ]);
+
+        $afterDrift = $this->signInPortal($onlineManager)->getJson('/api/online-manager/dashboard')->assertOk();
+        $afterDrift
+            ->assertJsonPath('data.workbench.site.treasury.calculated_balance', '285.00')
+            ->assertJsonPath('data.workbench.site.cash_count_status.state', 'stale')
+            ->assertJsonPath('data.workbench.site.cash_count_status.current_diff', '15.00');
+
+        $this->signInPortal($onlineManager)->postJson('/api/online-manager/treasury/counts', [
+            'actual_amount' => '285.00',
+            'expected_balance' => '300.00',
+        ])->assertStatus(409);
+    }
+
+    public function test_branch_three_section_treasury_and_admin_sales_site_scope_exclude_warehouse(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-26 14:00:00', config('app.timezone')));
+
+        $admin = $this->createAdmin('wb-admin@example.com');
+        $onlineManager = $this->createOnlineManager();
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore('wb-branch@example.com', 'Al-Midan Branch');
+        $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
+
+        // Warehouse has a treasury movement that MUST NOT appear in Admin sales-site scope or combined sales treasury
+        TreasuryMovement::query()->create([
+            'store_id' => $warehouse->id,
+            'movement_type' => 'opening_cash',
+            'source_type' => 'wb_warehouse_test',
+            'source_id' => 1,
+            'signed_amount' => '999.00',
+            'recorded_by_user_id' => $admin->id,
+            'posted_at' => now()->subDay(),
+        ]);
+
+        // Branch opening: 500, POS sale: +200, expense: -40, settlement receipt: +60, online return refund: -80 -> 640
+        TreasuryMovement::query()->create([
+            'store_id' => $branch->id,
+            'movement_type' => 'opening_cash',
+            'source_type' => 'wb_branch_test',
+            'source_id' => 1,
+            'signed_amount' => '500.00',
+            'recorded_by_user_id' => $branchManager->id,
+            'posted_at' => now()->subDay(),
+        ]);
+        $this->createSale($branch, $branchManager->id, '200.00', now()->subHours(3));
+        TreasuryMovement::query()->create([
+            'store_id' => $branch->id,
+            'movement_type' => 'pos_sale',
+            'source_type' => 'in_store_sale',
+            'source_id' => 1,
+            'signed_amount' => '200.00',
+            'recorded_by_user_id' => $branchManager->id,
+            'posted_at' => now()->subHours(3),
+        ]);
+        TreasuryMovement::query()->create([
+            'store_id' => $branch->id,
+            'movement_type' => 'store_expense',
+            'source_type' => 'store_expense',
+            'source_id' => 1,
+            'signed_amount' => '-40.00',
+            'recorded_by_user_id' => $branchManager->id,
+            'posted_at' => now()->subHours(2),
+        ]);
+        TreasuryMovement::query()->create([
+            'store_id' => $branch->id,
+            'movement_type' => 'branch_settlement_receipt',
+            'source_type' => 'branch_settlement_event',
+            'source_id' => 1,
+            'signed_amount' => '60.00',
+            'recorded_by_user_id' => $branchManager->id,
+            'posted_at' => now()->subHour(),
+        ]);
+        TreasuryMovement::query()->create([
+            'store_id' => $branch->id,
+            'movement_type' => 'customer_return_refund',
+            'source_type' => 'customer_return',
+            'source_id' => 1,
+            'signed_amount' => '-80.00',
+            'recorded_by_user_id' => $branchManager->id,
+            'posted_at' => now()->subMinutes(30),
+        ]);
+
+        $branchDash = $this->signInPortal($branchManager)->getJson('/api/store-manager/dashboard')->assertOk();
+        $branchDash
+            ->assertJsonPath('data.workbench.site.treasury.opening_balance', '500.00')
+            ->assertJsonPath('data.workbench.site.treasury.pos_sales', '200.00')
+            ->assertJsonPath('data.workbench.site.treasury.pos_returns', '0.00')
+            ->assertJsonPath('data.workbench.site.treasury.net_pos_sales', '200.00')
+            ->assertJsonPath('data.workbench.site.treasury.operating_expenses', '40.00')
+            ->assertJsonPath('data.workbench.site.treasury.branch_subtotal_before_online', '660.00')
+            ->assertJsonPath('data.workbench.site.treasury.online_settlements_received', '60.00')
+            ->assertJsonPath('data.workbench.site.treasury.online_returns_paid', '80.00')
+            ->assertJsonPath('data.workbench.site.treasury.net_online_impact', '-20.00')
+            ->assertJsonPath('data.workbench.site.treasury.calculated_balance', '640.00')
+            ->assertJsonPath('data.workbench.site.treasury.total_inflows', '260.00')
+            ->assertJsonPath('data.workbench.site.treasury.total_outflows', '120.00');
+
+        // Branch saves a cash count with $10 shortage -> Admin sees it as an urgent cash_count intervention
+        $this->signInPortal($branchManager)->postJson('/api/store-manager/treasury/counts', [
+            'actual_amount' => '630.00',
+            'expected_balance' => '640.00',
+        ])->assertCreated();
+
+        $adminDash = $this->signInPortal($admin)->getJson('/api/admin/dashboard')->assertOk();
+        $siteIds = collect($adminDash->json('data.workbench.sites'))->pluck('store_id')->all();
+        $this->assertNotContains($warehouse->id, $siteIds);
+        $this->assertContains($branch->id, $siteIds);
+        $this->assertSame('640.00', $adminDash->json('data.workbench.totals.combined_treasury'));
+        $cashCountTasks = collect($adminDash->json('data.workbench.tasks'))->where('sub_type', 'cash_count')->values();
+        $this->assertCount(1, $cashCountTasks);
+        $this->assertSame($branch->id, $cashCountTasks[0]['site_id']);
+
+        // Cross-role authorization checks
+        $this->signInPortal($branchManager)->getJson('/api/admin/dashboard')->assertStatus(403);
+        $this->signInPortal($branchManager)->getJson('/api/online-manager/dashboard')->assertStatus(403);
+        $this->signInPortal($onlineManager)->getJson('/api/store-manager/dashboard')->assertStatus(403);
+        $this->signInPortal($onlineManager)->getJson('/api/admin/dashboard')->assertStatus(403);
+    }
+
+    public function test_latest_cash_count_persists_across_midnight_rollover_and_excludes_future_counts(): void
+    {
+        $tz = config('app.timezone');
+        $admin = $this->createAdmin('rollover-admin@example.com');
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore('rollover-branch@example.com', 'Rollover Branch');
+
+        // Day 1 at 23:55: opening cash 500.00 and matching cash count saved.
+        $this->travelTo(Carbon::parse('2026-11-26 23:55:00', $tz));
+        TreasuryMovement::query()->create([
+            'store_id' => $branch->id,
+            'movement_type' => 'opening_cash',
+            'source_type' => 'rollover_test',
+            'source_id' => 1,
+            'signed_amount' => '500.00',
+            'recorded_by_user_id' => $branchManager->id,
+            'posted_at' => Carbon::parse('2026-11-26 10:00:00', $tz),
+        ]);
+
+        $day1Count = $this->signInPortal($branchManager)->postJson('/api/store-manager/treasury/counts', [
+            'actual_amount' => '500.00',
+            'expected_balance' => '500.00',
+        ])->assertCreated()->json('data.count');
+
+        // Insert a future count at 12:00 on Day 2 to verify as_of future exclusion.
+        TreasuryCashCount::query()->create([
+            'store_id' => $branch->id,
+            'counted_by_user_id' => $branchManager->id,
+            'actual_amount' => '999.00',
+            'calculated_amount' => '500.00',
+            'variance_amount' => '499.00',
+            'counted_at' => Carbon::parse('2026-11-27 12:00:00', $tz),
+        ]);
+
+        // Day 2 at 00:05 (after midnight rollover, no counts yet today):
+        $this->travelTo(Carbon::parse('2026-11-27 00:05:00', $tz));
+
+        // Branch workbench retains Day 1 latest_count (excludes future count) and matched status.
+        $this->signInPortal($branchManager)->getJson('/api/store-manager/dashboard')
+            ->assertOk()
+            ->assertJsonPath('data.workbench.site.latest_count.id', $day1Count['id'])
+            ->assertJsonPath('data.workbench.site.latest_count.actual_amount', '500.00')
+            ->assertJsonPath('data.workbench.site.cash_count_status.state', 'matched')
+            ->assertJsonPath('data.workbench.site.cash_count_status.current_diff', '0.00');
+
+        // Admin workbench sees Day 1 latest_count for the branch too.
+        $adminDash = $this->signInPortal($admin)->getJson('/api/admin/dashboard')->assertOk();
+        $branchSite = collect($adminDash->json('data.workbench.sites'))->firstWhere('store_id', $branch->id);
+        $this->assertNotNull($branchSite);
+        $this->assertSame($day1Count['id'], $branchSite['latest_count']['id']);
+        $this->assertSame('matched', $branchSite['cash_count_status']['state']);
+
+        // Daily treasury endpoint keeps today's counts history empty (excluding future count) while latest_count returns Day 1.
+        $this->signInPortal($branchManager)->getJson('/api/store-manager/treasury?date=2026-11-27')
+            ->assertOk()
+            ->assertJsonCount(0, 'data.counts')
+            ->assertJsonPath('data.latest_count.id', $day1Count['id']);
+
+        // Day 2 at 00:10: new expense arrives -> status becomes stale while saved Day 1 variance remains immutable.
+        $this->travelTo(Carbon::parse('2026-11-27 00:10:00', $tz));
+        TreasuryMovement::query()->create([
+            'store_id' => $branch->id,
+            'movement_type' => 'store_expense',
+            'source_type' => 'rollover_test',
+            'source_id' => 2,
+            'signed_amount' => '-20.00',
+            'recorded_by_user_id' => $branchManager->id,
+            'posted_at' => now(),
+        ]);
+
+        $this->signInPortal($branchManager)->getJson('/api/store-manager/dashboard')
+            ->assertOk()
+            ->assertJsonPath('data.workbench.site.treasury.calculated_balance', '480.00')
+            ->assertJsonPath('data.workbench.site.latest_count.id', $day1Count['id'])
+            ->assertJsonPath('data.workbench.site.latest_count.variance_amount', '0.00')
+            ->assertJsonPath('data.workbench.site.cash_count_status.state', 'stale')
+            ->assertJsonPath('data.workbench.site.cash_count_status.current_diff', '20.00');
+
+        // Stale snapshot submission is still rejected with 409.
+        $this->signInPortal($branchManager)->postJson('/api/store-manager/treasury/counts', [
+            'actual_amount' => '480.00',
+            'expected_balance' => '500.00',
+        ])->assertStatus(409);
     }
 
     private function createOnlineManager(): User

@@ -10,7 +10,7 @@ test.setup('save an admin session for business flows', { sessions: ['admin'] }, 
   await screen.getByLabel('البريد الإلكتروني').fill(admin.username);
   await screen.getByLabel('كلمة المرور').fill(admin.password);
   await screen.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(main.getByRole('heading', 'لوحة الإدارة', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
 
   const cookies = await browser.cookies();
   expect(cookies.find((cookie) => cookie.name === 'damascene_staff_session')?.httpOnly).toBe(true);

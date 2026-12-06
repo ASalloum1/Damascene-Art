@@ -37,7 +37,7 @@
   -webkit-appearance: none;
   cursor: pointer;
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
-  direction: rtl;
+  direction: inherit;
 }
 
 .select:focus {
@@ -63,7 +63,9 @@
 
 .chevron {
   position: absolute;
-  inset-inline-start: var(--space-3);
+  z-index: 1;
+  /* The select reserves its inline-end padding for the chevron, in either direction. */
+  inset-inline-end: var(--space-3);
   top: 50%;
   transform: translateY(-50%);
   color: var(--color-text-secondary);

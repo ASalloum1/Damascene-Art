@@ -35,6 +35,9 @@ export default function Modal({
   children,
   footer,
   closeOnBackdrop = true,
+  variant,
+  dir,
+  closeLabel = 'إغلاق',
 }) {
   const titleId = useId();
   const dialogRef = useRef(null);
@@ -107,6 +110,8 @@ export default function Modal({
         style={{ maxWidth: SIZE_MAP[size] || SIZE_MAP.md }}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
+        data-variant={variant}
+        dir={dir}
         aria-modal="true"
         aria-labelledby={titleId}
         data-theme={theme}

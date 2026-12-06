@@ -1,0 +1,143 @@
+/*
+ * Ported from prototype commit 24c50983: ProductsPage.module.css (header),
+ * ProductsManagementIntegrationPrototype.module.css (navy header, tabs) and
+ * QrPosLabelsPrototype.module.css (dark theme).
+ */
+.hub { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 20px; }
+.chrome { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; justify-items: start; }
+
+.pageHeader {
+  justify-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  background: var(--color-navy);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-navy);
+  border-block-start: 3px solid var(--color-gold);
+  box-shadow: var(--shadow-card);
+  transition: box-shadow var(--transition-base), transform var(--transition-base);
+}
+.pageHeader:hover { transform: translateY(-3px); box-shadow: var(--shadow-card-hover); }
+.headerTitleBlock { display: flex; align-items: center; gap: var(--space-3); }
+.headerIcon {
+  width: 60px;
+  height: 60px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-navy-light);
+  color: var(--color-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform var(--transition-base), box-shadow var(--transition-base);
+}
+.pageHeader:hover .headerIcon { transform: translateY(-2px); box-shadow: var(--glow-gold); }
+.chrome .pageTitle {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-black);
+  color: var(--color-white);
+  margin: 0;
+  margin-block-end: var(--space-1);
+}
+.pageTitle::after {
+  content: '';
+  display: block;
+  width: 55px;
+  height: 4px;
+  background: var(--gradient-gold);
+  border-radius: var(--radius-full);
+  margin-block-start: var(--space-1);
+  transition: width var(--transition-base);
+}
+.pageHeader:hover .pageTitle::after { width: 155px; }
+.pageSubtitle { font-size: var(--font-size-sm); color: var(--color-white); margin: 0; }
+
+.headerActions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-4); }
+.headerActions:empty { display: none; }
+.headerActions [role='group'] { display: flex; padding: 4px; gap: 2px; border-radius: var(--radius-md); background: var(--color-navy-mid); }
+.headerActions [role='group'] button { display: flex; padding: var(--space-2); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-white); box-shadow: none; }
+.headerActions [role='group'] button:hover { background: var(--color-navy-light); }
+.headerActions [role='group'] button[aria-pressed='true'] { background: var(--color-gold); color: var(--color-navy); }
+.headerActions > button[class*='variant-outline'],
+.headerActions > button[class*='variant-ghost'] { color: var(--color-white); border-color: var(--color-gold); }
+.headerActions > button[class*='variant-outline']:hover:not(:disabled),
+.headerActions > button[class*='variant-ghost']:hover:not(:disabled) { background: var(--color-navy-light); }
+
+.workbench {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  background: var(--color-white);
+  border: 1px solid var(--color-cream-deep);
+  padding: 6px;
+  border-radius: 12px;
+}
+.workbench button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 22px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms, color 150ms;
+}
+.workbench button:hover { background: var(--color-cream); color: var(--color-navy); }
+.workbench button[aria-selected='true'] { background: var(--color-navy); color: var(--color-white); }
+.workbench button[aria-selected='true'] svg { color: var(--color-gold-light); }
+.workbench button:focus-visible { outline: 2px solid var(--color-gold-dark); outline-offset: 2px; }
+
+@media (max-width: 900px) {
+  .workbench { flex-wrap: wrap; }
+}
+
+@media (max-width: 768px) {
+  .pageHeader { flex-direction: column; align-items: flex-start; }
+  .headerActions { width: 100%; justify-content: space-between; }
+}
+
+@media (max-width: 600px) {
+  .workbench { display: flex; justify-self: stretch; gap: 4px; padding: 5px; }
+  /* Prototype type size (12px in its tokens). Its buttons are borderless with 8px padding; the transparent
+     border here takes 1px of that, so three tabs fit the first row in both languages. */
+  .workbench button { flex: 1; gap: 6px; padding: 9px 7px; font-size: 12px; }
+  /* Owner: on phones the navy block and tabs use the prototype's smaller type, so English fits one line. */
+  .chrome .pageTitle { font-size: 22px; }
+  .pageSubtitle { font-size: 12px; }
+  .headerIcon { width: 52px; height: 52px; }
+}
+
+@media (max-width: 480px) {
+  .headerActions { flex-direction: column-reverse; align-items: stretch; }
+  .headerActions [role='group'] { justify-content: center; }
+}
+
+:global(body[data-auth-theme='dark']) .pageHeader { background: linear-gradient(135deg, #222B50 0%, #1B2342 100%); border: 1px solid rgba(212, 176, 98, 0.3); border-block-start: 3px solid var(--color-gold); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.32); }
+:global(body[data-auth-theme='dark']) .headerIcon { background: rgba(212, 176, 98, 0.14); border: 1px solid rgba(212, 176, 98, 0.3); }
+:global(body[data-auth-theme='dark']) .chrome :is(.pageTitle, .pageSubtitle, .headerActions [role='group'] button) { color: #F3EDE2; }
+:global(body[data-auth-theme='dark']) .chrome .headerActions [role='group'] button[aria-pressed='true'] { color: #121628; }
+:global(body[data-auth-theme='dark']) .chrome .headerActions > button:is([class*='variant-outline'], [class*='variant-ghost']) { color: #F3EDE2; border-color: rgba(212, 176, 98, 0.6); }
+:global(body[data-auth-theme='dark']) .workbench button:hover { background: #232C4D; color: #F3EDE2; }
+:global(body[data-auth-theme='dark']) .workbench button[aria-selected='true'] { background: #28335C; color: #F3EDE2; border-color: rgba(212, 176, 98, 0.4); }
+
+@media (prefers-color-scheme: dark) {
+  :global(body[data-auth-theme='system']) .pageHeader { background: linear-gradient(135deg, #222B50 0%, #1B2342 100%); border: 1px solid rgba(212, 176, 98, 0.3); border-block-start: 3px solid var(--color-gold); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.32); }
+  :global(body[data-auth-theme='system']) .headerIcon { background: rgba(212, 176, 98, 0.14); border: 1px solid rgba(212, 176, 98, 0.3); }
+  :global(body[data-auth-theme='system']) .chrome :is(.pageTitle, .pageSubtitle, .headerActions [role='group'] button) { color: #F3EDE2; }
+  :global(body[data-auth-theme='system']) .chrome .headerActions [role='group'] button[aria-pressed='true'] { color: #121628; }
+  :global(body[data-auth-theme='system']) .chrome .headerActions > button:is([class*='variant-outline'], [class*='variant-ghost']) { color: #F3EDE2; border-color: rgba(212, 176, 98, 0.6); }
+  :global(body[data-auth-theme='system']) .workbench button:hover { background: #232C4D; color: #F3EDE2; }
+  :global(body[data-auth-theme='system']) .workbench button[aria-selected='true'] { background: #28335C; color: #F3EDE2; border-color: rgba(212, 176, 98, 0.4); }
+}

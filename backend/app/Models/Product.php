@@ -23,9 +23,40 @@ class Product extends Model
         'new_price',
         'amount',
         'image',
+        'qr_enabled',
         'status',
+        'online_hidden',
         'average_rate',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'qr_enabled' => 'boolean',
+            'online_hidden' => 'boolean',
+        ];
+    }
+
+    public static function qrCodeForId(int $id): string
+    {
+        return 'QR-DA-'.str_pad((string) $id, 3, '0', STR_PAD_LEFT);
+    }
+
+    public static function idFromQrCode(string $code): ?int
+    {
+        if (! preg_match('/^QR-DA-(\d{3,})$/i', trim($code), $matches)) {
+            return null;
+        }
+
+        $id = filter_var(ltrim($matches[1], '0') ?: '0', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        return $id === false ? null : $id;
+    }
+
+    public function getQrCodeAttribute(): ?string
+    {
+        return $this->qr_enabled ? static::qrCodeForId((int) $this->getKey()) : null;
+    }
 
     public function category(): BelongsTo
     {

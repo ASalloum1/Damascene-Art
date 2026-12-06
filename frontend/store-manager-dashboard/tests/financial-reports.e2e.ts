@@ -64,9 +64,9 @@ test('store manager previews a cash-count variance and keeps the count in the tr
     await route.continue();
   });
 
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'المبيعات والخزينة').tap();
+  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'التقارير والإحصائيات').tap();
   await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
-  await main.getByRole('tab', 'كشف الخزينة').tap();
+  await main.getByRole('tab', 'الخزينة', { exact: true }).tap();
   await main.getByLabel('تاريخ كشف الخزينة').fill('2026-11-18');
   await expect(main.getByText('130 $', { exact: true })).toBeVisible();
   const movementRegion = main.getByRole('region', 'حركات الخزينة');
@@ -114,4 +114,104 @@ test('store manager previews a cash-count variance and keeps the count in the tr
   await expect.poll(() => englishManagementMovementRegion.getAttribute('dir')).toBe('ltr');
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[data-treasury-theme="dark"]')).backgroundColor)).toBe('rgb(37, 43, 74)');
   await expect.poll(() => browser.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+});
+
+test('store manager report nested tabs and filters persist across reload, back, and forward', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/store/');
+  await expect(main.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 10_000 });
+
+  await browser.route(/\/api\/store-manager\/(treasury|reports\/financial)/, async (route) => {
+    const url = new URL(route.request.url);
+    if (url.pathname === '/api/store-manager/treasury' && route.request.method === 'GET') {
+      const date = url.searchParams.get('date') || '2026-11-18';
+      await route.fulfill({
+        status: 200,
+        json: {
+          message: 'Treasury',
+          data: {
+            store: { id: 1, name: 'Damascene Art Downtown' },
+            date,
+            timezone: 'Asia/Damascus',
+            as_of: `${date}T12:00:00+03:00`,
+            opening_balance: '100.00',
+            incoming_amount: '50.00',
+            outgoing_amount: '10.00',
+            calculated_balance: '140.00',
+            movements: [],
+            counts: [],
+          },
+        },
+      });
+      return;
+    }
+    if (url.pathname === '/api/store-manager/reports/financial' && route.request.method === 'GET') {
+      const from = url.searchParams.get('from') || '2026-11-18';
+      const to = url.searchParams.get('to') || from;
+      await route.fulfill({
+        status: 200,
+        json: {
+          message: 'Report',
+          data: {
+            period: { from, to, timezone: 'Asia/Damascus' },
+            settlement_balances_as_of: `${to}T12:00:00+03:00`,
+            sales_by_channel: {
+              online: { sales_amount: null, refunds_amount: '0.00', net_amount: null },
+              in_store: { sales_amount: '85.30', refunds_amount: '0.00', net_amount: '85.30' },
+            },
+            sales: [],
+            returns: [],
+            settlements: [],
+            receivables: [],
+            expenses: { expense_total: '0.00', vendor_payment_total: '0.00', items: [] },
+          },
+        },
+      });
+      return;
+    }
+    await route.continue();
+  });
+
+  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'التقارير والإحصائيات').tap();
+  await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
+
+  const outerTablist = main.getByRole('tablist', 'أقسام التقارير والإحصائيات');
+  await main.getByRole('tab', 'الخزينة', { exact: true }).tap();
+  await expect(browser).toHaveURL(/\/store\/reports\?.*tab=treasury/);
+  await expect(outerTablist.getByRole('tab', 'الخزينة')).toHaveAttribute('aria-selected', 'true');
+
+  await main.getByLabel('تاريخ كشف الخزينة').fill('2026-11-18');
+  await expect(browser).toHaveURL(/\/store\/reports\?.*tab=treasury/);
+  await expect(browser).toHaveURL(/date=2026-11-18/);
+  await expect(browser).toHaveTitle(/التقارير والإحصائيات/);
+
+  await browser.reload();
+  await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(outerTablist.getByRole('tab', 'الخزينة')).toHaveAttribute('aria-selected', 'true');
+  await expect(main.getByLabel('تاريخ كشف الخزينة')).toHaveValue('2026-11-18');
+
+  // Back returns to dashboard because tab/date updates used replaceState; Forward restores reports query.
+  await app.back();
+  await expect(browser).toHaveURL(/\/store\/?$/);
+  await browser.forward();
+  await expect(browser).toHaveURL(/\/store\/reports\?.*tab=treasury/);
+  await expect(browser).toHaveURL(/date=2026-11-18/);
+  await expect(outerTablist.getByRole('tab', 'الخزينة')).toHaveAttribute('aria-selected', 'true');
+  await expect(main.getByLabel('تاريخ كشف الخزينة')).toHaveValue('2026-11-18');
+
+  // Nested returns section and date range persist across reload.
+  await outerTablist.getByRole('tab', 'المبيعات', { exact: true }).tap();
+  await main.getByLabel('نوع السجل').selectOption({ value: 'returns' });
+  await expect(browser).toHaveURL(/tab=sales/);
+  await expect(browser).toHaveURL(/section=returns/);
+  await expect(outerTablist.getByRole('tab', 'المبيعات')).toHaveAttribute('aria-selected', 'true');
+  await main.getByLabel('من تاريخ').fill('2026-11-10');
+  await main.getByLabel('إلى تاريخ').fill('2026-11-15');
+  await expect(browser).toHaveURL(/from=2026-11-10/);
+  await expect(browser).toHaveURL(/to=2026-11-15/);
+
+  await browser.reload();
+  await expect(main.getByRole('heading', 'سجل المبالغ المردودة', { level: 2 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByLabel('من تاريخ')).toHaveValue('2026-11-10');
+  await expect(main.getByLabel('إلى تاريخ')).toHaveValue('2026-11-15');
 });

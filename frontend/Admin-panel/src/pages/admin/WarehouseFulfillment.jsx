@@ -21,7 +21,7 @@ function statusName(status) {
   }[status] ?? status;
 }
 
-export default function WarehouseFulfillmentPage() {
+export default function WarehouseFulfillmentPage({ navigationOptions = {} }) {
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
@@ -30,6 +30,7 @@ export default function WarehouseFulfillmentPage() {
   const [shortageId, setShortageId] = useState(null);
   const [shortageNote, setShortageNote] = useState('');
   const [messageDrafts, setMessageDrafts] = useState({});
+  const focusedAllocationId = navigationOptions?.allocationId ? Number(navigationOptions.allocationId) : null;
 
   const loadTasks = useCallback(async () => {
     setLoading(true);
@@ -49,6 +50,15 @@ export default function WarehouseFulfillmentPage() {
   }, []);
 
   useEffect(() => { loadTasks(); }, [loadTasks]);
+
+  useEffect(() => {
+    if (loading || !focusedAllocationId) return;
+    const node = document.getElementById(`dashboard-allocation-${focusedAllocationId}`);
+    if (node) {
+      node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      node.focus({ preventScroll: true });
+    }
+  }, [loading, tasks, focusedAllocationId, navigationOptions?.navNonce]);
 
   async function runAction(task, action) {
     setSavingId(task.id);
@@ -106,7 +116,13 @@ export default function WarehouseFulfillmentPage() {
       {!loading && tasks.length > 0 ? (
         <section className={styles.taskList} aria-label="حصص تجهيز المستودع">
           {tasks.map((task) => (
-            <article key={task.id} className={styles.task}>
+            <article
+              key={task.id}
+              id={`dashboard-allocation-${task.id}`}
+              tabIndex={-1}
+              data-focused={focusedAllocationId === Number(task.id) ? 'true' : undefined}
+              className={styles.task}
+            >
               <div className={styles.taskHeading}>
                 <div>
                   <p>الطلب {task.order_number}</p>
