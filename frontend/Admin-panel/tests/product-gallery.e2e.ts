@@ -207,7 +207,19 @@ test('an admin adds a card with an ordered gallery and manages its photos and sc
   await scene.getByRole('button', 'توليد المشهد').tap();
   await expect(scene.getByRole('img', 'معاينة المشهد التسويقي المقترح')).toBeVisible({ timeout: 15_000 });
   expect((await readGallery(browser, productId)).images).toHaveLength(2);
+  // ADR 0011: the first save is approved but its copy to the gallery fails (stubbed: a storage failure
+  // cannot be forced from the browser). The window keeps the scene and retries the same draft once.
+  await browser.route('**/api/staff/scene/marketing/*/save', (route) => route.fulfill({
+    status: 503,
+    json: { ok: false, publication_pending: true, error_code: 'scene.publication_pending', message: 'اعتُمد المشهد، لكن تعذّر نشره في معرض المنتج الآن. أعد محاولة النشر بعد قليل.' },
+  }));
   await scene.getByRole('button', 'إضافة إلى المعرض').tap();
+  await expect(scene.getByRole('alert')).toContainText('اعتُمد المشهد، لكنه ينتظر النشر في المعرض. بقيت صورته محفوظة: أكمل النشر.');
+  await expect(gallery.getByRole('article')).toHaveCount(2);
+  await settleOnScene(browser, 'مشهد تسويقي');
+  await app.screenshot('edit-card-scene-publication-pending-ar-light-1280');
+  await browser.unroute('**/api/staff/scene/marketing/*/save');
+  await scene.getByRole('button', 'إكمال نشر المشهد').tap();
   await expect(scene.getByRole('button', 'مضافة إلى المعرض')).toBeDisabled({ timeout: 10_000 });
   await expect(gallery.getByRole('article')).toHaveCount(3, { timeout: 10_000 });
   await expect(gallery.getByRole('article', 'صورة المنتج رقم 3')).toContainText('مشهد تسويقي');
@@ -365,6 +377,100 @@ test('an admin explicitly adds a generated scene without promoting it to primary
   expect(persisted.images[1].source).toBe('marketing_scene');
   expect(persisted.images[1].is_primary).toBe(false);
   expect(persisted.mirror).toBe(product.gallery[0].image_url);
+});
+
+const PENDING_SAVE = {
+  status: 503,
+  json: { ok: false, publication_pending: true, error_code: 'scene.publication_pending', message: 'اعتُمد المشهد، لكن تعذّر نشره في معرض المنتج الآن. أعد محاولة النشر بعد قليل.' },
+};
+
+async function findCatalogProduct(browser, name: string) {
+  return browser.evaluate(async (productName: string) => {
+    const response = await fetch('/api/admin/products', { headers: { Accept: 'application/json' } });
+    const product = (await response.json()).data.products.find((item: { name: string }) => item.name === productName);
+    if (!product) throw new Error(`The catalog product ${productName} is missing.`);
+    return product as { id: number; name: string };
+  }, name);
+}
+
+test('the scene page names the category, generates through the service and retries a pending publication once', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await browser.setViewport({ width: 1280, height: 900 });
+  await setPreferences(app, browser, 'ar', 'light', 'scene-page-pending-ar');
+  const product = await findCatalogProduct(browser, 'Ceramic Vase');
+  const before = await readGallery(browser, product.id);
+
+  await screen.getByRole('navigation').getByRole('button', 'توليد المشهد التسويقي').tap();
+  await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await main.getByLabel('ابحث عن منتج').fill('Ceramic Vase');
+  const option = main.getByRole('option', /Ceramic Vase/);
+  await expect(option).toContainText(`Home Accessories · #${product.id}`);
+  await expect(main.getByRole('listbox')).not.toContainText('[object Object]');
+  await option.tap();
+  await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles(SCENE_PAGE_FIXTURE);
+  const theme = main.getByRole('button', 'اختيار النمط: دمشق القديمة');
+  await theme.tap();
+  // Path A through the backend and the scene-service stand-in (no browser stub).
+  const [generated] = await Promise.all([
+    browser.waitForResponse('**/api/staff/scene/marketing'),
+    main.getByRole('button', 'توليد المشهد').tap(),
+  ]);
+  expect(generated.status).toBe(200);
+  await expect(main.getByRole('img', 'المشهد التسويقي المُولَّد')).toBeVisible({ timeout: 15_000 });
+
+  await browser.route('**/api/staff/scene/marketing/*/save', (route) => route.fulfill(PENDING_SAVE));
+  await main.getByRole('button', 'حفظ في معرض المنتج').tap();
+  const pending = main.getByRole('alert').filter({ hasText: 'ينتظر النشر' });
+  await expect(pending).toContainText('اعتُمد المشهد، لكنه ينتظر النشر في معرض المنتج. بقيت صورته محفوظة للمحاولة مجدداً.');
+  await expect(main.getByRole('button', 'حفظ في معرض المنتج')).toHaveCount(0);
+  expect((await readGallery(browser, product.id)).images).toHaveLength(before.images.length);
+  expect(ARABIC_INDIC_DIGITS.test(await main.textContent() ?? '')).toBe(false);
+  await app.screenshot('scene-page-publication-pending-ar-light-1280');
+
+  await browser.unroute('**/api/staff/scene/marketing/*/save');
+  const [retried] = await Promise.all([
+    browser.waitForResponse('**/api/staff/scene/marketing/*/save'),
+    pending.getByRole('button', 'إكمال نشر المشهد').tap(),
+  ]);
+  expect(retried.status).toBe(200);
+  await expect(main.getByRole('status')).toContainText('تم حفظ المشهد في معرض المنتج');
+
+  const after = await readGallery(browser, product.id);
+  const scenes = after.images.filter((image) => image.source === 'marketing_scene');
+  expect(after.images).toHaveLength(Math.max(before.images.length, 1) + 1);
+  expect(scenes).toHaveLength(1);
+  expect(scenes[0].is_primary).toBe(false);
+  expect(after.images.filter((image) => image.is_primary)).toHaveLength(1);
+});
+
+test('the scene page works in English dark at 390×844 with a pending publication', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await browser.setViewport({ width: 1280, height: 900 });
+  await setPreferences(app, browser, 'en', 'dark', 'scene-page-en-dark');
+  await expect.poll(() => browser.evaluate(() => document.body.dataset.authTheme)).toBe('dark');
+  await screen.getByRole('navigation').getByRole('button', 'Marketing Scene').tap();
+  await expect(main.getByRole('heading', 'Marketing Scene Generator', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await browser.setViewport({ width: 390, height: 844 });
+  await main.getByLabel('Search for a product').fill('Copper Tray');
+  const option = main.getByRole('option', /Copper Tray/);
+  await expect(option).toContainText('Traditional Gifts · #');
+  await option.tap();
+  await main.getByRole('button', 'Photo upload area').setInputFiles(SCENE_PAGE_FIXTURE);
+  await main.getByRole('button', 'Choose theme: Old Damascus').tap();
+  await main.getByRole('button', 'Generate Scene').tap();
+  await expect(main.getByRole('img', 'Generated marketing scene')).toBeVisible({ timeout: 15_000 });
+  expect(await noHorizontalScroll(browser)).toBe(true);
+  await app.screenshot('scene-page-generated-en-dark-390');
+
+  await browser.route('**/api/staff/scene/marketing/*/save', (route) => route.fulfill(PENDING_SAVE));
+  await main.getByRole('button', 'Save to Product Gallery').tap();
+  await expect(main.getByRole('alert').filter({ hasText: 'waiting to publish' }).getByRole('button', 'Retry scene publishing')).toBeVisible();
+  const text = await main.textContent() ?? '';
+  expect(ARABIC_INDIC_DIGITS.test(text)).toBe(false);
+  expect(text).not.toContain('[object Object]');
+  expect(await noHorizontalScroll(browser)).toBe(true);
+  await app.screenshot('scene-page-publication-pending-en-dark-390');
+  await browser.unroute('**/api/staff/scene/marketing/*/save');
 });
 
 test('an admin adds a generated scene to a new card in the direct-add window', { session: 'admin' }, async ({ app, browser, screen }) => {

@@ -29,6 +29,7 @@ import { resolveImageUrl } from '../utils/imageUrl.js';
 import ThemeStrip from '../components/scene/ThemeStrip.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { isPublicationPending, marketingSceneCopy, productOptionMeta, sceneErrorMessage } from '../../../shared/marketingSceneCopy.mjs';
+import '../../../shared/approvedRestockTheme.css';
 import styles from './MarketingScenePage.module.css';
 
 // ── Constants ─────────────────────────────────────────────────────────

@@ -30,6 +30,7 @@ import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { isPublicationPending, marketingSceneCopy, productOptionMeta, sceneErrorMessage } from '../../../shared/marketingSceneCopy.mjs';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
+import '../../../shared/approvedRestockTheme.css';
 import styles from './MarketingScenePage.module.css';
 
 // ── Constants ─────────────────────────────────────────────────────────

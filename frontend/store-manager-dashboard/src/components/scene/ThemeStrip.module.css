@@ -125,7 +125,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
-  color: var(--color-white, #FFFFFF);
+  color: var(--color-on-media, #FFFFFF);
 }
 
 .cardLabelAr {
@@ -153,7 +153,7 @@
   align-items: center;
   justify-content: center;
   background: var(--color-gold, #C8A45A);
-  color: var(--color-white, #FFFFFF);
+  color: var(--color-on-media, #FFFFFF);
   border-radius: 999px;
   z-index: 2;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
@@ -254,4 +254,15 @@
   background: rgba(192, 57, 43, 0.10);
   border-color: rgba(192, 57, 43, 0.6);
   outline: none;
+}
+
+/* Dark theme: the error text keeps WCAG contrast on the dark tokens. */
+:global(body[data-auth-theme='dark']) :is(.errorBox, .retryButton) {
+  color: var(--color-danger-text);
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(body[data-auth-theme='system']) :is(.errorBox, .retryButton) {
+    color: var(--color-danger-text);
+  }
 }
