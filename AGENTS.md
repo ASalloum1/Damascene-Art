@@ -21,9 +21,7 @@ Each frontend app has its own `package.json` and `package-lock.json`; there are 
 
 For local setup, follow [README.md](README.md) and the [backend setup](backend/README.md#setup). Copy an `.env.example` only when the target `.env` is missing. Generate a Laravel `APP_KEY` only when none is configured. Live messaging and notifications require `php artisan reverb:start` with matching `REVERB_APP_KEY`/`VITE_REVERB_APP_KEY` and `/app` proxied via `REVERB_ORIGIN`; see [Realtime (Laravel Reverb)](backend/README.md#realtime-laravel-reverb) and [ADR 0015](decisions/0015-realtime-reverb-broadcasting.md).
 
-Start the AI gateway with `serve_all.py` on my laptop; in cloud sessions it cannot start (it hardcodes the Windows `.venv/Scripts/python.exe`), so install the service's `requirements.txt` and run it from its folder with `python3.12 -m uvicorn app.main:app --host 127.0.0.1 --port <port>` (chatbot 18001, visual-search 18002, scene-generation 18003).
-
-The AI gateway and `php artisan serve` both default to port 8000. Move one of them when running both.
+The development machine is my Linux laptop (RTX 3060); the old Windows laptop is gone. Each AI service runs from its own `<service>/.venv` (Python 3.12; visual-search and the chatbot use CUDA torch there). Start them with `ai-services/start-ai-services.sh --services-only` (chatbot 18001, visual-search 18002, scene-generation 18003); Laravel calls them directly. Without `--services-only` the optional gateway also listens on 8100, clear of `php artisan serve` on 8000. Service secrets, including the Gemini key, stay in each service's git-ignored `.env` (the canonical copy is `~/.config/damascene-art/ai-secrets.env`); never read them into logs or transcripts. In cloud sessions, install a service's `requirements.txt` and run it from its folder with `python3.12 -m uvicorn app.main:app --host 127.0.0.1 --port <port>`.
 
 ## Checks
 
@@ -81,7 +79,7 @@ Applies only to customer-facing UI, marketing, and emails:
 - For UI tickets and PRs with an approved prototype, follow the [approved prototype workflow](docs/agents/approved-ui.md) when writing the ticket, implementing the flow, or reviewing the PR.
 - Verify every new user-facing feature or changed end-to-end flow by reusing, updating, or adding tests in the project's existing E2E framework and running them. Run relevant checks for other changes.
 - When project work needs E2E coverage and no E2E framework exists, setting up TesterArmy e2e is authorized. Preserve existing suites; ask before replacing a framework.
-- Run e2e steps that need a live model (`agent.assert`, `agent.waitFor`, `agent.extract`, new or stale `agent.act` steps) on my laptop, where the ChatGPT Plus login lives; in cloud sessions run tests that need no model and replay recorded `agent.act` steps from `.e2e/cache/`, then report the live-model steps as unverified.
+- Run e2e steps that need a live model (`agent.assert`, `agent.waitFor`, `agent.extract`, new or stale `agent.act` steps) on my Linux laptop, where the ChatGPT Plus login lives; in cloud sessions run tests that need no model and replay recorded `agent.act` steps from `.e2e/cache/`, then report the live-model steps as unverified.
 - Preserve replay cache between runs. Fix task-caused failures without weakening required assertions, then rerun affected checks. Include dependent flows when shared behavior changes.
 - Verification is complete when affected checks pass. If blocked, report the failing or unrun checks, evidence, relationship to the change, and blocker; distinguish incomplete verification from a passing result.
 - Use test environments for mutating flows. Keep `.env` outside version control and use placeholders in tracked `.env.example` templates.

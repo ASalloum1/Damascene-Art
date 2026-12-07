@@ -22,7 +22,7 @@ php artisan serve            # http://127.0.0.1:8000
 
 `migrate --seed` also loads local demo data: an admin, two physical store managers, customers, a catalog, and coupons. The demo accounts are listed in `database/seeders/UserRoleSeeder.php`; all use the password `password123`. They are for local development only, and demo quantities are not production opening balances. Admins create online-manager accounts through user management; `DatabaseSeeder` does not create one. E2E stack scripts seed stock fixtures with `E2EOnlineInventorySeeder`; only the store-manager dashboard E2E stack creates the online-manager login with `E2EOnlineManagerSeeder`. Neither fixture seeder is part of normal application seeding.
 
-The AI gateway in `ai-services/serve_all.py` also defaults to port 8000. If you run both, start this API on another port (`php artisan serve --port=8001`) and set the Vite server's `BACKEND_ORIGIN=http://127.0.0.1:8001`. Browser requests remain relative to the app origin through the Vite proxy.
+The optional AI gateway in `ai-services/serve_all.py` listens on port 8100, so it runs beside `php artisan serve` on 8000. The API calls the AI services directly on ports 18001 to 18003. Browser requests remain relative to the app origin through the Vite proxy.
 
 ### Realtime (Laravel Reverb)
 

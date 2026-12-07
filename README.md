@@ -93,12 +93,11 @@ Requirements: Python 3.12. Each service has its own virtual environment and `req
 To run all three behind one gateway:
 
 ```bash
-py -3.12 ai-services/serve_all.py
+ai-services/start-ai-services.sh                  # Linux/macOS: gateway on 8100 + services
+ai-services/start-ai-services.sh --services-only  # services only, on 18001-18003
 ```
 
-The gateway listens on port 8000 and routes `/chatbot/`, `/visual-search/`, and `/scene/` to the services on ports 18001, 18002, and 18003. `serve_all.py` and `start-ai-services.bat` currently expect Windows-style virtual environments (`.venv/Scripts/python.exe`).
-
-> **Port clash:** the AI gateway and `php artisan serve` both default to port 8000, so they cannot run side by side as-is. Move one of them, for example `php artisan serve --port=8001` and set the Vite server's `BACKEND_ORIGIN=http://127.0.0.1:8001`, or start the gateway with `PUBLIC_PORT=8100`.
+On Windows, run `py -3.12 ai-services/serve_all.py` (or `start-ai-services.bat`). Each service needs its own virtual environment in `<service>/.venv` with that service's `requirements.txt` (`bin/python` on Linux/macOS, `Scripts/python.exe` on Windows); the gateway process needs `ai-services/requirements.txt`. The gateway listens on port 8100 (`PUBLIC_PORT`) and routes `/chatbot/`, `/visual-search/`, and `/scene/` to the services on ports 18001, 18002, and 18003. Laravel calls the services directly through `CHATBOT_URL`, `VISUAL_SEARCH_SERVICE_URL`, and `SCENE_SERVICE_URL`, so the gateway is optional locally and does not clash with `php artisan serve` on port 8000.
 
 ## Branching and contributing
 
