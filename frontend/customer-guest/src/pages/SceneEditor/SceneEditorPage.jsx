@@ -26,6 +26,7 @@ import { generateCustomerEdit, validateImage } from '../../api/sceneEditor.js';
 import { customerKeepalive, primeCustomerCsrf } from '../../api/customerAuth.js';
 import { useGenerateThrottle } from '../../utils/throttle.js';
 import { API_CONFIG } from '../../config/api.config.js';
+import { resolveImageUrl } from '../../utils/imageUrl.js';
 import { SourceImagePicker } from './components/SourceImagePicker.jsx';
 import { PromptInput } from './components/PromptInput.jsx';
 import { GenerateButton } from './components/GenerateButton.jsx';
@@ -153,9 +154,11 @@ export default function SceneEditorPage({ onNavigate, onReplaceUrl, params }) {
         if (!detailsRes.ok) throw new Error('product_details_http_' + detailsRes.status);
         const detailsJson = await detailsRes.json();
         if (!isCurrentOperation()) return;
-        const imageUrl =
+        // Details carry absolute APP_URL storage links; read them through this origin.
+        const imageUrl = resolveImageUrl(
           detailsJson?.data?.product?.images?.[0] ||
-          detailsJson?.data?.product?.image;
+          detailsJson?.data?.product?.image,
+        );
         if (!imageUrl) throw new Error('product_has_no_image');
         const imgRes = await fetch(imageUrl, {
           signal,
