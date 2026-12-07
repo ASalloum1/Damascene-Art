@@ -15,8 +15,8 @@ ADR 0002 kept tests locator-only so they run without a model. The audit in
 #203 found the result across the three suites: one `agent.act` step (in
 `frontend/customer-guest/tests/shop.e2e.ts`, replayed from the cache) among
 164 tests, and no `agent.assert`, `agent.waitFor` or `agent.extract`. Every run
-reported zero model calls, and `AGENTS.md` treated zero model calls as the
-verification target.
+reported zero model calls. `AGENTS.md` asked for zero model calls only as the
+replay check for recordings, and nothing in the workflow asked for a live run.
 
 The suites stayed green while uploading product images failed in real use:
 PHP's default 2 MB upload limit rejected real photos, and the largest upload
@@ -35,12 +35,13 @@ owner's Linux laptop. CI and cloud sessions have no model.
   message means. Pass `vision: true` (or `'only'`) when the answer is in the
   pixels. Exact locator steps stay the default for everything a locator can
   state.
-- **Scheduled live run.** On the owner's laptop, run each suite on a schedule
-  with `--no-cache`, so every agent step calls the model, plus a
-  feature-scoped `e2e explore` (one goal per feature, explicit `--max-steps`
+- **Scheduled live run.** On the owner's Linux laptop, run each suite on a
+  schedule the owner sets with `--no-cache`, so every agent step calls the
+  model, plus a feature-scoped `e2e explore` (one goal per feature, explicit `--max-steps`
   and `--timeout`) that uses real-size inputs (#203 section 1).
-- **Reported evidence.** Every E2E report states how many agent steps ran live
-  and how many model calls were made (the `AI` and `Cache` summary rows).
+- **Reported evidence.** Every E2E report states the model calls and which
+  agent steps ran live rather than from the cache (the run summary's `AI` and
+  `Cache` rows, or the per-step table from `--debug`).
   Zero model calls across all runs of a change is reported as a verification
   gap, not as a pass.
 - **Replay check.** `--strict-cache` with a replay hit and zero model calls
