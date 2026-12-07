@@ -23,6 +23,8 @@ For local setup, follow [README.md](README.md) and the [backend setup](backend/R
 
 The development machine is my Linux laptop (RTX 3060); the old Windows laptop is gone. Each AI service runs from its own `<service>/.venv` (Python 3.12; visual-search and the chatbot use CUDA torch there). Start them with `ai-services/start-ai-services.sh --services-only` (chatbot 18001, visual-search 18002, scene-generation 18003); Laravel calls them directly. Without `--services-only` the optional gateway also listens on 8100, clear of `php artisan serve` on 8000. Service secrets, including the Gemini key, stay in each service's git-ignored `.env` (the canonical copy is `~/.config/damascene-art/ai-secrets.env`); never read them into logs or transcripts. In cloud sessions, install a service's `requirements.txt` and run it from its folder with `python3.12 -m uvicorn app.main:app --host 127.0.0.1 --port <port>`.
 
+`php -d` flags do not reach the server that `php artisan serve` spawns. For 10 MB customer photos, start it with `PHP_INI_SCAN_DIR=":$PWD/php"` from `backend/` (loads `php/uploads.ini`); the customer E2E stack does this itself. Never commit owner photos, index snapshots, or `visual-search:live-round` reports; see the [backend README](backend/README.md#visual-search-with-real-photos).
+
 ## Checks
 
 Backend PHP formatting follows Pint's default Laravel preset; see [backend checks](backend/README.md#tests) for the formatting workflow. Keep check commands authoritative in Composer and CI.
