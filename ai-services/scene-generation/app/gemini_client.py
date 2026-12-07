@@ -1,51 +1,120 @@
-import base64
+"""Gemini image generation behind one function, with the SDK client built lazily.
+
+`generate_image` takes the model, thinking level and client explicitly so the HTTP
+routes (which read them from settings) and the live comparison helper (which runs
+several models) share the same request and response handling. Tests pass a fake
+client; nothing here builds a real client at import time.
+"""
 import io
 import logging
+from dataclasses import dataclass
+from functools import lru_cache
 
 from google import genai
 from google.genai import types
-from PIL import Image
+from PIL import Image, UnidentifiedImageError
 
 from app.config import settings
 
 logger = logging.getLogger(__name__)
 
-# Singleton client — reuse the same instance across requests
-_client = genai.Client(api_key=settings.GEMINI_API_KEY)
+_FORMAT_MIMES = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}
 
 
-def generate_image(prompt_text: str, image_bytes: bytes, image_mime: str) -> dict:
-    """Call Gemini multimodal with [image, text]. Return dict with base64 image + token usage."""
-    response = _client.models.generate_content(
-        model=settings.GEMINI_MODEL,
-        contents=[
-            types.Part.from_bytes(data=image_bytes, mime_type=image_mime),
-            prompt_text,
-        ],
+class SceneGenerationError(Exception):
+    """The model call failed or returned no usable image. The message is safe to log,
+    never to return: callers answer with a generic error instead."""
+
+
+@dataclass(frozen=True)
+class GeneratedImage:
+    data: bytes
+    mime: str
+    input_tokens: int
+    output_tokens: int
+
+
+@lru_cache(maxsize=1)
+def get_gemini_client():
+    """The shared SDK client, created on first use (a FastAPI dependency)."""
+    return genai.Client(api_key=settings.GEMINI_API_KEY)
+
+
+def generation_config(thinking_level: str) -> types.GenerateContentConfig | None:
+    if not thinking_level or thinking_level == "off":
+        return None
+    return types.GenerateContentConfig(
+        thinking_config=types.ThinkingConfig(thinking_level=types.ThinkingLevel(thinking_level.upper())),
     )
 
-    # Walk parts to find the inline image
-    out_bytes: bytes | None = None
-    for part in response.candidates[0].content.parts:
-        inline = getattr(part, "inline_data", None)
-        if inline and inline.data:
-            out_bytes = inline.data
-            break
 
-    if out_bytes is None:
-        raise RuntimeError("Gemini response contained no image part")
-
-    # Defensive: verify the returned bytes are a valid image before forwarding.
+def image_mime(data: bytes) -> str:
+    """The real type of image bytes (the model may label JPEG output as PNG)."""
     try:
-        Image.open(io.BytesIO(out_bytes)).verify()
-    except Exception as e:
-        raise RuntimeError(f"Gemini returned invalid image bytes: {e}")
+        with Image.open(io.BytesIO(data)) as image:
+            image.verify()
+            fmt = image.format
+    except (UnidentifiedImageError, OSError, SyntaxError, ValueError) as exc:
+        raise SceneGenerationError(f"model returned invalid image bytes ({type(exc).__name__})") from exc
+    mime = _FORMAT_MIMES.get(fmt or "")
+    if mime is None:
+        raise SceneGenerationError(f"model returned an unsupported image format: {fmt}")
+    return mime
 
-    out_b64 = base64.b64encode(out_bytes).decode("ascii")
 
-    usage = response.usage_metadata
-    return {
-        "image_base64": out_b64,
-        "input_tokens": getattr(usage, "prompt_token_count", 0) or 0,
-        "output_tokens": getattr(usage, "candidates_token_count", 0) or 0,
-    }
+def fit_within(data: bytes, mime: str, max_bytes: int) -> tuple[bytes, str]:
+    """Re-encode as JPEG (and downscale if needed) until the image fits `max_bytes`."""
+    if len(data) <= max_bytes:
+        return data, mime
+    with Image.open(io.BytesIO(data)) as source:
+        image = source.convert("RGB")
+    while True:
+        for quality in (90, 82, 74, 66):
+            buffer = io.BytesIO()
+            image.save(buffer, format="JPEG", quality=quality, optimize=True)
+            if buffer.tell() <= max_bytes:
+                return buffer.getvalue(), "image/jpeg"
+        if max(image.size) <= 256:
+            raise SceneGenerationError("could not fit the generated image within the size limit")
+        image = image.resize((max(1, int(image.width * 0.8)), max(1, int(image.height * 0.8))), Image.LANCZOS)
+
+
+def generate_image(
+    prompt_text: str,
+    image_bytes: bytes,
+    source_mime: str,
+    *,
+    model: str,
+    thinking_level: str,
+    client=None,
+) -> GeneratedImage:
+    """Send [image, prompt] to Gemini and return the final (non-thought) image it produced."""
+    client = client or get_gemini_client()
+    try:
+        response = client.models.generate_content(
+            model=model,
+            contents=[types.Part.from_bytes(data=image_bytes, mime_type=source_mime), prompt_text],
+            config=generation_config(thinking_level),
+        )
+    except Exception as exc:  # the SDK raises APIError subclasses and transport errors
+        status = getattr(exc, "code", None)
+        raise SceneGenerationError(f"model call failed ({type(exc).__name__}, status={status})") from exc
+
+    out_bytes: bytes | None = None
+    candidates = getattr(response, "candidates", None) or []
+    parts = (getattr(candidates[0].content, "parts", None) or []) if candidates and candidates[0].content else []
+    for part in parts:
+        inline = getattr(part, "inline_data", None)
+        # Thinking models may stream interim "thought" images before the final one.
+        if inline and inline.data and not getattr(part, "thought", False):
+            out_bytes = inline.data
+    if out_bytes is None:
+        raise SceneGenerationError("model response contained no image part")
+
+    usage = getattr(response, "usage_metadata", None)
+    return GeneratedImage(
+        data=out_bytes,
+        mime=image_mime(out_bytes),
+        input_tokens=getattr(usage, "prompt_token_count", 0) or 0,
+        output_tokens=getattr(usage, "candidates_token_count", 0) or 0,
+    )
