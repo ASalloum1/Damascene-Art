@@ -16,6 +16,8 @@ import {
   X as XIcon,
   Check,
   RefreshCw,
+  ArrowLeftRight,
+  Package,
 } from 'lucide-react';
 import {
   fetchSceneThemes,
@@ -88,9 +90,35 @@ function Toast({ kind, message, onDismiss, closeLabel }) {
 }
 
 // ── Product picker ────────────────────────────────────────────────────
-function ProductPicker({ products, productId, onChange, t }) {
+// The chosen product's photo; a missing or unreadable one falls back to a product icon.
+function ChosenThumb({ src }) {
+  const [failedSrc, setFailedSrc] = useState(null);
+  const showImage = Boolean(src) && failedSrc !== src;
+  return (
+    <span className={styles.pickerChosenThumb}>
+      {showImage ? (
+        <img src={src} alt="" onError={() => setFailedSrc(src)} />
+      ) : (
+        <Package size={22} aria-hidden="true" />
+      )}
+    </span>
+  );
+}
+
+function ProductPicker({ products, productId, thumbnail, onChange, t }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
+  const inputRef = useRef(null);
+  const changeRef = useRef(null);
+  // After a choice focus moves to "Change product"; after a change it returns to the search.
+  const focusAfterRef = useRef(null);
+
+  useEffect(() => {
+    const target = focusAfterRef.current;
+    focusAfterRef.current = null;
+    if (target === 'change') changeRef.current?.focus();
+    else if (target === 'search') inputRef.current?.focus();
+  }, [productId]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -109,36 +137,46 @@ function ProductPicker({ products, productId, onChange, t }) {
 
   return (
     <div className={styles.picker} onBlur={handlePickerBlur}>
-      <div className={styles.pickerInputWrap}>
-        <Search size={16} className={styles.pickerSearchIcon} />
-        <input
-          type="search"
-          className={styles.pickerInput}
-          placeholder={t.productSearchPlaceholder}
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setOpen(true);
-          }}
-          onFocus={() => setOpen(true)}
-          aria-label={t.productSearchLabel}
-        />
-      </div>
       {selected ? (
-        <div className={styles.pickerSelected}>
-          <span className={styles.pickerSelectedName}>{selected.name}</span>
-          <span className={styles.pickerSelectedId}>#{selected.id}</span>
+        <div className={styles.pickerChosen}>
+          <ChosenThumb src={thumbnail} />
+          <span className={styles.pickerChosenText}>
+            <span className={styles.pickerChosenName}>{selected.name}</span>
+            <span className={styles.pickerChosenMeta}>{productOptionMeta(selected)}</span>
+          </span>
           <button
+            ref={changeRef}
             type="button"
-            className={styles.pickerSelectedClear}
-            onClick={() => onChange(null)}
-            aria-label={t.clearProduct}
+            className={styles.pickerChange}
+            onClick={() => {
+              focusAfterRef.current = 'search';
+              setQuery('');
+              onChange(null);
+            }}
           >
-            <XIcon size={14} />
+            <ArrowLeftRight size={14} aria-hidden="true" />
+            {t.changeProduct}
           </button>
         </div>
-      ) : null}
-      {open ? (
+      ) : (
+        <div className={styles.pickerInputWrap}>
+          <Search size={16} className={styles.pickerSearchIcon} />
+          <input
+            ref={inputRef}
+            type="search"
+            className={styles.pickerInput}
+            placeholder={t.productSearchPlaceholder}
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setOpen(true);
+            }}
+            onFocus={() => setOpen(true)}
+            aria-label={t.productSearchLabel}
+          />
+        </div>
+      )}
+      {!selected && open ? (
         <div className={styles.pickerList} role="listbox">
           {filtered.length === 0 ? (
             <div className={styles.pickerEmpty}>{t.noMatches}</div>
@@ -152,6 +190,8 @@ function ProductPicker({ products, productId, onChange, t }) {
                 }`}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
+                  focusAfterRef.current = 'change';
+                  setQuery('');
                   onChange(p.id);
                   setOpen(false);
                 }}
@@ -215,6 +255,10 @@ export default function MarketingScenePage() {
 
   const gallery = useProductGalleryImages(numericProductId(productId), productImagesApi.list, galleryReloadKey);
   const gallerySource = imageFile ? null : activeSceneSource(gallery.images, sourceImageId);
+  // Step 1's chosen-product card shows the gallery's primary photo, or the catalog photo meanwhile.
+  const chosenProductImage = products.find((p) => p.id === productId)?.image;
+  const chosenProductThumb = gallery.images.find((image) => image.isPrimary)?.url
+    ?? resolveImageUrl(typeof chosenProductImage === 'string' ? chosenProductImage : null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -603,6 +647,7 @@ export default function MarketingScenePage() {
             <ProductPicker
               products={products}
               productId={productId}
+              thumbnail={chosenProductThumb}
               onChange={handleProductChange}
               t={t}
             />

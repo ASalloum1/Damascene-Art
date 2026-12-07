@@ -86,10 +86,18 @@ test('the scene page preselects the primary photo and generates from another pic
   expect(bodies).toHaveLength(1);
   expect(bodies[0]).toMatch(new RegExp(`filename="scene-source-${tray.images[other].id}\\.`));
 
+  // The chosen product shows as a card instead of the search; "Change product" clears it and its source.
+  await expect(main.getByLabel('ابحث عن منتج')).toHaveCount(0);
+  await expect(main.getByText('Copper Tray', { exact: true })).toBeVisible();
+  await main.getByRole('button', 'تغيير المنتج').tap();
+  await expect(picker).toHaveCount(0);
+  await expect(main.getByRole('img', 'المشهد التسويقي المُولَّد')).toHaveCount(0);
+
   // Another product starts again from its own primary photo.
   await choose(main, 'Mosaic Mirror');
   await expect(picker.getByRole('button')).toHaveCount(mirror.images.length, { timeout: 10_000 });
   await expect(thumb(mirrorPrimary)).toHaveAttribute('aria-pressed', 'true');
+  await main.getByRole('button', 'تغيير المنتج').tap();
   await choose(main, 'Copper Tray');
   await expect(thumb(primary)).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
   await browser.unroute('**/api/staff/scene/marketing');
