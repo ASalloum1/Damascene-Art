@@ -24,6 +24,25 @@ php artisan serve            # http://127.0.0.1:8000
 
 The optional AI gateway in `ai-services/serve_all.py` listens on port 8100, so it runs beside `php artisan serve` on 8000. The API calls the AI services directly on ports 18001 to 18003. Browser requests remain relative to the app origin through the Vite proxy.
 
+PHP's default upload limits (2 MB per file, 8 MB per request) reject the 10 MB photos that visual search and the scene editor accept. `php -d` flags do not reach the server process that `artisan serve` starts, so load `php/uploads.ini` through PHP's scan directory: `PHP_INI_SCAN_DIR=":$PWD/php" php artisan serve`.
+
+### Visual search with real photos
+
+Set `VISUAL_SEARCH_SERVICE_URL` and the shared `VISUAL_SEARCH_API_KEY` (see `.env.example` and `ai-services/visual-search/.env.example`), then:
+
+```bash
+# Products and galleries from a photo folder (one subfolder per category); never commit the photos.
+php artisan products:import-owner-photos "/path/to/photos" --dry-run
+php artisan products:import-owner-photos "/path/to/photos" --exclude=held-out-query.jpg
+php artisan product-images:sync-visual-search --limit=1000   # repeat until no work is pending
+
+# Measure the #93 criteria through POST /api/visual-search; --raw adds unfiltered service scores
+# for calibrating VISUAL_SEARCH_MIN_SCORE. The output folder must be outside the repository.
+php artisan visual-search:live-round manifest.json /path/outside/repo --base-url=http://127.0.0.1:8000 --raw
+```
+
+The import creates each product through `BackofficeService::createProduct` (categories named after folders, in the central warehouse unless `--store` is given), so photos take the normal gallery path and the visual-search outbox. Photos above 5 MB are shrunk to an upright JPEG with ImageMagick (`magick` or `convert` must be installed). The manifest lists `{"queries": [{"query": "photo.jpg", "expected": "product name" | "none", "case": "exact" | "other_photo"}]}`, with paths relative to the manifest.
+
 ### Realtime (Laravel Reverb)
 
 Live internal messaging, customer support inbox updates, header notifications, and paired-phone POS scans use `BROADCAST_CONNECTION=reverb` ([ADR 0015](../decisions/0015-realtime-reverb-broadcasting.md), [ADR 0016](../decisions/0016-phone-scanner-draft-and-readiness.md)). For real-time delivery in local development, start Reverb alongside `php artisan serve`:
