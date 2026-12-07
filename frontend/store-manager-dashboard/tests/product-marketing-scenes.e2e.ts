@@ -302,7 +302,6 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
     await main.getByRole('option', new RegExp(name)).tap();
   };
   const chooseTheme = () => main.getByRole('button', 'اختيار النمط: دمشق القديمة').tap();
-  await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles('tests/fixtures/product-request.png');
   await chooseProduct('Mosaic Mirror');
   const productSearch = main.getByLabel('ابحث عن منتج');
   expect(await browser.evaluate(() => document.activeElement?.getAttribute('aria-label') === 'ابحث عن منتج')).toBe(true);
@@ -329,6 +328,8 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await expect(keyboardOption).toBeVisible();
   await main.getByRole('button', 'اختيار النمط: دمشق القديمة').focus();
   await expect(main.getByRole('listbox')).toHaveCount(0);
+  // Choosing a product resets the source to its primary photo, so the upload comes after the last choice.
+  await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles('tests/fixtures/product-request.png');
   await chooseTheme();
   await main.getByRole('button', 'توليد المشهد').tap();
   await waitForDeferred(directErrorStarted, 'manager direct scene request');
@@ -348,8 +349,8 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await expect(main.getByRole('tab', 'مراجعة الطلبات', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   await onlineNavigation.getByRole('button', 'توليد المشهد التسويقي').tap();
   await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles('tests/fixtures/product-request.png');
   await chooseProduct('Mosaic Mirror');
+  await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles('tests/fixtures/product-request.png');
   await chooseTheme();
   await main.getByRole('button', 'توليد المشهد').tap();
   await waitForDeferred(directSuccessReady, 'manager persisted direct scene response');
@@ -365,8 +366,8 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await expect(main.getByRole('tab', 'مراجعة الطلبات', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   await onlineNavigation.getByRole('button', 'توليد المشهد التسويقي').tap();
   await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles('tests/fixtures/product-request.png');
   await chooseProduct('Mosaic Mirror');
+  await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles('tests/fixtures/product-request.png');
   await chooseTheme();
   const [generatedResponse] = await Promise.all([
     browser.waitForResponse('**/api/staff/scene/marketing'),

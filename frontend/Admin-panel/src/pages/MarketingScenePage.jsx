@@ -27,6 +27,10 @@ import {
 import { fetchProducts } from '../api/adminApi.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import ThemeStrip from '../components/scene/ThemeStrip.jsx';
+import * as productImagesApi from '../api/productImagesApi.js';
+import { SceneSourceStep } from '../../../shared/SceneSourcePicker.jsx';
+import { activeSceneSource, sceneSourceFile } from '../../../shared/sceneSource.mjs';
+import useProductGalleryImages from '../../../shared/useProductGalleryImages.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { isPublicationPending, marketingSceneCopy, productOptionMeta, sceneErrorMessage } from '../../../shared/marketingSceneCopy.mjs';
 import '../../../shared/approvedRestockTheme.css';
@@ -180,6 +184,9 @@ export default function MarketingScenePage() {
   const [productId, setProductId] = useState(null);
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
+  // #97 §3: the product's primary photo is the default source; a picked photo or an upload replaces it.
+  const [sourceImageId, setSourceImageId] = useState(null);
+  const [galleryReloadKey, setGalleryReloadKey] = useState(0);
   const [themes, setThemes] = useState([]);
   const [themesLoading, setThemesLoading] = useState(true);
   const [themesError, setThemesError] = useState(null);
@@ -204,6 +211,9 @@ export default function MarketingScenePage() {
   const uploadZoneRef = useRef(null);
   const fileInputRef = useRef(null);
   const blobUrlsRef = useRef(new Set());
+
+  const gallery = useProductGalleryImages(numericProductId(productId), productImagesApi.list, galleryReloadKey);
+  const gallerySource = imageFile ? null : activeSceneSource(gallery.images, sourceImageId);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -246,6 +256,8 @@ export default function MarketingScenePage() {
     generateOperationRef.current += 1;
     saveOperationRef.current += 1;
     setProductId(nextProductId);
+    setSourceImageId(null);
+    clearImageState();
     setCurrentResult(null);
     setPublicationPending(false);
     setSubmitting(false);
@@ -347,9 +359,15 @@ export default function MarketingScenePage() {
     if (file) validateAndAcceptFile(file);
   };
 
+  const selectSourceImage = (id) => {
+    clearImageState();
+    setSourceImageId(id);
+    setError(null);
+  };
+
   // ── Submit handlers ────────────────────────────────────────────────
   const canSubmit =
-    !!imageFile && !!selectedThemeId && !!productId && !submitting;
+    (!!imageFile || !!gallerySource) && !!selectedThemeId && !!productId && !submitting;
 
   const handleGenerate = async () => {
     if (!canSubmit) {
@@ -357,7 +375,7 @@ export default function MarketingScenePage() {
         setError(t.needProduct);
         return;
       }
-      if (!imageFile) {
+      if (!imageFile && !gallerySource) {
         setError(t.needImage);
         return;
       }
@@ -406,9 +424,17 @@ export default function MarketingScenePage() {
     );
 
     try {
+      // A gallery photo is read through this origin as a File, like the product windows do.
+      const sourceFile = imageFile ?? await sceneSourceFile(gallerySource, {
+        origin: window.location.origin,
+        fetcher: (url, init) => fetch(url, { ...init, signal: controller.signal }),
+      }).catch((cause) => {
+        throw Object.assign(cause, { sceneSource: true });
+      });
+      if (!ownsGeneration()) return;
       const data = await generateMarketingScene(
         {
-          imageFile,
+          imageFile: sourceFile,
           themeId: selectedThemeId,
           productId: numericId,
         },
@@ -419,6 +445,15 @@ export default function MarketingScenePage() {
     } catch (err) {
       if (!ownsGeneration()) return;
       if (err && err.name === 'AbortError') return;
+      if (err?.sceneSource) {
+        console.error('MarketingScenePage.handleGenerate: source photo read failed', {
+          productId: numericId,
+          productImageId: gallerySource?.productImageId,
+          status: err.status,
+        });
+        setError(t.sourceFetchFailed);
+        return;
+      }
       if (err instanceof SceneApiError && err.status === 403) {
         if (err.errorCode === 'forbidden_actor') setForbidden(true);
       }
@@ -439,6 +474,8 @@ export default function MarketingScenePage() {
     setSelectedThemeId(null);
     setError(null);
     lastSubmitAt.current = 0;
+    // The saved scene joined the gallery: read it again so it can be picked as a source too.
+    setGalleryReloadKey((key) => key + 1);
     // KEEP: productId — manager often saves multiple scenes per product.
     // Focus the upload zone so the manager can pick the next photo.
     requestAnimationFrame(() => {
@@ -561,8 +598,18 @@ export default function MarketingScenePage() {
       <section className={styles.card}>
         <div className={styles.stepHeader}>
           <span className={styles.stepNumber}>2</span>
-          <h2 className={styles.stepTitle}>{t.stepUpload}</h2>
+          <h2 className={styles.stepTitle}>{t.stepSource}</h2>
         </div>
+        <SceneSourceStep
+          productSelected={productId != null}
+          gallery={gallery}
+          source={gallerySource}
+          uploaded={!!imageFile}
+          onSelect={selectSourceImage}
+          english={english}
+          t={t}
+        />
+        {gallery.images.length > 0 ? <p className={styles.hintText}>{t.uploadAlternative}</p> : null}
 
         <div
           ref={uploadZoneRef}
