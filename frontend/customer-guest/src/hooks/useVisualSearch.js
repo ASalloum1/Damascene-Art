@@ -1,16 +1,18 @@
 // useVisualSearch — state machine for the customer visual-search page.
 //
 // Encapsulates: file selection, preview URL lifecycle, fetch dispatch
-// with abort, pagination, click logging, and Arabic error mapping. The
-// page component stays purely presentational.
+// with abort, pagination, click logging, and error classification. The
+// page component stays purely presentational and renders Arabic or English
+// copy for each `errorKind` (see ADR 0024 for the server contract).
 //
 // State machine (locked, see visual-search-FRONTEND-spec-v2.md and the
 // agent prompt's "State transitions" table):
 //
 //   idle          ── search(file) ──▶ searching
-//   searching     ── service_available:true  ──▶ results
-//   searching     ── service_available:false ──▶ service_unavailable
-//   searching     ── fetch rejects (non-abort) ──▶ error
+//   search(file)  ── not JPEG/PNG/WebP or > 10 MB ──▶ error (no request)
+//   searching     ── 200                    ──▶ results (empty = no match)
+//   searching     ── 503 (or 200 with service_available:false) ──▶ service_unavailable
+//   searching     ── 413 / 422 / 429 / other rejection ──▶ error (errorKind)
 //   results       ── goToPage(n) ──▶ searching
 //   any           ── reset() ──▶ idle (revoke previewUrl, clear queryId)
 //   any           ── cancel() ──▶ idle (also abort in-flight, fire onCancel)
@@ -29,9 +31,23 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as visualSearchApi from '../api/visualSearchApi.index.js';
+import { MAX_UPLOAD_BYTES, SUPPORTED_UPLOAD_TYPES } from '../components/visualSearch/visualSearchCopy.js';
 
 const PER_PAGE = 10;
-const GENERIC_ERROR_AR = 'حدث خطأ غير متوقع. حاول مجدداً.';
+
+// errorKind values: 'unsupported_file' | 'file_too_large' | 'rate_limited' | 'generic'
+function classifyFile(file) {
+  if (!SUPPORTED_UPLOAD_TYPES.includes(file.type)) return 'unsupported_file';
+  if (file.size > MAX_UPLOAD_BYTES) return 'file_too_large';
+  return null;
+}
+
+function classifyError(err) {
+  if (err?.status === 413 || err?.body?.code === 'file_too_large') return 'file_too_large';
+  if (err?.status === 422 || err?.body?.code === 'unsupported_file') return 'unsupported_file';
+  if (err?.status === 429) return 'rate_limited';
+  return 'generic';
+}
 
 /**
  * @typedef {Object} VisualSearchOptions
@@ -51,7 +67,7 @@ export function useVisualSearch({ onCancel } = {}) {
   // 'idle' | 'searching' | 'results' | 'service_unavailable' | 'error'
   const [results, setResults] = useState([]);
   const [pagination, setPagination] = useState(null);
-  const [errorMessage, setErrorMessage] = useState(null);
+  const [errorKind, setErrorKind] = useState(null);
 
   // Refs for transient values that the stable callbacks need to read
   // without re-creating themselves on every state change.
@@ -113,12 +129,25 @@ export function useVisualSearch({ onCancel } = {}) {
     // services "user picks a new image while we're still searching".
     if (abortRef.current) {
       abortRef.current.abort();
+      abortRef.current = null;
     }
+
+    // Reject what the server would refuse before uploading it.
+    const fileProblem = classifyFile(targetFile);
+    if (fileProblem) {
+      queryIdRef.current = null;
+      setResults([]);
+      setPagination(null);
+      setErrorKind(fileProblem);
+      setStatus('error');
+      return;
+    }
+
     const controller = new AbortController();
     abortRef.current = controller;
 
     setStatus('searching');
-    setErrorMessage(null);
+    setErrorKind(null);
 
     try {
       const data = await visualSearchApi.search(targetFile, {
@@ -132,11 +161,10 @@ export function useVisualSearch({ onCancel } = {}) {
       if (!mountedRef.current) return;
       if (abortRef.current !== controller) return;
 
-      if (!data.service_available) {
+      if (data.service_available === false) {
         queryIdRef.current = null;
         setResults([]);
-        setPagination(data.pagination ?? null);
-        setErrorMessage(data.message || GENERIC_ERROR_AR);
+        setPagination(null);
         setStatus('service_unavailable');
         return;
       }
@@ -152,8 +180,15 @@ export function useVisualSearch({ onCancel } = {}) {
       if (!mountedRef.current) return;
       if (abortRef.current !== controller) return;
 
+      queryIdRef.current = null;
+      setResults([]);
+      setPagination(null);
+      if (err?.status === 503) {
+        setStatus('service_unavailable');
+        return;
+      }
+      setErrorKind(classifyError(err));
       setStatus('error');
-      setErrorMessage(err?.body?.message ?? GENERIC_ERROR_AR);
     } finally {
       // Only clear the controller if we're still the active one.
       if (abortRef.current === controller) {
@@ -185,7 +220,7 @@ export function useVisualSearch({ onCancel } = {}) {
     setPreviewUrl(null);
     setResults([]);
     setPagination(null);
-    setErrorMessage(null);
+    setErrorKind(null);
     setStatus('idle');
   }, []);
 
@@ -207,7 +242,7 @@ export function useVisualSearch({ onCancel } = {}) {
     setPreviewUrl(null);
     setResults([]);
     setPagination(null);
-    setErrorMessage(null);
+    setErrorKind(null);
     setStatus('idle');
 
     onCancelRef.current?.();
@@ -236,7 +271,7 @@ export function useVisualSearch({ onCancel } = {}) {
     status,
     results,
     pagination,
-    errorMessage,
+    errorKind,
     search,
     goToPage,
     reset,

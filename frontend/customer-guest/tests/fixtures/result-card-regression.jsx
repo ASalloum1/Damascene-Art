@@ -15,6 +15,20 @@ const originalResult = {
   rank: 1,
 };
 
+const soldOutResult = {
+  product: {
+    id: 502,
+    name: 'Sold Out Lantern',
+    category: { name: 'Lighting' },
+    price: 80,
+    in_stock: false,
+    thumbnail_url: null,
+  },
+  matched_image_url: null,
+  similarity_score: 0.71,
+  rank: 2,
+};
+
 const updatedResult = {
   product: {
     id: 501,
@@ -39,6 +53,7 @@ export function ResultCardRegression() {
     <>
       <button type="button" onClick={() => setResult(updatedResult)}>Update result</button>
       <ResultCard result={result} onProductClick={onProductClick} />
+      <ResultCard result={soldOutResult} onProductClick={onProductClick} />
       <output role="status" aria-label="Last clicked product">{lastClicked}</output>
     </>
   );

@@ -12,11 +12,11 @@ import styles from './ResultsGrid.module.css';
 const SKELETON_COUNT = 10;
 const SKELETON_KEYS = Array.from({ length: SKELETON_COUNT }, (_, i) => i);
 
-function SkeletonGrid() {
+function SkeletonGrid({ copy }) {
   return (
     <>
       <p className={styles.statusLine} role="status">
-        جاري البحث عن منتجات مشابهة…
+        {copy.searching}
       </p>
       <div className={styles.grid}>
         {SKELETON_KEYS.map((i) => (
@@ -31,7 +31,7 @@ function SkeletonGrid() {
   );
 }
 
-function ResultsView({ results, pagination, onProductClick, onPageChange }) {
+function ResultsView({ results, pagination, onProductClick, onPageChange, copy }) {
   return (
     <>
       <div className={styles.grid}>
@@ -40,6 +40,7 @@ function ResultsView({ results, pagination, onProductClick, onPageChange }) {
             key={`${result.product.id}-${result.product_image_id}`}
             result={result}
             onProductClick={onProductClick}
+            copy={copy}
           />
         ))}
       </div>
@@ -48,21 +49,19 @@ function ResultsView({ results, pagination, onProductClick, onPageChange }) {
           page={pagination.page}
           totalPages={pagination.total_pages}
           onPageChange={onPageChange}
+          copy={copy}
         />
       ) : null}
     </>
   );
 }
 
-function EmptyState({ onTextSearchFallback }) {
+function TextSearchFallback({ copy, onTextSearchFallback }) {
   return (
-    <div className={styles.stateCard} role="status">
-      <SearchX size={48} className={styles.stateIconMuted} aria-hidden="true" />
-      <h2 className={styles.stateHeading}>لم نجد منتجات مطابقة</h2>
-      <p className={styles.stateSubtext}>جرّب صورة بزاوية أو إضاءة مختلفة</p>
+    <>
       <div className={styles.divider} aria-hidden="true">
         <span className={styles.dividerLine} />
-        <span className={styles.dividerLabel}>أو</span>
+        <span className={styles.dividerLabel}>{copy.or}</span>
         <span className={styles.dividerLine} />
       </div>
       <button
@@ -70,51 +69,54 @@ function EmptyState({ onTextSearchFallback }) {
         className={styles.fallbackLink}
         onClick={onTextSearchFallback}
       >
-        ابحث عن منتجاتنا بالاسم ←
+        {copy.textSearch}
+        <span aria-hidden="true">{copy.dir === 'rtl' ? ' ←' : ' →'}</span>
       </button>
+    </>
+  );
+}
+
+function EmptyState({ copy, onTextSearchFallback }) {
+  return (
+    <div className={styles.stateCard} role="status">
+      <SearchX size={48} className={styles.stateIconMuted} aria-hidden="true" />
+      <h2 className={styles.stateHeading}>{copy.noMatchTitle}</h2>
+      <p className={styles.stateSubtext}>{copy.noMatchHint}</p>
+      <TextSearchFallback copy={copy} onTextSearchFallback={onTextSearchFallback} />
     </div>
   );
 }
 
-function ServiceUnavailableState({ message, onRetry, onTextSearchFallback }) {
+function ServiceUnavailableState({ copy, onRetry, onTextSearchFallback }) {
   return (
     <div className={styles.stateCard} role="alert">
       <AlertTriangle size={64} className={styles.stateIcon} aria-hidden="true" />
-      <h2 className={styles.stateHeading}>
-        {message || 'خدمة البحث البصري غير متاحة حالياً'}
-      </h2>
-      <p className={styles.stateSubtext}>حاول مجدداً بعد قليل</p>
+      <h2 className={styles.stateHeading}>{copy.unavailableTitle}</h2>
+      <p className={styles.stateSubtext}>{copy.unavailableHint}</p>
       <div className={styles.stateActions}>
         <Button variant="primary" size="md" onClick={onRetry}>
-          إعادة المحاولة
+          {copy.retry}
         </Button>
-        <div className={styles.divider} aria-hidden="true">
-          <span className={styles.dividerLine} />
-          <span className={styles.dividerLabel}>أو</span>
-          <span className={styles.dividerLine} />
-        </div>
-        <button
-          type="button"
-          className={styles.fallbackLink}
-          onClick={onTextSearchFallback}
-        >
-          ابحث عن منتجاتنا بالاسم ←
-        </button>
+        <TextSearchFallback copy={copy} onTextSearchFallback={onTextSearchFallback} />
       </div>
     </div>
   );
 }
 
-function ErrorState({ message, onRetry }) {
+const FILE_ERRORS = new Set(['unsupported_file', 'file_too_large']);
+
+function ErrorState({ copy, errorKind, onRetry, onChooseAnother }) {
+  // Retrying the same file cannot fix a file error, so offer another photo.
+  const fileError = FILE_ERRORS.has(errorKind);
   return (
     <div className={styles.stateCard} role="alert">
       <AlertCircle size={64} className={styles.stateIconError} aria-hidden="true" />
       <h2 className={styles.stateHeading}>
-        {message || 'حدث خطأ — حاول مجدداً'}
+        {copy.errors[errorKind] ?? copy.errors.generic}
       </h2>
       <div className={styles.stateActions}>
-        <Button variant="primary" size="md" onClick={onRetry}>
-          إعادة المحاولة
+        <Button variant="primary" size="md" onClick={fileError ? onChooseAnother : onRetry}>
+          {fileError ? copy.chooseAnother : copy.retry}
         </Button>
       </div>
     </div>
@@ -125,10 +127,12 @@ function ResultsGridImpl({
   status,
   results,
   pagination,
-  errorMessage,
+  errorKind,
+  copy,
   onProductClick,
   onPageChange,
   onRetry,
+  onChooseAnother,
   onTextSearchFallback,
 }) {
   const gridContainerRef = useRef(null);
@@ -159,21 +163,28 @@ function ResultsGridImpl({
   }, [pagination?.page, status]);
 
   function renderBody() {
-    if (status === 'searching') return <SkeletonGrid />;
+    if (status === 'searching') return <SkeletonGrid copy={copy} />;
     if (status === 'service_unavailable') {
       return (
         <ServiceUnavailableState
-          message={errorMessage}
+          copy={copy}
           onRetry={onRetry}
           onTextSearchFallback={onTextSearchFallback}
         />
       );
     }
     if (status === 'error') {
-      return <ErrorState message={errorMessage} onRetry={onRetry} />;
+      return (
+        <ErrorState
+          copy={copy}
+          errorKind={errorKind}
+          onRetry={onRetry}
+          onChooseAnother={onChooseAnother}
+        />
+      );
     }
     if (status === 'results' && results.length === 0) {
-      return <EmptyState onTextSearchFallback={onTextSearchFallback} />;
+      return <EmptyState copy={copy} onTextSearchFallback={onTextSearchFallback} />;
     }
     if (status === 'results') {
       return (
@@ -182,6 +193,7 @@ function ResultsGridImpl({
           pagination={pagination}
           onProductClick={onProductClick}
           onPageChange={onPageChange}
+          copy={copy}
         />
       );
     }
@@ -194,7 +206,7 @@ function ResultsGridImpl({
       className={styles.column}
       aria-busy={status === 'searching'}
       aria-live="polite"
-      aria-label="نتائج البحث البصري"
+      aria-label={copy.resultsRegion}
     >
       {renderBody()}
     </section>

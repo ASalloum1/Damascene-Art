@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { X, Camera, Loader2, ImageIcon } from 'lucide-react';
 import { Button } from '../Button.jsx';
+import { DEFAULT_VISUAL_SEARCH_COPY } from './visualSearchCopy.js';
 import styles from './QueryImagePreview.module.css';
 
 export function QueryImagePreview({
@@ -8,6 +9,7 @@ export function QueryImagePreview({
   isSearching,
   onFileSelected,
   onReset,
+  copy = DEFAULT_VISUAL_SEARCH_COPY,
 }) {
   const fileInputRef = useRef(null);
   // Remember which URL failed to load rather than a plain flag, so picking
@@ -27,14 +29,14 @@ export function QueryImagePreview({
     <section
       className={styles.container}
       aria-busy={isSearching || undefined}
-      aria-label="الصورة المرفوعة للبحث"
+      aria-label={copy.previewRegion}
     >
       <div className={styles.imageWrap}>
         <button
           type="button"
           className={styles.closeBtn}
           onClick={onReset}
-          aria-label="إزالة الصورة والبدء من جديد"
+          aria-label={copy.removeImage}
         >
           <X size={18} aria-hidden="true" />
         </button>
@@ -42,7 +44,7 @@ export function QueryImagePreview({
         {previewUrl && !imageBroken ? (
           <img
             src={previewUrl}
-            alt="الصورة المرفوعة للبحث"
+            alt={copy.previewAlt}
             className={styles.image}
             decoding="async"
             draggable={false}
@@ -69,14 +71,14 @@ export function QueryImagePreview({
           icon={<Camera size={18} aria-hidden="true" />}
           onClick={openFilePicker}
         >
-          بحث بصورة أخرى
+          {copy.searchAnother}
         </Button>
       </div>
 
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp"
         className={styles.hiddenInput}
         onChange={handleFileChange}
         tabIndex={-1}
