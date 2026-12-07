@@ -58,6 +58,9 @@ test('an Arabic Markdown reply renders formatted, without raw markers or HTML', 
   expect(formatting.injected).toBe(0);
   expect(formatting.text).not.toContain('**');
   expect(formatting.text).not.toContain('## ');
+  // Counter and reply digits stay 0-9 in Arabic too.
+  expect(formatting.text).toContain('0/500');
+  expect(ARABIC_INDIC_DIGITS.test(formatting.text)).toBe(false);
 });
 
 test('a failed reply offers a retry that replaces the failed exchange', async ({ app, browser, screen }) => {
@@ -129,6 +132,27 @@ test('an English conversation stays English on a phone in dark mode, with digits
   expect(layout.width).toBe(390);
   expect(layout.overflow).toBe(false);
   expect(ARABIC_INDIC_DIGITS.test(layout.text)).toBe(false);
+});
+
+test('in English on desktop the drawer opens beside its button', async ({ app, browser, screen }) => {
+  await usePreferences(browser, { language: 'en', theme: 'light' });
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/');
+  await openChat(screen, 'Smart assistant, Damascene Art', 'Smart assistant window');
+
+  const sides = await browser.evaluate(() => {
+    const middle = window.innerWidth / 2;
+    const side = (node) => {
+      const box = node.getBoundingClientRect();
+      return box.left + box.width / 2 > middle ? 'right' : 'left';
+    };
+    return {
+      fab: side(document.getElementById('chatbot-fab')),
+      drawer: side(document.getElementById('chatbot-drawer')),
+    };
+  });
+  // Left-to-right reading ends on the right, where both belong.
+  expect(sides).toEqual({ fab: 'right', drawer: 'right' });
 });
 
 test('the chat limit shows a usage-limit message, not offline', async ({ app, browser, screen }) => {

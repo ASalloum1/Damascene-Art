@@ -60,6 +60,9 @@ export function ChatbotFab({ open, onToggle, hidden = false, unreadCount = 0, en
       className={`${styles.fab} ${shouldPulse && !open ? styles.pulse : ''} ${open ? styles.active : ''}`}
       onClick={onToggle}
       aria-label={english ? 'Smart assistant, Damascene Art' : 'المساعد الذكي، Damascene Art'}
+      // body is always rtl (global.css); the button's own dir places its
+      // inline-end corner on the same side as the drawer it opens.
+      dir={english ? 'ltr' : 'rtl'}
       aria-expanded={open}
       aria-controls="chatbot-drawer"
     >
