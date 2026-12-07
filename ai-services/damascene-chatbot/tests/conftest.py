@@ -9,11 +9,18 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from app.config import settings
 from app.embeddings import EmbeddingService
 from app.llm import LLMService
 from app.main import create_app, get_embedding_service, get_llm_service
 
 FAKE_KEY = "sk-test-secret-key-never-leak"
+
+
+@pytest.fixture(autouse=True)
+def _no_local_service_key(monkeypatch):
+    """A developer's .env (loaded at import) must not turn on X-API-Key auth in tests."""
+    monkeypatch.setattr(settings, "API_KEY", "")
 FAKE_BASE_URL = "https://llm.provider.invalid/v1/"
 
 
