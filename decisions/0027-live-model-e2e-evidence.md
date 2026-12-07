@@ -1,4 +1,4 @@
-# 0027: Live model judgment and scheduled live E2E runs
+# 0027: Live model judgment and a live E2E run before each release
 
 - **Status:** Accepted when its pull request merges
 - **Date:** 2026-12-07
@@ -35,10 +35,11 @@ owner's Linux laptop. CI and cloud sessions have no model.
   message means. Pass `vision: true` (or `'only'`) when the answer is in the
   pixels. Exact locator steps stay the default for everything a locator can
   state.
-- **Scheduled live run.** On the owner's Linux laptop, run each suite on a
-  schedule the owner sets with `--no-cache`, so every agent step calls the
-  model, plus a feature-scoped `e2e explore` (one goal per feature, explicit `--max-steps`
-  and `--timeout`) that uses real-size inputs (#203 section 1).
+- **Live run before each release.** Before every release PR from `sandbox`
+  to `main`, run each suite on the owner's Linux laptop with `--no-cache`, so
+  every agent step calls the model, plus a feature-scoped `e2e explore` (one
+  goal per feature, explicit `--max-steps` and `--timeout`) that uses
+  real-size inputs (#203 section 1).
 - **Reported evidence.** Every E2E report states the model calls and which
   agent steps ran live rather than from the cache (the `--debug` per-step
   table lists model calls and cache share for each step).
@@ -65,6 +66,6 @@ owner's Linux laptop. CI and cloud sessions have no model.
 - Live steps and `e2e explore` run on the laptop. Cloud sessions report them
   as unverified.
 - Judgment steps call the model on every run (two calls per `agent.assert`),
-  so the scheduled live run costs time and subscription quota.
+  so the release live run costs time and subscription quota.
 - `e2e explore` findings are reviewed and confirmed bugs become regression
   tests.
