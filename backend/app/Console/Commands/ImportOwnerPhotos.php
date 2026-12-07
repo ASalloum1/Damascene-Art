@@ -28,11 +28,11 @@ class ImportOwnerPhotos extends Command
 
     protected $signature = 'products:import-owner-photos
         {directory : Folder whose subfolders are categories}
-        {--exclude=* : Photo to leave out (file name or path relative to the folder), e.g. a held-out search query}
+        {--exclude=* : Photo to leave out, e.g. a held-out search query: a path relative to the folder, or its end ("صندوق 1/a.png"); a bare name must be unique}
         {--store= : Store ID that owns the categories (default: the central warehouse)}
         {--actor= : Staff email recorded as the uploader (default: the first admin)}
         {--price=100 : Price for every imported product}
-        {--quantity=5 : Stock for every imported product}
+        {--quantity=10 : Stock for every imported product (5 or less raises a low-stock alert per product)}
         {--dry-run : Print the plan without creating anything}';
 
     protected $description = 'Create products and galleries from the owner photo folder (one folder per category)';
@@ -57,16 +57,32 @@ class ImportOwnerPhotos extends Command
             fn (string $value): string => trim(str_replace('\\', '/', $value), '/'),
             (array) $this->option('exclude'),
         )));
-        [$plan, $matchedExcludes] = $this->plan($root, $excludes);
+        [$plan, $excludedBy] = $this->plan($root, $excludes);
 
-        $unmatched = array_values(array_diff($excludes, $matchedExcludes));
+        $unmatched = array_values(array_filter($excludes, fn (string $exclude): bool => ($excludedBy[$exclude] ?? []) === []));
         if ($unmatched !== []) {
             $this->error('These exclusions match no photo, so nothing was imported: '.implode(', ', $unmatched));
 
             return self::FAILURE;
         }
+        // A bare file name such as IMG_0001.jpg can exist in several product
+        // folders; holding out one query photo must not strip the others.
+        $ambiguous = array_filter($excludedBy, fn (array $paths): bool => count($paths) > 1);
+        if ($ambiguous !== []) {
+            foreach ($ambiguous as $exclude => $paths) {
+                $this->error("--exclude={$exclude} matches several photos; name the folder too, e.g. --exclude=\"{$paths[0]}\":");
+                foreach ($paths as $path) {
+                    $this->line("  {$path}");
+                }
+            }
+
+            return self::FAILURE;
+        }
 
         if ($this->option('dry-run')) {
+            foreach ($excludedBy as $paths) {
+                $this->line('Excluded: '.$paths[0]);
+            }
             foreach ($plan as $product) {
                 $this->line(sprintf('%s / %s: %s', $product['category'], $product['name'], implode(', ', array_map('basename', $product['files'])) ?: '(no photos)'));
             }
@@ -127,22 +143,22 @@ class ImportOwnerPhotos extends Command
 
     /**
      * @param  list<string>  $excludes
-     * @return array{0: list<array{category: string, name: string, files: list<string>}>, 1: list<string>}
+     * @return array{0: list<array{category: string, name: string, files: list<string>}>, 1: array<string, list<string>>}
      */
     private function plan(string $root, array $excludes): array
     {
         $plan = [];
-        $matched = [];
-        $isExcluded = function (string $relativePath) use ($excludes, &$matched): bool {
+        $excludedBy = array_fill_keys($excludes, []);
+        $isExcluded = function (string $relativePath) use ($excludes, &$excludedBy): bool {
+            $excluded = false;
             foreach ($excludes as $exclude) {
-                if ($relativePath === $exclude || basename($relativePath) === $exclude || str_ends_with($relativePath, '/'.$exclude)) {
-                    $matched[] = $exclude;
-
-                    return true;
+                if ($relativePath === $exclude || str_ends_with($relativePath, '/'.$exclude)) {
+                    $excludedBy[$exclude][] = $relativePath;
+                    $excluded = true;
                 }
             }
 
-            return false;
+            return $excluded;
         };
 
         foreach ($this->entries($root) as $categoryEntry) {
@@ -187,7 +203,7 @@ class ImportOwnerPhotos extends Command
             }
         }
 
-        return [$plan, array_values(array_unique($matched))];
+        return [$plan, $excludedBy];
     }
 
     /** @return list<string> visible entries in natural, case-insensitive order */

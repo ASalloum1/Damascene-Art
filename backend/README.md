@@ -33,7 +33,7 @@ Set `VISUAL_SEARCH_SERVICE_URL` and the shared `VISUAL_SEARCH_API_KEY` (see `.en
 ```bash
 # Products and galleries from a photo folder (one subfolder per category); never commit the photos.
 php artisan products:import-owner-photos "/path/to/photos" --dry-run
-php artisan products:import-owner-photos "/path/to/photos" --exclude=held-out-query.jpg
+php artisan products:import-owner-photos "/path/to/photos" --exclude="Category/Product 1/held-out.jpg" --exclude="Category/loose.jpg"
 php artisan product-images:sync-visual-search --limit=1000   # repeat until no work is pending
 
 # Measure the #93 criteria through POST /api/visual-search; --raw adds unfiltered service scores
@@ -41,7 +41,7 @@ php artisan product-images:sync-visual-search --limit=1000   # repeat until no w
 php artisan visual-search:live-round manifest.json /path/outside/repo --base-url=http://127.0.0.1:8000 --raw
 ```
 
-The import creates each product through `BackofficeService::createProduct` (categories named after folders, in the central warehouse unless `--store` is given), so photos take the normal gallery path and the visual-search outbox. Photos above 5 MB are shrunk to an upright JPEG with ImageMagick (`magick` or `convert` must be installed). The manifest lists `{"queries": [{"query": "photo.jpg", "expected": "product name" | "none", "case": "exact" | "other_photo"}]}`, with paths relative to the manifest.
+The import creates each product through `BackofficeService::createProduct` (categories named after folders, in the central warehouse unless `--store` is given, with placeholder `--price=100` and `--quantity=10`), so photos take the normal gallery path and the visual-search outbox. Photos above 5 MB are shrunk to an upright JPEG with ImageMagick (`magick` or `convert` must be installed). Each `--exclude` is a path relative to the folder (or a path suffix) and must match exactly one photo; `--dry-run` lists what it excludes. The manifest lists `{"queries": [{"query": "photo.jpg", "expected": "product name" | "none", "case": "exact" | "other_photo"}]}`, with paths relative to the manifest.
 
 ### Realtime (Laravel Reverb)
 

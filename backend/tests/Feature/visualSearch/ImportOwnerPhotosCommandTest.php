@@ -122,6 +122,29 @@ class ImportOwnerPhotosCommandTest extends TestCase
         $this->assertSame(0, Product::query()->count());
     }
 
+    public function test_an_exclusion_naming_photos_in_several_folders_aborts_and_lists_them(): void
+    {
+        $this->putPhoto('صناديق/صندوق 1/scene-souq-logo.png', self::PNG);
+        $this->putPhoto('صناديق/صندوق 2/scene-souq-logo.png', self::PNG);
+
+        $this->artisan('products:import-owner-photos', [
+            'directory' => $this->root,
+            '--exclude' => ['scene-souq-logo.png'],
+        ])
+            ->expectsOutputToContain('صناديق/صندوق 1/scene-souq-logo.png')
+            ->expectsOutputToContain('صناديق/صندوق 2/scene-souq-logo.png')
+            ->assertExitCode(1);
+        $this->assertSame(0, Product::query()->count());
+
+        $this->artisan('products:import-owner-photos', [
+            'directory' => $this->root,
+            '--exclude' => ['صندوق 1/scene-souq-logo.png'],
+            '--dry-run' => true,
+        ])
+            ->expectsOutputToContain('Excluded: صناديق/صندوق 1/scene-souq-logo.png')
+            ->assertExitCode(0);
+    }
+
     public function test_a_dry_run_reports_the_plan_without_creating_anything(): void
     {
         $this->putPhoto('صناديق/صندوق 1/a.png', self::PNG);
