@@ -8,8 +8,8 @@
 //
 // Behavior summary:
 //   - Latency: 1500–3000 ms via abortableSleep, fully cancellable.
-//   - File > 10 MB → throws { status: 422, body: { message: <ar> } }.
-//   - Filename contains 'fail' → service_available: false envelope.
+//   - File > 10 MB → throws { status: 413, body: { code: 'file_too_large' } }.
+//   - Filename contains 'fail' → throws the 503 unavailable envelope.
 //   - Filename contains 'empty' → service_available: true with zero results.
 //   - Otherwise → 27 results from mockProducts, descending similarity,
 //                 paginated by per_page (defaults to 10).
@@ -55,14 +55,18 @@ function jitterMs() {
   return 1500 + Math.random() * 1500;
 }
 
-function buildEnvelopeUnavailable() {
-  return {
-    query_id: Math.floor(Math.random() * 10000) + 1,
+function unavailableError() {
+  const err = new Error('Visual search failed: 503');
+  err.status = 503;
+  err.body = {
+    query_id: null,
     service_available: false,
+    code: 'visual_search_unavailable',
     message: 'خدمة البحث البصري غير متاحة حالياً. حاول مجدداً بعد قليل.',
     results: [],
     pagination: { page: 1, per_page: DEFAULT_PER_PAGE, total_pages: 1, total_results: 0 },
   };
+  return err;
 }
 
 function buildEnvelopeEmpty(page, perPage) {
@@ -105,15 +109,15 @@ export async function search(file, { page = 1, perPage = DEFAULT_PER_PAGE, signa
 
   if (file && file.size > MAX_FILE_BYTES) {
     const err = new Error('File too large');
-    err.status = 422;
-    err.body = { message: 'حجم الملف يتجاوز 10 ميجابايت' };
+    err.status = 413;
+    err.body = { code: 'file_too_large', message: 'حجم الصورة أكبر من 10 ميجابايت. اختر صورة أصغر.' };
     throw err;
   }
 
   const lowerName = (file?.name || '').toLowerCase();
 
   if (lowerName.includes('fail')) {
-    return buildEnvelopeUnavailable();
+    throw unavailableError();
   }
 
   if (lowerName.includes('empty')) {
