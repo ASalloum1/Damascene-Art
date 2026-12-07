@@ -36,6 +36,8 @@ return [
         'api_key' => env('CHATBOT_API_KEY', ''),
         'timeout' => (int) env('CHATBOT_TIMEOUT', 55),
         'health_timeout' => (int) env('CHATBOT_HEALTH_TIMEOUT', 5),
+        // Messages per minute per IP on POST /api/chat.
+        'per_minute' => (int) env('CHATBOT_PER_MINUTE', 10),
     ],
 
     // ai-services/scene-generation, proxied by the customer and staff scene routes. SCENE_SERVICE_API_KEY
