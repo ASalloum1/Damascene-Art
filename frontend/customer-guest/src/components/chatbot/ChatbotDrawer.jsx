@@ -259,6 +259,7 @@ export function ChatbotDrawer({ open, onClose, onNavigate }) {
           onClose={onClose}
           onClearChat={handleClear}
           hasMessages={hasMessages}
+          showAvailability={!bannerVariant}
           copy={copy}
         />
 

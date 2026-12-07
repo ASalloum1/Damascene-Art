@@ -83,6 +83,7 @@ test('three failed replies show the service unavailable banner', async ({ app, b
   await usePreferences(browser, { language: 'ar', theme: 'light' });
   await app.open('/');
   const drawer = await openChat(screen, 'المساعد الذكي، Damascene Art', 'نافذة المساعد الذكي');
+  await expect(drawer.getByText('متاح لخدمتك على مدار الساعة')).toBeVisible();
 
   await send(drawer, 'رسالة إلى المساعد الذكي', '[provider-down] هل القطعة متوفرة؟');
   await expect(drawer.getByText('تعذّر الوصول إلى المساعد. حاول مجدداً.')).toBeVisible();
@@ -94,6 +95,8 @@ test('three failed replies show the service unavailable banner', async ({ app, b
 
   await expect(drawer.getByText('الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً')).toBeVisible();
   await expect(drawer.getByRole('button', 'إعادة المحاولة')).toBeVisible();
+  // The header must not promise round-the-clock service while the service is down.
+  await expect(drawer.getByText('متاح لخدمتك على مدار الساعة')).toHaveCount(0);
 });
 
 test('an English conversation stays English on a phone in dark mode, with digits 0-9', async ({ app, browser, screen }) => {
