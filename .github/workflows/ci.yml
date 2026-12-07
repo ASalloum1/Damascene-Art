@@ -106,6 +106,14 @@ jobs:
       - name: Byte-compile every Python file
         run: python -m compileall -q ai-services
 
+      # Fakes stand in for DINOv2 and FAISS, so no torch or model weights.
+      - name: Visual-search contract tests
+        working-directory: ai-services/visual-search
+        run: |
+          python -m venv "$RUNNER_TEMP/visual-search-venv"
+          "$RUNNER_TEMP/visual-search-venv/bin/pip" install --quiet -r requirements-test.txt
+          "$RUNNER_TEMP/visual-search-venv/bin/python" -m pytest -q
+
   # Scene-generation contract tests: a fake Gemini client, no key and no network.
   ai-scene-generation:
     name: AI services (scene-generation tests)

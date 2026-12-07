@@ -1830,7 +1830,7 @@ Success `200`:
 
 ### POST `/visual-search`
 
-Search the public product catalog by an uploaded image. FastAPI returns indexed `product_images.id` hits; Laravel resolves each hit against the current gallery, drops stale image IDs, keeps the highest-scoring image per product, sorts those product cards by match score, then paginates the grouped results.
+Search the public product catalog by an uploaded image. FastAPI returns indexed `product_images.id` hits at or above its `VISUAL_SEARCH_MIN_SCORE` threshold; Laravel resolves each hit against the current gallery, drops stale image IDs and hidden products, keeps the highest-scoring image per product, sorts those product cards by match score, then paginates the grouped results. Out-of-stock products stay in the results with `in_stock: false`. Laravel calls the service with the shared `X-API-Key` (`VISUAL_SEARCH_API_KEY`).
 
 Auth: none
 
@@ -1839,8 +1839,10 @@ Content type: `multipart/form-data`
 Form fields:
 
 - `file` required image file (`JPEG`, `PNG`, or `WebP`, up to 10 MB)
-- `page` optional positive page number (default `1`)
-- `per_page` optional result count from `1` to `100` (default `10`)
+- `page` optional page number (default `1`)
+- `per_page` optional result count (default `10`)
+
+Out-of-range or non-numeric paging is clamped (`page` to 1 through 10000, `per_page` to 1 through 100) rather than rejected, so a `422` always concerns the file.
 
 Success `200`:
 
@@ -1854,7 +1856,9 @@ Success `200`:
         "id": 1,
         "name": "Mosaic Mirror",
         "price": 120,
-        "currency": "SAR",
+        "currency": "USD",
+        "amount": 4,
+        "in_stock": true,
         "thumbnail_url": "https://example.test/storage/product-images/mirror-front.jpg",
         "category": { "id": 3, "name": "Handmade Decor" }
       },
@@ -1873,7 +1877,18 @@ Success `200`:
 }
 ```
 
-When visual search is unavailable, the endpoint returns `200` with `service_available: false`, an explanatory `message`, an empty `results` array, and zero total results. Validation failures return `422`.
+An image with no match above the threshold returns `200` with an empty `results` array.
+
+Errors always answer JSON, with an Arabic `message` and a stable `code` that the storefront maps to its Arabic or English copy ([ADR 0024](../decisions/0024-visual-search-unavailable-503.md)):
+
+| Status | `code` | When |
+| --- | --- | --- |
+| `413` | `file_too_large` | The file exceeds 10 MB, or PHP refused it as larger than `upload_max_filesize`/`post_max_size` |
+| `422` | `unsupported_file` | `file` is missing or is not a JPEG, PNG, or WebP image (`errors` lists the failed rules) |
+| `429` | | More than 30 searches per minute |
+| `503` | `visual_search_unavailable` | The service is unconfigured, unreachable, or answered with an error; the body keeps `service_available: false`, empty `results`, and zero-total `pagination` |
+
+PHP's defaults (`upload_max_filesize=2M`, `post_max_size=8M`) reject most 10 MB photos before Laravel sees them; load `backend/php/uploads.ini` as described in `backend/.env.example`.
 
 ### POST `/visual-search/click`
 

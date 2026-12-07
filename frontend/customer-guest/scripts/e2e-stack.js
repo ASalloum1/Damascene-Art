@@ -15,6 +15,7 @@ import { accessSync, constants, existsSync, lstatSync, mkdirSync, readFileSync, 
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { startVisualSearchStandIn } from './visual-search-stand-in.js';
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const backendDir = path.resolve(appDir, '../../backend');
@@ -59,6 +60,13 @@ await new Promise((resolve, reject) => {
   sceneService.once('error', reject);
   sceneService.listen(sceneServicePort, '127.0.0.1', resolve);
 });
+// Visual search runs against a local stand-in (see visual-search-stand-in.js).
+const visualSearchApiKey = 'e2e-visual-search-key';
+const visualSearch = await startVisualSearchStandIn({
+  port: await freePort(),
+  apiKey: visualSearchApiKey,
+  unavailableFixture: path.join(appDir, 'tests/fixtures/visual-search-unavailable.png'),
+});
 // Environment variables win over backend/.env (Laravel never overwrites
 // them), so a developer's own .env keeps working and is never edited.
 const backendEnv = {
@@ -87,10 +95,16 @@ const backendEnv = {
   REVERB_SERVER_PORT: String(reverbPort),
   SCENE_SERVICE_URL: sceneServiceUrl,
   SCENE_SERVICE_API_KEY: 'e2e-scene-key',
+  VISUAL_SEARCH_SERVICE_URL: visualSearch.url,
+  VISUAL_SEARCH_API_KEY: visualSearchApiKey,
+  // Customers upload photos up to 10 MB; `php -d` flags would not reach the
+  // server that `artisan serve` spawns, so add php/uploads.ini to the scan path.
+  PHP_INI_SCAN_DIR: `${process.env.PHP_INI_SCAN_DIR ?? ''}${path.delimiter}${path.join(backendDir, 'php')}`,
 };
 
 ensurePublicStorageLink(backendEnv);
 resetDatabase(backendEnv);
+await indexGalleryImages(backendEnv);
 
 // --no-reload passes this environment on to the PHP server it starts;
 // without it the server rereads backend/.env and could use another database.
@@ -119,6 +133,7 @@ async function stop(code) {
   if (gateway && gateway.exitCode === null && gateway.signalCode === null) gateway.kill('SIGTERM');
   if (reverb.exitCode === null && reverb.signalCode === null) reverb.kill('SIGTERM');
   if (backend.exitCode === null && backend.signalCode === null) backend.kill('SIGTERM');
+  await visualSearch.close();
   process.exit(code);
 }
 backend.on('exit', (code, signal) => {
@@ -200,6 +215,23 @@ function resetDatabase(env) {
   });
   if (productGalleryFixtures.error) fail('resetDatabase', `could not seed product gallery E2E fixtures: ${productGalleryFixtures.error.message}`);
   if (productGalleryFixtures.status !== 0) fail('resetDatabase', `product gallery E2E seeder exited with code ${productGalleryFixtures.status}`);
+}
+
+// Delivers the seeded gallery outbox to the visual-search stand-in through the
+// real sync command, so searches resolve to seeded product images. Async: the
+// stand-in answers from this process's event loop, which spawnSync would block.
+async function indexGalleryImages(env) {
+  const status = await new Promise((resolve) => {
+    const sync = spawn('php', ['artisan', 'product-images:sync-visual-search', '--limit=1000'], {
+      cwd: backendDir,
+      env,
+      stdio: ['ignore', 'inherit', 'inherit'],
+    });
+    sync.on('error', (error) => fail('indexGalleryImages', `could not run php: ${error.message}`));
+    sync.on('exit', (code) => resolve(code));
+  });
+  if (status !== 0) fail('indexGalleryImages', `"php artisan product-images:sync-visual-search" exited with code ${status}`);
+  console.log(`[e2e-stack] visual-search stand-in indexed ${visualSearch.indexedCount()} gallery image(s)`);
 }
 
 function ensurePublicStorageLink(env) {

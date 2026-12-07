@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\customers\VisualSearchController;
 use App\Http\Middleware\BootstrapPortalSession;
 use App\Http\Middleware\EnsureUserHasActor;
 use App\Http\Middleware\PortalCsrf;
@@ -12,6 +13,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\PostTooLargeException;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Route;
@@ -48,6 +50,10 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // A photo above post_max_size never reaches the controller.
+        $exceptions->render(function (PostTooLargeException $exception, Request $request) {
+            return $request->is('api/visual-search') ? VisualSearchController::fileTooLargeResponse() : null;
+        });
         $exceptions->render(function (AuthenticationException $exception, Request $request) {
             if ($request->is('api/*') || $request->expectsJson()) {
                 return response()->json([

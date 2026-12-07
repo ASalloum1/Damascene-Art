@@ -6,6 +6,7 @@ use App\Models\ProductImage;
 use App\Services\shared\ExternalProductImageFetcher;
 use App\Support\ProductImagePath;
 use Illuminate\Console\Command;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -138,8 +139,7 @@ class SyncProductImagesToVisualSearch extends Command
     private function deliver(string $serviceUrl, object $change): ?Response
     {
         if ($change->action === 'delete') {
-            return Http::connectTimeout(3)
-                ->timeout($this->visualSearchRequestTimeout())
+            return $this->visualSearchClient()
                 ->delete($serviceUrl.'/api/v1/index/'.$change->product_image_id.'?revision='.$change->revision);
         }
 
@@ -180,13 +180,19 @@ class SyncProductImagesToVisualSearch extends Command
             default => throw new \RuntimeException('The gallery image is not a supported image.'),
         };
 
-        return Http::connectTimeout(3)
-            ->timeout($this->visualSearchRequestTimeout())
+        return $this->visualSearchClient()
             ->attach('file', $bytes, 'product-image-'.$image->id.'.'.$extension, ['Content-Type' => $mime])
             ->post($serviceUrl.'/api/v1/index/add', [
                 'item_id' => $image->id,
                 'revision' => $change->revision,
             ]);
+    }
+
+    private function visualSearchClient(): PendingRequest
+    {
+        return Http::connectTimeout(3)
+            ->timeout($this->visualSearchRequestTimeout())
+            ->withHeaders(['X-API-Key' => (string) config('services.visual_search.api_key', '')]);
     }
 
     private function visualSearchRequestTimeout(): int

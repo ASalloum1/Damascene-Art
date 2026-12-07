@@ -65,6 +65,9 @@ class SearchResponse(BaseModel):
     response_time_ms: float = Field(
         ..., description="Total inference + search time in milliseconds."
     )
+    min_score: float = Field(
+        ..., description="Similarity threshold applied to this response's hits."
+    )
 
 
 # === Errors ===

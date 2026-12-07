@@ -2,12 +2,12 @@
 FastAPI application entry point.
 
 Run locally with:
-    uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+    uvicorn app.main:app --reload --host 127.0.0.1 --port 18002
 
 Then visit:
-    http://127.0.0.1:8000          → root health check
-    http://127.0.0.1:8000/docs     → Swagger UI
-    http://127.0.0.1:8000/redoc    → ReDoc
+    http://127.0.0.1:18002         → root health check
+    http://127.0.0.1:18002/docs    → Swagger UI
+    http://127.0.0.1:18002/redoc   → ReDoc
 """
 from contextlib import asynccontextmanager
 

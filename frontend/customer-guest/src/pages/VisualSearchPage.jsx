@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
+import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { useVisualSearch } from '../hooks/useVisualSearch.js';
+import { getVisualSearchCopy } from '../components/visualSearch/visualSearchCopy.js';
 import ImageDropZone from '../components/visualSearch/ImageDropZone.jsx';
 import QueryImagePreview from '../components/visualSearch/QueryImagePreview.jsx';
 import ResultsGrid from '../components/visualSearch/ResultsGrid.jsx';
@@ -11,6 +13,9 @@ const TOAST_DURATION_MS = 2500;
 
 export default function VisualSearchPage({ onNavigate }) {
   const { setSelectedProductId } = useApi();
+  const { preferences } = useAuthPreferences();
+  const copy = getVisualSearchCopy(preferences.language);
+  const cancelledMessage = copy.cancelled;
 
   const [toastMessage, setToastMessage] = useState(null);
   const toastTimerRef = useRef(null);
@@ -31,8 +36,8 @@ export default function VisualSearchPage({ onNavigate }) {
   }, []);
 
   const handleCancelToast = useCallback(() => {
-    showToast('تم إلغاء البحث');
-  }, [showToast]);
+    showToast(cancelledMessage);
+  }, [showToast, cancelledMessage]);
 
   const {
     file,
@@ -40,7 +45,7 @@ export default function VisualSearchPage({ onNavigate }) {
     status,
     results,
     pagination,
-    errorMessage,
+    errorKind,
     search,
     goToPage,
     reset,
@@ -97,7 +102,7 @@ export default function VisualSearchPage({ onNavigate }) {
   // × button handler. The split: cancel() during searching (fires the
   // toast via onCancel); reset() everywhere else (no toast, no abort to
   // perform). Calling cancel() outside 'searching' would surface a
-  // misleading "تم إلغاء البحث" with nothing actually canceling.
+  // misleading "search cancelled" toast with nothing actually canceling.
   const handleResetFromPreview = useCallback(() => {
     if (status === 'searching') {
       cancel();
@@ -105,6 +110,10 @@ export default function VisualSearchPage({ onNavigate }) {
       reset();
     }
   }, [status, cancel, reset]);
+
+  const handleChooseAnother = useCallback(() => {
+    reset();
+  }, [reset]);
 
   const handleBack = useCallback(() => {
     onNavigate?.('home');
@@ -116,7 +125,12 @@ export default function VisualSearchPage({ onNavigate }) {
       : `${styles.columns} ${styles.columnsWithResults}`;
 
   return (
-    <div className={styles.page} dir="rtl">
+    <div
+      className={styles.page}
+      lang={copy.lang}
+      dir={copy.dir}
+      data-auth-theme={preferences.theme}
+    >
       <div className={styles.container}>
         <header className={styles.header}>
           <button
@@ -124,21 +138,26 @@ export default function VisualSearchPage({ onNavigate }) {
             className={styles.backLink}
             onClick={handleBack}
           >
-            <ArrowRight size={16} aria-hidden="true" />
-            <span>العودة</span>
+            {copy.dir === 'rtl' ? (
+              <ArrowRight size={16} aria-hidden="true" />
+            ) : (
+              <ArrowLeft size={16} aria-hidden="true" />
+            )}
+            <span>{copy.back}</span>
           </button>
-          <h1 className={styles.title}>البحث بالصورة</h1>
+          <h1 className={styles.title}>{copy.title}</h1>
         </header>
 
         <div className={columnsClassName}>
           <section
             className={styles.previewColumn}
-            aria-label="منطقة الصورة المرفوعة"
+            aria-label={copy.uploadRegion}
           >
             {status === 'idle' ? (
-              <ImageDropZone onFileSelected={handleFileSelected} />
+              <ImageDropZone onFileSelected={handleFileSelected} copy={copy} />
             ) : (
               <QueryImagePreview
+                copy={copy}
                 previewUrl={previewUrl}
                 isSearching={status === 'searching'}
                 onFileSelected={handleNewFileDuringSearch}
@@ -153,10 +172,12 @@ export default function VisualSearchPage({ onNavigate }) {
                 status={status}
                 results={results}
                 pagination={pagination}
-                errorMessage={errorMessage}
+                errorKind={errorKind}
+                copy={copy}
                 onProductClick={handleProductClick}
                 onPageChange={handlePageChange}
                 onRetry={handleRetry}
+                onChooseAnother={handleChooseAnother}
                 onTextSearchFallback={handleTextSearchFallback}
               />
             </section>
