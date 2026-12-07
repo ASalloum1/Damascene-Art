@@ -68,14 +68,14 @@ function VisualSwatch({ themeId }) {
   );
 }
 
-function ThemeCard({ theme, selected, onSelect }) {
+function ThemeCard({ theme, selected, onSelect, english }) {
   return (
     <button
       type="button"
       className={`${styles.card} ${selected ? styles.cardSelected : ''}`}
       onClick={() => onSelect(theme.id)}
       aria-pressed={selected}
-      aria-label={`اختيار النمط: ${theme.name_ar}`}
+      aria-label={english ? `Choose theme: ${theme.name_en}` : `اختيار النمط: ${theme.name_ar}`}
     >
       <VisualSwatch themeId={theme.id} />
       <div className={styles.cardLabel}>
@@ -116,6 +116,7 @@ function SkeletonCard() {
  *   selectedThemeId  — currently selected id (or null)
  *   onSelect         — (themeId: string) => void
  *   onRetry          — () => void; called when error → retry button is clicked
+ *   english          — staff language preference (labels and messages)
  */
 export default function ThemeStrip({
   themes,
@@ -124,6 +125,7 @@ export default function ThemeStrip({
   selectedThemeId,
   onSelect,
   onRetry,
+  english = false,
 }) {
   if (loading) {
     return (
@@ -131,11 +133,11 @@ export default function ThemeStrip({
         className={styles.stripLoading}
         role="status"
         aria-live="polite"
-        aria-label="جاري تحميل الأنماط"
+        aria-label={english ? 'Loading themes' : 'جاري تحميل الأنماط'}
       >
         <span className={styles.loadingHint}>
           <Loader2 size={16} className={styles.spinner} />
-          <span>جاري تحميل الأنماط...</span>
+          <span>{english ? 'Loading themes...' : 'جاري تحميل الأنماط...'}</span>
         </span>
         <div className={styles.strip}>
           {Array.from({ length: 7 }).map((_, i) => (
@@ -157,7 +159,7 @@ export default function ThemeStrip({
           onClick={onRetry}
         >
           <RefreshCw size={14} />
-          إعادة المحاولة
+          {english ? 'Try again' : 'إعادة المحاولة'}
         </button>
       </div>
     );
@@ -168,7 +170,7 @@ export default function ThemeStrip({
       <div className={styles.errorBox} role="status">
         <AlertCircle size={18} />
         <span className={styles.errorMessage}>
-          لا توجد أنماط متاحة حالياً
+          {english ? 'No themes are available right now' : 'لا توجد أنماط متاحة حالياً'}
         </span>
       </div>
     );
@@ -178,7 +180,7 @@ export default function ThemeStrip({
     <div
       className={styles.strip}
       role="radiogroup"
-      aria-label="قائمة الأنماط"
+      aria-label={english ? 'Themes' : 'قائمة الأنماط'}
     >
       {themes.map((theme) => (
         <ThemeCard
@@ -186,6 +188,7 @@ export default function ThemeStrip({
           theme={theme}
           selected={theme.id === selectedThemeId}
           onSelect={onSelect}
+          english={english}
         />
       ))}
     </div>

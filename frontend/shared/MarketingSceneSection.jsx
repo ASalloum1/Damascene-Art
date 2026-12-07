@@ -29,6 +29,8 @@ import styles from './MarketingSceneSection.module.css';
  *   (`{ id, url, file?, productImageId? }`) so the owner can send its file or saved id
  * @param onAddSceneToGallery `() => void`; append with `addSceneToImages` (or the scene route)
  * @param sceneAdded overrides detection (by URL) of whether the scene is already in the gallery
+ * @param addLabel overrides the add button's text, e.g. «إكمال نشر المشهد» when an approved
+ *   scene still awaits publication (ADR 0011) and the same action retries it
  */
 export default function MarketingSceneSection({
   images = [],
@@ -42,6 +44,7 @@ export default function MarketingSceneSection({
   sceneAdded: sceneAddedOverride,
   maxImages = MAX_GALLERY_IMAGES,
   english = false,
+  addLabel = '',
 }) {
   const titleId = useId();
   const lang = english ? 'en' : 'ar';
@@ -216,7 +219,7 @@ export default function MarketingSceneSection({
             disabled={sceneAdded || isGalleryFull || generating}
           >
             {sceneAdded ? <Check size={16} aria-hidden="true" /> : <ImagePlus size={16} aria-hidden="true" />}
-            {sceneAdded ? (english ? 'Added to gallery' : 'مضافة إلى المعرض') : (english ? 'Add to gallery' : 'إضافة إلى المعرض')}
+            {sceneAdded ? (english ? 'Added to gallery' : 'مضافة إلى المعرض') : addLabel || (english ? 'Add to gallery' : 'إضافة إلى المعرض')}
           </button>
         ) : null}
       </section>
