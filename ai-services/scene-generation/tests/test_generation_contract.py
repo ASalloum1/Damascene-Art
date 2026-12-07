@@ -18,55 +18,56 @@ def decoded(body):
 
 # ── Model and thinking configuration ───────────────────────────────
 
-def test_defaults_are_nano_banana_2_1_with_minimal_edits_and_medium_marketing(monkeypatch):
+def test_defaults_are_flash_lite_with_high_thinking_on_both_paths(monkeypatch):
     from app.config import Settings
 
     for name in ("GEMINI_MODEL", "GEMINI_THINKING_LEVEL", "GEMINI_MARKETING_THINKING_LEVEL"):
         monkeypatch.delenv(name, raising=False)
     defaults = Settings(GEMINI_API_KEY="k", SCENE_SERVICE_API_KEY="s", _env_file=None)
 
-    assert defaults.GEMINI_MODEL == "gemini-nano-banana-2.1"
-    assert defaults.GEMINI_THINKING_LEVEL == "minimal"
-    assert defaults.GEMINI_MARKETING_THINKING_LEVEL == "medium"
+    assert defaults.GEMINI_MODEL == "gemini-3.1-flash-lite-image"
+    assert defaults.GEMINI_THINKING_LEVEL == "high"
+    assert defaults.GEMINI_MARKETING_THINKING_LEVEL == "high"
 
 
 def test_health_reports_the_active_model(api):
-    assert api.get("/health").json()["model"] == "gemini-nano-banana-2.1"
+    assert api.get("/health").json()["model"] == "gemini-3.1-flash-lite-image"
 
 
-def test_customer_edit_uses_minimal_thinking_and_the_configured_model(api):
+def test_customer_edit_uses_high_thinking_and_the_configured_model(api):
     fake = api.fake()
     result = api.post("/customer-edit", files=upload(), data={"prompt": "ضع القطعة على طاولة خشبية"})
 
     assert result.status_code == 200
     call = fake.calls[0]
-    assert call["model"] == "gemini-nano-banana-2.1"
+    assert call["model"] == "gemini-3.1-flash-lite-image"
     assert isinstance(call["config"], types.GenerateContentConfig)
-    assert call["config"].thinking_config.thinking_level == types.ThinkingLevel.MINIMAL
-    assert result.json()["model"] == "gemini-nano-banana-2.1"
+    assert call["config"].thinking_config.thinking_level == types.ThinkingLevel.HIGH
+    assert result.json()["model"] == "gemini-3.1-flash-lite-image"
 
 
-def test_marketing_uses_medium_thinking(api):
+def test_marketing_uses_high_thinking(api):
     fake = api.fake()
     result = api.post("/marketing", files=upload(), data={"theme_id": "old_damascus_wall"})
 
     assert result.status_code == 200
-    assert fake.calls[0]["config"].thinking_config.thinking_level == types.ThinkingLevel.MEDIUM
+    assert fake.calls[0]["model"] == "gemini-3.1-flash-lite-image"
+    assert fake.calls[0]["config"].thinking_config.thinking_level == types.ThinkingLevel.HIGH
 
 
 def test_thinking_levels_and_model_come_from_the_environment(api, monkeypatch):
     from app.config import settings
 
-    monkeypatch.setattr(settings, "GEMINI_MODEL", "gemini-3.1-flash-lite-image")
-    monkeypatch.setattr(settings, "GEMINI_THINKING_LEVEL", "low")
+    monkeypatch.setattr(settings, "GEMINI_MODEL", "gemini-nano-banana-2.1")
+    monkeypatch.setattr(settings, "GEMINI_THINKING_LEVEL", "medium")
     monkeypatch.setattr(settings, "GEMINI_MARKETING_THINKING_LEVEL", "off")
     fake = api.fake()
 
     api.post("/customer-edit", files=upload(), data={"prompt": "edit"})
     api.post("/marketing", files=upload(), data={"theme_id": "polished_marble"})
 
-    assert fake.calls[0]["model"] == "gemini-3.1-flash-lite-image"
-    assert fake.calls[0]["config"].thinking_config.thinking_level == types.ThinkingLevel.LOW
+    assert fake.calls[0]["model"] == "gemini-nano-banana-2.1"
+    assert fake.calls[0]["config"].thinking_config.thinking_level == types.ThinkingLevel.MEDIUM
     # "off" sends no thinking configuration at all, for models that reject it.
     assert fake.calls[1]["config"] is None or fake.calls[1]["config"].thinking_config is None
 

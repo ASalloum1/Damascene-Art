@@ -9,11 +9,12 @@ THINKING_LEVELS = ("off", "minimal", "low", "medium", "high")
 class Settings(BaseSettings):
     GEMINI_API_KEY: str
     SCENE_SERVICE_API_KEY: str
-    GEMINI_MODEL: str = "gemini-nano-banana-2.1"
-    # Customer edits (POST /customer-edit): "minimal" keeps each edit near the base image price.
-    GEMINI_THINKING_LEVEL: str = "minimal"
-    # Marketing scenes (POST /marketing) are published after approval, so they think harder.
-    GEMINI_MARKETING_THINKING_LEVEL: str = "medium"
+    # The owner chose Flash Lite at "high" for both paths after the live round (ADR 0026).
+    GEMINI_MODEL: str = "gemini-3.1-flash-lite-image"
+    # Customer edits (POST /customer-edit). "minimal" is faster (about 5 to 6 s instead of 14 to 18 s).
+    GEMINI_THINKING_LEVEL: str = "high"
+    # Marketing scenes (POST /marketing), published after approval.
+    GEMINI_MARKETING_THINKING_LEVEL: str = "high"
     SCENE_PORT: int = 18003
     MAX_IMAGE_BYTES: int = 10 * 1024 * 1024
     MAX_PROMPT_CHARS: int = 1000

@@ -17,11 +17,20 @@ staff portal.
 
 ## Decision
 
-- The service reads `GEMINI_MODEL` (default `gemini-nano-banana-2.1`), and two
-  thinking levels: `GEMINI_THINKING_LEVEL` for customer edits (default
-  `minimal`, for speed) and `GEMINI_MARKETING_THINKING_LEVEL` for marketing
-  scenes (default `medium`, for fidelity). `off` sends no thinking config.
-  Settings reject unknown levels, because the SDK only warns about them.
+- The service reads one `GEMINI_MODEL` for both paths, default
+  `gemini-3.1-flash-lite-image`, and two thinking levels:
+  `GEMINI_THINKING_LEVEL` for customer edits and
+  `GEMINI_MARKETING_THINKING_LEVEL` for marketing scenes, both default
+  `high`. `off` sends no thinking config. Settings reject unknown levels,
+  because the SDK only warns about them.
+- The owner chose Flash Lite at `high` for both paths after the live
+  comparison on 2026-12-07, replacing the earlier Nano Banana 2.1 default.
+  On the owner's two photos, Flash Lite `high` kept the box's lilac
+  mother-of-pearl and petal layout, while Nano Banana 2.1 kept the shape but
+  whitened the shell and redrew the petals. Flash Lite `high` took 13.9 to
+  18.0 s per image against 18.0 to 22.0 s for Nano Banana 2.1 at `medium`
+  (27.1 s end to end through the admin UI), at about 0.017 USD per 1K image
+  against 0.034 USD.
   Interim thought images are skipped. The responses report the real
   `image_mime`.
 - Customer edits are re-encoded as JPEG in the service with Pillow
@@ -39,6 +48,16 @@ staff portal.
 
 ## Alternatives considered
 
+- **Nano Banana 2.1 (`gemini-nano-banana-2.1`).** The #93 default, kept as a
+  documented alternative: it accepts `minimal`, `medium` and `high`, but in
+  the live round it changed the product's colours and pattern, was slower
+  and cost twice as much per image.
+- **Flash Lite at `minimal`.** Faster (about 5 to 6 s live against 14 to
+  18 s at `high`) and available by setting the level, but `high` was the
+  level the owner compared and approved.
+- **A separate marketing model.** Not needed once both paths use the same
+  model; each path keeps its own thinking level.
+
 - **Resize in Laravel.** Rejected: it needs GD or Imagick on every
   deployment, and the service already has Pillow and the image bytes.
 - **Separate limits for direct and branch scenes.** Rejected: one user could
@@ -49,8 +68,10 @@ staff portal.
 
 ## Consequences
 
-- Live model quality and latency still need the owner's live round
-  (`ai-services/scene-generation/scripts/live_compare.py`, capped at 4
-  generations by default). CI uses a fake Gemini client.
+- The live round ran with `ai-services/scene-generation/scripts/live_compare.py`
+  (capped at 4 generations by default); its report stays outside git. CI
+  uses a fake Gemini client.
+- An `.env` copied from the earlier example keeps Nano Banana 2.1 with
+  `minimal`/`medium` until its `GEMINI_*` lines are updated.
 - The e2e stacks raise the staff limiter, and the customer stack runs a scene
   stand-in, so the suites never call the real service.
