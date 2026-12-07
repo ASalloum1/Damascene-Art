@@ -129,3 +129,40 @@ test('the scene page falls back to an uploaded photo for a product without photo
   await browser.unroute('**/api/staff/scene/marketing');
   await browser.unroute(`**/api/admin/products/${box.id}/images`);
 });
+
+test('an unreadable source photo shows the source error and sends nothing to scene generation', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await browser.setViewport({ width: 1280, height: 900 });
+  await setPreferences(app, browser, 'ar', 'light', 'unreadable-ar-light');
+  const tray = await productGallery(browser, 'Copper Tray');
+  // The chosen photo's own URL answers 500, so `sceneSourceFile` fails before any generation call.
+  const UNREADABLE = '/storage/e2e-scene-source/unreadable-primary.png';
+  await browser.route(`**/api/admin/products/${tray.id}/images`, (route) => route.fulfill({ status: 200, json: { data: { fingerprint: 'unreadable', images: [
+    { id: 990001, is_primary: true, sort_order: 0, source: 'uploaded', image_url: UNREADABLE },
+  ] } } }));
+  let photoReads = 0;
+  await browser.route(`**${UNREADABLE}`, (route) => {
+    photoReads += 1;
+    return route.fulfill({ status: 500, json: { message: 'Server Error' } });
+  });
+  const bodies = await captureGeneration(browser);
+
+  await screen.getByRole('navigation').getByRole('button', 'توليد المشهد التسويقي').tap();
+  await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await choose(main, 'Copper Tray');
+  const picker = main.getByRole('group', 'اختيار صورة المصدر للمشهد التسويقي');
+  await expect(picker.getByRole('button', /^صورة 1/)).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
+  await main.getByRole('button', 'اختيار النمط: دمشق القديمة').tap();
+  const readsBeforeGenerate = photoReads;
+  await main.getByRole('button', 'توليد المشهد').tap();
+
+  await expect(main.getByRole('alert')).toContainText('تعذّر قراءة صورة المصدر. اختر صورة أخرى أو ارفع صورة.', { timeout: 10_000 });
+  expect(photoReads).toBeGreaterThan(readsBeforeGenerate);
+  expect(bodies).toHaveLength(0);
+  await expect(main.getByRole('img', 'المشهد التسويقي المُولَّد')).toHaveCount(0);
+  // Nothing reached the scene service, so the page lets the manager retry at once.
+  await expect(main.getByRole('button', 'توليد المشهد')).toBeEnabled();
+  await browser.unroute('**/api/staff/scene/marketing');
+  await browser.unroute(`**${UNREADABLE}`);
+  await browser.unroute(`**/api/admin/products/${tray.id}/images`);
+});
