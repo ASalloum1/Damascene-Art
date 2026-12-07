@@ -65,7 +65,9 @@ owner's Linux laptop. CI and cloud sessions have no model.
   `agent.extract` or unrecorded `agent.act` steps.
 - Live steps and `e2e explore` run on the laptop. Cloud sessions report them
   as unverified.
-- Judgment steps call the model on every run (two calls per `agent.assert`),
+- Judgment steps call the model on every run (two calls per `agent.assert`,
+  per the e2e skill's
+  [budget table](../.agents/skills/e2e/references/agent.md#budgets-and-cost)),
   so the release live run costs time and subscription quota.
 - `e2e explore` findings are reviewed and confirmed bugs become regression
   tests.
