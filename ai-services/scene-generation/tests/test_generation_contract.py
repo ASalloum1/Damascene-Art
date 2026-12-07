@@ -2,6 +2,8 @@
 import base64
 import io
 
+import pytest
+
 from google.genai import types
 from PIL import Image
 
@@ -80,6 +82,40 @@ def test_an_unknown_thinking_level_is_rejected_at_startup():
 
     with pytest.raises(ValidationError):
         Settings(GEMINI_API_KEY="k", SCENE_SERVICE_API_KEY="s", GEMINI_THINKING_LEVEL="extreme", _env_file=None)
+
+
+@pytest.mark.parametrize(("model", "field", "level"), [
+    ("gemini-3.1-flash-lite-image", "GEMINI_THINKING_LEVEL", "medium"),
+    ("gemini-3.1-flash-lite-image", "GEMINI_MARKETING_THINKING_LEVEL", "medium"),
+    ("gemini-3.1-flash-image", "GEMINI_MARKETING_THINKING_LEVEL", "low"),
+    ("gemini-nano-banana-2.1", "GEMINI_THINKING_LEVEL", "low"),
+])
+def test_a_level_the_known_model_rejects_stops_startup_with_a_clear_message(model, field, level):
+    from pydantic import ValidationError
+
+    from app.config import Settings
+
+    with pytest.raises(ValidationError) as error:
+        Settings(GEMINI_API_KEY="k", SCENE_SERVICE_API_KEY="s", GEMINI_MODEL=model, **{field: level}, _env_file=None)
+
+    message = str(error.value)
+    assert field in message and model in message and level in message
+
+
+@pytest.mark.parametrize(("model", "level"), [
+    ("gemini-3.1-flash-lite-image", "minimal"),
+    ("gemini-3.1-flash-lite-image", "off"),
+    ("gemini-nano-banana-2.1", "medium"),
+    ("gemini-future-image", "low"),
+])
+def test_supported_levels_and_unknown_models_start(model, level):
+    from app.config import Settings
+
+    configured = Settings(
+        GEMINI_API_KEY="k", SCENE_SERVICE_API_KEY="s", GEMINI_MODEL=model,
+        GEMINI_THINKING_LEVEL=level, GEMINI_MARKETING_THINKING_LEVEL=level, _env_file=None,
+    )
+    assert configured.GEMINI_THINKING_LEVEL == level
 
 
 # ── Output image type ───────────────────────────────────────────────

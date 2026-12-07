@@ -22,7 +22,10 @@ staff portal.
   `GEMINI_THINKING_LEVEL` for customer edits and
   `GEMINI_MARKETING_THINKING_LEVEL` for marketing scenes, both default
   `high`. `off` sends no thinking config. Settings reject unknown levels,
-  because the SDK only warns about them.
+  because the SDK only warns about them, and a level the configured model
+  rejects (Flash Lite and 3.1 Flash Image: `minimal`, `high`; Nano Banana
+  2.1: `minimal`, `medium`, `high`), because Google answers every such call
+  with `400 INVALID_ARGUMENT`. Unknown model names pass.
 - The owner chose Flash Lite at `high` for both paths after the live
   comparison on 2026-12-07, replacing the earlier Nano Banana 2.1 default.
   On the owner's two photos, Flash Lite `high` kept the box's lilac

@@ -65,7 +65,7 @@ The thinking level is set per path from `.env` and passed to the SDK as `Generat
 | `GEMINI_THINKING_LEVEL` | `/customer-edit` | `high` (`minimal` is faster: about 5 to 6 s instead of 14 to 18 s live) |
 | `GEMINI_MARKETING_THINKING_LEVEL` | `/marketing` | `high` |
 
-Accepted values are `off`, `minimal`, `low`, `medium` and `high`; `off` sends no thinking configuration, for a model that does not accept one. The service refuses to start with any other value.
+Accepted values are `off`, `minimal`, `low`, `medium` and `high`; `off` sends no thinking configuration, for a model that does not accept one. The service refuses to start with any other value, or with a level that `GEMINI_MODEL` rejects (Google answers those calls with `400 INVALID_ARGUMENT`): `gemini-3.1-flash-lite-image` and `gemini-3.1-flash-image` accept only `minimal` and `high`, and `gemini-nano-banana-2.1` accepts `minimal`, `medium` and `high`. Other model names are not checked. An `.env` that sets Flash Lite with `medium` stops at startup with a message naming the setting.
 
 Every response carries the image's real type in `image_mime` (`image/jpeg`, `image/png` or `image/webp`), read from the bytes, because the model can label JPEG output as PNG. Interim "thought" images are skipped. A customer edit larger than `CUSTOMER_EDIT_MAX_OUTPUT_BYTES` (default 2,000,000 bytes) is re-encoded as JPEG, and downscaled if needed, so it fits the custom-order photo limit of 2 MB (see ADR 0026).
 
