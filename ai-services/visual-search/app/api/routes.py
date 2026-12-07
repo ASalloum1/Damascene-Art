@@ -17,7 +17,8 @@ from fastapi import (
     status,
 )
 
-from app.api.dependencies import get_service
+from app.api.dependencies import get_service, require_api_key
+from app.config import settings
 from app.api.schemas import (
     IndexAddResponse,
     IndexDeleteResponse,
@@ -32,7 +33,12 @@ from app.core.visual_search_service import VisualSearchService
 ServiceDep = Annotated[VisualSearchService, Depends(get_service)]
 
 
-router = APIRouter(prefix="/api/v1", tags=["visual-search"])
+# Every route is internal: Laravel's bridge and the outbox sync send the key.
+router = APIRouter(
+    prefix="/api/v1",
+    tags=["visual-search"],
+    dependencies=[Depends(require_api_key)],
+)
 
 
 # === Indexing ===
@@ -128,6 +134,10 @@ async def search_similar(
     file: Annotated[UploadFile, File(description="Query image.")],
     k: Annotated[int, Form(ge=1, le=100, description="Top K results.")] = 10,
     all_matches: Annotated[bool, Form(description="Return every indexed image hit for product-level grouping.")] = False,
+    min_score: Annotated[float | None, Form(ge=-1.0, le=1.0, description=(
+        "Override the configured similarity threshold for this request, e.g. -1 to read "
+        "raw scores while calibrating. Only reachable with the internal key."
+    ))] = None,
 ):
     """
     Encode the uploaded image and return the K most visually similar items
@@ -135,7 +145,9 @@ async def search_similar(
     product search adapters can request all indexed hits before grouping
     images into product cards.
 
-    Returns an empty result list if the index is empty.
+    Hits scoring below `min_score` (the configured threshold unless the
+    request overrides it) are dropped, so an unrelated image returns an
+    empty list. Returns an empty result list if the index is empty.
     """
     _validate_image_upload(file)
     image_bytes = await file.read()
@@ -151,15 +163,18 @@ async def search_similar(
         )
     elapsed_ms = (time.perf_counter() - start) * 1000
 
+    threshold = settings.min_score if min_score is None else min_score
     hits = [
         SearchHit(item_id=r.item_id, score=r.score, rank=r.rank)
         for r in results
+        if r.score >= threshold
     ]
     return SearchResponse(
         query_processed=True,
         results_count=len(hits),
         results=hits,
         response_time_ms=round(elapsed_ms, 2),
+        min_score=threshold,
     )
 
 

@@ -1,2 +1,10 @@
-# Install after requirements.txt to run the visual-search contract tests.
+# Contract tests use fake encoders and indexes, so they need no torch,
+# transformers, faiss, or model weights. Install into a fresh venv with:
+#   pip install -r requirements-test.txt
+fastapi==0.115.5
+httpx==0.28.1
+numpy==2.1.3
+pillow==11.0.0
+pydantic-settings==2.6.1
+python-multipart==0.0.17
 pytest==8.3.4
