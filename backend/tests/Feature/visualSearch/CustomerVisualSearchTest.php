@@ -197,6 +197,20 @@ class CustomerVisualSearchTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_out_of_range_paging_is_clamped_instead_of_blaming_the_photo(): void
+    {
+        Http::fake([self::SERVICE_URL.'/api/v1/search' => Http::response(['results' => []])]);
+
+        $this->post('/api/visual-search', [
+            'file' => $this->fakeSearchImage(),
+            'page' => 0,
+            'per_page' => 'abc',
+        ], ['Accept' => 'application/json'])
+            ->assertOk()
+            ->assertJsonPath('pagination.page', 1)
+            ->assertJsonPath('pagination.per_page', 1);
+    }
+
     public function test_files_over_ten_megabytes_get_an_arabic_413(): void
     {
         Http::fake();

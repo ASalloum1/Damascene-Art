@@ -29,6 +29,7 @@ class VisualSearchController extends Controller
      */
     public function search(Request $request): JsonResponse
     {
+        // Paging is clamped rather than validated, so a 422 always means the photo.
         $page = max(1, min(10000, (int) $request->input('page', 1)));
         $perPage = max(1, min(100, (int) $request->input('per_page', 10)));
         $file = $request->file('file');
@@ -39,8 +40,6 @@ class VisualSearchController extends Controller
 
         $validator = Validator::make($request->all(), [
             'file' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp'],
-            'page' => ['sometimes', 'integer', 'min:1', 'max:10000'],
-            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ]);
         if ($validator->fails()) {
             return response()->json([
