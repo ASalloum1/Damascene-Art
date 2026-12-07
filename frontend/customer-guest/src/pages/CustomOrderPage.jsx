@@ -294,7 +294,7 @@ export function CustomOrderPage() {
   };
 
   return (
-    <div className={styles.container}>
+    <div className={styles.container} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}>
       <SectionHeader title={t.title} subtitle={t.subtitle} />
       <div className={styles.card}>
         <p className={styles.intro}>{t.intro}</p>

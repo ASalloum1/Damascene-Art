@@ -31,7 +31,7 @@
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
   font-family: var(--font-arabic);
-  direction: rtl;
+  direction: inherit;
   background-color: var(--color-cream);
   color: var(--color-navy-light);
   box-sizing: border-box;
