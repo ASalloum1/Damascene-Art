@@ -62,6 +62,17 @@
   border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) var(--radius-sm);
 }
 
+/* Dark appearance: the drawer remaps the cream tokens, so user text needs light ink. */
+[data-auth-theme='dark'] .user {
+  color: var(--color-ivory);
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-auth-theme='system'] .user {
+    color: var(--color-ivory);
+  }
+}
+
 /* ── Assistant: cool cream/glass tablet ───────────────────────── */
 .assistant {
   background: var(--color-cream);
@@ -96,8 +107,50 @@
   word-break: break-word;
 }
 
-.line {
-  display: inline;
+/* ── Formatted reply (safe Markdown subset, see chatbotMarkdown.js) ── */
+.paragraph,
+.heading,
+.list {
+  margin: 0;
+}
+
+.paragraph + .paragraph,
+.paragraph + .heading,
+.paragraph + .list,
+.list + .paragraph,
+.list + .heading,
+.list + .list,
+.heading + .list,
+.heading + .paragraph {
+  margin-top: var(--space-2);
+}
+
+.heading {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.5;
+  color: inherit;
+}
+
+.list {
+  padding-inline-start: var(--space-5);
+  white-space: normal;
+}
+
+.list li + li {
+  margin-top: var(--space-1);
+}
+
+.content strong {
+  font-weight: var(--font-weight-bold);
+}
+
+.code {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.9em;
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--color-gold-alpha-10);
 }
 
 .link {

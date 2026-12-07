@@ -6,15 +6,16 @@
  * Props: none.
  */
 
+import { CHATBOT_COPY_AR } from './chatbotCopy.js';
 import styles from './ChatbotTypingIndicator.module.css';
 
-export function ChatbotTypingIndicator() {
+export function ChatbotTypingIndicator({ copy = CHATBOT_COPY_AR }) {
   return (
     <div
       className={styles.row}
       role="status"
       aria-live="polite"
-      aria-label="المساعد يكتب"
+      aria-label={copy.typing}
     >
       <div className={styles.bubble} aria-hidden="true">
         <span className={`${styles.dot} ${styles.dot1}`} />

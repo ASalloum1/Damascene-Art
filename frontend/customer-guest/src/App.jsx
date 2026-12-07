@@ -487,6 +487,7 @@ function AppContent() {
         <Footer onNavigate={handleNavigate} />
       </div>
       <ChatbotFab
+        english={english}
         open={chatbotOpen}
         onToggle={handleToggleChatbot}
         hidden={

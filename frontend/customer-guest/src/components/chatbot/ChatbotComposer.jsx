@@ -21,6 +21,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Send, Square } from 'lucide-react';
+import { CHATBOT_COPY_AR } from './chatbotCopy.js';
 import styles from './ChatbotComposer.module.css';
 
 const MAX_ROWS = 5;
@@ -34,6 +35,7 @@ export function ChatbotComposer({
   isAwaitingResponse,
   isOffline,
   maxLength = 500,
+  copy = CHATBOT_COPY_AR,
 }) {
   const textareaRef = useRef(null);
   const [shake, setShake] = useState(false);
@@ -114,13 +116,9 @@ export function ChatbotComposer({
           value={value}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
-          placeholder={
-            isOffline
-              ? 'أنت غير متصل بالإنترنت…'
-              : 'اكتب سؤالك هنا…'
-          }
+          placeholder={isOffline ? copy.offlinePlaceholder : copy.placeholder}
           rows={1}
-          aria-label="رسالة إلى المساعد الذكي"
+          aria-label={copy.inputLabel}
           aria-multiline="true"
           disabled={isOffline}
         />
@@ -130,7 +128,7 @@ export function ChatbotComposer({
           className={`${styles.sendBtn} ${isAwaitingResponse ? styles.sendBtnStop : ''}`}
           onClick={handleSend}
           disabled={sendDisabled}
-          aria-label={isAwaitingResponse ? 'إيقاف التوليد' : 'إرسال'}
+          aria-label={isAwaitingResponse ? copy.stop : copy.send}
         >
           {isAwaitingResponse ? (
             <Square size={16} strokeWidth={2.4} fill="currentColor" aria-hidden="true" />
@@ -141,7 +139,7 @@ export function ChatbotComposer({
       </div>
 
       <div className={styles.meta}>
-        <span className={styles.hint}>اضغط Enter للإرسال • Shift + Enter لسطر جديد</span>
+        <span className={styles.hint}>{copy.hint}</span>
         <span className={counterClass} aria-live="polite">
           {length}/{maxLength}
         </span>
