@@ -367,7 +367,8 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await onlineNavigation.getByRole('button', 'توليد المشهد التسويقي').tap();
   await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await chooseProduct('Mosaic Mirror');
-  await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles('tests/fixtures/product-request.png');
+  // No upload: the product's primary photo is the default source, read through the real backend (#97 §3).
+  await expect(main.getByRole('group', 'اختيار صورة المصدر للمشهد التسويقي').getByRole('button', /^صورة 1/)).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
   await chooseTheme();
   const [generatedResponse] = await Promise.all([
     browser.waitForResponse('**/api/staff/scene/marketing'),

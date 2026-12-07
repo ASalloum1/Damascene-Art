@@ -452,6 +452,8 @@ export default function MarketingScenePage() {
           status: err.status,
         });
         setError(t.sourceFetchFailed);
+        // Nothing reached the scene service, so picking another photo may retry at once.
+        lastSubmitAt.current = 0;
         return;
       }
       if (err instanceof SceneApiError && err.status === 403) {
