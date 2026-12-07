@@ -1,8 +1,6 @@
 import json
 import logging
-import chromadb
-from chromadb.config import Settings as ChromaSettings
-from sentence_transformers import SentenceTransformer
+from functools import lru_cache
 
 from app.config import settings
 
@@ -15,41 +13,52 @@ logger = logging.getLogger(__name__)
 
 
 class EmbeddingService:
-    """Handles embedding generation and ChromaDB operations."""
+    """Embeds text and stores/searches the KB in a ChromaDB collection.
 
-    def __init__(self):
-        logger.info(f"Loading embedding model: {settings.EMBEDDING_MODEL}...")
-        self.model = SentenceTransformer(settings.EMBEDDING_MODEL)
-        logger.info("Embedding model loaded.")
+    The encoder (a SentenceTransformer) and the ChromaDB client are loaded
+    lazily, so importing this module stays cheap. Tests pass fakes instead.
+    """
 
-        self.client = chromadb.PersistentClient(
-            path=settings.CHROMA_DB_PATH,
-            settings=ChromaSettings(anonymized_telemetry=False),
+    def __init__(self, encoder=None, client=None):
+        if encoder is None:
+            from sentence_transformers import SentenceTransformer
+
+            logger.info("EmbeddingService: loading embedding model %s", settings.EMBEDDING_MODEL)
+            encoder = SentenceTransformer(settings.EMBEDDING_MODEL)
+        if client is None:
+            import chromadb
+            from chromadb.config import Settings as ChromaSettings
+
+            client = chromadb.PersistentClient(
+                path=settings.CHROMA_DB_PATH,
+                settings=ChromaSettings(anonymized_telemetry=False),
+            )
+
+        self.model = encoder
+        self.client = client
+        self.collection = self._open_collection()
+        logger.info(
+            "EmbeddingService: collection '%s' ready with %d documents",
+            settings.COLLECTION_NAME,
+            self.collection.count(),
         )
-        self.collection = self.client.get_or_create_collection(
+
+    def _open_collection(self):
+        return self.client.get_or_create_collection(
             name=settings.COLLECTION_NAME,
             metadata={"hnsw:space": "cosine"},
         )
-        logger.info(
-            f"ChromaDB collection '{settings.COLLECTION_NAME}' ready. "
-            f"Documents: {self.collection.count()}"
-        )
+
+    def count(self) -> int:
+        return self.collection.count()
 
     def embed_query(self, text: str) -> list[float]:
         """Embed a user query using the e5 'query:' prefix."""
-        embedding = self.model.encode(
-            f"query: {text}",
-            normalize_embeddings=True,
-        )
-        return embedding.tolist()
+        return self.model.encode(f"query: {text}", normalize_embeddings=True).tolist()
 
     def embed_passage(self, text: str) -> list[float]:
         """Embed a KB passage using the e5 'passage:' prefix."""
-        embedding = self.model.encode(
-            f"passage: {text}",
-            normalize_embeddings=True,
-        )
-        return embedding.tolist()
+        return self.model.encode(f"passage: {text}", normalize_embeddings=True).tolist()
 
     def search(self, query: str, top_k: int = None) -> list[dict]:
         """Search the vector DB for relevant QA pairs."""
@@ -59,19 +68,14 @@ class EmbeddingService:
         if self.collection.count() == 0:
             return []
 
-        query_embedding = self.embed_query(query)
-
         results = self.collection.query(
-            query_embeddings=[query_embedding],
+            query_embeddings=[self.embed_query(query)],
             n_results=top_k,
         )
 
         contexts = []
         if results and results["metadatas"]:
-            for meta, distance in zip(
-                results["metadatas"][0],
-                results["distances"][0],
-            ):
+            for meta, distance in zip(results["metadatas"][0], results["distances"][0]):
                 contexts.append({
                     "question_ar": meta.get("question_ar", ""),
                     "answer_ar": meta.get("answer_ar", ""),
@@ -83,46 +87,42 @@ class EmbeddingService:
 
         return contexts
 
-    def ingest_knowledge_base(self, kb_path: str = None):
-        """Load the KB JSON and ingest into ChromaDB."""
+    def ingest_knowledge_base(self, kb_path: str = None, force: bool = False):
+        """Load the KB JSON into ChromaDB.
+
+        Without `force`, an index that already holds as many documents as the
+        KB is kept. With `force`, the collection is dropped and rebuilt, so an
+        edited KB of the same size is re-indexed.
+        """
         if kb_path is None:
             kb_path = settings.KB_FILE_PATH
 
         with open(kb_path, "r", encoding="utf-8") as f:
             kb_data = json.load(f)
 
-        # Check if already ingested
-        if self.collection.count() >= len(kb_data):
-            logger.info(f"KB already ingested ({self.collection.count()} documents). Skipping.")
+        current = self.collection.count()
+        if not force and current >= len(kb_data):
+            logger.info("EmbeddingService.ingest_knowledge_base: %d documents already indexed, skipping", current)
             return
 
-        # Clear existing data for fresh ingestion
-        if self.collection.count() > 0:
-            logger.info("Clearing existing collection for re-ingestion...")
+        if current > 0:
+            logger.info("EmbeddingService.ingest_knowledge_base: clearing %d documents for re-ingestion", current)
             self.client.delete_collection(settings.COLLECTION_NAME)
-            self.collection = self.client.get_or_create_collection(
-                name=settings.COLLECTION_NAME,
-                metadata={"hnsw:space": "cosine"},
-            )
+            self.collection = self._open_collection()
 
-        logger.info(f"Ingesting {len(kb_data)} QA pairs...")
+        logger.info("EmbeddingService.ingest_knowledge_base: ingesting %d QA pairs", len(kb_data))
 
         batch_size = 64
         for i in range(0, len(kb_data), batch_size):
             batch = kb_data[i : i + batch_size]
 
-            ids = []
-            documents = []
-            embeddings = []
-            metadatas = []
-
+            ids, documents, embeddings, metadatas = [], [], [], []
             for item in batch:
                 # Combine both languages for bilingual search
                 combined = (
                     f"{item['question_ar']} {item['answer_ar']} "
                     f"{item['question_en']} {item['answer_en']}"
                 )
-
                 ids.append(item["id"])
                 documents.append(combined)
                 embeddings.append(self.embed_passage(combined))
@@ -135,18 +135,13 @@ class EmbeddingService:
                     "tags": ",".join(item.get("tags", [])),
                 })
 
-            self.collection.add(
-                ids=ids,
-                documents=documents,
-                embeddings=embeddings,
-                metadatas=metadatas,
-            )
+            self.collection.add(ids=ids, documents=documents, embeddings=embeddings, metadatas=metadatas)
+            logger.info("Ingested %d/%d", min(i + batch_size, len(kb_data)), len(kb_data))
 
-            progress = min(i + batch_size, len(kb_data))
-            logger.info(f"Ingested {progress}/{len(kb_data)}")
-
-        logger.info(f"Ingestion complete. Total documents: {self.collection.count()}")
+        logger.info("Ingestion complete. Total documents: %d", self.collection.count())
 
 
-# Singleton instance
-embedding_service = EmbeddingService()
+@lru_cache(maxsize=1)
+def get_embedding_service() -> EmbeddingService:
+    """The process-wide service, built on first use (loads the model)."""
+    return EmbeddingService()

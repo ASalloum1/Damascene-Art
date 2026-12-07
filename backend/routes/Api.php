@@ -80,7 +80,8 @@ Route::middleware(AuthenticatePhoneScanner::class)->group(function (): void {
 
 // Customer chat widget: open to guests (the widget sends no token).
 // The chatbot service has no rate limit of its own (INTEGRATION.md section 7).
-Route::post('chat', [ChatbotController::class, 'send'])->middleware('throttle:10,1');
+// The 'chat' limiter (AppServiceProvider) allows 10 messages a minute per IP.
+Route::post('chat', [ChatbotController::class, 'send'])->middleware('throttle:chat');
 Route::get('chat/health', [ChatbotController::class, 'health'])->middleware('throttle:30,1');
 
 // Customer visual search returns product cards resolved from indexed gallery

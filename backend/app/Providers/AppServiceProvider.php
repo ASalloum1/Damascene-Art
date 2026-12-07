@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Auth\PortalSessionManager;
+use App\Http\Controllers\ChatbotController;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -46,6 +47,16 @@ class AppServiceProvider extends ServiceProvider
             $scope = $request->attributes->get('portal.scope');
 
             return $scope && $request->hasSession() ? Auth::guard($scope)->user() : null;
+        });
+        // POST /api/chat: guests included, so the key is the IP. The body
+        // carries the error_code the chat widget reads (useChatbot.js).
+        RateLimiter::for('chat', function (Request $request): Limit {
+            return Limit::perMinute((int) config('services.chatbot.per_minute', 10))
+                ->by('chat:'.$request->ip())
+                ->response(fn (Request $request, array $headers) => response()->json([
+                    'error_code' => 'rate_limited',
+                    'message' => ChatbotController::RATE_LIMITED_MESSAGE,
+                ], 429, $headers));
         });
         // POST /api/scene/customer-edit: every call is a billed image
         // generation. The answer carries the error_code the scene editor

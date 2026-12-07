@@ -106,7 +106,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/staff/me` | Staff session bootstrap and identity check. |
 | `POST` | `/customers/register` | Customer registration page. Sign in through `/customers/login` after registration. |
 | `POST` | `/chat` | Customer site chatbot drawer (`src/api/chatbotApi.js`, `sendMessage`). Open to guests, rate-limited. |
-| `GET` | `/chat/health` | Customer site chatbot drawer (`checkHealth`), called after three failed messages to decide whether to show the "service down" state. |
+| `GET` | `/chat/health` | Readiness probe for operators and monitoring; the customer drawer shows its "service down" banner after three consecutive failed messages without calling it (ADR 0025). |
 | `GET` | `/customers/scene/themes` | Customer scene editor; requires a customer session. |
 | `GET` | `/staff/scene/themes` | Marketing scene pages; requires a staff session. |
 | `POST` | `/staff/scene/marketing` | Admin or online-manager marketing editor, and add-window scene drafts (admin, online manager, store manager); requires the staff session and an allowed actor type. |
@@ -459,6 +459,7 @@ Configuration in `backend/.env`:
 | `CHATBOT_URL` | Base URL of the chatbot service, for example `http://127.0.0.1:18001`. Empty means the chatbot is off and both routes return `503`. |
 | `CHATBOT_API_KEY` | Same value as the service's `API_KEY`. Leave both empty to turn auth off locally. |
 | `CHATBOT_TIMEOUT` | Optional, seconds, default `55`: just under the chat widget's own 60 s abort. |
+| `CHATBOT_PER_MINUTE` | Optional, default `10`: messages per minute per IP on `POST /chat`. |
 
 These two routes do not use the usual `{message, data}` envelope: the success bodies are the chatbot service's own shapes, because the chat widget reads them as is.
 
@@ -468,7 +469,14 @@ Send one customer message with the recent conversation and get the assistant's a
 
 Auth: none (guests and logged-in customers alike)
 
-Rate limit: 10 requests per minute per IP (`429` after that).
+Rate limit: 10 requests per minute per IP (`CHATBOT_PER_MINUTE`), failed ones included. The 11th answers `429`:
+
+```json
+{
+  "error_code": "rate_limited",
+  "message": "وصلت إلى الحد المسموح من الرسائل خلال دقيقة. يرجى الانتظار قليلاً ثم المحاولة مجدداً."
+}
+```
 
 Body:
 
@@ -502,12 +510,12 @@ Success `200`:
 
 ```json
 {
-  "response": "نعم، نوفّر خدمة الشحن إلى جميع أنحاء العالم...",
+  "response": "نركّز حالياً على التوصيل داخل سوريا...",
   "session_id": "6f1c2a7e-3b0d-4c55-9a1e-2f0e8f1d4b11"
 }
 ```
 
-Service unavailable `503` (not configured, timeout, connection refused, or an error from the service; the service URL, key and error body are never returned):
+Service unavailable `503` (not configured, timeout, connection refused, or an error from the service, including the LLM provider's own errors: missing key, rejected key, provider quota `429`, provider down or timeout; the service URL, key and error body are never returned):
 
 ```json
 {
@@ -518,12 +526,12 @@ Service unavailable `503` (not configured, timeout, connection refused, or an er
 Possible errors:
 
 - `422` validation failed (common validation shape)
-- `429` too many requests
-- `503` chatbot service unavailable
+- `429` the customer's chat limit (body above)
+- `503` chatbot service or LLM provider unavailable
 
 ### GET `/chat/health`
 
-Check whether the chatbot service is up.
+Check whether the chatbot service is ready: `200` only when the service reports `status: ok` with `kb_size > 0` (an ingested knowledge base and a configured LLM key).
 
 Auth: none
 
@@ -541,9 +549,7 @@ Success `200`:
 }
 ```
 
-`kb_size` of `0` means the knowledge base has not been ingested yet.
-
-Service unavailable `503`: same body as `POST /chat`.
+Service unavailable `503`: same body as `POST /chat`, also when the service is up but reports `degraded` or `kb_size` `0` (knowledge base not ingested).
 
 ## Scene generation
 

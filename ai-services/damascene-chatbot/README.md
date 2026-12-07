@@ -63,6 +63,14 @@ python scripts/ingest.py
 ```
 
 This embeds all 2,035 QA pairs into ChromaDB. Takes ~5-10 minutes on CPU.
+After editing `damascene_knowledge_base.json`, rebuild the index with
+`python scripts/ingest.py --force`; without it an index of the same size is kept.
+
+The policy answers (payment, shipping, returns, tracking) follow the app: cash
+on delivery only, the fee and delivery estimate shown at checkout, and returns
+through an optional return request and a return visit at any branch.
+`tests/test_knowledge_base.py` fails when an answer promises cards, PayPal,
+store credit, SMS/WhatsApp tracking, refund timeframes or a fixed return window.
 
 ### 5. Start the server
 
@@ -70,26 +78,26 @@ This embeds all 2,035 QA pairs into ChromaDB. Takes ~5-10 minutes on CPU.
 python scripts/run.py
 ```
 
-Server starts at `http://localhost:8000`.
+Server starts at `http://127.0.0.1:18001`.
 
 ### 6. Test it
 
 ```bash
 # Health check
-curl http://localhost:8000/health
+curl http://127.0.0.1:18001/health
 
 # Chat (Arabic)
-curl -X POST http://localhost:8000/chat \
+curl -X POST http://127.0.0.1:18001/chat \
   -H "Content-Type: application/json" \
   -d '{"message": "ما هي طريقة العناية بالصندوق الخشبي المطعم بالصدف؟", "session_id": "test-1"}'
 
 # Chat (English)
-curl -X POST http://localhost:8000/chat \
+curl -X POST http://127.0.0.1:18001/chat \
   -H "Content-Type: application/json" \
   -d '{"message": "Do you ship internationally?", "session_id": "test-2"}'
 
 # Debug: search KB without generating response
-curl -X POST "http://localhost:8000/search?query=shipping+to+europe&top_k=3"
+curl -X POST "http://127.0.0.1:18001/search?query=shipping+to+europe&top_k=3"
 ```
 
 ## API Endpoints
@@ -118,10 +126,29 @@ curl -X POST "http://localhost:8000/search?query=shipping+to+europe&top_k=3"
 **Response:**
 ```json
 {
-  "response": "نعم، نوفّر خدمة الشحن إلى جميع أنحاء العالم...",
+  "response": "نركّز حالياً على التوصيل داخل سوريا...",
   "session_id": "unique-session-id"
 }
 ```
+
+## Tests
+
+The contract tests run on a fake LLM client and fake embeddings, so they need
+neither chromadb nor sentence-transformers, no model weights and no key:
+
+```bash
+python -m venv .venv && .venv/bin/pip install -r requirements-test.txt
+.venv/bin/python -m pytest -q
+```
+
+CI runs them in the `chatbot-tests` job.
+
+## Out of scope: multi-agent upgrade
+
+The current service is a fixed RAG pipeline over the knowledge base. A later
+upgrade to a multi-agent design (for example Google ADK: a conversation agent,
+an agent that searches the live product database, and product suggestions) is
+future work outside the scope of the #93 audit and #118.
 
 ## Project Structure
 
@@ -131,14 +158,18 @@ damascene-chatbot/
 │   ├── __init__.py
 │   ├── config.py          # Environment configuration
 │   ├── embeddings.py      # ChromaDB + embedding model
+│   ├── errors.py          # Typed failures and their HTTP statuses
+│   ├── language.py        # Session language (short replies keep it)
 │   ├── llm.py             # OpenAI-compatible LLM client
 │   ├── prompts.py         # System prompts (AR/EN)
 │   └── main.py            # FastAPI app + endpoints
 ├── scripts/
 │   ├── ingest.py          # KB ingestion script
 │   └── run.py             # Server start script
+├── tests/                 # pytest suite on fakes
 ├── .env.example
 ├── requirements.txt
+├── requirements-test.txt
 ├── damascene_knowledge_base.json
 └── README.md
 ```
@@ -159,7 +190,7 @@ class ChatbotService
 
     public function __construct()
     {
-        $this->ragUrl = config('services.chatbot.url', 'http://localhost:8000');
+        $this->ragUrl = config('services.chatbot.url', 'http://127.0.0.1:18001');
     }
 
     public function chat(string $message, string $sessionId, array $history = []): array
@@ -188,7 +219,7 @@ class ChatbotService
 ```php
 // config/services.php — add:
 'chatbot' => [
-    'url' => env('CHATBOT_SERVICE_URL', 'http://localhost:8000'),
+    'url' => env('CHATBOT_SERVICE_URL', 'http://127.0.0.1:18001'),
 ],
 ```
 

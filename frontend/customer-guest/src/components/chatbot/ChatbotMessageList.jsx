@@ -29,6 +29,7 @@ export function ChatbotMessageList({
   isAwaitingResponse = false,
   streamingMessageId,
   onRetry,
+  copy,
 }) {
   // Find the id of the most-recent errored message — only that bubble shows a retry button.
   const lastErroredId = useMemo(() => {
@@ -84,9 +85,10 @@ export function ChatbotMessageList({
             message={msg}
             isStreaming={streamingMessageId === msg.id}
             onRetry={msg.id === lastErroredId ? onRetry : undefined}
+            copy={copy}
           />
         ))}
-        {showTyping ? <ChatbotTypingIndicator /> : null}
+        {showTyping ? <ChatbotTypingIndicator copy={copy} /> : null}
       </div>
     </div>
   );

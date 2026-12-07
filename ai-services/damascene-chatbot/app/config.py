@@ -11,6 +11,10 @@ class Settings:
     )
     LLM_API_KEY: str = os.getenv("LLM_API_KEY", "")
     LLM_MODEL: str = os.getenv("LLM_MODEL", "gemini-3.5-flash")
+    # Seconds per provider call. Stays under Laravel's CHATBOT_TIMEOUT (55 s).
+    LLM_TIMEOUT: float = float(os.getenv("LLM_TIMEOUT", "40"))
+    # Low temperature keeps answers close to the store's facts.
+    LLM_TEMPERATURE: float = float(os.getenv("LLM_TEMPERATURE", "0.3"))
 
     # Embedding
     EMBEDDING_MODEL: str = os.getenv("EMBEDDING_MODEL", "intfloat/multilingual-e5-large")
@@ -20,8 +24,8 @@ class Settings:
     KB_FILE_PATH: str = os.getenv("KB_FILE_PATH", "./damascene_knowledge_base.json")
 
     # Server
-    HOST: str = os.getenv("HOST", "0.0.0.0")
-    PORT: int = int(os.getenv("PORT", "8000"))
+    HOST: str = os.getenv("HOST", "127.0.0.1")
+    PORT: int = int(os.getenv("PORT", "18001"))
     TOP_K: int = int(os.getenv("TOP_K", "5"))
     COLLECTION_NAME: str = "damascene_kb"
 

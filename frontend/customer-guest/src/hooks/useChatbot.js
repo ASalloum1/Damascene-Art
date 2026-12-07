@@ -10,10 +10,13 @@
 //   idle         ── sendMessage() ──▶ sending
 //   sending      ── 200 OK ──▶ streaming (typewriter)
 //   sending      ── 422 ──▶ error (kind: 'too_long')
+//   sending      ── 429 ──▶ error (kind: 'rate_limited', the chat usage limit)
 //   sending      ── 5xx / network ──▶ error (kind: 'server' | 'network')
 //   sending      ── abort ──▶ idle
 //   streaming    ── typewriter done / stop() ──▶ idle
-//   error        ── 3 consecutive + health fails ──▶ service_down
+//   error        ── 3 consecutive server/network failures ──▶ service_down
+//                   (no health gate: a provider outage leaves /health up,
+//                   see decisions/0025-chatbot-failure-and-limit-contract.md)
 //   any          ── isOffline true on send ──▶ momentarily 'offline'
 //
 // Memory-leak defenses (all six are mandatory, mirrored from
@@ -46,7 +49,10 @@ const SEND_TIMEOUT_MS = 60_000;
 const TYPEWRITER_PER_GRAPHEME_MS = 12;
 const TYPEWRITER_MAX_TOTAL_MS = 1500;
 const FAILURE_THRESHOLD = 3;
+// Stored with the error bubble as a fallback; the bubble renders the copy for
+// error.kind in the visitor's current language (components/chatbot/chatbotCopy.js).
 const ERR_MSG_TOO_LONG = 'الرسالة غير صالحة';
+const ERR_MSG_RATE_LIMITED = 'وصلت إلى الحد المسموح من الرسائل خلال دقيقة.';
 const ERR_MSG_SERVER = 'تعذّر الوصول إلى المساعد. حاول مجدداً.';
 const ERR_MSG_NETWORK = 'يبدو أنك غير متصل بالإنترنت. حاول مجدداً.';
 
@@ -151,6 +157,9 @@ function classifyError(err) {
   if (err && err.status === 422) {
     return { kind: 'too_long', message: ERR_MSG_TOO_LONG, role: 'system' };
   }
+  if (err && err.status === 429) {
+    return { kind: 'rate_limited', message: ERR_MSG_RATE_LIMITED, role: 'assistant' };
+  }
   if (err && typeof err.status === 'number' && err.status >= 500) {
     return { kind: 'server', message: ERR_MSG_SERVER, role: 'assistant' };
   }
@@ -167,7 +176,7 @@ function classifyError(err) {
  * @property {'user'|'assistant'|'system'} role
  * @property {string} content
  * @property {number} createdAt
- * @property {{ kind: 'network'|'server'|'too_long', message: string } | null} [error]
+ * @property {{ kind: 'network'|'server'|'too_long'|'rate_limited', message: string } | null} [error]
  */
 
 /**
@@ -224,7 +233,6 @@ export function useChatbot() {
   const placeholderIdRef = useRef(null);
   const lastUserMessageRef = useRef(null);
   const consecutiveFailRef = useRef(0);
-  const healthInflightRef = useRef(false);
 
   // Typewriter.
   const typewriterRafRef = useRef(null);
@@ -664,26 +672,12 @@ export function useChatbot() {
       );
       setStatus('error');
 
-      // 422 (validation) is a user-input problem, not a service problem —
-      // don't count it toward the service_down threshold.
-      if (classified.kind !== 'too_long') {
+      // 422 (validation) and 429 (usage limit) are not service problems —
+      // don't count them toward the service_down threshold.
+      if (classified.kind === 'server' || classified.kind === 'network') {
         consecutiveFailRef.current += 1;
-        if (
-          consecutiveFailRef.current >= FAILURE_THRESHOLD &&
-          !healthInflightRef.current
-        ) {
-          healthInflightRef.current = true;
-          chatbotApi
-            .checkHealth()
-            .then(() => {
-              healthInflightRef.current = false;
-              // Health passed — leave status at 'error' (the user's last
-              // attempt still failed) but don't escalate to service_down.
-            })
-            .catch(() => {
-              healthInflightRef.current = false;
-              if (mountedRef.current) setStatus('service_down');
-            });
+        if (consecutiveFailRef.current >= FAILURE_THRESHOLD) {
+          setStatus('service_down');
         }
       }
       return;
@@ -745,6 +739,17 @@ export function useChatbot() {
   const retryLast = useCallback(async () => {
     const last = lastUserMessageRef.current;
     if (!last) return;
+    // Replace the failed exchange instead of stacking a second copy: drop the
+    // trailing error bubble and the user message it answered. performSend
+    // re-adds the message, and the history it sends no longer repeats it.
+    const current = messagesRef.current || [];
+    const tail = current[current.length - 1];
+    const beforeTail = current[current.length - 2];
+    if (tail?.error && beforeTail?.role === 'user' && beforeTail.content === last) {
+      const next = current.slice(0, -2);
+      messagesRef.current = next;
+      if (mountedRef.current) setMessages(next);
+    }
     // Preserve a draft the user typed in the meantime.
     const currentDraft = inputDraftRef.current;
     await performSend(last);

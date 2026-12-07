@@ -1,0 +1,9 @@
+# The chatbot contract tests run on fakes, so they need neither chromadb nor
+# sentence-transformers (and no model weights). Install this file alone:
+#   pip install -r requirements-test.txt && python -m pytest
+fastapi==0.115.6
+pydantic==2.10.4
+openai==1.59.4
+python-dotenv==1.0.1
+httpx==0.29.0
+pytest==8.3.4

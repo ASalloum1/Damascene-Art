@@ -42,6 +42,46 @@
   font-family: var(--font-arabic);
 }
 
+/* ── Dark appearance ──────────────────────────────────────────
+   Follows the visitor's appearance preference (data-auth-theme, like
+   LoginPage). Tokens are remapped on the drawer. The right-hand sides use the
+   :root aliases (--color-ink*, --color-ivory*), which keep their original
+   values, because a remapped token on the same element would chain (cream-dark
+   → navy-light → cream). The navy header uses the same aliases and stays as is. */
+.drawer[data-auth-theme='dark'] {
+  --color-white: var(--color-navy-mid);
+  --color-cream: var(--color-navy-deep);
+  --color-cream-dark: var(--color-ink-soft);
+  --color-cream-mid: var(--color-ink-soft);
+  --color-navy: var(--color-ivory-mid);
+  --color-navy-light: var(--color-ivory-deep);
+  --color-stone: var(--color-stone-light);
+  --color-stone-mid: var(--color-ivory-deep);
+  --color-gold-bg: var(--color-gold-alpha-10);
+  --color-gold-dark: var(--color-gold-light);
+  --color-error: var(--color-gold-light);
+  --color-error-bg: var(--color-gold-alpha-10);
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  .drawer[data-auth-theme='system'] {
+    --color-white: var(--color-navy-mid);
+    --color-cream: var(--color-navy-deep);
+    --color-cream-dark: var(--color-ink-soft);
+    --color-cream-mid: var(--color-ink-soft);
+    --color-navy: var(--color-ivory-mid);
+    --color-navy-light: var(--color-ivory-deep);
+    --color-stone: var(--color-stone-light);
+    --color-stone-mid: var(--color-ivory-deep);
+    --color-gold-bg: var(--color-gold-alpha-10);
+    --color-gold-dark: var(--color-gold-light);
+    --color-error: var(--color-gold-light);
+    --color-error-bg: var(--color-gold-alpha-10);
+    color-scheme: dark;
+  }
+}
+
 /* ── Desktop: floating card pinned to the FAB corner ──────────── */
 .drawerFloat {
   /* 56px FAB + 24px from edge + 16px gap = 96px above the bottom edge. */

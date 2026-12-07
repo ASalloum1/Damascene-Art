@@ -1,35 +1,19 @@
 import logging
+from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.security.api_key import APIKeyHeader
 from pydantic import BaseModel, Field
 
 from app.config import settings
-from app.embeddings import embedding_service
-from app.llm import llm_service
+from app.embeddings import EmbeddingService, get_embedding_service
+from app.errors import ChatbotError, RetrievalUnavailableError
+from app.language import is_decisive, resolve_session_language
+from app.llm import LLMService, get_llm_service
 
 logger = logging.getLogger(__name__)
-
-
-# ── App Setup ──────────────────────────────────────────────
-
-app = FastAPI(
-    title="Damascene Art Chatbot API",
-    description="RAG-powered bilingual chatbot for Damascene Art",
-    version="1.0.0",
-)
-
-# CORS: when origins contains "*", credentials must be False per the CORS spec
-# (browsers reject the wildcard+credentials combination).
-_allow_credentials = "*" not in settings.CORS_ORIGINS
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=settings.CORS_ORIGINS,
-    allow_credentials=_allow_credentials,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
 
 # ── Auth ──────────────────────────────────────────────────
@@ -64,55 +48,113 @@ class HealthResponse(BaseModel):
     model: str
 
 
-# ── Endpoints ──────────────────────────────────────────────
-
-@app.post("/chat", response_model=ChatResponse, dependencies=[Depends(require_api_key)])
-async def chat(request: ChatRequest):
-    """Main chat endpoint — receives a message, retrieves context, generates response."""
-    try:
-        contexts = embedding_service.search(request.message)
-
-        response_text = await llm_service.generate_response(
-            user_message=request.message,
-            contexts=contexts,
-            conversation_history=request.conversation_history,
-        )
-
-        return ChatResponse(
-            response=response_text,
-            session_id=request.session_id,
-        )
-
-    except Exception:
-        logger.exception("Chat error in /chat endpoint")
-        raise HTTPException(status_code=500, detail="Internal server error")
+def retrieval_query(message: str, history: list[dict]) -> str:
+    """A short reply ("OK", "1") searches together with the previous question."""
+    if is_decisive(message):
+        return message
+    for turn in reversed(history):
+        if turn.get("role") == "user" and turn.get("content"):
+            return f"{turn['content']} {message}"
+    return message
 
 
-@app.get("/health", response_model=HealthResponse)
-async def health():
-    """Health check endpoint."""
-    return HealthResponse(
-        status="ok",
-        kb_size=embedding_service.collection.count(),
-        model=settings.LLM_MODEL,
+# ── App ────────────────────────────────────────────────────
+
+def create_app(warmup: bool = True) -> FastAPI:
+    """Build the API. `warmup` loads the embedding model at startup."""
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        if warmup:
+            try:
+                get_embedding_service()
+            except Exception:
+                # /health reports "degraded" until the index can be opened.
+                logger.exception("create_app: embedding service failed to load at startup")
+        yield
+
+    app = FastAPI(
+        title="Damascene Art Chatbot API",
+        description="RAG-powered bilingual chatbot for Damascene Art",
+        version="1.1.0",
+        lifespan=lifespan,
     )
 
+    # CORS: when origins contains "*", credentials must be False per the CORS spec
+    # (browsers reject the wildcard+credentials combination).
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.CORS_ORIGINS,
+        allow_credentials="*" not in settings.CORS_ORIGINS,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 
-@app.post("/ingest", dependencies=[Depends(require_api_key)])
-async def ingest():
-    """Trigger KB ingestion (admin endpoint)."""
-    try:
-        embedding_service.ingest_knowledge_base()
-        return {
-            "status": "ok",
-            "documents": embedding_service.collection.count(),
-        }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    @app.exception_handler(ChatbotError)
+    async def chatbot_error(_request: Request, exc: ChatbotError):
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"detail": {"code": exc.code, "message": exc.message}},
+        )
+
+    @app.post("/chat", response_model=ChatResponse, dependencies=[Depends(require_api_key)])
+    async def chat(
+        request: ChatRequest,
+        embeddings: EmbeddingService = Depends(get_embedding_service),
+        llm: LLMService = Depends(get_llm_service),
+    ):
+        """Receive a message, retrieve context, generate the reply."""
+        history = request.conversation_history
+        language = resolve_session_language(request.message, history)
+
+        try:
+            contexts = embeddings.search(retrieval_query(request.message, history))
+        except Exception as exc:
+            logger.error("chat: retrieval failed (session=%s, cause=%s)", request.session_id, type(exc).__name__)
+            raise RetrievalUnavailableError() from None
+
+        response_text = await llm.generate_response(
+            user_message=request.message,
+            contexts=contexts,
+            conversation_history=history,
+            language=language,
+        )
+        return ChatResponse(response=response_text, session_id=request.session_id)
+
+    @app.get("/health", response_model=HealthResponse)
+    async def health():
+        """Readiness: ok only with a loaded KB and a configured LLM, else 503."""
+        try:
+            kb_size = get_dependency(app, get_embedding_service)().count()
+        except Exception as exc:
+            logger.error("health: knowledge base unavailable (cause=%s)", type(exc).__name__)
+            kb_size = 0
+        llm = get_dependency(app, get_llm_service)()
+        healthy = kb_size > 0 and llm.configured
+        body = HealthResponse(status="ok" if healthy else "degraded", kb_size=kb_size, model=llm.model)
+        return JSONResponse(status_code=200 if healthy else 503, content=body.model_dump())
+
+    @app.post("/ingest", dependencies=[Depends(require_api_key)])
+    async def ingest(force: bool = False, embeddings: EmbeddingService = Depends(get_embedding_service)):
+        """Trigger KB ingestion (admin endpoint). `?force=true` rebuilds the index."""
+        try:
+            embeddings.ingest_knowledge_base(force=force)
+        except Exception as exc:
+            logger.error("ingest: failed (cause=%s)", type(exc).__name__)
+            raise HTTPException(status_code=500, detail="Ingestion failed") from None
+        return {"status": "ok", "documents": embeddings.count()}
+
+    @app.post("/search", dependencies=[Depends(require_api_key)])
+    async def search(query: str, top_k: int = 5, embeddings: EmbeddingService = Depends(get_embedding_service)):
+        """Debug endpoint: search the KB without generating a response."""
+        return {"query": query, "results": embeddings.search(query, top_k=top_k)}
+
+    return app
 
 
-@app.post("/search", dependencies=[Depends(require_api_key)])
-async def search(query: str, top_k: int = 5):
-    """Debug endpoint — search the KB without generating a response."""
-    results = embedding_service.search(query, top_k=top_k)
-    return {"query": query, "results": results}
+def get_dependency(app: FastAPI, dependency):
+    """The dependency as overridden for this app (tests swap in fakes)."""
+    return app.dependency_overrides.get(dependency, dependency)
+
+
+app = create_app()
