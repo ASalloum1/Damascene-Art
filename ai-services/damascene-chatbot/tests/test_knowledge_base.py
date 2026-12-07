@@ -57,13 +57,13 @@ OLD_POLICY_EN = re.compile(
     r"shipping (?:fee|cost)[^.]*(?:checkout|calculated|before you confirm|added to)|estimated (?:time|delivery)|"
     r"delivery estimate|(?:standard|regular) or express|shipping options? at checkout|choose[^.]*shipping|"
     r"gift[- ]wrap|packaging (?:option|fee|choice)|period (?:available )?for returns|return window[^.]*team|"
-    r"no fixed return|within (?!3 days)\d+ days|(?<!\d)(?!3-day)\d+-day|\d+ ?(?:to|-|–) ?\d+ (?:business )?(?:days|weeks)",
+    r"focus(?:es)? on (?:delivery within )?syria|confirm[^.]*before (?:you )?order|no fixed return|within (?!3 days)\d+ days|(?<!\d)(?!3-day)\d+-day|\d+ ?(?:to|-|–) ?\d+ (?:business )?(?:days|weeks)",
     re.IGNORECASE,
 )
 OLD_POLICY_AR = re.compile(
     r"رسوم الشحن[^.]*(?:إتمام الطلب|تُحسب|قبل تأكيد)|المدة التقديرية|(?:العادي|العادية) و(?:ال)?سريع|"
     r"تختار[^.]*(?:الشحن|طريقة الشحن)|تغليف (?:ال)?هد(?:ية|ايا)|خيارات (?:ال)?تغليف|رسوم (?:ال)?تغليف|"
-    r"المدة المتاحة للإرجاع|مدة محددة للإرجاع|خلال (?!3 أيام)\d+ (?:يوم|أيام)|\d+ ?(?:إلى|-|–) ?\d+ (?:يوم|أيام|أسابيع)"
+    r"نركّز حالياً|نركز حاليا|المدة المتاحة للإرجاع|مدة محددة للإرجاع|خلال (?!3 أيام)\d+ (?:يوم|أيام)|\d+ ?(?:إلى|-|–) ?\d+ (?:يوم|أيام|أسابيع)"
 )
 NEGATION_EN = re.compile(
     r"\b(no|not|don't|doesn't|do not|does not|never|without|neither|nor|isn't|aren't|cannot|can't|none|instead of|rather than|only)\b",
