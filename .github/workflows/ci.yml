@@ -106,6 +106,31 @@ jobs:
       - name: Byte-compile every Python file
         run: python -m compileall -q ai-services
 
+  # Chatbot contract tests on a fake LLM and fake embeddings: no chromadb,
+  # no sentence-transformers, no model weights, no provider key.
+  chatbot-tests:
+    name: AI services (chatbot tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai-services/damascene-chatbot
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: ai-services/damascene-chatbot/requirements-test.txt
+
+      - name: Install test dependencies
+        run: python -m pip install -r requirements-test.txt
+
+      - name: Run tests
+        run: python -m pytest -q
+
   # Browser tests for the customer site against a seeded backend. Its own job,
   # so it can be made a required check (or not) independently of the others.
   e2e:

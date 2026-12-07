@@ -14,7 +14,7 @@ The service is **stateless**. It does **not** store conversations. The backend o
 
 ## 2. Service location
 
-- Local dev: `http://localhost:8000`
+- Local dev: `http://127.0.0.1:18001`
 - Production: whatever host you deploy to. Set it in Laravel as `CHATBOT_SERVICE_URL`.
 - Transport: HTTP/JSON. Responses are buffered server-side and returned as a single JSON document — there is no SSE/streaming exposed to the backend.
 
@@ -67,7 +67,7 @@ X-API-Key: <required when auth is on>
 **Response (200):**
 ```json
 {
-  "response": "نعم، نوفّر خدمة الشحن إلى جميع أنحاء العالم...",
+  "response": "نركّز حالياً على التوصيل داخل سوريا...",
   "session_id": "user-42-conv-7"
 }
 ```
@@ -77,15 +77,33 @@ X-API-Key: <required when auth is on>
 |--------|------|---------|
 | 401 | `{"detail": "Invalid or missing API key"}` | Auth is on; header is wrong/missing. |
 | 422 | `{"detail": [...]}` (Pydantic shape) | Body schema invalid (message empty/too long, missing session_id, etc.). |
-| 500 | `{"detail": "Internal server error"}` | Unexpected exception. Check chatbot service logs for the traceback. |
+| 429 | `{"detail": {"code": "provider_rate_limited", "message": "..."}}` | The LLM provider is rate limiting or out of quota. |
+| 502 | `{"detail": {"code": "provider_auth" \| "provider_error" \| "provider_empty", "message": "..."}}` | The provider rejected the key (401/403), refused the request (other 4xx), or returned an empty answer. |
+| 503 | `{"detail": {"code": "llm_not_configured" \| "provider_unavailable" \| "retrieval_unavailable", "message": "..."}}` | No `LLM_API_KEY`, the provider is down (5xx or unreachable), or the vector store failed. |
+| 504 | `{"detail": {"code": "provider_timeout", "message": "..."}}` | The provider did not answer within `LLM_TIMEOUT` (40 s). |
+| 500 | `{"detail": "Internal Server Error"}` | Unexpected exception. Check chatbot service logs. |
+
+A failure is never a 200 with an apology text. The `message` is generic: the
+provider's own error text, the key and the provider URL never reach the
+response body. Laravel answers the customer with 503 for every upstream
+failure (see `backend/app/Services/shared/ChatbotService.php`); its own
+`429` is the per-IP chat limit, not the provider's quota.
+
+**Session language.** The reply language belongs to the conversation: a
+message of fewer than 3 words ("1", "OK", "شكراً") keeps the language of the
+customer's latest longer message in `conversation_history`
+(`app/language.py`), and such a short reply is searched together with that
+previous question.
 
 **Latency:** typically 3–10 s. A long, multi-paragraph Arabic answer can reach 20–30 s. Set your HTTP client timeout to **≥ 60 s**.
 
 ---
 
-### `GET /health` — liveness check
+### `GET /health` — readiness check
 
-No auth, no body.
+No auth, no body. `status` is `ok` (HTTP 200) only when the knowledge base
+holds documents (`kb_size > 0`) and an LLM key is configured. Otherwise it
+answers HTTP 503 with `"status": "degraded"` and the current `kb_size`.
 
 **Response (200):**
 ```json
@@ -96,13 +114,13 @@ No auth, no body.
 }
 ```
 
-If `kb_size` is `0`, the knowledge base hasn't been ingested yet — the bot will give vague answers until ingestion runs.
+If `kb_size` is `0`, the knowledge base hasn't been ingested yet: run `python scripts/ingest.py`.
 
 ---
 
 ### `POST /ingest` — admin only
 
-Triggers full re-ingestion of the KB into ChromaDB. **Synchronous, ~15 minutes.** The backend should never call this on a user request — it's an operational endpoint for ops/maintenance scripts. Requires `X-API-Key` when auth is on.
+Ingests the KB into ChromaDB; `POST /ingest?force=true` drops and rebuilds the index (needed after editing answers, since an index of the same size is otherwise kept). **Synchronous, ~15 minutes.** The backend should never call this on a user request — it's an operational endpoint for ops/maintenance scripts. Requires `X-API-Key` when auth is on.
 
 ### `POST /search?query=...&top_k=5` — debug only
 
@@ -134,14 +152,14 @@ If a browser ever does need to call it (e.g. an internal admin UI), the operator
 
 ### `.env`
 ```
-CHATBOT_SERVICE_URL=http://chatbot.internal:8000
+CHATBOT_SERVICE_URL=http://chatbot.internal:18001
 CHATBOT_API_KEY=<same value as the chatbot service's API_KEY>
 ```
 
 ### `config/services.php`
 ```php
 'chatbot' => [
-    'url'     => env('CHATBOT_SERVICE_URL', 'http://localhost:8000'),
+    'url'     => env('CHATBOT_SERVICE_URL', 'http://127.0.0.1:18001'),
     'api_key' => env('CHATBOT_API_KEY', ''),
 ],
 ```
@@ -203,14 +221,14 @@ The chatbot service has **no built-in rate limit**. Always rate-limit on the Lar
 
 **Unauthenticated (auth off):**
 ```bash
-curl -X POST http://localhost:8000/chat \
+curl -X POST http://127.0.0.1:18001/chat \
   -H "Content-Type: application/json" \
   -d '{"message":"hi","session_id":"test-1","conversation_history":[]}'
 ```
 
 **Authenticated (auth on):**
 ```bash
-curl -X POST http://localhost:8000/chat \
+curl -X POST http://127.0.0.1:18001/chat \
   -H "Content-Type: application/json" \
   -H "X-API-Key: <your-key>" \
   -d '{"message":"hi","session_id":"test-1","conversation_history":[]}'
@@ -218,7 +236,7 @@ curl -X POST http://localhost:8000/chat \
 
 **Health (always works):**
 ```bash
-curl http://localhost:8000/health
+curl http://127.0.0.1:18001/health
 ```
 
 ---
@@ -229,10 +247,14 @@ curl http://localhost:8000/health
 |---------|--------------|-----|
 | `401 Invalid or missing API key` | Header missing or values diverged | Verify `CHATBOT_API_KEY` (Laravel) == `API_KEY` (chatbot service) |
 | `422 Unprocessable Entity` | Bad request body | Check message ≤ 500 chars, `session_id` present, history items have `role` + `content` |
-| `500 Internal server error` | Upstream LLM proxy failure or DB issue | Check chatbot service logs (now structured: `timestamp [LEVEL] module: message` + tracebacks for exceptions) |
+| `503 llm_not_configured` | No `LLM_API_KEY` in the service environment | Set the key and restart the service |
+| `502 provider_auth` | The provider rejected the key | Rotate or fix `LLM_API_KEY` |
+| `429 provider_rate_limited` | Provider quota or rate limit | Wait, or raise the provider quota |
+| `500 Internal server error` | Unexpected failure | Check chatbot service logs (`timestamp [LEVEL] module: message`) |
 | `Connection refused` | Chatbot service not running | On the chatbot host: `python scripts/run.py` |
 | Timeout from Laravel | Reply was longer than client timeout | Set `Http::timeout(60)` or higher |
-| Bot replies generically / off-topic | KB not ingested | Hit `/health` — if `kb_size` is 0, run `python scripts/ingest.py` on the chatbot host |
+| Bot replies generically / off-topic, or `/health` is 503 `degraded` | KB not ingested | If `kb_size` is 0, run `python scripts/ingest.py` on the chatbot host |
+| Edited KB answers do not show up | The index still holds the old answers | Run `python scripts/ingest.py --force` |
 | Bot has no memory between turns | `conversation_history` not being sent | Confirm Laravel is loading and forwarding prior turns |
 
 ---
