@@ -1,35 +1,28 @@
 /**
  * ChatbotEmptyState — initial canvas shown when the conversation has no messages.
- * Greeting + three Arabic suggestion chips that seed the first prompt.
+ * Greeting + three suggestion chips (in the visitor's language) that seed the first prompt.
  *
  * Props:
  *   onSuggestionClick: (text: string) => void
+ *   copy?: chatbotCopy dictionary (Arabic by default)
  */
 
 import { Sparkles } from 'lucide-react';
+import { CHATBOT_COPY_AR } from './chatbotCopy.js';
 import styles from './ChatbotEmptyState.module.css';
 
-const SUGGESTIONS = [
-  'اقترح لي قطعة هادئة',
-  'هل تشحنون للسعودية؟',
-  'ما طريقة العناية بالصندوق المطعم بالصدف؟',
-];
-
-export function ChatbotEmptyState({ onSuggestionClick }) {
+export function ChatbotEmptyState({ onSuggestionClick, copy = CHATBOT_COPY_AR }) {
   return (
     <div className={styles.wrap}>
       <div className={styles.medallion} aria-hidden="true">
         <Sparkles size={26} strokeWidth={1.6} />
       </div>
 
-      <h3 className={styles.heading}>أهلاً بك في الفن الدمشقي</h3>
-      <p className={styles.body}>
-        أنا هنا لمساعدتك على اختيار القطعة المناسبة، الإجابة عن أسئلتك حول الشحن والعناية،
-        أو شرح الحرف اليدوية الدمشقية. كيف يمكنني خدمتك؟
-      </p>
+      <h3 className={styles.heading}>{copy.emptyHeading}</h3>
+      <p className={styles.body}>{copy.emptyBody}</p>
 
       <ul className={styles.chips} role="list">
-        {SUGGESTIONS.map((text) => (
+        {copy.suggestions.map((text) => (
           <li key={text}>
             <button
               type="button"

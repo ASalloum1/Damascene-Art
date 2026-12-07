@@ -3,7 +3,7 @@ Single-port launcher for the chatbot, visual-search, and scene-generation servic
 
 Each service runs as its own subprocess (with its own Python interpreter, since
 they share the package name `app` and have different deps). A small FastAPI
-reverse proxy binds port 8000 and forwards by path prefix:
+reverse proxy binds port 8100 (PUBLIC_PORT) and forwards by path prefix:
 
     /chatbot/<path>        -> http://127.0.0.1:18001/<path>
     /visual-search/<path>  -> http://127.0.0.1:18002/<path>
@@ -11,19 +11,31 @@ reverse proxy binds port 8000 and forwards by path prefix:
     /                      -> service index
     /health                -> aggregated health
 
-Run from anywhere:
+Each service uses its own virtual environment, `<service>/.venv`, on Linux,
+macOS (`bin/python`) and Windows (`Scripts/python.exe`). The gateway process
+needs only `ai-services/requirements.txt`.
 
-    py -3.12 ai-services/serve_all.py
+Run from anywhere (Linux/macOS: `ai-services/start-ai-services.sh`):
+
+    python3.12 ai-services/serve_all.py                  # gateway + 3 services
+    python3.12 ai-services/serve_all.py --services-only  # 3 services, no gateway
+
+Laravel talks to the services directly (CHATBOT_URL :18001,
+VISUAL_SEARCH_SERVICE_URL :18002, SCENE_SERVICE_URL :18003), so the gateway is
+optional locally. Its default port 8100 keeps clear of `php artisan serve`
+(8000).
 
 Stop with Ctrl+C — all subprocesses are terminated on shutdown.
 """
 from __future__ import annotations
 
+import argparse
 import asyncio
 import os
 import signal
 import subprocess
 import sys
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -35,12 +47,18 @@ from fastapi.responses import JSONResponse
 ROOT = Path(__file__).resolve().parent
 CHATBOT_DIR = ROOT / "damascene-chatbot"
 VS_DIR = ROOT / "visual-search"
-VS_PYTHON = VS_DIR / ".venv" / "Scripts" / "python.exe"
 SCENE_DIR = ROOT / "scene-generation"
-SCENE_PYTHON = SCENE_DIR / ".venv" / "Scripts" / "python.exe"
 
-PUBLIC_HOST = os.getenv("PUBLIC_HOST", "0.0.0.0")
-PUBLIC_PORT = int(os.getenv("PUBLIC_PORT", "8000"))
+
+def venv_python(service_dir: Path) -> Path:
+    """The service's own virtualenv interpreter on Windows or POSIX."""
+    if os.name == "nt":
+        return service_dir / ".venv" / "Scripts" / "python.exe"
+    return service_dir / ".venv" / "bin" / "python"
+
+
+PUBLIC_HOST = os.getenv("PUBLIC_HOST", "127.0.0.1")
+PUBLIC_PORT = int(os.getenv("PUBLIC_PORT", "8100"))
 CHATBOT_PORT = int(os.getenv("CHATBOT_PORT", "18001"))
 VS_PORT = int(os.getenv("VS_PORT", "18002"))
 SCENE_PORT = int(os.getenv("SCENE_PORT", "18003"))
@@ -53,43 +71,31 @@ _procs: list[subprocess.Popen] = []
 
 
 def _spawn_subservices() -> None:
-    if not VS_PYTHON.exists():
-        sys.exit(f"Visual-search venv python not found: {VS_PYTHON}")
-    if not SCENE_PYTHON.exists():
-        sys.exit(f"Scene-generation venv python not found: {SCENE_PYTHON}")
-
-    chatbot_cmd = [
-        sys.executable, "-m", "uvicorn", "app.main:app",
-        "--host", "127.0.0.1", "--port", str(CHATBOT_PORT),
-    ]
-    vs_cmd = [
-        str(VS_PYTHON), "-m", "uvicorn", "app.main:app",
-        "--host", "127.0.0.1", "--port", str(VS_PORT),
-    ]
-    scene_cmd = [
-        str(SCENE_PYTHON), "-m", "uvicorn", "app.main:app",
-        "--host", "127.0.0.1", "--port", str(SCENE_PORT),
-    ]
+    services = (
+        ("chatbot", CHATBOT_DIR, CHATBOT_PORT),
+        ("visual-search", VS_DIR, VS_PORT),
+        ("scene-generation", SCENE_DIR, SCENE_PORT),
+    )
+    missing = [str(venv_python(d)) for _, d, _ in services if not venv_python(d).exists()]
+    if missing:
+        sys.exit(
+            "Service virtualenv python not found: " + ", ".join(missing)
+            + "\nCreate each one with Python 3.12 and install that service's requirements.txt "
+            "(see the AI services section of the root README.md)."
+        )
 
     creationflags = 0
     if os.name == "nt":
         # New process group so Ctrl+C in the parent doesn't double-deliver.
         creationflags = subprocess.CREATE_NEW_PROCESS_GROUP
 
-    print(f"[serve_all] starting chatbot          -> {CHATBOT_BASE}")
-    _procs.append(subprocess.Popen(
-        chatbot_cmd, cwd=str(CHATBOT_DIR), creationflags=creationflags,
-    ))
-
-    print(f"[serve_all] starting visual-search    -> {VS_BASE}")
-    _procs.append(subprocess.Popen(
-        vs_cmd, cwd=str(VS_DIR), creationflags=creationflags,
-    ))
-
-    print(f"[serve_all] starting scene-generation -> {SCENE_BASE}")
-    _procs.append(subprocess.Popen(
-        scene_cmd, cwd=str(SCENE_DIR), creationflags=creationflags,
-    ))
+    for name, service_dir, port in services:
+        cmd = [
+            str(venv_python(service_dir)), "-m", "uvicorn", "app.main:app",
+            "--host", "127.0.0.1", "--port", str(port),
+        ]
+        print(f"[serve_all] starting {name:<17} -> http://127.0.0.1:{port}", flush=True)
+        _procs.append(subprocess.Popen(cmd, cwd=str(service_dir), creationflags=creationflags))
 
 
 def _terminate_subservices() -> None:
@@ -219,10 +225,34 @@ async def proxy_scene(path: str, request: Request) -> Response:
     return await _proxy(request, SCENE_BASE, path)
 
 
+def _run_services_only() -> None:
+    """Run the three services in the foreground without the gateway."""
+    _spawn_subservices()
+    try:
+        while True:
+            for p in _procs:
+                if p.poll() is not None:
+                    print(f"[serve_all] a service exited with code {p.returncode}; stopping the rest", flush=True)
+                    return
+            time.sleep(1)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        _terminate_subservices()
+
+
 if __name__ == "__main__":
-    uvicorn.run(
-        "serve_all:app",
-        host=PUBLIC_HOST,
-        port=PUBLIC_PORT,
-        reload=False,
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[1])
+    parser.add_argument(
+        "--services-only", action="store_true",
+        help="start the three services on 18001-18003 without the gateway",
     )
+    if parser.parse_args().services_only:
+        _run_services_only()
+    else:
+        uvicorn.run(
+            "serve_all:app",
+            host=PUBLIC_HOST,
+            port=PUBLIC_PORT,
+            reload=False,
+        )

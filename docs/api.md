@@ -106,7 +106,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/staff/me` | Staff session bootstrap and identity check. |
 | `POST` | `/customers/register` | Customer registration page. Sign in through `/customers/login` after registration. |
 | `POST` | `/chat` | Customer site chatbot drawer (`src/api/chatbotApi.js`, `sendMessage`). Open to guests, rate-limited. |
-| `GET` | `/chat/health` | Customer site chatbot drawer (`checkHealth`), called after three failed messages to decide whether to show the "service down" state. |
+| `GET` | `/chat/health` | Readiness probe for operators and monitoring; the customer drawer shows its "service down" banner after three consecutive failed messages without calling it (ADR 0025). |
 | `GET` | `/customers/scene/themes` | Customer scene editor; requires a customer session. |
 | `GET` | `/staff/scene/themes` | Marketing scene pages; requires a staff session. |
 | `POST` | `/staff/scene/marketing` | Admin or online-manager marketing editor, and add-window scene drafts (admin, online manager, store manager); requires the staff session and an allowed actor type. |
@@ -459,6 +459,7 @@ Configuration in `backend/.env`:
 | `CHATBOT_URL` | Base URL of the chatbot service, for example `http://127.0.0.1:18001`. Empty means the chatbot is off and both routes return `503`. |
 | `CHATBOT_API_KEY` | Same value as the service's `API_KEY`. Leave both empty to turn auth off locally. |
 | `CHATBOT_TIMEOUT` | Optional, seconds, default `55`: just under the chat widget's own 60 s abort. |
+| `CHATBOT_PER_MINUTE` | Optional, default `10`: messages per minute per IP on `POST /chat`. |
 
 These two routes do not use the usual `{message, data}` envelope: the success bodies are the chatbot service's own shapes, because the chat widget reads them as is.
 
@@ -468,7 +469,14 @@ Send one customer message with the recent conversation and get the assistant's a
 
 Auth: none (guests and logged-in customers alike)
 
-Rate limit: 10 requests per minute per IP (`429` after that).
+Rate limit: 10 requests per minute per IP (`CHATBOT_PER_MINUTE`), failed ones included. The 11th answers `429`:
+
+```json
+{
+  "error_code": "rate_limited",
+  "message": "وصلت إلى الحد المسموح من الرسائل خلال دقيقة. يرجى الانتظار قليلاً ثم المحاولة مجدداً."
+}
+```
 
 Body:
 
@@ -502,12 +510,12 @@ Success `200`:
 
 ```json
 {
-  "response": "نعم، نوفّر خدمة الشحن إلى جميع أنحاء العالم...",
+  "response": "نركّز حالياً على التوصيل داخل سوريا...",
   "session_id": "6f1c2a7e-3b0d-4c55-9a1e-2f0e8f1d4b11"
 }
 ```
 
-Service unavailable `503` (not configured, timeout, connection refused, or an error from the service; the service URL, key and error body are never returned):
+Service unavailable `503` (not configured, timeout, connection refused, or an error from the service, including the LLM provider's own errors: missing key, rejected key, provider quota `429`, provider down or timeout; the service URL, key and error body are never returned):
 
 ```json
 {
@@ -518,12 +526,12 @@ Service unavailable `503` (not configured, timeout, connection refused, or an er
 Possible errors:
 
 - `422` validation failed (common validation shape)
-- `429` too many requests
-- `503` chatbot service unavailable
+- `429` the customer's chat limit (body above)
+- `503` chatbot service or LLM provider unavailable
 
 ### GET `/chat/health`
 
-Check whether the chatbot service is up.
+Check whether the chatbot service is ready: `200` only when the service reports `status: ok` with `kb_size > 0` (an ingested knowledge base and a configured LLM key).
 
 Auth: none
 
@@ -541,9 +549,7 @@ Success `200`:
 }
 ```
 
-`kb_size` of `0` means the knowledge base has not been ingested yet.
-
-Service unavailable `503`: same body as `POST /chat`.
+Service unavailable `503`: same body as `POST /chat`, also when the service is up but reports `degraded` or `kb_size` `0` (knowledge base not ingested).
 
 ## Scene generation
 
@@ -557,9 +563,11 @@ Configuration in `backend/.env`:
 | --- | --- |
 | `SCENE_SERVICE_URL` | Base URL of the service, for example `http://127.0.0.1:18003`. Empty means the feature is off and the routes return `503`. |
 | `SCENE_SERVICE_API_KEY` | Same value as the service's `SCENE_SERVICE_API_KEY`. Required: the service refuses `/themes` and `/customer-edit` without it. |
-| `SCENE_SERVICE_TIMEOUT` | Optional, seconds, default `120`. The lite model answers in about 4 s. |
+| `SCENE_SERVICE_TIMEOUT` | Optional, seconds, default `120`. The default model (Flash Lite at `high` thinking) took 14 to 18 s per image in the live round. |
 | `SCENE_CUSTOMER_EDIT_PER_MINUTE` | Optional, default `5`: image edits per customer per minute. |
 | `SCENE_CUSTOMER_EDIT_PER_DAY` | Optional, default `30`: image edits per customer per day. Every edit is billed by Google. |
+| `SCENE_STAFF_PER_MINUTE` | Optional, default `5`: staff scene generations per user per minute, shared by `/staff/scene/marketing` and the branch `/store-manager/product-requests/{id}/scene`. |
+| `SCENE_STAFF_PER_DAY` | Optional, default `60`: staff scene generations per user per day, on the same shared budget. |
 
 Setup notes:
 
@@ -575,7 +583,7 @@ These routes do not use the usual `{message, data}` envelope: they return the sh
 | `404` | `not_found` | used-in-order: the scene does not exist or belongs to another customer |
 | `422` | `validation` | Invalid upload or fields; `message` is the first Arabic error, `errors` lists them all |
 | `429` | `rate_limited` | Per-customer limit reached; see the `Retry-After` header |
-| `503` | `scene.unavailable` | Service not configured, down, timed out, or returned an error or no usable image |
+| `503` | `scene.unavailable` | Service not configured, down, timed out, rate-limited upstream, or returned an error, no usable image, or (customer edits) an image over 2 MB |
 
 `503` body (the service URL, key and upstream error are never returned):
 
@@ -635,7 +643,7 @@ Success `200` (exactly these two fields):
 }
 ```
 
-The stored file keeps the real image type of the returned bytes (the lite model returns JPEG although the service labels it `image/png`).
+The stored file keeps the real image type of the returned bytes, and the service reports that type in `image_mime`. The service re-encodes a customer edit as JPEG until it fits 2 MB (the custom-order upload limit); Laravel refuses a larger one with `503` and stores nothing.
 
 Possible errors: `401`, `403`, `422`, `429`, `503`.
 
@@ -663,7 +671,7 @@ Generate a marketing scene draft. Admin and online-manager users can create a dr
 
 Auth: staff cookie session for an admin, online manager or store manager. A store manager cannot send `product_id` (`403`).
 
-Rate limit: scene-generation request limit.
+Rate limit: `SCENE_STAFF_PER_MINUTE` (default 5) and `SCENE_STAFF_PER_DAY` (default 60) per user, shared with the branch request scene route. Over the limit: `429` with `{ "error_code": "rate_limited", "message": "كثرة المحاولات. حاول مرة أخرى بعد قليل." }`.
 
 Body: `multipart/form-data`
 
@@ -674,6 +682,8 @@ Body: `multipart/form-data`
 | `image` | required JPEG, PNG or WebP image, max 10 MB |
 
 Success `200` returns the draft id and a signed preview URL that expires after 30 minutes.
+
+`422` answers `{ message, error_code, errors }` with an Arabic `message`: `error_code` is `scene.image_format_invalid` (missing or non-image file), `scene.image_too_large` (over 10 MB) or `validation_failed` (other fields). A service failure (down, timeout, upstream error or rate limit) answers `503` `scene.unavailable` without upstream details.
 
 Possible errors: `401`, `403`, `422`, `429`, `503`.
 
@@ -691,7 +701,7 @@ Success `200`:
 { "ok": true }
 ```
 
-The scene is appended to the end of the product gallery (a retried direct-add scene returns to its arranged `scene_index` instead) without becoming the primary image (unless the gallery was empty) and counts toward the five-image limit. If the gallery is already full, the route returns `422` with an `images` error; the draft stays approved and the save can be retried after an image is deleted. If the draft is approved but image publication is temporarily unavailable, the route returns `503` with `publication_pending: true`; it can be retried. Possible errors: `401`, `403`, `404`, `409`, `422`, `503`.
+The scene is appended to the end of the product gallery (a retried direct-add scene returns to its arranged `scene_index` instead) without becoming the primary image (unless the gallery was empty) and counts toward the five-image limit. If the gallery is already full, the route returns `422` with an `images` error; the draft stays approved and the save can be retried after an image is deleted. If the draft is approved but image publication is temporarily unavailable, the route returns `503` with `{ "ok": false, "publication_pending": true, "error_code": "scene.publication_pending", "message": "<Arabic>" }`; retrying the same save publishes the scene once and never duplicates it (ADR 0011). Possible errors: `401`, `403`, `404`, `409`, `422`, `503`.
 
 ## Admin
 
@@ -1826,7 +1836,7 @@ Success `200`:
 
 ### POST `/visual-search`
 
-Search the public product catalog by an uploaded image. FastAPI returns indexed `product_images.id` hits; Laravel resolves each hit against the current gallery, drops stale image IDs, keeps the highest-scoring image per product, sorts those product cards by match score, then paginates the grouped results.
+Search the public product catalog by an uploaded image. FastAPI returns indexed `product_images.id` hits at or above its `VISUAL_SEARCH_MIN_SCORE` threshold; Laravel resolves each hit against the current gallery, drops stale image IDs and hidden products, keeps the highest-scoring image per product, sorts those product cards by match score, then paginates the grouped results. Out-of-stock products stay in the results with `in_stock: false`. Laravel calls the service with the shared `X-API-Key` (`VISUAL_SEARCH_API_KEY`).
 
 Auth: none
 
@@ -1835,8 +1845,10 @@ Content type: `multipart/form-data`
 Form fields:
 
 - `file` required image file (`JPEG`, `PNG`, or `WebP`, up to 10 MB)
-- `page` optional positive page number (default `1`)
-- `per_page` optional result count from `1` to `100` (default `10`)
+- `page` optional page number (default `1`)
+- `per_page` optional result count (default `10`)
+
+Out-of-range or non-numeric paging is clamped (`page` to 1 through 10000, `per_page` to 1 through 100) rather than rejected, so a `422` always concerns the file.
 
 Success `200`:
 
@@ -1850,7 +1862,9 @@ Success `200`:
         "id": 1,
         "name": "Mosaic Mirror",
         "price": 120,
-        "currency": "SAR",
+        "currency": "USD",
+        "amount": 4,
+        "in_stock": true,
         "thumbnail_url": "https://example.test/storage/product-images/mirror-front.jpg",
         "category": { "id": 3, "name": "Handmade Decor" }
       },
@@ -1869,7 +1883,18 @@ Success `200`:
 }
 ```
 
-When visual search is unavailable, the endpoint returns `200` with `service_available: false`, an explanatory `message`, an empty `results` array, and zero total results. Validation failures return `422`.
+An image with no match above the threshold returns `200` with an empty `results` array.
+
+Errors always answer JSON, with an Arabic `message` and a stable `code` that the storefront maps to its Arabic or English copy ([ADR 0024](../decisions/0024-visual-search-unavailable-503.md)):
+
+| Status | `code` | When |
+| --- | --- | --- |
+| `413` | `file_too_large` | The file exceeds 10 MB, or PHP refused it as larger than `upload_max_filesize`/`post_max_size` |
+| `422` | `unsupported_file` | `file` is missing or is not a JPEG, PNG, or WebP image (`errors` lists the failed rules) |
+| `429` | | More than 30 searches per minute |
+| `503` | `visual_search_unavailable` | The service is unconfigured, unreachable, or answered with an error; the body keeps `service_available: false`, empty `results`, and zero-total `pagination` |
+
+PHP's defaults (`upload_max_filesize=2M`, `post_max_size=8M`) reject most 10 MB photos before Laravel sees them; load `backend/php/uploads.ini` as described in `backend/.env.example`.
 
 ### POST `/visual-search/click`
 

@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { DEFAULT_VISUAL_SEARCH_COPY } from './visualSearchCopy.js';
 import styles from './ResultsPagination.module.css';
 
 function buildPageStrip(page, totalPages) {
@@ -29,21 +30,25 @@ function buildPageStrip(page, totalPages) {
   return out;
 }
 
-export function ResultsPagination({ page, totalPages, onPageChange }) {
+export function ResultsPagination({ page, totalPages, onPageChange, copy = DEFAULT_VISUAL_SEARCH_COPY }) {
   const strip = useMemo(() => buildPageStrip(page, totalPages), [page, totalPages]);
 
   if (totalPages <= 1) return null;
 
+  // "Previous" points toward the reading start: right in Arabic, left in English.
+  const PreviousIcon = copy.dir === 'rtl' ? ChevronRight : ChevronLeft;
+  const NextIcon = copy.dir === 'rtl' ? ChevronLeft : ChevronRight;
+
   return (
-    <nav className={styles.pagination} aria-label="تصفح صفحات النتائج">
+    <nav className={styles.pagination} aria-label={copy.pagination}>
       <button
         type="button"
         className={styles.pageBtn}
         onClick={() => onPageChange(page - 1)}
         disabled={page <= 1}
-        aria-label="الصفحة السابقة"
+        aria-label={copy.previousPage}
       >
-        <ChevronRight size={16} aria-hidden="true" />
+        <PreviousIcon size={16} aria-hidden="true" />
       </button>
 
       {strip.map((p, i) =>
@@ -62,7 +67,7 @@ export function ResultsPagination({ page, totalPages, onPageChange }) {
             }
             onClick={() => onPageChange(p)}
             aria-current={p === page ? 'page' : undefined}
-            aria-label={`الصفحة ${p}`}
+            aria-label={copy.pageLabel(p)}
           >
             {p}
           </button>
@@ -74,9 +79,9 @@ export function ResultsPagination({ page, totalPages, onPageChange }) {
         className={styles.pageBtn}
         onClick={() => onPageChange(page + 1)}
         disabled={page >= totalPages}
-        aria-label="الصفحة التالية"
+        aria-label={copy.nextPage}
       >
-        <ChevronLeft size={16} aria-hidden="true" />
+        <NextIcon size={16} aria-hidden="true" />
       </button>
     </nav>
   );

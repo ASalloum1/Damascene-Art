@@ -6,6 +6,7 @@ import { SectionHeader } from '../components/SectionHeader.jsx';
 import { InputField } from '../components/InputField.jsx';
 import { Button } from '../components/Button.jsx';
 import { resolveImageUrl } from '../utils/imageUrl.js';
+import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import styles from './CustomOrderPage.module.css';
 
 const SCENE_KEYS = [
@@ -23,7 +24,78 @@ const clearSceneKeys = () => {
 // Must match StoreSpecialOrderRequest: jpg, png or webp, at most 2 MB.
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const PHOTO_MAX_BYTES = 2 * 1024 * 1024;
-const PHOTO_ERROR = 'الصورة يجب أن تكون بصيغة JPG أو PNG أو WEBP وبحجم لا يتجاوز ٢ ميغابايت';
+
+// Arabic first, English when the customer chose it; 0-9 digits in both (#57).
+const COPY = {
+  ar: {
+    title: 'طلب مخصص',
+    subtitle: 'صمّم قطعتك الفنية الخاصة',
+    intro: 'هل تريد قطعة فنية بمواصفات خاصة؟ أخبرنا بتفاصيل حلمك وسنعمل مع حرفيينا لتحويله إلى حقيقة.',
+    required: 'مطلوب',
+    fillRequired: 'يرجى تعبئة الحقول المطلوبة',
+    photoError: 'الصورة يجب أن تكون بصيغة JPG أو PNG أو WEBP وبحجم لا يتجاوز 2 ميغابايت',
+    reviewFields: 'يرجى مراجعة الحقول المطلوبة',
+    sendError: 'حدث خطأ في إرسال الطلب',
+    sendFailed: 'فشل في إرسال الطلب. يرجى المحاولة مجددًا.',
+    success: (id) => `تم إنشاء طلبك بنجاح! رقم الطلب: ${id}`,
+    category: 'نوع المنتج',
+    categoryPlaceholder: 'اختر نوع المنتج',
+    dimensions: 'الأبعاد التقريبية',
+    dimensionsPlaceholder: 'مثلاً: 60×40 سم',
+    budget: 'الميزانية التقريبية ($)',
+    budgetPlaceholder: 'مثلاً: 500',
+    budgetHint: 'أدخل المبلغ بالدولار الأمريكي',
+    variants: 'الألوان والتفاصيل المفضلة',
+    variantsPlaceholder: 'مثلاً: أزرق، ذهبي، تصاميم هندسية',
+    description: 'وصف القطعة المطلوبة',
+    descriptionPlaceholder: 'صف لنا بالتفصيل ما تريده: التصميم، الألوان، الاستخدام...',
+    fromScene: 'تم استخدام الصورة من محرر المشاهد',
+    chosen: (name) => `تم اختيار: ${name}`,
+    upload: 'ارفع صورة مرجعية (اختياري)',
+    photoLabel: 'صورة مرجعية',
+    sending: 'جاري الإرسال...',
+    send: 'إرسال الطلب',
+  },
+  en: {
+    title: 'Custom Order',
+    subtitle: 'Design your own piece',
+    intro: 'Want a piece made to your own specifications? Tell us the details and we will work with our artisans to make it real.',
+    required: 'Required',
+    fillRequired: 'Fill in the required fields',
+    photoError: 'The photo must be JPG, PNG or WEBP and no larger than 2 MB',
+    reviewFields: 'Check the required fields',
+    sendError: 'The order could not be sent',
+    sendFailed: 'The order could not be sent. Please try again.',
+    success: (id) => `Your order was created. Order number: ${id}`,
+    category: 'Product type',
+    categoryPlaceholder: 'Choose a product type',
+    dimensions: 'Approximate dimensions',
+    dimensionsPlaceholder: 'For example: 60×40 cm',
+    budget: 'Approximate budget ($)',
+    budgetPlaceholder: 'For example: 500',
+    budgetHint: 'Enter the amount in US dollars',
+    variants: 'Preferred colors and details',
+    variantsPlaceholder: 'For example: blue, gold, geometric patterns',
+    description: 'Description of the piece',
+    descriptionPlaceholder: 'Describe what you want in detail: design, colors, use...',
+    fromScene: 'The photo from the scene editor is attached',
+    chosen: (name) => `Chosen: ${name}`,
+    upload: 'Upload a reference photo (optional)',
+    photoLabel: 'Reference photo',
+    sending: 'Sending...',
+    send: 'Send Order',
+  },
+};
+
+// The stored category stays Arabic; English shows a translated label.
+const CATEGORIES = [
+  ['فسيفساء / موزاييك', 'Mosaic'],
+  ['خشب مطعّم بالصدف', 'Mother-of-pearl inlaid wood'],
+  ['زجاج منفوخ', 'Blown glass'],
+  ['بروكار حريري', 'Silk brocade'],
+  ['نحاسيات', 'Copperware'],
+  ['أخرى', 'Other'],
+];
 
 const deriveSceneFilename = (url) => {
   try {
@@ -36,6 +108,9 @@ const deriveSceneFilename = (url) => {
 };
 
 export function CustomOrderPage() {
+  const { preferences } = useAuthPreferences();
+  const english = preferences.language === 'en';
+  const t = english ? COPY.en : COPY.ar;
   const { baseUrl, endpoints } = useApi();
   const fileInputRef = useRef(null);
   const sceneHandoffRef = useRef(undefined);
@@ -139,17 +214,17 @@ export function CustomOrderPage() {
 
   const validateForm = () => {
     const next = {};
-    if (!formData.category) next.category = 'مطلوب';
-    if (!formData.budget.trim()) next.budget = 'مطلوب';
-    if (!formData.description.trim()) next.description = 'مطلوب';
+    if (!formData.category) next.category = t.required;
+    if (!formData.budget.trim()) next.budget = t.required;
+    if (!formData.description.trim()) next.description = t.required;
     if (Object.keys(next).length) {
       setFieldErrors(next);
-      setErrorMessage('يرجى تعبئة الحقول المطلوبة');
+      setErrorMessage(t.fillRequired);
       return false;
     }
     if (photoFile && (!PHOTO_TYPES.includes(photoFile.type) || photoFile.size > PHOTO_MAX_BYTES)) {
       setFieldErrors({});
-      setErrorMessage(PHOTO_ERROR);
+      setErrorMessage(t.photoError);
       return false;
     }
     setFieldErrors({});
@@ -189,16 +264,14 @@ export function CustomOrderPage() {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        if (errorData.errors?.photo) throw new Error(PHOTO_ERROR);
-        throw new Error(
-          response.status === 422 ? 'يرجى مراجعة الحقول المطلوبة' : 'حدث خطأ في إرسال الطلب'
-        );
+        if (errorData.errors?.photo) throw new Error(t.photoError);
+        throw new Error(response.status === 422 ? t.reviewFields : t.sendError);
       }
 
       const data = await response.json();
       
       // Success
-      setSuccessMessage(`تم إنشاء طلبك بنجاح! رقم الطلب: ${data.data.special_order.id}`);
+      setSuccessMessage(t.success(data.data.special_order.id));
       
       // Reset form
       setFormData({
@@ -214,19 +287,17 @@ export function CustomOrderPage() {
       clearSceneKeys();
 
     } catch (error) {
-      setErrorMessage(error.message || 'فشل في إرسال الطلب. يرجى المحاولة مجددًا.');
+      setErrorMessage(error.message || t.sendFailed);
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className={styles.container}>
-      <SectionHeader title="طلب مخصص" subtitle="صمّم قطعتك الفنية الخاصة" />
+    <div className={styles.container} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}>
+      <SectionHeader title={t.title} subtitle={t.subtitle} />
       <div className={styles.card}>
-        <p className={styles.intro}>
-          هل تريد قطعة فنية بمواصفات خاصة؟ أخبرنا بتفاصيل حلمك وسنعمل مع حرفيينا لتحويله إلى حقيقة.
-        </p>
+        <p className={styles.intro}>{t.intro}</p>
 
         {/* Error Message */}
         {errorMessage && (
@@ -246,17 +317,10 @@ export function CustomOrderPage() {
 
         <form onSubmit={handleSubmit}>
           <InputField
-            label="نوع المنتج"
+            label={t.category}
             select
-            options={[
-              'فسيفساء / موزاييك',
-              'خشب مطعّم بالصدف',
-              'زجاج منفوخ',
-              'بروكار حريري',
-              'نحاسيات',
-              'أخرى',
-            ]}
-            placeholder="اختر نوع المنتج"
+            options={CATEGORIES.map(([value, label]) => ({ value, label: english ? label : value }))}
+            placeholder={t.categoryPlaceholder}
             name="category"
             value={formData.category}
             onChange={handleInputChange}
@@ -267,29 +331,29 @@ export function CustomOrderPage() {
 
           <div className={styles.twoCol}>
             <InputField
-              label="الأبعاد التقريبية"
-              placeholder="مثلاً: ٦٠×٤٠ سم"
+              label={t.dimensions}
+              placeholder={t.dimensionsPlaceholder}
               name="dimensions"
               value={formData.dimensions}
               onChange={handleInputChange}
               disabled={isLoading}
             />
             <InputField
-              label="الميزانية التقريبية ($)"
-              placeholder="مثلاً: ٥٠٠"
+              label={t.budget}
+              placeholder={t.budgetPlaceholder}
               name="budget"
               value={formData.budget}
               onChange={handleInputChange}
               disabled={isLoading}
               required
               error={fieldErrors.budget}
-              hint="أدخل المبلغ بالدولار الأمريكي"
+              hint={t.budgetHint}
             />
           </div>
 
           <InputField
-            label="الألوان والتفاصيل المفضلة"
-            placeholder="مثلاً: أزرق، ذهبي، تصاميم هندسية"
+            label={t.variants}
+            placeholder={t.variantsPlaceholder}
             name="variants"
             value={formData.variants}
             onChange={handleInputChange}
@@ -297,9 +361,9 @@ export function CustomOrderPage() {
           />
 
           <InputField
-            label="وصف القطعة المطلوبة"
+            label={t.description}
             textarea
-            placeholder="صف لنا بالتفصيل ما تريده: التصميم، الألوان، الاستخدام..."
+            placeholder={t.descriptionPlaceholder}
             rows={5}
             name="description"
             value={formData.description}
@@ -312,7 +376,7 @@ export function CustomOrderPage() {
           {fromSceneEditor && photoFile && (
             <div className={styles.sceneNotice}>
               <Sparkles size={14} />
-              <span>تم استخدام الصورة من محرر المشاهد</span>
+              <span>{t.fromScene}</span>
             </div>
           )}
           <div
@@ -329,14 +393,14 @@ export function CustomOrderPage() {
           >
             <Paperclip size={28} className={styles.uploadIcon} />
             <span className={styles.uploadText}>
-              {photoFile ? `تم اختيار: ${photoFile.name}` : 'ارفع صورة مرجعية (اختياري)'}
+              {photoFile ? t.chosen(photoFile.name) : t.upload}
             </span>
           </div>
           <input
             ref={fileInputRef}
             type="file"
             accept={PHOTO_TYPES.join(',')}
-            aria-label="صورة مرجعية"
+            aria-label={t.photoLabel}
             onChange={handleFileUpload}
             style={{ display: 'none' }}
           />
@@ -347,7 +411,7 @@ export function CustomOrderPage() {
             type="submit"
             disabled={isLoading}
           >
-            {isLoading ? 'جاري الإرسال...' : 'إرسال الطلب'}
+            {isLoading ? t.sending : t.send}
           </Button>
         </form>
       </div>

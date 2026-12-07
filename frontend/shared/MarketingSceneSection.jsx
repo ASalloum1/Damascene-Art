@@ -8,13 +8,14 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  Crown,
   ImagePlus,
   Maximize2,
   Sparkles,
 } from 'lucide-react';
 import ImageLightbox from './ImageLightbox.jsx';
-import { MAX_GALLERY_IMAGES, activeImagesCount, imageDisplayLabel } from './productGallery.mjs';
+import SceneSourcePicker from './SceneSourcePicker.jsx';
+import { MAX_GALLERY_IMAGES, activeImagesCount } from './productGallery.mjs';
+import { activeSceneSource } from './sceneSource.mjs';
 import './approvedRestockTheme.css';
 import styles from './MarketingSceneSection.module.css';
 
@@ -29,6 +30,8 @@ import styles from './MarketingSceneSection.module.css';
  *   (`{ id, url, file?, productImageId? }`) so the owner can send its file or saved id
  * @param onAddSceneToGallery `() => void`; append with `addSceneToImages` (or the scene route)
  * @param sceneAdded overrides detection (by URL) of whether the scene is already in the gallery
+ * @param addLabel overrides the add button's text, e.g. «إكمال نشر المشهد» when an approved
+ *   scene still awaits publication (ADR 0011) and the same action retries it
  */
 export default function MarketingSceneSection({
   images = [],
@@ -42,6 +45,7 @@ export default function MarketingSceneSection({
   sceneAdded: sceneAddedOverride,
   maxImages = MAX_GALLERY_IMAGES,
   english = false,
+  addLabel = '',
 }) {
   const titleId = useId();
   const lang = english ? 'en' : 'ar';
@@ -55,14 +59,7 @@ export default function MarketingSceneSection({
   const isGalleryFull = activeCount >= maxImages;
   const sceneAdded = sceneAddedOverride ?? galleryImages.some((image) => image.url === sceneImage);
 
-  const activeSource = useMemo(() => {
-    if (galleryImages.length === 0) return null;
-    if (sourceImageId != null) {
-      const matched = galleryImages.find((image) => image.id === sourceImageId);
-      if (matched) return matched;
-    }
-    return galleryImages.find((image) => image.isPrimary) || galleryImages[0];
-  }, [galleryImages, sourceImageId]);
+  const activeSource = activeSceneSource(galleryImages, sourceImageId);
 
   const sourceUrl = activeSource?.url || '';
 
@@ -111,35 +108,7 @@ export default function MarketingSceneSection({
         ) : null}
 
         {galleryImages.length > 1 && onSourceImageIdChange ? (
-          <div className={styles.sourcePicker}>
-            <span className={styles.sourcePickerLabel}>
-              {english ? 'Source photo for scene generation (defaults to Primary):' : 'صورة المصدر لتوليد المشهد (الأساسية افتراضياً):'}
-            </span>
-            <div className={styles.sourceThumbs} role="group" aria-label={english ? 'Choose source photo for marketing scene' : 'اختيار صورة المصدر للمشهد التسويقي'}>
-              {galleryImages.map((image, index) => {
-                const selected = activeSource?.id === image.id;
-                const label = imageDisplayLabel(image, index, lang);
-                return (
-                  <button
-                    key={image.id}
-                    type="button"
-                    aria-pressed={selected}
-                    className={`${styles.sourceThumbBtn} ${selected ? styles.sourceThumbBtnActive : ''}`}
-                    onClick={() => onSourceImageIdChange(image.id)}
-                    title={label}
-                  >
-                    <img src={image.url} alt={label} />
-                    {image.isPrimary ? (
-                      <span className={styles.sourceCrown} title={english ? 'Primary photo' : 'الصورة الأساسية'}>
-                        <Crown size={10} aria-hidden="true" />
-                      </span>
-                    ) : null}
-                    <span className={styles.sourceIdx} dir="ltr">#{index + 1}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          <SceneSourcePicker images={galleryImages} selectedId={activeSource?.id ?? null} onSelect={onSourceImageIdChange} english={english} />
         ) : null}
 
         {sceneImage && sourceUrl ? (
@@ -216,7 +185,7 @@ export default function MarketingSceneSection({
             disabled={sceneAdded || isGalleryFull || generating}
           >
             {sceneAdded ? <Check size={16} aria-hidden="true" /> : <ImagePlus size={16} aria-hidden="true" />}
-            {sceneAdded ? (english ? 'Added to gallery' : 'مضافة إلى المعرض') : (english ? 'Add to gallery' : 'إضافة إلى المعرض')}
+            {sceneAdded ? (english ? 'Added to gallery' : 'مضافة إلى المعرض') : addLabel || (english ? 'Add to gallery' : 'إضافة إلى المعرض')}
           </button>
         ) : null}
       </section>

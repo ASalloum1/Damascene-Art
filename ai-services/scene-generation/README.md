@@ -43,7 +43,7 @@ cp .env.example .env
 .venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 18003
 ```
 
-Or run `start-ai-services.bat` from the repo root; the gateway in `serve_all.py` spawns this service automatically.
+Or run `ai-services/start-ai-services.sh` (Linux) or `start-ai-services.bat` (Windows); `serve_all.py` spawns this service automatically.
 
 ## Verify
 
@@ -52,11 +52,47 @@ curl http://127.0.0.1:18003/health
 # {"status":"ok","model":"gemini-3.1-flash-lite-image"}
 ```
 
-Through the gateway (port 8000) the same endpoint lives at `/scene/health`.
+Through the gateway (port 8100) the same endpoint lives at `/scene/health`.
 
-## Model
+## Model and thinking level
 
-The default `GEMINI_MODEL` is `gemini-3.1-flash-lite-image` (Nano Banana 2 Lite), Google's replacement for the legacy `gemini-2.5-flash-image`. It returns 1024×1024 images (1K only), as JPEG even though the response labels them `image/png`; Laravel stores them by their real type. An edit takes about 4 seconds. For higher quality, set `GEMINI_MODEL=gemini-3.1-flash-image` in `.env` (slower and more expensive). Image generation needs a billed Google project: on the free tier Google answers `429 RESOURCE_EXHAUSTED`, which the service returns as `502`.
+The default `GEMINI_MODEL` is `gemini-3.1-flash-lite-image` at thinking level `high` for both paths: after the live round the owner chose it over Nano Banana 2.1 because it kept the product's mother-of-pearl colour and pattern better, faster and at about half the price per 1K image (ADR 0026). `gemini-nano-banana-2.1` remains a documented alternative. Image generation needs a billed Google project: on the free tier Google answers `429 RESOURCE_EXHAUSTED`, which the service returns as a generic `502`.
+
+The thinking level is set per path from `.env` and passed to the SDK as `GenerateContentConfig(thinking_config=ThinkingConfig(thinking_level=...))` (google-genai 1.56 or later):
+
+| Setting | Path | Default |
+|---|---|---|
+| `GEMINI_THINKING_LEVEL` | `/customer-edit` | `high` (`minimal` is faster: about 5 to 6 s instead of 14 to 18 s live) |
+| `GEMINI_MARKETING_THINKING_LEVEL` | `/marketing` | `high` |
+
+Accepted values are `off`, `minimal`, `low`, `medium` and `high`; `off` sends no thinking configuration, for a model that does not accept one. The service refuses to start with any other value, or with a level that `GEMINI_MODEL` rejects (Google answers those calls with `400 INVALID_ARGUMENT`): `gemini-3.1-flash-lite-image` and `gemini-3.1-flash-image` accept only `minimal` and `high`, and `gemini-nano-banana-2.1` accepts `minimal`, `medium` and `high`. Other model names are not checked. An `.env` that sets Flash Lite with `medium` stops at startup with a message naming the setting.
+
+Every response carries the image's real type in `image_mime` (`image/jpeg`, `image/png` or `image/webp`), read from the bytes, because the model can label JPEG output as PNG. Interim "thought" images are skipped. A customer edit larger than `CUSTOMER_EDIT_MAX_OUTPUT_BYTES` (default 2,000,000 bytes) is re-encoded as JPEG, and downscaled if needed, so it fits the custom-order photo limit of 2 MB (see ADR 0026).
+
+## Themes
+
+`GET /themes` lists 7 marketing themes (`app/themes.py`). Each prompt tells the model to cut the product out of whatever background the source photo has: a plain studio backdrop (including solid black), a chroma-key screen, or a cluttered room. No theme assumes a chroma-key source.
+
+## Tests
+
+The tests use a fake Gemini client and make no network calls; CI runs them in the "AI services" job.
+
+```bash
+uv pip install --python .venv/bin/python -r requirements.txt -r requirements-test.txt
+.venv/bin/python -m pytest -q tests
+```
+
+## Live model comparison (billed)
+
+`scripts/live_compare.py` runs one live round of the #119 comparison: for each photo and model it generates one marketing scene through the service's own code, then writes the before and after images and `results.json` (model, thinking level, theme, latency, output type and size, tokens) to a new folder outside any git checkout. It counts the planned calls first and refuses to start when they exceed `--max-generations` (default 4, or `LIVE_MAX_GENERATIONS`), so two photos on the two models use exactly the default budget.
+
+```bash
+.venv/bin/python -m scripts.live_compare \
+  --photo /path/to/photo-1.jpg --photo /path/to/photo-2.jpg \
+  --theme old_damascus_wall --output ~/scene-evidence/round-1
+```
+
+`--model NAME:LEVEL` (repeatable) picks the models and a per-model thinking level, for example `--model gemini-3.1-flash-lite-image:off` if that model rejects thinking. Never point `--photo` or `--output` inside the repository.
 
 ## Endpoints
 
@@ -67,4 +103,4 @@ The default `GEMINI_MODEL` is `gemini-3.1-flash-lite-image` (Nano Banana 2 Lite)
 | POST   | /customer-edit | yes              | Customer free-text scene editing       |
 | POST   | /marketing     | yes              | Manager / admin themed marketing scene |
 
-Laravel proxies `/themes` and `/customer-edit` as `GET /api/scene/themes` and `POST /api/scene/customer-edit`, with `SCENE_SERVICE_URL` and `SCENE_SERVICE_API_KEY` in `backend/.env`; see the "Scene generation" section of `docs/api.md`. `/marketing` is not proxied yet.
+Laravel proxies `/themes` and `/customer-edit` as `GET /api/scene/themes` and `POST /api/scene/customer-edit`, with `SCENE_SERVICE_URL` and `SCENE_SERVICE_API_KEY` in `backend/.env`; see the "Scene generation" section of `docs/api.md`. Staff marketing scenes reach `/marketing` through `POST /api/staff/scene/marketing` and the branch request route `POST /api/store-manager/product-requests/{id}/scene`. Invalid input is `422`; any model failure is `502` with the generic detail `upstream model error` (the provider's text, which can include quota details, is only logged by class and status).

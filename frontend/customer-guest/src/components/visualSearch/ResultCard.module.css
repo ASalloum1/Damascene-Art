@@ -51,13 +51,26 @@
 
 .similarityBadge {
   position: absolute;
-  top: var(--space-3);
+  inset-block-start: var(--space-3);
   inset-inline-end: var(--space-3);
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
   background: var(--color-gold);
   color: var(--color-white);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  font-family: var(--font-arabic);
+}
+
+.stockBadge {
+  position: absolute;
+  inset-block-end: var(--space-3);
+  inset-inline-start: var(--space-3);
+  background: var(--color-navy);
+  color: var(--color-cream);
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-full);
   font-size: var(--font-size-xs);

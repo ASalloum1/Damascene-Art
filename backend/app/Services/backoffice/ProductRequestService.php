@@ -281,7 +281,7 @@ class ProductRequestService
         $sourceMime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($sourceBytes);
         $scenePath = $this->sceneGenerationService->createMarketingDraftImage($actor, $sourceBytes, $sourceMime, $themeId);
         if ($scenePath === null) {
-            throw new HttpException(503, 'The scene generation service is unavailable.');
+            throw new HttpException(503, SceneGenerationService::UNAVAILABLE_MESSAGE);
         }
 
         try {

@@ -10,13 +10,13 @@
 // header that ngrok understands.
 //
 // Errors: throws a plain Error decorated with `.status` (HTTP status code)
-// and `.body` (parsed JSON envelope when available). The hook reads
-// err.body?.message to surface backend-provided Arabic copy.
+// and `.body` (parsed JSON envelope when available). The hook maps the
+// status and `body.code` to its own Arabic or English copy (ADR 0024):
+// 503 unavailable, 413 file too large, 422 unsupported file, 429 throttled.
 
 import { API_CONFIG } from '../config/api.config.js';
 
 const NGROK_HEADER = { 'ngrok-skip-browser-warning': 'true' };
-const GENERIC_ERROR = 'حدث خطأ غير متوقع. حاول مجدداً.';
 
 function buildUrl(path) {
   const base = String(API_CONFIG.BASE_URL || '').replace(/\/+$/, '');
@@ -51,7 +51,7 @@ export async function search(file, { page = 1, perPage = 10, signal } = {}) {
   // never matches what the body actually contains.
   const response = await fetch(buildUrl(API_CONFIG.ENDPOINTS.visualSearch), {
     method: 'POST',
-    headers: { ...NGROK_HEADER },
+    headers: { ...NGROK_HEADER, Accept: 'application/json' },
     body: form,
     signal,
   });
@@ -60,7 +60,7 @@ export async function search(file, { page = 1, perPage = 10, signal } = {}) {
     const body = await parseJsonSafe(response);
     const err = new Error(body?.message || `Visual search failed: ${response.status}`);
     err.status = response.status;
-    err.body = body || { message: GENERIC_ERROR };
+    err.body = body || {};
     throw err;
   }
 

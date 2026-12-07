@@ -13,6 +13,7 @@ os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
 
 
 from pathlib import Path
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -38,7 +39,19 @@ class Settings(BaseSettings):
 
     # --- Server configuration ---
     host: str = "127.0.0.1"
-    port: int = 8000
+    port: int = 18002
+
+    # --- Internal authentication ---
+    # Shared secret with Laravel (services.visual_search.api_key). Every
+    # /api/v1 route requires it in the X-API-Key header; when it is empty the
+    # service rejects those requests instead of running open.
+    api_key: str = Field("", validation_alias="VISUAL_SEARCH_API_KEY")
+
+    # --- Search quality ---
+    # Cosine similarity below which a hit is dropped, so an unrelated photo
+    # returns no results. Placeholder until the live round calibrates it from
+    # the gap between "same product, other photo" and "no match" scores.
+    min_score: float = Field(0.45, ge=-1.0, le=1.0, validation_alias="VISUAL_SEARCH_MIN_SCORE")
 
     # --- Environment ---
     environment: str = "development"  # development | staging | production

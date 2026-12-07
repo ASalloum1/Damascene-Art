@@ -36,6 +36,8 @@ return [
         'api_key' => env('CHATBOT_API_KEY', ''),
         'timeout' => (int) env('CHATBOT_TIMEOUT', 55),
         'health_timeout' => (int) env('CHATBOT_HEALTH_TIMEOUT', 5),
+        // Messages per minute per IP on POST /api/chat.
+        'per_minute' => (int) env('CHATBOT_PER_MINUTE', 10),
     ],
 
     // ai-services/scene-generation, proxied by the customer and staff scene routes. SCENE_SERVICE_API_KEY
@@ -49,10 +51,15 @@ return [
         // Per customer, on POST /api/customers/scene/customer-edit (each call is billed).
         'customer_edit_per_minute' => (int) env('SCENE_CUSTOMER_EDIT_PER_MINUTE', 5),
         'customer_edit_per_day' => (int) env('SCENE_CUSTOMER_EDIT_PER_DAY', 30),
+        // Per staff user, shared by POST /api/staff/scene/marketing and the branch request route.
+        'staff_per_minute' => (int) env('SCENE_STAFF_PER_MINUTE', 5),
+        'staff_per_day' => (int) env('SCENE_STAFF_PER_DAY', 60),
     ],
 
     'visual_search' => [
         'url' => env('VISUAL_SEARCH_SERVICE_URL'),
+        // Shared secret sent as X-API-Key (the service's VISUAL_SEARCH_API_KEY).
+        'api_key' => env('VISUAL_SEARCH_API_KEY', ''),
         'timeout' => env('VISUAL_SEARCH_TIMEOUT', 30),
     ],
 

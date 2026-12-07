@@ -23,8 +23,9 @@ env/
 Thumbs.db
 
 # Visual search runtime data
-data/faiss_index/*.faiss
-data/faiss_index/*.index
+# Index snapshots: products.faiss[.<generation>], *.revisions.json, current.json
+data/faiss_index/*
+!data/faiss_index/.gitkeep
 data/samples/*.jpg
 data/samples/*.jpeg
 data/samples/*.png

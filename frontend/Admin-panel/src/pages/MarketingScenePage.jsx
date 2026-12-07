@@ -16,6 +16,7 @@ import {
   Save,
   X as XIcon,
   Check,
+  RefreshCw,
 } from 'lucide-react';
 import {
   fetchSceneThemes,
@@ -26,6 +27,13 @@ import {
 import { fetchProducts } from '../api/adminApi.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import ThemeStrip from '../components/scene/ThemeStrip.jsx';
+import * as productImagesApi from '../api/productImagesApi.js';
+import { SceneSourceStep } from '../../../shared/SceneSourcePicker.jsx';
+import { activeSceneSource, sceneSourceFile } from '../../../shared/sceneSource.mjs';
+import useProductGalleryImages from '../../../shared/useProductGalleryImages.js';
+import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import { isPublicationPending, marketingSceneCopy, productOptionMeta, sceneErrorMessage } from '../../../shared/marketingSceneCopy.mjs';
+import '../../../shared/approvedRestockTheme.css';
 import styles from './MarketingScenePage.module.css';
 
 // ── Constants ─────────────────────────────────────────────────────────
@@ -33,63 +41,6 @@ const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB (integration §2.4)
 const ACCEPTED_MIMES = ['image/jpeg', 'image/png', 'image/webp'];
 const ACCEPTED_EXT_RX = /\.(jpe?g|png|webp)$/i;
 const SUBMIT_THROTTLE_MS = 5000; // 5-second client throttle (integration §7.6)
-
-// Map error_code / status → user-facing Arabic copy. Wording is taken
-// verbatim from the brief; never expose "budget" to the user.
-function messageForError(err, context /* 'generate' | 'save' | 'themes' */) {
-  if (!(err instanceof SceneApiError)) {
-    return 'حدث خطأ غير متوقع، يرجى المحاولة لاحقاً';
-  }
-
-  const { status, errorCode } = err;
-
-  if (status === 401 || errorCode === 'unauthenticated') {
-    return 'الجلسة منتهية، يرجى تسجيل الدخول';
-  }
-
-  if (status === 403) {
-    if (context === 'save' || errorCode === 'forbidden_owner') {
-      return 'لا يمكنك حفظ مشهد أنشأه مدير آخر';
-    }
-    return 'ليست لديك الصلاحية';
-  }
-
-  if (status === 404 || errorCode === 'scene_not_found') {
-    return 'تم حذف المشهد، يرجى توليد مشهد جديد';
-  }
-
-  if (errorCode === 'scene.theme_unknown') {
-    return 'النمط المختار غير معروف، يرجى اختيار نمط آخر';
-  }
-
-  if (
-    errorCode === 'scene.image_format_invalid' ||
-    errorCode === 'scene.image_too_large' ||
-    status === 413
-  ) {
-    return 'الصورة غير صالحة. يجب أن تكون JPEG أو PNG أو WEBP وحجمها أقل من ١٠ ميغابايت';
-  }
-
-  if (errorCode === 'scene.busy' || errorCode === 'scene.budget_exceeded') {
-    return 'الخدمة مشغولة الآن، يرجى إعادة المحاولة بعد لحظات';
-  }
-
-  if (errorCode === 'scene.rate_limited' || status === 429) {
-    return 'يرجى الانتظار قبل توليد مشهد جديد';
-  }
-
-  if (status === 422 && err.errors && typeof err.errors === 'object') {
-    const first = Object.values(err.errors).flat().find(Boolean);
-    if (first) return String(first);
-    return 'يوجد خطأ في البيانات المُرسلة';
-  }
-
-  if (status >= 500) {
-    return 'حدث خطأ في الخدمة، يرجى المحاولة لاحقاً';
-  }
-
-  return 'حدث خطأ غير متوقع، يرجى المحاولة لاحقاً';
-}
 
 // Mock products use string ids ("p1"..."p10"). Extract the numeric portion
 // so we can submit an integer product_id per integration §2.4.
@@ -107,7 +58,7 @@ function formatBytes(bytes) {
 }
 
 // ── Toast (lightweight, page-local) ───────────────────────────────────
-function Toast({ kind, message, onDismiss }) {
+function Toast({ kind, message, onDismiss, closeLabel }) {
   const Icon =
     kind === 'success' ? Check : kind === 'error' ? AlertCircle : Sparkles;
   return (
@@ -128,7 +79,7 @@ function Toast({ kind, message, onDismiss }) {
         type="button"
         className={styles.toastClose}
         onClick={onDismiss}
-        aria-label="إغلاق"
+        aria-label={closeLabel}
       >
         <XIcon size={14} />
       </button>
@@ -137,7 +88,7 @@ function Toast({ kind, message, onDismiss }) {
 }
 
 // ── Product picker ────────────────────────────────────────────────────
-function ProductPicker({ products, productId, onChange }) {
+function ProductPicker({ products, productId, onChange, t }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
 
@@ -163,14 +114,14 @@ function ProductPicker({ products, productId, onChange }) {
         <input
           type="search"
           className={styles.pickerInput}
-          placeholder="ابحث عن منتج بالاسم أو الرقم..."
+          placeholder={t.productSearchPlaceholder}
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
             setOpen(true);
           }}
           onFocus={() => setOpen(true)}
-          aria-label="ابحث عن منتج"
+          aria-label={t.productSearchLabel}
         />
       </div>
       {selected ? (
@@ -182,7 +133,7 @@ function ProductPicker({ products, productId, onChange }) {
             type="button"
             className={styles.pickerSelectedClear}
             onClick={() => onChange(null)}
-            aria-label="إلغاء اختيار المنتج"
+            aria-label={t.clearProduct}
           >
             <XIcon size={14} />
           </button>
@@ -191,7 +142,7 @@ function ProductPicker({ products, productId, onChange }) {
       {open ? (
         <div className={styles.pickerList} role="listbox">
           {filtered.length === 0 ? (
-            <div className={styles.pickerEmpty}>لا توجد نتائج مطابقة</div>
+            <div className={styles.pickerEmpty}>{t.noMatches}</div>
           ) : (
             filtered.map((p) => (
               <button
@@ -210,7 +161,7 @@ function ProductPicker({ products, productId, onChange }) {
               >
                 <span className={styles.pickerOptionName}>{p.name}</span>
                 <span className={styles.pickerOptionMeta}>
-                  {p.category ? `${p.category} · ` : ''}#{p.id}
+                  {productOptionMeta(p)}
                 </span>
               </button>
             ))
@@ -223,6 +174,9 @@ function ProductPicker({ products, productId, onChange }) {
 
 // ── Main page ─────────────────────────────────────────────────────────
 export default function MarketingScenePage() {
+  const { preferences } = useAuthPreferences();
+  const english = preferences.language === 'en';
+  const t = marketingSceneCopy(english);
   const [products, setProducts] = useState([]);
   const [productsLoading, setProductsLoading] = useState(true);
   const [productsError, setProductsError] = useState(false);
@@ -230,6 +184,9 @@ export default function MarketingScenePage() {
   const [productId, setProductId] = useState(null);
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
+  // #97 §3: the product's primary photo is the default source; a picked photo or an upload replaces it.
+  const [sourceImageId, setSourceImageId] = useState(null);
+  const [galleryReloadKey, setGalleryReloadKey] = useState(0);
   const [themes, setThemes] = useState([]);
   const [themesLoading, setThemesLoading] = useState(true);
   const [themesError, setThemesError] = useState(null);
@@ -242,6 +199,8 @@ export default function MarketingScenePage() {
   const [error, setError] = useState(null);
   const [toast, setToast] = useState(null); // { kind, message } | null
   const [forbidden, setForbidden] = useState(false);
+  // ADR 0011: the scene is approved but its copy to the gallery failed; the same draft retries.
+  const [publicationPending, setPublicationPending] = useState(false);
 
   // Refs
   const lastSubmitAt = useRef(0);
@@ -252,6 +211,9 @@ export default function MarketingScenePage() {
   const uploadZoneRef = useRef(null);
   const fileInputRef = useRef(null);
   const blobUrlsRef = useRef(new Set());
+
+  const gallery = useProductGalleryImages(numericProductId(productId), productImagesApi.list, galleryReloadKey);
+  const gallerySource = imageFile ? null : activeSceneSource(gallery.images, sourceImageId);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -294,7 +256,10 @@ export default function MarketingScenePage() {
     generateOperationRef.current += 1;
     saveOperationRef.current += 1;
     setProductId(nextProductId);
+    setSourceImageId(null);
+    clearImageState();
     setCurrentResult(null);
+    setPublicationPending(false);
     setSubmitting(false);
     setSaving(false);
     setError(null);
@@ -317,7 +282,7 @@ export default function MarketingScenePage() {
         if (err instanceof SceneApiError && err.status === 403) {
           setForbidden(true);
         }
-        setThemesError(messageForError(err, 'themes'));
+        setThemesError(err ?? new Error('themes failed'));
         setThemesLoading(false);
       });
   }, []);
@@ -356,15 +321,11 @@ export default function MarketingScenePage() {
       const isAcceptedMime = ACCEPTED_MIMES.includes(file.type);
       const isAcceptedExt = ACCEPTED_EXT_RX.test(file.name || '');
       if (!isAcceptedMime && !isAcceptedExt) {
-        setError(
-          'نوع الملف غير مدعوم. يرجى اختيار صورة JPEG أو PNG أو WEBP',
-        );
+        setError(t.wrongType);
         return;
       }
       if (file.size > MAX_IMAGE_BYTES) {
-        setError(
-          `الصورة كبيرة جداً (${formatBytes(file.size)}). الحد الأقصى ١٠ ميغابايت`,
-        );
+        setError(t.tooLarge(formatBytes(file.size)));
         return;
       }
       // Replace any prior preview blob.
@@ -382,7 +343,7 @@ export default function MarketingScenePage() {
       setImagePreview(blob);
       setError(null);
     },
-    [imagePreview, trackBlobUrl],
+    [imagePreview, trackBlobUrl, t],
   );
 
   const onFileChange = (e) => {
@@ -398,22 +359,28 @@ export default function MarketingScenePage() {
     if (file) validateAndAcceptFile(file);
   };
 
+  const selectSourceImage = (id) => {
+    clearImageState();
+    setSourceImageId(id);
+    setError(null);
+  };
+
   // ── Submit handlers ────────────────────────────────────────────────
   const canSubmit =
-    !!imageFile && !!selectedThemeId && !!productId && !submitting;
+    (!!imageFile || !!gallerySource) && !!selectedThemeId && !!productId && !submitting;
 
   const handleGenerate = async () => {
     if (!canSubmit) {
       if (!productId) {
-        setError('يرجى اختيار منتج أولاً');
+        setError(t.needProduct);
         return;
       }
-      if (!imageFile) {
-        setError('يرجى رفع صورة المنتج');
+      if (!imageFile && !gallerySource) {
+        setError(t.needImage);
         return;
       }
       if (!selectedThemeId) {
-        setError('يرجى اختيار نمط');
+        setError(t.needTheme);
         return;
       }
       return;
@@ -424,14 +391,14 @@ export default function MarketingScenePage() {
     const elapsed = now - lastSubmitAt.current;
     if (elapsed < SUBMIT_THROTTLE_MS) {
       const wait = Math.ceil((SUBMIT_THROTTLE_MS - elapsed) / 1000);
-      setError(`يرجى الانتظار ${wait} ثانية قبل المحاولة من جديد`);
+      setError(t.wait(wait));
       return;
     }
     lastSubmitAt.current = now;
 
     const numericId = numericProductId(productId);
     if (numericId == null) {
-      setError('رقم المنتج غير صالح');
+      setError(t.invalidProduct);
       return;
     }
 
@@ -440,6 +407,7 @@ export default function MarketingScenePage() {
     setSubmitting(true);
     setError(null);
     setCurrentResult(null);
+    setPublicationPending(false);
 
     // Cancel any in-flight call before starting a new one.
     if (abortControllerRef.current) {
@@ -456,9 +424,17 @@ export default function MarketingScenePage() {
     );
 
     try {
+      // A gallery photo is read through this origin as a File, like the product windows do.
+      const sourceFile = imageFile ?? await sceneSourceFile(gallerySource, {
+        origin: window.location.origin,
+        fetcher: (url, init) => fetch(url, { ...init, signal: controller.signal }),
+      }).catch((cause) => {
+        throw Object.assign(cause, { sceneSource: true });
+      });
+      if (!ownsGeneration()) return;
       const data = await generateMarketingScene(
         {
-          imageFile,
+          imageFile: sourceFile,
           themeId: selectedThemeId,
           productId: numericId,
         },
@@ -469,10 +445,21 @@ export default function MarketingScenePage() {
     } catch (err) {
       if (!ownsGeneration()) return;
       if (err && err.name === 'AbortError') return;
+      if (err?.sceneSource) {
+        console.error('MarketingScenePage.handleGenerate: source photo read failed', {
+          productId: numericId,
+          productImageId: gallerySource?.productImageId,
+          status: err.status,
+        });
+        setError(t.sourceFetchFailed);
+        // Nothing reached the scene service, so picking another photo may retry at once.
+        lastSubmitAt.current = 0;
+        return;
+      }
       if (err instanceof SceneApiError && err.status === 403) {
         if (err.errorCode === 'forbidden_actor') setForbidden(true);
       }
-      setError(messageForError(err, 'generate'));
+      setError(sceneErrorMessage(err, 'generate', english));
     } finally {
       const ownsOperation = ownsGeneration();
       if (abortControllerRef.current === controller) {
@@ -485,9 +472,12 @@ export default function MarketingScenePage() {
   const resetAfterSave = () => {
     clearImageState();
     setCurrentResult(null);
+    setPublicationPending(false);
     setSelectedThemeId(null);
     setError(null);
     lastSubmitAt.current = 0;
+    // The saved scene joined the gallery: read it again so it can be picked as a source too.
+    setGalleryReloadKey((key) => key + 1);
     // KEEP: productId — manager often saves multiple scenes per product.
     // Focus the upload zone so the manager can pick the next photo.
     requestAnimationFrame(() => {
@@ -522,13 +512,18 @@ export default function MarketingScenePage() {
       if (!ownsSave()) return;
       setToast({
         kind: 'success',
-        message: 'تم حفظ المشهد في معرض المنتج',
+        message: t.saved,
       });
       resetAfterSave();
     } catch (err) {
       if (!ownsSave()) return;
       if (err && err.name === 'AbortError') return;
-      setError(messageForError(err, 'save'));
+      if (isPublicationPending(err)) {
+        // Approved already: keep this draft so «إكمال نشر المشهد» retries the same /save.
+        setPublicationPending(true);
+        return;
+      }
+      setError(sceneErrorMessage(err, 'save', english));
     } finally {
       const ownsOperation = ownsSave();
       if (abortControllerRef.current === controller) {
@@ -549,13 +544,11 @@ export default function MarketingScenePage() {
   // ── Render guards ──────────────────────────────────────────────────
   if (forbidden) {
     return (
-      <div className={styles.page}>
+      <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-approved-theme="">
         <div className={styles.forbidden} role="alert">
           <AlertCircle size={28} />
-          <h2 className={styles.forbiddenTitle}>ليست لديك الصلاحية</h2>
-          <p className={styles.forbiddenSub}>
-            هذه الصفحة متاحة لمدراء المتاجر والمشرفين فقط.
-          </p>
+          <h2 className={styles.forbiddenTitle}>{t.forbiddenTitle}</h2>
+          <p className={styles.forbiddenSub}>{t.forbiddenSub}</p>
         </div>
       </div>
     );
@@ -567,13 +560,14 @@ export default function MarketingScenePage() {
     : null;
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-approved-theme="">
       {toast ? (
         <div className={styles.toastWrap}>
           <Toast
             kind={toast.kind}
             message={toast.message}
             onDismiss={() => setToast(null)}
+            closeLabel={t.close}
           />
         </div>
       ) : null}
@@ -583,39 +577,47 @@ export default function MarketingScenePage() {
           <Sparkles size={22} strokeWidth={1.8} />
         </div>
         <div>
-          <h1 className={styles.heroTitle}>مولّد المشهد التسويقي</h1>
-          <p className={styles.heroSub}>
-            ادمج صورة المنتج المعزولة عن الخلفية مع أحد الأنماط السبعة لإنتاج
-            صور تسويقية احترافية.
-          </p>
+          <h1 className={styles.heroTitle}>{t.directTitle}</h1>
+          <p className={styles.heroSub}>{t.directSub}</p>
         </div>
       </header>
 
       <section className={styles.card}>
         <div className={styles.stepHeader}>
-          <span className={styles.stepNumber}>١</span>
-          <h2 className={styles.stepTitle}>اختر المنتج</h2>
+          <span className={styles.stepNumber}>1</span>
+          <h2 className={styles.stepTitle}>{t.stepProduct}</h2>
         </div>
         <ProductPicker
           products={products}
           productId={productId}
           onChange={handleProductChange}
+          t={t}
         />
-        {productsLoading ? <p role="status">جاري تحميل المنتجات...</p> : null}
-        {productsError ? <p className={styles.errorBanner} role="alert">تعذّر تحميل المنتجات المسموح بإدارتها.</p> : null}
+        {productsLoading ? <p role="status">{t.productsLoading}</p> : null}
+        {productsError ? <p className={styles.errorBanner} role="alert">{t.productsError}</p> : null}
       </section>
 
       <section className={styles.card}>
         <div className={styles.stepHeader}>
-          <span className={styles.stepNumber}>٢</span>
-          <h2 className={styles.stepTitle}>ارفع صورة بخلفية موحدة</h2>
+          <span className={styles.stepNumber}>2</span>
+          <h2 className={styles.stepTitle}>{t.stepSource}</h2>
         </div>
+        <SceneSourceStep
+          productSelected={productId != null}
+          gallery={gallery}
+          source={gallerySource}
+          uploaded={!!imageFile}
+          onSelect={selectSourceImage}
+          english={english}
+          t={t}
+        />
+        {gallery.images.length > 0 ? <p className={styles.hintText}>{t.uploadAlternative}</p> : null}
 
         <div
           ref={uploadZoneRef}
           tabIndex={0}
           role="button"
-          aria-label="منطقة رفع الصورة"
+          aria-label={t.uploadZone}
           className={`${styles.uploader} ${
             imagePreview ? styles.uploaderHasFile : ''
           }`}
@@ -635,7 +637,7 @@ export default function MarketingScenePage() {
             <div className={styles.uploaderPreview}>
               <img
                 src={imagePreview}
-                alt="معاينة الصورة المرفوعة"
+                alt={t.uploadPreviewAlt}
                 className={styles.uploaderPreviewImg}
               />
               <div className={styles.uploaderPreviewMeta}>
@@ -653,22 +655,18 @@ export default function MarketingScenePage() {
                     e.stopPropagation();
                     clearImageState();
                   }}
-                  aria-label="إزالة الصورة"
+                  aria-label={t.removeImageLabel}
                 >
                   <Trash2 size={14} />
-                  إزالة
+                  {t.removeImage}
                 </button>
               </div>
             </div>
           ) : (
             <div className={styles.uploaderEmpty}>
               <UploadCloud size={32} className={styles.uploaderIcon} />
-              <span className={styles.uploaderHint}>
-                اسحب وأفلِت الصورة هنا أو اضغط للاختيار
-              </span>
-              <span className={styles.uploaderSub}>
-                JPEG / PNG / WEBP — حتى ١٠ ميغابايت
-              </span>
+              <span className={styles.uploaderHint}>{t.uploadHint}</span>
+              <span className={styles.uploaderSub}>{t.uploadFormats}</span>
             </div>
           )}
           <input
@@ -684,15 +682,16 @@ export default function MarketingScenePage() {
 
       <section className={styles.card}>
         <div className={styles.stepHeader}>
-          <span className={styles.stepNumber}>٣</span>
-          <h2 className={styles.stepTitle}>اختر نمطاً</h2>
+          <span className={styles.stepNumber}>3</span>
+          <h2 className={styles.stepTitle}>{t.stepTheme}</h2>
         </div>
         <ThemeStrip
           themes={themes}
           loading={themesLoading}
-          error={themesError}
+          error={themesError ? sceneErrorMessage(themesError, 'themes', english) : null}
           selectedThemeId={selectedThemeId}
           onSelect={setSelectedThemeId}
+          english={english}
           onRetry={() => {
             const controller = new AbortController();
             loadThemes(controller.signal);
@@ -718,18 +717,16 @@ export default function MarketingScenePage() {
           {submitting ? (
             <>
               <Loader2 size={16} className={styles.spinIcon} />
-              جاري التوليد...
+              {t.generating}
             </>
           ) : (
             <>
               <Sparkles size={16} />
-              توليد المشهد
+              {t.generate}
             </>
           )}
         </button>
-        <span className={styles.hintText}>
-          قد تستغرق العملية بين ٥ و ١٥ ثانية
-        </span>
+        <span className={styles.hintText}>{t.durationHint}</span>
       </div>
 
       <section className={styles.previewSection}>
@@ -737,30 +734,48 @@ export default function MarketingScenePage() {
           <span className={styles.stepNumber}>
             <Sparkles size={14} />
           </span>
-          <h2 className={styles.stepTitle}>المعاينة</h2>
+          <h2 className={styles.stepTitle}>{t.previewTitle}</h2>
         </div>
 
         <div className={styles.previewBox}>
           {submitting ? (
             <div className={styles.previewLoading} aria-live="polite">
               <Loader2 size={28} className={styles.spinIcon} />
-              <span>جاري إنشاء المشهد...</span>
+              <span>{t.previewLoading}</span>
             </div>
           ) : previewSrc ? (
             <img
               src={previewSrc}
-              alt="المشهد التسويقي المُولَّد"
+              alt={t.generatedAlt}
               className={styles.previewImg}
             />
           ) : (
             <div className={styles.previewEmpty}>
               <ImageIcon size={28} />
-              <span>سيظهر المشهد المُولَّد هنا</span>
+              <span>{t.previewEmpty}</span>
             </div>
           )}
         </div>
 
-        {currentResult ? (
+        {currentResult && publicationPending ? (
+          <div className={styles.publicationPending} role="alert">
+            <AlertCircle size={18} aria-hidden="true" />
+            <span>{t.publicationPending}</span>
+            <button
+              type="button"
+              className={styles.saveButton}
+              onClick={handleSave}
+              disabled={saving}
+              aria-busy={saving}
+            >
+              {saving
+                ? <Loader2 size={16} className={styles.spinIcon} />
+                : <RefreshCw size={16} aria-hidden="true" />}
+              {t.retryPublication}
+            </button>
+          </div>
+        ) : null}
+        {currentResult && !publicationPending ? (
           <div className={styles.previewActions}>
             <button
               type="button"
@@ -772,12 +787,12 @@ export default function MarketingScenePage() {
               {saving ? (
                 <>
                   <Loader2 size={16} className={styles.spinIcon} />
-                  جاري الحفظ...
+                  {t.saving}
                 </>
               ) : (
                 <>
                   <Save size={16} />
-                  حفظ في معرض المنتج
+                  {t.save}
                 </>
               )}
             </button>
@@ -788,7 +803,7 @@ export default function MarketingScenePage() {
               disabled={saving}
             >
               <XIcon size={16} />
-              تجاهل والمحاولة بنمط آخر
+              {t.discard}
             </button>
           </div>
         ) : null}

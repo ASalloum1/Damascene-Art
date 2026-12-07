@@ -2,7 +2,7 @@
 REM ============================================================
 REM  Damascene AI Services — one-click launcher
 REM  Starts the gateway (chatbot + visual-search + scene-generation
-REM  on :8000) and the ngrok tunnel on the stable domain in two
+REM  on :8100) and the ngrok tunnel on the stable domain in two
 REM  side-by-side windows.
 REM
 REM  Internally the gateway spawns subprocesses on:
@@ -14,7 +14,7 @@ REM ============================================================
 setlocal
 set "AI_DIR=%~dp0"
 set "NGROK_DOMAIN=fall-dipping-tug.ngrok-free.dev"
-set "PUBLIC_PORT=8000"
+set "PUBLIC_PORT=8100"
 
 echo.
 echo === Damascene AI Services launcher ===
@@ -23,7 +23,7 @@ echo Public port : %PUBLIC_PORT%
 echo ngrok domain: %NGROK_DOMAIN%
 echo.
 
-REM --- 1) Gateway window (chatbot + visual-search behind :8000) ---
+REM --- 1) Gateway window (services behind the gateway port) ---
 start "Damascene AI Gateway (port %PUBLIC_PORT%)" cmd /k ^
   "cd /d "%AI_DIR%" && set PYTHONIOENCODING=utf-8 && py -3.12 serve_all.py"
 

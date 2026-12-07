@@ -40,6 +40,7 @@
 ### Performance
 - **NFR-P01:** Page Load Time (target values; acceptable slight deviation in local env)
 - **NFR-P04:** Image Loading & Optimization (WebP + thumbnails + lazy loading)
+- **NFR-P06:** AI Feature Response Time (p50/p95 targets for visual search, chatbot and scene generation; approved 2026-12-07)
 
 ### Security
 - **NFR-S04:** API Security (rate limits + CORS + security headers baseline)

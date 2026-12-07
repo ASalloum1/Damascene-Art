@@ -9,11 +9,14 @@
 // The database is backend/database/e2e.sqlite, recreated on every start; your
 // own backend/database/database.sqlite is never touched.
 import { spawn, spawnSync } from 'node:child_process';
+import { createServer as createHttpServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
-import { accessSync, constants, existsSync, lstatSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { accessSync, constants, existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { startVisualSearchStandIn } from './visual-search-stand-in.js';
+import { CHATBOT_STAND_IN_KEY, startChatbotStandIn } from './chatbot-stand-in.js';
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const backendDir = path.resolve(appDir, '../../backend');
@@ -36,6 +39,38 @@ const reverbPort = await freePort();
 const backendUrl = `http://127.0.0.1:${backendPort}`;
 const reverbUrl = `http://127.0.0.1:${reverbPort}`;
 const reverbAppKey = 'damascene-e2e-key';
+// A stand-in for the scene-generation service, so the scene editor (path C) runs through the
+// real backend route and storage. It answers every edit with a small JPEG fixture.
+const sceneServicePort = await freePort();
+const sceneServiceUrl = `http://127.0.0.1:${sceneServicePort}`;
+const sceneImageBase64 = readFileSync(path.join(appDir, 'tests/fixtures/scene-result.jpg')).toString('base64');
+const sceneService = createHttpServer(async (request, response) => {
+  for await (const chunk of request) void chunk;
+  response.setHeader('content-type', 'application/json');
+  if (request.headers['x-api-key'] !== 'e2e-scene-key') {
+    response.writeHead(403).end(JSON.stringify({ error: 'invalid test key' }));
+    return;
+  }
+  if (request.method === 'POST' && request.url === '/customer-edit') {
+    response.writeHead(200).end(JSON.stringify({ image_base64: sceneImageBase64, image_mime: 'image/jpeg' }));
+    return;
+  }
+  response.writeHead(404).end(JSON.stringify({ error: 'not found' }));
+});
+await new Promise((resolve, reject) => {
+  sceneService.once('error', reject);
+  sceneService.listen(sceneServicePort, '127.0.0.1', resolve);
+});
+// Visual search runs against a local stand-in (see visual-search-stand-in.js).
+const visualSearchApiKey = 'e2e-visual-search-key';
+const visualSearch = await startVisualSearchStandIn({
+  port: await freePort(),
+  apiKey: visualSearchApiKey,
+  unavailableFixture: path.join(appDir, 'tests/fixtures/visual-search-unavailable.png'),
+});
+// Chatbot stand-in (scripts/chatbot-stand-in.js) behind the real /api/chat proxy.
+const chatbotPort = await freePort();
+const chatbot = await startChatbotStandIn(chatbotPort);
 // Environment variables win over backend/.env (Laravel never overwrites
 // them), so a developer's own .env keeps working and is never edited.
 const backendEnv = {
@@ -45,6 +80,9 @@ const backendEnv = {
   APP_KEY: `base64:${randomBytes(32).toString('base64')}`,
   APP_URL: backendUrl,
   CORS_ALLOWED_ORIGINS: `http://127.0.0.1:${appPort}`,
+  // The whole suite signs fixture accounts in from one IP; the production
+  // limit (10 a minute) would turn later logins into 429s.
+  PORTAL_LOGIN_PER_MINUTE: '60',
   SANCTUM_STATEFUL_DOMAINS: `127.0.0.1:${appPort}`,
   DB_CONNECTION: 'sqlite',
   DB_DATABASE: databasePath,
@@ -62,10 +100,22 @@ const backendEnv = {
   REVERB_SCHEME: 'http',
   REVERB_SERVER_HOST: '127.0.0.1',
   REVERB_SERVER_PORT: String(reverbPort),
+  SCENE_SERVICE_URL: sceneServiceUrl,
+  SCENE_SERVICE_API_KEY: 'e2e-scene-key',
+  VISUAL_SEARCH_SERVICE_URL: visualSearch.url,
+  VISUAL_SEARCH_API_KEY: visualSearchApiKey,
+  // Customers upload photos up to 10 MB; `php -d` flags would not reach the
+  // server that `artisan serve` spawns, so add php/uploads.ini to the scan path.
+  PHP_INI_SCAN_DIR: `${process.env.PHP_INI_SCAN_DIR ?? ''}${path.delimiter}${path.join(backendDir, 'php')}`,
+  CHATBOT_URL: `http://127.0.0.1:${chatbotPort}`,
+  CHATBOT_API_KEY: CHATBOT_STAND_IN_KEY,
+  // Every chat journey shares one IP; tests/chatbot.e2e.ts exhausts it on purpose last.
+  CHATBOT_PER_MINUTE: '30',
 };
 
 ensurePublicStorageLink(backendEnv);
 resetDatabase(backendEnv);
+await indexGalleryImages(backendEnv);
 
 // --no-reload passes this environment on to the PHP server it starts;
 // without it the server rereads backend/.env and could use another database.
@@ -90,9 +140,12 @@ async function stop(code) {
   if (stopping) return;
   stopping = true;
   await vite?.close().catch(() => {});
+  chatbot.close();
+  await new Promise((resolve) => (sceneService.listening ? sceneService.close(resolve) : resolve()));
   if (gateway && gateway.exitCode === null && gateway.signalCode === null) gateway.kill('SIGTERM');
   if (reverb.exitCode === null && reverb.signalCode === null) reverb.kill('SIGTERM');
   if (backend.exitCode === null && backend.signalCode === null) backend.kill('SIGTERM');
+  await visualSearch.close();
   process.exit(code);
 }
 backend.on('exit', (code, signal) => {
@@ -174,6 +227,23 @@ function resetDatabase(env) {
   });
   if (productGalleryFixtures.error) fail('resetDatabase', `could not seed product gallery E2E fixtures: ${productGalleryFixtures.error.message}`);
   if (productGalleryFixtures.status !== 0) fail('resetDatabase', `product gallery E2E seeder exited with code ${productGalleryFixtures.status}`);
+}
+
+// Delivers the seeded gallery outbox to the visual-search stand-in through the
+// real sync command, so searches resolve to seeded product images. Async: the
+// stand-in answers from this process's event loop, which spawnSync would block.
+async function indexGalleryImages(env) {
+  const status = await new Promise((resolve) => {
+    const sync = spawn('php', ['artisan', 'product-images:sync-visual-search', '--limit=1000'], {
+      cwd: backendDir,
+      env,
+      stdio: ['ignore', 'inherit', 'inherit'],
+    });
+    sync.on('error', (error) => fail('indexGalleryImages', `could not run php: ${error.message}`));
+    sync.on('exit', (code) => resolve(code));
+  });
+  if (status !== 0) fail('indexGalleryImages', `"php artisan product-images:sync-visual-search" exited with code ${status}`);
+  console.log(`[e2e-stack] visual-search stand-in indexed ${visualSearch.indexedCount()} gallery image(s)`);
 }
 
 function ensurePublicStorageLink(env) {

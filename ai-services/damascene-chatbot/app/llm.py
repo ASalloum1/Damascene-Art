@@ -1,35 +1,58 @@
 import logging
+from functools import lru_cache
 
-from openai import OpenAI
+import openai
 
 from app.config import settings
+from app.errors import (
+    LLMNotConfiguredError,
+    ProviderAuthError,
+    ProviderEmptyResponseError,
+    ProviderRateLimitedError,
+    ProviderRequestError,
+    ProviderTimeoutError,
+    ProviderUnavailableError,
+)
 from app.prompts import get_system_prompt
 
 logger = logging.getLogger(__name__)
 
+HISTORY_TURNS = 30
+
 
 class LLMService:
-    """Handles LLM API calls using OpenAI-compatible endpoints (Skywork, OpenRouter, etc.)."""
+    """Calls an OpenAI-compatible chat endpoint (Gemini by default).
 
-    def __init__(self):
-        if not settings.LLM_API_KEY:
-            logger.warning("LLM_API_KEY not set. LLM calls will fail.")
-            self.client = None
-            return
+    Failures raise the typed errors in app.errors instead of returning an
+    apology text, so the API answers with a real error status.
+    """
 
-        self.client = OpenAI(
-            base_url=settings.LLM_BASE_URL,
-            api_key=settings.LLM_API_KEY,
-        )
-        self.model = settings.LLM_MODEL
-        logger.info(f"LLM configured: {self.model} via {settings.LLM_BASE_URL}")
+    def __init__(self, client=None, api_key=None, base_url=None, model=None, timeout=None, temperature=None, reasoning_effort=None):
+        self.api_key = settings.LLM_API_KEY if api_key is None else api_key
+        self.base_url = base_url or settings.LLM_BASE_URL
+        self.model = model or settings.LLM_MODEL
+        self.timeout = timeout or settings.LLM_TIMEOUT
+        self.temperature = settings.LLM_TEMPERATURE if temperature is None else temperature
+        effort = settings.LLM_REASONING_EFFORT if reasoning_effort is None else reasoning_effort
+        self.reasoning_effort = "" if effort in ("", "default") else effort
+        self._client = client
 
-    def _detect_language(self, text: str) -> str:
-        """Simple language detection based on Arabic character presence."""
-        arabic_chars = sum(1 for c in text if "\u0600" <= c <= "\u06FF")
-        return "ar" if arabic_chars > len(text) * 0.3 else "en"
+    @property
+    def configured(self) -> bool:
+        return self._client is not None or bool(self.api_key)
 
-    def _build_context_block(self, contexts: list[dict], language: str) -> str:
+    def _get_client(self):
+        if self._client is None:
+            if not self.api_key:
+                raise LLMNotConfiguredError()
+            # The retries stay inside the provider timeout, which itself stays
+            # under Laravel's 55 s CHATBOT_TIMEOUT.
+            self._client = openai.OpenAI(base_url=self.base_url, api_key=self.api_key, timeout=self.timeout, max_retries=1)
+            logger.info("LLMService: configured model %s", self.model)
+        return self._client
+
+    @staticmethod
+    def _build_context_block(contexts: list[dict], language: str) -> str:
         """Format retrieved KB contexts for the prompt."""
         if not contexts:
             return "No relevant context found."
@@ -37,58 +60,48 @@ class LLMService:
         parts = []
         for ctx in contexts:
             if language == "ar":
-                parts.append(
-                    f"س: {ctx['question_ar']}\n"
-                    f"ج: {ctx['answer_ar']}"
-                )
+                parts.append(f"س: {ctx['question_ar']}\nج: {ctx['answer_ar']}")
             else:
-                parts.append(
-                    f"Q: {ctx['question_en']}\n"
-                    f"A: {ctx['answer_en']}"
-                )
+                parts.append(f"Q: {ctx['question_en']}\nA: {ctx['answer_en']}")
         return "\n---\n".join(parts)
+
+    def build_messages(self, user_message: str, contexts: list[dict], conversation_history: list[dict] | None, language: str) -> list[dict]:
+        context_label = "السياق المتاح" if language == "ar" else "Available context"
+        system = (
+            f"{get_system_prompt(language)}\n\n"
+            f"## {context_label}:\n{self._build_context_block(contexts, language)}"
+        )
+        messages = [{"role": "system", "content": system}]
+        for msg in (conversation_history or [])[-HISTORY_TURNS:]:
+            role = msg.get("role", "user")
+            content = msg.get("content", "")
+            if role in ("user", "assistant") and content:
+                messages.append({"role": role, "content": content})
+        messages.append({"role": "user", "content": user_message})
+        return messages
 
     async def generate_response(
         self,
         user_message: str,
         contexts: list[dict],
-        conversation_history: list[dict] = None,
+        conversation_history: list[dict] | None = None,
+        language: str = "ar",
     ) -> str:
-        """Generate a response using the LLM with RAG context."""
-        if not self.client:
-            return "عذراً، الخدمة غير متاحة حالياً. يرجى المحاولة لاحقاً."
-
-        language = self._detect_language(user_message)
-        system_prompt = get_system_prompt(language)
-        context_block = self._build_context_block(contexts, language)
-
-        # Build the system message with context
-        context_label = "السياق المتاح" if language == "ar" else "Available context"
-        system_with_context = f"{system_prompt}\n\n## {context_label}:\n{context_block}"
-
-        # Build message history for OpenAI-style API
-        messages = [{"role": "system", "content": system_with_context}]
-
-        # Add conversation history (last 30 turns = 60 messages)
-        if conversation_history:
-            for msg in conversation_history[-30:]:
-                role = msg.get("role", "user")
-                content = msg.get("content", "")
-                if role in ("user", "assistant") and content:
-                    messages.append({"role": role, "content": content})
-
-        # Add current user message
-        messages.append({"role": "user", "content": user_message})
+        """Generate a reply grounded in the retrieved contexts."""
+        client = self._get_client()
+        messages = self.build_messages(user_message, contexts, conversation_history, language)
 
         try:
             # Stream because the upstream proxy returns SSE chunks even when
             # stream=False, which breaks the SDK's non-streaming JSON parser.
-            stream = self.client.chat.completions.create(
+            options = {"reasoning_effort": self.reasoning_effort} if self.reasoning_effort else {}
+            stream = client.chat.completions.create(
                 model=self.model,
                 messages=messages,
-                temperature=0.7,
+                temperature=self.temperature,
                 top_p=0.8,
                 stream=True,
+                **options,
             )
             parts: list[str] = []
             for chunk in stream:
@@ -97,13 +110,35 @@ class LLMService:
                 delta = chunk.choices[0].delta.content
                 if delta:
                     parts.append(delta)
-            return "".join(parts).strip()
-        except Exception:
-            logger.exception("LLM API error")
-            if language == "ar":
-                return "نعتذر، حدث خطأ تقني. يرجى المحاولة مرة أخرى أو التواصل مع فريقنا مباشرة."
-            return "We apologize for the technical difficulty. Please try again or contact our team directly."
+        except (openai.AuthenticationError, openai.PermissionDeniedError) as exc:
+            raise self._logged(ProviderAuthError(), exc)
+        except openai.RateLimitError as exc:
+            raise self._logged(ProviderRateLimitedError(), exc)
+        except openai.APITimeoutError as exc:
+            raise self._logged(ProviderTimeoutError(), exc)
+        except openai.APIConnectionError as exc:
+            raise self._logged(ProviderUnavailableError(), exc)
+        except openai.APIStatusError as exc:
+            error = ProviderUnavailableError() if exc.status_code >= 500 else ProviderRequestError()
+            raise self._logged(error, exc)
+
+        answer = "".join(parts).strip()
+        if not answer:
+            raise self._logged(ProviderEmptyResponseError(), None)
+        return answer
+
+    def _logged(self, error, cause):
+        # Class name and status only: the provider text can echo the key or the message.
+        logger.error(
+            "LLMService.generate_response failed: %s (model=%s, cause=%s, status=%s)",
+            error.code,
+            self.model,
+            type(cause).__name__ if cause else None,
+            getattr(cause, "status_code", None),
+        )
+        return error
 
 
-# Singleton instance
-llm_service = LLMService()
+@lru_cache(maxsize=1)
+def get_llm_service() -> LLMService:
+    return LLMService()

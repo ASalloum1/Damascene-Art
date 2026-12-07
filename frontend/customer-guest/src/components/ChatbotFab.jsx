@@ -20,7 +20,7 @@ import styles from './ChatbotFab.module.css';
 
 const SEEN_FAB_KEY = 'damascene.chatbot.seenFab';
 
-export function ChatbotFab({ open, onToggle, hidden = false, unreadCount = 0 }) {
+export function ChatbotFab({ open, onToggle, hidden = false, unreadCount = 0, english = false }) {
   // Decide on mount (lazy initializer) whether to play the first-visit pulse.
   // Doing this in the initializer rather than inside an effect avoids a
   // cascading render and matches the React-19 lint guidance.
@@ -59,7 +59,10 @@ export function ChatbotFab({ open, onToggle, hidden = false, unreadCount = 0 }) 
       type="button"
       className={`${styles.fab} ${shouldPulse && !open ? styles.pulse : ''} ${open ? styles.active : ''}`}
       onClick={onToggle}
-      aria-label="المساعد الذكي — Damascene Art"
+      aria-label={english ? 'Smart assistant, Damascene Art' : 'المساعد الذكي، Damascene Art'}
+      // body is always rtl (global.css); the button's own dir places its
+      // inline-end corner on the same side as the drawer it opens.
+      dir={english ? 'ltr' : 'rtl'}
       aria-expanded={open}
       aria-controls="chatbot-drawer"
     >
@@ -71,7 +74,7 @@ export function ChatbotFab({ open, onToggle, hidden = false, unreadCount = 0 }) 
         />
       </span>
       {showBadge ? (
-        <span className={styles.badge} aria-label={`${unreadCount} رسالة جديدة`}>
+        <span className={styles.badge} aria-label={english ? `${unreadCount} new messages` : `${unreadCount} رسالة جديدة`}>
           {unreadCount > 9 ? '9+' : unreadCount}
         </span>
       ) : null}
