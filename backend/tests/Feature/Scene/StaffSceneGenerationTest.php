@@ -180,7 +180,7 @@ class StaffSceneGenerationTest extends TestCase
         });
     }
 
-    public function test_a_pending_publication_answers_in_arabic_with_a_retry_code(): void
+    public function test_a_pending_publication_answers_in_arabic_and_its_retries_publish_the_scene_once(): void
     {
         [, , $store] = $this->createStoreManagerWithStore();
         $product = $this->createProduct($store, 'Pending lamp');
@@ -188,9 +188,17 @@ class StaffSceneGenerationTest extends TestCase
         Http::fake(['*' => Http::response(['image_base64' => self::PNG_BASE64])]);
         $draftId = $this->generateDirect(['product_id' => $product->id])->assertOk()->json('id');
         // Public storage refuses the copy, as an outage would.
-        $failingPublisher = \Mockery::mock(SceneGenerationService::class)->makePartial();
-        $failingPublisher->shouldReceive('publishMarketingDraftImage')->andThrow(new \RuntimeException('Simulated public storage failure.'));
-        $this->app->instance(SceneGenerationService::class, $failingPublisher);
+        $realPublisher = app(SceneGenerationService::class);
+        $failingOnce = \Mockery::mock(SceneGenerationService::class)->makePartial();
+        $attempts = 0;
+        $failingOnce->shouldReceive('publishMarketingDraftImage')->andReturnUsing(function (...$arguments) use ($realPublisher, &$attempts) {
+            if ($attempts++ === 0) {
+                throw new \RuntimeException('Simulated public storage failure.');
+            }
+
+            return $realPublisher->publishMarketingDraftImage(...$arguments);
+        });
+        $this->app->instance(SceneGenerationService::class, $failingOnce);
 
         $this->postJson('/api/staff/scene/marketing/'.$draftId.'/save')
             ->assertStatus(503)
@@ -199,6 +207,16 @@ class StaffSceneGenerationTest extends TestCase
             ->assertJsonPath('error_code', 'scene.publication_pending')
             ->assertJsonPath('message', SceneController::PUBLICATION_PENDING_MESSAGE);
         $this->assertSame('approved', MarketingSceneDraft::query()->findOrFail($draftId)->status);
+        $this->assertSame(0, ProductImage::query()->where('product_id', $product->id)->where('source', 'marketing_scene')->count());
+
+        // Storage is back: the retry publishes the same draft, and a repeated save changes nothing.
+        $this->postJson('/api/staff/scene/marketing/'.$draftId.'/save')->assertOk()->assertJsonPath('ok', true);
+        $this->postJson('/api/staff/scene/marketing/'.$draftId.'/save')->assertOk()->assertJsonPath('ok', true);
+
+        $scenes = ProductImage::query()->where('product_id', $product->id)->where('source', 'marketing_scene')->get();
+        $this->assertCount(1, $scenes);
+        $this->assertFalse((bool) $scenes->first()->is_primary);
+        $this->assertSame(1, ProductImage::query()->where('product_id', $product->id)->where('is_primary', true)->count());
     }
 
     // ── Draft lifecycle (ADR 0011) ─────────────────────────────────
