@@ -19,12 +19,17 @@ class ProductImageVisualSearchSyncCommandTest extends TestCase
 
     private const SERVICE_URL = 'http://visual-search.internal:18002';
 
+    private const API_KEY = 'test-visual-search-key';
+
     private const PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGPY0mODFTEMLQkAPPNfATOleX8AAAAASUVORK5CYII=';
 
     protected function setUp(): void
     {
         parent::setUp();
-        config(['services.visual_search.url' => self::SERVICE_URL]);
+        config([
+            'services.visual_search.url' => self::SERVICE_URL,
+            'services.visual_search.api_key' => self::API_KEY,
+        ]);
         Http::preventStrayRequests();
     }
 
@@ -34,7 +39,7 @@ class ProductImageVisualSearchSyncCommandTest extends TestCase
         $image = $this->createIndexedImage();
         $indexPayload = null;
         Http::fake(function ($request) use (&$indexPayload) {
-            $indexPayload = ['url' => $request->url(), 'body' => $request->body()];
+            $indexPayload = ['url' => $request->url(), 'body' => $request->body(), 'key' => $request->header('X-API-Key')];
 
             return Http::response(['indexed' => true], 201);
         });
@@ -42,6 +47,7 @@ class ProductImageVisualSearchSyncCommandTest extends TestCase
         $this->artisan('product-images:sync-visual-search')->assertExitCode(0);
         $this->assertDatabaseMissing('product_image_visual_search_outbox', ['product_image_id' => $image->id]);
         $this->assertIsArray($indexPayload);
+        $this->assertSame([self::API_KEY], $indexPayload['key']);
         $this->assertStringEndsWith('/api/v1/index/add', $indexPayload['url']);
         $this->assertSame((string) $image->id, self::multipartValue($indexPayload['body'], 'item_id'));
         $this->assertSame('1', self::multipartValue($indexPayload['body'], 'revision'));
@@ -86,7 +92,8 @@ class ProductImageVisualSearchSyncCommandTest extends TestCase
         $this->artisan('product-images:sync-visual-search')->assertExitCode(0);
 
         Http::assertSent(fn ($request) => str_contains($request->url(), '/api/v1/index/'.$image->id)
-            && str_contains($request->url(), 'revision=2'));
+            && str_contains($request->url(), 'revision=2')
+            && $request->header('X-API-Key') === [self::API_KEY]);
         $this->assertDatabaseMissing('product_image_visual_search_outbox', ['product_image_id' => $image->id]);
     }
 
@@ -204,7 +211,8 @@ class ProductImageVisualSearchSyncCommandTest extends TestCase
 
         $this->artisan('product-images:sync-visual-search')->assertExitCode(0);
 
-        Http::assertSent(fn ($request) => $request->url() === $externalUrl);
+        // The internal key goes to the visual-search service only.
+        Http::assertSent(fn ($request) => $request->url() === $externalUrl && ! $request->hasHeader('X-API-Key'));
         $this->assertIsArray($indexPayload);
         $this->assertStringEndsWith('/api/v1/index/add', $indexPayload['url']);
         $this->assertSame((string) $image->id, self::multipartValue($indexPayload['body'], 'item_id'));

@@ -2,6 +2,7 @@
 
 namespace App\Services\customers;
 
+use App\Exceptions\VisualSearchUnavailableException;
 use App\Models\ProductImage;
 use App\Support\ProductImagePath;
 use Illuminate\Http\UploadedFile;
@@ -11,20 +12,25 @@ use Throwable;
 
 class CustomerVisualSearchService
 {
-    private const UNAVAILABLE_MESSAGE = 'خدمة البحث البصري غير متاحة حالياً. حاول مجدداً بعد قليل.';
-
     public function __construct(private readonly ProductService $productService) {}
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     *
+     * @throws VisualSearchUnavailableException
+     */
     public function search(UploadedFile $file, int $page, int $perPage): array
     {
         $serviceUrl = rtrim((string) config('services.visual_search.url'), '/');
         if ($serviceUrl === '') {
-            return $this->unavailable($page, $perPage);
+            Log::warning('CustomerVisualSearchService has no visual-search service URL configured.');
+
+            throw new VisualSearchUnavailableException('The visual-search service URL is not configured.');
         }
 
         try {
             $response = Http::connectTimeout(3)
+                ->withHeaders(['X-API-Key' => (string) config('services.visual_search.api_key', '')])
                 ->timeout(max(1, (int) config('services.visual_search.timeout', 30)))
                 ->attach(
                     'file',
@@ -38,7 +44,7 @@ class CustomerVisualSearchService
                 'exception' => $exception::class,
             ]);
 
-            return $this->unavailable($page, $perPage);
+            throw new VisualSearchUnavailableException('The visual-search service could not be reached.', 0, $exception);
         }
 
         if (! $response->successful() || ! is_array($response->json('results'))) {
@@ -46,7 +52,7 @@ class CustomerVisualSearchService
                 'status' => $response->status(),
             ]);
 
-            return $this->unavailable($page, $perPage);
+            throw new VisualSearchUnavailableException('The visual-search service answered without a usable result.');
         }
 
         $results = $this->groupHits($response->json('results'));
@@ -125,7 +131,10 @@ class CustomerVisualSearchService
                     'id' => $productId,
                     'name' => $product->name,
                     'price' => (float) ($product->new_price ?? $product->old_price ?? 0),
-                    'currency' => 'SAR',
+                    'currency' => 'USD',
+                    // Customer availability (location stock or legacy amount).
+                    'amount' => (int) $product->amount,
+                    'in_stock' => (int) $product->amount > 0,
                     'thumbnail_url' => $imagesForProduct[0] ?? ProductImagePath::url((string) $product->image),
                     'category' => $product->category ? [
                         'id' => (int) $product->category->id,
@@ -144,22 +153,5 @@ class CustomerVisualSearchService
             ?: $left['product']['id'] <=> $right['product']['id']);
 
         return $results;
-    }
-
-    /** @return array<string, mixed> */
-    private function unavailable(int $page, int $perPage): array
-    {
-        return [
-            'query_id' => null,
-            'service_available' => false,
-            'message' => self::UNAVAILABLE_MESSAGE,
-            'results' => [],
-            'pagination' => [
-                'page' => $page,
-                'per_page' => $perPage,
-                'total_pages' => 1,
-                'total_results' => 0,
-            ],
-        ];
     }
 }

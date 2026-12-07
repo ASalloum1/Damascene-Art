@@ -53,6 +53,8 @@ return [
 
     'visual_search' => [
         'url' => env('VISUAL_SEARCH_SERVICE_URL'),
+        // Shared secret sent as X-API-Key (the service's VISUAL_SEARCH_API_KEY).
+        'api_key' => env('VISUAL_SEARCH_API_KEY', ''),
         'timeout' => env('VISUAL_SEARCH_TIMEOUT', 30),
     ],
 
