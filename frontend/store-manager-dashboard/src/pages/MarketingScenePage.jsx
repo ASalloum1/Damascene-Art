@@ -35,7 +35,7 @@ import { isPublicationPending, marketingSceneCopy, productOptionMeta, sceneError
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import '../../../shared/approvedRestockTheme.css';
-import styles from './MarketingScenePage.module.css';
+import styles from '../../../shared/MarketingScenePage.module.css';
 
 // ── Constants ─────────────────────────────────────────────────────────
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB (integration §2.4)

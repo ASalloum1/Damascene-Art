@@ -1,8 +1,8 @@
 /* «توليد المشهد التسويقي»: a setup panel (product, source photo, theme, generate) beside a
  * result stage of the same height (shared/SceneStage) on wide screens; one column on narrow ones.
  * Tokens only, logical properties, light and dark through data-approved-theme.
- * Keep in step with Admin-panel/src/pages/MarketingScenePage.module.css; the request
- * select classes serve the branch manager's request page. */
+ * Shared by the Admin panel and the store-manager dashboard pages; the request select
+ * classes serve only the branch manager's request page. */
 
 .page {
   --scene-ink: var(--color-navy);

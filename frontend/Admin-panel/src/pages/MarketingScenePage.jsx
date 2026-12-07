@@ -34,7 +34,7 @@ import useProductGalleryImages from '../../../shared/useProductGalleryImages.js'
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { isPublicationPending, marketingSceneCopy, productOptionMeta, sceneErrorMessage } from '../../../shared/marketingSceneCopy.mjs';
 import '../../../shared/approvedRestockTheme.css';
-import styles from './MarketingScenePage.module.css';
+import styles from '../../../shared/MarketingScenePage.module.css';
 
 // ── Constants ─────────────────────────────────────────────────────────
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB (integration §2.4)
