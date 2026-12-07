@@ -287,6 +287,35 @@ test('leaving during scene generation aborts the client request and keeps the ne
   }
 });
 
+// The catalog source reads the product photo from the absolute APP_URL (backend origin) that
+// product details return, so the page must read it through its own origin.
+test('a catalog product photo from the backend origin is read through the storefront and generates a scene', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const header = screen.getByRole('banner');
+  const main = screen.getByRole('main');
+  await app.open('/');
+  await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'محرّر المشهد').tap();
+  await expect(main.getByRole('heading', 'محرّر المشهد')).toBeVisible();
+
+  await main.getByRole('tab', 'من الكتالوج').tap();
+  await main.getByRole('option', 'E2E Scene Gallery Product').tap();
+  await main.getByLabel('وصف المشهد').fill('ضع القطعة على رف خشبي');
+  const [details, generated] = await Promise.all([
+    browser.waitForResponse(/\/api\/customers\/products\/details$/),
+    browser.waitForResponse(/\/api\/customers\/scene\/customer-edit$/),
+    main.getByRole('button', 'توليد المشهد').tap(),
+  ]);
+  const product = (await details.json()).data.product;
+  const imageUrl = new URL(product.images?.[0] || product.image);
+  const pageOrigin = await browser.evaluate(() => window.location.origin);
+  expect(imageUrl.pathname.startsWith('/storage/')).toBe(true);
+  expect(imageUrl.origin).not.toBe(pageOrigin);
+
+  expect(generated.status).toBe(200);
+  await expect(main.getByRole('img', 'المشهد المُولَّد')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('تعذّر تحميل صورة المنتج المختار. حاول مرة أخرى.')).toHaveCount(0);
+});
+
 // Path C through the backend and the e2e stack's scene-service stand-in, which answers with a JPEG.
 test('a customer generates a scene through the service, downloads it as JPEG and sends it as a custom order', { session: 'customer' }, async ({ app, browser, screen }) => {
   const header = screen.getByRole('banner');

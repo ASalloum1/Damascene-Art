@@ -49,23 +49,23 @@ Or run `ai-services/start-ai-services.sh` (Linux) or `start-ai-services.bat` (Wi
 
 ```bash
 curl http://127.0.0.1:18003/health
-# {"status":"ok","model":"gemini-nano-banana-2.1"}
+# {"status":"ok","model":"gemini-3.1-flash-lite-image"}
 ```
 
 Through the gateway (port 8100) the same endpoint lives at `/scene/health`.
 
 ## Model and thinking level
 
-The default `GEMINI_MODEL` is `gemini-nano-banana-2.1` (#93 §3): the same base price per 1K image as Nano Banana 2 Lite, with better realism and steadier product shape and text. `gemini-3.1-flash-lite-image` remains available as a cheaper, faster alternative. Image generation needs a billed Google project: on the free tier Google answers `429 RESOURCE_EXHAUSTED`, which the service returns as a generic `502`.
+The default `GEMINI_MODEL` is `gemini-3.1-flash-lite-image` at thinking level `high` for both paths: after the live round the owner chose it over Nano Banana 2.1 because it kept the product's mother-of-pearl colour and pattern better, faster and at about half the price per 1K image (ADR 0026). `gemini-nano-banana-2.1` remains a documented alternative. Image generation needs a billed Google project: on the free tier Google answers `429 RESOURCE_EXHAUSTED`, which the service returns as a generic `502`.
 
 The thinking level is set per path from `.env` and passed to the SDK as `GenerateContentConfig(thinking_config=ThinkingConfig(thinking_level=...))` (google-genai 1.56 or later):
 
 | Setting | Path | Default |
 |---|---|---|
-| `GEMINI_THINKING_LEVEL` | `/customer-edit` | `minimal` (keeps each edit near the base image price) |
-| `GEMINI_MARKETING_THINKING_LEVEL` | `/marketing` | `medium` (marketing scenes are published after approval) |
+| `GEMINI_THINKING_LEVEL` | `/customer-edit` | `high` (`minimal` is faster: about 5 to 6 s instead of 14 to 18 s live) |
+| `GEMINI_MARKETING_THINKING_LEVEL` | `/marketing` | `high` |
 
-Accepted values are `off`, `minimal`, `low`, `medium` and `high`; `off` sends no thinking configuration, for a model that does not accept one. The service refuses to start with any other value.
+Accepted values are `off`, `minimal`, `low`, `medium` and `high`; `off` sends no thinking configuration, for a model that does not accept one. The service refuses to start with any other value, or with a level that `GEMINI_MODEL` rejects (Google answers those calls with `400 INVALID_ARGUMENT`): `gemini-3.1-flash-lite-image` and `gemini-3.1-flash-image` accept only `minimal` and `high`, and `gemini-nano-banana-2.1` accepts `minimal`, `medium` and `high`. Other model names are not checked. An `.env` that sets Flash Lite with `medium` stops at startup with a message naming the setting.
 
 Every response carries the image's real type in `image_mime` (`image/jpeg`, `image/png` or `image/webp`), read from the bytes, because the model can label JPEG output as PNG. Interim "thought" images are skipped. A customer edit larger than `CUSTOMER_EDIT_MAX_OUTPUT_BYTES` (default 2,000,000 bytes) is re-encoded as JPEG, and downscaled if needed, so it fits the custom-order photo limit of 2 MB (see ADR 0026).
 

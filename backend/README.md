@@ -24,7 +24,7 @@ php artisan serve            # http://127.0.0.1:8000
 
 The optional AI gateway in `ai-services/serve_all.py` listens on port 8100, so it runs beside `php artisan serve` on 8000. The API calls the AI services directly on ports 18001 to 18003. Browser requests remain relative to the app origin through the Vite proxy.
 
-PHP's default upload limits (2 MB per file, 8 MB per request) reject the 10 MB photos that visual search and the scene editor accept. `php -d` flags do not reach the server process that `artisan serve` starts, so load `php/uploads.ini` through PHP's scan directory: `PHP_INI_SCAN_DIR=":$PWD/php" php artisan serve`.
+PHP's default upload limits (2 MB per file, 8 MB per request) reject the 10 MB photos that visual search and the scene editor accept, and full product forms (up to 6 images of 5 MB each). `php/uploads.ini` raises them to 12 MB per file and 32 MB per request. `php -d` flags do not reach the server process that `artisan serve` starts, so load `php/uploads.ini` through PHP's scan directory: `PHP_INI_SCAN_DIR=":$PWD/php" php artisan serve`.
 
 ### Visual search with real photos
 

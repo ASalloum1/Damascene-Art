@@ -1,3 +1,5 @@
+import re
+
 from app.prompts import get_system_prompt
 
 
@@ -20,3 +22,53 @@ def test_prompts_carry_the_store_policies():
 def test_prompts_guard_the_instructions():
     assert "تعليمات" in get_system_prompt("ar")
     assert "instructions" in get_system_prompt("en")
+
+
+# Decision #193, rule 18: the prompt may name these only on a line that tells the
+# model not to state them.
+RULE_18_TERMS = {
+    "en": ("express", "card", "paypal", "wallet", "tracking number", "sms", "certificate", "invoice", "gdpr",
+           "exchange", "store credit", "currenc", "phone", "whatsapp", "fee amount", "delivery time"),
+    "ar": ("السريع", "بطاق", "باي بال", "PayPal", "محافظ", "رقم تتبع", "SMS", "شهادة", "فاتورة", "الفاتورة",
+           "GDPR", "استبدال", "رصيد", "عملات", "هاتف", "واتساب", "مبالغ رسوم الشحن", "مدد التوصيل"),
+}
+DENIAL = {
+    "en": ("never", "not ", "no ", "don't"),
+    "ar": ("لا ", "لا تذكر", "ولا ", "دون"),
+}
+
+
+def lines_naming(prompt, term):
+    sentences = re.split(r"[.;؛\n]", prompt)
+    return [sentence for sentence in sentences if term.lower() in sentence.lower()]
+
+
+def test_prompts_name_rule_18_terms_only_to_forbid_them():
+    for language in ("ar", "en"):
+        prompt = get_system_prompt(language)
+        for term in RULE_18_TERMS[language]:
+            for line in lines_naming(prompt, term):
+                assert any(marker in line.lower() for marker in DENIAL[language]), (language, term, line)
+
+
+def test_prompts_drop_the_policy_before_decision_193():
+    ar, en = get_system_prompt("ar"), get_system_prompt("en")
+    for stale in ("العادي والسريع", "تظهر قبل التأكيد", "لا تذكر مدة محددة للإرجاع", "المدة التقديرية"):
+        assert stale not in ar
+    for stale in ("standard or express", "shown before confirming", "Never state a return window", "estimated time"):
+        assert stale not in en
+
+
+def test_prompts_carry_the_decision_193_facts():
+    ar, en = get_system_prompt("ar"), get_system_prompt("en")
+    for fact in ("الشحن العادي", "مندوب", "3 أيام", "نقداً", "تواصل معنا", "لا يوجد استبدال مباشر"):
+        assert fact in ar, fact
+    for fact in ("standard shipping", "courier", "3 days", "in cash", "Contact us", "no direct exchange"):
+        assert fact in en, fact
+
+
+def test_prompts_avoid_em_dashes_and_ask_the_model_to_avoid_them():
+    for language, instruction in (("ar", "الشرطة الطويلة"), ("en", "em dash")):
+        prompt = get_system_prompt(language)
+        assert "—" not in prompt
+        assert instruction in prompt
