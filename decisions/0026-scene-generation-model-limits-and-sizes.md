@@ -48,6 +48,9 @@ staff portal.
 - Manager access to customer scene routes stays as ADR 0014 defines it: the
   customer login answers `403 wrong_portal` with the staff login URL and an
   Arabic message, and a staff cookie gets `401` on customer scene routes.
+  #93 asked for a `403` there; the owner accepted the `401` on 2026-12-07,
+  because the scoped sessions keep the staff cookie away from customer
+  routes, and the `403 wrong_portal` stays at the customer login.
 
 ## Alternatives considered
 
@@ -67,7 +70,8 @@ staff portal.
   double the paid budget by switching pages.
 - **A `403` for managers on customer scene routes.** Rejected: a staff cookie
   is not a customer session, so `401` there matches ADR 0014's separate
-  sessions; the visible `403` happens at the customer login.
+  sessions; the visible `403` happens at the customer login. The owner
+  accepted this deviation from #93 on 2026-12-07.
 
 ## Consequences
 
