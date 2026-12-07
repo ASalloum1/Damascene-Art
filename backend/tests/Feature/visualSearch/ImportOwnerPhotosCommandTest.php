@@ -90,6 +90,20 @@ class ImportOwnerPhotosCommandTest extends TestCase
         }
     }
 
+    public function test_folder_names_are_trimmed_and_unicode_normalized(): void
+    {
+        // macOS copies can leave a trailing space and decomposed (NFD) Arabic letters in folder names.
+        $decomposed = \Normalizer::normalize('شناتي خشب', \Normalizer::FORM_D);
+        $this->putPhoto("{$decomposed} /loose.jpg", self::JPEG);
+        $this->putPhoto('صناديق صدف /  صندوق 1 /a.png', self::PNG);
+
+        $this->artisan('products:import-owner-photos', ['directory' => $this->root])->assertExitCode(0);
+
+        $bag = $this->product('شناتي خشب 1');
+        $this->assertSame('شناتي خشب', $bag->category->name);
+        $this->assertSame('صناديق صدف', $this->product('صندوق 1')->category->name);
+    }
+
     public function test_held_out_query_photos_stay_out_of_the_index(): void
     {
         $this->putPhoto('صناديق/صندوق 1/a.png', self::PNG);

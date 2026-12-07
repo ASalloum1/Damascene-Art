@@ -169,6 +169,7 @@ class ImportOwnerPhotos extends Command
                 continue;
             }
 
+            $category = $this->displayName($categoryEntry);
             $loose = 0;
             foreach ($this->entries($categoryPath) as $entry) {
                 $path = $categoryPath.'/'.$entry;
@@ -187,7 +188,7 @@ class ImportOwnerPhotos extends Command
                         $this->warn("«{$entry}» keeps its first ".ProductImageGalleryService::MAX_IMAGES.' photos; left out: '.implode(', ', $dropped));
                         $files = array_slice($files, 0, ProductImageGalleryService::MAX_IMAGES);
                     }
-                    $plan[] = ['category' => $categoryEntry, 'name' => $entry, 'files' => $files];
+                    $plan[] = ['category' => $category, 'name' => $this->displayName($entry), 'files' => $files];
 
                     continue;
                 }
@@ -198,12 +199,20 @@ class ImportOwnerPhotos extends Command
                 // Numbered before exclusions, so names stay stable with or without held-out photos.
                 $loose++;
                 if (! $isExcluded("{$categoryEntry}/{$entry}")) {
-                    $plan[] = ['category' => $categoryEntry, 'name' => "{$categoryEntry} {$loose}", 'files' => [$path]];
+                    $plan[] = ['category' => $category, 'name' => "{$category} {$loose}", 'files' => [$path]];
                 }
             }
         }
 
         return [$plan, $excludedBy];
+    }
+
+    /** A folder name as a product or category name: NFC, trimmed, single-spaced (macOS copies add NFD and stray spaces). */
+    private function displayName(string $folder): string
+    {
+        $name = class_exists(\Normalizer::class) ? (\Normalizer::normalize($folder, \Normalizer::FORM_C) ?: $folder) : $folder;
+
+        return trim((string) preg_replace('/\s+/u', ' ', $name));
     }
 
     /** @return list<string> visible entries in natural, case-insensitive order */
