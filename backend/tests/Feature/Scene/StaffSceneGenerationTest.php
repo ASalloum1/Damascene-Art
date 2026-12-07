@@ -1,0 +1,353 @@
+<?php
+
+namespace Tests\Feature\Scene;
+
+use App\Http\Controllers\SceneController;
+use App\Models\CustomerSceneEdit;
+use App\Models\MarketingSceneDraft;
+use App\Models\ProductImage;
+use App\Models\ProductRequest;
+use App\Models\Store;
+use App\Models\StoreManager;
+use App\Models\User;
+use App\Services\shared\SceneGenerationService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\CreatesPortalFixtures;
+use Tests\TestCase;
+
+/**
+ * #119 / #93 §3: staff scene generation (branch request route and direct `/marketing`), its
+ * limits and failures, the draft lifecycle on rejection, and the customer-edit size cap.
+ */
+class StaffSceneGenerationTest extends TestCase
+{
+    use CreatesPortalFixtures;
+    use RefreshDatabase;
+
+    private const SERVICE_URL = 'http://scene.internal:18003';
+
+    private const API_KEY = 'test-scene-secret';
+
+    private const PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGPY0mODFTEMLQkAPPNfATOleX8AAAAASUVORK5CYII=';
+
+    /** What a provider quota error could echo, none of which may reach the browser. */
+    private const LEAKY_UPSTREAM_BODY = [
+        'detail' => 'upstream model error: 429 RESOURCE_EXHAUSTED Quota exceeded for metric generate_content_free_tier key=AIzaLeakyKey http://scene.internal:18003',
+    ];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config([
+            'services.scene.url' => self::SERVICE_URL,
+            'services.scene.api_key' => self::API_KEY,
+            'services.scene.staff_per_minute' => 10,
+            'services.scene.staff_per_day' => 100,
+        ]);
+        Http::preventStrayRequests();
+        Storage::fake('public');
+        Storage::fake('local');
+    }
+
+    // ── Branch request route (path A) ──────────────────────────────
+
+    public function test_branch_scene_generation_is_rate_limited_with_an_arabic_message(): void
+    {
+        config(['services.scene.staff_per_minute' => 2]);
+        Http::fake(['*' => Http::response(['image_base64' => self::PNG_BASE64])]);
+        [$manager] = $this->createStoreManagerWithStore();
+        $this->signInPortal($manager);
+        $request = $this->submitNewProductRequest();
+
+        $this->generateRequestScene($request)->assertOk();
+        $this->generateRequestScene($request)->assertOk();
+        $this->generateRequestScene($request)
+            ->assertStatus(429)
+            ->assertJsonPath('error_code', 'rate_limited')
+            ->assertJsonPath('message', 'كثرة المحاولات. حاول مرة أخرى بعد قليل.');
+
+        Http::assertSentCount(2);
+    }
+
+    public function test_staff_generation_routes_share_one_budget_per_manager(): void
+    {
+        config(['services.scene.staff_per_minute' => 2]);
+        Http::fake(['*' => Http::response(['image_base64' => self::PNG_BASE64])]);
+        [$manager] = $this->createStoreManagerWithStore();
+        $this->signInPortal($manager);
+        $request = $this->submitNewProductRequest();
+
+        $this->generateRequestScene($request)->assertOk();
+        $this->generateDirect()->assertOk();
+        $this->generateDirect()->assertStatus(429)->assertJsonPath('error_code', 'rate_limited');
+    }
+
+    /** @return array<string, array{0: \Closure}> */
+    public static function upstreamFailures(): array
+    {
+        return [
+            'provider quota (service 502)' => [fn () => Http::response(self::LEAKY_UPSTREAM_BODY, 502)],
+            'service overloaded (429)' => [fn () => Http::response(self::LEAKY_UPSTREAM_BODY, 429)],
+            'service down' => [fn () => throw new ConnectionException('cURL error 7: Failed to connect to scene.internal port 18003 key=AIzaLeakyKey')],
+        ];
+    }
+
+    #[DataProvider('upstreamFailures')]
+    public function test_branch_scene_failures_are_an_arabic_503_without_leaks(\Closure $failure): void
+    {
+        [$manager] = $this->createStoreManagerWithStore();
+        $this->signInPortal($manager);
+        $request = $this->submitNewProductRequest();
+        Http::fake(['*' => $failure]);
+
+        $response = $this->generateRequestScene($request)
+            ->assertStatus(503)
+            ->assertJsonPath('message', SceneController::UNAVAILABLE_MESSAGE);
+
+        $this->assertDoesNotLeak($response);
+        $this->assertSame([], Storage::disk('local')->allFiles('scenes/marketing-drafts'));
+        $this->assertArrayNotHasKey('marketing_scene', ProductRequest::query()->findOrFail($request->id)->proposal ?? []);
+    }
+
+    // ── Direct marketing route (path B) ────────────────────────────
+
+    #[DataProvider('upstreamFailures')]
+    public function test_direct_scene_failures_are_an_arabic_503_without_leaks(\Closure $failure): void
+    {
+        $this->signInPortal($this->createAdmin());
+        Http::fake(['*' => $failure]);
+
+        $response = $this->generateDirect()
+            ->assertStatus(503)
+            ->assertExactJson(['error_code' => 'scene.unavailable', 'message' => SceneController::UNAVAILABLE_MESSAGE]);
+
+        $this->assertDoesNotLeak($response);
+        $this->assertSame(0, MarketingSceneDraft::query()->count());
+    }
+
+    public function test_direct_generation_rejects_an_unsupported_file_with_an_arabic_422(): void
+    {
+        $this->signInPortal($this->createAdmin());
+        Http::fake();
+
+        $this->generateDirect(['image' => UploadedFile::fake()->createWithContent('notes.txt', 'plain text')])
+            ->assertUnprocessable()
+            ->assertJsonPath('error_code', 'scene.image_format_invalid')
+            ->assertJsonPath('message', 'نوع الصورة غير مدعوم. الأنواع المدعومة: JPEG، PNG، WebP.');
+
+        Http::assertNothingSent();
+    }
+
+    public function test_direct_generation_rejects_an_image_over_10_mb_with_an_arabic_422(): void
+    {
+        $this->signInPortal($this->createAdmin());
+        Http::fake();
+        $oversized = UploadedFile::fake()->createWithContent('large.png', base64_decode(self::PNG_BASE64))->size(10241);
+
+        $this->generateDirect(['image' => $oversized])
+            ->assertUnprocessable()
+            ->assertJsonPath('error_code', 'scene.image_too_large')
+            ->assertJsonPath('message', 'حجم الصورة يتجاوز 10 ميجابايت.');
+
+        Http::assertNothingSent();
+    }
+
+    public function test_direct_generation_sends_the_photo_the_manager_chose_as_its_source(): void
+    {
+        $this->signInPortal($this->createAdmin());
+        Http::fake(['*' => Http::response(['image_base64' => self::PNG_BASE64])]);
+        $chosen = base64_decode(self::PNG_BASE64).'chosen-gallery-photo';
+
+        $this->generateDirect([
+            'image' => UploadedFile::fake()->createWithContent('scene-source-7.png', $chosen),
+            'theme_id' => 'gallery_spotlight',
+        ])->assertOk();
+
+        Http::assertSent(function (Request $request) use ($chosen): bool {
+            $parts = collect($request->data())->keyBy('name');
+
+            return $request->url() === self::SERVICE_URL.'/marketing'
+                && $parts->get('image')['contents'] === $chosen
+                && $parts->get('theme_id')['contents'] === 'gallery_spotlight';
+        });
+    }
+
+    public function test_a_pending_publication_answers_in_arabic_with_a_retry_code(): void
+    {
+        [, , $store] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($store, 'Pending lamp');
+        $this->signInPortal($this->createAdmin());
+        Http::fake(['*' => Http::response(['image_base64' => self::PNG_BASE64])]);
+        $draftId = $this->generateDirect(['product_id' => $product->id])->assertOk()->json('id');
+        // Public storage refuses the copy, as an outage would.
+        $failingPublisher = \Mockery::mock(SceneGenerationService::class)->makePartial();
+        $failingPublisher->shouldReceive('publishMarketingDraftImage')->andThrow(new \RuntimeException('Simulated public storage failure.'));
+        $this->app->instance(SceneGenerationService::class, $failingPublisher);
+
+        $this->postJson('/api/staff/scene/marketing/'.$draftId.'/save')
+            ->assertStatus(503)
+            ->assertJsonPath('ok', false)
+            ->assertJsonPath('publication_pending', true)
+            ->assertJsonPath('error_code', 'scene.publication_pending')
+            ->assertJsonPath('message', SceneController::PUBLICATION_PENDING_MESSAGE);
+        $this->assertSame('approved', MarketingSceneDraft::query()->findOrFail($draftId)->status);
+    }
+
+    // ── Draft lifecycle (ADR 0011) ─────────────────────────────────
+
+    public function test_rejecting_a_request_deletes_its_private_scene_draft(): void
+    {
+        Http::fake(['*' => Http::response(['image_base64' => self::PNG_BASE64])]);
+        [$manager] = $this->createStoreManagerWithStore();
+        $this->signInPortal($manager);
+        $request = $this->submitNewProductRequest();
+        $previewUrl = $this->generateRequestScene($request)->assertOk()->json('data.request.proposal.marketing_scene.preview_url');
+        $this->assertCount(1, Storage::disk('local')->allFiles('scenes/marketing-drafts'));
+
+        $this->signInPortal($this->createAdmin());
+        $this->postJson('/api/admin/product-requests/'.$request->id.'/review', [
+            'decision' => 'reject',
+            'rejection_reason' => 'الصورة غير واضحة',
+        ])->assertOk()->assertJsonPath('data.request.status', 'rejected');
+
+        $this->assertSame([], Storage::disk('local')->allFiles('scenes/marketing-drafts'));
+        $this->assertSame('rejected', ProductRequest::query()->findOrFail($request->id)->proposal['marketing_scene']['status']);
+        $this->assertSame(0, ProductImage::query()->where('source', 'marketing_scene')->count());
+        $this->get($previewUrl)->assertNotFound();
+    }
+
+    public function test_approving_without_the_scene_deletes_the_private_draft_and_never_publishes_it(): void
+    {
+        Http::fake(['*' => Http::response(['image_base64' => self::PNG_BASE64])]);
+        [$manager, , $store] = $this->createStoreManagerWithStore();
+        $target = $this->createProduct($store, 'Existing mirror');
+        $this->signInPortal($manager);
+        $request = $this->submitNewProductRequest();
+        $this->generateRequestScene($request)->assertOk();
+
+        $this->signInPortal($this->createAdmin());
+        $this->postJson('/api/admin/product-requests/'.$request->id.'/review', [
+            'decision' => 'link',
+            'linked_product_id' => $target->id,
+            'approve_scene' => false,
+        ])->assertOk()->assertJsonPath('data.request.status', 'linked');
+
+        $this->assertSame([], Storage::disk('local')->allFiles('scenes/marketing-drafts'));
+        $this->assertSame('not_approved', ProductRequest::query()->findOrFail($request->id)->proposal['marketing_scene']['status']);
+        $this->assertSame(0, ProductImage::query()->where('product_id', $target->id)->where('source', 'marketing_scene')->count());
+        $this->assertSame(0, ProductImage::query()->where('source_product_request_id', $request->id)->count());
+        $this->assertSame([], Storage::disk('public')->allFiles('product-marketing-scenes'));
+    }
+
+    // ── Customer editor (path C) ───────────────────────────────────
+
+    public function test_a_customer_edit_larger_than_the_custom_order_limit_is_not_stored(): void
+    {
+        [$user] = $this->createCustomer();
+        $this->signInPortal($user);
+        // PNG signature + padding: sniffed as image/png, just over the 2 MB custom-order photo limit.
+        $tooLarge = base64_decode(self::PNG_BASE64).str_repeat("\0", 2048 * 1024);
+        Http::fake(['*' => Http::response(['image_base64' => base64_encode($tooLarge), 'image_mime' => 'image/png'])]);
+
+        $this->post('/api/customers/scene/customer-edit', [
+            'image' => UploadedFile::fake()->createWithContent('table.png', base64_decode(self::PNG_BASE64)),
+            'prompt' => 'ضع الطاولة في صالون دمشقي',
+            'source_type' => 'upload',
+        ], ['Accept' => 'application/json'])
+            ->assertStatus(503)
+            ->assertJsonPath('message', SceneController::UNAVAILABLE_MESSAGE);
+
+        $this->assertSame(0, CustomerSceneEdit::query()->count());
+        $this->assertSame([], Storage::disk('public')->allFiles());
+    }
+
+    public function test_managers_are_refused_at_customer_login_and_their_staff_session_cannot_edit_scenes(): void
+    {
+        [$storeManager] = $this->createStoreManagerWithStore();
+        $onlineManager = $this->createOnlineManager();
+        Http::fake();
+
+        foreach ([$storeManager, $onlineManager] as $manager) {
+            $this->withHeader('Origin', 'http://localhost');
+            $bootstrap = $this->get('/sanctum/customers/csrf-cookie');
+            $this->withUnencryptedCookie('damascene_customer_session', $bootstrap->getCookie('damascene_customer_session', false)->getValue())->withCredentials();
+            $this->withHeader('X-XSRF-TOKEN', $bootstrap->getCookie('XSRF-CUSTOMER', false)->getValue());
+            // The customer login page shows «هذا الحساب مخصّص للمدراء.» for this code (LoginPage.jsx).
+            $this->postJson('/api/customers/login', ['email' => $manager->email, 'password' => 'password123'])
+                ->assertForbidden()
+                ->assertJsonPath('code', 'wrong_portal')
+                ->assertJsonPath('login_url', '/staff/login');
+
+            $this->signInPortal($manager);
+            $this->post('/api/customers/scene/customer-edit', [
+                'image' => UploadedFile::fake()->createWithContent('table.png', base64_decode(self::PNG_BASE64)),
+                'prompt' => 'تعديل',
+                'source_type' => 'upload',
+            ], ['Accept' => 'application/json'])->assertUnauthorized();
+            $this->flushSession();
+        }
+
+        Http::assertNothingSent();
+    }
+
+    // ── Helpers ───────────────────────────────────────────────────
+
+    private function assertDoesNotLeak(TestResponse $response): void
+    {
+        $body = $response->getContent();
+        foreach (['AIzaLeakyKey', self::API_KEY, 'scene.internal', '18003', 'RESOURCE_EXHAUSTED', 'Quota', 'quota'] as $secret) {
+            $this->assertStringNotContainsString($secret, $body);
+        }
+    }
+
+    private function generateRequestScene(ProductRequest $request): TestResponse
+    {
+        return $this->postJson('/api/store-manager/product-requests/'.$request->id.'/scene', ['theme_id' => 'old_damascus_wall']);
+    }
+
+    private function generateDirect(array $overrides = []): TestResponse
+    {
+        return $this->post('/api/staff/scene/marketing', $overrides + [
+            'theme_id' => 'old_damascus_wall',
+            'image' => UploadedFile::fake()->createWithContent('source.png', base64_decode(self::PNG_BASE64)),
+        ], ['Accept' => 'application/json']);
+    }
+
+    private function submitNewProductRequest(): ProductRequest
+    {
+        $response = $this->post('/api/store-manager/product-requests', [
+            'type' => 'addition',
+            'name' => 'Incense holder',
+            'details' => 'Brass and olive wood',
+            'price' => 120,
+            'quantity' => 2,
+            'image' => UploadedFile::fake()->createWithContent('source.png', base64_decode(self::PNG_BASE64)),
+        ], ['Accept' => 'application/json'])->assertCreated();
+
+        return ProductRequest::query()->findOrFail($response->json('data.request.id'));
+    }
+
+    private function createOnlineManager(): User
+    {
+        $user = User::query()->create([
+            'first_name' => 'Online',
+            'last_name' => 'Manager',
+            'email' => 'online-staff-scene@example.com',
+            'password' => 'password123',
+            'type' => 'online-manager',
+            'status' => 'active',
+        ]);
+        $profile = StoreManager::query()->create(['user_id' => $user->id, 'status' => 'active']);
+        Store::query()->where('system_key', 'online-store')->update(['store_manager_id' => $profile->id]);
+
+        return $user;
+    }
+}

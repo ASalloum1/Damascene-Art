@@ -50,23 +50,46 @@ class AppServiceProvider extends ServiceProvider
         // POST /api/scene/customer-edit: every call is a billed image
         // generation. The answer carries the error_code the scene editor
         // reads (SceneEditorPage.jsx, describeError).
-        RateLimiter::for('scene-customer-edit', function (Request $request): array {
-            $key = (string) ($request->user()?->id ?? $request->ip());
-            $tooMany = fn (Request $request, array $headers) => response()->json([
-                'error_code' => 'rate_limited',
-                'message' => 'كثرة المحاولات. حاول مرة أخرى بعد قليل.',
-            ], 429, $headers);
-
-            return [
-                Limit::perMinute((int) config('services.scene.customer_edit_per_minute', 5))
-                    ->by('minute:'.$key)
-                    ->response($tooMany),
-                Limit::perDay((int) config('services.scene.customer_edit_per_day', 30))
-                    ->by('day:'.$key)
-                    ->response($tooMany),
-            ];
-        });
+        RateLimiter::for('scene-customer-edit', fn (Request $request): array => $this->sceneLimits(
+            $request,
+            'customer_edit_per_minute',
+            5,
+            'customer_edit_per_day',
+            30,
+        ));
+        // Staff marketing scenes (direct and branch request routes) share one budget per user.
+        RateLimiter::for('scene-staff', fn (Request $request): array => $this->sceneLimits(
+            $request,
+            'staff_per_minute',
+            5,
+            'staff_per_day',
+            60,
+        ));
 
         require base_path('routes/channels.php');
+    }
+
+    /**
+     * Scene generation is billed per image. The 429 answer carries the error_code the scene
+     * pages read (SceneEditorPage.jsx and the staff MarketingScenePage).
+     *
+     * @return array<int, Limit>
+     */
+    private function sceneLimits(Request $request, string $perMinuteKey, int $perMinute, string $perDayKey, int $perDay): array
+    {
+        $key = (string) ($request->user()?->id ?? $request->ip());
+        $tooMany = fn (Request $request, array $headers) => response()->json([
+            'error_code' => 'rate_limited',
+            'message' => 'كثرة المحاولات. حاول مرة أخرى بعد قليل.',
+        ], 429, $headers);
+
+        return [
+            Limit::perMinute((int) config('services.scene.'.$perMinuteKey, $perMinute))
+                ->by('minute:'.$key)
+                ->response($tooMany),
+            Limit::perDay((int) config('services.scene.'.$perDayKey, $perDay))
+                ->by('day:'.$key)
+                ->response($tooMany),
+        ];
     }
 }

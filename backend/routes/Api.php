@@ -32,7 +32,7 @@ foreach (['customers' => 'customer', 'staff' => 'staff'] as $path => $scope) {
 
 Route::prefix('staff/scene')->middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'portal-protected:staff', 'auth:sanctum', 'reject-personal-access-token', 'portal-csrf:staff', 'actor:staff'])->group(function (): void {
     Route::get('themes', [SceneController::class, 'themes'])->middleware('throttle:30,1');
-    Route::post('marketing', [SceneController::class, 'storeMarketingDraft'])->middleware('throttle:scene-customer-edit');
+    Route::post('marketing', [SceneController::class, 'storeMarketingDraft'])->middleware('throttle:scene-staff');
     Route::post('marketing/{draft}/save', [SceneController::class, 'saveMarketingDraft'])->whereUuid('draft');
 });
 
