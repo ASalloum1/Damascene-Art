@@ -67,7 +67,7 @@ def run_generation(route: str, prompt_text: str, raw: bytes, mime: str, thinking
             client=client,
         )
     except SceneGenerationError as exc:
-        logger.error("%s: gemini generation failed: %s", route, exc)
+        logger.error("%s: generate_image failed (%s, status=%s)", route, exc.error_class, exc.status)
         raise HTTPException(502, UPSTREAM_ERROR) from None
 
 
@@ -117,7 +117,7 @@ async def customer_edit(
     try:
         data, mime = fit_within(result.data, result.mime, settings.CUSTOMER_EDIT_MAX_OUTPUT_BYTES)
     except SceneGenerationError as exc:
-        logger.error("customer_edit: could not fit the output: %s", exc)
+        logger.error("customer_edit: fit_within failed (%s, status=%s)", exc.error_class, exc.status)
         raise HTTPException(502, UPSTREAM_ERROR) from None
     return to_response(result, data, mime)
 

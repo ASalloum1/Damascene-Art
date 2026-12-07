@@ -22,8 +22,13 @@ _FORMAT_MIMES = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}
 
 
 class SceneGenerationError(Exception):
-    """The model call failed or returned no usable image. The message is safe to log,
-    never to return: callers answer with a generic error instead."""
+    """The model call failed or returned no usable image. Callers answer with a generic
+    error and log only `error_class` and `status`, never the message."""
+
+    def __init__(self, message: str, *, error_class: str | None = None, status: int | None = None):
+        super().__init__(message)
+        self.error_class = error_class or type(self).__name__
+        self.status = status
 
 
 @dataclass(frozen=True)
@@ -98,7 +103,11 @@ def generate_image(
         )
     except Exception as exc:  # the SDK raises APIError subclasses and transport errors
         status = getattr(exc, "code", None)
-        raise SceneGenerationError(f"model call failed ({type(exc).__name__}, status={status})") from exc
+        raise SceneGenerationError(
+            f"model call failed ({type(exc).__name__}, status={status})",
+            error_class=type(exc).__name__,
+            status=status,
+        ) from exc
 
     out_bytes: bytes | None = None
     candidates = getattr(response, "candidates", None) or []

@@ -238,6 +238,33 @@ def test_invalid_image_bytes_from_the_model_are_502(api):
     assert api.post("/marketing", files=upload(), data={"theme_id": "polished_marble"}).status_code == 502
 
 
+def test_a_provider_error_is_logged_by_function_class_and_status_only(api, caplog):
+    from google.genai import errors
+
+    api.use(errors.ClientError(429, {"error": {
+        "code": 429,
+        "message": f"Quota exceeded for quota metric generate_content_free_tier_requests key={FAKE_GEMINI_KEY}",
+        "status": "RESOURCE_EXHAUSTED",
+    }}))
+
+    with caplog.at_level("ERROR", logger="app.main"):
+        api.post("/customer-edit", files=upload(), data={"prompt": "edit"})
+
+    logged = " ".join(record.getMessage() for record in caplog.records)
+    assert logged == "customer_edit: generate_image failed (ClientError, status=429)"
+    assert all(record.exc_info is None for record in caplog.records)
+
+
+def test_a_response_without_an_image_is_logged_without_the_model_text(api, caplog):
+    api.use(response(part(text="I cannot help with that.")))
+
+    with caplog.at_level("ERROR", logger="app.main"):
+        api.post("/marketing", files=upload(), data={"theme_id": "polished_marble"})
+
+    logged = " ".join(record.getMessage() for record in caplog.records)
+    assert logged == "marketing: generate_image failed (SceneGenerationError, status=None)"
+
+
 def test_importing_the_service_does_not_build_a_gemini_client():
     import os
     import subprocess
