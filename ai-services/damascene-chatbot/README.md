@@ -41,6 +41,7 @@ LLM_MODEL=gemini-3.5-flash
 
 - **Key:** create one at <https://aistudio.google.com/apikey> (Google AI Studio). Put it in `.env` on your machine, or in the environment's secrets in cloud sessions. Never commit it. The SDK sends it as `Authorization: Bearer <key>`, which the Gemini endpoint accepts.
 - **Model:** any Gemini text model your key can use. List them with `curl -H "Authorization: Bearer $LLM_API_KEY" https://generativelanguage.googleapis.com/v1beta/openai/models`. Google retires older models for new keys (for example `gemini-2.5-flash` answers 404 "no longer available to new users"), so switch `LLM_MODEL` if that happens.
+- **Thinking effort:** `LLM_REASONING_EFFORT` (default `low`) is sent as `reasoning_effort`. On 2026-12-07, `low` cut the live median from 7.5 s to 3.6 s with the same policy answers (NFR-P06). Use `minimal`, `medium` or `high` to trade speed for depth, or leave it empty for the model's own default.
 - **Base URL:** keep the trailing slash; the SDK appends `chat/completions` to it.
 - **Errors:** a `503 UNAVAILABLE` ("high demand") or `429 RESOURCE_EXHAUSTED` comes from Google, not the service; retry later, pick another model, or check the key's quota.
 

@@ -15,6 +15,9 @@ class Settings:
     LLM_TIMEOUT: float = float(os.getenv("LLM_TIMEOUT", "40"))
     # Low temperature keeps answers close to the store's facts.
     LLM_TEMPERATURE: float = float(os.getenv("LLM_TEMPERATURE", "0.3"))
+    # Thinking effort sent as `reasoning_effort` (Gemini: minimal, low, medium, high).
+    # `low` keeps answers within NFR-P06; empty or "default" leaves the model's own default.
+    LLM_REASONING_EFFORT: str = os.getenv("LLM_REASONING_EFFORT", "low").strip().lower()
 
     # Embedding
     EMBEDDING_MODEL: str = os.getenv("EMBEDDING_MODEL", "intfloat/multilingual-e5-large")

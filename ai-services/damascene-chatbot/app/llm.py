@@ -27,12 +27,14 @@ class LLMService:
     apology text, so the API answers with a real error status.
     """
 
-    def __init__(self, client=None, api_key=None, base_url=None, model=None, timeout=None, temperature=None):
+    def __init__(self, client=None, api_key=None, base_url=None, model=None, timeout=None, temperature=None, reasoning_effort=None):
         self.api_key = settings.LLM_API_KEY if api_key is None else api_key
         self.base_url = base_url or settings.LLM_BASE_URL
         self.model = model or settings.LLM_MODEL
         self.timeout = timeout or settings.LLM_TIMEOUT
         self.temperature = settings.LLM_TEMPERATURE if temperature is None else temperature
+        effort = settings.LLM_REASONING_EFFORT if reasoning_effort is None else reasoning_effort
+        self.reasoning_effort = "" if effort in ("", "default") else effort
         self._client = client
 
     @property
@@ -92,12 +94,14 @@ class LLMService:
         try:
             # Stream because the upstream proxy returns SSE chunks even when
             # stream=False, which breaks the SDK's non-streaming JSON parser.
+            options = {"reasoning_effort": self.reasoning_effort} if self.reasoning_effort else {}
             stream = client.chat.completions.create(
                 model=self.model,
                 messages=messages,
                 temperature=self.temperature,
                 top_p=0.8,
                 stream=True,
+                **options,
             )
             parts: list[str] = []
             for chunk in stream:
