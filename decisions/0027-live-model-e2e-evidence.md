@@ -40,8 +40,8 @@ owner's Linux laptop. CI and cloud sessions have no model.
   model, plus a feature-scoped `e2e explore` (one goal per feature, explicit `--max-steps`
   and `--timeout`) that uses real-size inputs (#203 section 1).
 - **Reported evidence.** Every E2E report states the model calls and which
-  agent steps ran live rather than from the cache (the run summary's `AI` and
-  `Cache` rows, or the per-step table from `--debug`).
+  agent steps ran live rather than from the cache (the `--debug` per-step
+  table lists model calls and cache share for each step).
   Zero model calls across all runs of a change is reported as a verification
   gap, not as a pass.
 - **Replay check.** `--strict-cache` with a replay hit and zero model calls
