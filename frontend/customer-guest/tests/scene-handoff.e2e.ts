@@ -286,3 +286,79 @@ test('leaving during scene generation aborts the client request and keeps the ne
     releaseGenerationRequest();
   }
 });
+
+// Path C through the backend and the e2e stack's scene-service stand-in, which answers with a JPEG.
+test('a customer generates a scene through the service, downloads it as JPEG and sends it as a custom order', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const header = screen.getByRole('banner');
+  const main = screen.getByRole('main');
+  await browser.setViewport({ width: 1280, height: 900 });
+  await app.open('/');
+  await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'محرّر المشهد').tap();
+  await expect(main.getByRole('heading', 'محرّر المشهد')).toBeVisible();
+
+  await main.getByRole('button', /اسحب صورة هنا أو انقر للاختيار/).setInputFiles(REFERENCE_IMAGE);
+  await main.getByLabel('وصف المشهد').fill('ضع القطعة على طاولة رخامية في ضوء الصباح');
+  const [generated] = await Promise.all([
+    browser.waitForResponse(/\/api\/customers\/scene\/customer-edit$/),
+    main.getByRole('button', 'توليد المشهد').tap(),
+  ]);
+  expect(generated.status).toBe(200);
+  const scene = await generated.json();
+  await expect(main.getByRole('img', 'المشهد المُولَّد')).toBeVisible({ timeout: 10_000 });
+  expect(await browser.evaluate(() => {
+    const image = document.querySelector('img[alt="المشهد المُولَّد"]') as HTMLImageElement | null;
+    return Boolean(image?.complete && image.naturalWidth === 48);
+  })).toBe(true);
+
+  const download = await browser.waitForDownload(() => main.getByRole('button', 'تنزيل').tap());
+  expect(download.suggestedFilename).toBe(`damascene-scene-${scene.id}.jpg`);
+  await app.screenshot('scene-editor-result-ar-light-1280');
+
+  // The keepalive mark outlives the page change, so the backend answer is read through the route.
+  const marks: { status: number; body: unknown }[] = [];
+  await browser.route(new RegExp(`/api/customers/scene/customer-edit/${scene.id}/used-in-order$`), async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    marks.push({ status: response.status, body });
+    await route.fulfill({ status: response.status, json: body });
+  });
+  await main.getByRole('button', 'استخدم للطلب الخاص').tap();
+  await expect.poll(() => marks.length).toBe(1);
+  expect(marks[0]).toEqual({ status: 200, body: { ok: true } });
+  await expect(main.getByRole('heading', 'طلب مخصص')).toBeVisible();
+  await expect(main.getByText('تم استخدام الصورة من محرر المشاهد')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('button', /^تم اختيار: .+\.jpg$/)).toBeVisible();
+  await main.getByLabel('نوع المنتج').selectOption('خشب مطعّم بالصدف');
+  await main.getByLabel('الميزانية التقريبية ($)').fill('500');
+  await main.getByRole('button', 'إرسال الطلب').tap();
+  await expect(main.getByText(/^تم إنشاء طلبك بنجاح! رقم الطلب: \d+$/)).toBeVisible({ timeout: 10_000 });
+});
+
+test('the scene editor and custom order page work in English at 390×844 with 0-9 digits', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await browser.setViewport({ width: 390, height: 844 });
+  await app.open('/');
+  await browser.evaluate(() => localStorage.setItem('damascene.auth.customer.language.v1', 'en'));
+  await app.open('/scene-editor');
+  await expect(main.getByRole('heading', 'Scene Editor')).toBeVisible({ timeout: 10_000 });
+  await main.getByRole('button', /Drag a photo here or click to choose/).setInputFiles(REFERENCE_IMAGE);
+  await main.getByLabel('Scene description').fill('Put the piece on a marble table in morning light');
+  await main.getByRole('button', 'Generate Scene').tap();
+  await expect(main.getByRole('img', 'Generated scene')).toBeVisible({ timeout: 10_000 });
+  const editorText = await main.textContent() ?? '';
+  expect(/[٠-٩۰-۹]/.test(editorText)).toBe(false);
+  expect(await browser.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await browser.evaluate(() => document.querySelector('img[alt="Generated scene"]')?.scrollIntoView({ block: 'center' }));
+  await app.screenshot('scene-editor-result-en-390');
+
+  await main.getByRole('button', 'Use for Custom Order').tap();
+  await expect(main.getByRole('heading', 'Custom Order')).toBeVisible();
+  await expect(main.getByText('The photo from the scene editor is attached')).toBeVisible({ timeout: 10_000 });
+  await main.getByLabel('Product type').selectOption({ label: 'Mother-of-pearl inlaid wood' });
+  const orderText = await main.textContent() ?? '';
+  expect(/[٠-٩۰-۹]/.test(orderText)).toBe(false);
+  expect(await browser.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await app.screenshot('custom-order-from-scene-en-390');
+  await browser.evaluate(() => localStorage.removeItem('damascene.auth.customer.language.v1'));
+});

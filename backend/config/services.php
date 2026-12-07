@@ -51,6 +51,9 @@ return [
         // Per customer, on POST /api/customers/scene/customer-edit (each call is billed).
         'customer_edit_per_minute' => (int) env('SCENE_CUSTOMER_EDIT_PER_MINUTE', 5),
         'customer_edit_per_day' => (int) env('SCENE_CUSTOMER_EDIT_PER_DAY', 30),
+        // Per staff user, shared by POST /api/staff/scene/marketing and the branch request route.
+        'staff_per_minute' => (int) env('SCENE_STAFF_PER_MINUTE', 5),
+        'staff_per_day' => (int) env('SCENE_STAFF_PER_DAY', 60),
     ],
 
     'visual_search' => [

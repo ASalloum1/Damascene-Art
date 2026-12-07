@@ -2,8 +2,8 @@ from pydantic import BaseModel
 
 
 class GenerateResponse(BaseModel):
-    image_base64: str                 # PNG bytes, base64-encoded
-    image_mime: str = "image/png"
+    image_base64: str                 # image bytes, base64-encoded
+    image_mime: str                   # the bytes' real type: image/jpeg, image/png or image/webp
     input_tokens: int
     output_tokens: int
     model: str

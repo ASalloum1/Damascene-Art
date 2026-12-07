@@ -566,6 +566,8 @@ Configuration in `backend/.env`:
 | `SCENE_SERVICE_TIMEOUT` | Optional, seconds, default `120`. The lite model answers in about 4 s. |
 | `SCENE_CUSTOMER_EDIT_PER_MINUTE` | Optional, default `5`: image edits per customer per minute. |
 | `SCENE_CUSTOMER_EDIT_PER_DAY` | Optional, default `30`: image edits per customer per day. Every edit is billed by Google. |
+| `SCENE_STAFF_PER_MINUTE` | Optional, default `5`: staff scene generations per user per minute, shared by `/staff/scene/marketing` and the branch `/store-manager/product-requests/{id}/scene`. |
+| `SCENE_STAFF_PER_DAY` | Optional, default `60`: staff scene generations per user per day, on the same shared budget. |
 
 Setup notes:
 
@@ -581,7 +583,7 @@ These routes do not use the usual `{message, data}` envelope: they return the sh
 | `404` | `not_found` | used-in-order: the scene does not exist or belongs to another customer |
 | `422` | `validation` | Invalid upload or fields; `message` is the first Arabic error, `errors` lists them all |
 | `429` | `rate_limited` | Per-customer limit reached; see the `Retry-After` header |
-| `503` | `scene.unavailable` | Service not configured, down, timed out, or returned an error or no usable image |
+| `503` | `scene.unavailable` | Service not configured, down, timed out, rate-limited upstream, or returned an error, no usable image, or (customer edits) an image over 2 MB |
 
 `503` body (the service URL, key and upstream error are never returned):
 
@@ -641,7 +643,7 @@ Success `200` (exactly these two fields):
 }
 ```
 
-The stored file keeps the real image type of the returned bytes (the lite model returns JPEG although the service labels it `image/png`).
+The stored file keeps the real image type of the returned bytes, and the service reports that type in `image_mime`. The service re-encodes a customer edit as JPEG until it fits 2 MB (the custom-order upload limit); Laravel refuses a larger one with `503` and stores nothing.
 
 Possible errors: `401`, `403`, `422`, `429`, `503`.
 
@@ -669,7 +671,7 @@ Generate a marketing scene draft. Admin and online-manager users can create a dr
 
 Auth: staff cookie session for an admin, online manager or store manager. A store manager cannot send `product_id` (`403`).
 
-Rate limit: scene-generation request limit.
+Rate limit: `SCENE_STAFF_PER_MINUTE` (default 5) and `SCENE_STAFF_PER_DAY` (default 60) per user, shared with the branch request scene route. Over the limit: `429` with `{ "error_code": "rate_limited", "message": "كثرة المحاولات. حاول مرة أخرى بعد قليل." }`.
 
 Body: `multipart/form-data`
 
@@ -680,6 +682,8 @@ Body: `multipart/form-data`
 | `image` | required JPEG, PNG or WebP image, max 10 MB |
 
 Success `200` returns the draft id and a signed preview URL that expires after 30 minutes.
+
+`422` answers `{ message, error_code, errors }` with an Arabic `message`: `error_code` is `scene.image_format_invalid` (missing or non-image file), `scene.image_too_large` (over 10 MB) or `validation_failed` (other fields). A service failure (down, timeout, upstream error or rate limit) answers `503` `scene.unavailable` without upstream details.
 
 Possible errors: `401`, `403`, `422`, `429`, `503`.
 
@@ -697,7 +701,7 @@ Success `200`:
 { "ok": true }
 ```
 
-The scene is appended to the end of the product gallery (a retried direct-add scene returns to its arranged `scene_index` instead) without becoming the primary image (unless the gallery was empty) and counts toward the five-image limit. If the gallery is already full, the route returns `422` with an `images` error; the draft stays approved and the save can be retried after an image is deleted. If the draft is approved but image publication is temporarily unavailable, the route returns `503` with `publication_pending: true`; it can be retried. Possible errors: `401`, `403`, `404`, `409`, `422`, `503`.
+The scene is appended to the end of the product gallery (a retried direct-add scene returns to its arranged `scene_index` instead) without becoming the primary image (unless the gallery was empty) and counts toward the five-image limit. If the gallery is already full, the route returns `422` with an `images` error; the draft stays approved and the save can be retried after an image is deleted. If the draft is approved but image publication is temporarily unavailable, the route returns `503` with `{ "ok": false, "publication_pending": true, "error_code": "scene.publication_pending", "message": "<Arabic>" }`; retrying the same save publishes the scene once and never duplicates it (ADR 0011). Possible errors: `401`, `403`, `404`, `409`, `422`, `503`.
 
 ## Admin
 

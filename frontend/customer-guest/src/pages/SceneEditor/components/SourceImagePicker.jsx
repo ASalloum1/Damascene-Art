@@ -17,11 +17,13 @@ import { Upload, ImageIcon, X } from 'lucide-react';
 import { resolveImageUrl } from '../../../utils/imageUrl.js';
 import { products as fallbackProducts } from '../../../data/index.js';
 import { useApi } from '../../../context/apiContext.js';
+import { sceneEditorCopy } from '../sceneEditorCopy.js';
 import styles from '../SceneEditor.module.css';
 
 const ACCEPT_MIMES = 'image/jpeg,image/png,image/webp';
 
 export function SourceImagePicker({
+  t = sceneEditorCopy(false),
   sourceType,
   onSourceTypeChange,
   uploadFile,
@@ -85,7 +87,7 @@ export function SourceImagePicker({
         if (controller.signal.aborted) return;
         setCatalog({
           products: fallbackProducts.map((p) => ({ id: p.id, name: p.name, image: null })),
-          error: 'تعذّر تحميل المنتجات — يتم عرض قائمة احتياطية',
+          error: 'fallback',
         });
       });
     return () => controller.abort();
@@ -112,7 +114,7 @@ export function SourceImagePicker({
   );
 
   return (
-    <div className={styles.sourcePicker} aria-label="مصدر الصورة">
+    <div className={styles.sourcePicker} aria-label={t.sourceGroup}>
       <div className={styles.tabBar} role="tablist">
         <button
           type="button"
@@ -123,7 +125,7 @@ export function SourceImagePicker({
           disabled={disabled}
         >
           <Upload size={16} aria-hidden="true" />
-          رفع من الجهاز
+          {t.uploadTab}
         </button>
         <button
           type="button"
@@ -134,7 +136,7 @@ export function SourceImagePicker({
           disabled={disabled}
         >
           <ImageIcon size={16} aria-hidden="true" />
-          من الكتالوج
+          {t.catalogTab}
         </button>
       </div>
 
@@ -144,7 +146,7 @@ export function SourceImagePicker({
             <div className={styles.thumbCard}>
               <img
                 src={previewUrl}
-                alt="الصورة المختارة"
+                alt={t.chosenImageAlt}
                 className={styles.thumbImg}
               />
               <button
@@ -152,7 +154,7 @@ export function SourceImagePicker({
                 className={styles.thumbClear}
                 onClick={handleClearUpload}
                 disabled={disabled}
-                aria-label="إزالة الصورة"
+                aria-label={t.removeImage}
               >
                 <X size={14} />
               </button>
@@ -165,8 +167,8 @@ export function SourceImagePicker({
               disabled={disabled}
             >
               <Upload size={32} aria-hidden="true" />
-              <span className={styles.uploadDropTitle}>اسحب صورة هنا أو انقر للاختيار</span>
-              <span className={styles.uploadDropHint}>JPEG، PNG، WebP — حتى 10 ميجابايت</span>
+              <span className={styles.uploadDropTitle}>{t.dropTitle}</span>
+              <span className={styles.uploadDropHint}>{t.dropHint}</span>
             </button>
           )}
           <input
@@ -200,7 +202,7 @@ export function SourceImagePicker({
                 className={styles.thumbClear}
                 onClick={() => onCatalogProductSelect?.(null)}
                 disabled={disabled}
-                aria-label="إزالة الاختيار"
+                aria-label={t.clearSelection}
               >
                 <X size={14} />
               </button>
@@ -208,13 +210,13 @@ export function SourceImagePicker({
           ) : null}
 
           {catalogLoading ? (
-            <div className={styles.catalogStatus}>جاري تحميل المنتجات…</div>
+            <div className={styles.catalogStatus}>{t.catalogLoading}</div>
           ) : null}
           {catalogError ? (
-            <div className={styles.catalogStatusWarn}>{catalogError}</div>
+            <div className={styles.catalogStatusWarn}>{t.catalogFallback}</div>
           ) : null}
 
-          <div className={styles.catalogGrid} role="listbox" aria-label="اختر منتجًا">
+          <div className={styles.catalogGrid} role="listbox" aria-label={t.chooseProduct}>
             {catalogProducts.map((p) => {
               const isSelected = catalogProductId === p.id;
               return (

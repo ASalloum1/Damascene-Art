@@ -686,3 +686,69 @@
   margin: 0;
   line-height: 1.6;
 }
+
+/* ── Publication retry (ADR 0011): the scene is approved but not yet in the gallery ── */
+.publicationPending {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  padding: 12px 16px;
+  background: var(--color-warning-bg, rgba(230, 126, 34, 0.13));
+  border: 1px solid rgba(230, 126, 34, 0.32);
+  border-radius: 10px;
+  color: var(--color-text-primary, #1A1F3A);
+  font-size: 13px;
+}
+
+.publicationPending > span {
+  flex: 1 1 220px;
+  min-inline-size: 0;
+}
+
+/* Dark theme: keep the step badges, alerts and disabled buttons readable on the dark tokens. */
+:global(body[data-auth-theme='dark']) .stepNumber {
+  background: var(--color-navy-mid);
+  color: var(--color-on-media, #FFF);
+}
+
+:global(body[data-auth-theme='dark']) .toastSuccess {
+  color: var(--color-success-text);
+}
+
+:global(body[data-auth-theme='dark']) .toastInfo {
+  color: var(--color-text-primary);
+}
+
+:global(body[data-auth-theme='dark']) :is(.errorBanner, .uploaderPreviewRemove, .toastError) {
+  color: var(--color-danger-text);
+}
+
+:global(body[data-auth-theme='dark']) :is(.primaryButton, .saveButton):disabled {
+  background: var(--color-neutral-bg);
+  color: var(--color-muted-control);
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(body[data-auth-theme='system']) .stepNumber {
+    background: var(--color-navy-mid);
+    color: var(--color-on-media, #FFF);
+  }
+
+  :global(body[data-auth-theme='system']) .toastSuccess {
+    color: var(--color-success-text);
+  }
+
+  :global(body[data-auth-theme='system']) .toastInfo {
+    color: var(--color-text-primary);
+  }
+
+  :global(body[data-auth-theme='system']) :is(.errorBanner, .uploaderPreviewRemove, .toastError) {
+    color: var(--color-danger-text);
+  }
+
+  :global(body[data-auth-theme='system']) :is(.primaryButton, .saveButton):disabled {
+    background: var(--color-neutral-bg);
+    color: var(--color-muted-control);
+  }
+}

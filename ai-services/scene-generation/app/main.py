@@ -1,21 +1,28 @@
+import base64
 import logging
 import secrets
 
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Header, Depends
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
-from app.schemas import GenerateResponse, ThemesResponse, ErrorResponse
-from app.themes import get_theme, list_themes
+from app.gemini_client import (
+    GeneratedImage,
+    SceneGenerationError,
+    fit_within,
+    generate_image,
+    get_gemini_client,
+)
 from app.prompts import build_customer_prompt
-from app.gemini_client import generate_image
+from app.schemas import ErrorResponse, GenerateResponse, ThemesResponse
+from app.themes import get_theme, list_themes
 
 logging.basicConfig(level=getattr(logging, settings.LOG_LEVEL.upper(), logging.INFO))
 logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title="Damascene Art Scene Generation",
-    version="1.0.0",
+    version="1.1.0",
 )
 
 app.add_middleware(
@@ -26,6 +33,8 @@ app.add_middleware(
 )
 
 ALLOWED_MIMES = {"image/jpeg", "image/png", "image/webp"}
+# Returned instead of the provider's error text, which can carry quota details.
+UPSTREAM_ERROR = "upstream model error"
 
 
 def require_api_key(x_api_key: str | None = Header(None)):
@@ -34,6 +43,42 @@ def require_api_key(x_api_key: str | None = Header(None)):
         raise HTTPException(status_code=401, detail="invalid or missing X-API-Key")
     if not secrets.compare_digest(x_api_key.encode(), expected.encode()):
         raise HTTPException(status_code=401, detail="invalid or missing X-API-Key")
+
+
+async def read_source_image(image: UploadFile) -> bytes:
+    if image.content_type not in ALLOWED_MIMES:
+        raise HTTPException(422, "unsupported image type")
+    raw = await image.read()
+    if len(raw) > settings.MAX_IMAGE_BYTES:
+        raise HTTPException(422, "image too large")
+    if len(raw) == 0:
+        raise HTTPException(422, "empty image")
+    return raw
+
+
+def run_generation(route: str, prompt_text: str, raw: bytes, mime: str, thinking_level: str, client) -> GeneratedImage:
+    try:
+        return generate_image(
+            prompt_text,
+            raw,
+            mime,
+            model=settings.GEMINI_MODEL,
+            thinking_level=thinking_level,
+            client=client,
+        )
+    except SceneGenerationError as exc:
+        logger.error("%s: gemini generation failed: %s", route, exc)
+        raise HTTPException(502, UPSTREAM_ERROR) from None
+
+
+def to_response(result: GeneratedImage, data: bytes, mime: str) -> GenerateResponse:
+    return GenerateResponse(
+        image_base64=base64.b64encode(data).decode("ascii"),
+        image_mime=mime,
+        input_tokens=result.input_tokens,
+        output_tokens=result.output_tokens,
+        model=settings.GEMINI_MODEL,
+    )
 
 
 # ── Endpoints ──────────────────────────────────────────────
@@ -51,73 +96,49 @@ def themes():
 @app.post(
     "/customer-edit",
     response_model=GenerateResponse,
-    responses={400: {"model": ErrorResponse}, 502: {"model": ErrorResponse}},
+    responses={422: {"model": ErrorResponse}, 502: {"model": ErrorResponse}},
     dependencies=[Depends(require_api_key)],
 )
 async def customer_edit(
     image: UploadFile = File(...),
     prompt: str = Form(...),
+    client=Depends(get_gemini_client),
 ):
-    # Validation
-    if image.content_type not in ALLOWED_MIMES:
-        raise HTTPException(400, f"unsupported image type: {image.content_type}")
-    raw = await image.read()
-    if len(raw) > settings.MAX_IMAGE_BYTES:
-        raise HTTPException(400, f"image too large: {len(raw)} bytes")
-    if len(raw) == 0:
-        raise HTTPException(400, "empty image")
+    raw = await read_source_image(image)
     if len(prompt) > settings.MAX_PROMPT_CHARS:
-        raise HTTPException(400, "prompt too long")
+        raise HTTPException(422, "prompt too long")
     if not prompt.strip():
-        raise HTTPException(400, "empty prompt")
+        raise HTTPException(422, "empty prompt")
 
-    full_prompt = build_customer_prompt(prompt)
-
-    try:
-        result = generate_image(full_prompt, raw, image.content_type)
-    except Exception as e:
-        logger.exception("gemini call failed")
-        raise HTTPException(502, f"upstream model error: {e}")
-
-    return GenerateResponse(
-        image_base64=result["image_base64"],
-        input_tokens=result["input_tokens"],
-        output_tokens=result["output_tokens"],
-        model=settings.GEMINI_MODEL,
+    result = run_generation(
+        "customer_edit", build_customer_prompt(prompt), raw, image.content_type, settings.GEMINI_THINKING_LEVEL, client,
     )
+    # The edit is handed to the custom-order form, whose photo limit is 2 MB.
+    try:
+        data, mime = fit_within(result.data, result.mime, settings.CUSTOMER_EDIT_MAX_OUTPUT_BYTES)
+    except SceneGenerationError as exc:
+        logger.error("customer_edit: could not fit the output: %s", exc)
+        raise HTTPException(502, UPSTREAM_ERROR) from None
+    return to_response(result, data, mime)
 
 
 @app.post(
     "/marketing",
     response_model=GenerateResponse,
-    responses={400: {"model": ErrorResponse}, 502: {"model": ErrorResponse}},
+    responses={422: {"model": ErrorResponse}, 502: {"model": ErrorResponse}},
     dependencies=[Depends(require_api_key)],
 )
 async def marketing(
     image: UploadFile = File(...),
     theme_id: str = Form(...),
+    client=Depends(get_gemini_client),
 ):
-    if image.content_type not in ALLOWED_MIMES:
-        raise HTTPException(400, f"unsupported image type: {image.content_type}")
-    raw = await image.read()
-    if len(raw) > settings.MAX_IMAGE_BYTES:
-        raise HTTPException(400, "image too large")
-    if len(raw) == 0:
-        raise HTTPException(400, "empty image")
-
+    raw = await read_source_image(image)
     theme = get_theme(theme_id)
     if not theme:
-        raise HTTPException(400, f"unknown theme_id: {theme_id}")
+        raise HTTPException(422, "unknown theme_id")
 
-    try:
-        result = generate_image(theme["prompt"], raw, image.content_type)
-    except Exception as e:
-        logger.exception("gemini call failed")
-        raise HTTPException(502, f"upstream model error: {e}")
-
-    return GenerateResponse(
-        image_base64=result["image_base64"],
-        input_tokens=result["input_tokens"],
-        output_tokens=result["output_tokens"],
-        model=settings.GEMINI_MODEL,
+    result = run_generation(
+        "marketing", theme["prompt"], raw, image.content_type, settings.GEMINI_MARKETING_THINKING_LEVEL, client,
     )
+    return to_response(result, result.data, result.mime)

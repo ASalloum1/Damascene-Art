@@ -139,6 +139,32 @@ jobs:
       - name: Run tests
         run: python -m pytest -q
 
+  # Scene-generation contract tests: a fake Gemini client, no key and no network.
+  ai-scene-generation:
+    name: AI services (scene-generation tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai-services/scene-generation
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            ai-services/scene-generation/requirements.txt
+            ai-services/scene-generation/requirements-test.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt -r requirements-test.txt
+
+      - name: Run tests
+        run: python -m pytest -q tests
+
   # Browser tests for the customer site against a seeded backend. Its own job,
   # so it can be made a required check (or not) independently of the others.
   e2e:

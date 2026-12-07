@@ -9,8 +9,9 @@
 // The database is backend/database/e2e.sqlite, recreated on every start; your
 // own backend/database/database.sqlite is never touched.
 import { spawn, spawnSync } from 'node:child_process';
+import { createServer as createHttpServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
-import { accessSync, constants, existsSync, lstatSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { accessSync, constants, existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,6 +39,28 @@ const reverbPort = await freePort();
 const backendUrl = `http://127.0.0.1:${backendPort}`;
 const reverbUrl = `http://127.0.0.1:${reverbPort}`;
 const reverbAppKey = 'damascene-e2e-key';
+// A stand-in for the scene-generation service, so the scene editor (path C) runs through the
+// real backend route and storage. It answers every edit with a small JPEG fixture.
+const sceneServicePort = await freePort();
+const sceneServiceUrl = `http://127.0.0.1:${sceneServicePort}`;
+const sceneImageBase64 = readFileSync(path.join(appDir, 'tests/fixtures/scene-result.jpg')).toString('base64');
+const sceneService = createHttpServer(async (request, response) => {
+  for await (const chunk of request) void chunk;
+  response.setHeader('content-type', 'application/json');
+  if (request.headers['x-api-key'] !== 'e2e-scene-key') {
+    response.writeHead(403).end(JSON.stringify({ error: 'invalid test key' }));
+    return;
+  }
+  if (request.method === 'POST' && request.url === '/customer-edit') {
+    response.writeHead(200).end(JSON.stringify({ image_base64: sceneImageBase64, image_mime: 'image/jpeg' }));
+    return;
+  }
+  response.writeHead(404).end(JSON.stringify({ error: 'not found' }));
+});
+await new Promise((resolve, reject) => {
+  sceneService.once('error', reject);
+  sceneService.listen(sceneServicePort, '127.0.0.1', resolve);
+});
 // Visual search runs against a local stand-in (see visual-search-stand-in.js).
 const visualSearchApiKey = 'e2e-visual-search-key';
 const visualSearch = await startVisualSearchStandIn({
@@ -74,6 +97,8 @@ const backendEnv = {
   REVERB_SCHEME: 'http',
   REVERB_SERVER_HOST: '127.0.0.1',
   REVERB_SERVER_PORT: String(reverbPort),
+  SCENE_SERVICE_URL: sceneServiceUrl,
+  SCENE_SERVICE_API_KEY: 'e2e-scene-key',
   VISUAL_SEARCH_SERVICE_URL: visualSearch.url,
   VISUAL_SEARCH_API_KEY: visualSearchApiKey,
   // Customers upload photos up to 10 MB; `php -d` flags would not reach the
@@ -113,6 +138,7 @@ async function stop(code) {
   stopping = true;
   await vite?.close().catch(() => {});
   chatbot.close();
+  await new Promise((resolve) => (sceneService.listening ? sceneService.close(resolve) : resolve()));
   if (gateway && gateway.exitCode === null && gateway.signalCode === null) gateway.kill('SIGTERM');
   if (reverb.exitCode === null && reverb.signalCode === null) reverb.kill('SIGTERM');
   if (backend.exitCode === null && backend.signalCode === null) backend.kill('SIGTERM');
