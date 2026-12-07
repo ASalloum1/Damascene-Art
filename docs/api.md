@@ -1835,8 +1835,10 @@ Content type: `multipart/form-data`
 Form fields:
 
 - `file` required image file (`JPEG`, `PNG`, or `WebP`, up to 10 MB)
-- `page` optional positive page number (default `1`)
-- `per_page` optional result count from `1` to `100` (default `10`)
+- `page` optional page number (default `1`)
+- `per_page` optional result count (default `10`)
+
+Out-of-range or non-numeric paging is clamped (`page` to 1 through 10000, `per_page` to 1 through 100) rather than rejected, so a `422` always concerns the file.
 
 Success `200`:
 
