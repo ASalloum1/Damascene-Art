@@ -14,15 +14,16 @@
 // Loading and empty states render here too — keeps the surrounding page
 // state machine readable.
 
-import { Download, ArrowLeft, Loader2, ImageIcon } from 'lucide-react';
+import { Download, ArrowLeft, ArrowRight, Loader2, ImageIcon } from 'lucide-react';
 import { resolveImageUrl } from '../../../utils/imageUrl.js';
+import { sceneDownloadName, sceneEditorCopy } from '../sceneEditorCopy.js';
 import styles from '../SceneEditor.module.css';
 
 /**
  * Trigger a browser download for the given URL. Falls back to opening the
  * image in a new tab if the fetch fails (e.g. CORS on the asset host).
  */
-async function downloadAsBlob(url, filename) {
+async function downloadAsBlob(url, id) {
   try {
     const res = await fetch(url, { mode: 'cors' });
     if (!res.ok) throw new Error('http_' + res.status);
@@ -30,7 +31,8 @@ async function downloadAsBlob(url, filename) {
     const objUrl = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = objUrl;
-    a.download = filename;
+    // The stored scene may be JPEG or PNG: name the file after the bytes it holds.
+    a.download = sceneDownloadName(id, url, blob.type);
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -47,13 +49,15 @@ export function ResultPanel({
   result, // { id, image_url } or null
   onUseForCustomOrder,
   errorMessage,
+  t = sceneEditorCopy(false),
+  english = false,
 }) {
   if (generating) {
     return (
       <div className={`${styles.resultPanel} ${styles.resultPanelLoading}`}>
         <Loader2 size={36} className={styles.spinIcon} aria-hidden="true" />
-        <p className={styles.resultLoadingText}>جاري إنشاء المشهد…</p>
-        <p className={styles.resultLoadingSub}>قد يستغرق ذلك من 5 إلى 15 ثانية</p>
+        <p className={styles.resultLoadingText}>{t.resultLoading}</p>
+        <p className={styles.resultLoadingSub}>{t.resultLoadingSub}</p>
       </div>
     );
   }
@@ -61,7 +65,7 @@ export function ResultPanel({
   if (errorMessage) {
     return (
       <div className={`${styles.resultPanel} ${styles.resultPanelError}`}>
-        <p className={styles.resultErrorTitle}>تعذّر إنشاء المشهد</p>
+        <p className={styles.resultErrorTitle}>{t.resultErrorTitle}</p>
         <p className={styles.resultErrorBody}>{errorMessage}</p>
       </div>
     );
@@ -71,16 +75,15 @@ export function ResultPanel({
     return (
       <div className={`${styles.resultPanel} ${styles.resultPanelEmpty}`}>
         <ImageIcon size={48} className={styles.resultEmptyIcon} aria-hidden="true" />
-        <p className={styles.resultEmptyText}>اختر صورة، اكتب وصفًا، ثم اضغط "توليد المشهد"</p>
+        <p className={styles.resultEmptyText}>{t.resultEmpty}</p>
       </div>
     );
   }
 
   const resolved = resolveImageUrl(result.image_url) || result.image_url;
-  const filename = `damascene-scene-${result.id ?? 'output'}.png`;
 
   const handleDownload = () => {
-    downloadAsBlob(resolved, filename);
+    downloadAsBlob(resolved, result.id);
   };
 
   return (
@@ -88,7 +91,7 @@ export function ResultPanel({
       <div className={styles.resultImageWrap}>
         <img
           src={resolved}
-          alt="المشهد المُولَّد"
+          alt={t.resultAlt}
           className={styles.resultImage}
         />
       </div>
@@ -99,15 +102,15 @@ export function ResultPanel({
           onClick={handleDownload}
         >
           <Download size={16} aria-hidden="true" />
-          <span>تنزيل</span>
+          <span>{t.download}</span>
         </button>
         <button
           type="button"
           className={styles.resultActionPrimary}
           onClick={onUseForCustomOrder}
         >
-          <ArrowLeft size={16} aria-hidden="true" />
-          <span>استخدم للطلب الخاص</span>
+          {english ? <ArrowRight size={16} aria-hidden="true" /> : <ArrowLeft size={16} aria-hidden="true" />}
+          <span>{t.useForOrder}</span>
         </button>
       </div>
     </div>

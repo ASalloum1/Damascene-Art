@@ -25,6 +25,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { resolveImageUrl } from '../../../utils/imageUrl.js';
+import { sceneEditorCopy } from '../sceneEditorCopy.js';
 import styles from '../SceneEditor.module.css';
 
 function getIsRtl() {
@@ -36,7 +37,7 @@ function getIsRtl() {
   return dir === 'rtl';
 }
 
-export function HistoryStrip({ items = [], onRestore }) {
+export function HistoryStrip({ items = [], onRestore, t = sceneEditorCopy(false) }) {
   const [focusedIdx, setFocusedIdx] = useState(0);
   const buttonRefs = useRef([]);
 
@@ -92,12 +93,12 @@ export function HistoryStrip({ items = [], onRestore }) {
   };
 
   return (
-    <section className={styles.historyStrip} aria-label="السجل المؤقت">
-      <h3 className={styles.historyTitle}>المحاولات السابقة</h3>
+    <section className={styles.historyStrip} aria-label={t.historyRegion}>
+      <h3 className={styles.historyTitle}>{t.historyTitle}</h3>
       <div
         className={styles.historyRow}
         role="toolbar"
-        aria-label="المحاولات السابقة"
+        aria-label={t.historyTitle}
         aria-keyshortcuts="ArrowLeft ArrowRight Home End"
         onKeyDown={handleKeyDown}
       >
@@ -114,7 +115,7 @@ export function HistoryStrip({ items = [], onRestore }) {
               onClick={() => onRestore?.(item)}
               onFocus={() => setFocusedIdx(idx)}
               tabIndex={idx === focusedIdx ? 0 : -1}
-              aria-label="استعادة هذه النتيجة"
+              aria-label={t.restore}
             >
               <img
                 src={src}
