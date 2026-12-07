@@ -86,7 +86,7 @@ Applies only to customer-facing UI, marketing, and emails:
 - Verification is complete when affected checks pass. If blocked, report the failing or unrun checks, evidence, relationship to the change, and blocker; distinguish incomplete verification from a passing result.
 - Use test environments for mutating flows. Keep `.env` outside version control and use placeholders in tracked `.env.example` templates.
 - Report executed checks, outcomes, blockers, and AI/cache usage when the tools expose it.
-- When configuring CI for TesterArmy e2e, run feature-scoped `e2e explore` after successful checks and preview readiness, with an explicit timeout and supported exploration limits. Save findings/artifacts, review evidence, and turn confirmed bugs into regression tests. Persist regular-test replay caches separately; allow cache writes only from trusted CI runs.
+- When configuring CI for TesterArmy e2e, run feature-scoped `e2e explore` after successful checks and preview readiness once CI has a model (until then it runs on my Linux laptop, per ADR 0027), with an explicit timeout and supported exploration limits. Save findings/artifacts, review evidence, and turn confirmed bugs into regression tests. Persist regular-test replay caches separately; allow cache writes only from trusted CI runs.
 
 ## Project documentation
 
