@@ -51,43 +51,45 @@ export default function SceneStage({ title, source, scene, loading = false, copy
   const Arrow = english ? ArrowRight : ArrowLeft;
 
   return (
-    <section className={styles.stage} aria-labelledby={ariaLabel ? undefined : titleId} aria-label={ariaLabel}>
-      <h2 id={titleId} className={styles.title}>{title}</h2>
-      <div className={styles.comparison}>
-        <StageFigure
-          kind="source"
-          src={source?.src}
-          alt={source?.alt}
-          label={copy.sourceLabel}
-          caption={source?.caption}
-          zoomLabel={copy.zoomSource}
-          onZoom={() => setPreview({ src: source.src, title: copy.sourceLabel })}
-          placeholder={copy.sourceEmpty}
-        />
-        <Arrow className={styles.arrow} size={18} aria-hidden="true" />
-        <StageFigure
-          kind="scene"
-          src={loading ? null : scene?.src}
-          alt={scene?.alt}
-          label={copy.sceneLabel}
-          caption={loading ? null : scene?.caption}
-          zoomLabel={copy.zoomScene}
-          onZoom={() => setPreview({ src: scene.src, title: copy.sceneLabel })}
-          placeholder={copy.sceneEmpty}
-          loading={loading}
-          loadingText={copy.loading}
-        />
-      </div>
-      {children}
-      {preview ? (
-        <ImageLightbox
-          english={english}
-          src={preview.src}
-          alt={preview.title}
-          title={english ? `Zoomed preview: ${preview.title}` : `معاينة مكبّرة: ${preview.title}`}
-          onClose={() => setPreview(null)}
-        />
-      ) : null}
-    </section>
+    <div className={styles.container}>
+      <section className={styles.stage} aria-labelledby={ariaLabel ? undefined : titleId} aria-label={ariaLabel}>
+        <h2 id={titleId} className={styles.title}>{title}</h2>
+        <div className={styles.comparison}>
+          <StageFigure
+            kind="source"
+            src={source?.src}
+            alt={source?.alt}
+            label={copy.sourceLabel}
+            caption={source?.caption}
+            zoomLabel={copy.zoomSource}
+            onZoom={() => setPreview({ src: source.src, title: copy.sourceLabel })}
+            placeholder={copy.sourceEmpty}
+          />
+          <Arrow className={styles.arrow} size={18} aria-hidden="true" />
+          <StageFigure
+            kind="scene"
+            src={loading ? null : scene?.src}
+            alt={scene?.alt}
+            label={copy.sceneLabel}
+            caption={loading ? null : scene?.caption}
+            zoomLabel={copy.zoomScene}
+            onZoom={() => setPreview({ src: scene.src, title: copy.sceneLabel })}
+            placeholder={copy.sceneEmpty}
+            loading={loading}
+            loadingText={copy.loading}
+          />
+        </div>
+        {children}
+        {preview ? (
+          <ImageLightbox
+            english={english}
+            src={preview.src}
+            alt={preview.title}
+            title={english ? `Zoomed preview: ${preview.title}` : `معاينة مكبّرة: ${preview.title}`}
+            onClose={() => setPreview(null)}
+          />
+        ) : null}
+      </section>
+    </div>
   );
 }

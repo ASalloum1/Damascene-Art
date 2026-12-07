@@ -210,6 +210,8 @@ function DirectMarketingScenePage() {
   const [submitting, setSubmitting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
+  // A failed save is shown under the scene it concerns; every other message stays by its control.
+  const [saveError, setSaveError] = useState(null);
   const [toast, setToast] = useState(null); // { kind, message } | null
   const [forbidden, setForbidden] = useState(false);
   // ADR 0011: the scene is approved but its copy to the gallery failed; the same draft retries.
@@ -261,6 +263,7 @@ function DirectMarketingScenePage() {
     setSubmitting(false);
     setSaving(false);
     setError(null);
+    setSaveError(null);
     setToast(null);
   };
 
@@ -404,6 +407,7 @@ function DirectMarketingScenePage() {
     const operation = ++generateOperationRef.current;
     setSubmitting(true);
     setError(null);
+    setSaveError(null);
     setCurrentResult(null);
     setPublicationPending(false);
 
@@ -473,6 +477,7 @@ function DirectMarketingScenePage() {
     setPublicationPending(false);
     setSelectedThemeId(null);
     setError(null);
+    setSaveError(null);
     lastSubmitAt.current = 0;
     // The saved scene joined the gallery: read it again so it can be picked as a source too.
     setGalleryReloadKey((key) => key + 1);
@@ -493,6 +498,7 @@ function DirectMarketingScenePage() {
     const operation = ++saveOperationRef.current;
     setSaving(true);
     setError(null);
+    setSaveError(null);
 
     const controller = new AbortController();
     abortControllerRef.current = controller;
@@ -521,7 +527,7 @@ function DirectMarketingScenePage() {
         setPublicationPending(true);
         return;
       }
-      setError(sceneErrorMessage(err, 'save', english));
+      setSaveError(sceneErrorMessage(err, 'save', english));
     } finally {
       const ownsOperation = ownsSave();
       if (abortControllerRef.current === controller) {
@@ -535,6 +541,7 @@ function DirectMarketingScenePage() {
     setCurrentResult(null);
     setSelectedThemeId(null);
     setError(null);
+    setSaveError(null);
     // KEEP: productId, imageFile, imagePreview — let user pick another theme
     // without re-uploading.
   };
@@ -566,12 +573,6 @@ function DirectMarketingScenePage() {
   const dockHint = submitting || canSubmit
     ? t.durationHint
     : !productId ? t.needProduct : !imageFile && !gallerySource ? t.needImage : t.needTheme;
-  const errorBanner = error ? (
-    <div className={styles.errorBanner} role="alert">
-      <AlertCircle size={16} aria-hidden="true" />
-      <span>{error}</span>
-    </div>
-  ) : null;
 
   return (
     <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-approved-theme="">
@@ -708,7 +709,12 @@ function DirectMarketingScenePage() {
           </section>
 
           <div className={styles.dock}>
-            {currentResult ? null : errorBanner}
+            {error ? (
+              <div className={styles.errorBanner} role="alert">
+                <AlertCircle size={16} aria-hidden="true" />
+                <span>{error}</span>
+              </div>
+            ) : null}
             <button
               type="button"
               className={styles.primaryButton}
@@ -749,7 +755,12 @@ function DirectMarketingScenePage() {
               zoomScene: t.zoomScene,
             }}
           >
-            {currentResult ? errorBanner : null}
+            {currentResult && saveError ? (
+              <div className={styles.errorBanner} role="alert">
+                <AlertCircle size={16} aria-hidden="true" />
+                <span>{saveError}</span>
+              </div>
+            ) : null}
             {currentResult && publicationPending ? (
               <div className={styles.publicationPending} role="alert">
                 <AlertCircle size={18} aria-hidden="true" />

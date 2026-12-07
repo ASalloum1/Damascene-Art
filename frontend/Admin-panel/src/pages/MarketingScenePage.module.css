@@ -45,7 +45,7 @@
   align-items: start;
 }
 
-@container scene-studio (min-width: 880px) {
+@container scene-studio (min-width: 700px) {
   .studio {
     grid-template-columns: minmax(340px, 5fr) minmax(0, 6fr);
   }
@@ -425,7 +425,6 @@
 .primaryButton:not(:disabled):hover {
   border-color: var(--color-gold-dark);
   background: var(--color-gold-dark);
-  color: var(--color-white);
 }
 
 .saveButton {
@@ -688,10 +687,6 @@
   color: var(--color-text-primary);
 }
 
-:global(body[data-auth-theme='dark']) .primaryButton:not(:disabled):hover {
-  color: var(--color-text-on-gold);
-}
-
 @media (prefers-color-scheme: dark) {
   :global(body[data-auth-theme='system']) .page {
     --scene-ink: var(--color-text-primary);
@@ -706,9 +701,5 @@
     border-color: var(--color-gold);
     background: var(--color-navy-mid);
     color: var(--color-text-primary);
-  }
-
-  :global(body[data-auth-theme='system']) .primaryButton:not(:disabled):hover {
-    color: var(--color-text-on-gold);
   }
 }

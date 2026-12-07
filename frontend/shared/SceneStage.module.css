@@ -2,6 +2,11 @@
  * approved #98 section (MarketingSceneSection.module.css @ e13c4f18); the scene frame is larger
  * because judging the scene is this page's job. Tokens only; dark mode comes from
  * data-approved-theme on the page. */
+.container {
+  container: scene-stage / inline-size;
+  min-width: 0;
+}
+
 .stage {
   --stage-ink: var(--color-navy);
   display: grid;
@@ -53,7 +58,8 @@
 }
 
 .frame {
-  block-size: clamp(220px, 30vw, 360px);
+  /* Capped by the viewport too, so the stuck stage keeps its actions on short screens. */
+  block-size: clamp(200px, min(30vw, 42dvh), 360px);
 }
 
 .frame img {
@@ -168,8 +174,9 @@
   }
 }
 
-/* Narrow stages: the scene takes the full width and the source sits above it as a strip. */
-@container scene-studio (max-width: 559px) {
+/* Narrow stages (phones, or the stage column beside the setup on mid-size screens): the scene
+ * takes the full width and the source sits above it as a strip. */
+@container scene-stage (max-width: 459px) {
   .stage {
     padding: var(--space-4);
   }
@@ -195,6 +202,13 @@
 
   .arrow {
     display: none;
+  }
+
+  .sourceFigure .zoom {
+    inset-block-start: 4px;
+    inset-inline-start: 4px;
+    inline-size: 24px;
+    block-size: 24px;
   }
 
   .sceneFigure .frame {
