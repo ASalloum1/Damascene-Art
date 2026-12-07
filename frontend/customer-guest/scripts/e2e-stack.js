@@ -14,6 +14,7 @@ import { accessSync, constants, existsSync, lstatSync, mkdirSync, rmSync, writeF
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CHATBOT_STAND_IN_KEY, startChatbotStandIn } from './chatbot-stand-in.js';
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const backendDir = path.resolve(appDir, '../../backend');
@@ -36,6 +37,9 @@ const reverbPort = await freePort();
 const backendUrl = `http://127.0.0.1:${backendPort}`;
 const reverbUrl = `http://127.0.0.1:${reverbPort}`;
 const reverbAppKey = 'damascene-e2e-key';
+// Chatbot stand-in (scripts/chatbot-stand-in.js) behind the real /api/chat proxy.
+const chatbotPort = await freePort();
+const chatbot = await startChatbotStandIn(chatbotPort);
 // Environment variables win over backend/.env (Laravel never overwrites
 // them), so a developer's own .env keeps working and is never edited.
 const backendEnv = {
@@ -62,6 +66,10 @@ const backendEnv = {
   REVERB_SCHEME: 'http',
   REVERB_SERVER_HOST: '127.0.0.1',
   REVERB_SERVER_PORT: String(reverbPort),
+  CHATBOT_URL: `http://127.0.0.1:${chatbotPort}`,
+  CHATBOT_API_KEY: CHATBOT_STAND_IN_KEY,
+  // Every chat journey shares one IP; tests/chatbot.e2e.ts exhausts it on purpose last.
+  CHATBOT_PER_MINUTE: '30',
 };
 
 ensurePublicStorageLink(backendEnv);
@@ -90,6 +98,7 @@ async function stop(code) {
   if (stopping) return;
   stopping = true;
   await vite?.close().catch(() => {});
+  chatbot.close();
   if (gateway && gateway.exitCode === null && gateway.signalCode === null) gateway.kill('SIGTERM');
   if (reverb.exitCode === null && reverb.signalCode === null) reverb.kill('SIGTERM');
   if (backend.exitCode === null && backend.signalCode === null) backend.kill('SIGTERM');
