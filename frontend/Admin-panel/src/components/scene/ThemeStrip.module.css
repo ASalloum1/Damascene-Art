@@ -1,20 +1,21 @@
 /* ===================================================
-   ThemeStrip — horizontal scrollable theme picker
-   Cards ~180×220 px each, RTL-aware.
+   ThemeStrip: wrapping grid of theme tiles. Each tile is a
+   swatch with the name below it, so all seven themes show
+   without horizontal scrolling. RTL-aware, tokens only.
+   Keep in step with the store-manager copy.
    =================================================== */
 
 .stripLoading {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3, 12px);
+  display: grid;
+  gap: var(--space-3);
 }
 
 .loadingHint {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--color-text-secondary, #7A7A7A);
+  gap: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
 }
 
 .spinner {
@@ -28,191 +29,144 @@
 }
 
 .strip {
-  display: flex;
-  flex-direction: row;
-  gap: 14px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  padding: 6px 4px 14px;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: thin;
-}
-
-.strip::-webkit-scrollbar {
-  height: 8px;
-}
-
-.strip::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.strip::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.18);
-  border-radius: 999px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: var(--space-2);
 }
 
 .card {
-  flex: 0 0 180px;
-  width: 180px;
-  height: 220px;
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: flex-end;
-  padding: 0;
-  border: 2px solid transparent;
-  border-radius: var(--radius-lg, 14px);
-  background: var(--color-white, #FFFFFF);
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-width: 0;
+  padding: 3px;
+  border: 1px solid var(--color-cream-deep);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  font: inherit;
+  text-align: start;
   cursor: pointer;
-  overflow: hidden;
-  scroll-snap-align: start;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-  transition: transform 200ms ease, box-shadow 200ms ease,
-    border-color 200ms ease;
-  font-family: inherit;
-  text-align: right;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
-.card:hover,
+.card:hover {
+  border-color: var(--color-gold);
+}
+
 .card:focus-visible {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.10);
-  border-color: rgba(200, 164, 90, 0.55);
-  outline: none;
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
 }
 
 .cardSelected {
-  border-color: var(--color-gold, #C8A45A);
-  box-shadow: 0 0 0 3px var(--color-gold-alpha-18),
-    0 4px 14px rgba(0, 0, 0, 0.10);
-}
-
-.cardSelected:hover,
-.cardSelected:focus-visible {
-  border-color: var(--color-gold-dark, #A07830);
+  border-color: var(--color-gold);
+  box-shadow: 0 0 0 2px var(--color-gold-alpha-45);
 }
 
 .swatch {
-  position: absolute;
-  inset: 0;
+  position: relative;
   display: block;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
 }
 
 .swatchHighlight {
   position: absolute;
-  top: 28%;
+  inset-block-start: 22%;
   inset-inline-start: 18%;
-  width: 28%;
+  inline-size: 30%;
   aspect-ratio: 1 / 1;
   border-radius: 50%;
-  filter: blur(14px);
+  filter: blur(12px);
   opacity: 0.55;
   pointer-events: none;
 }
 
 .cardLabel {
-  position: relative;
-  z-index: 1;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 248, 240, 0) 0%,
-    rgba(20, 20, 20, 0.55) 60%,
-    rgba(20, 20, 20, 0.85) 100%
-  );
-  padding: 32px 12px 12px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  color: var(--color-on-media, #FFFFFF);
+  display: grid;
+  align-content: start;
+  gap: 1px;
+  min-width: 0;
+  padding: var(--space-2) var(--space-1) var(--space-1);
 }
 
-.cardLabelAr {
-  font-size: 15px;
-  font-weight: var(--font-weight-bold, 700);
-  line-height: 1.2;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+.cardLabelMain {
+  color: var(--theme-ink, var(--color-navy));
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.35;
 }
 
-.cardLabelEn {
-  font-size: 11px;
-  font-weight: var(--font-weight-medium, 500);
-  letter-spacing: 0.02em;
-  opacity: 0.85;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+.cardLabelAlt {
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-tiny);
+  line-height: 1.35;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .checkBadge {
   position: absolute;
-  top: 10px;
-  inset-inline-end: 10px;
-  width: 26px;
-  height: 26px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--color-gold, #C8A45A);
-  color: var(--color-on-media, #FFFFFF);
-  border-radius: 999px;
-  z-index: 2;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  z-index: 1;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: var(--radius-full);
+  background: var(--color-gold);
+  color: var(--color-text-on-gold);
 }
 
 /* ── Skeleton state ── */
 .skeletonCard {
-  flex: 0 0 180px;
-  width: 180px;
-  height: 220px;
-  border-radius: var(--radius-lg, 14px);
-  padding: 12px;
-  background: var(--color-white, #FFFFFF);
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  position: relative;
-  overflow: hidden;
+  display: grid;
+  gap: var(--space-2);
+  padding: 3px 3px var(--space-2);
+  border: 1px solid var(--color-cream-deep);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+}
+
+.skeletonSwatch,
+.skeletonLabel,
+.skeletonLabelSm {
+  border-radius: var(--radius-sm);
+  background: var(--color-cream-mid);
+  animation: themePulse 1.4s ease-in-out infinite;
 }
 
 .skeletonSwatch {
-  flex: 1;
-  border-radius: 10px;
-  background: linear-gradient(
-    100deg,
-    rgba(0, 0, 0, 0.06) 30%,
-    rgba(0, 0, 0, 0.10) 50%,
-    rgba(0, 0, 0, 0.06) 70%
-  );
-  background-size: 200% 100%;
-  animation: themeShimmer 1.4s ease-in-out infinite;
+  aspect-ratio: 4 / 3;
 }
 
-.skeletonLabel,
-.skeletonLabelSm {
-  height: 12px;
-  border-radius: var(--radius-sm, 6px);
-  background: linear-gradient(
-    100deg,
-    rgba(0, 0, 0, 0.06) 30%,
-    rgba(0, 0, 0, 0.10) 50%,
-    rgba(0, 0, 0, 0.06) 70%
-  );
-  background-size: 200% 100%;
-  animation: themeShimmer 1.4s ease-in-out infinite;
+.skeletonLabel {
+  inline-size: 75%;
+  block-size: 10px;
+  margin-inline: var(--space-1);
 }
 
 .skeletonLabelSm {
-  width: 60%;
-  height: 10px;
+  inline-size: 50%;
+  block-size: 8px;
+  margin-inline: var(--space-1);
 }
 
-@keyframes themeShimmer {
-  0% {
-    background-position: 200% 0;
+@keyframes themePulse {
+  50% {
+    opacity: 0.55;
   }
-  100% {
-    background-position: -200% 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeletonSwatch,
+  .skeletonLabel,
+  .skeletonLabelSm {
+    animation: none;
   }
 }
 
@@ -220,49 +174,48 @@
 .errorBox {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 14px 16px;
-  background: rgba(192, 57, 43, 0.08);
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-3);
   border: 1px solid var(--color-error-alpha-25);
-  border-radius: 10px;
-  color: #8B2A1F;
-  font-size: 13px;
+  border-radius: var(--radius-md);
+  background: var(--color-red-bg);
+  color: var(--color-danger-text);
+  font-size: var(--font-size-xs);
 }
 
 .errorMessage {
-  flex: 1;
+  flex: 1 1 160px;
 }
 
 .retryButton {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: 8px;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
   border: 1px solid var(--color-error-alpha-40);
-  background: var(--color-white, #FFFFFF);
-  color: #8B2A1F;
-  font-size: 12px;
-  font-weight: var(--font-weight-semibold, 600);
-  font-family: inherit;
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+  color: var(--color-danger-text);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   cursor: pointer;
-  transition: background 150ms ease, border-color 150ms ease;
+  transition: background-color var(--transition-fast);
 }
 
 .retryButton:hover,
 .retryButton:focus-visible {
-  background: rgba(192, 57, 43, 0.10);
-  border-color: rgba(192, 57, 43, 0.6);
-  outline: none;
+  background: var(--color-red-bg);
 }
 
-/* Dark theme: the error text keeps WCAG contrast on the dark tokens. */
-:global(body[data-auth-theme='dark']) :is(.errorBox, .retryButton) {
-  color: var(--color-danger-text);
+/* Dark: the tile name follows the dark ink. */
+:global(body[data-auth-theme='dark']) .card {
+  --theme-ink: var(--color-text-primary);
 }
 
 @media (prefers-color-scheme: dark) {
-  :global(body[data-auth-theme='system']) :is(.errorBox, .retryButton) {
-    color: var(--color-danger-text);
+  :global(body[data-auth-theme='system']) .card {
+    --theme-ink: var(--color-text-primary);
   }
 }

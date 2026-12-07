@@ -1,0 +1,213 @@
+/* Result stage of the «توليد المشهد التسويقي» pages. The source → scene comparison follows the
+ * approved #98 section (MarketingSceneSection.module.css @ e13c4f18); the scene frame is larger
+ * because judging the scene is this page's job. Tokens only; dark mode comes from
+ * data-approved-theme on the page. */
+.stage {
+  --stage-ink: var(--color-navy);
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  min-width: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--color-cream-deep);
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
+  color: var(--stage-ink);
+}
+
+.title {
+  margin: 0;
+  color: var(--stage-ink);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.4;
+}
+
+.comparison {
+  display: grid;
+  grid-template-columns: minmax(0, 0.72fr) 30px minmax(0, 1.28fr);
+  align-items: start;
+  gap: var(--space-2);
+}
+
+.figure {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px dashed var(--color-cream-deep);
+  border-radius: var(--radius-md);
+  background: var(--color-cream);
+}
+
+.frame[data-filled] {
+  border-style: solid;
+}
+
+.frame {
+  block-size: clamp(220px, 30vw, 360px);
+}
+
+.frame img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+
+.sourceFigure .frame img {
+  padding: var(--space-2);
+}
+
+.frameState {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  max-inline-size: 26ch;
+  padding: var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  line-height: 1.6;
+  text-align: center;
+}
+
+.frameState svg {
+  color: var(--color-gold-dark);
+}
+
+.zoom {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-start: var(--space-2);
+  display: grid;
+  place-items: center;
+  inline-size: 30px;
+  block-size: 30px;
+  padding: 0;
+  border: 1px solid var(--color-cream-deep);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  color: var(--stage-ink);
+  cursor: zoom-in;
+  transition: border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.zoom:hover {
+  border-color: var(--color-gold-dark);
+  color: var(--color-gold-dark);
+}
+
+.zoom:focus-visible {
+  outline: 2px solid var(--color-gold-dark);
+  outline-offset: 2px;
+}
+
+.figure figcaption {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-inline: 2px;
+}
+
+.figure figcaption strong {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--stage-ink);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.figure figcaption span {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-tiny);
+  white-space: nowrap;
+}
+
+.sceneFigure figcaption span {
+  color: var(--color-gold-dark);
+  font-weight: var(--font-weight-semibold);
+}
+
+.arrow {
+  align-self: center;
+  justify-self: center;
+  inline-size: 30px;
+  block-size: 30px;
+  padding: 6px;
+  border: 1px solid var(--color-cream-deep);
+  border-radius: var(--radius-full);
+  background: var(--color-white);
+  color: var(--color-gold-dark);
+}
+
+.spin {
+  animation: sceneStageSpin 1s linear infinite;
+}
+
+@keyframes sceneStageSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation-duration: 3s;
+  }
+}
+
+/* Narrow stages: the scene takes the full width and the source sits above it as a strip. */
+@container scene-studio (max-width: 559px) {
+  .stage {
+    padding: var(--space-4);
+  }
+
+  .comparison {
+    grid-template-columns: 1fr;
+  }
+
+  .sourceFigure {
+    grid-template-columns: 88px minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .sourceFigure .frame {
+    block-size: 88px;
+  }
+
+  .sourceFigure figcaption {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .arrow {
+    display: none;
+  }
+
+  .sceneFigure .frame {
+    block-size: clamp(240px, 78vw, 360px);
+  }
+}
+
+:global(body[data-auth-theme='dark']) .stage {
+  --stage-ink: var(--color-text-primary);
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(body[data-auth-theme='system']) .stage {
+    --stage-ink: var(--color-text-primary);
+  }
+}

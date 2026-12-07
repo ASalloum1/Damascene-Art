@@ -8,12 +8,11 @@ import {
 import {
   Sparkles,
   UploadCloud,
-  Image as ImageIcon,
   Trash2,
   Loader2,
   Search,
   AlertCircle,
-  Save,
+  ImagePlus,
   X as XIcon,
   Check,
   RefreshCw,
@@ -28,6 +27,7 @@ import { resolveImageUrl } from '../utils/imageUrl.js';
 import ThemeStrip from '../components/scene/ThemeStrip.jsx';
 import * as productImagesApi from '../api/productImagesApi.js';
 import { SceneSourceStep } from '../../../shared/SceneSourcePicker.jsx';
+import SceneStage from '../../../shared/SceneStage.jsx';
 import { activeSceneSource, sceneSourceFile } from '../../../shared/sceneSource.mjs';
 import useProductGalleryImages from '../../../shared/useProductGalleryImages.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
@@ -142,7 +142,6 @@ function ProductPicker({ products, productId, onChange, t }) {
       </div>
       {selected ? (
         <div className={styles.pickerSelected}>
-          <span className={styles.pickerSelectedDot} aria-hidden="true" />
           <span className={styles.pickerSelectedName}>{selected.name}</span>
           <span className={styles.pickerSelectedId}>#{selected.id}</span>
           <button
@@ -557,6 +556,22 @@ function DirectMarketingScenePage() {
   const previewSrc = currentResult
     ? resolveImageUrl(currentResult.image_url)
     : null;
+  const stageSource = imageFile
+    ? { src: imagePreview, alt: t.stageSourceAlt, caption: t.stageSourceUploaded }
+    : gallerySource
+      ? { src: gallerySource.url, alt: t.stageSourceAlt, caption: gallerySource.isPrimary ? t.stageSourcePrimary : t.stageSourcePicked }
+      : null;
+  const stageScene = previewSrc ? { src: previewSrc, alt: t.generatedAlt, caption: t.stageSceneReady } : null;
+  // While the button is disabled, its hint names the missing step instead of the duration.
+  const dockHint = submitting || canSubmit
+    ? t.durationHint
+    : !productId ? t.needProduct : !imageFile && !gallerySource ? t.needImage : t.needTheme;
+  const errorBanner = error ? (
+    <div className={styles.errorBanner} role="alert">
+      <AlertCircle size={16} aria-hidden="true" />
+      <span>{error}</span>
+    </div>
+  ) : null;
 
   return (
     <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-approved-theme="">
@@ -571,242 +586,223 @@ function DirectMarketingScenePage() {
         </div>
       ) : null}
 
-      <header className={styles.hero}>
-        <div className={styles.heroIcon} aria-hidden="true">
-          <Sparkles size={22} strokeWidth={1.8} />
-        </div>
-        <div>
-          <h1 className={styles.heroTitle}>{t.directTitle}</h1>
-          <p className={styles.heroSub}>{t.directSub}</p>
-        </div>
+      <header className={styles.header}>
+        <h1 className={styles.title}>{t.directTitle}</h1>
+        <p className={styles.sub}>{t.directSub}</p>
       </header>
 
-      <section className={styles.card}>
-        <div className={styles.stepHeader}>
-          <span className={styles.stepNumber}>1</span>
-          <h2 className={styles.stepTitle}>{t.stepProduct}</h2>
-        </div>
-        <ProductPicker
-          products={productsResource.data?.products ?? []}
-          productId={productId}
-          onChange={handleProductChange}
-          t={t}
-        />
-        {productsResource.error ? <p className={styles.errorBanner} role="alert">{t.productsError}</p> : null}
-        {productsResource.isLoading ? <p role="status">{t.productsLoading}</p> : null}
-      </section>
-
-      <section className={styles.card}>
-        <div className={styles.stepHeader}>
-          <span className={styles.stepNumber}>2</span>
-          <h2 className={styles.stepTitle}>{t.stepSource}</h2>
-        </div>
-        <SceneSourceStep
-          productSelected={productId != null}
-          gallery={gallery}
-          source={gallerySource}
-          uploaded={!!imageFile}
-          onSelect={selectSourceImage}
-          english={english}
-          t={t}
-        />
-        {gallery.images.length > 0 ? <p className={styles.hintText}>{t.uploadAlternative}</p> : null}
-
-        <div
-          ref={uploadZoneRef}
-          tabIndex={0}
-          role="button"
-          aria-label={t.uploadZone}
-          className={`${styles.uploader} ${
-            imagePreview ? styles.uploaderHasFile : ''
-          }`}
-          onClick={() => fileInputRef.current && fileInputRef.current.click()}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              fileInputRef.current && fileInputRef.current.click();
-            }
-          }}
-          onDragOver={(e) => {
-            e.preventDefault();
-          }}
-          onDrop={onDrop}
-        >
-          {imagePreview ? (
-            <div className={styles.uploaderPreview}>
-              <img
-                src={imagePreview}
-                alt={t.uploadPreviewAlt}
-                className={styles.uploaderPreviewImg}
-              />
-              <div className={styles.uploaderPreviewMeta}>
-                <span className={styles.uploaderPreviewName}>
-                  <ImageIcon size={14} />
-                  <span>{imageFile ? imageFile.name : ''}</span>
-                </span>
-                <span className={styles.uploaderPreviewSize}>
-                  {imageFile ? formatBytes(imageFile.size) : ''}
-                </span>
-                <button
-                  type="button"
-                  className={styles.uploaderPreviewRemove}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    clearImageState();
-                  }}
-                  aria-label={t.removeImageLabel}
-                >
-                  <Trash2 size={14} />
-                  {t.removeImage}
-                </button>
-              </div>
+      <div className={styles.studio}>
+        <div className={styles.setup}>
+          <section className={styles.step}>
+            <div className={styles.stepHeader}>
+              <span className={styles.stepNumber}>1</span>
+              <h2 className={styles.stepTitle}>{t.stepProduct}</h2>
             </div>
-          ) : (
-            <div className={styles.uploaderEmpty}>
-              <UploadCloud size={32} className={styles.uploaderIcon} />
-              <span className={styles.uploaderHint}>{t.uploadHint}</span>
-              <span className={styles.uploaderSub}>{t.uploadFormats}</span>
-            </div>
-          )}
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            className={styles.uploaderInput}
-            onChange={onFileChange}
-            tabIndex={-1}
-          />
-        </div>
-      </section>
-
-      <section className={styles.card}>
-        <div className={styles.stepHeader}>
-          <span className={styles.stepNumber}>3</span>
-          <h2 className={styles.stepTitle}>{t.stepTheme}</h2>
-        </div>
-        <ThemeStrip
-          themes={themes}
-          loading={themesLoading}
-          error={themesError ? sceneErrorMessage(themesError, 'themes', english) : null}
-          selectedThemeId={selectedThemeId}
-          onSelect={setSelectedThemeId}
-          english={english}
-          onRetry={() => {
-            const controller = new AbortController();
-            loadThemes(controller.signal);
-          }}
-        />
-      </section>
-
-      {error ? (
-        <div className={styles.errorBanner} role="alert">
-          <AlertCircle size={18} />
-          <span>{error}</span>
-        </div>
-      ) : null}
-
-      <div className={styles.actionsBar}>
-        <button
-          type="button"
-          className={styles.primaryButton}
-          onClick={handleGenerate}
-          disabled={!canSubmit}
-          aria-busy={submitting}
-        >
-          {submitting ? (
-            <>
-              <Loader2 size={16} className={styles.spinIcon} />
-              {t.generating}
-            </>
-          ) : (
-            <>
-              <Sparkles size={16} />
-              {t.generate}
-            </>
-          )}
-        </button>
-        <span className={styles.hintText}>{t.durationHint}</span>
-      </div>
-
-      <section className={styles.previewSection}>
-        <div className={styles.stepHeader}>
-          <span className={styles.stepNumber}>
-            <Sparkles size={14} />
-          </span>
-          <h2 className={styles.stepTitle}>{t.previewTitle}</h2>
-        </div>
-
-        <div className={styles.previewBox}>
-          {submitting ? (
-            <div className={styles.previewLoading} aria-live="polite">
-              <Loader2 size={28} className={styles.spinIcon} />
-              <span>{t.previewLoading}</span>
-            </div>
-          ) : previewSrc ? (
-            <img
-              src={previewSrc}
-              alt={t.generatedAlt}
-              className={styles.previewImg}
+            <ProductPicker
+              products={productsResource.data?.products ?? []}
+              productId={productId}
+              onChange={handleProductChange}
+              t={t}
             />
-          ) : (
-            <div className={styles.previewEmpty}>
-              <ImageIcon size={28} />
-              <span>{t.previewEmpty}</span>
-            </div>
-          )}
-        </div>
+            {productsResource.error ? <p className={styles.errorBanner} role="alert">{t.productsError}</p> : null}
+            {productsResource.isLoading ? <p className={styles.note} role="status">{t.productsLoading}</p> : null}
+          </section>
 
-        {currentResult && publicationPending ? (
-          <div className={styles.publicationPending} role="alert">
-            <AlertCircle size={18} aria-hidden="true" />
-            <span>{t.publicationPending}</span>
-            <button
-              type="button"
-              className={styles.saveButton}
-              onClick={handleSave}
-              disabled={saving}
-              aria-busy={saving}
+          <section className={`${styles.step} ${styles.sourceArea}`}>
+            <div className={styles.stepHeader}>
+              <span className={styles.stepNumber}>2</span>
+              <h2 className={styles.stepTitle}>{t.stepSource}</h2>
+            </div>
+            <SceneSourceStep
+              productSelected={productId != null}
+              gallery={gallery}
+              source={gallerySource}
+              uploaded={!!imageFile}
+              onSelect={selectSourceImage}
+              english={english}
+              t={t}
+            />
+            {gallery.images.length > 0 ? <p className={styles.note}>{t.uploadAlternative}</p> : null}
+
+            <div
+              ref={uploadZoneRef}
+              tabIndex={0}
+              role="button"
+              aria-label={t.uploadZone}
+              className={`${styles.uploader} ${
+                imagePreview ? styles.uploaderHasFile : ''
+              }`}
+              onClick={() => fileInputRef.current && fileInputRef.current.click()}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  fileInputRef.current && fileInputRef.current.click();
+                }
+              }}
+              onDragOver={(e) => {
+                e.preventDefault();
+              }}
+              onDrop={onDrop}
             >
-              {saving
-                ? <Loader2 size={16} className={styles.spinIcon} />
-                : <RefreshCw size={16} aria-hidden="true" />}
-              {t.retryPublication}
-            </button>
-          </div>
-        ) : null}
-        {currentResult && !publicationPending ? (
-          <div className={styles.previewActions}>
-            <button
-              type="button"
-              className={styles.saveButton}
-              onClick={handleSave}
-              disabled={saving}
-              aria-busy={saving}
-            >
-              {saving ? (
+              {imagePreview ? (
                 <>
-                  <Loader2 size={16} className={styles.spinIcon} />
-                  {t.saving}
+                  <img
+                    src={imagePreview}
+                    alt={t.uploadPreviewAlt}
+                    className={styles.uploaderPreviewImg}
+                  />
+                  <span className={styles.uploaderText}>
+                    <span className={styles.uploaderPreviewName}>{imageFile ? imageFile.name : ''}</span>
+                    <span className={styles.uploaderSub} dir="ltr">{imageFile ? formatBytes(imageFile.size) : ''}</span>
+                  </span>
+                  <button
+                    type="button"
+                    className={styles.uploaderPreviewRemove}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      clearImageState();
+                    }}
+                    aria-label={t.removeImageLabel}
+                  >
+                    <Trash2 size={13} aria-hidden="true" />
+                    {t.removeImage}
+                  </button>
                 </>
               ) : (
                 <>
-                  <Save size={16} />
-                  {t.save}
+                  <span className={styles.uploaderIcon} aria-hidden="true"><UploadCloud size={18} /></span>
+                  <span className={styles.uploaderText}>
+                    <span className={styles.uploaderHint}>{t.uploadHint}</span>
+                    <span className={styles.uploaderSub}>{t.uploadFormats}</span>
+                  </span>
+                </>
+              )}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className={styles.uploaderInput}
+                onChange={onFileChange}
+                tabIndex={-1}
+              />
+            </div>
+          </section>
+
+          <section className={styles.step}>
+            <div className={styles.stepHeader}>
+              <span className={styles.stepNumber}>3</span>
+              <h2 className={styles.stepTitle}>{t.stepTheme}</h2>
+            </div>
+            <ThemeStrip
+              themes={themes}
+              loading={themesLoading}
+              error={themesError ? sceneErrorMessage(themesError, 'themes', english) : null}
+              selectedThemeId={selectedThemeId}
+              onSelect={setSelectedThemeId}
+              english={english}
+              onRetry={() => {
+                const controller = new AbortController();
+                loadThemes(controller.signal);
+              }}
+            />
+          </section>
+
+          <div className={styles.dock}>
+            {currentResult ? null : errorBanner}
+            <button
+              type="button"
+              className={styles.primaryButton}
+              onClick={handleGenerate}
+              disabled={!canSubmit}
+              aria-busy={submitting}
+            >
+              {submitting ? (
+                <>
+                  <Loader2 size={16} className={styles.spinIcon} aria-hidden="true" />
+                  {t.generating}
+                </>
+              ) : (
+                <>
+                  <Sparkles size={16} aria-hidden="true" />
+                  {t.generate}
                 </>
               )}
             </button>
-            <button
-              type="button"
-              className={styles.discardButton}
-              onClick={handleDiscard}
-              disabled={saving}
-            >
-              <XIcon size={16} />
-              {t.discard}
-            </button>
+            <p className={styles.dockHint}>{dockHint}</p>
           </div>
-        ) : null}
-      </section>
+        </div>
+
+        <div className={styles.stageColumn}>
+          <SceneStage
+            title={t.previewTitle}
+            source={stageSource}
+            scene={stageScene}
+            loading={submitting}
+            english={english}
+            copy={{
+              sourceLabel: t.stageSourceLabel,
+              sceneLabel: t.stageSceneLabel,
+              sourceEmpty: t.stageSourceEmpty,
+              sceneEmpty: t.previewEmpty,
+              loading: t.previewLoading,
+              zoomSource: t.zoomSource,
+              zoomScene: t.zoomScene,
+            }}
+          >
+            {currentResult ? errorBanner : null}
+            {currentResult && publicationPending ? (
+              <div className={styles.publicationPending} role="alert">
+                <AlertCircle size={18} aria-hidden="true" />
+                <span>{t.publicationPending}</span>
+                <button
+                  type="button"
+                  className={styles.saveButton}
+                  onClick={handleSave}
+                  disabled={saving}
+                  aria-busy={saving}
+                >
+                  {saving
+                    ? <Loader2 size={16} className={styles.spinIcon} aria-hidden="true" />
+                    : <RefreshCw size={16} aria-hidden="true" />}
+                  {t.retryPublication}
+                </button>
+              </div>
+            ) : null}
+            {currentResult && !publicationPending ? (
+              <div className={styles.stageActions}>
+                <button
+                  type="button"
+                  className={styles.saveButton}
+                  onClick={handleSave}
+                  disabled={saving}
+                  aria-busy={saving}
+                >
+                  {saving ? (
+                    <>
+                      <Loader2 size={16} className={styles.spinIcon} aria-hidden="true" />
+                      {t.saving}
+                    </>
+                  ) : (
+                    <>
+                      <ImagePlus size={16} aria-hidden="true" />
+                      {t.save}
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  className={styles.discardButton}
+                  onClick={handleDiscard}
+                  disabled={saving}
+                >
+                  <XIcon size={16} aria-hidden="true" />
+                  {t.discard}
+                </button>
+              </div>
+            ) : null}
+          </SceneStage>
+        </div>
+      </div>
     </div>
   );
 }
@@ -904,50 +900,66 @@ function RequestMarketingScenePage() {
     setSubmitting(false);
   }
 
+  const missingStep = !selectedRequest ? t.needRequest : !sourceImage ? t.requestNeedsImage : !selectedThemeId ? t.needTheme : '';
+
   return (
     <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-approved-theme="">
-      <header className={styles.hero}>
-        <div className={styles.heroIcon} aria-hidden="true"><Sparkles size={22} strokeWidth={1.8} /></div>
-        <div>
-          <h1 className={styles.heroTitle}>{t.requestTitle}</h1>
-          <p className={styles.heroSub}>{t.requestSub}</p>
-        </div>
+      <header className={styles.header}>
+        <h1 className={styles.title}>{t.requestTitle}</h1>
+        <p className={styles.sub}>{t.requestSub}</p>
       </header>
 
-      <section className={styles.card}>
-        <div className={styles.stepHeader}><span className={styles.stepNumber}>1</span><h2 className={styles.stepTitle}>{t.stepRequest}</h2></div>
-        <label className={styles.requestSelectLabel} htmlFor="marketing-scene-request">{t.requestLabel}</label>
-        <select id="marketing-scene-request" className={styles.requestSelect} value={requestId} onChange={(event) => selectRequest(event.target.value)}>
-          <option value="">{t.requestPlaceholder}</option>
-          {attachableRequests.map((item) => <option key={item.id} value={item.id}>{item.number} · {item.proposal?.name || item.product?.name || t.requestFallbackName}</option>)}
-        </select>
-        {requestsResource.error ? <p className={styles.errorBanner} role="alert">{t.requestsError}</p> : null}
-        {requestsResource.isLoading ? <p role="status">{t.requestsLoading}</p> : null}
-        {!requestsResource.isLoading && attachableRequests.length === 0 ? <p className={styles.requestNote}>{t.noRequests}</p> : null}
-        {sourceImage ? <>
-          <img className={styles.requestSourceImage} src={sourceImage} alt={t.requestSourceAlt} />
-          <p className={styles.requestNote}>{t.requestSourceNote}</p>
-        </> : null}
-        {selectedRequest && !sourceImage ? <p className={styles.requestNote}>{t.requestNeedsImage}</p> : null}
-      </section>
+      <div className={styles.studio}>
+        <div className={styles.setup}>
+          <section className={styles.step}>
+            <div className={styles.stepHeader}><span className={styles.stepNumber}>1</span><h2 className={styles.stepTitle}>{t.stepRequest}</h2></div>
+            <label className={styles.requestSelectLabel} htmlFor="marketing-scene-request">{t.requestLabel}</label>
+            <select id="marketing-scene-request" className={styles.requestSelect} value={requestId} onChange={(event) => selectRequest(event.target.value)}>
+              <option value="">{t.requestPlaceholder}</option>
+              {attachableRequests.map((item) => <option key={item.id} value={item.id}>{item.number} · {item.proposal?.name || item.product?.name || t.requestFallbackName}</option>)}
+            </select>
+            {requestsResource.error ? <p className={styles.errorBanner} role="alert">{t.requestsError}</p> : null}
+            {requestsResource.isLoading ? <p role="status" className={styles.note}>{t.requestsLoading}</p> : null}
+            {!requestsResource.isLoading && attachableRequests.length === 0 ? <p className={styles.note}>{t.noRequests}</p> : null}
+            {sourceImage ? <p className={styles.note}>{t.requestSourceNote}</p> : null}
+            {selectedRequest && !sourceImage ? <p className={styles.note}>{t.requestNeedsImage}</p> : null}
+          </section>
 
-      <section className={styles.card}>
-        <div className={styles.stepHeader}><span className={styles.stepNumber}>2</span><h2 className={styles.stepTitle}>{t.stepRequestTheme}</h2></div>
-        <ThemeStrip themes={themes} loading={themesLoading} error={themesError ? t.themesError : ''} selectedThemeId={selectedThemeId} onSelect={setSelectedThemeId} english={english} onRetry={() => loadThemes(new AbortController().signal)} />
-      </section>
+          <section className={styles.step}>
+            <div className={styles.stepHeader}><span className={styles.stepNumber}>2</span><h2 className={styles.stepTitle}>{t.stepRequestTheme}</h2></div>
+            <ThemeStrip themes={themes} loading={themesLoading} error={themesError ? t.themesError : ''} selectedThemeId={selectedThemeId} onSelect={setSelectedThemeId} english={english} onRetry={() => loadThemes(new AbortController().signal)} />
+          </section>
 
-      {selectedPreview ? (
-        <section className={styles.previewSection} aria-label={t.requestPreviewLabel}>
-          <div className={styles.stepHeader}><span className={styles.stepNumber}>3</span><h2 className={styles.stepTitle}>{t.previewTitle}</h2></div>
-          <div className={styles.previewBox}><img src={selectedPreview} alt={t.requestPreviewAlt} className={styles.previewImg} /></div>
-          <p className={styles.requestNote}>{t.requestAttached}</p>
-        </section>
-      ) : null}
-      {error ? <div className={styles.errorBanner} role="alert"><AlertCircle size={18} /><span>{error}</span></div> : null}
-      <div className={styles.actionsBar}>
-        <button type="button" className={styles.primaryButton} disabled={!selectedRequest || !selectedThemeId || submitting} onClick={generateForRequest}>
-          {submitting ? <><Loader2 size={17} className={styles.spinIcon} />{t.generating}</> : <><Sparkles size={17} />{t.requestGenerate}</>}
-        </button>
+          <div className={styles.dock}>
+            {error ? <div className={styles.errorBanner} role="alert"><AlertCircle size={16} aria-hidden="true" /><span>{error}</span></div> : null}
+            <button type="button" className={styles.primaryButton} disabled={!selectedRequest || !selectedThemeId || submitting} onClick={generateForRequest} aria-busy={submitting}>
+              {submitting ? <><Loader2 size={16} className={styles.spinIcon} aria-hidden="true" />{t.generating}</> : <><Sparkles size={16} aria-hidden="true" />{t.requestGenerate}</>}
+            </button>
+            <p className={styles.dockHint}>{submitting || !missingStep ? t.durationHint : missingStep}</p>
+          </div>
+        </div>
+
+        <div className={styles.stageColumn}>
+          <SceneStage
+            title={t.previewTitle}
+            ariaLabel={t.requestPreviewLabel}
+            source={sourceImage ? { src: sourceImage, alt: t.requestSourceAlt, caption: t.stageSourcePrimary } : null}
+            scene={selectedPreview ? { src: selectedPreview, alt: t.requestPreviewAlt, caption: t.stageSceneAttached } : null}
+            loading={submitting}
+            english={english}
+            copy={{
+              sourceLabel: t.stageSourceLabel,
+              sceneLabel: t.stageSceneLabel,
+              sourceEmpty: t.stageSourceEmpty,
+              sceneEmpty: t.previewEmpty,
+              loading: t.previewLoading,
+              zoomSource: t.zoomSource,
+              zoomScene: t.zoomScene,
+            }}
+          >
+            {selectedPreview ? <p className={styles.note}>{t.requestAttached}</p> : null}
+          </SceneStage>
+        </div>
       </div>
     </div>
   );

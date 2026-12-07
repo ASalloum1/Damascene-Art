@@ -78,10 +78,12 @@ function ThemeCard({ theme, selected, onSelect, english }) {
       aria-label={english ? `Choose theme: ${theme.name_en}` : `اختيار النمط: ${theme.name_ar}`}
     >
       <VisualSwatch themeId={theme.id} />
-      <div className={styles.cardLabel}>
-        <span className={styles.cardLabelAr}>{theme.name_ar}</span>
-        <span className={styles.cardLabelEn}>{theme.name_en}</span>
-      </div>
+      <span className={styles.cardLabel}>
+        <span className={styles.cardLabelMain}>{english ? theme.name_en : theme.name_ar}</span>
+        <span className={styles.cardLabelAlt} lang={english ? 'ar' : 'en'} dir={english ? 'rtl' : 'ltr'}>
+          {english ? theme.name_ar : theme.name_en}
+        </span>
+      </span>
       {selected ? (
         <span className={styles.checkBadge} aria-hidden="true">
           <Check size={14} strokeWidth={2.4} />
@@ -102,12 +104,12 @@ function SkeletonCard() {
 }
 
 /**
- * ThemeStrip — horizontally scrollable strip of theme cards.
+ * ThemeStrip — grid of theme tiles (swatch above, name in the interface language below).
  *
  * Three render states:
  *   - loading: 7 skeleton cards
  *   - error:   inline message with a retry button
- *   - ready:   the live theme list, each card ~180×220 px
+ *   - ready:   the live theme list as a wrapping grid, no horizontal scroll
  *
  * Props:
  *   themes           — array of { id, name_en, name_ar } from /api/scene/themes
