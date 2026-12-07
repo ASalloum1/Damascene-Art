@@ -1,17 +1,17 @@
-/* Result stage of the «توليد المشهد التسويقي» pages. The source → scene comparison follows the
- * approved #98 section (MarketingSceneSection.module.css @ e13c4f18); the scene frame is larger
- * because judging the scene is this page's job. Tokens only; dark mode comes from
- * data-approved-theme on the page. */
+/* Result stage of the «توليد المشهد التسويقي» pages: source photo above the scene, figures and
+ * zoom from the approved #98 section (MarketingSceneSection.module.css @ e13c4f18). The stage fills
+ * its grid cell, so on wide pages it ends level with the setup panel. Tokens only; dark mode comes
+ * from data-approved-theme on the page. */
 .container {
-  container: scene-stage / inline-size;
+  display: grid;
   min-width: 0;
 }
 
 .stage {
   --stage-ink: var(--color-navy);
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-4);
-  align-content: start;
   min-width: 0;
   padding: var(--space-5);
   border: 1px solid var(--color-cream-deep);
@@ -28,18 +28,30 @@
   line-height: 1.4;
 }
 
+/* Source on top, scene below; the scene takes whatever height the stage has left. */
 .comparison {
-  display: grid;
-  grid-template-columns: minmax(0, 0.72fr) 30px minmax(0, 1.28fr);
-  align-items: start;
-  gap: var(--space-2);
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-block-size: 0;
 }
 
 .figure {
   display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
   min-width: 0;
   gap: var(--space-2);
   margin: 0;
+}
+
+.sourceFigure {
+  flex: 0 0 auto;
+}
+
+.sceneFigure {
+  flex: 1 1 auto;
+  min-block-size: 0;
 }
 
 .frame {
@@ -57,12 +69,18 @@
   border-style: solid;
 }
 
-.frame {
-  /* Capped by the viewport too, so the stuck stage keeps its actions on short screens. */
-  block-size: clamp(200px, min(30vw, 42dvh), 360px);
+.sourceFigure .frame {
+  block-size: clamp(150px, 22vh, 220px);
 }
 
+.sceneFigure .frame {
+  min-block-size: clamp(260px, 42vh, 420px);
+}
+
+/* The photo scales to the frame whatever height the stage gives it. */
 .frame img {
+  position: absolute;
+  inset: 0;
   display: block;
   inline-size: 100%;
   block-size: 100%;
@@ -91,6 +109,7 @@
 
 .zoom {
   position: absolute;
+  z-index: 1;
   inset-block-start: var(--space-2);
   inset-inline-start: var(--space-2);
   display: grid;
@@ -146,18 +165,6 @@
   font-weight: var(--font-weight-semibold);
 }
 
-.arrow {
-  align-self: center;
-  justify-self: center;
-  inline-size: 30px;
-  block-size: 30px;
-  padding: 6px;
-  border: 1px solid var(--color-cream-deep);
-  border-radius: var(--radius-full);
-  background: var(--color-white);
-  color: var(--color-gold-dark);
-}
-
 .spin {
   animation: sceneStageSpin 1s linear infinite;
 }
@@ -174,19 +181,16 @@
   }
 }
 
-/* Narrow stages (phones, or the stage column beside the setup on mid-size screens): the scene
- * takes the full width and the source sits above it as a strip. */
-@container scene-stage (max-width: 459px) {
+/* Phones (the page's scene-studio container is narrow): the source becomes a strip above the
+ * scene. A stretched stage still hands its spare height to the scene frame. */
+@container scene-studio (max-width: 559px) {
   .stage {
     padding: var(--space-4);
   }
 
-  .comparison {
-    grid-template-columns: 1fr;
-  }
-
   .sourceFigure {
     grid-template-columns: 88px minmax(0, 1fr);
+    grid-template-rows: auto;
     align-items: center;
   }
 
@@ -200,10 +204,6 @@
     gap: 2px;
   }
 
-  .arrow {
-    display: none;
-  }
-
   .sourceFigure .zoom {
     inset-block-start: 4px;
     inset-inline-start: 4px;
@@ -212,7 +212,7 @@
   }
 
   .sceneFigure .frame {
-    block-size: clamp(240px, 78vw, 360px);
+    min-block-size: clamp(240px, 78vw, 360px);
   }
 }
 

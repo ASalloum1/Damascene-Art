@@ -1,8 +1,10 @@
-// Result stage of the «توليد المشهد التسويقي» pages: the source photo beside the generated scene,
-// ported from the comparison in the approved «مشهد تسويقي» section (#98 prototype @ e13c4f18,
-// MarketingSceneSection.jsx). The page passes its own actions, notes and errors as children.
+// Result stage of the «توليد المشهد التسويقي» pages: the source photo above the generated scene
+// (the owner's layout), with the figures, captions and zoom of the approved «مشهد تسويقي» comparison
+// (#98 prototype @ e13c4f18, MarketingSceneSection.jsx). On wide pages the stage stretches to the
+// setup panel's height and the scene frame takes the free space. The page passes its own actions,
+// notes and errors as children.
 import { useId, useState } from 'react';
-import { ArrowLeft, ArrowRight, ImageIcon, Loader2, Maximize2, Sparkles } from 'lucide-react';
+import { ImageIcon, Loader2, Maximize2, Sparkles } from 'lucide-react';
 import ImageLightbox from './ImageLightbox.jsx';
 import styles from './SceneStage.module.css';
 
@@ -48,7 +50,6 @@ function StageFigure({ kind, src, alt, label, caption, zoomLabel, onZoom, placeh
 export default function SceneStage({ title, source, scene, loading = false, copy, english = false, ariaLabel, children }) {
   const titleId = useId();
   const [preview, setPreview] = useState(null);
-  const Arrow = english ? ArrowRight : ArrowLeft;
 
   return (
     <div className={styles.container}>
@@ -65,7 +66,6 @@ export default function SceneStage({ title, source, scene, loading = false, copy
             onZoom={() => setPreview({ src: source.src, title: copy.sourceLabel })}
             placeholder={copy.sourceEmpty}
           />
-          <Arrow className={styles.arrow} size={18} aria-hidden="true" />
           <StageFigure
             kind="scene"
             src={loading ? null : scene?.src}

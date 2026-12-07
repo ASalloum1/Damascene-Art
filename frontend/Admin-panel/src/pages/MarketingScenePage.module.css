@@ -1,5 +1,5 @@
-/* «توليد المشهد التسويقي»: a setup column (product, source photo, theme, generate) beside a
- * sticky result stage (shared/SceneStage) on wide screens; one column on narrow ones.
+/* «توليد المشهد التسويقي»: a setup panel (product, source photo, theme, generate) beside a
+ * result stage of the same height (shared/SceneStage) on wide screens; one column on narrow ones.
  * Tokens only, logical properties, light and dark through data-approved-theme.
  * Keep in step with store-manager-dashboard/src/pages/MarketingScenePage.module.css. */
 
@@ -45,14 +45,13 @@
   align-items: start;
 }
 
+/* Wide pages: setup and result are parallel panels whose top and bottom edges line up. The
+ * result stretches to the setup's height (its scene frame takes the free space), so Save sits
+ * level with Generate and both are in view together without a sticky stage. */
 @container scene-studio (min-width: 700px) {
   .studio {
     grid-template-columns: minmax(340px, 5fr) minmax(0, 6fr);
-  }
-
-  .stageColumn {
-    position: sticky;
-    inset-block-start: 0;
+    align-items: stretch;
   }
 }
 
@@ -63,7 +62,8 @@
 
 /* ── Setup panel: one surface, three steps ── */
 .setup {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   border: 1px solid var(--color-cream-deep);
   border-radius: var(--radius-lg);
@@ -390,6 +390,7 @@
 .dock {
   display: grid;
   gap: var(--space-2);
+  margin-block-start: auto;
   padding: var(--space-5);
   border-block-start: 1px solid var(--color-cream-deep);
   background: var(--color-cream);
