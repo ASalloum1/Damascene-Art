@@ -1,0 +1,227 @@
+/* Result stage of the «توليد المشهد التسويقي» pages: source photo above the scene, figures and
+ * zoom from the approved #98 section (MarketingSceneSection.module.css @ e13c4f18). The stage fills
+ * its grid cell, so on wide pages it ends level with the setup panel. Tokens only; dark mode comes
+ * from data-approved-theme on the page. */
+.container {
+  display: grid;
+  min-width: 0;
+}
+
+.stage {
+  --stage-ink: var(--color-navy);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--color-cream-deep);
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
+  color: var(--stage-ink);
+}
+
+.title {
+  margin: 0;
+  color: var(--stage-ink);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.4;
+}
+
+/* Source on top, scene below; the scene takes whatever height the stage has left. */
+.comparison {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-block-size: 0;
+}
+
+.figure {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-width: 0;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.sourceFigure {
+  flex: 0 0 auto;
+}
+
+.sceneFigure {
+  flex: 1 1 auto;
+  min-block-size: 0;
+}
+
+.frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px dashed var(--color-cream-deep);
+  border-radius: var(--radius-md);
+  background: var(--color-cream);
+}
+
+.frame[data-filled] {
+  border-style: solid;
+}
+
+.sourceFigure .frame {
+  block-size: clamp(150px, 22vh, 220px);
+}
+
+.sceneFigure .frame {
+  min-block-size: clamp(260px, 42vh, 420px);
+}
+
+/* The photo scales to the frame whatever height the stage gives it. */
+.frame img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+
+.sourceFigure .frame img {
+  padding: var(--space-2);
+}
+
+.frameState {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  max-inline-size: 26ch;
+  padding: var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  line-height: 1.6;
+  text-align: center;
+}
+
+.frameState svg {
+  color: var(--color-gold-dark);
+}
+
+.zoom {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: var(--space-2);
+  inset-inline-start: var(--space-2);
+  display: grid;
+  place-items: center;
+  inline-size: 30px;
+  block-size: 30px;
+  padding: 0;
+  border: 1px solid var(--color-cream-deep);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  color: var(--stage-ink);
+  cursor: zoom-in;
+  transition: border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.zoom:hover {
+  border-color: var(--color-gold-dark);
+  color: var(--color-gold-dark);
+}
+
+.zoom:focus-visible {
+  outline: 2px solid var(--color-gold-dark);
+  outline-offset: 2px;
+}
+
+.figure figcaption {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-inline: 2px;
+}
+
+.figure figcaption strong {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--stage-ink);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.figure figcaption span {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-tiny);
+  white-space: nowrap;
+}
+
+.sceneFigure figcaption span {
+  color: var(--color-gold-dark);
+  font-weight: var(--font-weight-semibold);
+}
+
+.spin {
+  animation: sceneStageSpin 1s linear infinite;
+}
+
+@keyframes sceneStageSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation-duration: 3s;
+  }
+}
+
+/* Phones (the page's scene-studio container is narrow): the source becomes a strip above the
+ * scene. A stretched stage still hands its spare height to the scene frame. */
+@container scene-studio (max-width: 559px) {
+  .stage {
+    padding: var(--space-4);
+  }
+
+  .sourceFigure {
+    grid-template-columns: 88px minmax(0, 1fr);
+    grid-template-rows: auto;
+    align-items: center;
+  }
+
+  .sourceFigure .frame {
+    block-size: 88px;
+  }
+
+  .sourceFigure figcaption {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .sourceFigure .zoom {
+    inset-block-start: 4px;
+    inset-inline-start: 4px;
+    inline-size: 24px;
+    block-size: 24px;
+  }
+
+  .sceneFigure .frame {
+    min-block-size: clamp(240px, 78vw, 360px);
+  }
+}
+
+:global(body[data-auth-theme='dark']) .stage {
+  --stage-ink: var(--color-text-primary);
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(body[data-auth-theme='system']) .stage {
+    --stage-ink: var(--color-text-primary);
+  }
+}

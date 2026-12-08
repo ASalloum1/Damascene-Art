@@ -8,15 +8,16 @@ import {
 import {
   Sparkles,
   UploadCloud,
-  Image as ImageIcon,
   Trash2,
   Loader2,
   Search,
   AlertCircle,
-  Save,
+  ImagePlus,
   X as XIcon,
   Check,
   RefreshCw,
+  ArrowLeftRight,
+  Package,
 } from 'lucide-react';
 import {
   fetchSceneThemes,
@@ -29,12 +30,13 @@ import { resolveImageUrl } from '../utils/imageUrl.js';
 import ThemeStrip from '../components/scene/ThemeStrip.jsx';
 import * as productImagesApi from '../api/productImagesApi.js';
 import { SceneSourceStep } from '../../../shared/SceneSourcePicker.jsx';
+import SceneStage from '../../../shared/SceneStage.jsx';
 import { activeSceneSource, sceneSourceFile } from '../../../shared/sceneSource.mjs';
 import useProductGalleryImages from '../../../shared/useProductGalleryImages.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { isPublicationPending, marketingSceneCopy, productOptionMeta, sceneErrorMessage } from '../../../shared/marketingSceneCopy.mjs';
 import '../../../shared/approvedRestockTheme.css';
-import styles from './MarketingScenePage.module.css';
+import styles from '../../../shared/MarketingScenePage.module.css';
 
 // ── Constants ─────────────────────────────────────────────────────────
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB (integration §2.4)
@@ -88,9 +90,35 @@ function Toast({ kind, message, onDismiss, closeLabel }) {
 }
 
 // ── Product picker ────────────────────────────────────────────────────
-function ProductPicker({ products, productId, onChange, t }) {
+// The chosen product's photo; a missing or unreadable one falls back to a product icon.
+function ChosenThumb({ src }) {
+  const [failedSrc, setFailedSrc] = useState(null);
+  const showImage = Boolean(src) && failedSrc !== src;
+  return (
+    <span className={styles.pickerChosenThumb}>
+      {showImage ? (
+        <img src={src} alt="" onError={() => setFailedSrc(src)} />
+      ) : (
+        <Package size={22} aria-hidden="true" />
+      )}
+    </span>
+  );
+}
+
+function ProductPicker({ products, productId, thumbnail, onChange, t }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
+  const inputRef = useRef(null);
+  const changeRef = useRef(null);
+  // After a choice focus moves to "Change product"; after a change it returns to the search.
+  const focusAfterRef = useRef(null);
+
+  useEffect(() => {
+    const target = focusAfterRef.current;
+    focusAfterRef.current = null;
+    if (target === 'change') changeRef.current?.focus();
+    else if (target === 'search') inputRef.current?.focus();
+  }, [productId]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -109,37 +137,46 @@ function ProductPicker({ products, productId, onChange, t }) {
 
   return (
     <div className={styles.picker} onBlur={handlePickerBlur}>
-      <div className={styles.pickerInputWrap}>
-        <Search size={16} className={styles.pickerSearchIcon} />
-        <input
-          type="search"
-          className={styles.pickerInput}
-          placeholder={t.productSearchPlaceholder}
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setOpen(true);
-          }}
-          onFocus={() => setOpen(true)}
-          aria-label={t.productSearchLabel}
-        />
-      </div>
       {selected ? (
-        <div className={styles.pickerSelected}>
-          <span className={styles.pickerSelectedDot} aria-hidden="true" />
-          <span className={styles.pickerSelectedName}>{selected.name}</span>
-          <span className={styles.pickerSelectedId}>#{selected.id}</span>
+        <div className={styles.pickerChosen}>
+          <ChosenThumb src={thumbnail} />
+          <span className={styles.pickerChosenText}>
+            <span className={styles.pickerChosenName}>{selected.name}</span>
+            <span className={styles.pickerChosenMeta}>{productOptionMeta(selected)}</span>
+          </span>
           <button
+            ref={changeRef}
             type="button"
-            className={styles.pickerSelectedClear}
-            onClick={() => onChange(null)}
-            aria-label={t.clearProduct}
+            className={styles.pickerChange}
+            onClick={() => {
+              focusAfterRef.current = 'search';
+              setQuery('');
+              onChange(null);
+            }}
           >
-            <XIcon size={14} />
+            <ArrowLeftRight size={14} aria-hidden="true" />
+            {t.changeProduct}
           </button>
         </div>
-      ) : null}
-      {open ? (
+      ) : (
+        <div className={styles.pickerInputWrap}>
+          <Search size={16} className={styles.pickerSearchIcon} />
+          <input
+            ref={inputRef}
+            type="search"
+            className={styles.pickerInput}
+            placeholder={t.productSearchPlaceholder}
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setOpen(true);
+            }}
+            onFocus={() => setOpen(true)}
+            aria-label={t.productSearchLabel}
+          />
+        </div>
+      )}
+      {!selected && open ? (
         <div className={styles.pickerList} role="listbox">
           {filtered.length === 0 ? (
             <div className={styles.pickerEmpty}>{t.noMatches}</div>
@@ -153,6 +190,8 @@ function ProductPicker({ products, productId, onChange, t }) {
                 }`}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
+                  focusAfterRef.current = 'change';
+                  setQuery('');
                   onChange(p.id);
                   setOpen(false);
                 }}
@@ -197,6 +236,8 @@ export default function MarketingScenePage() {
   const [submitting, setSubmitting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
+  // A failed save is shown under the scene it concerns; every other message stays by its control.
+  const [saveError, setSaveError] = useState(null);
   const [toast, setToast] = useState(null); // { kind, message } | null
   const [forbidden, setForbidden] = useState(false);
   // ADR 0011: the scene is approved but its copy to the gallery failed; the same draft retries.
@@ -214,6 +255,10 @@ export default function MarketingScenePage() {
 
   const gallery = useProductGalleryImages(numericProductId(productId), productImagesApi.list, galleryReloadKey);
   const gallerySource = imageFile ? null : activeSceneSource(gallery.images, sourceImageId);
+  // Step 1's chosen-product card shows the gallery's primary photo, or the catalog photo meanwhile.
+  const chosenProductImage = products.find((p) => p.id === productId)?.image;
+  const chosenProductThumb = gallery.images.find((image) => image.isPrimary)?.url
+    ?? resolveImageUrl(typeof chosenProductImage === 'string' ? chosenProductImage : null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -263,6 +308,7 @@ export default function MarketingScenePage() {
     setSubmitting(false);
     setSaving(false);
     setError(null);
+    setSaveError(null);
     setToast(null);
   };
 
@@ -406,6 +452,7 @@ export default function MarketingScenePage() {
     const operation = ++generateOperationRef.current;
     setSubmitting(true);
     setError(null);
+    setSaveError(null);
     setCurrentResult(null);
     setPublicationPending(false);
 
@@ -475,6 +522,7 @@ export default function MarketingScenePage() {
     setPublicationPending(false);
     setSelectedThemeId(null);
     setError(null);
+    setSaveError(null);
     lastSubmitAt.current = 0;
     // The saved scene joined the gallery: read it again so it can be picked as a source too.
     setGalleryReloadKey((key) => key + 1);
@@ -495,6 +543,7 @@ export default function MarketingScenePage() {
     const operation = ++saveOperationRef.current;
     setSaving(true);
     setError(null);
+    setSaveError(null);
 
     const controller = new AbortController();
     abortControllerRef.current = controller;
@@ -523,7 +572,7 @@ export default function MarketingScenePage() {
         setPublicationPending(true);
         return;
       }
-      setError(sceneErrorMessage(err, 'save', english));
+      setSaveError(sceneErrorMessage(err, 'save', english));
     } finally {
       const ownsOperation = ownsSave();
       if (abortControllerRef.current === controller) {
@@ -537,6 +586,7 @@ export default function MarketingScenePage() {
     setCurrentResult(null);
     setSelectedThemeId(null);
     setError(null);
+    setSaveError(null);
     // KEEP: productId, imageFile, imagePreview — let user pick another theme
     // without re-uploading.
   };
@@ -558,6 +608,16 @@ export default function MarketingScenePage() {
   const previewSrc = currentResult
     ? resolveImageUrl(currentResult.image_url)
     : null;
+  const stageSource = imageFile
+    ? { src: imagePreview, alt: t.stageSourceAlt, caption: t.stageSourceUploaded }
+    : gallerySource
+      ? { src: gallerySource.url, alt: t.stageSourceAlt, caption: gallerySource.isPrimary ? t.stageSourcePrimary : t.stageSourcePicked }
+      : null;
+  const stageScene = previewSrc ? { src: previewSrc, alt: t.generatedAlt, caption: t.stageSceneReady } : null;
+  // While the button is disabled, its hint names the missing step instead of the duration.
+  const dockHint = submitting || canSubmit
+    ? t.durationHint
+    : !productId ? t.needProduct : !imageFile && !gallerySource ? t.needImage : t.needTheme;
 
   return (
     <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-approved-theme="">
@@ -572,242 +632,234 @@ export default function MarketingScenePage() {
         </div>
       ) : null}
 
-      <header className={styles.hero}>
-        <div className={styles.heroIcon} aria-hidden="true">
-          <Sparkles size={22} strokeWidth={1.8} />
-        </div>
-        <div>
-          <h1 className={styles.heroTitle}>{t.directTitle}</h1>
-          <p className={styles.heroSub}>{t.directSub}</p>
-        </div>
+      <header className={styles.header}>
+        <h1 className={styles.title}>{t.directTitle}</h1>
+        <p className={styles.sub}>{t.directSub}</p>
       </header>
 
-      <section className={styles.card}>
-        <div className={styles.stepHeader}>
-          <span className={styles.stepNumber}>1</span>
-          <h2 className={styles.stepTitle}>{t.stepProduct}</h2>
-        </div>
-        <ProductPicker
-          products={products}
-          productId={productId}
-          onChange={handleProductChange}
-          t={t}
-        />
-        {productsLoading ? <p role="status">{t.productsLoading}</p> : null}
-        {productsError ? <p className={styles.errorBanner} role="alert">{t.productsError}</p> : null}
-      </section>
-
-      <section className={styles.card}>
-        <div className={styles.stepHeader}>
-          <span className={styles.stepNumber}>2</span>
-          <h2 className={styles.stepTitle}>{t.stepSource}</h2>
-        </div>
-        <SceneSourceStep
-          productSelected={productId != null}
-          gallery={gallery}
-          source={gallerySource}
-          uploaded={!!imageFile}
-          onSelect={selectSourceImage}
-          english={english}
-          t={t}
-        />
-        {gallery.images.length > 0 ? <p className={styles.hintText}>{t.uploadAlternative}</p> : null}
-
-        <div
-          ref={uploadZoneRef}
-          tabIndex={0}
-          role="button"
-          aria-label={t.uploadZone}
-          className={`${styles.uploader} ${
-            imagePreview ? styles.uploaderHasFile : ''
-          }`}
-          onClick={() => fileInputRef.current && fileInputRef.current.click()}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              fileInputRef.current && fileInputRef.current.click();
-            }
-          }}
-          onDragOver={(e) => {
-            e.preventDefault();
-          }}
-          onDrop={onDrop}
-        >
-          {imagePreview ? (
-            <div className={styles.uploaderPreview}>
-              <img
-                src={imagePreview}
-                alt={t.uploadPreviewAlt}
-                className={styles.uploaderPreviewImg}
-              />
-              <div className={styles.uploaderPreviewMeta}>
-                <span className={styles.uploaderPreviewName}>
-                  <ImageIcon size={14} />
-                  <span>{imageFile ? imageFile.name : ''}</span>
-                </span>
-                <span className={styles.uploaderPreviewSize}>
-                  {imageFile ? formatBytes(imageFile.size) : ''}
-                </span>
-                <button
-                  type="button"
-                  className={styles.uploaderPreviewRemove}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    clearImageState();
-                  }}
-                  aria-label={t.removeImageLabel}
-                >
-                  <Trash2 size={14} />
-                  {t.removeImage}
-                </button>
-              </div>
+      <div className={styles.studio}>
+        <div className={styles.setup}>
+          <section className={styles.step}>
+            <div className={styles.stepHeader}>
+              <span className={styles.stepNumber}>1</span>
+              <h2 className={styles.stepTitle}>{t.stepProduct}</h2>
             </div>
-          ) : (
-            <div className={styles.uploaderEmpty}>
-              <UploadCloud size={32} className={styles.uploaderIcon} />
-              <span className={styles.uploaderHint}>{t.uploadHint}</span>
-              <span className={styles.uploaderSub}>{t.uploadFormats}</span>
-            </div>
-          )}
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            className={styles.uploaderInput}
-            onChange={onFileChange}
-            tabIndex={-1}
-          />
-        </div>
-      </section>
-
-      <section className={styles.card}>
-        <div className={styles.stepHeader}>
-          <span className={styles.stepNumber}>3</span>
-          <h2 className={styles.stepTitle}>{t.stepTheme}</h2>
-        </div>
-        <ThemeStrip
-          themes={themes}
-          loading={themesLoading}
-          error={themesError ? sceneErrorMessage(themesError, 'themes', english) : null}
-          selectedThemeId={selectedThemeId}
-          onSelect={setSelectedThemeId}
-          english={english}
-          onRetry={() => {
-            const controller = new AbortController();
-            loadThemes(controller.signal);
-          }}
-        />
-      </section>
-
-      {error ? (
-        <div className={styles.errorBanner} role="alert">
-          <AlertCircle size={18} />
-          <span>{error}</span>
-        </div>
-      ) : null}
-
-      <div className={styles.actionsBar}>
-        <button
-          type="button"
-          className={styles.primaryButton}
-          onClick={handleGenerate}
-          disabled={!canSubmit}
-          aria-busy={submitting}
-        >
-          {submitting ? (
-            <>
-              <Loader2 size={16} className={styles.spinIcon} />
-              {t.generating}
-            </>
-          ) : (
-            <>
-              <Sparkles size={16} />
-              {t.generate}
-            </>
-          )}
-        </button>
-        <span className={styles.hintText}>{t.durationHint}</span>
-      </div>
-
-      <section className={styles.previewSection}>
-        <div className={styles.stepHeader}>
-          <span className={styles.stepNumber}>
-            <Sparkles size={14} />
-          </span>
-          <h2 className={styles.stepTitle}>{t.previewTitle}</h2>
-        </div>
-
-        <div className={styles.previewBox}>
-          {submitting ? (
-            <div className={styles.previewLoading} aria-live="polite">
-              <Loader2 size={28} className={styles.spinIcon} />
-              <span>{t.previewLoading}</span>
-            </div>
-          ) : previewSrc ? (
-            <img
-              src={previewSrc}
-              alt={t.generatedAlt}
-              className={styles.previewImg}
+            <ProductPicker
+              products={products}
+              productId={productId}
+              thumbnail={chosenProductThumb}
+              onChange={handleProductChange}
+              t={t}
             />
-          ) : (
-            <div className={styles.previewEmpty}>
-              <ImageIcon size={28} />
-              <span>{t.previewEmpty}</span>
-            </div>
-          )}
-        </div>
+            {productsLoading ? <p className={styles.note} role="status">{t.productsLoading}</p> : null}
+            {productsError ? <p className={styles.errorBanner} role="alert">{t.productsError}</p> : null}
+          </section>
 
-        {currentResult && publicationPending ? (
-          <div className={styles.publicationPending} role="alert">
-            <AlertCircle size={18} aria-hidden="true" />
-            <span>{t.publicationPending}</span>
-            <button
-              type="button"
-              className={styles.saveButton}
-              onClick={handleSave}
-              disabled={saving}
-              aria-busy={saving}
+          <section className={`${styles.step} ${styles.sourceArea}`}>
+            <div className={styles.stepHeader}>
+              <span className={styles.stepNumber}>2</span>
+              <h2 className={styles.stepTitle}>{t.stepSource}</h2>
+            </div>
+            <SceneSourceStep
+              productSelected={productId != null}
+              gallery={gallery}
+              source={gallerySource}
+              uploaded={!!imageFile}
+              onSelect={selectSourceImage}
+              english={english}
+              t={t}
+            />
+            {gallery.images.length > 0 ? <p className={styles.note}>{t.uploadAlternative}</p> : null}
+
+            <div
+              ref={uploadZoneRef}
+              tabIndex={0}
+              role="button"
+              aria-label={t.uploadZone}
+              className={`${styles.uploader} ${
+                imagePreview ? styles.uploaderHasFile : ''
+              }`}
+              onClick={() => fileInputRef.current && fileInputRef.current.click()}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  fileInputRef.current && fileInputRef.current.click();
+                }
+              }}
+              onDragOver={(e) => {
+                e.preventDefault();
+              }}
+              onDrop={onDrop}
             >
-              {saving
-                ? <Loader2 size={16} className={styles.spinIcon} />
-                : <RefreshCw size={16} aria-hidden="true" />}
-              {t.retryPublication}
-            </button>
-          </div>
-        ) : null}
-        {currentResult && !publicationPending ? (
-          <div className={styles.previewActions}>
-            <button
-              type="button"
-              className={styles.saveButton}
-              onClick={handleSave}
-              disabled={saving}
-              aria-busy={saving}
-            >
-              {saving ? (
+              {imagePreview ? (
                 <>
-                  <Loader2 size={16} className={styles.spinIcon} />
-                  {t.saving}
+                  <img
+                    src={imagePreview}
+                    alt={t.uploadPreviewAlt}
+                    className={styles.uploaderPreviewImg}
+                  />
+                  <span className={styles.uploaderText}>
+                    <span className={styles.uploaderPreviewName}>{imageFile ? imageFile.name : ''}</span>
+                    <span className={styles.uploaderSub} dir="ltr">{imageFile ? formatBytes(imageFile.size) : ''}</span>
+                  </span>
+                  <button
+                    type="button"
+                    className={styles.uploaderPreviewRemove}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      clearImageState();
+                    }}
+                    aria-label={t.removeImageLabel}
+                  >
+                    <Trash2 size={13} aria-hidden="true" />
+                    {t.removeImage}
+                  </button>
                 </>
               ) : (
                 <>
-                  <Save size={16} />
-                  {t.save}
+                  <span className={styles.uploaderIcon} aria-hidden="true"><UploadCloud size={18} /></span>
+                  <span className={styles.uploaderText}>
+                    <span className={styles.uploaderHint}>{t.uploadHint}</span>
+                    <span className={styles.uploaderSub}>{t.uploadFormats}</span>
+                  </span>
+                </>
+              )}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className={styles.uploaderInput}
+                onChange={onFileChange}
+                tabIndex={-1}
+              />
+            </div>
+          </section>
+
+          <section className={styles.step}>
+            <div className={styles.stepHeader}>
+              <span className={styles.stepNumber}>3</span>
+              <h2 className={styles.stepTitle}>{t.stepTheme}</h2>
+            </div>
+            <ThemeStrip
+              themes={themes}
+              loading={themesLoading}
+              error={themesError ? sceneErrorMessage(themesError, 'themes', english) : null}
+              selectedThemeId={selectedThemeId}
+              onSelect={setSelectedThemeId}
+              english={english}
+              onRetry={() => {
+                const controller = new AbortController();
+                loadThemes(controller.signal);
+              }}
+            />
+          </section>
+
+          <div className={styles.dock}>
+            {error ? (
+              <div className={styles.errorBanner} role="alert">
+                <AlertCircle size={16} aria-hidden="true" />
+                <span>{error}</span>
+              </div>
+            ) : null}
+            <button
+              type="button"
+              className={styles.primaryButton}
+              onClick={handleGenerate}
+              disabled={!canSubmit}
+              aria-busy={submitting}
+            >
+              {submitting ? (
+                <>
+                  <Loader2 size={16} className={styles.spinIcon} aria-hidden="true" />
+                  {t.generating}
+                </>
+              ) : (
+                <>
+                  <Sparkles size={16} aria-hidden="true" />
+                  {t.generate}
                 </>
               )}
             </button>
-            <button
-              type="button"
-              className={styles.discardButton}
-              onClick={handleDiscard}
-              disabled={saving}
-            >
-              <XIcon size={16} />
-              {t.discard}
-            </button>
+            <p className={styles.dockHint}>{dockHint}</p>
           </div>
-        ) : null}
-      </section>
+        </div>
+
+        <div className={styles.stageColumn}>
+          <SceneStage
+            title={t.previewTitle}
+            source={stageSource}
+            scene={stageScene}
+            loading={submitting}
+            english={english}
+            copy={{
+              sourceLabel: t.stageSourceLabel,
+              sceneLabel: t.stageSceneLabel,
+              sourceEmpty: t.stageSourceEmpty,
+              sceneEmpty: t.previewEmpty,
+              loading: t.previewLoading,
+              zoomSource: t.zoomSource,
+              zoomScene: t.zoomScene,
+            }}
+          >
+            {currentResult && saveError ? (
+              <div className={styles.errorBanner} role="alert">
+                <AlertCircle size={16} aria-hidden="true" />
+                <span>{saveError}</span>
+              </div>
+            ) : null}
+            {currentResult && publicationPending ? (
+              <div className={styles.publicationPending} role="alert">
+                <AlertCircle size={18} aria-hidden="true" />
+                <span>{t.publicationPending}</span>
+                <button
+                  type="button"
+                  className={styles.saveButton}
+                  onClick={handleSave}
+                  disabled={saving}
+                  aria-busy={saving}
+                >
+                  {saving
+                    ? <Loader2 size={16} className={styles.spinIcon} aria-hidden="true" />
+                    : <RefreshCw size={16} aria-hidden="true" />}
+                  {t.retryPublication}
+                </button>
+              </div>
+            ) : null}
+            {currentResult && !publicationPending ? (
+              <div className={styles.stageActions}>
+                <button
+                  type="button"
+                  className={styles.saveButton}
+                  onClick={handleSave}
+                  disabled={saving}
+                  aria-busy={saving}
+                >
+                  {saving ? (
+                    <>
+                      <Loader2 size={16} className={styles.spinIcon} aria-hidden="true" />
+                      {t.saving}
+                    </>
+                  ) : (
+                    <>
+                      <ImagePlus size={16} aria-hidden="true" />
+                      {t.save}
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  className={styles.discardButton}
+                  onClick={handleDiscard}
+                  disabled={saving}
+                >
+                  <XIcon size={16} aria-hidden="true" />
+                  {t.discard}
+                </button>
+              </div>
+            ) : null}
+          </SceneStage>
+        </div>
+      </div>
     </div>
   );
 }
