@@ -318,6 +318,16 @@ function sizeText(bytes) {
   return mb >= 1 ? `${mb.toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
+/**
+ * The name of the first file a 422 upload response rejects by a per-file rule
+ * (`images.<index>`), '' when that file has no name, or null when no file was rejected.
+ */
+export function rejectedUploadName(errors, files = []) {
+  const field = Object.keys(errors ?? {}).find((key) => /^images\.\d+$/.test(key));
+  if (!field) return null;
+  return files[Number(field.slice('images.'.length))]?.name ?? '';
+}
+
 export function galleryErrorMessage(error, lang = 'ar', maxImages = MAX_GALLERY_IMAGES) {
   const en = lang === 'en';
   const name = error?.fileName || (en ? 'Image' : 'صورة');
@@ -330,6 +340,10 @@ export function galleryErrorMessage(error, lang = 'ar', maxImages = MAX_GALLERY_
       return en
         ? `File "${name}" exceeds 5 MB (${sizeText(error.size)}).`
         : `حجم الملف "${name}" يتجاوز الحد الأقصى 5 MB (${sizeText(error.size)}).`;
+    case 'server-rejected':
+      return en
+        ? `The server rejected "${name}": only JPEG, PNG, and WebP images up to 5 MB are allowed.`
+        : `رفض الخادم الصورة "${name}": الصيغ المسموحة هي JPEG وPNG وWebP بحجم لا يتجاوز 5 MB.`;
     case 'limit':
       return en
         ? `Maximum limit reached (${maxImages} images per product). Remove one to add another.`
