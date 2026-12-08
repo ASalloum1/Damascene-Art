@@ -5,6 +5,7 @@ namespace Tests\Feature\Auth;
 use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -74,13 +75,25 @@ class PortalSqliteConcurrencyTest extends TestCase
         $user = User::factory()->create(['type' => 'customers', 'password' => 'password123']);
         Customer::create(['user_id' => $user->id]);
         $this->bootstrapCustomerCsrf();
-        [$process, $pipes] = $this->holdWriter(180000, $user->id, Hash::make('newpassword123'));
+        [$process, $pipes] = $this->holdWriter(null, $user->id, Hash::make('newpassword123'));
+        // The reset commits once the login is turned away by its lock, so its commit time (disk sync) cannot outlast the login's retries.
+        $rollbacks = 0;
+        $waited = false;
+        Event::listen(TransactionRolledBack::class, function () use (&$rollbacks, &$waited, $pipes): void {
+            if (++$rollbacks === 1) {
+                fwrite($pipes[0], "commit\n");
+                fflush($pipes[0]);
+                $waited = fgets($pipes[1]) === "committed\n";
+            }
+        });
         try {
             $response = $this->postJson('/api/customers/login', ['email' => $user->email, 'password' => 'password123']);
         } finally {
             $this->finishWriter($process, $pipes);
         }
-        $response->assertUnauthorized()->assertCookieMissing('damascene_customer_session');
+        $this->assertTrue($waited, 'The login did not wait for the password reset.');
+        $this->assertSame(401, $response->getStatusCode(), "Transaction rollbacks during the login: {$rollbacks}.");
+        $response->assertCookieMissing('damascene_customer_session');
         $this->assertDatabaseMissing('sessions', ['user_id' => $user->id]);
     }
 
@@ -144,7 +157,8 @@ PHP;
         $this->assertSame(1, DB::table('sessions')->whereNotNull('user_id')->count());
     }
 
-    private function holdWriter(int $delay, ?int $userId = null, ?string $passwordHash = null): array
+    /** A null delay holds the lock until the test writes a line (or closes stdin). */
+    private function holdWriter(?int $delay, ?int $userId = null, ?string $passwordHash = null): array
     {
         $script = <<<'PHP'
 $db = new PDO('sqlite:'.$argv[1]);
@@ -155,10 +169,15 @@ if ($argv[3] !== '') {
     $stmt->execute([$argv[4], $argv[3]]);
 }
 fwrite(STDOUT, "locked\n");
-usleep((int) $argv[2]);
+if ($argv[2] === '') {
+    fgets(STDIN);
+} else {
+    usleep((int) $argv[2]);
+}
 $db->exec('COMMIT');
+fwrite(STDOUT, "committed\n");
 PHP;
-        $process = proc_open([PHP_BINARY, '-r', $script, $this->database, (string) $delay, (string) ($userId ?? ''), $passwordHash ?? ''], [
+        $process = proc_open([PHP_BINARY, '-r', $script, $this->database, (string) ($delay ?? ''), (string) ($userId ?? ''), $passwordHash ?? ''], [
             0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w'],
         ], $pipes);
         $this->assertIsResource($process);
@@ -169,9 +188,12 @@ PHP;
 
     private function finishWriter($process, array $pipes): void
     {
-        foreach ($pipes as $pipe) {
-            fclose($pipe);
-        }
-        $this->assertSame(0, proc_close($process));
+        fclose($pipes[0]);
+        // Drain stdout until the holder exits, so its last write never hits a closed pipe.
+        stream_get_contents($pipes[1]);
+        fclose($pipes[1]);
+        $stderr = stream_get_contents($pipes[2]);
+        fclose($pipes[2]);
+        $this->assertSame(0, proc_close($process), $stderr);
     }
 }
