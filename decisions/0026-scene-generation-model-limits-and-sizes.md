@@ -82,3 +82,6 @@ staff portal.
   `minimal`/`medium` until its `GEMINI_*` lines are updated.
 - The e2e stacks raise the staff limiter, and the customer stack runs a scene
   stand-in, so the suites never call the real service.
+- **Update 2026-12-08 (#203):** the custom-order form now accepts 10 MB
+  photos. The owner kept the 2 MB output cap for customer edits, so the cap
+  no longer follows the form's limit; raising it is a separate decision.
