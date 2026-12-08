@@ -22,8 +22,9 @@ function generatedPhoto(name: string, bytes: Buffer): string {
   return relative;
 }
 const noMatchPng = readFileSync('tests/fixtures/visual-search-no-match.png');
-// 3 MB: above PHP's 2 MB default, so it only passes with the stack's php/uploads.ini.
-const LARGE_NO_MATCH_PHOTO = generatedPhoto('large-no-match.png', Buffer.concat([noMatchPng, Buffer.alloc(3 * 1024 * 1024)]));
+// Exactly 10 MB, the largest photo VisualSearchController::MAX_FILE_KILOBYTES accepts (#203):
+// far above PHP's 2 MB default, so it only passes with the stack's php/uploads.ini.
+const LARGE_NO_MATCH_PHOTO = generatedPhoto('large-no-match.png', Buffer.concat([noMatchPng, Buffer.alloc(10240 * 1024 - noMatchPng.length)]));
 const TOO_LARGE_PHOTO = generatedPhoto('too-large.png', Buffer.concat([noMatchPng, Buffer.alloc(10 * 1024 * 1024)]));
 const BROKEN_PHOTO = generatedPhoto('not-really.png', Buffer.from('plain text pretending to be a photo'));
 
