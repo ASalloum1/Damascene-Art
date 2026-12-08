@@ -60,7 +60,8 @@ export function createLayout({ root = REPO_ROOT, secretsFile = process.env.DAMAS
       store: app('store', 'store-manager-dashboard'),
     },
     services: {
-      chatbot: service(root, 'chatbot', 'chatbot', 'damascene-chatbot', PORTS.chatbot),
+      // Its knowledge-base index, which it answers 503 without; run from the service folder.
+      chatbot: { ...service(root, 'chatbot', 'chatbot', 'damascene-chatbot', PORTS.chatbot), rebuildIndex: '.venv/bin/python scripts/ingest.py --force' },
       // CUDA builds of torch (see the service's requirements.txt).
       visualSearch: { ...service(root, 'visualSearch', 'visual-search', 'visual-search', PORTS.visualSearch), extraIndexUrl: 'https://download.pytorch.org/whl/cu121' },
       scene: service(root, 'scene', 'scene-generation', 'scene-generation', PORTS.scene),

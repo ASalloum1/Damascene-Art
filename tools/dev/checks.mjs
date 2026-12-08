@@ -8,7 +8,7 @@ import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readEnvFile } from './env-file.mjs';
-import { KEY_PAIRS, PORTS, displayPath } from './layout.mjs';
+import { displayPath, KEY_PAIRS, PORTS } from './layout.mjs';
 
 export const ok = (part, message) => ({ level: 'ok', part, message });
 export const warn = (part, message, fix) => ({ level: 'warn', part, message, fix });
@@ -192,8 +192,7 @@ function mtime(file) {
 }
 
 function checkChatbotIndex(layout, service) {
-  const dir = displayPath(layout, service.dir);
-  const build = `cd ${dir} && .venv/bin/python scripts/ingest.py --force`;
+  const build = `cd ${displayPath(layout, service.dir)} && ${service.rebuildIndex}`;
   const index = path.join(servicePath(service, 'CHROMA_DB_PATH'), 'chroma.sqlite3');
   const source = servicePath(service, 'KB_FILE_PATH');
   if (!existsSync(source)) return fail(service.name, `chatbot knowledge base ${displayPath(layout, source)} not found`, `restore it with git, or set KB_FILE_PATH in ${displayPath(layout, service.envFile)}`);
@@ -220,13 +219,10 @@ function checkVisualSearchIndex(layout, service, gallery) {
 
 // `gallery` is { productImages, pendingChanges } from the Laravel database (readGallery), or
 // null when the database cannot be read yet.
+const INDEX_CHECKS = { chatbot: checkChatbotIndex, visualSearch: checkVisualSearchIndex };
+
 export function checkIndexes(layout, { services, gallery = null }) {
-  const findings = [];
-  for (const service of services) {
-    if (service.key === 'chatbot') findings.push(checkChatbotIndex(layout, service));
-    if (service.key === 'visualSearch') findings.push(checkVisualSearchIndex(layout, service, gallery));
-  }
-  return findings;
+  return services.filter((service) => INDEX_CHECKS[service.key]).map((service) => INDEX_CHECKS[service.key](layout, service, gallery));
 }
 
 // ---------------------------------------------------------------------------- keys

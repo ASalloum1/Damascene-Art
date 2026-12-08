@@ -15,7 +15,7 @@ import { databaseStatus, prepareDatabase, readGallery } from './database.mjs';
 import { runDoctor } from './doctor.mjs';
 import { readEnvFile } from './env-file.mjs';
 import { formatHealth, waitForHealth } from './health.mjs';
-import { createLayout, PORTS, displayPath } from './layout.mjs';
+import { createLayout, displayPath } from './layout.mjs';
 import { buildParts, healthOf, jobsOf, portsOf } from './parts.mjs';
 import { checkUploadLimits, UPLOAD_REQUIREMENTS, UPLOADS_INI_DIR } from './php-server.mjs';
 import { isTreeRunning } from './process-tree.mjs';
@@ -121,12 +121,11 @@ function earlierRun(layout) {
 // ---------------------------------------------------------------------------- commands
 
 // The address of every part: the three apps, then the parts behind them.
-function addresses(mode, parts) {
-  const apps = mode === 'ports'
-    ? [['customer', `http://localhost:${PORTS.customer}/`], ['admin', `http://localhost:${PORTS.admin}/`], ['store', `http://localhost:${PORTS.store}/`]]
-    : [['customer', `http://localhost:${PORTS.gateway}/`], ['admin', `http://localhost:${PORTS.gateway}/admin/`], ['store', `http://localhost:${PORTS.gateway}/store/`]];
-  const services = parts.filter((part) => !part.frontend && !part.skipped && part.port).map((part) => [part.name, `http://127.0.0.1:${part.port}`]);
-  const rows = [...apps, ...services];
+function addresses(parts) {
+  const rows = [
+    ...parts.filter((part) => part.address).map((part) => [part.name, part.address]),
+    ...parts.filter((part) => !part.frontend && !part.skipped && part.port).map((part) => [part.name, `http://127.0.0.1:${part.port}`]),
+  ];
   const width = Math.max(...rows.map(([name]) => name.length));
   return rows.map(([name, address]) => `${name.padEnd(width)}  ${address}`);
 }
@@ -176,7 +175,7 @@ async function dev(layout, { ai = true, mode = 'unified' }) {
         say('health:');
         formatHealth(rows, say);
         say();
-        for (const line of addresses(mode, parts)) say(line);
+        for (const line of addresses(parts)) say(line);
         say(`logs: ${displayPath(layout, path.join(layout.stateDir, 'logs'))}/<part>.log`);
         say('Ctrl+C stops everything (or npm run stop from another terminal).');
       } catch (error) {

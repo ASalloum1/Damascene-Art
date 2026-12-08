@@ -2,7 +2,7 @@
 // frontends are essential: when one stops, everything stops. The AI services are not: when
 // one stops, the rest keeps running and its health shows it down.
 import path from 'node:path';
-import { PORTS, displayPath } from './layout.mjs';
+import { displayPath, PORTS } from './layout.mjs';
 
 const COLORS = {
   backend: '\x1b[36m',
@@ -18,7 +18,8 @@ const COLORS = {
 };
 
 // The frontends: one gateway on 5173 in front of the three Vite servers ('unified'), or each
-// Vite server on its own port ('ports'). Shared with frontend/dev-all.mjs.
+// Vite server on its own port ('ports'). Shared with frontend/dev-all.mjs. Each app carries
+// the `address` people open it at.
 export function frontendJobs(mode, env = process.env) {
   const vite = (name, folder, port, extraEnv = {}) => ({
     name,
@@ -43,9 +44,9 @@ export function frontendJobs(mode, env = process.env) {
         port: PORTS.gateway,
         url: `http://127.0.0.1:${PORTS.gateway}/admin`,
       },
-      { ...vite('customer', 'customer-guest', PORTS.customerBehindGateway), url: `http://localhost:${PORTS.customerBehindGateway}/` },
-      { ...vite('admin', 'Admin-panel', PORTS.adminBehindGateway, { APP_BASE_PATH: '/admin/' }), url: `http://localhost:${PORTS.adminBehindGateway}/admin/` },
-      { ...vite('store', 'store-manager-dashboard', PORTS.storeBehindGateway, { APP_BASE_PATH: '/store/' }), url: `http://localhost:${PORTS.storeBehindGateway}/store/` },
+      { ...vite('customer', 'customer-guest', PORTS.customerBehindGateway), url: `http://localhost:${PORTS.customerBehindGateway}/`, address: `http://localhost:${PORTS.gateway}/` },
+      { ...vite('admin', 'Admin-panel', PORTS.adminBehindGateway, { APP_BASE_PATH: '/admin/' }), url: `http://localhost:${PORTS.adminBehindGateway}/admin/`, address: `http://localhost:${PORTS.gateway}/admin/` },
+      { ...vite('store', 'store-manager-dashboard', PORTS.storeBehindGateway, { APP_BASE_PATH: '/store/' }), url: `http://localhost:${PORTS.storeBehindGateway}/store/`, address: `http://localhost:${PORTS.gateway}/store/` },
     ];
   }
   if (mode === 'ports') {
@@ -59,10 +60,11 @@ export function frontendJobs(mode, env = process.env) {
       VITE_STANDALONE_ADMIN_PORT: ports.admin,
       VITE_STANDALONE_STORE_PORT: ports.store,
     };
+    const app = (job) => ({ ...job, url: `http://localhost:${job.port}/`, address: `http://localhost:${job.port}/` });
     return [
-      { ...vite('customer', 'customer-guest', ports.customer, standalone), url: `http://localhost:${ports.customer}/` },
-      { ...vite('admin', 'Admin-panel', ports.admin, standalone), url: `http://localhost:${ports.admin}/` },
-      { ...vite('store', 'store-manager-dashboard', ports.store, standalone), url: `http://localhost:${ports.store}/` },
+      app(vite('customer', 'customer-guest', ports.customer, standalone)),
+      app(vite('admin', 'Admin-panel', ports.admin, standalone)),
+      app(vite('store', 'store-manager-dashboard', ports.store, standalone)),
     ];
   }
   return null;
@@ -122,8 +124,8 @@ export function buildParts(layout, { ai = true, mode = 'unified' } = {}) {
       port: service.port,
       url: health,
       essential: false,
-      fix: lookAt(service.name, service.key === 'chatbot'
-        ? ` (a 503 means its knowledge base index is missing or empty: cd ${displayPath(layout, service.dir)} && .venv/bin/python scripts/ingest.py --force)`
+      fix: lookAt(service.name, service.rebuildIndex
+        ? ` (a 503 means its index is missing or empty: cd ${displayPath(layout, service.dir)} && ${service.rebuildIndex})`
         : ''),
     });
   }
