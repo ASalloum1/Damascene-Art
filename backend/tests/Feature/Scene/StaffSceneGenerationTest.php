@@ -267,11 +267,11 @@ class StaffSceneGenerationTest extends TestCase
 
     // ── Customer editor (path C) ───────────────────────────────────
 
-    public function test_a_customer_edit_larger_than_the_custom_order_limit_is_not_stored(): void
+    public function test_a_customer_edit_larger_than_the_output_cap_is_not_stored(): void
     {
         [$user] = $this->createCustomer();
         $this->signInPortal($user);
-        // PNG signature + padding: sniffed as image/png, just over the 2 MB custom-order photo limit.
+        // PNG signature + padding: sniffed as image/png, just over the 2 MB customer-edit output cap.
         $tooLarge = base64_decode(self::PNG_BASE64).str_repeat("\0", 2048 * 1024);
         Http::fake(['*' => Http::response(['image_base64' => base64_encode($tooLarge), 'image_mime' => 'image/png'])]);
 

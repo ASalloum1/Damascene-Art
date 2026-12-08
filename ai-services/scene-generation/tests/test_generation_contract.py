@@ -150,7 +150,7 @@ def test_interim_thought_images_are_skipped(api):
     assert decoded(body) == final
 
 
-# ── Customer-edit output fits the 2 MB custom-order handoff ────────
+# ── Customer-edit output fits the 2 MB output cap (ADR 0026) ───────
 
 def test_customer_edit_output_is_reencoded_below_the_custom_order_limit(api):
     large = noisy_png()

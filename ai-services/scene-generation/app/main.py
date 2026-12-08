@@ -113,7 +113,7 @@ async def customer_edit(
     result = run_generation(
         "customer_edit", build_customer_prompt(prompt), raw, image.content_type, settings.GEMINI_THINKING_LEVEL, client,
     )
-    # The edit is handed to the custom-order form, whose photo limit is 2 MB.
+    # The edit is handed to the custom-order form; ADR 0026 caps its output at 2 MB.
     try:
         data, mime = fit_within(result.data, result.mime, settings.CUSTOMER_EDIT_MAX_OUTPUT_BYTES)
     except SceneGenerationError as exc:
