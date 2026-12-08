@@ -30,6 +30,40 @@ test('a hidden product can be removed after reopening and a new sale can be comp
   } finally {
     await peer.close();
   }
+
+  // A reload fires `pagehide`, where the page releases its lease, and then
+  // `visibilitychange` (https://html.spec.whatwg.org/multipage/document-lifecycle.html#unload-a-document).
+  // A renewal sent from that later event took the released lease back, so the
+  // reloaded page waited up to 15 s for its draft. Replay both events on the
+  // live page, where every request can be seen, then restore it as the
+  // back/forward cache does: visible first, then `pageshow`
+  // (https://html.spec.whatwg.org/multipage/browsing-the-web.html#reactivate-a-document).
+  // A renewal sent while hidden reports realtime_ready false; one sent after
+  // the restore reports true.
+  const leaseCalls: string[] = [];
+  await browser.route('**/api/store-manager/pos/draft/lease', async (route) => {
+    const { method, postData } = route.request;
+    leaseCalls.push(method === 'POST' ? `POST realtime=${JSON.parse(postData || '{}').realtime_ready}` : method);
+    await route.fallback();
+  });
+  await browser.evaluate(() => {
+    window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await browser.evaluate(() => {
+    Reflect.deleteProperty(document, 'visibilityState');
+    Reflect.deleteProperty(document, 'hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  });
+  await expect.poll(() => leaseCalls.includes('DELETE') && leaseCalls.includes('POST realtime=true'), {
+    message: 'the page should release its lease on pagehide and renew it after the restore',
+  }).toBe(true);
+  expect(leaseCalls).not.toContain('POST realtime=false');
+  await browser.unroute('**/api/store-manager/pos/draft/lease');
+
   await browser.reload();
   await screen.getByRole('navigation', 'Main navigation').getByRole('button', 'Point of Sale').tap();
   await expect(main.getByRole('button', 'Remove Mosaic Mirror from invoice')).toBeVisible({ timeout: 15000 });

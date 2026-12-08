@@ -10,6 +10,7 @@ use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
 use App\Services\Auth\RevokeUserCredentials;
+use App\Services\messaging\BroadcastChannelGrantService;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Broadcast;
@@ -209,13 +210,21 @@ class BroadcastRevocationTest extends TestCase
                 'channel_name' => "private-internal-conversations.{$convId}.{$sessionA['key']}",
             ])->assertUnauthorized();
 
-        // Support conversation created proactively by Admin: customer inbox + support inbox channels.
-        $this->usePortalSession($adminSession)
+        // Support conversation created proactively by Admin: conversation, customer inbox and support inbox channels.
+        $supportConvId = (int) $this->usePortalSession($adminSession)
             ->postJson('/api/staff/support-conversations', [
                 'customer_user_id' => $customer->id,
                 'subject' => 'Proactive check',
                 'body' => 'Hello customer',
-            ])->assertStatus(201);
+            ])->assertStatus(201)->json('data.conversation.id');
+
+        Event::assertDispatched(SupportMessageSent::class, function (SupportMessageSent $event) use ($supportConvId, $sessionA, $sessionB, $customerSession): bool {
+            $names = array_map(fn (PrivateChannel $ch): string => $ch->name, $event->broadcastOn());
+
+            return ! in_array("private-support-conversations.{$supportConvId}.{$sessionA['key']}", $names, true)
+                && in_array("private-support-conversations.{$supportConvId}.{$sessionB['key']}", $names, true)
+                && in_array("private-support-conversations.{$supportConvId}.{$customerSession['key']}", $names, true);
+        });
 
         Event::assertDispatched(SupportConversationUpdated::class, function (SupportConversationUpdated $event) use ($sessionA, $sessionB): bool {
             $names = array_map(fn (PrivateChannel $ch): string => $ch->name, $event->broadcastOn());
@@ -247,12 +256,67 @@ class BroadcastRevocationTest extends TestCase
 
         $this->assertSame([], $onlineManager->fresh()->receivesBroadcastNotificationsOn());
 
+        $this->usePortalSession($adminSession)
+            ->postJson("/api/staff/support-conversations/{$supportConvId}/messages", [
+                'body' => 'Support reply after full revocation',
+            ])->assertStatus(201);
+
+        $supportEvents = Event::dispatched(SupportMessageSent::class);
+        $this->assertCount(2, $supportEvents, 'The reply after revocation must dispatch its own SupportMessageSent');
+        /** @var SupportMessageSent $afterRevokeSupportEvent */
+        $afterRevokeSupportEvent = $supportEvents->last()[0];
+        $afterRevokeSupportNames = array_map(fn (PrivateChannel $ch): string => $ch->name, $afterRevokeSupportEvent->broadcastOn());
+        $this->assertNotContains("private-support-conversations.{$supportConvId}.{$sessionB['key']}", $afterRevokeSupportNames);
+        $this->assertContains("private-support-conversations.{$supportConvId}.{$adminSession['key']}", $afterRevokeSupportNames);
+        $this->assertContains("private-support-conversations.{$supportConvId}.{$customerSession['key']}", $afterRevokeSupportNames);
+
         // Session B cannot reauthorize after revocation.
         $this->usePortalSession($sessionB)
             ->postJson('/api/staff/broadcasting/auth', [
                 'socket_id' => '1234.5678',
                 'channel_name' => "private-internal-conversations.{$convId}.{$sessionB['key']}",
             ])->assertUnauthorized();
+    }
+
+    public function test_support_message_broadcasts_on_the_customer_and_support_staff_session_channels(): void
+    {
+        Event::fake([
+            SupportMessageSent::class,
+            SupportConversationUpdated::class,
+            CustomerSupportInboxUpdated::class,
+        ]);
+        Notification::fake();
+
+        $admin = $this->createAdmin('admin-support-rt@example.com');
+        $onlineManager = $this->createOnlineManager('online-support-rt@example.com');
+        [$customer] = $this->createCustomer('customer-support-rt@example.com');
+
+        $adminSession = $this->openRealPortalSession($admin);
+        $onlineSession = $this->openRealPortalSession($onlineManager);
+        $customerSession = $this->openRealPortalSession($customer);
+
+        $conversationId = (int) $this->usePortalSession($adminSession)
+            ->postJson('/api/staff/support-conversations', [
+                'customer_user_id' => $customer->id,
+                'subject' => 'Realtime check',
+                'body' => 'Hello customer',
+            ])->assertStatus(201)->json('data.conversation.id');
+
+        $events = Event::dispatched(SupportMessageSent::class);
+        $this->assertCount(1, $events);
+        $names = array_map(fn (PrivateChannel $ch): string => $ch->name, $events[0][0]->broadcastOn());
+
+        $this->assertContains("private-support-conversations.{$conversationId}.{$customerSession['key']}", $names);
+        $this->assertContains("private-support-conversations.{$conversationId}.{$adminSession['key']}", $names);
+        $this->assertContains("private-support-conversations.{$conversationId}.{$onlineSession['key']}", $names);
+
+        // An internal staff conversation is not a support conversation, even with active staff sessions.
+        $internalConversationId = (int) $this->usePortalSession($adminSession)
+            ->postJson('/api/staff/internal-conversations', [
+                'recipient_user_id' => $onlineManager->id,
+            ])->assertStatus(201)->json('data.conversation.id');
+
+        $this->assertSame([], app(BroadcastChannelGrantService::class)->supportConversationChannels($internalConversationId));
     }
 
     public function test_broadcast_failure_logs_exclude_raw_exception_message_per_adr_0003(): void

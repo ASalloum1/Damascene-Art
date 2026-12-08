@@ -138,7 +138,7 @@ class BroadcastChannelGrantService
     {
         $conversation = Conversation::query()
             ->where('id', $conversationId)
-            ->where('type', 'support')
+            ->where('kind', SupportConversationService::KIND)
             ->first();
 
         if (! $conversation) {

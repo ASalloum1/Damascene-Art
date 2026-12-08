@@ -176,12 +176,13 @@ class DailyStockLogService
             }
         }
 
-        // 3. Approved stock intake product requests (only approved/linked with quantity > 0, never pending)
+        // 3. Approved stock intake (approved/linked additions with quantity > 0). Card changes
+        // may carry a quantity but add no stock, and restock lines arrive as transfer receipts.
         $approvedRequests = ProductRequest::query()
-            ->with(['store', 'product', 'reviewer'])
+            ->with(['store', 'resolvedProduct', 'reviewer'])
+            ->where('type', 'addition')
             ->whereIn('status', ['approved', 'linked'])
             ->where('quantity', '>', 0)
-            ->whereNotNull('reviewed_at')
             ->whereBetween('reviewed_at', [$start, $end])
             ->when($storeIds !== null, fn ($query) => $query->whereIn('store_id', $storeIds))
             ->get();
@@ -193,8 +194,9 @@ class DailyStockLogService
                 'type' => 'stock_intake',
                 'direction' => 'in',
                 'quantity_delta' => (int) $request->quantity,
-                'product_id' => $request->product_id,
-                'product_name' => $request->product?->name ?? $request->name ?? '',
+                // The decision names the card the stock went to; a new-card or linked request has no product_id.
+                'product_id' => $request->resolved_product_id,
+                'product_name' => $request->resolvedProduct?->name ?? '',
                 'store_id' => $request->store_id,
                 'store_name' => $request->store?->name ?? '',
                 'actor' => $request->reviewer
