@@ -210,7 +210,7 @@ class BroadcastRevocationTest extends TestCase
                 'channel_name' => "private-internal-conversations.{$convId}.{$sessionA['key']}",
             ])->assertUnauthorized();
 
-        // Support conversation created proactively by Admin: customer inbox + support inbox channels.
+        // Support conversation created proactively by Admin: conversation, customer inbox and support inbox channels.
         $supportConvId = (int) $this->usePortalSession($adminSession)
             ->postJson('/api/staff/support-conversations', [
                 'customer_user_id' => $customer->id,
@@ -261,8 +261,10 @@ class BroadcastRevocationTest extends TestCase
                 'body' => 'Support reply after full revocation',
             ])->assertStatus(201);
 
+        $supportEvents = Event::dispatched(SupportMessageSent::class);
+        $this->assertCount(2, $supportEvents, 'The reply after revocation must dispatch its own SupportMessageSent');
         /** @var SupportMessageSent $afterRevokeSupportEvent */
-        $afterRevokeSupportEvent = Event::dispatched(SupportMessageSent::class)->last()[0];
+        $afterRevokeSupportEvent = $supportEvents->last()[0];
         $afterRevokeSupportNames = array_map(fn (PrivateChannel $ch): string => $ch->name, $afterRevokeSupportEvent->broadcastOn());
         $this->assertNotContains("private-support-conversations.{$supportConvId}.{$sessionB['key']}", $afterRevokeSupportNames);
         $this->assertContains("private-support-conversations.{$supportConvId}.{$adminSession['key']}", $afterRevokeSupportNames);
