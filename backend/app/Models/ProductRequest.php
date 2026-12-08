@@ -16,6 +16,7 @@ class ProductRequest extends Model
         'requester_name',
         'reviewer_id',
         'reviewer_name',
+        'reviewed_at',
         'store_id',
         'product_id',
         'resolved_product_id',
@@ -34,6 +35,7 @@ class ProductRequest extends Model
         return [
             'quantity' => 'integer',
             'restock_closed_quantity' => 'integer',
+            'reviewed_at' => 'datetime',
             'proposal' => 'array',
             'impact_before' => 'array',
             'impact_after' => 'array',
