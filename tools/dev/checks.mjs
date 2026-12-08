@@ -1,7 +1,7 @@
 // Preflight checks for `npm run dev` and `npm run doctor`. Each returns findings:
 //   { level: 'ok' | 'warn' | 'fail', part, message, fix }
 // `dev` refuses to start on any 'fail' and prints 'warn' findings; `doctor` exits non-zero
-// on either. Messages name keys and files, never their values.
+// on either. Messages name keys and files, never a key's value.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import net from 'node:net';
@@ -242,7 +242,8 @@ export const FRONTEND_DEFAULT_REVERB_KEY = 'damascene-local-key';
 // The files Vite reads in development mode, later ones winning.
 const VITE_DEV_ENV_FILES = ['.env', '.env.local', '.env.development', '.env.development.local'];
 
-function viteReverbKey(app, env) {
+// The Reverb key a frontend sends, where it comes from, and the env file that sets it (if any).
+export function viteReverbKey(app, env) {
   if (env.VITE_REVERB_APP_KEY) return { value: env.VITE_REVERB_APP_KEY, source: 'the VITE_REVERB_APP_KEY environment variable' };
   let found = null;
   for (const name of VITE_DEV_ENV_FILES) {
@@ -250,8 +251,8 @@ function viteReverbKey(app, env) {
     const value = readEnvFile(file).values.get('VITE_REVERB_APP_KEY');
     if (value !== undefined) found = { value, file };
   }
-  if (found?.value) return { value: found.value, source: `VITE_REVERB_APP_KEY in ${found.file}` };
-  return { value: FRONTEND_DEFAULT_REVERB_KEY, source: `VITE_REVERB_APP_KEY of ${app.dir} (unset, so ${FRONTEND_DEFAULT_REVERB_KEY})` };
+  if (found?.value) return { value: found.value, source: `VITE_REVERB_APP_KEY in ${found.file}`, file: found.file };
+  return { value: FRONTEND_DEFAULT_REVERB_KEY, source: `VITE_REVERB_APP_KEY of ${app.dir} (unset, so the built-in default key)`, file: found?.file ?? null };
 }
 
 function requireValue(findings, layout, { part, file, values, key, fix }) {
@@ -290,7 +291,7 @@ export function checkKeys(layout, { ai = true, env = process.env } = {}) {
           continue;
         }
         findings.push(fail(app.key, `REVERB_APP_KEY in ${backendName} does not match ${sent.source.replace(app.dir, shown(layout, app.dir))}`,
-          `set VITE_REVERB_APP_KEY in ${shown(layout, path.join(app.dir, '.env.local'))} to the REVERB_APP_KEY of ${backendName}`));
+          'npm run secrets:sync (copies it from backend/.env into each frontend)'));
       }
       if (matching === Object.keys(layout.apps).length) findings.push(ok('reverb', `REVERB_APP_KEY matches VITE_REVERB_APP_KEY of every app`));
     }

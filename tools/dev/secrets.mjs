@@ -1,9 +1,37 @@
 // `npm run secrets:sync`: copies the keys shared between Laravel and the AI services from
-// the secrets file outside the repository into both .env files of each pair. Only those
-// keys are copied; every other line stays as it is. Values are never printed.
-import { existsSync } from 'node:fs';
+// the secrets file outside the repository into both .env files of each pair, then gives each
+// frontend the Reverb key of backend/.env. Only those keys are written; every other line
+// stays as it is. Values are never printed.
+import { existsSync, mkdirSync } from 'node:fs';
+import path from 'node:path';
+import { viteReverbKey } from './checks.mjs';
 import { createEnvFile, readEnvFile, setEnvValues } from './env-file.mjs';
 import { KEY_PAIRS, shown } from './layout.mjs';
+
+// Writes each file's keys, creating a missing file from its template when it has one.
+function write(layout, updates, out) {
+  for (const [file, { values, example }] of updates) {
+    const name = shown(layout, file);
+    const created = !existsSync(file);
+    if (created) {
+      mkdirSync(path.dirname(file), { recursive: true });
+      createEnvFile(file, example);
+      out(`✓ ${name}: created${example && existsSync(example) ? ' from .env.example' : ''}`);
+    }
+    const changed = setEnvValues(file, values);
+    for (const key of changed) out(`✓ ${name}: ${key} updated`);
+    if (!created && changed.length === 0) out(`✓ ${name}: already in sync`);
+  }
+}
+
+function collect() {
+  const updates = new Map();
+  const add = (file, key, value, example = null) => {
+    if (!updates.has(file)) updates.set(file, { values: new Map(), example });
+    updates.get(file).values.set(key, value);
+  };
+  return { updates, add };
+}
 
 export function syncSecrets(layout, out = console.log) {
   const source = readEnvFile(layout.secretsFile);
@@ -14,11 +42,7 @@ export function syncSecrets(layout, out = console.log) {
   }
 
   let status = 0;
-  const updates = new Map();
-  const add = (file, key, value) => {
-    if (!updates.has(file)) updates.set(file, new Map());
-    updates.get(file).set(key, value);
-  };
+  const pairs = collect();
   for (const pair of KEY_PAIRS) {
     const service = layout.services[pair.service];
     const value = source.values.get(pair.secret);
@@ -27,20 +51,22 @@ export function syncSecrets(layout, out = console.log) {
       status = 1;
       continue;
     }
-    add(layout.backend.envFile, pair.laravelKey, value);
-    add(service.envFile, pair.serviceKey, value);
+    pairs.add(layout.backend.envFile, pair.laravelKey, value, layout.backend.exampleFile);
+    pairs.add(service.envFile, pair.serviceKey, value, service.exampleFile);
   }
+  write(layout, pairs.updates, out);
 
-  for (const [file, values] of updates) {
-    const name = shown(layout, file);
-    const created = !existsSync(file);
-    if (created) {
-      createEnvFile(file, file.replace(/\.env$/, '.env.example'));
-      out(`✓ ${name}: created from .env.example`);
+  // The Reverb pair: backend/.env holds the key (it is not in the secrets file), and each
+  // frontend must send the same one. It goes into the file that sets it now, else .env.local.
+  const reverbKey = readEnvFile(layout.backend.envFile).values.get('REVERB_APP_KEY');
+  if (reverbKey) {
+    const frontends = collect();
+    for (const app of Object.values(layout.apps)) {
+      const sent = viteReverbKey(app, {});
+      if (sent.value !== reverbKey) frontends.add(sent.file ?? path.join(app.dir, '.env.local'), 'VITE_REVERB_APP_KEY', reverbKey);
     }
-    const changed = setEnvValues(file, values);
-    for (const key of changed) out(`✓ ${name}: ${key} updated`);
-    if (!created && changed.length === 0) out(`✓ ${name}: already in sync`);
+    write(layout, frontends.updates, out);
   }
   return status;
 }
+

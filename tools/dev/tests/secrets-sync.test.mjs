@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
+import { checkKeys } from '../checks.mjs';
 import { readEnvFile } from '../env-file.mjs';
 import { syncSecrets } from '../secrets.mjs';
 import { assertNoSentinel, collector, makeFixture, SENTINELS, write } from './fixture.mjs';
@@ -92,4 +93,24 @@ test('secrets:sync reports a shared key missing from the secrets file and leaves
   assert.match(out.text(), /VISUAL_SEARCH_API_KEY.*(missing|empty)/);
   assert.equal(value(fx.layout, 'ai-services/scene-generation/.env', 'SCENE_SERVICE_API_KEY'), SENTINELS.stale);
   assertNoSentinel(assert, out.text());
+});
+
+test('secrets:sync gives every frontend the Reverb key of backend/.env, so doctor finds no mismatch', () => {
+  const { layout, root } = fixture();
+  const reverbKey = 'sentinel-reverb-5d1e0b';
+  write(root, 'backend/.env', `APP_KEY=base64:AAAA\nREVERB_APP_ID=local\nREVERB_APP_SECRET=local-secret\nREVERB_APP_KEY=${reverbKey}\n`);
+  // One app already overrides the key in its winning file; the others rely on the built-in default.
+  write(root, 'frontend/Admin-panel/.env.local', `VITE_REVERB_APP_KEY=${SENTINELS.stale}\nVITE_OTHER=kept\n`);
+  const env = {};
+  const mismatches = () => checkKeys(layout, { ai: false, env }).filter((finding) => /does not match/.test(finding.message));
+  assert.equal(mismatches().length, 3);
+
+  const out = collector();
+  assert.equal(syncSecrets(layout, out), 0);
+
+  assert.deepEqual(mismatches(), []);
+  assert.equal(value(layout, 'frontend/Admin-panel/.env.local', 'VITE_OTHER'), 'kept');
+  assert.match(out.text(), /frontend\/customer-guest\/\.env\.local: VITE_REVERB_APP_KEY updated/);
+  assertNoSentinel(assert, out.text());
+  assert.ok(!out.text().includes(reverbKey));
 });
