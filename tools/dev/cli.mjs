@@ -4,6 +4,7 @@
 //   npm run doctor [-- --no-ai] [-- --ports] the same checks and, while npm run dev runs, its health
 //   npm run secrets:sync                     copy the shared key pairs into each .env
 // Secret values are read only to hide them in the output; they are never passed to a part.
+import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import {
@@ -56,6 +57,14 @@ function checkInstalled(layout) {
     if (existsSync(path.join(app.dir, 'node_modules'))) findings.push(ok(app.name, `${where}/node_modules is installed`));
     else findings.push(fail(app.name, `${where}/node_modules is missing`, `cd ${where} && npm ci`));
   }
+  // The store-manager dashboard's QR scanner needs its patched ZXing (applied by npm postinstall).
+  const store = layout.apps.store.dir;
+  if (existsSync(path.join(store, 'node_modules'))) {
+    const verify = spawnSync(process.execPath, ['scripts/apply-zxing-patch.mjs', '--verify'], { cwd: store, encoding: 'utf8' });
+    const where = shown(layout, store);
+    if (verify.status === 0) findings.push(ok('store', `${where} has its ZXing patch`));
+    else findings.push(fail('store', `${where} is missing its ZXing patch (${(verify.stderr || verify.error?.message || '').trim().split('\n').at(-1)})`, `cd ${where} && npm ci (its postinstall applies the patch; see patches/README.md)`));
+  }
   return findings;
 }
 
@@ -63,7 +72,7 @@ function checkUploads(layout) {
   const ini = shown(layout, path.join(UPLOADS_INI_DIR, 'uploads.ini'));
   try {
     const { problems } = checkUploadLimits();
-    if (!problems.length) return [ok('backend', 'PHP upload limits allow six 5 MB product images and 10 MB customer photos')];
+    if (!problems.length) return [ok('backend', 'PHP upload limits allow 5 MB product images, a full product request and 10 MB customer photos')];
     return problems.map((problem) => fail('backend', problem, `check ${ini}; the backend loads it through PHP_INI_SCAN_DIR`));
   } catch (error) {
     return [fail('backend', `could not read the PHP upload limits: ${error.message}`, 'install PHP 8.4 and make sure php is on PATH')];
@@ -110,12 +119,15 @@ function earlierRun(layout) {
 
 // ---------------------------------------------------------------------------- commands
 
-function addresses(mode) {
-  if (mode === 'ports') {
-    return [`customer  http://localhost:${PORTS.customer}/`, `admin     http://localhost:${PORTS.admin}/`, `store     http://localhost:${PORTS.store}/`];
-  }
-  const base = `http://localhost:${PORTS.gateway}`;
-  return [`customer  ${base}/`, `admin     ${base}/admin/`, `store     ${base}/store/`];
+// The address of every part: the three apps, then the parts behind them.
+function addresses(mode, parts) {
+  const apps = mode === 'ports'
+    ? [['customer', `http://localhost:${PORTS.customer}/`], ['admin', `http://localhost:${PORTS.admin}/`], ['store', `http://localhost:${PORTS.store}/`]]
+    : [['customer', `http://localhost:${PORTS.gateway}/`], ['admin', `http://localhost:${PORTS.gateway}/admin/`], ['store', `http://localhost:${PORTS.gateway}/store/`]];
+  const services = parts.filter((part) => !part.frontend && !part.skipped && part.port).map((part) => [part.name, `http://127.0.0.1:${part.port}`]);
+  const rows = [...apps, ...services];
+  const width = Math.max(...rows.map(([name]) => name.length));
+  return rows.map(([name, address]) => `${name.padEnd(width)}  ${address}`);
 }
 
 async function dev(layout, { ai = true, mode = 'unified' }) {
@@ -163,8 +175,8 @@ async function dev(layout, { ai = true, mode = 'unified' }) {
         say('health:');
         formatHealth(rows, say);
         say();
-        for (const line of addresses(mode)) say(line);
-        say(`logs      ${shown(layout, path.join(layout.stateDir, 'logs'))}/`);
+        for (const line of addresses(mode, parts)) say(line);
+        say(`logs: ${shown(layout, path.join(layout.stateDir, 'logs'))}/<part>.log`);
         say('Ctrl+C stops everything (or npm run stop from another terminal).');
       } catch (error) {
         say(`! the health check failed: ${error.message}`);

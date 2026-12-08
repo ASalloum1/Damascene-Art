@@ -33,7 +33,16 @@ export function frontendJobs(mode, env = process.env) {
     return [
       // The gateway answers `/admin` itself (a redirect to `/admin/`), so its health does not
       // depend on the Vite servers behind it.
-      { name: 'gateway', color: COLORS.gateway, cmd: 'node', args: ['dev-gateway.mjs'], env: {}, port: PORTS.gateway, url: `http://127.0.0.1:${PORTS.gateway}/admin` },
+      // Its targets are the fixed ports below, whatever CUSTOMER_PORT and friends say for 'ports'.
+      {
+        name: 'gateway',
+        color: COLORS.gateway,
+        cmd: 'node',
+        args: ['dev-gateway.mjs'],
+        env: { CUSTOMER_PORT: String(PORTS.customerBehindGateway), ADMIN_PORT: String(PORTS.adminBehindGateway), STORE_PORT: String(PORTS.storeBehindGateway) },
+        port: PORTS.gateway,
+        url: `http://127.0.0.1:${PORTS.gateway}/admin`,
+      },
       { ...vite('customer', 'customer-guest', PORTS.customerBehindGateway), url: `http://localhost:${PORTS.customerBehindGateway}/` },
       { ...vite('admin', 'Admin-panel', PORTS.adminBehindGateway, { APP_BASE_PATH: '/admin/' }), url: `http://localhost:${PORTS.adminBehindGateway}/admin/` },
       { ...vite('store', 'store-manager-dashboard', PORTS.storeBehindGateway, { APP_BASE_PATH: '/store/' }), url: `http://localhost:${PORTS.storeBehindGateway}/store/` },
@@ -59,10 +68,16 @@ export function frontendJobs(mode, env = process.env) {
   return null;
 }
 
+const pinnedFrontendEnv = {
+  PUBLIC_PORT: String(PORTS.gateway),
+  BACKEND_ORIGIN: `http://127.0.0.1:${PORTS.backend}`,
+  REVERB_ORIGIN: `http://127.0.0.1:${PORTS.reverb}`,
+};
+
 // Every part of a run, with how to start it, its port, its health address and its fix.
 export function buildParts(layout, { ai = true, mode = 'unified' } = {}) {
   const logOf = (name) => shown(layout, path.join(layout.stateDir, 'logs', `${name}.log`));
-  const lookAt = (name, extra = '') => `look at ${logOf(name)}${extra}`;
+  const lookAt = (name, hint = '') => `look at ${logOf(name)}${hint}, fix what it reports, then restart npm run dev`;
   const backend = layout.backend.dir;
   const parts = [
     {
@@ -87,7 +102,8 @@ export function buildParts(layout, { ai = true, mode = 'unified' } = {}) {
       port: PORTS.reverb,
       url: `http://127.0.0.1:${PORTS.reverb}/up`,
     },
-    ...frontendJobs(mode).map((job) => ({ ...job, cwd: layout.frontendDir })),
+    // Fixed ports: the shell's CUSTOMER_PORT, BACKEND_ORIGIN and the like do not move them.
+    ...frontendJobs(mode, {}).map((job) => ({ ...job, cwd: layout.frontendDir, frontend: true, env: { ...pinnedFrontendEnv, ...job.env } })),
   ].map((part) => ({ ...part, color: part.color ?? COLORS[part.name], essential: true, fix: lookAt(part.name) }));
 
   for (const service of Object.values(layout.services)) {
@@ -106,7 +122,9 @@ export function buildParts(layout, { ai = true, mode = 'unified' } = {}) {
       port: service.port,
       url: health,
       essential: false,
-      fix: lookAt(service.name, service.key === 'chatbot' ? '; a 503 means its knowledge base index or LLM_API_KEY is missing' : ''),
+      fix: lookAt(service.name, service.key === 'chatbot'
+        ? ` (a 503 means its knowledge base index is missing or empty: cd ${shown(layout, service.dir)} && .venv/bin/python scripts/ingest.py --force)`
+        : ''),
     });
   }
   return parts;

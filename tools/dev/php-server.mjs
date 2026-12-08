@@ -14,11 +14,12 @@ export const UPLOADS_INI_DIR = path.join(BACKEND_DIR, 'php');
 const MiB = 1024 * 1024;
 
 // What the validation rules accept: 10 MB customer photos (max:10240, the largest single
-// file) and up to six 5 MB product images (max:5120) in one product request. A request
-// body carries form fields and multipart framing on top of the files, hence the margin.
+// file) and 5 MB product images (max:5120). A product request carries at most five of them
+// (ProductImageGalleryService::MAX_IMAGES); the request budget is the six that issue #200
+// sets, so form fields and multipart framing fit on top.
 export const UPLOAD_REQUIREMENTS = {
   upload_max_filesize: { bytes: 10 * MiB, label: '10M', reason: '10 MB customer photos' },
-  post_max_size: { bytes: 31 * MiB, label: '31M', reason: 'six 5 MB product images in one request' },
+  post_max_size: { bytes: 31 * MiB, label: '31M', reason: 'a product request of 5 MB images' },
 };
 
 // `php -d` flags do not reach the PHP process that `artisan serve` spawns, but the
@@ -65,12 +66,11 @@ export function assertUploadLimits(env = process.env, { iniDir = UPLOADS_INI_DIR
 // Starts `php artisan serve` on host:port. `--no-reload` matters: without it, and with a
 // backend/.env present, artisan serve drops environment variables it does not know from the
 // server process, which can include PHP_INI_SCAN_DIR. Restart the server after editing .env.
-export function startBackendServer({ host = '127.0.0.1', port, env = process.env, stdio = 'inherit', detached = false, iniDir = UPLOADS_INI_DIR }) {
+export function startBackendServer({ host = '127.0.0.1', port, env = process.env, stdio = 'inherit', iniDir = UPLOADS_INI_DIR }) {
   assertUploadLimits(env, { iniDir });
   return spawn('php', ['artisan', 'serve', `--host=${host}`, `--port=${port}`, '--no-reload'], {
     cwd: BACKEND_DIR,
     env: phpEnv(env, { iniDir }),
     stdio,
-    detached,
   });
 }

@@ -145,8 +145,8 @@ try {
 ensurePublicStorageLink(backendEnv);
 resetDatabase(backendEnv);
 
-// The shared PHP part loads backend/php/uploads.ini (six 5 MB product images per
-// request) and refuses to start below the limits the upload rules accept. It passes
+// The shared PHP part loads backend/php/uploads.ini (5 MB product images, a full
+// product request) and refuses to start below the limits the upload rules accept. It passes
 // this environment on to the server, so the server cannot fall back to backend/.env.
 const backend = startBackendServer({ port: backendPort, env: backendEnv, stdio: ['ignore', 'inherit', 'inherit'] });
 backend.on('error', (error) => fail('main', `could not start the backend: ${error.message}`));
