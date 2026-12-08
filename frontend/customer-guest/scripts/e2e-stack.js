@@ -80,6 +80,9 @@ const backendEnv = {
   APP_KEY: `base64:${randomBytes(32).toString('base64')}`,
   APP_URL: backendUrl,
   CORS_ALLOWED_ORIGINS: `http://127.0.0.1:${appPort}`,
+  // The whole suite signs fixture accounts in from one IP; the production
+  // limit (10 a minute) would turn later logins into 429s.
+  PORTAL_LOGIN_PER_MINUTE: '60',
   SANCTUM_STATEFUL_DOMAINS: `127.0.0.1:${appPort}`,
   DB_CONNECTION: 'sqlite',
   DB_DATABASE: databasePath,

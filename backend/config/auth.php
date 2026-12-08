@@ -117,4 +117,10 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    | Login attempts per minute for each IP and portal login path. The E2E
+    | stacks may raise it so a full suite's fixture logins do not trip it.
+    */
+    'portal_login_per_minute' => (int) env('PORTAL_LOGIN_PER_MINUTE', 10),
+
 ];
