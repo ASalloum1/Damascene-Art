@@ -7,10 +7,19 @@ use App\Models\Product;
 use App\Models\RateFeedbackProduct;
 use App\Models\Store;
 use App\Models\StoreManager;
+use App\Support\ProductImagePath;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 
 class CatalogSeeder extends Seeder
 {
+    /**
+     * Synthetic placeholder JPEGs, one per catalogue image name. Never put
+     * real product or owner photos here.
+     */
+    private const PLACEHOLDER_DIRECTORY = __DIR__.'/catalog-images';
+
     public function run(): void
     {
         $stores = [
@@ -23,15 +32,15 @@ class CatalogSeeder extends Seeder
                     [
                         'name' => 'Handmade Decor',
                         'products' => [
-                            ['name' => 'Mosaic Mirror', 'old_price' => 120, 'new_price' => 95, 'amount' => 10, 'image' => 'mosaic-mirror.jpg', 'status' => 'available', 'average_rate' => 4.6, 'feedback' => 'Beautiful craftsmanship and premium finish.', 'rate' => 5],
-                            ['name' => 'Wooden Box', 'old_price' => 55, 'new_price' => 42, 'amount' => 18, 'image' => 'wooden-box.jpg', 'status' => 'available', 'average_rate' => 4.3, 'feedback' => 'Elegant design with practical storage.', 'rate' => 4],
+                            ['name' => 'Mosaic Mirror', 'old_price' => 120, 'new_price' => 95, 'amount' => 10, 'image' => '/storage/mosaic-mirror.jpg', 'status' => 'available', 'average_rate' => 4.6, 'feedback' => 'Beautiful craftsmanship and premium finish.', 'rate' => 5],
+                            ['name' => 'Wooden Box', 'old_price' => 55, 'new_price' => 42, 'amount' => 18, 'image' => '/storage/wooden-box.jpg', 'status' => 'available', 'average_rate' => 4.3, 'feedback' => 'Elegant design with practical storage.', 'rate' => 4],
                         ],
                     ],
                     [
                         'name' => 'Traditional Gifts',
                         'products' => [
-                            ['name' => 'Copper Tray', 'old_price' => 80, 'new_price' => 65, 'amount' => 12, 'image' => 'copper-tray.jpg', 'status' => 'available', 'average_rate' => 4.7, 'feedback' => 'Customers love the engraved details.', 'rate' => 5],
-                            ['name' => 'Damascus Lantern', 'old_price' => 95, 'new_price' => 79, 'amount' => 9, 'image' => 'damascus-lantern.jpg', 'status' => 'available', 'average_rate' => 4.8, 'feedback' => 'Warm lighting and authentic style.', 'rate' => 5],
+                            ['name' => 'Copper Tray', 'old_price' => 80, 'new_price' => 65, 'amount' => 12, 'image' => '/storage/copper-tray.jpg', 'status' => 'available', 'average_rate' => 4.7, 'feedback' => 'Customers love the engraved details.', 'rate' => 5],
+                            ['name' => 'Damascus Lantern', 'old_price' => 95, 'new_price' => 79, 'amount' => 9, 'image' => '/storage/damascus-lantern.jpg', 'status' => 'available', 'average_rate' => 4.8, 'feedback' => 'Warm lighting and authentic style.', 'rate' => 5],
                         ],
                     ],
                 ],
@@ -45,15 +54,15 @@ class CatalogSeeder extends Seeder
                     [
                         'name' => 'Home Accessories',
                         'products' => [
-                            ['name' => 'Ceramic Vase', 'old_price' => 48, 'new_price' => 39, 'amount' => 22, 'image' => 'ceramic-vase.jpg', 'status' => 'available', 'average_rate' => 4.4, 'feedback' => 'Clean shapes and soft colors.', 'rate' => 4],
-                            ['name' => 'Wall Hanging', 'old_price' => 70, 'new_price' => 58, 'amount' => 14, 'image' => 'wall-hanging.jpg', 'status' => 'available', 'average_rate' => 4.5, 'feedback' => 'Adds a strong traditional touch to rooms.', 'rate' => 4],
+                            ['name' => 'Ceramic Vase', 'old_price' => 48, 'new_price' => 39, 'amount' => 22, 'image' => '/storage/ceramic-vase.jpg', 'status' => 'available', 'average_rate' => 4.4, 'feedback' => 'Clean shapes and soft colors.', 'rate' => 4],
+                            ['name' => 'Wall Hanging', 'old_price' => 70, 'new_price' => 58, 'amount' => 14, 'image' => '/storage/wall-hanging.jpg', 'status' => 'available', 'average_rate' => 4.5, 'feedback' => 'Adds a strong traditional touch to rooms.', 'rate' => 4],
                         ],
                     ],
                     [
                         'name' => 'Seasonal Collection',
                         'products' => [
-                            ['name' => 'Ramadan Candle Set', 'old_price' => 35, 'new_price' => 29, 'amount' => 30, 'image' => 'ramadan-candle-set.jpg', 'status' => 'available', 'average_rate' => 4.2, 'feedback' => 'Popular seasonal bundle with solid demand.', 'rate' => 4],
-                            ['name' => 'Gift Basket', 'old_price' => 110, 'new_price' => 92, 'amount' => 7, 'image' => 'gift-basket.jpg', 'status' => 'available', 'average_rate' => 4.9, 'feedback' => 'High-value gift option for premium buyers.', 'rate' => 5],
+                            ['name' => 'Ramadan Candle Set', 'old_price' => 35, 'new_price' => 29, 'amount' => 30, 'image' => '/storage/ramadan-candle-set.jpg', 'status' => 'available', 'average_rate' => 4.2, 'feedback' => 'Popular seasonal bundle with solid demand.', 'rate' => 4],
+                            ['name' => 'Gift Basket', 'old_price' => 110, 'new_price' => 92, 'amount' => 7, 'image' => '/storage/gift-basket.jpg', 'status' => 'available', 'average_rate' => 4.9, 'feedback' => 'High-value gift option for premium buyers.', 'rate' => 5],
                         ],
                     ],
                 ],
@@ -88,6 +97,7 @@ class CatalogSeeder extends Seeder
                     $rate = $productData['rate'];
                     unset($productData['feedback']);
                     unset($productData['rate']);
+                    $this->ensureImageFile($productData['image']);
 
                     $product = Product::updateOrCreate(
                         [
@@ -103,6 +113,29 @@ class CatalogSeeder extends Seeder
                     );
                 }
             }
+        }
+    }
+
+    /**
+     * Gallery rows created from `products.image` and the visual-search sync
+     * read this file, so it must exist. A file already on the disk is kept.
+     */
+    private function ensureImageFile(string $image): void
+    {
+        $path = ProductImagePath::resolveStoragePath($image);
+        $disk = Storage::disk('public');
+        if ($disk->exists($path)) {
+            return;
+        }
+
+        $placeholder = self::PLACEHOLDER_DIRECTORY.'/'.basename($path);
+        $bytes = is_file($placeholder) ? file_get_contents($placeholder) : false;
+        if (! is_string($bytes) || $bytes === '') {
+            throw new RuntimeException("CatalogSeeder has no placeholder for {$path}.");
+        }
+
+        if (! $disk->put($path, $bytes)) {
+            throw new RuntimeException("CatalogSeeder could not write {$path} to public storage.");
         }
     }
 }

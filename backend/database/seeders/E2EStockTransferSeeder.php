@@ -29,7 +29,7 @@ class E2EStockTransferSeeder extends Seeder
             'old_price' => 85,
             'new_price' => 65,
             'amount' => 0,
-            'image' => 'copper-tray.jpg',
+            'image' => '/storage/copper-tray.jpg',
             'status' => 'active',
             'average_rate' => 4.7,
         ]);
