@@ -137,6 +137,7 @@ test('an APP_URL away from the gateway is reported, since image and link URLs po
     assert.equal(finding.level, expected, value);
     if (expected === 'warn') {
       assert.match(finding.message, /APP_URL in backend\/\.env/);
+      assert.ok(!finding.message.replace('http://localhost:5173', '').includes(value), 'the message names the key, not its value');
       assert.match(finding.fix, /APP_URL=http:\/\/localhost:5173/);
     }
   }

@@ -89,7 +89,7 @@ const HELPERS_DIR = path.dirname(fileURLToPath(import.meta.url));
 function runPythonHelper(python, script, args, cwd) {
   const result = spawnSync(python, ['-I', path.join(HELPERS_DIR, script), ...args], { cwd, encoding: 'utf8' });
   if (result.error || result.status !== 0) {
-    throw new Error(result.error?.message ?? (result.stderr.trim().split('\n').at(-1) || `exit code ${result.status}`));
+    throw new Error(`${script}: ${result.error?.message ?? (result.stderr.trim().split('\n').at(-1) || `exit code ${result.status}`)}`);
   }
   return JSON.parse(result.stdout);
 }
@@ -354,6 +354,6 @@ export function checkAppUrl(layout) {
   if (url && ['localhost', '127.0.0.1'].includes(url.hostname) && Number(url.port) === PORTS.customer) {
     return [ok('backend', `APP_URL in ${envName} points at the customer site`)];
   }
-  return [warn('backend', `APP_URL in ${envName} is ${value || 'empty'}; image and link URLs point there, where npm run dev serves nothing`,
+  return [warn('backend', `APP_URL in ${envName} does not point at the customer site (${expected}); image and link URLs would lead where npm run dev serves nothing`,
     `set APP_URL=${expected} in ${envName}, then restart npm run dev`)];
 }

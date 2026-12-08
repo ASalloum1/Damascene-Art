@@ -8,17 +8,11 @@ import { spawn } from 'node:child_process';
 import { createWriteStream, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { isTreeRunning, isWindows, signalTree } from './process-tree.mjs';
+import { redactor } from './redact.mjs';
 import { describe, removeState, writeState } from './state.mjs';
 
 const RESET = '\x1b[0m';
 const ANSI = /\x1b\[[0-9;?]*[A-Za-z]/g;
-
-// Replaces every known secret value in a line. Short values would match ordinary text.
-export function redactor(secrets) {
-  const values = [...new Set(secrets.filter((value) => typeof value === 'string' && value.length >= 6))]
-    .sort((a, b) => b.length - a.length);
-  return (line) => values.reduce((text, value) => text.split(value).join('[redacted]'), line);
-}
 
 function lineSplitter(onLine) {
   let buffer = '';
@@ -145,7 +139,7 @@ export async function runSupervised({
     Promise.resolve()
       .then(() => onStarted({ running, shutdown, isStopping: () => stopping }))
       .catch((error) => {
-        say(err, `✗ ${error.message}`);
+        say(err, `✗ onStarted: ${error.message}`);
         shutdown(1);
       });
   }

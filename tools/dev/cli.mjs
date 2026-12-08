@@ -3,7 +3,7 @@
 //   npm run stop                             stop what npm run dev started, from another terminal
 //   npm run doctor [-- --no-ai] [-- --ports] the same checks and, while npm run dev runs, its health
 //   npm run secrets:sync                     copy the shared key pairs into each .env
-// Secret values are read only to hide them in the output; they are never passed to a part.
+// Secret values are read only to hide them in the output (redact.mjs); they are never passed to a part.
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -20,6 +20,7 @@ import { buildParts, healthOf, jobsOf, portsOf } from './parts.mjs';
 import { checkUploadLimits, UPLOADS_INI_DIR } from './php-server.mjs';
 import { isTreeRunning } from './process-tree.mjs';
 import { syncSecrets } from './secrets.mjs';
+import { redactStreams } from './redact.mjs';
 import { partRunning, readState, runningLauncher, stopRecorded } from './state.mjs';
 import { runSupervised } from './supervisor.mjs';
 
@@ -63,7 +64,7 @@ function checkInstalled(layout) {
     const verify = spawnSync(process.execPath, ['scripts/apply-zxing-patch.mjs', '--verify'], { cwd: store, encoding: 'utf8' });
     const where = shown(layout, store);
     if (verify.status === 0) findings.push(ok('store', `${where} has its ZXing patch`));
-    else findings.push(fail('store', `${where} is missing its ZXing patch (${(verify.stderr || verify.error?.message || '').trim().split('\n').at(-1)})`, `cd ${where} && npm ci (its postinstall applies the patch; see patches/README.md)`));
+    else findings.push(fail('store', `${where} is missing its ZXing patch (apply-zxing-patch.mjs --verify: ${(verify.stderr || verify.error?.message || '').trim().split('\n').at(-1)})`, `cd ${where} && npm ci (its postinstall applies the patch; see patches/README.md)`));
   }
   return findings;
 }
@@ -179,7 +180,7 @@ async function dev(layout, { ai = true, mode = 'unified' }) {
         say(`logs: ${shown(layout, path.join(layout.stateDir, 'logs'))}/<part>.log`);
         say('Ctrl+C stops everything (or npm run stop from another terminal).');
       } catch (error) {
-        say(`! the health check failed: ${error.message}`);
+        say(`! waitForHealth failed: ${error.message}`);
       }
     },
   });
@@ -223,7 +224,10 @@ if (!COMMANDS[command]) {
   process.exitCode = command ? 1 : 0;
 } else {
   try {
-    process.exitCode = await COMMANDS[command](createLayout(), args);
+    const layout = createLayout();
+    // From here on, nothing printed shows a secret value, not even a subprocess's error output.
+    redactStreams(secretValues(layout));
+    process.exitCode = await COMMANDS[command](layout, args);
   } catch (error) {
     console.error(`✗ ${command}: ${error.message}`);
     process.exitCode = 1;
