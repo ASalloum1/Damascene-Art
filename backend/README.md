@@ -15,16 +15,18 @@ test -f .env || cp .env.example .env
 grep -Eq '^APP_KEY=base64:.+' .env || php artisan key:generate
 touch database/database.sqlite
 php artisan migrate --seed
-php artisan serve            # http://127.0.0.1:8000
+node ../tools/dev/serve-backend.mjs   # http://127.0.0.1:8000
 ```
+
+`npm run dev` at the repository root does all of this and starts every other part too; see the [root README](../README.md#the-whole-application-with-one-command).
 
 `migrate` creates the central warehouse and online store system locations with empty location balances; it does not convert legacy `products.amount` values into location stock. The production start approved for [#64](https://github.com/ASalloum1/Damascene-Art/issues/64) has no opening inventory import: earlier app stock and orders were experimental, and actual goods enter through approved intake. [#67](https://github.com/ASalloum1/Damascene-Art/issues/67) was closed as not required, so there is no historical order attribution migration.
 
 `migrate --seed` also loads local demo data: an admin, two physical store managers, customers, a catalog, and coupons. The demo accounts are listed in `database/seeders/UserRoleSeeder.php`; all use the password `password123`. They are for local development only, and demo quantities are not production opening balances. Admins create online-manager accounts through user management; `DatabaseSeeder` does not create one. E2E stack scripts seed stock fixtures with `E2EOnlineInventorySeeder`; only the store-manager dashboard E2E stack creates the online-manager login with `E2EOnlineManagerSeeder`. Neither fixture seeder is part of normal application seeding.
 
-The optional AI gateway in `ai-services/serve_all.py` listens on port 8100, so it runs beside `php artisan serve` on 8000. The API calls the AI services directly on ports 18001 to 18003. Browser requests remain relative to the app origin through the Vite proxy.
+The optional AI gateway in `ai-services/serve_all.py` listens on port 8100, so it runs beside Laravel on 8000. The API calls the AI services directly on ports 18001 to 18003. Browser requests remain relative to the app origin through the Vite proxy.
 
-PHP's default upload limits (2 MB per file, 8 MB per request) reject the 10 MB photos that visual search and the scene editor accept, and full product forms (up to 6 images of 5 MB each). `php/uploads.ini` raises them to 12 MB per file and 32 MB per request. `php -d` flags do not reach the server process that `artisan serve` starts, so load `php/uploads.ini` through PHP's scan directory: `PHP_INI_SCAN_DIR=":$PWD/php" php artisan serve`.
+PHP's default upload limits (2 MB per file, 8 MB per request) reject the 10 MB photos that visual search and the scene editor accept, and full product forms (up to 6 images of 5 MB each). `php/uploads.ini` raises them to 12 MB per file and 32 MB per request. `php -d` flags do not reach the server process that `artisan serve` starts, so `tools/dev/php-server.mjs` loads `php/uploads.ini` through PHP's scan directory (`PHP_INI_SCAN_DIR`), checks the effective limits with PHP itself, and refuses to start when they are lower. It is the only place that starts `php artisan serve`: `node ../tools/dev/serve-backend.mjs`, `composer dev`, `npm run dev` and the three E2E stacks all go through it, and `tools/dev/tests/artisan-serve-sites.test.mjs` fails on any other. CI's `setup-php` steps set the same limits.
 
 ### Visual search with real photos
 
@@ -45,7 +47,7 @@ The import creates each product through `BackofficeService::createProduct` (cate
 
 ### Realtime (Laravel Reverb)
 
-Live internal messaging, customer support inbox updates, header notifications, and paired-phone POS scans use `BROADCAST_CONNECTION=reverb` ([ADR 0015](../decisions/0015-realtime-reverb-broadcasting.md), [ADR 0016](../decisions/0016-phone-scanner-draft-and-readiness.md)). For real-time delivery in local development, start Reverb alongside `php artisan serve`:
+Live internal messaging, customer support inbox updates, header notifications, and paired-phone POS scans use `BROADCAST_CONNECTION=reverb` ([ADR 0015](../decisions/0015-realtime-reverb-broadcasting.md), [ADR 0016](../decisions/0016-phone-scanner-draft-and-readiness.md)). For real-time delivery in local development, start Reverb alongside Laravel (`npm run dev` starts it for you):
 
 ```bash
 php artisan reverb:start --host=127.0.0.1 --port=8080

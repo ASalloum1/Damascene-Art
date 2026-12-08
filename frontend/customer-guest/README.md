@@ -32,9 +32,10 @@ this app against it, runs the tests in Chromium, and stops everything again.
    photo by its bytes: `tests/fixtures/reference.png` matches the seeded
    gallery, `tests/fixtures/visual-search-unavailable.png` gets a `503`, and
    any other photo gets no results.
-4. It starts `php artisan serve` on another free port, with
-   `backend/php/uploads.ini` raising PHP's upload limits for 10 MB photos,
-   and waits for `/up`.
+4. It checks PHP's upload limits and starts `php artisan serve` on another
+   free port through `tools/dev/php-server.mjs`, with `backend/php/uploads.ini`
+   raising them for 10 MB photos, and waits for `/up`. Limits too low for the
+   app stop the stack at boot.
 5. It starts Vite with `BACKEND_ORIGIN` pointing the server-side proxy at that backend; browser requests stay relative to the app origin.
 6. The runner waits for the app, runs the tests, then stops the script, the
    PHP server and Vite together.
