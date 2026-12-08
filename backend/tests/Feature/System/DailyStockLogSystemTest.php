@@ -4,10 +4,10 @@ namespace Tests\Feature\System;
 
 use App\Models\Cart;
 use App\Models\ProductCart;
-use App\Models\Shipping;
 use App\Models\StoreStockBalance;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -177,20 +177,8 @@ class DailyStockLogSystemTest extends TestCase
             'product_snapshot' => [
                 'product_id' => $product->id,
                 'name' => 'Inlaid Box',
-                'image' => 'box.jpg',
                 'price' => 100,
             ],
-        ]);
-        Shipping::query()->create([
-            'cart_id' => $order->id,
-            'recipient_name' => 'Customer Name',
-            'recipient_phone' => '0999000004',
-            'country' => 'Syria',
-            'street' => 'Main Road',
-            'city' => 'Damascus',
-            'shipping_type' => 'standard',
-            'wrapping_type' => 'standard',
-            'shipping_fee' => 30,
         ]);
 
         // Day 1: the branch drafts the visit; a draft moves no stock.
@@ -208,6 +196,10 @@ class DailyStockLogSystemTest extends TestCase
         $this->signInPortal($branchManager)->postJson('/api/store-manager/return-visits/'.$visitId.'/confirm', ['actual_paid' => 0])
             ->assertOk()
             ->assertJsonPath('data.visit.status', 'confirmed');
+
+        // Confirmation writes created_at and accepted_at at the same instant. Move created_at to
+        // another day so the log can only pass by following the acceptance time.
+        DB::table('customer_return_unit_acceptances')->update(['created_at' => '2026-11-20 09:00:00']);
 
         $this->getJson('/api/store-manager/daily-log?date=2026-11-19')
             ->assertOk()
