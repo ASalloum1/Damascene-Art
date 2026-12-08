@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { test } from 'node:test';
+import { readEnvFile } from '../env-file.mjs';
+import { syncSecrets } from '../secrets.mjs';
+import { assertNoSentinel, collector, makeFixture, SENTINELS, write } from './fixture.mjs';
+
+function fixture() {
+  const fx = makeFixture({
+    'backend/.env.example': 'APP_KEY=\nCHATBOT_API_KEY=\n',
+    'backend/.env': `APP_NAME="Damascene Art"\nCHATBOT_API_KEY=${SENTINELS.stale}\n# keep this comment\nSCENE_SERVICE_API_KEY=\n`,
+    'ai-services/damascene-chatbot/.env.example': 'LLM_API_KEY=\nAPI_KEY=\nTOP_K=5\n',
+    'ai-services/scene-generation/.env.example': 'GEMINI_API_KEY=your-google-ai-studio-key-here\nSCENE_SERVICE_API_KEY=change-me-shared-secret\n',
+    'ai-services/scene-generation/.env': `GEMINI_API_KEY=${SENTINELS.gemini}\nSCENE_SERVICE_API_KEY=${SENTINELS.stale}\n`,
+    'ai-services/visual-search/.env.example': 'VISUAL_SEARCH_API_KEY=change-me-shared-secret\n',
+    'ai-services/visual-search/.env': 'VISUAL_SEARCH_MIN_SCORE=0.45\n',
+  });
+  write(fx.root, path.relative(fx.root, fx.secretsFile), [
+    `GEMINI_API_KEY=${SENTINELS.gemini}`,
+    `CHATBOT_API_KEY=${SENTINELS.chatbot}`,
+    `SCENE_SERVICE_API_KEY=${SENTINELS.scene}`,
+    `VISUAL_SEARCH_API_KEY=${SENTINELS.visualSearch}`,
+    '',
+  ].join('\n'));
+  return fx;
+}
+
+const value = (layout, file, key) => readEnvFile(path.join(layout.root, file)).values.get(key);
+
+test('secrets:sync copies each shared key to both sides of its pair without printing it', () => {
+  const { layout } = fixture();
+  const out = collector();
+
+  assert.equal(syncSecrets(layout, out), 0);
+
+  assert.equal(value(layout, 'backend/.env', 'CHATBOT_API_KEY'), SENTINELS.chatbot);
+  assert.equal(value(layout, 'ai-services/damascene-chatbot/.env', 'API_KEY'), SENTINELS.chatbot);
+  assert.equal(value(layout, 'backend/.env', 'SCENE_SERVICE_API_KEY'), SENTINELS.scene);
+  assert.equal(value(layout, 'ai-services/scene-generation/.env', 'SCENE_SERVICE_API_KEY'), SENTINELS.scene);
+  assert.equal(value(layout, 'backend/.env', 'VISUAL_SEARCH_API_KEY'), SENTINELS.visualSearch);
+  assert.equal(value(layout, 'ai-services/visual-search/.env', 'VISUAL_SEARCH_API_KEY'), SENTINELS.visualSearch);
+  assertNoSentinel(assert, out.text());
+  assert.match(out.text(), /ai-services\/damascene-chatbot\/\.env: created from \.env\.example/);
+  assert.match(out.text(), /backend\/\.env: CHATBOT_API_KEY updated/);
+});
+
+test('secrets:sync copies only the shared keys and keeps every other line', () => {
+  const { layout } = fixture();
+  syncSecrets(layout, collector());
+
+  const backend = readFileSync(path.join(layout.root, 'backend/.env'), 'utf8');
+  assert.match(backend, /^APP_NAME="Damascene Art"$/m);
+  assert.match(backend, /^# keep this comment$/m);
+  // The Gemini key is not a Laravel-to-service pair, so it stays where it was put by hand.
+  assert.equal(value(layout, 'ai-services/damascene-chatbot/.env', 'LLM_API_KEY'), '');
+  assert.ok(!backend.includes(SENTINELS.gemini));
+  assert.equal(value(layout, 'ai-services/damascene-chatbot/.env', 'TOP_K'), '5');
+  assert.equal(value(layout, 'ai-services/visual-search/.env', 'VISUAL_SEARCH_MIN_SCORE'), '0.45');
+});
+
+test('a second secrets:sync changes nothing', () => {
+  const { layout } = fixture();
+  syncSecrets(layout, collector());
+  const files = ['backend/.env', 'ai-services/damascene-chatbot/.env', 'ai-services/scene-generation/.env', 'ai-services/visual-search/.env'];
+  const before = files.map((file) => readFileSync(path.join(layout.root, file), 'utf8'));
+  const out = collector();
+
+  assert.equal(syncSecrets(layout, out), 0);
+
+  assert.deepEqual(files.map((file) => readFileSync(path.join(layout.root, file), 'utf8')), before);
+  assert.doesNotMatch(out.text(), /updated|created/);
+});
+
+test('secrets:sync fails with the path when the secrets file is missing', () => {
+  const { layout, secretsFile } = makeFixture({ 'backend/.env': 'CHATBOT_API_KEY=\n' });
+  const out = collector();
+
+  assert.equal(syncSecrets(layout, out), 1);
+
+  assert.ok(out.text().includes(secretsFile));
+});
+
+test('secrets:sync reports a shared key missing from the secrets file and leaves its pair alone', () => {
+  const fx = fixture();
+  write(fx.root, path.relative(fx.root, fx.secretsFile), `CHATBOT_API_KEY=${SENTINELS.chatbot}\nSCENE_SERVICE_API_KEY=\n`);
+  const out = collector();
+
+  assert.equal(syncSecrets(fx.layout, out), 1);
+
+  assert.match(out.text(), /SCENE_SERVICE_API_KEY.*(missing|empty)/);
+  assert.match(out.text(), /VISUAL_SEARCH_API_KEY.*(missing|empty)/);
+  assert.equal(value(fx.layout, 'ai-services/scene-generation/.env', 'SCENE_SERVICE_API_KEY'), SENTINELS.stale);
+  assertNoSentinel(assert, out.text());
+});

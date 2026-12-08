@@ -1,0 +1,83 @@
+// Where the parts of the repository live, their fixed local ports, and which keys
+// must match between Laravel and the AI services. Tests build the same layout over a
+// temporary folder (tests/fixture.mjs).
+import { homedir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+export const DEFAULT_SECRETS_FILE = path.join(homedir(), '.config/damascene-art/ai-secrets.env');
+
+export const PORTS = {
+  backend: 8000,
+  reverb: 8080,
+  // Unified mode: the gateway is the public origin; the apps' Vite servers sit behind it.
+  gateway: 5173,
+  customerBehindGateway: 5176,
+  adminBehindGateway: 5177,
+  storeBehindGateway: 5178,
+  // Separate-ports mode.
+  customer: 5173,
+  admin: 5174,
+  store: 5175,
+  chatbot: 18001,
+  visualSearch: 18002,
+  scene: 18003,
+};
+
+function service(root, key, name, folder, port) {
+  const dir = path.join(root, 'ai-services', folder);
+  return {
+    key,
+    name,
+    dir,
+    port,
+    envFile: path.join(dir, '.env'),
+    exampleFile: path.join(dir, '.env.example'),
+    configFile: path.join(dir, 'app', 'config.py'),
+    requirementsFile: path.join(dir, 'requirements.txt'),
+    python: path.join(dir, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python'),
+  };
+}
+
+export function createLayout({ root = REPO_ROOT, secretsFile = process.env.DAMASCENE_SECRETS_FILE || DEFAULT_SECRETS_FILE, stateDir } = {}) {
+  const backendDir = path.join(root, 'backend');
+  const frontendDir = path.join(root, 'frontend');
+  const app = (key, folder) => ({ key, name: key, dir: path.join(frontendDir, folder) });
+  return {
+    root,
+    secretsFile,
+    stateDir: stateDir ?? path.join(root, '.dev'),
+    backend: {
+      dir: backendDir,
+      envFile: path.join(backendDir, '.env'),
+      exampleFile: path.join(backendDir, '.env.example'),
+    },
+    frontendDir,
+    apps: {
+      customer: app('customer', 'customer-guest'),
+      admin: app('admin', 'Admin-panel'),
+      store: app('store', 'store-manager-dashboard'),
+    },
+    services: {
+      chatbot: service(root, 'chatbot', 'chatbot', 'damascene-chatbot', PORTS.chatbot),
+      // CUDA builds of torch (see the service's requirements.txt).
+      visualSearch: { ...service(root, 'visualSearch', 'visual-search', 'visual-search', PORTS.visualSearch), extraIndexUrl: 'https://download.pytorch.org/whl/cu121' },
+      scene: service(root, 'scene', 'scene-generation', 'scene-generation', PORTS.scene),
+    },
+  };
+}
+
+// A path as shown to people: relative to the repository root when it is inside it.
+export function shown(layout, file) {
+  const relative = path.relative(layout.root, file);
+  return relative.startsWith('..') ? file : relative;
+}
+
+// Keys that must hold the same value in backend/.env and in a service's .env. Each pair's
+// value is kept in the secrets file outside the repository under `secret`.
+export const KEY_PAIRS = [
+  { secret: 'CHATBOT_API_KEY', laravelKey: 'CHATBOT_API_KEY', service: 'chatbot', serviceKey: 'API_KEY' },
+  { secret: 'SCENE_SERVICE_API_KEY', laravelKey: 'SCENE_SERVICE_API_KEY', service: 'scene', serviceKey: 'SCENE_SERVICE_API_KEY' },
+  { secret: 'VISUAL_SEARCH_API_KEY', laravelKey: 'VISUAL_SEARCH_API_KEY', service: 'visualSearch', serviceKey: 'VISUAL_SEARCH_API_KEY' },
+];

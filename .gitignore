@@ -113,3 +113,6 @@ vendor/
 /backend/.zed/
 Homestead.json
 Homestead.yaml
+
+# npm run dev state and per-part logs
+.dev/
