@@ -7,7 +7,7 @@
 import { spawn } from 'node:child_process';
 import { createWriteStream, mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { isTreeRunning, isWindows, signalTree } from './process-tree.mjs';
+import { isTreeRunning, isWindows, signalTree, terminate } from './process-tree.mjs';
 import { redactor } from './redact.mjs';
 import { describe, removeState, writeState } from './state.mjs';
 
@@ -51,35 +51,25 @@ export async function runSupervised({
   const done = new Promise((resolve) => { finished = resolve; });
   const say = (stream, text) => stream.write(`[dev] ${text}\n`);
 
-  function shutdown(code) {
+  async function shutdown(code) {
     if (stopping) return;
     stopping = true;
-    for (const { child } of running) signalTree(child, 'SIGTERM');
-
-    const startedAt = Date.now();
-    let killSent = false;
-    const poll = setInterval(() => {
-      const alive = running.filter(({ child }) => isTreeRunning(child));
-      const elapsed = Date.now() - startedAt;
-      if (alive.length && elapsed < giveUpAfterMs) {
-        if (!killSent && elapsed >= killAfterMs) {
-          killSent = true;
-          for (const { child } of alive) signalTree(child, 'SIGKILL');
-        }
-        return;
-      }
-      clearInterval(poll);
-      if (alive.length) {
-        say(err, `shutdown: gave up waiting for ${alive.map(({ job }) => job.name).join(', ')}; their ports may still be in use (npm run stop)`);
-      } else {
-        removeState(stateDir);
-      }
-      for (const { splitters, log } of running) {
-        for (const splitter of splitters) splitter.flush();
-        log.end();
-      }
-      finished(code);
-    }, 100);
+    const alive = await terminate(running, {
+      signal: ({ child }, signal) => signalTree(child, signal),
+      isRunning: ({ child }) => isTreeRunning(child),
+      killAfterMs,
+      giveUpAfterMs,
+    });
+    if (alive.length) {
+      say(err, `shutdown: gave up waiting for ${alive.map(({ job }) => job.name).join(', ')}; their ports may still be in use (npm run stop)`);
+    } else {
+      removeState(stateDir);
+    }
+    for (const { splitters, log } of running) {
+      for (const splitter of splitters) splitter.flush();
+      log.end();
+    }
+    finished(code);
   }
 
   for (const job of jobs) {

@@ -1,6 +1,7 @@
 // Health of the running parts: each part with an address must answer it with a success
 // status within the timeout; a part without one (the queue worker) is up while its
 // processes run. Rows: { name, state: 'up' | 'down' | 'skipped', detail, fix }.
+import { sleep } from './wait.mjs';
 
 export async function probe(url, { timeoutMs = 5000 } = {}) {
   try {
@@ -24,8 +25,6 @@ export async function checkHealth(parts, { timeoutMs = 5000, isRunning = () => f
     return up ? { name: part.name, state: 'up', detail } : { name: part.name, state: 'down', detail, fix: part.fix };
   }));
 }
-
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Right after a start: parts load models and caches, so each part is probed until it is up,
 // its processes have exited, the run is stopping, or the deadline passes.

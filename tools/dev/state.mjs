@@ -4,7 +4,7 @@
 // so a PID the system has since given to another program is never touched.
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { groupRunning, processAlive, processStartToken, signalGroup } from './process-tree.mjs';
+import { groupRunning, processAlive, processStartToken, signalGroup, terminate } from './process-tree.mjs';
 
 const stateFile = (stateDir) => path.join(stateDir, 'state.json');
 
@@ -47,17 +47,6 @@ export function runningLauncher(stateDir) {
   return state?.launcher && sameProcess(state.launcher) ? state.launcher : null;
 }
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-async function waitFor(condition, timeoutMs) {
-  const deadline = Date.now() + timeoutMs;
-  while (!condition()) {
-    if (Date.now() >= deadline) return false;
-    await sleep(100);
-  }
-  return true;
-}
-
 export async function stopRecorded(stateDir, { out = console.log, killAfterMs = 10_000, giveUpAfterMs = 15_000 } = {}) {
   const state = readState(stateDir);
   if (!state) {
@@ -68,10 +57,18 @@ export async function stopRecorded(stateDir, { out = console.log, killAfterMs = 
   // A launcher that is still running stops its own parts, as on Ctrl+C.
   if (state.launcher && sameProcess(state.launcher)) {
     out(`asking npm run dev (pid ${state.launcher.pid}) to stop`);
-    process.kill(state.launcher.pid, 'SIGTERM');
-    if (!(await waitFor(() => !processAlive(state.launcher.pid), giveUpAfterMs))) {
-      process.kill(state.launcher.pid, 'SIGKILL');
-    }
+    await terminate([state.launcher], {
+      signal: ({ pid }, signal) => {
+        try {
+          process.kill(pid, signal);
+        } catch {
+          // ESRCH: it has just exited.
+        }
+      },
+      isRunning: ({ pid }) => processAlive(pid),
+      killAfterMs: giveUpAfterMs,
+      giveUpAfterMs,
+    });
   }
 
   // Whatever is left, such as the parts of a launcher that was killed.
@@ -80,11 +77,7 @@ export async function stopRecorded(stateDir, { out = console.log, killAfterMs = 
   for (const job of jobs) {
     if (!left.includes(job)) out(`✓ ${job.name} already stopped`);
   }
-  for (const job of left) signalGroup(job.pid, 'SIGTERM');
-  if (!(await waitFor(() => !left.some(partRunning), killAfterMs))) {
-    for (const job of left.filter(partRunning)) signalGroup(job.pid, 'SIGKILL');
-    await waitFor(() => !left.some(partRunning), giveUpAfterMs - killAfterMs);
-  }
+  await terminate(left, { signal: (job, signal) => signalGroup(job.pid, signal), isRunning: partRunning, killAfterMs, giveUpAfterMs });
 
   let status = 0;
   for (const job of left) {

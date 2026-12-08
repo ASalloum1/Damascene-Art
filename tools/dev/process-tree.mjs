@@ -4,6 +4,7 @@
 // it started, or `php artisan serve` and its `php -S`.
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
+import { waitFor } from './wait.mjs';
 
 export const isWindows = process.platform === 'win32';
 
@@ -80,6 +81,17 @@ export function processAlive(pid) {
   } catch (error) {
     return error.code === 'EPERM';
   }
+}
+
+// The one way the dev tools stop processes: SIGTERM to every target, SIGKILL to those still
+// running after killAfterMs, then a wait until giveUpAfterMs. Returns the targets still running.
+export async function terminate(targets, { signal, isRunning, killAfterMs, giveUpAfterMs }) {
+  for (const target of targets) signal(target, 'SIGTERM');
+  if (!(await waitFor(() => !targets.some(isRunning), killAfterMs))) {
+    for (const target of targets.filter(isRunning)) signal(target, 'SIGKILL');
+    await waitFor(() => !targets.some(isRunning), giveUpAfterMs - killAfterMs);
+  }
+  return targets.filter(isRunning);
 }
 
 // Identifies one process instance across PID reuse: its start time.
