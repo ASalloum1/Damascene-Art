@@ -29,7 +29,7 @@ This repository holds the whole platform: the Laravel API, the three React front
 | `ai-services/visual-search/` | Image similarity search service |
 | `ai-services/scene-generation/` | Marketing scene generation service |
 | `ai-services/serve_all.py` | Starts the three AI services behind one gateway port |
-| `docs/` | Requirements, architecture, brand identity, academic report, and the API reference ([docs/api.md](docs/api.md)) |
+| `docs/` | Requirements, brand identity, the API reference ([docs/api.md](docs/api.md)), agent workflows, approved design references, audits and QA evidence |
 | `decisions/` | Architecture decision records |
 | `.github/` | Issue and PR templates, CI workflow |
 
