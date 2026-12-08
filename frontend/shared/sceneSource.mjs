@@ -15,6 +15,19 @@ export function sameOriginImagePath(url, origin) {
 }
 
 /**
+ * The gallery photo a scene is generated from (#97 §3): the picked one while it is still in the
+ * gallery, otherwise the primary, otherwise the first photo; null without photos.
+ */
+export function activeSceneSource(images, sourceImageId) {
+  if (!Array.isArray(images) || images.length === 0) return null;
+  if (sourceImageId != null) {
+    const picked = images.find((image) => image.id === sourceImageId);
+    if (picked) return picked;
+  }
+  return images.find((image) => image.isPrimary) || images[0];
+}
+
+/**
  * The chosen gallery photo as a `File` for scene generation: a local upload as is, a saved photo
  * fetched through this origin.
  */

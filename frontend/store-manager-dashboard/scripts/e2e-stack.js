@@ -129,6 +129,9 @@ const backendEnv = {
   REVERB_SERVER_PORT: String(reverbPort),
   SCENE_SERVICE_URL: sceneServiceUrl,
   SCENE_SERVICE_API_KEY: 'e2e-scene-key',
+  // The suites generate several scenes a minute; keep the staff scene limiter out of their way.
+  SCENE_STAFF_PER_MINUTE: '120',
+  SCENE_STAFF_PER_DAY: '1000',
 };
 
 ensurePublicStorageLink(backendEnv);

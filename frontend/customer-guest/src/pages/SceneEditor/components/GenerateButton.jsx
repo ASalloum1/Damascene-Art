@@ -5,6 +5,7 @@
 // in-place so the user always understands why the button is disabled.
 
 import { Sparkles, Loader2 } from 'lucide-react';
+import { sceneEditorCopy } from '../sceneEditorCopy.js';
 import styles from '../SceneEditor.module.css';
 
 export function GenerateButton({
@@ -12,6 +13,7 @@ export function GenerateButton({
   disabled = false,
   generating = false,
   throttleRemaining = 0,
+  t = sceneEditorCopy(false),
 }) {
   const isThrottled = throttleRemaining > 0;
   const blocked = disabled || generating || isThrottled;
@@ -19,13 +21,13 @@ export function GenerateButton({
   let label;
   let icon;
   if (generating) {
-    label = 'جاري التوليد…';
+    label = t.generating;
     icon = <Loader2 size={18} className={styles.spinIcon} aria-hidden="true" />;
   } else if (isThrottled) {
-    label = `انتظر ${throttleRemaining}s`;
+    label = t.wait(throttleRemaining);
     icon = <Sparkles size={18} aria-hidden="true" />;
   } else {
-    label = 'توليد المشهد';
+    label = t.generate;
     icon = <Sparkles size={18} aria-hidden="true" />;
   }
 

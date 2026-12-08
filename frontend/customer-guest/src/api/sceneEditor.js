@@ -43,22 +43,28 @@ function buildAuthHeaders() {
 
 const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB — must match backend limit
+const DEFAULT_IMAGE_MESSAGES = {
+  imageRequired: 'يرجى اختيار صورة',
+  imageType: 'نوع الصورة غير مدعوم. الأنواع المدعومة: JPEG، PNG، WebP',
+  imageSize: 'حجم الصورة يتجاوز 10 ميجابايت',
+};
 
 /**
  * Validate a candidate image File / Blob. Returns `null` when valid, or an
- * Arabic-language error string the caller can render directly.
+ * error string the caller can render directly (Arabic unless `messages` is given).
  *
  * @param {File|Blob|null|undefined} file
+ * @param {{ imageRequired: string, imageType: string, imageSize: string }} [messages]
  * @returns {string|null}
  */
-export function validateImage(file) {
-  if (!file) return 'يرجى اختيار صورة';
+export function validateImage(file, messages = DEFAULT_IMAGE_MESSAGES) {
+  if (!file) return messages.imageRequired;
   const type = file.type || '';
   if (!ALLOWED_MIME_TYPES.includes(type)) {
-    return 'نوع الصورة غير مدعوم. الأنواع المدعومة: JPEG، PNG، WebP';
+    return messages.imageType;
   }
   if (typeof file.size === 'number' && file.size > MAX_IMAGE_BYTES) {
-    return 'حجم الصورة يتجاوز 10 ميجابايت';
+    return messages.imageSize;
   }
   return null;
 }

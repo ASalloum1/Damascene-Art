@@ -106,6 +106,65 @@ jobs:
       - name: Byte-compile every Python file
         run: python -m compileall -q ai-services
 
+      # Fakes stand in for DINOv2 and FAISS, so no torch or model weights.
+      - name: Visual-search contract tests
+        working-directory: ai-services/visual-search
+        run: |
+          python -m venv "$RUNNER_TEMP/visual-search-venv"
+          "$RUNNER_TEMP/visual-search-venv/bin/pip" install --quiet -r requirements-test.txt
+          "$RUNNER_TEMP/visual-search-venv/bin/python" -m pytest -q
+
+  # Chatbot contract tests on a fake LLM and fake embeddings: no chromadb,
+  # no sentence-transformers, no model weights, no provider key.
+  chatbot-tests:
+    name: AI services (chatbot tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai-services/damascene-chatbot
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: ai-services/damascene-chatbot/requirements-test.txt
+
+      - name: Install test dependencies
+        run: python -m pip install -r requirements-test.txt
+
+      - name: Run tests
+        run: python -m pytest -q
+
+  # Scene-generation contract tests: a fake Gemini client, no key and no network.
+  ai-scene-generation:
+    name: AI services (scene-generation tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai-services/scene-generation
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            ai-services/scene-generation/requirements.txt
+            ai-services/scene-generation/requirements-test.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt -r requirements-test.txt
+
+      - name: Run tests
+        run: python -m pytest -q tests
+
   # Browser tests for the customer site against a seeded backend. Its own job,
   # so it can be made a required check (or not) independently of the others.
   e2e:

@@ -22,7 +22,26 @@ php artisan serve            # http://127.0.0.1:8000
 
 `migrate --seed` also loads local demo data: an admin, two physical store managers, customers, a catalog, and coupons. The demo accounts are listed in `database/seeders/UserRoleSeeder.php`; all use the password `password123`. They are for local development only, and demo quantities are not production opening balances. Admins create online-manager accounts through user management; `DatabaseSeeder` does not create one. E2E stack scripts seed stock fixtures with `E2EOnlineInventorySeeder`; only the store-manager dashboard E2E stack creates the online-manager login with `E2EOnlineManagerSeeder`. Neither fixture seeder is part of normal application seeding.
 
-The AI gateway in `ai-services/serve_all.py` also defaults to port 8000. If you run both, start this API on another port (`php artisan serve --port=8001`) and set the Vite server's `BACKEND_ORIGIN=http://127.0.0.1:8001`. Browser requests remain relative to the app origin through the Vite proxy.
+The optional AI gateway in `ai-services/serve_all.py` listens on port 8100, so it runs beside `php artisan serve` on 8000. The API calls the AI services directly on ports 18001 to 18003. Browser requests remain relative to the app origin through the Vite proxy.
+
+PHP's default upload limits (2 MB per file, 8 MB per request) reject the 10 MB photos that visual search and the scene editor accept, and full product forms (up to 6 images of 5 MB each). `php/uploads.ini` raises them to 12 MB per file and 32 MB per request. `php -d` flags do not reach the server process that `artisan serve` starts, so load `php/uploads.ini` through PHP's scan directory: `PHP_INI_SCAN_DIR=":$PWD/php" php artisan serve`.
+
+### Visual search with real photos
+
+Set `VISUAL_SEARCH_SERVICE_URL` and the shared `VISUAL_SEARCH_API_KEY` (see `.env.example` and `ai-services/visual-search/.env.example`), then:
+
+```bash
+# Products and galleries from a photo folder (one subfolder per category); never commit the photos.
+php artisan products:import-owner-photos "/path/to/photos" --dry-run
+php artisan products:import-owner-photos "/path/to/photos" --exclude="Category/Product 1/held-out.jpg" --exclude="Category/loose.jpg"
+php artisan product-images:sync-visual-search --limit=1000   # repeat until no work is pending
+
+# Measure the #93 criteria through POST /api/visual-search; --raw adds unfiltered service scores
+# for calibrating VISUAL_SEARCH_MIN_SCORE. The output folder must be outside the repository.
+php artisan visual-search:live-round manifest.json /path/outside/repo --base-url=http://127.0.0.1:8000 --raw
+```
+
+The import creates each product through `BackofficeService::createProduct` (categories named after folders, in the central warehouse unless `--store` is given, with placeholder `--price=100` and `--quantity=10`), so photos take the normal gallery path and the visual-search outbox. Photos above 5 MB are shrunk to an upright JPEG with ImageMagick (`magick` or `convert` must be installed). Each `--exclude` is a path relative to the folder (or a path suffix) and must match exactly one photo; `--dry-run` lists what it excludes. The manifest lists `{"queries": [{"query": "photo.jpg", "expected": "product name" | "none", "case": "exact" | "other_photo"}]}`, with paths relative to the manifest.
 
 ### Realtime (Laravel Reverb)
 

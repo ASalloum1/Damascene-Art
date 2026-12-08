@@ -31,6 +31,15 @@ class SceneGenerationService
 
     public const MARKETING_DRAFT_DIRECTORY = 'scenes/marketing-drafts';
 
+    public const UNAVAILABLE_MESSAGE = 'خدمة توليد المشاهد غير متاحة حالياً. يرجى المحاولة بعد قليل.';
+
+    /**
+     * A customer edit becomes the custom-order reference photo, which StoreSpecialOrderRequest
+     * caps at 2048 KB. The service re-encodes larger edits (ADR 0026); anything still larger
+     * would fail at checkout, so it is refused here.
+     */
+    public const CUSTOMER_EDIT_MAX_BYTES = 2048 * 1024;
+
     /** Sniffed MIME type of the returned bytes => file extension. */
     private const IMAGE_EXTENSIONS = [
         'image/jpeg' => 'jpg',
@@ -135,8 +144,7 @@ class SceneGenerationService
 
         $encoded = $response->json('image_base64');
         $bytes = is_string($encoded) ? base64_decode($encoded, true) : false;
-        // The service labels every image "image/png", but the model may
-        // return JPEG, so trust the bytes, not the label.
+        // Trust the bytes, not the image_mime label (older services labelled JPEG as PNG).
         $mime = is_string($bytes) && $bytes !== ''
             ? (new \finfo(FILEINFO_MIME_TYPE))->buffer($bytes)
             : false;
@@ -145,6 +153,15 @@ class SceneGenerationService
             Log::error('SceneGenerationService::createCustomerEdit got a response without a usable image.', [
                 'customer_id' => $customer->id,
                 'status' => $response->status(),
+            ]);
+
+            return null;
+        }
+
+        if (strlen($bytes) > self::CUSTOMER_EDIT_MAX_BYTES) {
+            Log::error('SceneGenerationService::createCustomerEdit got an image above the custom-order photo limit.', [
+                'customer_id' => $customer->id,
+                'bytes' => strlen($bytes),
             ]);
 
             return null;

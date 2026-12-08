@@ -51,10 +51,15 @@ class ChatbotService
         }
 
         if ($response->failed()) {
-            // Status only: the upstream body can echo the customer's message.
+            // Status and the service's error code only: the rest of the
+            // upstream body can echo the customer's message. Every failure,
+            // the provider's own 429 included, reaches the customer as 503;
+            // the customer's 429 is this app's 'chat' rate limiter.
+            $code = $response->json('detail.code');
             Log::error('ChatbotService::chat got an error from the chatbot service.', [
                 'session' => $upstreamSessionId,
                 'status' => $response->status(),
+                'code' => is_string($code) ? $code : null,
             ]);
 
             return null;
@@ -100,9 +105,14 @@ class ChatbotService
             return null;
         }
 
-        if ($response->failed() || $response->json('status') !== 'ok') {
+        // Ready only with an ingested knowledge base: an empty index makes
+        // every answer vague (#93 section 2, case 6).
+        $kbSize = (int) $response->json('kb_size', 0);
+
+        if ($response->failed() || $response->json('status') !== 'ok' || $kbSize <= 0) {
             Log::warning('ChatbotService::health reported the chatbot service unhealthy.', [
                 'status' => $response->status(),
+                'kb_size' => $kbSize,
             ]);
 
             return null;
@@ -110,7 +120,7 @@ class ChatbotService
 
         return [
             'status' => 'ok',
-            'kb_size' => (int) $response->json('kb_size', 0),
+            'kb_size' => $kbSize,
             'model' => (string) $response->json('model', ''),
         ];
     }

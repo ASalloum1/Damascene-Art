@@ -6,6 +6,7 @@ use App\Http\Controllers\ChatbotController;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class ChatbotProxyTest extends TestCase
@@ -123,6 +124,38 @@ class ChatbotProxyTest extends TestCase
             ->assertExactJson(['message' => ChatbotController::UNAVAILABLE_MESSAGE]);
     }
 
+    /**
+     * @return array<string, array{int, string}>
+     */
+    public static function upstreamFailures(): array
+    {
+        return [
+            'missing provider key' => [503, 'llm_not_configured'],
+            'provider rejected the key' => [502, 'provider_auth'],
+            'provider quota' => [429, 'provider_rate_limited'],
+            'provider down' => [503, 'provider_unavailable'],
+            'provider timeout' => [504, 'provider_timeout'],
+        ];
+    }
+
+    #[DataProvider('upstreamFailures')]
+    public function test_provider_failures_reach_the_customer_as_503_without_details(int $status, string $code): void
+    {
+        Http::fake([
+            self::SERVICE_URL.'/chat' => Http::response([
+                'detail' => ['code' => $code, 'message' => 'raw provider text https://llm.provider.invalid key=sk-leak'],
+            ], $status),
+        ]);
+
+        $response = $this->postJson('/api/chat', ['message' => 'مرحبا', 'session_id' => 's']);
+
+        $response
+            ->assertStatus(503)
+            ->assertExactJson(['message' => ChatbotController::UNAVAILABLE_MESSAGE]);
+        $this->assertStringNotContainsString('provider', $response->getContent());
+        $this->assertStringNotContainsString('sk-leak', $response->getContent());
+    }
+
     public function test_missing_service_url_returns_503_without_calling_out(): void
     {
         config(['services.chatbot.url' => '']);
@@ -174,9 +207,39 @@ class ChatbotProxyTest extends TestCase
         }
 
         $this->postJson('/api/chat', ['message' => 'مرحبا', 'session_id' => 's'])
-            ->assertStatus(429);
+            ->assertStatus(429)
+            ->assertHeader('Retry-After')
+            ->assertExactJson([
+                'error_code' => 'rate_limited',
+                'message' => ChatbotController::RATE_LIMITED_MESSAGE,
+            ]);
 
         Http::assertSentCount(10);
+    }
+
+    public function test_service_failures_count_toward_the_chat_limit(): void
+    {
+        Http::fake([
+            self::SERVICE_URL.'/chat' => Http::response(['detail' => ['code' => 'provider_unavailable']], 503),
+        ]);
+
+        for ($i = 0; $i < 10; $i++) {
+            $this->postJson('/api/chat', ['message' => 'مرحبا', 'session_id' => 's'])->assertStatus(503);
+        }
+
+        $this->postJson('/api/chat', ['message' => 'مرحبا', 'session_id' => 's'])->assertStatus(429);
+    }
+
+    public function test_chat_limit_is_configurable(): void
+    {
+        config(['services.chatbot.per_minute' => 2]);
+        Http::fake([
+            self::SERVICE_URL.'/chat' => Http::response(['response' => 'أهلاً', 'session_id' => 'x']),
+        ]);
+
+        $this->postJson('/api/chat', ['message' => 'مرحبا', 'session_id' => 's'])->assertOk();
+        $this->postJson('/api/chat', ['message' => 'مرحبا', 'session_id' => 's'])->assertOk();
+        $this->postJson('/api/chat', ['message' => 'مرحبا', 'session_id' => 's'])->assertStatus(429);
     }
 
     public function test_health_passes_through_service_status(): void
@@ -196,6 +259,36 @@ class ChatbotProxyTest extends TestCase
                 'kb_size' => 2035,
                 'model' => 'gemini-2.5-flash',
             ]);
+    }
+
+    public function test_health_returns_503_when_the_knowledge_base_is_empty(): void
+    {
+        Http::fake([
+            self::SERVICE_URL.'/health' => Http::response([
+                'status' => 'ok',
+                'kb_size' => 0,
+                'model' => 'gemini-2.5-flash',
+            ]),
+        ]);
+
+        $this->getJson('/api/chat/health')
+            ->assertStatus(503)
+            ->assertExactJson(['message' => ChatbotController::UNAVAILABLE_MESSAGE]);
+    }
+
+    public function test_health_returns_503_when_the_service_reports_degraded(): void
+    {
+        Http::fake([
+            self::SERVICE_URL.'/health' => Http::response([
+                'status' => 'degraded',
+                'kb_size' => 0,
+                'model' => 'gemini-2.5-flash',
+            ], 503),
+        ]);
+
+        $this->getJson('/api/chat/health')
+            ->assertStatus(503)
+            ->assertExactJson(['message' => ChatbotController::UNAVAILABLE_MESSAGE]);
     }
 
     public function test_health_returns_503_when_service_is_down(): void

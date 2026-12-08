@@ -56,7 +56,7 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::get('products/{product}/images', [ProductImageGalleryController::class, 'index'])->whereNumber('product');
     Route::post('product-requests', [PortalController::class, 'storeProductRequest']);
     Route::get('product-requests', [PortalController::class, 'productRequests']);
-    Route::post('product-requests/{productRequest}/scene', [PortalController::class, 'generateProductRequestScene'])->whereNumber('productRequest');
+    Route::post('product-requests/{productRequest}/scene', [PortalController::class, 'generateProductRequestScene'])->whereNumber('productRequest')->middleware('throttle:scene-staff');
     Route::post('product-requests/{productRequest}/gallery/scene', [PortalController::class, 'addProductRequestSceneToGallery'])->whereNumber('productRequest');
     Route::get('orders', [PortalController::class, 'orders']);
     Route::get('orders/{order}', [PortalController::class, 'showOrder']);

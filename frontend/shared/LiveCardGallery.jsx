@@ -6,6 +6,7 @@
 import { useCallback, useRef, useState } from 'react';
 import MarketingSceneSection from './MarketingSceneSection.jsx';
 import ProductGalleryEditor from './ProductGalleryEditor.jsx';
+import { isPublicationPending } from './marketingSceneCopy.mjs';
 import { sceneSourceFile } from './sceneSource.mjs';
 
 const EMPTY_SCENE = { id: null, url: '' };
@@ -26,6 +27,8 @@ export default function LiveCardGallery({ productId, productName, imagesApi, sce
   const [sceneAdded, setSceneAdded] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [sceneError, setSceneError] = useState('');
+  // ADR 0011: the scene was approved but not yet copied to the gallery; the same save retries it.
+  const [publicationPending, setPublicationPending] = useState(false);
   const loadsRef = useRef(0);
   const themeIdRef = useRef(null);
 
@@ -50,6 +53,7 @@ export default function LiveCardGallery({ productId, productName, imagesApi, sce
       const generated = await sceneApi.generateMarketingScene({ imageFile, themeId, productId });
       setScene({ id: generated.id, url: generated.image_url });
       setSceneAdded(false);
+      setPublicationPending(false);
     } catch (error) {
       console.error('LiveCardGallery.generate: scene generation failed', { productId, status: error?.status, errorCode: error?.errorCode });
       setSceneError(english ? 'The marketing scene could not be generated. Try again.' : 'تعذّر توليد المشهد التسويقي. حاول مجدداً.');
@@ -65,11 +69,18 @@ export default function LiveCardGallery({ productId, productName, imagesApi, sce
     setSceneError('');
     try {
       await sceneApi.saveMarketingScene(scene.id);
+      setPublicationPending(false);
       setReloadKey((key) => key + 1);
     } catch (error) {
       setSceneAdded(false);
       console.error('LiveCardGallery.addSceneToGallery: scene save failed', { productId, sceneId: scene.id, status: error?.status });
-      setSceneError(error?.status === 422
+      const pending = isPublicationPending(error);
+      setPublicationPending(pending);
+      setSceneError(pending
+        ? (english
+          ? 'The scene is approved but still waiting to publish to the gallery. Its image is saved: retry publishing.'
+          : 'اعتُمد المشهد، لكنه ينتظر النشر في المعرض. بقيت صورته محفوظة: أكمل النشر.')
+        : error?.status === 422
         ? (english ? 'The gallery already has 5 photos. Delete one, then add the scene.' : 'اكتمل المعرض بخمس صور. احذف صورة ثم أضف المشهد.')
         : (english ? 'The scene could not be added to the gallery. Try again.' : 'تعذّرت إضافة المشهد إلى المعرض. حاول مجدداً.'));
     }
@@ -95,6 +106,7 @@ export default function LiveCardGallery({ productId, productName, imagesApi, sce
         onGenerate={generate}
         onAddSceneToGallery={addSceneToGallery}
         sceneAdded={sceneAdded}
+        addLabel={publicationPending ? (english ? 'Retry scene publishing' : 'إكمال نشر المشهد') : ''}
         english={english}
       />
     </>

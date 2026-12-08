@@ -1,13 +1,16 @@
 import React, { useCallback } from 'react';
 import { Star, ImageIcon } from 'lucide-react';
 import { resolveImageUrl } from '../../utils/imageUrl.js';
+import { DEFAULT_VISUAL_SEARCH_COPY } from './visualSearchCopy.js';
 import styles from './ResultCard.module.css';
 
-function ResultCardImpl({ result, onProductClick }) {
+function ResultCardImpl({ result, onProductClick, copy = DEFAULT_VISUAL_SEARCH_COPY }) {
   const { product, matched_image_url, similarity_score, rank } = result;
 
   const showBadge = Number.isFinite(similarity_score) && similarity_score >= 0.5;
   const percent = showBadge ? Math.round(similarity_score * 100) : null;
+  // Out-of-stock products stay in the results, marked like the storefront.
+  const soldOut = product?.in_stock === false;
 
   const matchedSrc = resolveImageUrl(matched_image_url);
   const thumbSrc = resolveImageUrl(product?.thumbnail_url);
@@ -22,7 +25,7 @@ function ResultCardImpl({ result, onProductClick }) {
       type="button"
       className={styles.card}
       onClick={handleClick}
-      aria-label={`عرض المنتج: ${product?.name ?? ''}`}
+      aria-label={copy.viewProduct(product?.name ?? '')}
     >
       <div className={styles.imageArea}>
         {imgSrc ? (
@@ -41,12 +44,13 @@ function ResultCardImpl({ result, onProductClick }) {
         {showBadge ? (
           <span
             className={styles.similarityBadge}
-            aria-label={`نسبة التطابق ${percent} بالمئة`}
+            aria-label={copy.matchLabel(percent)}
           >
             <Star size={12} fill="currentColor" strokeWidth={0} aria-hidden="true" />
-            <span aria-hidden="true">{percent}% تطابق</span>
+            <span aria-hidden="true">{copy.matchBadge(percent)}</span>
           </span>
         ) : null}
+        {soldOut ? <span className={styles.stockBadge}>{copy.outOfStock}</span> : null}
       </div>
 
       <div className={styles.body}>
@@ -54,7 +58,7 @@ function ResultCardImpl({ result, onProductClick }) {
           <p className={styles.category}>{product.category.name}</p>
         ) : null}
         <h3 className={styles.name}>{product?.name}</h3>
-        <p className={styles.price}>{product?.price} ر.س</p>
+        <p className={styles.price}>{product?.price} $</p>
       </div>
     </button>
   );

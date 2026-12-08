@@ -90,17 +90,17 @@ All API endpoints shall respond within acceptable time limits.
 - **POST/PUT requests** (add to cart, update): ≤ 400ms
 - **Authentication requests** (login, register): ≤ 600ms
 - **Search requests:** ≤ 800ms
-- **AI Chatbot requests:** ≤ 5 seconds (with streaming response)
-- **Visual Search:** ≤ 7 seconds
+- **AI features** (chatbot, visual search, scene generation): see NFR-P06
 
 **Measurement Conditions:**
 - Measured from server-side (excluding network latency)
 - 95th percentile
 - Under normal load (≤ 100 concurrent users)
+- These conditions apply to non-AI endpoints; AI features are measured as in NFR-P06
 
 **Acceptance Criteria:**
-- [ ] All API endpoints meet target response times
-- [ ] No endpoint exceeds 10 seconds (timeout)
+- [ ] All non-AI API endpoints meet target response times
+- [ ] No non-AI endpoint exceeds 10 seconds (timeout); AI endpoints follow the ceilings in NFR-P06
 - [ ] Database queries optimized (no N+1 problems)
 - [ ] Proper indexing on frequently queried fields
 
@@ -206,6 +206,61 @@ Database operations shall be optimized for fast data retrieval and manipulation.
 - Use Laravel's eager loading
 - Monitor and log slow queries
 - Regular database optimization (ANALYZE, OPTIMIZE)
+
+---
+
+### NFR-P06: AI Feature Response Time
+
+**Priority:** High  
+**Category:** Performance  
+**Decision:** Approved by the project owner on 2026-12-07; replaces the per-answer limits in issue #93 (visual search ≤ 7 s, chatbot ≤ 10 s, scene ≤ 30 s per image) with the percentile targets below.
+
+**Requirement:**  
+Each AI feature shall give immediate visible feedback, return its result within the
+targets below, and keep the user informed and in control while waiting.
+
+**Specific Metrics (user-perceived, measured in the browser from the user's action to the rendered result):**
+
+| Feature | First visible feedback | Total time p50 | Total time p95 | Hard ceiling (error + retry shown) |
+| --- | --- | --- | --- | --- |
+| Visual search (upload ≤ 10 MB → results grid) | ≤ 0.4 s | ≤ 2 s | ≤ 5 s (no sample > 7 s) | 30 s |
+| Chatbot, non-streaming (send → full answer shown) | ≤ 0.4 s (user message + typing indicator) | ≤ 5 s | ≤ 10 s | 40 s provider / 60 s client |
+| Chatbot, streaming (if implemented) | first answer text (TTFT) p50 ≤ 2 s, p95 ≤ 5 s | — | full answer ≤ 15 s | 40 s provider / 60 s client |
+| Scene generation (generate → image shown) | ≤ 0.4 s | ≤ 20 s (provisional, confirm with browser samples) | ≤ 30 s | 120 s |
+
+**Measurement Conditions:**
+- Local development laptop (RTX 3060), single user, AI services warm (models loaded, one
+  warm-up request discarded); cold start measured and reported separately.
+- Includes Laravel, the AI service and the external model provider (Gemini) round trip.
+- Sample size: at least 30 requests each for visual search and the chatbot (mixed question
+  types: product, policy, recommendation); at least 10 for scene generation. When a sample has
+  fewer than 20 requests, report the maximum instead of p95.
+- Report p50, p95 (or max), the model name and thinking level, and the date.
+
+**UX Obligations While Waiting:**
+- All features: disable the triggering control and show a working state within 0.4 s;
+  on timeout or provider failure show a clear error and a retry action; never leave an
+  indefinite spinner past the hard ceiling.
+- Chatbot: typing indicator until the answer appears; after 10 s, add a status line
+  (e.g. "still preparing your answer"); the user can keep typing or close the widget.
+- Visual search: a looped indicator is enough (expected under 10 s); the "service
+  unavailable" state offers text search instead.
+- Scene generation (expected over 10 s): show a time estimate (e.g. "usually 15–30 seconds")
+  or step/progress text, and a cancel action that stops waiting and re-enables the form.
+
+**Acceptance Criteria:**
+- [ ] Each feature meets its p50 and p95 targets under the measurement conditions
+- [ ] No request exceeds its hard ceiling without an error and retry being shown
+- [ ] Scene generation shows a time estimate and a working cancel action
+- [ ] The measured results (p50, p95/max, model, thinking level, date) are recorded in the test report
+
+**Implementation Notes:**
+- Chatbot: set `reasoning_effort` (Gemini `thinking_level`) to `minimal` or `low` and verify
+  answer quality on the policy set before accepting the latency gain; keep retrieved context
+  short. Streaming to the browser (SSE through Laravel) is a post-delivery improvement.
+- Use a current, non-deprecated Gemini Flash model and record its name with each measurement.
+- Scene generation: compare `minimal` and `high` thinking for quality vs time; prefer the
+  setting that keeps p95 ≤ 30 s with the approved visual quality.
 
 ---
 

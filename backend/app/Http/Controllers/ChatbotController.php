@@ -15,6 +15,9 @@ class ChatbotController extends Controller
 {
     public const UNAVAILABLE_MESSAGE = 'المساعد الذكي غير متاح حالياً. يرجى المحاولة بعد قليل.';
 
+    /** Body of the 429 from the 'chat' rate limiter (AppServiceProvider). */
+    public const RATE_LIMITED_MESSAGE = 'وصلت إلى الحد المسموح من الرسائل خلال دقيقة. يرجى الانتظار قليلاً ثم المحاولة مجدداً.';
+
     public function __construct(
         private readonly ChatbotService $chatbotService,
     ) {}

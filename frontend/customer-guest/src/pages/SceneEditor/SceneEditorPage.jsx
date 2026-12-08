@@ -19,18 +19,21 @@
 // console.warn so the issue is visible without breaking the UX.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { SectionHeader } from '../../components/SectionHeader.jsx';
 import { generateCustomerEdit, validateImage } from '../../api/sceneEditor.js';
 import { customerKeepalive, primeCustomerCsrf } from '../../api/customerAuth.js';
 import { useGenerateThrottle } from '../../utils/throttle.js';
 import { API_CONFIG } from '../../config/api.config.js';
+import { resolveImageUrl } from '../../utils/imageUrl.js';
 import { SourceImagePicker } from './components/SourceImagePicker.jsx';
 import { PromptInput } from './components/PromptInput.jsx';
 import { GenerateButton } from './components/GenerateButton.jsx';
 import { ResultPanel } from './components/ResultPanel.jsx';
 import { HistoryStrip } from './components/HistoryStrip.jsx';
 import { buildStorefrontUrl } from '../../router/storefrontRoutes.js';
+import { describeSceneError, sceneEditorCopy } from './sceneEditorCopy.js';
 import styles from './SceneEditor.module.css';
 
 // Allowlist scrub — the server is supposed to strip telemetry at the
@@ -60,32 +63,10 @@ function scrubResult(payload) {
 
 const HISTORY_MAX = 6;
 
-// Friendly Arabic copy keyed by the server's `error_code`. Anything we
-// don't recognize falls back to a generic message.
-function describeError(err) {
-  if (!err) return 'حدث خطأ غير متوقّع';
-  const code = err.errorCode || err.message;
-  switch (code) {
-    case 'unauthenticated':
-      return 'انتهت الجلسة. يرجى تسجيل الدخول من جديد.';
-    case 'forbidden_actor':
-      return 'هذه الميزة متاحة لحسابات العملاء فقط.';
-    case 'payload_too_large':
-      return 'حجم الصورة يتجاوز الحدّ الأقصى (10 ميجابايت).';
-    case 'rate_limited':
-      return 'كثرة المحاولات. حاول مرة أخرى بعد قليل.';
-    case 'scene.busy':
-      return 'الخدمة مشغولة الآن. حاول مرة أخرى بعد لحظات.';
-    case 'scene.budget_exceeded':
-      return 'انتهت حصّة اليوم. حاول مرة أخرى غدًا.';
-    case 'validation':
-      return err.message_text || 'يرجى مراجعة المدخلات.';
-    default:
-      return err.message_text || 'تعذّر إنشاء المشهد. حاول مجددًا.';
-  }
-}
-
 export default function SceneEditorPage({ onNavigate, onReplaceUrl, params }) {
+  const { preferences } = useAuthPreferences();
+  const english = preferences.language === 'en';
+  const t = sceneEditorCopy(english);
   // ─── Source selection ─────────────────────────────────────────────────
   const sourceType = params?.tab === 'catalog' ? 'catalog' : 'upload'; // 'upload' | 'catalog'
   const [uploadFile, setUploadFile] = useState(null);
@@ -139,7 +120,7 @@ export default function SceneEditorPage({ onNavigate, onReplaceUrl, params }) {
 
     let imageBlob = null;
     if (sourceType === 'upload') {
-      const validationError = validateImage(uploadFile);
+      const validationError = validateImage(uploadFile, t);
       if (validationError) {
         setError(validationError);
         return;
@@ -173,9 +154,11 @@ export default function SceneEditorPage({ onNavigate, onReplaceUrl, params }) {
         if (!detailsRes.ok) throw new Error('product_details_http_' + detailsRes.status);
         const detailsJson = await detailsRes.json();
         if (!isCurrentOperation()) return;
-        const imageUrl =
+        // Details carry absolute APP_URL storage links; read them through this origin.
+        const imageUrl = resolveImageUrl(
           detailsJson?.data?.product?.images?.[0] ||
-          detailsJson?.data?.product?.image;
+          detailsJson?.data?.product?.image,
+        );
         if (!imageUrl) throw new Error('product_has_no_image');
         const imgRes = await fetch(imageUrl, {
           signal,
@@ -215,12 +198,12 @@ export default function SceneEditorPage({ onNavigate, onReplaceUrl, params }) {
     } catch (err) {
       if (!isCurrentOperation()) return;
       if (sourceType === 'catalog' && !generationStarted) {
-        setError('تعذّر تحميل صورة المنتج المختار. حاول مرة أخرى.');
+        setError(t.catalogImageFailed);
         return;
       }
       // eslint-disable-next-line no-console
       console.error('[SceneEditor] generate failed:', err);
-      setError(describeError(err));
+      setError(describeSceneError(err, english));
     } finally {
       if (generationOperationRef.current === operation) {
         generationOperationRef.current = null;
@@ -235,6 +218,8 @@ export default function SceneEditorPage({ onNavigate, onReplaceUrl, params }) {
     prompt,
     currentResult,
     startThrottle,
+    t,
+    english,
   ]);
 
   // ─── Use for Custom Order — handoff ───────────────────────────────────
@@ -295,7 +280,7 @@ export default function SceneEditorPage({ onNavigate, onReplaceUrl, params }) {
   );
 
   return (
-    <div className={styles.page} dir="rtl">
+    <div className={styles.page} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}>
       <div className={styles.container}>
         <header className={styles.pageHeader}>
           <button
@@ -303,18 +288,18 @@ export default function SceneEditorPage({ onNavigate, onReplaceUrl, params }) {
             className={styles.backLink}
             onClick={() => onNavigate?.('home')}
           >
-            <ArrowRight size={16} aria-hidden="true" />
-            <span>العودة</span>
+            {english ? <ArrowLeft size={16} aria-hidden="true" /> : <ArrowRight size={16} aria-hidden="true" />}
+            <span>{t.back}</span>
           </button>
         </header>
 
         <SectionHeader
-          title="محرّر المشهد"
-          subtitle="اختر صورة، صف ما تريده، ودع الذكاء الاصطناعي يحوّل قطعتك إلى مشهد فني"
+          title={t.title}
+          subtitle={t.subtitle}
         />
 
         <div className={styles.workArea}>
-          <section className={styles.controlsColumn} aria-label="إعدادات التوليد">
+          <section className={styles.controlsColumn} aria-label={t.controls}>
             <SourceImagePicker
               sourceType={sourceType}
               onSourceTypeChange={handleSourceTypeChange}
@@ -323,12 +308,14 @@ export default function SceneEditorPage({ onNavigate, onReplaceUrl, params }) {
               catalogProductId={catalogProductId}
               onCatalogProductSelect={setCatalogProductId}
               disabled={generating}
+              t={t}
             />
 
             <PromptInput
               value={prompt}
               onChange={setPrompt}
               disabled={generating}
+              t={t}
             />
 
             {error ? (
@@ -342,17 +329,20 @@ export default function SceneEditorPage({ onNavigate, onReplaceUrl, params }) {
               disabled={!canGenerate}
               generating={generating}
               throttleRemaining={throttleRemaining}
+              t={t}
             />
           </section>
 
-          <section className={styles.previewColumn} aria-label="المعاينة">
+          <section className={styles.previewColumn} aria-label={t.preview}>
             <ResultPanel
               generating={generating}
               result={currentResult}
               onUseForCustomOrder={handleUseForCustomOrder}
               errorMessage={null /* errors render in the controls column */}
+              t={t}
+              english={english}
             />
-            <HistoryStrip items={history} onRestore={handleRestoreHistory} />
+            <HistoryStrip items={history} onRestore={handleRestoreHistory} t={t} />
           </section>
         </div>
       </div>

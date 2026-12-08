@@ -110,7 +110,7 @@ test('filters, search query, scene tabs use replaceState and drawers stay outsid
   // Chatbot drawer does not push history and closes automatically on navigation.
   const historyLenBeforeDrawer = await browser.evaluate(() => window.history.length);
   const urlBeforeDrawer = await browser.evaluate(() => window.location.href);
-  const chatbotFab = screen.getByRole('button', 'المساعد الذكي — Damascene Art');
+  const chatbotFab = screen.getByRole('button', 'المساعد الذكي، Damascene Art');
   await chatbotFab.tap();
   await expect(chatbotFab).toHaveAttribute('aria-expanded', 'true', { timeout: 10_000 });
   expect(await browser.evaluate(() => window.history.length)).toBe(historyLenBeforeDrawer);

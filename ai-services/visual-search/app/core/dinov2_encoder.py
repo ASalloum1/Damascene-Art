@@ -9,9 +9,7 @@ Usage:
     embedding = encoder.encode("path/to/image.jpg")
     # embedding.shape == (1024,)
 """
-from io import BytesIO
-from pathlib import Path
-from typing import List, Union
+from typing import List
 
 import numpy as np
 import torch
@@ -19,10 +17,8 @@ from PIL import Image
 from transformers import AutoModel, AutoImageProcessor
 
 from app.core.base_encoder import BaseEncoder
+from app.core.image_loading import ImageInput, load_rgb_image
 
-
-# Type alias for any acceptable image input
-ImageInput = Union[Image.Image, str, Path, bytes]
 
 
 class DinoV2Encoder(BaseEncoder):
@@ -132,21 +128,5 @@ class DinoV2Encoder(BaseEncoder):
 
     @staticmethod
     def _to_pil(image: ImageInput) -> Image.Image:
-        """Convert any supported input type to a PIL Image in RGB mode."""
-        if isinstance(image, Image.Image):
-            pil = image
-        elif isinstance(image, (str, Path)):
-            pil = Image.open(image)
-        elif isinstance(image, bytes):
-            pil = Image.open(BytesIO(image))
-        else:
-            raise TypeError(
-                f"Unsupported image type: {type(image).__name__}. "
-                "Expected PIL.Image, str, Path, or bytes."
-            )
-
-        # DINOv2 expects RGB. Convert grayscale, RGBA, etc. to RGB.
-        if pil.mode != "RGB":
-            pil = pil.convert("RGB")
-
-        return pil
+        """Convert any supported input to an upright RGB PIL Image."""
+        return load_rgb_image(image)

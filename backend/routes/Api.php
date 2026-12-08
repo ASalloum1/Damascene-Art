@@ -32,7 +32,7 @@ foreach (['customers' => 'customer', 'staff' => 'staff'] as $path => $scope) {
 
 Route::prefix('staff/scene')->middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'portal-protected:staff', 'auth:sanctum', 'reject-personal-access-token', 'portal-csrf:staff', 'actor:staff'])->group(function (): void {
     Route::get('themes', [SceneController::class, 'themes'])->middleware('throttle:30,1');
-    Route::post('marketing', [SceneController::class, 'storeMarketingDraft'])->middleware('throttle:scene-customer-edit');
+    Route::post('marketing', [SceneController::class, 'storeMarketingDraft'])->middleware('throttle:scene-staff');
     Route::post('marketing/{draft}/save', [SceneController::class, 'saveMarketingDraft'])->whereUuid('draft');
 });
 
@@ -80,7 +80,8 @@ Route::middleware(AuthenticatePhoneScanner::class)->group(function (): void {
 
 // Customer chat widget: open to guests (the widget sends no token).
 // The chatbot service has no rate limit of its own (INTEGRATION.md section 7).
-Route::post('chat', [ChatbotController::class, 'send'])->middleware('throttle:10,1');
+// The 'chat' limiter (AppServiceProvider) allows 10 messages a minute per IP.
+Route::post('chat', [ChatbotController::class, 'send'])->middleware('throttle:chat');
 Route::get('chat/health', [ChatbotController::class, 'health'])->middleware('throttle:30,1');
 
 // Customer visual search returns product cards resolved from indexed gallery

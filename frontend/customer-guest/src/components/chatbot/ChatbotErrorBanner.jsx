@@ -5,28 +5,23 @@
  * Props:
  *   variant: 'offline' | 'service_down'
  *   onDismiss?: () => void          — when provided, renders a close X
+ *   copy?: chatbotCopy dictionary (Arabic by default)
  */
 
 import { WifiOff, AlertTriangle, X } from 'lucide-react';
+import { CHATBOT_COPY_AR } from './chatbotCopy.js';
 import styles from './ChatbotErrorBanner.module.css';
 
-const COPY = {
-  offline: {
-    text: 'أنت غير متصل بالإنترنت',
-    Icon: WifiOff,
-    className: 'offline',
-  },
-  service_down: {
-    text: 'المساعد غير متاح حالياً، يرجى المحاولة لاحقاً',
-    Icon: AlertTriangle,
-    className: 'serviceDown',
-  },
+const VARIANTS = {
+  offline: { Icon: WifiOff, className: 'offline' },
+  service_down: { Icon: AlertTriangle, className: 'serviceDown' },
 };
 
-export function ChatbotErrorBanner({ variant, onDismiss }) {
-  const config = COPY[variant];
+export function ChatbotErrorBanner({ variant, onDismiss, copy = CHATBOT_COPY_AR }) {
+  const config = VARIANTS[variant];
   if (!config) return null;
-  const { text, Icon, className } = config;
+  const { Icon, className } = config;
+  const text = copy.banners[variant];
 
   return (
     <div
@@ -41,7 +36,7 @@ export function ChatbotErrorBanner({ variant, onDismiss }) {
           type="button"
           className={styles.dismiss}
           onClick={onDismiss}
-          aria-label="إخفاء التنبيه"
+          aria-label={copy.dismiss}
         >
           <X size={14} aria-hidden="true" />
         </button>

@@ -14,10 +14,10 @@
   background:
     linear-gradient(
       180deg,
-      var(--color-navy) 0%,
+      var(--color-ink) 0%,
       var(--color-navy-deep) 100%
     );
-  color: var(--color-cream);
+  color: var(--color-ivory);
 
   /* Hairline gold inlay along the bottom edge — the "seam". */
   border-bottom: 1px solid var(--color-gold);
@@ -47,7 +47,7 @@
   font-family: var(--font-arabic);
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-bold);
-  color: var(--color-cream);
+  color: var(--color-ivory);
   letter-spacing: 0.01em;
   line-height: 1.2;
 }

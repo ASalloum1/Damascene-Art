@@ -1,0 +1,80 @@
+// Copy for the chatbot widget, Arabic first with English. The drawer picks
+// one dictionary from the visitor's language preference and passes it down,
+// so every chatbot component renders in the same language. Each dictionary is
+// a module constant: memoized bubbles keep the same props between renders.
+
+const AR = {
+  dialogLabel: 'نافذة المساعد الذكي',
+  title: 'المساعد الذكي',
+  subtitle: 'متاح لخدمتك على مدار الساعة',
+  clear: 'مسح المحادثة',
+  close: 'إغلاق',
+  inputLabel: 'رسالة إلى المساعد الذكي',
+  placeholder: 'اكتب سؤالك هنا…',
+  offlinePlaceholder: 'أنت غير متصل بالإنترنت…',
+  send: 'إرسال',
+  stop: 'إيقاف التوليد',
+  hint: 'اضغط Enter للإرسال • Shift + Enter لسطر جديد',
+  typing: 'المساعد يكتب',
+  retry: 'إعادة المحاولة',
+  dismiss: 'إخفاء التنبيه',
+  emptyHeading: 'أهلاً بك في الفن الدمشقي',
+  emptyBody: 'أنا هنا لمساعدتك على اختيار القطعة المناسبة، والإجابة عن أسئلتك حول الطلب والدفع والعناية بالقطع، وشرح الحرف اليدوية الدمشقية. كيف يمكنني خدمتك؟',
+  suggestions: [
+    'اقترح لي قطعة هادئة لغرفة الجلوس',
+    'كيف يتم الدفع والتوصيل؟',
+    'كيف أعتني بالصندوق المطعّم بالصدف؟',
+  ],
+  banners: {
+    offline: 'أنت غير متصل بالإنترنت',
+    service_down: 'الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً',
+  },
+  errors: {
+    too_long: 'تعذّر إرسال الرسالة: اكتب رسالة من 1 إلى 500 حرف.',
+    rate_limited: 'وصلت إلى الحد المسموح من الرسائل خلال دقيقة. انتظر قليلاً ثم حاول مجدداً.',
+    server: 'تعذّر الوصول إلى المساعد. حاول مجدداً.',
+    network: 'يبدو أنك غير متصل بالإنترنت. حاول مجدداً.',
+  },
+  fallbackError: 'تعذّر إرسال الرسالة',
+};
+
+const EN = {
+  dialogLabel: 'Smart assistant window',
+  title: 'Smart assistant',
+  subtitle: 'Here to help, any time',
+  clear: 'Clear conversation',
+  close: 'Close',
+  inputLabel: 'Message to the smart assistant',
+  placeholder: 'Type your question…',
+  offlinePlaceholder: 'You are offline…',
+  send: 'Send',
+  stop: 'Stop generating',
+  hint: 'Press Enter to send • Shift + Enter for a new line',
+  typing: 'The assistant is typing',
+  retry: 'Try again',
+  dismiss: 'Dismiss notice',
+  emptyHeading: 'Welcome to Damascene Art',
+  emptyBody: 'I can help you choose the right piece, answer your questions about ordering, payment and caring for your pieces, and explain Damascene handcrafts. How can I help?',
+  suggestions: [
+    'Suggest a calm piece for a living room',
+    'How do payment and delivery work?',
+    'How do I care for a mother-of-pearl inlaid box?',
+  ],
+  banners: {
+    offline: 'You are offline',
+    service_down: 'The service is unavailable right now. Please try again later.',
+  },
+  errors: {
+    too_long: 'This message could not be sent: write between 1 and 500 characters.',
+    rate_limited: 'You have reached the message limit for this minute. Please wait a moment and try again.',
+    server: 'The assistant could not be reached. Please try again.',
+    network: 'You seem to be offline. Please try again.',
+  },
+  fallbackError: 'The message could not be sent',
+};
+
+export const CHATBOT_COPY_AR = AR;
+
+export function getChatbotCopy(english) {
+  return english ? EN : AR;
+}

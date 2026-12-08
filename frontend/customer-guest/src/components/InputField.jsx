@@ -76,11 +76,15 @@ export function InputField({
                 {placeholder}
               </option>
             ) : null}
-            {options.map((opt) => (
-              <option key={opt} value={opt}>
-                {opt}
-              </option>
-            ))}
+            {options.map((opt) => {
+              // A plain string, or { value, label } to show a translated label for a stable value.
+              const value = typeof opt === 'object' ? opt.value : opt;
+              return (
+                <option key={value} value={value}>
+                  {typeof opt === 'object' ? opt.label : opt}
+                </option>
+              );
+            })}
           </select>
         ) : (
           <input

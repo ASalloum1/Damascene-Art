@@ -21,9 +21,9 @@ Each frontend app has its own `package.json` and `package-lock.json`; there are 
 
 For local setup, follow [README.md](README.md) and the [backend setup](backend/README.md#setup). Copy an `.env.example` only when the target `.env` is missing. Generate a Laravel `APP_KEY` only when none is configured. Live messaging and notifications require `php artisan reverb:start` with matching `REVERB_APP_KEY`/`VITE_REVERB_APP_KEY` and `/app` proxied via `REVERB_ORIGIN`; see [Realtime (Laravel Reverb)](backend/README.md#realtime-laravel-reverb) and [ADR 0015](decisions/0015-realtime-reverb-broadcasting.md).
 
-Start the AI gateway with `serve_all.py` on my laptop; in cloud sessions it cannot start (it hardcodes the Windows `.venv/Scripts/python.exe`), so install the service's `requirements.txt` and run it from its folder with `python3.12 -m uvicorn app.main:app --host 127.0.0.1 --port <port>` (chatbot 18001, visual-search 18002, scene-generation 18003).
+The development machine is my Linux laptop (RTX 3060); the old Windows laptop is gone. Each AI service runs from its own `<service>/.venv` (Python 3.12; visual-search and the chatbot use CUDA torch there). Start them with `ai-services/start-ai-services.sh --services-only` (chatbot 18001, visual-search 18002, scene-generation 18003); Laravel calls them directly. Without `--services-only` the optional gateway also listens on 8100, clear of `php artisan serve` on 8000. Service secrets, including the Gemini key, stay in each service's git-ignored `.env` (the canonical copy is `~/.config/damascene-art/ai-secrets.env`); never read them into logs or transcripts. In cloud sessions, install a service's `requirements.txt` and run it from its folder with `python3.12 -m uvicorn app.main:app --host 127.0.0.1 --port <port>`.
 
-The AI gateway and `php artisan serve` both default to port 8000. Move one of them when running both.
+`php -d` flags do not reach the server that `php artisan serve` spawns. For 10 MB customer photos, start it with `PHP_INI_SCAN_DIR=":$PWD/php"` from `backend/` (loads `php/uploads.ini`); the customer E2E stack does this itself. Never commit owner photos, index snapshots, or `visual-search:live-round` reports; see the [backend README](backend/README.md#visual-search-with-real-photos).
 
 ## Checks
 

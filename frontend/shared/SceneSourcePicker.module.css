@@ -1,0 +1,85 @@
+/* Source photo picker for marketing scenes, moved from MarketingSceneSection.module.css
+ * (approved #98 prototype @ e13c4f18). The label inherits the surrounding text colour, so the
+ * product windows and the «توليد المشهد التسويقي» pages both read in light and dark. */
+.sourcePicker {
+  display: grid;
+  gap: 6px;
+}
+
+.sourcePickerLabel {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: inherit;
+}
+
+.sourceThumbs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sourceThumbBtn {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--color-cream-deep);
+  background: var(--color-white);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.sourceThumbBtn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 4px;
+  display: block;
+}
+
+.sourceThumbBtnActive {
+  border-color: var(--color-gold);
+  box-shadow: var(--glow-gold);
+}
+
+.sourceCrown {
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-end: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 999px;
+  background: var(--color-gold);
+  color: var(--color-text-on-gold);
+}
+
+.sourceIdx {
+  position: absolute;
+  inset-block-end: 3px;
+  inset-inline-start: 3px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgba(26, 31, 58, 0.82);
+  color: var(--color-on-media);
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* «توليد المشهد التسويقي» pages: the source step's notes under the picker. */
+.sourceStep {
+  display: grid;
+  gap: 8px;
+}
+
+.sourceNote {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+}

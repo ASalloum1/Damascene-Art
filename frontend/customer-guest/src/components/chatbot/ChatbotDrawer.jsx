@@ -31,6 +31,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useChatbot } from '../../hooks/useChatbot.js';
+import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
+import { getChatbotCopy } from './chatbotCopy.js';
 import { ChatbotHeader } from './ChatbotHeader.jsx';
 import { ChatbotMessageList } from './ChatbotMessageList.jsx';
 import { ChatbotEmptyState } from './ChatbotEmptyState.jsx';
@@ -88,6 +90,9 @@ export function ChatbotDrawer({ open, onClose, onNavigate }) {
   const previousFocusRef = useRef(null);
 
   const isMobileOrTablet = useIsBelow(TABLET_BREAKPOINT);
+  const { preferences } = useAuthPreferences();
+  const english = preferences.language === 'en';
+  const copy = getChatbotCopy(english);
 
   const {
     messages,
@@ -245,16 +250,21 @@ export function ChatbotDrawer({ open, onClose, onNavigate }) {
         className={`${styles.drawer} ${isMobileOrTablet ? styles.drawerSheet : styles.drawerFloat}`}
         role="dialog"
         aria-modal={isMobileOrTablet ? 'true' : undefined}
-        aria-label="نافذة المساعد الذكي"
+        aria-label={copy.dialogLabel}
+        lang={english ? 'en' : 'ar'}
+        dir={english ? 'ltr' : 'rtl'}
+        data-auth-theme={preferences.theme}
       >
         <ChatbotHeader
           onClose={onClose}
           onClearChat={handleClear}
           hasMessages={hasMessages}
+          showAvailability={!bannerVariant}
+          copy={copy}
         />
 
         {bannerVariant ? (
-          <ChatbotErrorBanner variant={bannerVariant} />
+          <ChatbotErrorBanner variant={bannerVariant} copy={copy} />
         ) : null}
 
         {hasMessages ? (
@@ -263,9 +273,10 @@ export function ChatbotDrawer({ open, onClose, onNavigate }) {
             isAwaitingResponse={isAwaitingResponse}
             streamingMessageId={streamingMessageId}
             onRetry={retryLast}
+            copy={copy}
           />
         ) : (
-          <ChatbotEmptyState onSuggestionClick={handleSuggestion} />
+          <ChatbotEmptyState onSuggestionClick={handleSuggestion} copy={copy} />
         )}
 
         <ChatbotComposer
@@ -276,6 +287,7 @@ export function ChatbotDrawer({ open, onClose, onNavigate }) {
           isAwaitingResponse={isAwaitingResponse}
           isOffline={isOffline}
           maxLength={500}
+          copy={copy}
         />
       </section>
     </>

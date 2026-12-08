@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { directAddResultToast, sameOriginImagePath, sceneSourceFile } from './sceneSource.mjs';
+import { activeSceneSource, directAddResultToast, sameOriginImagePath, sceneSourceFile } from './sceneSource.mjs';
 
 const ORIGIN = 'http://127.0.0.1:5173';
 
@@ -47,4 +47,17 @@ test('a direct addition with a pending scene publication warns instead of confir
   assert.equal(directAddResultToast(pending, { english: true, success }).type, 'warning');
   assert.match(directAddResultToast(pending, { english: true, success }).message, /marketing scene could not be published/);
   assert.match(directAddResultToast(pending, { english: false, success }).message, /تعذّر نشر المشهد التسويقي/);
+});
+
+test('the scene source is the picked photo, else the primary, else the first photo', () => {
+  const first = { id: '11', url: '/storage/a.png', isPrimary: false };
+  const primary = { id: '12', url: '/storage/b.png', isPrimary: true };
+  const third = { id: '13', url: '/storage/c.png', isPrimary: false };
+  const gallery = [first, primary, third];
+  assert.equal(activeSceneSource(gallery, null), primary);
+  assert.equal(activeSceneSource(gallery, '13'), third);
+  assert.equal(activeSceneSource(gallery, 'gone'), primary);
+  assert.equal(activeSceneSource([first, third], null), first);
+  assert.equal(activeSceneSource([], '11'), null);
+  assert.equal(activeSceneSource(undefined, null), null);
 });

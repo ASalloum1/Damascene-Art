@@ -4,6 +4,40 @@
   min-height: calc(100vh - var(--navbar-height));
 }
 
+.page[data-auth-theme='dark'] {
+  color-scheme: dark;
+  /* Surfaces turn navy and text turns ivory. The ivory and ink tokens are
+     computed at :root, so they keep their light values here and never
+     reference a token this block redefines. */
+  --color-cream: var(--color-navy-deep);
+  --color-cream-dark: var(--color-navy-light);
+  --color-cream-mid: var(--color-navy-mid);
+  --color-white: var(--color-navy-light);
+  --color-navy: var(--color-ivory);
+  --color-stone-mid: var(--color-ivory-deep);
+  --color-stone: var(--color-ivory-dark);
+  --color-stone-light: var(--color-navy-mid);
+  --color-text-on-gold: var(--color-navy-deep);
+}
+
+@media (prefers-color-scheme: dark) {
+  .page[data-auth-theme='system'] {
+    color-scheme: dark;
+    /* Surfaces turn navy and text turns ivory. The ivory and ink tokens are
+       computed at :root, so they keep their light values here and never
+       reference a token this block redefines. */
+    --color-cream: var(--color-navy-deep);
+    --color-cream-dark: var(--color-navy-light);
+    --color-cream-mid: var(--color-navy-mid);
+    --color-white: var(--color-navy-light);
+    --color-navy: var(--color-ivory);
+    --color-stone-mid: var(--color-ivory-deep);
+    --color-stone: var(--color-ivory-dark);
+    --color-stone-light: var(--color-navy-mid);
+    --color-text-on-gold: var(--color-navy-deep);
+  }
+}
+
 .container {
   max-width: var(--content-max);
   margin-inline: auto;
@@ -78,16 +112,10 @@
     justify-content: stretch;
     gap: var(--space-6);
   }
-  .previewColumn {
-    max-height: 320px;
-  }
 }
 
 /* Mobile */
 @media (max-width: 767px) {
-  .previewColumn {
-    max-height: 40vh;
-  }
   .container {
     padding-inline: var(--space-4);
   }
