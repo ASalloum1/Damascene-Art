@@ -15,12 +15,14 @@ from app.llm import LLMService
 from app.main import create_app, get_embedding_service, get_llm_service
 
 FAKE_KEY = "sk-test-secret-key-never-leak"
+# The key Laravel shares with the service; the service refuses to start without one.
+SERVICE_KEY = "test-shared-service-key"
 
 
 @pytest.fixture(autouse=True)
-def _no_local_service_key(monkeypatch):
-    """A developer's .env (loaded at import) must not turn on X-API-Key auth in tests."""
-    monkeypatch.setattr(settings, "API_KEY", "")
+def _test_service_key(monkeypatch):
+    """Tests use their own shared key, never the one in a developer's .env (loaded at import)."""
+    monkeypatch.setattr(settings, "API_KEY", SERVICE_KEY)
 FAKE_BASE_URL = "https://llm.provider.invalid/v1/"
 
 
@@ -143,7 +145,7 @@ def make_client():
         llm = LLMService(client=llm_client, api_key=api_key, base_url=FAKE_BASE_URL, model="fake-model")
         app.dependency_overrides[get_llm_service] = lambda: llm
         app.dependency_overrides[get_embedding_service] = lambda: embeddings or FakeEmbeddingService()
-        return TestClient(app)
+        return TestClient(app, headers={"X-API-Key": SERVICE_KEY})
 
     return build
 

@@ -1,4 +1,5 @@
 import logging
+import secrets
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, HTTPException, Request
@@ -22,10 +23,8 @@ _api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
 
 
 def require_api_key(api_key: str | None = Depends(_api_key_header)) -> None:
-    """Enforce X-API-Key header when settings.API_KEY is set; no-op otherwise."""
-    if not settings.API_KEY:
-        return
-    if api_key != settings.API_KEY:
+    """Every call must carry the key shared with Laravel; the service does not start without one."""
+    if not api_key or not secrets.compare_digest(api_key.encode(), settings.API_KEY.encode()):
         raise HTTPException(status_code=401, detail="Invalid or missing API key")
 
 

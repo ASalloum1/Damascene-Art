@@ -14,6 +14,16 @@ def assert_no_leak(response):
     assert "raw provider text" not in body
 
 
+def test_requests_without_the_shared_key_are_refused(make_client):
+    client = make_client(llm_client=FakeLLMClient(reply_parts=["لا"]))
+
+    missing = client.post("/chat", json=CHAT, headers={"X-API-Key": ""})
+    wrong = client.post("/chat", json=CHAT, headers={"X-API-Key": "not-the-shared-key"})
+
+    assert missing.status_code == 401
+    assert wrong.status_code == 401
+
+
 def test_answer_is_returned(make_client):
     client = make_client(llm_client=FakeLLMClient(reply_parts=["الدفع ", "عند الاستلام."]))
 
