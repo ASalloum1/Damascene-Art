@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { createStaffJar } from './support/staff-jar.mjs';
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 const fixtureImagePath = path.join(currentDir, '../../store-manager-dashboard/tests/fixtures/product-request.png');
@@ -447,4 +448,75 @@ test('customer mobile navigation drawer manages initial focus, Tab trap, Escape 
   } finally {
     await peer.close();
   }
+});
+
+// The page also reloads the open thread when the reply's customer inbox update arrives, which
+// hid a dead support.message.sent channel (#175). With every list and thread refetch failing,
+// the reply can only appear through the conversation's own broadcast.
+test('a Support Team reply reaches the open conversation through its own broadcast while every refetch is blocked', { session: 'customer' }, async ({ app, browser, screen }) => {
+  if (!app.baseUrl) throw new Error('Customer app base URL is unavailable.');
+  const customer = credentials.user('customer');
+  const admin = credentials.user('admin');
+  const staff = createStaffJar(app.baseUrl);
+  await staff.login(admin.username, process.env.E2E_USER_ADMIN_PASSWORD || 'password123');
+  const staffPost = (apiPath: string, body: unknown) => staff.request(apiPath, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+  const customersRes = await staff.request('/api/staff/support-conversations/customers');
+  expect(customersRes.status).toBe(200);
+  const customersJson = await customersRes.json() as { data?: { customers?: Array<{ id: number; email: string }> } };
+  const target = customersJson.data?.customers?.find((c) => c.email === customer.username);
+  if (!target) throw new Error(`Seeded customer ${customer.username} is not in the staff support customer list.`);
+
+  const subject = 'Live reply channel check';
+  const openingBody = 'Support Team opened this thread for the live reply check.';
+  const createRes = await staffPost('/api/staff/support-conversations', { customer_user_id: target.id, subject, body: openingBody });
+  expect(createRes.status).toBe(201);
+  const createJson = await createRes.json() as { data: { conversation: { id: number } } };
+  const conversationId = Number(createJson.data.conversation.id);
+
+  let blockRefetch = false;
+  const blockedRefetches: string[] = [];
+  await browser.route(/\/api\/customers\/support-conversations(?:\/\d+)?(?:\?.*)?$/, async (route) => {
+    if (blockRefetch && route.request.method === 'GET') {
+      blockedRefetches.push(route.request.url);
+      await route.fulfill({ status: 503, json: { message: 'Refetch blocked by the live reply test.' } });
+      return;
+    }
+    await route.fallback();
+  });
+
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/contact');
+  await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
+  await screen.getByRole('tab', /محادثات الدعم/).tap();
+  await screen.getByRole('button', new RegExp(subject)).tap();
+  await expect(screen.getByText(openingBody).first()).toBeVisible({ timeout: 10_000 });
+
+  // Send the reply only once this conversation's private channel is subscribed.
+  await expect.poll(() => browser.evaluate((prefix: string) => {
+    type PusherChannel = { name: string; subscribed: boolean };
+    const pusher = (window as unknown as { Pusher?: { instances?: Array<{ allChannels(): PusherChannel[] }> } }).Pusher;
+    return (pusher?.instances ?? []).some((client) => client.allChannels()
+      .some((channel) => channel.name.startsWith(prefix) && channel.subscribed));
+  }, `private-support-conversations.${conversationId}.`), {
+    timeout: 10_000,
+    message: 'the open conversation never subscribed to its private channel',
+  }).toBe(true);
+
+  blockRefetch = true;
+  const replyText = 'Live reply delivered on the conversation channel.';
+  const replyRes = await staffPost(`/api/staff/support-conversations/${conversationId}/messages`, { body: replyText });
+  expect(replyRes.status).toBe(201);
+
+  await expect(screen.getByText(replyText).first()).toBeVisible({ timeout: 10_000 });
+  // The reply's customer inbox update did try to reload the thread, and that refetch failed.
+  await expect.poll(() => blockedRefetches.length, {
+    timeout: 10_000,
+    message: 'the inbox update never tried to refetch, so the block proved nothing',
+  }).toBeGreaterThan(0);
+  await expect(browser).toHaveURL('/contact');
 });
