@@ -12,7 +12,7 @@ The repository had no frontend tests and no E2E framework (see `docs/status/PROJ
 
 - Use TesterArmy e2e with its Playwright engine, starting in `frontend/customer-guest` (config `e2e.config.ts`, tests in `tests/`). The other two apps get their own setup when they are wired to the backend.
 - The runner starts everything through the target's `app.command`: `scripts/e2e-stack.js` recreates `backend/database/e2e.sqlite`, runs `migrate:fresh --seed`, starts `php artisan serve`, then Vite pointed at it, each on a free port. Settings reach Laravel as environment variables, so a developer's `backend/.env` and dev database are never touched.
-- Tests start with exact locator steps and assertions only, so they run without a model. Later `agent.act` steps are recorded on the laptop and their replay cache (`.e2e/cache/`) is committed; CI only reads it.
+- ~~Tests start with exact locator steps and assertions only, so they run without a model.~~ Superseded by [ADR 0027](0027-live-model-e2e-evidence.md). Later `agent.act` steps are recorded on the laptop and their replay cache (`.e2e/cache/`) is committed; CI only reads it.
 - CI runs the suite in its own `E2E (customer-guest)` job, separate from the lint, build and unit-test jobs, so making it a required check is a separate choice.
 
 ## Alternatives considered
