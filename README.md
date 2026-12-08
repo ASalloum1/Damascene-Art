@@ -108,7 +108,7 @@ On Windows, run `py -3.12 ai-services/serve_all.py` (or `start-ai-services.bat`)
 - CI runs on every pull request to `sandbox` and `main`: lint and build for the three frontends, the Laravel test suite, a Python syntax check for the AI services, and the customer site's end-to-end tests (a separate `E2E (customer-guest)` job).
 - Every feature needs its documentation updated alongside the code.
 
-See [TEAM-AGREEMENT.md](TEAM-AGREEMENT.md) for team rules and [CLAUDE.md](CLAUDE.md) for the rules AI coding agents follow in this repository.
+See [TEAM-AGREEMENT.md](TEAM-AGREEMENT.md) for team rules and [AGENTS.md](AGENTS.md) for the rules AI coding agents follow in this repository.
 
 ## History
 
