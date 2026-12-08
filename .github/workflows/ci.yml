@@ -12,6 +12,12 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  # Every PHP in CI loads backend/php/uploads.ini after its own ini files (the leading
+  # separator keeps PHP's scan directory), like the dev launcher and the E2E stacks do.
+  # tools/dev/tests/ci-php-limits.test.mjs checks the limits this gives.
+  PHP_INI_SCAN_DIR: ':${{ github.workspace }}/backend/php'
+
 jobs:
   frontend:
     name: Frontend (${{ matrix.app }})
@@ -71,8 +77,6 @@ jobs:
         with:
           php-version: '8.4'
           extensions: mbstring, pdo_sqlite, sqlite3
-          # The limits of backend/php/uploads.ini (tools/dev/tests/ci-php-limits.test.mjs checks they match).
-          ini-values: upload_max_filesize=12M, post_max_size=32M
           coverage: none
 
       - name: Validate Composer manifest and lock
@@ -107,8 +111,6 @@ jobs:
         with:
           php-version: '8.4'
           extensions: mbstring, pdo_sqlite, sqlite3
-          # The limits of backend/php/uploads.ini (tools/dev/tests/ci-php-limits.test.mjs checks they match).
-          ini-values: upload_max_filesize=12M, post_max_size=32M
           coverage: none
 
       - name: Install backend dependencies
@@ -216,8 +218,6 @@ jobs:
         with:
           php-version: '8.4'
           extensions: mbstring, pdo_sqlite, sqlite3
-          # The limits of backend/php/uploads.ini (tools/dev/tests/ci-php-limits.test.mjs checks they match).
-          ini-values: upload_max_filesize=12M, post_max_size=32M
           coverage: none
 
       - name: Install backend dependencies
@@ -279,8 +279,6 @@ jobs:
         with:
           php-version: '8.4'
           extensions: mbstring, pdo_sqlite, sqlite3
-          # The limits of backend/php/uploads.ini (tools/dev/tests/ci-php-limits.test.mjs checks they match).
-          ini-values: upload_max_filesize=12M, post_max_size=32M
           coverage: none
 
       - name: Install backend dependencies
@@ -344,8 +342,6 @@ jobs:
         with:
           php-version: '8.4'
           extensions: mbstring, pdo_sqlite, sqlite3
-          # The limits of backend/php/uploads.ini (tools/dev/tests/ci-php-limits.test.mjs checks they match).
-          ini-values: upload_max_filesize=12M, post_max_size=32M
           coverage: none
 
       - name: Install backend dependencies

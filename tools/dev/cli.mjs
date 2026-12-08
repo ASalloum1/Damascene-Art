@@ -17,7 +17,7 @@ import { readEnvFile } from './env-file.mjs';
 import { formatHealth, waitForHealth } from './health.mjs';
 import { createLayout, PORTS, shown } from './layout.mjs';
 import { buildParts, healthOf, jobsOf, portsOf } from './parts.mjs';
-import { checkUploadLimits, UPLOADS_INI_DIR } from './php-server.mjs';
+import { checkUploadLimits, UPLOAD_REQUIREMENTS, UPLOADS_INI_DIR } from './php-server.mjs';
 import { isTreeRunning } from './process-tree.mjs';
 import { syncSecrets } from './secrets.mjs';
 import { redactStreams } from './redact.mjs';
@@ -73,7 +73,7 @@ function checkUploads(layout) {
   const ini = shown(layout, path.join(UPLOADS_INI_DIR, 'uploads.ini'));
   try {
     const { problems } = checkUploadLimits();
-    if (!problems.length) return [ok('backend', 'PHP upload limits allow 5 MB product images, a full product request and 10 MB customer photos')];
+    if (!problems.length) return [ok('backend', `PHP upload limits allow ${Object.values(UPLOAD_REQUIREMENTS).map((requirement) => requirement.reason).join(' and ')}`)];
     return problems.map((problem) => fail('backend', problem, `check ${ini}; the backend loads it through PHP_INI_SCAN_DIR`));
   } catch (error) {
     return [fail('backend', `could not read the PHP upload limits: ${error.message}`, 'install PHP 8.4 and make sure php is on PATH')];

@@ -58,7 +58,7 @@ npm run dev
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Checks first and starts nothing on a problem: fixed ports free (a busy port is named with the process holding it), keys present and not template placeholders, shared key pairs matching, each AI service's `.venv` and packages, PHP upload limits (5 MB product images, a full product request, 10 MB customer photos), and `.env` lines that override a model or limit default from the service's code. Then it creates, migrates and seeds the SQLite database when missing (an existing one is only migrated, never seeded again), starts every part in this terminal, and prints a health table. Ctrl+C stops everything. |
+| `npm run dev` | Checks first and starts nothing on a problem: fixed ports free (a busy port is named with the process holding it), keys present and not template placeholders, shared key pairs matching, each AI service's `.venv` and packages, PHP upload limits (`backend/php/uploads.ini` against the app's upload rules), and `.env` lines that override a model or limit default from the service's code. Then it creates, migrates and seeds the SQLite database when missing (an existing one is only migrated, never seeded again), starts every part in this terminal, and prints a health table. Ctrl+C stops everything. |
 | `npm run dev -- --no-ai` | The same without the AI services. |
 | `npm run dev -- --ports` | Each frontend on its own port (5173, 5174, 5175) instead of the gateway. |
 | `npm run stop` | Stops what `npm run dev` started, from another terminal or after its terminal closed. |
