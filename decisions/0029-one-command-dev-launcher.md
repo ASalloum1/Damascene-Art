@@ -30,7 +30,7 @@ Each part had its own way to start, and the PHP upload limits applied only to so
 - **One shared PHP part.**
   - `tools/dev/php-server.mjs` is the only code that starts `php artisan serve`. It loads `backend/php/uploads.ini` through `PHP_INI_SCAN_DIR`, refuses to start when PHP's limits are below the app's upload rules, and creates the `public/storage` link.
   - A test over the whole repository fails on any other place that starts the server.
-  - CI loads the same ini file through a workflow-wide `PHP_INI_SCAN_DIR`.
+  - CI's servers are the E2E stacks', which start through the same part, so the workflow keeps no copy of the limits.
 - **Keys live once, outside the repository.**
   - The shared keys are kept in `~/.config/damascene-art/ai-secrets.env`. `secrets:sync` copies each pair into both `.env` files, and copies the Reverb key into each frontend, printing key names only.
   - Everything the launcher prints passes through one redactor.
@@ -46,4 +46,4 @@ Each part had its own way to start, and the PHP upload limits applied only to so
 - **Docker Compose.** The AI services run on the laptop's CUDA GPU from their own virtual environments, and the frontends rely on Vite's file watching. Containers would add GPU passthrough and volume mounts to every development run. Deployment can still choose containers in a separate decision.
 - **Extend `ai-services/start-ai-services.sh`.** It covers only the AI services, and the process handling for the frontends already existed in Node. The script stays as the way to run the services on their own.
 - **Pick free ports at random.** Proxies, `APP_URL` and the links people keep would move between runs.
-- **Repeat the limits with `php -d` flags or setup-php `ini-values`.** `-d` flags do not reach the server process that `artisan serve` spawns, and copies of the limits drift apart.
+- **Repeat the limits with `php -d` flags, setup-php `ini-values` or a workflow-wide `PHP_INI_SCAN_DIR`.** `-d` flags do not reach the server process that `artisan serve` spawns, and copies of the limits drift apart. No CI step outside the shared PHP part receives uploads, so CI needs no setting of its own.
