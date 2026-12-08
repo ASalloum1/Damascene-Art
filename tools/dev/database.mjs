@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fail, ok, warn } from './checks.mjs';
 import { readEnvFile } from './env-file.mjs';
-import { shown } from './layout.mjs';
+import { displayPath } from './layout.mjs';
 
 // The connection Laravel will use: the environment wins over backend/.env, as in Laravel.
 export function databaseConfig(layout, env = process.env) {
@@ -45,7 +45,7 @@ export function prepareDatabase(layout, { env = process.env, out = console.log }
     throw new Error(`prepareDatabase: "php artisan migrate${created ? ' --seed' : ''}" failed:\n${lastLines(result)}`);
   }
 
-  const name = file ? shown(layout, file) : `the ${connection} database`;
+  const name = file ? displayPath(layout, file) : `the ${connection} database`;
   out(created ? `✓ database ${name}: created and seeded` : `✓ database ${name}: migrations applied, existing data kept`);
   return { created, seeded: created };
 }
@@ -53,7 +53,7 @@ export function prepareDatabase(layout, { env = process.env, out = console.log }
 // Read-only: what `npm run dev` would do to the database.
 export function databaseStatus(layout, { env = process.env } = {}) {
   const { connection, path: file } = databaseConfig(layout, env);
-  const name = file ? shown(layout, file) : `the ${connection} database`;
+  const name = file ? displayPath(layout, file) : `the ${connection} database`;
   if (file && !existsSync(file)) {
     return [warn('database', `database ${name} not found`, 'npm run dev creates, migrates and seeds it')];
   }
@@ -61,9 +61,9 @@ export function databaseStatus(layout, { env = process.env } = {}) {
   if (result.status === 0) return [ok('database', `database ${name} has no pending migrations`)];
   const pending = (result.stdout.match(/Pending/g) ?? []).length;
   if (pending > 0) {
-    return [warn('database', `database ${name} has ${pending} pending migration(s)`, `npm run dev applies them (or: cd ${shown(layout, layout.backend.dir)} && php artisan migrate)`)];
+    return [warn('database', `database ${name} has ${pending} pending migration(s)`, `npm run dev applies them (or: cd ${displayPath(layout, layout.backend.dir)} && php artisan migrate)`)];
   }
-  return [fail('database', `could not read the migration status of ${name}: ${lastLines(result, 2)}`, `cd ${shown(layout, layout.backend.dir)} && php artisan migrate:status`)];
+  return [fail('database', `could not read the migration status of ${name}: ${lastLines(result, 2)}`, `cd ${displayPath(layout, layout.backend.dir)} && php artisan migrate:status`)];
 }
 
 // Gallery images and the changes still waiting for the visual-search service, or null when

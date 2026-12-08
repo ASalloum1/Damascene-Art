@@ -24,7 +24,8 @@ export function removeState(stateDir) {
   rmSync(stateFile(stateDir), { force: true });
 }
 
-export function describe(pid) {
+// What the state file records to find a process again: its PID and start time.
+export function processIdentity(pid) {
   return { pid, start: processStartToken(pid) };
 }
 

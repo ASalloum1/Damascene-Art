@@ -8,7 +8,7 @@ import { after, before, test } from 'node:test';
 import { ok, warn } from '../checks.mjs';
 import { runDoctor } from '../doctor.mjs';
 import { checkHealth, formatHealth, waitForHealth } from '../health.mjs';
-import { describe, writeState } from '../state.mjs';
+import { processIdentity, writeState } from '../state.mjs';
 import { collector } from './fixture.mjs';
 
 const servers = [];
@@ -131,7 +131,7 @@ test('health stops waiting once it is told the run is stopping', async () => {
 // A state file whose launcher is this test process, so doctor sees `npm run dev` running.
 function runningState(parts) {
   const stateDir = mkdtempSync(path.join(tmpdir(), 'damascene-doctor-'));
-  writeState(stateDir, { launcher: describe(process.pid), jobs: [], parts });
+  writeState(stateDir, { launcher: processIdentity(process.pid), jobs: [], parts });
   return stateDir;
 }
 

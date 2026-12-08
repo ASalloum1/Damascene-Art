@@ -69,7 +69,7 @@ export function createLayout({ root = REPO_ROOT, secretsFile = process.env.DAMAS
 }
 
 // A path as shown to people: relative to the repository root when it is inside it.
-export function shown(layout, file) {
+export function displayPath(layout, file) {
   const relative = path.relative(layout.root, file);
   return relative.startsWith('..') ? file : relative;
 }

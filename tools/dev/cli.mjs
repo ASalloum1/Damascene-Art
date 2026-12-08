@@ -15,7 +15,7 @@ import { databaseStatus, prepareDatabase, readGallery } from './database.mjs';
 import { runDoctor } from './doctor.mjs';
 import { readEnvFile } from './env-file.mjs';
 import { formatHealth, waitForHealth } from './health.mjs';
-import { createLayout, PORTS, shown } from './layout.mjs';
+import { createLayout, PORTS, displayPath } from './layout.mjs';
 import { buildParts, healthOf, jobsOf, portsOf } from './parts.mjs';
 import { checkUploadLimits, UPLOAD_REQUIREMENTS, UPLOADS_INI_DIR } from './php-server.mjs';
 import { isTreeRunning } from './process-tree.mjs';
@@ -54,7 +54,7 @@ function checkInstalled(layout) {
     findings.push(fail('backend', 'backend/vendor is missing', 'cd backend && composer install'));
   }
   for (const app of Object.values(layout.apps)) {
-    const where = shown(layout, app.dir);
+    const where = displayPath(layout, app.dir);
     if (existsSync(path.join(app.dir, 'node_modules'))) findings.push(ok(app.name, `${where}/node_modules is installed`));
     else findings.push(fail(app.name, `${where}/node_modules is missing`, `cd ${where} && npm ci`));
   }
@@ -62,7 +62,7 @@ function checkInstalled(layout) {
   const store = layout.apps.store.dir;
   if (existsSync(path.join(store, 'node_modules'))) {
     const verify = spawnSync(process.execPath, ['scripts/apply-zxing-patch.mjs', '--verify'], { cwd: store, encoding: 'utf8' });
-    const where = shown(layout, store);
+    const where = displayPath(layout, store);
     if (verify.status === 0) findings.push(ok('store', `${where} has its ZXing patch`));
     else findings.push(fail('store', `${where} is missing its ZXing patch (apply-zxing-patch.mjs --verify: ${(verify.stderr || verify.error?.message || '').trim().split('\n').at(-1)})`, `cd ${where} && npm ci (its postinstall applies the patch; see patches/README.md)`));
   }
@@ -70,7 +70,7 @@ function checkInstalled(layout) {
 }
 
 function checkUploads(layout) {
-  const ini = shown(layout, path.join(UPLOADS_INI_DIR, 'uploads.ini'));
+  const ini = displayPath(layout, path.join(UPLOADS_INI_DIR, 'uploads.ini'));
   try {
     const { problems } = checkUploadLimits();
     if (!problems.length) return [ok('backend', `PHP upload limits allow ${Object.values(UPLOAD_REQUIREMENTS).map((requirement) => requirement.reason).join(' and ')}`)];
@@ -177,7 +177,7 @@ async function dev(layout, { ai = true, mode = 'unified' }) {
         formatHealth(rows, say);
         say();
         for (const line of addresses(mode, parts)) say(line);
-        say(`logs: ${shown(layout, path.join(layout.stateDir, 'logs'))}/<part>.log`);
+        say(`logs: ${displayPath(layout, path.join(layout.stateDir, 'logs'))}/<part>.log`);
         say('Ctrl+C stops everything (or npm run stop from another terminal).');
       } catch (error) {
         say(`! waitForHealth failed: ${error.message}`);

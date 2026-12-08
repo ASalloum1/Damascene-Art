@@ -9,7 +9,7 @@ import { createWriteStream, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { isTreeRunning, isWindows, signalTree, terminate } from './process-tree.mjs';
 import { redactor } from './redact.mjs';
-import { describe, removeState, writeState } from './state.mjs';
+import { processIdentity, removeState, writeState } from './state.mjs';
 
 const RESET = '\x1b[0m';
 const ANSI = /\x1b\[[0-9;?]*[A-Za-z]/g;
@@ -115,8 +115,8 @@ export async function runSupervised({
   writeState(stateDir, {
     ...meta,
     startedAt: new Date().toISOString(),
-    launcher: describe(process.pid),
-    jobs: running.map(({ job, child, logFile }) => ({ ...describe(child.pid), name: job.name, port: job.port ?? null, log: logFile })),
+    launcher: processIdentity(process.pid),
+    jobs: running.map(({ job, child, logFile }) => ({ ...processIdentity(child.pid), name: job.name, port: job.port ?? null, log: logFile })),
   });
 
   const onSignal = () => shutdown(0);

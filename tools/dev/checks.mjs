@@ -8,7 +8,7 @@ import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readEnvFile } from './env-file.mjs';
-import { KEY_PAIRS, PORTS, shown } from './layout.mjs';
+import { KEY_PAIRS, PORTS, displayPath } from './layout.mjs';
 
 export const ok = (part, message) => ({ level: 'ok', part, message });
 export const warn = (part, message, fix) => ({ level: 'warn', part, message, fix });
@@ -96,17 +96,17 @@ function runPythonHelper(python, script, args, cwd) {
 
 function installCommand(layout, service) {
   const extra = service.extraIndexUrl ? ` --extra-index-url ${service.extraIndexUrl}` : '';
-  return `cd ${shown(layout, service.dir)} && .venv/bin/pip install -r requirements.txt${extra}`;
+  return `cd ${displayPath(layout, service.dir)} && .venv/bin/pip install -r requirements.txt${extra}`;
 }
 
 export function checkPythonEnvironments(layout, services) {
   const findings = [];
   for (const service of services) {
-    const venv = shown(layout, path.join(service.dir, '.venv'));
+    const venv = displayPath(layout, path.join(service.dir, '.venv'));
     const install = installCommand(layout, service);
     if (!existsSync(service.python)) {
       findings.push(fail(service.name, `${venv} is missing`,
-        `cd ${shown(layout, service.dir)} && python3.12 -m venv .venv && ${install.replace(/^cd [^&]+&& /, '')}, or start with --no-ai`));
+        `cd ${displayPath(layout, service.dir)} && python3.12 -m venv .venv && ${install.replace(/^cd [^&]+&& /, '')}, or start with --no-ai`));
       continue;
     }
     let report;
@@ -160,7 +160,7 @@ function sameSetting(envValue, codeValue) {
 export function checkSettingsDrift(layout, services) {
   const findings = [];
   for (const service of services) {
-    const envName = shown(layout, service.envFile);
+    const envName = displayPath(layout, service.envFile);
     const env = readEnvFile(service.envFile);
     if (!env.exists) continue;
     let defaults;
@@ -192,24 +192,24 @@ function mtime(file) {
 }
 
 function checkChatbotIndex(layout, service) {
-  const dir = shown(layout, service.dir);
+  const dir = displayPath(layout, service.dir);
   const build = `cd ${dir} && .venv/bin/python scripts/ingest.py --force`;
   const index = path.join(servicePath(service, 'CHROMA_DB_PATH'), 'chroma.sqlite3');
   const source = servicePath(service, 'KB_FILE_PATH');
-  if (!existsSync(source)) return fail(service.name, `chatbot knowledge base ${shown(layout, source)} not found`, `restore it with git, or set KB_FILE_PATH in ${shown(layout, service.envFile)}`);
-  if (!existsSync(index)) return warn(service.name, `chatbot index (${shown(layout, index)}) is not built`, build);
+  if (!existsSync(source)) return fail(service.name, `chatbot knowledge base ${displayPath(layout, source)} not found`, `restore it with git, or set KB_FILE_PATH in ${displayPath(layout, service.envFile)}`);
+  if (!existsSync(index)) return warn(service.name, `chatbot index (${displayPath(layout, index)}) is not built`, build);
   if (mtime(index) < mtime(source)) {
-    return warn(service.name, `chatbot index (${shown(layout, index)}) is older than ${shown(layout, source)}`, build);
+    return warn(service.name, `chatbot index (${displayPath(layout, index)}) is older than ${displayPath(layout, source)}`, build);
   }
-  return ok(service.name, `chatbot index is newer than ${shown(layout, source)}`);
+  return ok(service.name, `chatbot index is newer than ${displayPath(layout, source)}`);
 }
 
 function checkVisualSearchIndex(layout, service, gallery) {
   const manifest = path.join(path.dirname(servicePath(service, 'FAISS_INDEX_PATH')), 'current.json');
-  const sync = `with the app running: cd ${shown(layout, layout.backend.dir)} && php artisan product-images:sync-visual-search --limit=1000 (repeat until nothing is pending)`;
+  const sync = `with the app running: cd ${displayPath(layout, layout.backend.dir)} && php artisan product-images:sync-visual-search --limit=1000 (repeat until nothing is pending)`;
   if (gallery && gallery.productImages === 0) return ok(service.name, 'visual-search index: the gallery has no images to index');
   if (!existsSync(manifest)) {
-    return warn(service.name, `visual-search index (${shown(layout, manifest)}) is not built`, sync);
+    return warn(service.name, `visual-search index (${displayPath(layout, manifest)}) is not built`, sync);
   }
   if (!gallery) return warn(service.name, 'visual-search index: could not read the gallery from the database to compare', 'run npm run doctor again once the database is ready');
   if (gallery.pendingChanges > 0) {
@@ -258,11 +258,11 @@ export function viteReverbKey(app, env) {
 function requireValue(findings, layout, { part, file, values, key, fix }) {
   const value = values.get(key);
   if (!value) {
-    findings.push(fail(part, `${key} is missing or empty in ${shown(layout, file)}`, fix));
+    findings.push(fail(part, `${key} is missing or empty in ${displayPath(layout, file)}`, fix));
     return null;
   }
   if (PLACEHOLDER.test(value)) {
-    findings.push(fail(part, `${key} in ${shown(layout, file)} is still the template placeholder`, fix));
+    findings.push(fail(part, `${key} in ${displayPath(layout, file)} is still the template placeholder`, fix));
     return null;
   }
   return value;
@@ -272,16 +272,16 @@ export function checkKeys(layout, { ai = true, env = process.env } = {}) {
   const findings = [];
   const backendFile = layout.backend.envFile;
   const backend = readEnvFile(backendFile);
-  const backendName = shown(layout, backendFile);
+  const backendName = displayPath(layout, backendFile);
   if (!backend.exists) {
     findings.push(fail('backend', `${backendName} not found`,
-      `cp ${shown(layout, layout.backend.exampleFile)} ${backendName} && (cd ${shown(layout, layout.backend.dir)} && php artisan key:generate)`));
+      `cp ${displayPath(layout, layout.backend.exampleFile)} ${backendName} && (cd ${displayPath(layout, layout.backend.dir)} && php artisan key:generate)`));
   } else {
-    requireValue(findings, layout, { part: 'backend', file: backendFile, values: backend.values, key: 'APP_KEY', fix: `(cd ${shown(layout, layout.backend.dir)} && php artisan key:generate)` });
+    requireValue(findings, layout, { part: 'backend', file: backendFile, values: backend.values, key: 'APP_KEY', fix: `(cd ${displayPath(layout, layout.backend.dir)} && php artisan key:generate)` });
     for (const key of ['REVERB_APP_ID', 'REVERB_APP_SECRET']) {
-      requireValue(findings, layout, { part: 'reverb', file: backendFile, values: backend.values, key, fix: `copy ${key} from ${shown(layout, layout.backend.exampleFile)}` });
+      requireValue(findings, layout, { part: 'reverb', file: backendFile, values: backend.values, key, fix: `copy ${key} from ${displayPath(layout, layout.backend.exampleFile)}` });
     }
-    const reverbKey = requireValue(findings, layout, { part: 'reverb', file: backendFile, values: backend.values, key: 'REVERB_APP_KEY', fix: `copy REVERB_APP_KEY from ${shown(layout, layout.backend.exampleFile)}` });
+    const reverbKey = requireValue(findings, layout, { part: 'reverb', file: backendFile, values: backend.values, key: 'REVERB_APP_KEY', fix: `copy REVERB_APP_KEY from ${displayPath(layout, layout.backend.exampleFile)}` });
     if (reverbKey) {
       let matching = 0;
       for (const app of Object.values(layout.apps)) {
@@ -290,7 +290,7 @@ export function checkKeys(layout, { ai = true, env = process.env } = {}) {
           matching++;
           continue;
         }
-        findings.push(fail(app.key, `REVERB_APP_KEY in ${backendName} does not match ${sent.source.replace(app.dir, shown(layout, app.dir))}`,
+        findings.push(fail(app.key, `REVERB_APP_KEY in ${backendName} does not match ${sent.source.replace(app.dir, displayPath(layout, app.dir))}`,
           'npm run secrets:sync (copies it from backend/.env into each frontend)'));
       }
       if (matching === Object.keys(layout.apps).length) findings.push(ok('reverb', `REVERB_APP_KEY matches VITE_REVERB_APP_KEY of every app`));
@@ -301,7 +301,7 @@ export function checkKeys(layout, { ai = true, env = process.env } = {}) {
   for (const pair of KEY_PAIRS) {
     const service = layout.services[pair.service];
     const serviceFile = readEnvFile(service.envFile);
-    const serviceName = shown(layout, service.envFile);
+    const serviceName = displayPath(layout, service.envFile);
     const fix = 'npm run secrets:sync';
     if (!serviceFile.exists) {
       findings.push(fail(service.name, `${serviceName} not found`, `${fix} (creates it from .env.example), or start with --no-ai`));
@@ -327,9 +327,9 @@ export function checkKeys(layout, { ai = true, env = process.env } = {}) {
   for (const { service, key } of providerKeys) {
     const file = readEnvFile(service.envFile);
     if (!file.exists) continue;
-    const fix = `set ${key} in ${shown(layout, service.envFile)} to the Gemini API key (GEMINI_API_KEY in ${layout.secretsFile}), or start with --no-ai`;
+    const fix = `set ${key} in ${displayPath(layout, service.envFile)} to the Gemini API key (GEMINI_API_KEY in ${layout.secretsFile}), or start with --no-ai`;
     if (requireValue(findings, layout, { part: service.name, file: service.envFile, values: file.values, key, fix })) {
-      findings.push(ok(service.name, `${key} is set in ${shown(layout, service.envFile)}`));
+      findings.push(ok(service.name, `${key} is set in ${displayPath(layout, service.envFile)}`));
     }
   }
   return findings;
@@ -340,7 +340,7 @@ export function checkKeys(layout, { ai = true, env = process.env } = {}) {
 // Laravel builds image and link URLs from APP_URL. The customer site is on 5173 in both
 // modes and every dev server there proxies /storage to Laravel, so APP_URL must point at it.
 export function checkAppUrl(layout) {
-  const envName = shown(layout, layout.backend.envFile);
+  const envName = displayPath(layout, layout.backend.envFile);
   const env = readEnvFile(layout.backend.envFile);
   if (!env.exists) return []; // checkKeys reports the missing file.
   const value = env.values.get('APP_URL') ?? '';

@@ -2,7 +2,7 @@
 // frontends are essential: when one stops, everything stops. The AI services are not: when
 // one stops, the rest keeps running and its health shows it down.
 import path from 'node:path';
-import { PORTS, shown } from './layout.mjs';
+import { PORTS, displayPath } from './layout.mjs';
 
 const COLORS = {
   backend: '\x1b[36m',
@@ -76,7 +76,7 @@ const pinnedFrontendEnv = {
 
 // Every part of a run, with how to start it, its port, its health address and its fix.
 export function buildParts(layout, { ai = true, mode = 'unified' } = {}) {
-  const logOf = (name) => shown(layout, path.join(layout.stateDir, 'logs', `${name}.log`));
+  const logOf = (name) => displayPath(layout, path.join(layout.stateDir, 'logs', `${name}.log`));
   const lookAt = (name, hint = '') => `look at ${logOf(name)}${hint}, fix what it reports, then restart npm run dev`;
   const backend = layout.backend.dir;
   const parts = [
@@ -123,7 +123,7 @@ export function buildParts(layout, { ai = true, mode = 'unified' } = {}) {
       url: health,
       essential: false,
       fix: lookAt(service.name, service.key === 'chatbot'
-        ? ` (a 503 means its knowledge base index is missing or empty: cd ${shown(layout, service.dir)} && .venv/bin/python scripts/ingest.py --force)`
+        ? ` (a 503 means its knowledge base index is missing or empty: cd ${displayPath(layout, service.dir)} && .venv/bin/python scripts/ingest.py --force)`
         : ''),
     });
   }

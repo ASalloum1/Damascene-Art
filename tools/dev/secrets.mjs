@@ -6,12 +6,12 @@ import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { viteReverbKey } from './checks.mjs';
 import { createEnvFile, readEnvFile, setEnvValues } from './env-file.mjs';
-import { KEY_PAIRS, shown } from './layout.mjs';
+import { KEY_PAIRS, displayPath } from './layout.mjs';
 
 // Writes each file's keys, creating a missing file from its template when it has one.
 function write(layout, updates, out) {
   for (const [file, { values, example }] of updates) {
-    const name = shown(layout, file);
+    const name = displayPath(layout, file);
     const created = !existsSync(file);
     if (created) {
       mkdirSync(path.dirname(file), { recursive: true });
@@ -47,7 +47,7 @@ export function syncSecrets(layout, out = console.log) {
     const service = layout.services[pair.service];
     const value = source.values.get(pair.secret);
     if (!value) {
-      out(`✗ ${pair.secret} is missing or empty in ${layout.secretsFile}; ${shown(layout, layout.backend.envFile)} and ${shown(layout, service.envFile)} were left unchanged for it.`);
+      out(`✗ ${pair.secret} is missing or empty in ${layout.secretsFile}; ${displayPath(layout, layout.backend.envFile)} and ${displayPath(layout, service.envFile)} were left unchanged for it.`);
       status = 1;
       continue;
     }
