@@ -11,13 +11,13 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { createServer as createHttpServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
-import { accessSync, constants, existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { accessSync, constants, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startVisualSearchStandIn } from './visual-search-stand-in.js';
 import { CHATBOT_STAND_IN_KEY, startChatbotStandIn } from './chatbot-stand-in.js';
-import { assertUploadLimits, startBackendServer } from '../../../tools/dev/php-server.mjs';
+import { linkPublicStorage, startBackendServer } from '../../../tools/dev/php-server.mjs';
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const backendDir = path.resolve(appDir, '../../backend');
@@ -111,21 +111,18 @@ const backendEnv = {
   CHATBOT_PER_MINUTE: '30',
 };
 
-// Fail at startup, before the database reset, when PHP would reject uploads the app accepts.
+// The shared PHP part links public/storage, loads backend/php/uploads.ini and refuses to
+// start below the limits the upload rules accept. It passes this environment on to the
+// server, so the server cannot fall back to backend/.env.
+let backend;
 try {
-  assertUploadLimits(backendEnv);
+  linkPublicStorage(backendEnv);
+  resetDatabase(backendEnv);
+  await indexGalleryImages(backendEnv);
+  backend = startBackendServer({ port: backendPort, env: backendEnv, stdio: ['ignore', 'inherit', 'inherit'] });
 } catch (error) {
   fail('main', error.message);
 }
-
-ensurePublicStorageLink(backendEnv);
-resetDatabase(backendEnv);
-await indexGalleryImages(backendEnv);
-
-// The shared PHP part loads backend/php/uploads.ini (10 MB customer photos) and
-// refuses to start below the limits the upload rules accept. It passes this
-// environment on to the server, so the server cannot fall back to backend/.env.
-const backend = startBackendServer({ port: backendPort, env: backendEnv, stdio: ['ignore', 'inherit', 'inherit'] });
 backend.on('error', (error) => fail('main', `could not start the backend: ${error.message}`));
 
 const reverb = spawn(
@@ -248,23 +245,6 @@ async function indexGalleryImages(env) {
   console.log(`[e2e-stack] visual-search stand-in indexed ${visualSearch.indexedCount()} gallery image(s)`);
 }
 
-function ensurePublicStorageLink(env) {
-  const linkPath = path.join(backendDir, 'public', 'storage');
-  try {
-    lstatSync(linkPath);
-    return;
-  } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
-  }
-
-  const result = spawnSync('php', ['artisan', 'storage:link'], {
-    cwd: backendDir,
-    env,
-    stdio: ['ignore', 'inherit', 'inherit'],
-  });
-  if (result.error) fail('ensurePublicStorageLink', `could not create the public storage link: ${result.error.message}`);
-  if (result.status !== 0) fail('ensurePublicStorageLink', `"php artisan storage:link" exited with code ${result.status}`);
-}
 
 async function waitForBackend(url) {
   const deadline = Date.now() + BACKEND_READY_TIMEOUT_MS;

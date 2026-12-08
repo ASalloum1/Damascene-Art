@@ -5,10 +5,11 @@
 // upload limits the validation rules accept. tests/artisan-serve-sites.test.mjs fails
 // when another file in the repository starts the server itself.
 import { spawn, spawnSync } from 'node:child_process';
+import { lstatSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { createLayout } from './layout.mjs';
 
-export const BACKEND_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../backend');
+export const BACKEND_DIR = createLayout().backend.dir;
 export const UPLOADS_INI_DIR = path.join(BACKEND_DIR, 'php');
 
 const MiB = 1024 * 1024;
@@ -54,12 +55,26 @@ export function checkUploadLimits(env = process.env, { iniDir = UPLOADS_INI_DIR 
   return { ok: problems.length === 0, problems, limits };
 }
 
-export class UploadLimitError extends Error {}
-
-export function assertUploadLimits(env = process.env, { iniDir = UPLOADS_INI_DIR } = {}) {
+function assertUploadLimits(env = process.env, { iniDir = UPLOADS_INI_DIR } = {}) {
   const { ok, problems } = checkUploadLimits(env, { iniDir });
   if (!ok) {
-    throw new UploadLimitError(`${problems.join('; ')}. Check ${path.join(iniDir, 'uploads.ini')}.`);
+    throw new Error(`assertUploadLimits: ${problems.join('; ')}. Check ${path.join(iniDir, 'uploads.ini')}.`);
+  }
+}
+
+// public/storage serves uploaded images: Laravel's `storage:link` creates it once, and an
+// existing link (or folder) is left as it is.
+export function linkPublicStorage(env = process.env) {
+  try {
+    lstatSync(path.join(BACKEND_DIR, 'public', 'storage'));
+    return;
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+  const result = spawnSync('php', ['artisan', 'storage:link', '--no-interaction'], { cwd: BACKEND_DIR, env, encoding: 'utf8' });
+  if (result.error) throw new Error(`linkPublicStorage: could not run php: ${result.error.message}`);
+  if (result.status !== 0) {
+    throw new Error(`linkPublicStorage: "php artisan storage:link" exited with code ${result.status}: ${`${result.stdout}\n${result.stderr}`.trim().split('\n').at(-1)}`);
   }
 }
 

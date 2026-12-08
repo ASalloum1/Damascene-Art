@@ -1,9 +1,10 @@
 // Runs Laravel's development server alone, through the shared PHP part, so it gets
-// backend/php/uploads.ini and the upload-limit check. `composer dev` uses it.
+// backend/php/uploads.ini, the upload-limit check and the public/storage link that serves
+// uploaded images. `npm run dev` and `composer dev` use it.
 //
 //   node tools/dev/serve-backend.mjs [--host=127.0.0.1] [--port=8000]
 import { parseArgs } from 'node:util';
-import { startBackendServer, UploadLimitError } from './php-server.mjs';
+import { linkPublicStorage, startBackendServer } from './php-server.mjs';
 
 const { values } = parseArgs({
   options: {
@@ -14,9 +15,9 @@ const { values } = parseArgs({
 
 let server;
 try {
+  linkPublicStorage();
   server = startBackendServer({ host: values.host, port: Number(values.port) });
 } catch (error) {
-  if (!(error instanceof UploadLimitError)) throw error;
   console.error(`serve-backend: ${error.message}`);
   process.exit(1);
 }

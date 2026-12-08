@@ -1,7 +1,7 @@
 // The Laravel database for `npm run dev`: created, migrated and seeded on the first run,
 // migrated (never seeded) on every later one. `npm run doctor` only reads its status.
 import { spawnSync } from 'node:child_process';
-import { existsSync, lstatSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fail, ok, warn } from './checks.mjs';
 import { readEnvFile } from './env-file.mjs';
@@ -18,26 +18,14 @@ export function databaseConfig(layout, env = process.env) {
   return { connection, path: path.resolve(layout.backend.dir, database) };
 }
 
-function artisan(layout, env, args) {
+function artisan(caller, layout, env, args) {
   const result = spawnSync('php', ['artisan', ...args, '--no-interaction'], { cwd: layout.backend.dir, env, encoding: 'utf8' });
-  if (result.error) throw new Error(`could not run php: ${result.error.message}`);
+  if (result.error) throw new Error(`${caller}: could not run php: ${result.error.message}`);
   return result;
 }
 
 function lastLines(result, count = 8) {
   return `${result.stdout}\n${result.stderr}`.trim().split('\n').slice(-count).join('\n');
-}
-
-// public/storage serves uploaded product images.
-function ensureStorageLink(layout, env) {
-  try {
-    lstatSync(path.join(layout.backend.dir, 'public', 'storage'));
-    return;
-  } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
-  }
-  const result = artisan(layout, env, ['storage:link']);
-  if (result.status !== 0) throw new Error(`"php artisan storage:link" failed:\n${lastLines(result)}`);
 }
 
 export function prepareDatabase(layout, { env = process.env, out = console.log } = {}) {
@@ -48,15 +36,14 @@ export function prepareDatabase(layout, { env = process.env, out = console.log }
     writeFileSync(file, '');
   }
 
-  const result = artisan(layout, env, created ? ['migrate', '--seed', '--force'] : ['migrate', '--force']);
+  const result = artisan('prepareDatabase', layout, env, created ? ['migrate', '--seed', '--force'] : ['migrate', '--force']);
   if (result.status !== 0) {
     if (created) {
       // Keep the half-built file for inspection, out of the way, so the next run starts over.
       renameSync(file, `${file}.failed-${Date.now()}`);
     }
-    throw new Error(`"php artisan migrate${created ? ' --seed' : ''}" failed:\n${lastLines(result)}`);
+    throw new Error(`prepareDatabase: "php artisan migrate${created ? ' --seed' : ''}" failed:\n${lastLines(result)}`);
   }
-  ensureStorageLink(layout, env);
 
   const name = file ? shown(layout, file) : `the ${connection} database`;
   out(created ? `✓ database ${name}: created and seeded` : `✓ database ${name}: migrations applied, existing data kept`);
@@ -70,7 +57,7 @@ export function databaseStatus(layout, { env = process.env } = {}) {
   if (file && !existsSync(file)) {
     return [warn('database', `database ${name} not found`, 'npm run dev creates, migrates and seeds it')];
   }
-  const result = artisan(layout, env, ['migrate:status', '--pending=1']);
+  const result = artisan('databaseStatus', layout, env, ['migrate:status', '--pending=1']);
   if (result.status === 0) return [ok('database', `database ${name} has no pending migrations`)];
   const pending = (result.stdout.match(/Pending/g) ?? []).length;
   if (pending > 0) {
