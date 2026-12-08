@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { checkKeys } from '../checks.mjs';
+import { checkKeys } from '../checks/keys.mjs';
 import { readEnvFile } from '../env-file.mjs';
 import { syncSecrets } from '../secrets.mjs';
 import { assertNoSentinel, collector, makeFixture, SENTINELS, write } from './fixture.mjs';

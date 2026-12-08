@@ -3,8 +3,8 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { fail, ok, warn } from './checks.mjs';
 import { readEnvFile } from './env-file.mjs';
+import { fail, ok, warn } from './findings.mjs';
 import { displayPath } from './layout.mjs';
 
 // The connection Laravel will use: the environment wins over backend/.env, as in Laravel.

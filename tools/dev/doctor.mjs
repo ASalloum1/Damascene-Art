@@ -1,7 +1,8 @@
 // `npm run doctor`: the preflight checks, then the health of each part when `npm run dev`
 // is running, or a check that its fixed ports are free when it is not. It starts nothing
 // and exits non-zero on any problem, warnings included.
-import { checkPorts, formatFindings, hasProblem } from './checks.mjs';
+import { checkPorts } from './checks/ports.mjs';
+import { formatFindings, hasProblem } from './findings.mjs';
 import { anyDown, checkHealth, formatHealth } from './health.mjs';
 import { partRunning, readState, runningLauncher } from './state.mjs';
 

@@ -4,7 +4,7 @@
 // stays as it is. Values are never printed.
 import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { viteReverbKey } from './checks.mjs';
+import { viteReverbKey } from './checks/keys.mjs';
 import { createEnvFile, readEnvFile, setEnvValues } from './env-file.mjs';
 import { displayPath, KEY_PAIRS } from './layout.mjs';
 

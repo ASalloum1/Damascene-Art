@@ -3,7 +3,9 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, symlinkSync, utimesSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { checkIndexes, checkPythonEnvironments, checkSettingsDrift, formatFindings } from '../checks.mjs';
+import { checkIndexes } from '../checks/indexes.mjs';
+import { checkPythonEnvironments, checkSettingsDrift } from '../checks/python.mjs';
+import { formatFindings } from '../findings.mjs';
 import { collector, makeFixture, write } from './fixture.mjs';
 
 const systemPython = execFileSync('python3', ['-c', 'import sys; print(sys.executable)'], { encoding: 'utf8' }).trim();

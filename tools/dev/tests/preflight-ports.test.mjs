@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import net from 'node:net';
 import { test } from 'node:test';
-import { checkPorts, formatFindings } from '../checks.mjs';
+import { checkPorts } from '../checks/ports.mjs';
+import { formatFindings } from '../findings.mjs';
 import { collector } from './fixture.mjs';
 
 async function listen(host) {

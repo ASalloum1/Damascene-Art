@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test } from 'node:test';
-import { checkAppUrl, checkKeys, formatFindings } from '../checks.mjs';
+import { checkAppUrl } from '../checks/backend.mjs';
+import { checkKeys } from '../checks/keys.mjs';
+import { formatFindings } from '../findings.mjs';
 import { syncSecrets } from '../secrets.mjs';
 import { assertNoSentinel, collector, makeFixture, SENTINELS, write } from './fixture.mjs';
 
