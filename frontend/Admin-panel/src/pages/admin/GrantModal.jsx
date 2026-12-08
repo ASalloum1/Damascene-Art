@@ -13,7 +13,10 @@ import styles from '../../../../shared/inventoryTable.module.css';
 /** @param allowance row of GET /admin/warehouse-allowances; the parent keys this by product id */
 export default function GrantModal({ allowance, english, onClose, onSaved }) {
   const { showToast } = useToast();
-  const [value, setValue] = useState(String(allowance.offered_quantity));
+  // Only what the admin typed. Until then the field shows the row's grant and follows it
+  // when the row changes underneath, such as when the list reloads.
+  const [typed, setTyped] = useState(null);
+  const value = typed ?? String(allowance.offered_quantity);
   const [serverRejected, setServerRejected] = useState(false);
   const [saving, setSaving] = useState(false);
   const problem = grantProblem(value, allowance) ?? (serverRejected ? 'server' : null);
@@ -27,9 +30,9 @@ export default function GrantModal({ allowance, english, onClose, onSaved }) {
     setSaving(true);
     setServerRejected(false);
     try {
-      await updateWarehouseAllowance(allowance.id, Number(value));
+      const result = await updateWarehouseAllowance(allowance.id, Number(value));
       showToast({ message: english ? `Grant updated for ${allowance.name}` : `تم تحديث منحة ${allowance.name}`, type: 'success' });
-      onSaved();
+      onSaved({ row: { ...allowance, ...result?.allowance } });
     } catch (error) {
       console.error(`GrantModal.save: failed for product ${allowance.id}`, { status: error?.status, message: error?.message });
       if (error?.status === 422) {
@@ -76,7 +79,7 @@ export default function GrantModal({ allowance, english, onClose, onSaved }) {
           )}
           value={value}
           error={problem ? grantProblemText(problem, allowance, english) : null}
-          onChange={(next) => { setValue(next); setServerRejected(false); }}
+          onChange={(next) => { setTyped(next); setServerRejected(false); }}
         />
       </form>
     </Modal>
