@@ -176,12 +176,13 @@ class DailyStockLogService
             }
         }
 
-        // 3. Approved stock intake product requests (only approved/linked with quantity > 0, never pending)
+        // 3. Approved stock intake (approved/linked additions with quantity > 0). Card changes
+        // may carry a quantity but add no stock, and restock lines arrive as transfer receipts.
         $approvedRequests = ProductRequest::query()
             ->with(['store', 'product', 'reviewer'])
+            ->where('type', 'addition')
             ->whereIn('status', ['approved', 'linked'])
             ->where('quantity', '>', 0)
-            ->whereNotNull('reviewed_at')
             ->whereBetween('reviewed_at', [$start, $end])
             ->when($storeIds !== null, fn ($query) => $query->whereIn('store_id', $storeIds))
             ->get();

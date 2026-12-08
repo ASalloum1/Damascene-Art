@@ -2,9 +2,12 @@
 
 namespace Tests\Feature\System;
 
+use App\Models\Store;
 use App\Models\StoreStockBalance;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -144,5 +147,146 @@ class DailyStockLogSystemTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1, 'data.movements')
             ->assertJsonPath('data.movements.0.quantity_delta', 6);
+    }
+
+    public function test_approved_intake_enters_the_daily_log_on_the_review_day(): void
+    {
+        [$manager, , $branch] = $this->createStoreManagerWithStore('intake-branch@example.com', 'Intake Branch');
+        [$otherManager] = $this->createStoreManagerWithStore('intake-other@example.com', 'Other Branch');
+        $product = $this->createProduct($branch, 'Inlaid Box', amount: 0);
+        $admin = $this->createAdmin('intake-admin@example.com');
+
+        $this->travelTo(CarbonImmutable::parse('2026-11-18 09:00:00', config('app.timezone')));
+        $this->signInPortal($manager);
+        $requestId = $this->postJson('/api/store-manager/product-requests', [
+            'type' => 'addition',
+            'product_id' => $product->id,
+            'quantity' => 3,
+        ])->assertCreated()->json('data.request.id');
+
+        $reviewedAt = CarbonImmutable::parse('2026-11-19 14:15:00', config('app.timezone'));
+        $this->travelTo($reviewedAt);
+        $this->signInPortal($admin);
+        $this->postJson('/api/admin/product-requests/'.$requestId.'/review', ['decision' => 'approve'])
+            ->assertOk()
+            ->assertJsonPath('data.request.status', 'approved');
+
+        // A later reviewer sees the committed decision; the intake keeps its review day.
+        $this->travelTo(CarbonImmutable::parse('2026-11-20 10:00:00', config('app.timezone')));
+        $this->signInPortal($this->createAdmin('intake-late-admin@example.com'));
+        $this->postJson('/api/admin/product-requests/'.$requestId.'/review', ['decision' => 'approve'])
+            ->assertOk()
+            ->assertJsonPath('data.request.status', 'approved');
+
+        $this->assertCount(0, $this->intakeMovements('/api/admin/daily-log?date=2026-11-18'));
+        $this->assertCount(0, $this->intakeMovements('/api/admin/daily-log?date=2026-11-20'));
+
+        $intakes = $this->intakeMovements('/api/admin/daily-log?date=2026-11-19');
+        $this->assertCount(1, $intakes);
+        $this->assertSame('in', $intakes[0]['direction']);
+        $this->assertSame(3, $intakes[0]['quantity_delta']);
+        $this->assertSame($product->id, $intakes[0]['product_id']);
+        $this->assertSame($branch->id, $intakes[0]['store_id']);
+        $this->assertSame($reviewedAt->toIso8601String(), $intakes[0]['occurred_at']);
+
+        $this->signInPortal($manager);
+        $this->assertCount(1, $this->intakeMovements('/api/store-manager/daily-log?date=2026-11-19'));
+
+        $this->signInPortal($otherManager);
+        $this->assertCount(0, $this->intakeMovements('/api/store-manager/daily-log?date=2026-11-19'));
+    }
+
+    public function test_intake_linked_to_an_existing_card_enters_the_daily_log_on_the_review_day(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+        [$manager, , $branch] = $this->createStoreManagerWithStore('link-branch@example.com', 'Link Branch');
+        $product = $this->createProduct($branch, 'Brass Lantern', amount: 0);
+        $admin = $this->createAdmin('link-admin@example.com');
+
+        $this->travelTo(CarbonImmutable::parse('2026-11-18 09:00:00', config('app.timezone')));
+        $this->signInPortal($manager);
+        $requestId = $this->post('/api/store-manager/product-requests', [
+            'type' => 'addition',
+            'name' => 'Brass lantern duplicate',
+            'details' => 'Pierced brass, 30 cm',
+            'price' => 180,
+            'quantity' => 4,
+            'image' => UploadedFile::fake()->image('lantern.png'),
+        ], ['Accept' => 'application/json'])->assertCreated()->json('data.request.id');
+
+        $reviewedAt = CarbonImmutable::parse('2026-11-19 16:40:00', config('app.timezone'));
+        $this->travelTo($reviewedAt);
+        $this->signInPortal($admin);
+        $this->postJson('/api/admin/product-requests/'.$requestId.'/review', [
+            'decision' => 'link',
+            'linked_product_id' => $product->id,
+        ])->assertOk()->assertJsonPath('data.request.status', 'linked');
+
+        $this->assertCount(0, $this->intakeMovements('/api/admin/daily-log?date=2026-11-18'));
+        $intakes = $this->intakeMovements('/api/admin/daily-log?date=2026-11-19');
+        $this->assertCount(1, $intakes);
+        $this->assertSame(4, $intakes[0]['quantity_delta']);
+        $this->assertSame($branch->id, $intakes[0]['store_id']);
+        $this->assertSame($reviewedAt->toIso8601String(), $intakes[0]['occurred_at']);
+    }
+
+    public function test_direct_addition_enters_the_daily_log_on_the_day_it_is_recorded(): void
+    {
+        [, , $branch] = $this->createStoreManagerWithStore('direct-branch@example.com', 'Direct Branch');
+        $product = $this->createProduct($branch, 'Mother-of-pearl Tray', amount: 0);
+        $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
+
+        $recordedAt = CarbonImmutable::parse('2026-11-19 08:05:00', config('app.timezone'));
+        $this->travelTo($recordedAt);
+        $this->signInPortal($this->createAdmin('direct-admin@example.com'));
+        $this->postJson('/api/admin/product-requests/direct-add', [
+            'store_id' => $warehouse->id,
+            'product_id' => $product->id,
+            'quantity' => 7,
+        ])->assertCreated()->assertJsonPath('data.request.decision', 'direct_add');
+
+        $intakes = $this->intakeMovements('/api/admin/daily-log?date=2026-11-19&store_id='.$warehouse->id);
+        $this->assertCount(1, $intakes);
+        $this->assertSame(7, $intakes[0]['quantity_delta']);
+        $this->assertSame($warehouse->id, $intakes[0]['store_id']);
+        $this->assertSame($recordedAt->toIso8601String(), $intakes[0]['occurred_at']);
+    }
+
+    public function test_daily_log_leaves_out_requests_that_add_no_stock(): void
+    {
+        [$manager, , $branch] = $this->createStoreManagerWithStore('no-stock-branch@example.com', 'No Stock Branch');
+        $product = $this->createProduct($branch, 'Damascene Vase', amount: 0);
+        $admin = $this->createAdmin('no-stock-admin@example.com');
+
+        $this->travelTo(CarbonImmutable::parse('2026-11-19 09:00:00', config('app.timezone')));
+        $this->signInPortal($manager);
+        $submit = fn (array $payload): int => $this->postJson('/api/store-manager/product-requests', $payload)
+            ->assertCreated()
+            ->json('data.request.id');
+        $submit(['type' => 'addition', 'product_id' => $product->id, 'quantity' => 2]);
+        $rejectedId = $submit(['type' => 'addition', 'product_id' => $product->id, 'quantity' => 6]);
+        // A card change may carry a quantity, but its approval changes no location balance.
+        $cardChangeId = $submit(['type' => 'modification', 'product_id' => $product->id, 'name' => 'Damascene Vase, large', 'quantity' => 5]);
+
+        $this->signInPortal($admin);
+        $this->postJson('/api/admin/product-requests/'.$rejectedId.'/review', [
+            'decision' => 'reject',
+            'rejection_reason' => 'The count does not match the delivery note.',
+        ])->assertOk()->assertJsonPath('data.request.status', 'rejected');
+        $this->postJson('/api/admin/product-requests/'.$cardChangeId.'/review', ['decision' => 'approve'])
+            ->assertOk()
+            ->assertJsonPath('data.request.status', 'approved');
+
+        $this->assertCount(0, $this->intakeMovements('/api/admin/daily-log?date=2026-11-19'));
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function intakeMovements(string $url): array
+    {
+        return collect($this->getJson($url)->assertOk()->json('data.movements'))
+            ->where('type', 'stock_intake')
+            ->values()
+            ->all();
     }
 }
