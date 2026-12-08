@@ -245,6 +245,8 @@ export default function PosSalesPage({ onNavigate }) {
   const queueRef = useRef(Promise.resolve());
   const activeRef = useRef(false);
   const realtimeRef = useRef(false);
+  // Set from pagehide until a back/forward-cache restore: the lease was released.
+  const leaseReleasedRef = useRef(false);
   const [draftReady, setDraftReady] = useState(false);
   searchValueRef.current = search;
   cartRef.current = cart;
@@ -256,6 +258,10 @@ export default function PosSalesPage({ onNavigate }) {
   }, []);
 
   const syncDraft = useCallback(async () => {
+    // A leaving page fires visibilitychange after pagehide (HTML spec,
+    // https://html.spec.whatwg.org/multipage/document-lifecycle.html#unload-a-document).
+    // Renewing then would take back the lease it just released and lock out the reloaded page.
+    if (leaseReleasedRef.current) return null;
     const snapshot = await request('posLease', { tab_id: tabIdRef.current, realtime_ready: realtimeRef.current && !document.hidden });
     if (!activeRef.current) return snapshot;
     revisionRef.current = snapshot.revision;
@@ -287,15 +293,23 @@ export default function PosSalesPage({ onNavigate }) {
     refresh();
     const timer = window.setInterval(refresh, 5000);
     const onPageHide = () => {
+      leaseReleasedRef.current = true;
       staffSession.request('/api/store-manager/pos/draft/lease', {
         method: 'DELETE', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tab_id: tabId }),
       }).catch(() => {});
     };
+    const onPageShow = (event) => {
+      if (!event.persisted) return;
+      leaseReleasedRef.current = false;
+      refresh();
+    };
     window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('pageshow', onPageShow);
     return () => {
       activeRef.current = false;
       window.clearInterval(timer);
       window.removeEventListener('pagehide', onPageHide);
+      window.removeEventListener('pageshow', onPageShow);
       enqueueDraft(() => request('posRelease', { tab_id: tabId })).catch(() => {});
     };
   }, [enqueueDraft, request, syncDraft]);
