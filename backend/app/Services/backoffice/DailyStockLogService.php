@@ -207,15 +207,15 @@ class DailyStockLogService
         // 4. Confirmed sellable customer return restocks
         $returnAcceptances = CustomerReturnUnitAcceptance::query()
             ->with(['store', 'productCart.product', 'visitItem.visit'])
-            ->where('condition', 'sellable')
-            ->whereBetween('created_at', [$start, $end])
+            ->where('decision', 'accepted_sellable')
+            ->whereBetween('accepted_at', [$start, $end])
             ->when($storeIds !== null, fn ($query) => $query->whereIn('store_id', $storeIds))
             ->get();
 
         foreach ($returnAcceptances as $acceptance) {
             $rows->push([
                 'id' => 'return-'.$acceptance->id,
-                'occurred_at' => $acceptance->created_at?->toIso8601String(),
+                'occurred_at' => $acceptance->accepted_at?->toIso8601String(),
                 'type' => 'return_restock',
                 'direction' => 'in',
                 'quantity_delta' => 1,
