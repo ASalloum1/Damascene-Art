@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test } from 'node:test';
-import { checkKeys, formatFindings } from '../checks.mjs';
+import { checkAppUrl, checkKeys, formatFindings } from '../checks.mjs';
 import { syncSecrets } from '../secrets.mjs';
 import { assertNoSentinel, collector, makeFixture, SENTINELS, write } from './fixture.mjs';
 
@@ -121,4 +121,23 @@ test('a missing backend/.env and APP_KEY are reported with their fixes', () => {
   assert.ok(problems(findings).length >= 1);
   assert.match(text, /backend\/\.env.*not found/);
   assert.match(text, /\.env\.example/);
+});
+
+test('an APP_URL away from the gateway is reported, since image and link URLs point there', () => {
+  for (const [value, expected] of [
+    ['http://localhost', 'warn'],
+    ['http://127.0.0.1:8000', 'warn'],
+    ['http://localhost:5173', 'ok'],
+    ['http://127.0.0.1:5173/', 'ok'],
+  ]) {
+    const files = healthyFiles();
+    files['backend/.env'] += `\nAPP_URL=${value}\n`;
+    const { layout } = makeFixture(files);
+    const [finding] = checkAppUrl(layout);
+    assert.equal(finding.level, expected, value);
+    if (expected === 'warn') {
+      assert.match(finding.message, /APP_URL in backend\/\.env/);
+      assert.match(finding.fix, /APP_URL=http:\/\/localhost:5173/);
+    }
+  }
 });

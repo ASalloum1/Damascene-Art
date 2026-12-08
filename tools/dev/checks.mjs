@@ -8,7 +8,7 @@ import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readEnvFile } from './env-file.mjs';
-import { KEY_PAIRS, shown } from './layout.mjs';
+import { KEY_PAIRS, PORTS, shown } from './layout.mjs';
 
 export const ok = (part, message) => ({ level: 'ok', part, message });
 export const warn = (part, message, fix) => ({ level: 'warn', part, message, fix });
@@ -332,4 +332,27 @@ export function checkKeys(layout, { ai = true, env = process.env } = {}) {
     }
   }
   return findings;
+}
+
+// ---------------------------------------------------------------------------- app URL
+
+// Laravel builds image and link URLs from APP_URL. The customer site is on 5173 in both
+// modes and every dev server there proxies /storage to Laravel, so APP_URL must point at it.
+export function checkAppUrl(layout) {
+  const envName = shown(layout, layout.backend.envFile);
+  const env = readEnvFile(layout.backend.envFile);
+  if (!env.exists) return []; // checkKeys reports the missing file.
+  const value = env.values.get('APP_URL') ?? '';
+  const expected = `http://localhost:${PORTS.customer}`;
+  let url = null;
+  try {
+    url = new URL(value);
+  } catch {
+    // Reported below.
+  }
+  if (url && ['localhost', '127.0.0.1'].includes(url.hostname) && Number(url.port) === PORTS.customer) {
+    return [ok('backend', `APP_URL in ${envName} points at the customer site`)];
+  }
+  return [warn('backend', `APP_URL in ${envName} is ${value || 'empty'}; image and link URLs point there, where npm run dev serves nothing`,
+    `set APP_URL=${expected} in ${envName}, then restart npm run dev`)];
 }

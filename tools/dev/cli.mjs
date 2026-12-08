@@ -7,7 +7,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import {
-  checkIndexes, checkKeys, checkPorts, checkPythonEnvironments, checkSettingsDrift,
+  checkAppUrl, checkIndexes, checkKeys, checkPorts, checkPythonEnvironments, checkSettingsDrift,
   fail, formatFindings, hasFailure, hasProblem, ok,
 } from './checks.mjs';
 import { databaseStatus, prepareDatabase, readGallery } from './database.mjs';
@@ -76,6 +76,7 @@ function preflight(layout, { ai }) {
     ...checkInstalled(layout),
     ...checkUploads(layout),
     ...checkKeys(layout, { ai }),
+    ...checkAppUrl(layout),
     ...checkPythonEnvironments(layout, services),
     ...checkSettingsDrift(layout, services),
   ];
