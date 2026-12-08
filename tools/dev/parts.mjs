@@ -106,9 +106,7 @@ export function buildParts(layout, { ai = true, mode = 'unified' } = {}) {
       port: service.port,
       url: health,
       essential: false,
-      fix: lookAt(service.name, service.key === 'chatbot'
-        ? '; a 503 means its knowledge base index or LLM_API_KEY is missing (npm run doctor)'
-        : '; npm run doctor checks its keys and environment'),
+      fix: lookAt(service.name, service.key === 'chatbot' ? '; a 503 means its knowledge base index or LLM_API_KEY is missing' : ''),
     });
   }
   return parts;
