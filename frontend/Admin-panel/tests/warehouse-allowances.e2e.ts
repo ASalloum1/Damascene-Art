@@ -126,10 +126,11 @@ test('an admin updates the online warehouse grant within physical stock', { sess
 
   await edit.tap();
   await grant.fill('2');
-  // A save closes the window and reloads the list. Hold that reload, as a slow server would,
-  // so the window reopens over the row it was saved from and must follow the reloaded one.
+  // A save closes the window and reloads the list. Hold that reload, as a slow server would:
+  // the window reopened meanwhile must already show the saved grant, and keep it once the reload lands.
   const releaseList = deferred();
   let reloadHeld = false;
+  let reloaded;
   await browser.route('**/api/admin/warehouse-allowances', async (route) => {
     if (route.request.method !== 'GET') return route.fallback();
     reloadHeld = true;
@@ -142,9 +143,13 @@ test('an admin updates the online warehouse grant within physical stock', { sess
     await edit.tap();
     await expect(dialog).toBeVisible();
     await expect.poll(() => reloadHeld, { message: 'the list reload after the save was not held' }).toBe(true);
+    await expect(dialog).toContainText('المنحة الحالية: 2');
+    await expect(grant).toHaveValue('2');
+    reloaded = browser.waitForResponse('**/api/admin/warehouse-allowances');
   } finally {
     releaseList.resolve();
   }
+  await reloaded;
   await expect(dialog).toContainText('المنحة الحالية: 2');
   await expect(grant).toHaveValue('2');
 });

@@ -216,7 +216,12 @@ export default function WarehouseInventory({ onProductAction }) {
           allowance={allowances.get(grantId)}
           english={english}
           onClose={() => setGrantId(null)}
-          onSaved={({ keepOpen = false } = {}) => { if (!keepOpen) setGrantId(null); setReloadKey((key) => key + 1); }}
+          onSaved={({ keepOpen = false, row } = {}) => {
+            // The saved row counts at once, so the window reopened before the reload shows it.
+            if (row) setAllowances((current) => new Map(current).set(row.id, row));
+            if (!keepOpen) setGrantId(null);
+            setReloadKey((key) => key + 1);
+          }}
         />
       ) : null}
     </div>
