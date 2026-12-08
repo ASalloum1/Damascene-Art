@@ -344,7 +344,7 @@ MVP non-functional requirements that this check touched:
 | NFR-S03 Validation and safe uploads | partial | Validation is in place; there is no product image upload to secure yet. |
 | NFR-S05 No stack traces | partial | Off only if `APP_DEBUG=false` is set in production. |
 | NFR-U01 / U02 Brand UI, responsive | not checked | Visual and responsive review was out of scope. |
-| NFR-M02 Documentation | partial | `docs/api.md` documents every route; `docs/architecture/system-architecture.md`, `docs/architecture/api-contracts.md`, `docs/academic/project-report.md` and `docs/academic/presentation-notes.md` are empty files. |
+| NFR-M02 Documentation | partial | `docs/api.md` documents every route; `docs/architecture/system-architecture.md`, `docs/architecture/api-contracts.md`, `docs/academic/project-report.md` and `docs/academic/presentation-notes.md` were empty files (removed on 2026-12-08). |
 | NFR-M03 Version control and PRs | partial | Branching model and CI exist; the PR template (`.github/PULL_REQUEST_TEMPLATE.md`) is an empty file. |
 
 ## Archived tag `archive/frontend-panels-backend-api`
@@ -356,7 +356,7 @@ The tag preserves an earlier implementation at `bd465d6` (2026-05-05). For a pan
 - **Local frontend checks (2026-11-08).** Lint and production builds passed in all three apps. Lint reported 5 warnings in customer-guest, 2 in Admin-panel and 1 in store-manager-dashboard. The admin and store-manager builds also reported chunks over 500 kB.
 - **The dev gateway crashed during the original run** with an unhandled `ECONNRESET`: only the upstream socket of a WebSocket upgrade had an error handler in `frontend/dev-gateway.mjs`, so a reset on the browser side killed the process. [PR #2](https://github.com/ASalloum1/Damascene-Art/pull/2) (merged) fixed this crash. The customer dev server also stopped during that run and had to be restarted by hand.
 - **Seeded product images do not exist.** `database/seeders/CatalogSeeder.php` stores names such as `mosaic-mirror.jpg`; `storage/app/public/` is empty, so every product image request fails.
-- **`frontend/*.md` reports are stale.** `BACKEND_INTEGRATION.md` and `BACKEND_FOLLOWUPS.md` were written before the backend existed and ask for endpoints that differ from what was built (for example eight `/reports/*` routes instead of one `/reports`). Treat them as history, not as the contract; `docs/api.md` matches the code.
+- **`frontend/*.md` reports are stale.** `BACKEND_INTEGRATION.md` and `BACKEND_FOLLOWUPS.md` were written before the backend existed and ask for endpoints that differ from what was built (for example eight `/reports/*` routes instead of one `/reports`). Treat them as history, not as the contract; `docs/api.md` matches the code. These reports were removed on 2026-12-08 and remain in Git history.
 - The [E2E testing decision](../../decisions/0002-e2e-testing.md) records why the project uses a seeded stack. For the latest local suite and replay results, see [browser verification](#browser-verification).
 - **Earlier setup used `VITE_API_BASE_URL` for browser requests** ([PR #10](https://github.com/ASalloum1/Damascene-Art/pull/10), [PR #11](https://github.com/ASalloum1/Damascene-Art/pull/11)). Current browser clients use relative API paths through the same-origin gateway or Vite proxy; server-side `BACKEND_ORIGIN` selects the local proxy target.
 
@@ -379,4 +379,4 @@ The tag preserves an earlier implementation at `bd465d6` (2026-05-05). For a pan
 
 **Completed items 1–9.** Database-inspector access, E2E setup, cart, order history, account, cash-on-delivery checkout, catalog discovery, and the two staff-panel foundations have landed.
 
-For work after item 10, use the [ordered backlog in the handoff](../../HANDOFF.md#6-remaining-work-in-order).
+For work after item 10, use [GitHub Issues](https://github.com/ASalloum1/Damascene-Art/issues). The retired handoff's [ordered backlog](https://github.com/ASalloum1/Damascene-Art/blob/63413221e64497294e34137e5f445bb8df122b86/HANDOFF.md#6-remaining-work-in-order) is kept at its last revision.

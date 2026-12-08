@@ -30,7 +30,7 @@ This repository holds the whole platform: the Laravel API, the three React front
 | `ai-services/visual-search/` | Image similarity search service |
 | `ai-services/scene-generation/` | Marketing scene generation service |
 | `ai-services/serve_all.py` | Starts the three AI services behind one gateway port |
-| `docs/` | Requirements, architecture, brand identity, academic report, and the API reference ([docs/api.md](docs/api.md)) |
+| `docs/` | Requirements, brand identity, the API reference ([docs/api.md](docs/api.md)), agent workflows, approved design references, audits and QA evidence |
 | `decisions/` | Architecture decision records |
 | `.github/` | Issue and PR templates, CI workflow |
 
@@ -84,7 +84,7 @@ cp .env.example .env
 php artisan key:generate
 touch database/database.sqlite
 php artisan migrate --seed
-node ../tools/dev/serve-backend.mjs   # http://127.0.0.1:8000, with the upload limits of php/uploads.ini
+node ../tools/dev/serve-backend.mjs   # http://127.0.0.1:8000, serving storage/app/public at /storage, with the upload limits of php/uploads.ini
 php artisan reverb:start              # http://127.0.0.1:8080 (optional second terminal for live messaging/notifications)
 ```
 
@@ -146,7 +146,7 @@ On Windows, run `py -3.12 ai-services/serve_all.py` (or `start-ai-services.bat`)
 - CI runs on every pull request to `sandbox` and `main`: lint and build for the three frontends, the Laravel test suite, a Python syntax check for the AI services, and the customer site's end-to-end tests (a separate `E2E (customer-guest)` job).
 - Every feature needs its documentation updated alongside the code.
 
-See [TEAM-AGREEMENT.md](TEAM-AGREEMENT.md) for team rules and [CLAUDE.md](CLAUDE.md) for the rules AI coding agents follow in this repository.
+See [TEAM-AGREEMENT.md](TEAM-AGREEMENT.md) for team rules and [AGENTS.md](AGENTS.md) for the rules AI coding agents follow in this repository.
 
 ## History
 

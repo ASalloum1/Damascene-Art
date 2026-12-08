@@ -35,7 +35,7 @@ class E2ECheckoutInventorySeeder extends Seeder
             'old_price' => 120,
             'new_price' => 95,
             'amount' => 0,
-            'image' => 'mosaic-mirror.jpg',
+            'image' => '/storage/mosaic-mirror.jpg',
             'status' => 'active',
             'average_rate' => 4.5,
         ]);

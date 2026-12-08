@@ -2,7 +2,24 @@
 
 The Arabic-first storefront for customers and guests (React + Vite). The
 [root README](../../README.md#frontend-react--vite) explains how to run it with
-the other apps; this file covers the end-to-end tests.
+the other apps; this file covers API requests and the end-to-end tests.
+
+## API requests
+
+- Endpoint paths live in `API_CONFIG.ENDPOINTS` in
+  [`src/config/api.config.js`](src/config/api.config.js). Add new customer
+  endpoints there.
+- Authenticated customer requests go through `customerFetch` in
+  [`src/api/customerAuth.js`](src/api/customerAuth.js). It accepts only the
+  app's own API origin, drops any `Authorization` header, and sends the
+  customer session cookie with CSRF handled by
+  [`src/api/customerSession.js`](src/api/customerSession.js). Public catalog
+  requests use [`src/api/catalogApi.js`](src/api/catalogApi.js).
+- Customers sign in through `/api/customers/login`. Never put a Bearer token in
+  a `VITE_` variable, browser storage or request code. Device-scan tokens are
+  separate credentials, used only by the scan endpoints that accept them.
+- Route contracts are in [`docs/api.md`](../../docs/api.md); the session design
+  is [ADR 0014](../../decisions/0014-scoped-browser-sessions.md).
 
 ## End-to-end tests
 

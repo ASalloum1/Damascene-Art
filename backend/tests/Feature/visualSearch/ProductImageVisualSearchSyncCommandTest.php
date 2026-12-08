@@ -8,6 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
@@ -70,6 +71,54 @@ class ProductImageVisualSearchSyncCommandTest extends TestCase
             'revision' => 1,
             'action' => 'upsert',
         ]);
+    }
+
+    public function test_an_unreadable_local_image_stays_pending_without_blocking_later_images(): void
+    {
+        Storage::fake('public');
+        $missing = $this->createIndexedImage();
+        $missing->forceFill(['image_path' => 'ceramic-vase.jpg'])->save();
+        Storage::disk('public')->put('product-images/not-an-image.png', 'plain text');
+        $unsupported = $this->addIndexedImage($missing->product_id, 'product-images/not-an-image.png', 1);
+        $readable = $this->addIndexedImage($missing->product_id, 'product-images/test.png', 2);
+        Log::spy();
+        $indexed = [];
+        Http::fake(function ($request) use (&$indexed) {
+            $indexed[] = self::multipartValue($request->body(), 'item_id');
+
+            return Http::response(['indexed' => true], 201);
+        });
+
+        $this->artisan('product-images:sync-visual-search')
+            ->expectsOutputToContain('2 visual-search update(s) remain pending.')
+            ->assertExitCode(1);
+
+        $this->assertSame([(string) $readable->id], $indexed);
+        $this->assertDatabaseMissing('product_image_visual_search_outbox', ['product_image_id' => $readable->id]);
+        foreach ([$missing, $unsupported] as $image) {
+            $this->assertDatabaseHas('product_image_visual_search_outbox', [
+                'product_image_id' => $image->id,
+                'revision' => 1,
+                'action' => 'upsert',
+            ]);
+        }
+        Log::shouldHaveReceived('warning')->with(
+            'SyncProductImagesToVisualSearch skipped a gallery image it could not read.',
+            \Mockery::on(fn (array $context): bool => $context['product_image_id'] === $missing->id
+                && $context['reason'] === 'The gallery image file is missing from public storage.'),
+        )->once();
+        Log::shouldHaveReceived('warning')->with(
+            'SyncProductImagesToVisualSearch skipped a gallery image it could not read.',
+            \Mockery::on(fn (array $context): bool => $context['product_image_id'] === $unsupported->id
+                && $context['reason'] === 'The gallery image is not a supported image.'),
+        )->once();
+
+        // The skipped images are retried on every run until their files are fixed.
+        Storage::disk('public')->put('ceramic-vase.jpg', base64_decode(self::PNG_BASE64, true));
+        $this->artisan('product-images:sync-visual-search')->assertExitCode(1);
+        $this->assertSame([(string) $readable->id, (string) $missing->id], $indexed);
+        $this->assertDatabaseMissing('product_image_visual_search_outbox', ['product_image_id' => $missing->id]);
+        $this->assertDatabaseHas('product_image_visual_search_outbox', ['product_image_id' => $unsupported->id]);
     }
 
     public function test_revision_change_during_delivery_is_delivered_before_the_command_finishes(): void
@@ -300,6 +349,26 @@ class ProductImageVisualSearchSyncCommandTest extends TestCase
             'source' => 'uploaded',
             'is_primary' => true,
             'sort_order' => 0,
+        ]);
+        DB::table('product_image_visual_search_outbox')->insert([
+            'product_image_id' => $image->id,
+            'revision' => 1,
+            'action' => 'upsert',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $image;
+    }
+
+    private function addIndexedImage(int $productId, string $path, int $sortOrder): ProductImage
+    {
+        $image = ProductImage::query()->create([
+            'product_id' => $productId,
+            'image_path' => $path,
+            'source' => 'uploaded',
+            'is_primary' => false,
+            'sort_order' => $sortOrder,
         ]);
         DB::table('product_image_visual_search_outbox')->insert([
             'product_image_id' => $image->id,
