@@ -39,7 +39,7 @@ class E2EOrderFulfillmentSeeder extends Seeder
             'old_price' => 110,
             'new_price' => 95,
             'amount' => 0,
-            'image' => 'wooden-box.jpg',
+            'image' => '/storage/wooden-box.jpg',
             'status' => 'active',
             'average_rate' => 4.5,
         ]);
