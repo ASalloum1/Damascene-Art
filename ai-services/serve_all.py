@@ -22,8 +22,8 @@ Run from anywhere (Linux/macOS: `ai-services/start-ai-services.sh`):
 
 Laravel talks to the services directly (CHATBOT_URL :18001,
 VISUAL_SEARCH_SERVICE_URL :18002, SCENE_SERVICE_URL :18003), so the gateway is
-optional locally. Its default port 8100 keeps clear of `php artisan serve`
-(8000).
+optional locally. Its default port 8100 keeps clear of Laravel's development
+server (8000).
 
 Stop with Ctrl+C — all subprocesses are terminated on shutdown.
 """

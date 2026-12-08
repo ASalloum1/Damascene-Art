@@ -31,13 +31,14 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-`.env.example` points at Gemini's OpenAI-compatible endpoint. Fill in the key:
+From the repository root, `npm run secrets:sync` creates `.env` from `.env.example` and sets `API_KEY` to the shared value of Laravel's `CHATBOT_API_KEY`. Fill in the Gemini key by hand:
 
 ```
-LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
 LLM_API_KEY=            # from Google AI Studio
-LLM_MODEL=gemini-3.5-flash
+API_KEY=                # the same value as CHATBOT_API_KEY in backend/.env
 ```
+
+The service refuses to start while either is empty ([ADR 0028](../../decisions/0028-chatbot-refuses-to-start-without-its-keys.md)). The endpoint and model default to Gemini's OpenAI-compatible endpoint and `gemini-3.5-flash` in `app/config.py`; `.env.example` shows them commented out.
 
 - **Key:** create one at <https://aistudio.google.com/apikey> (Google AI Studio). Put it in `.env` on your machine, or in the environment's secrets in cloud sessions. Never commit it. The SDK sends it as `Authorization: Bearer <key>`, which the Gemini endpoint accepts.
 - **Model:** any Gemini text model your key can use. List them with `curl -H "Authorization: Bearer $LLM_API_KEY" https://generativelanguage.googleapis.com/v1beta/openai/models`. Google retires older models for new keys (for example `gemini-2.5-flash` answers 404 "no longer available to new users"), so switch `LLM_MODEL` if that happens.
@@ -45,7 +46,7 @@ LLM_MODEL=gemini-3.5-flash
 - **Base URL:** keep the trailing slash; the SDK appends `chat/completions` to it.
 - **Errors:** a `503 UNAVAILABLE` ("high demand") or `429 RESOURCE_EXHAUSTED` comes from Google, not the service; retry later, pick another model, or check the key's quota.
 
-To use a different OpenAI-compatible provider, change all three values:
+To use a different OpenAI-compatible provider, set all three values in `.env` (`npm run doctor` then notes that they override the code defaults):
 
 ```
 LLM_BASE_URL=https://your-provider.example/v1

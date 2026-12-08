@@ -1,4 +1,5 @@
 import logging
+import secrets
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, HTTPException, Request
@@ -7,7 +8,7 @@ from fastapi.responses import JSONResponse
 from fastapi.security.api_key import APIKeyHeader
 from pydantic import BaseModel, Field
 
-from app.config import settings
+from app.config import require_settings, settings
 from app.embeddings import EmbeddingService, get_embedding_service
 from app.errors import ChatbotError, RetrievalUnavailableError
 from app.language import is_decisive, resolve_session_language
@@ -22,10 +23,8 @@ _api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
 
 
 def require_api_key(api_key: str | None = Depends(_api_key_header)) -> None:
-    """Enforce X-API-Key header when settings.API_KEY is set; no-op otherwise."""
-    if not settings.API_KEY:
-        return
-    if api_key != settings.API_KEY:
+    """Every call must carry the key shared with Laravel; the service does not start without one."""
+    if not api_key or not secrets.compare_digest(api_key.encode(), settings.API_KEY.encode()):
         raise HTTPException(status_code=401, detail="Invalid or missing API key")
 
 
@@ -65,6 +64,9 @@ def create_app(warmup: bool = True) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
+        # Like the scene and visual-search services, stop at startup rather than run open
+        # or answer every chat with an error.
+        require_settings(settings)
         if warmup:
             try:
                 get_embedding_service()

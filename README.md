@@ -25,6 +25,7 @@ This repository holds the whole platform: the Laravel API, the three React front
 | `frontend/Admin-panel/` | Admin panel |
 | `frontend/store-manager-dashboard/` | Store-manager dashboard |
 | `frontend/dev-all.mjs`, `frontend/dev-gateway.mjs` | Run all three frontends behind one local port |
+| `package.json`, `tools/dev/` | `npm run dev`, `stop`, `doctor` and `secrets:sync` for the whole application; `tools/dev/php-server.mjs` is the one place that starts `php artisan serve` |
 | `ai-services/damascene-chatbot/` | RAG chatbot service |
 | `ai-services/visual-search/` | Image similarity search service |
 | `ai-services/scene-generation/` | Marketing scene generation service |
@@ -35,9 +36,44 @@ This repository holds the whole platform: the Laravel API, the three React front
 
 ## Getting started
 
-Each part runs on its own. Start the backend first, since the frontends call it.
+### The whole application with one command
 
-### Backend (Laravel)
+Requirements: PHP 8.4+ and Composer, Node.js 22 and npm, and Python 3.12 for the AI services.
+
+Install once (`npm run doctor` prints any command still missing, including each AI service's virtual environment):
+
+```bash
+(cd backend && composer install && cp .env.example .env && php artisan key:generate)
+npm ci --prefix frontend/customer-guest
+npm ci --prefix frontend/Admin-panel
+npm ci --prefix frontend/store-manager-dashboard
+npm run secrets:sync
+```
+
+Then, from the repository root:
+
+```bash
+npm run dev
+```
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Checks first and starts nothing on a problem: fixed ports free (a busy port is named with the process holding it), keys present and not template placeholders, shared key pairs matching, each AI service's `.venv` and packages, PHP upload limits (`backend/php/uploads.ini` against the app's upload rules), and `.env` lines that override a model or limit default from the service's code. Then it creates, migrates and seeds the SQLite database when missing (an existing one is only migrated, never seeded again), starts every part in this terminal, and prints a health table. Ctrl+C stops everything. |
+| `npm run dev -- --no-ai` | The same without the AI services. |
+| `npm run dev -- --ports` | Each frontend on its own port (5173, 5174, 5175) instead of the gateway. |
+| `npm run stop` | Stops what `npm run dev` started, from another terminal or after its terminal closed. |
+| `npm run doctor` | The same checks plus the database and indexes, and while `npm run dev` runs, the health table. It starts nothing and exits non-zero on any problem, warnings included. |
+| `npm run secrets:sync` | Copies the shared key pairs into each `.env` (see below). |
+
+The parts and their fixed ports: Laravel on 8000, the queue worker, Reverb on 8080, the gateway on 5173 (customer site at `/`, admin panel at `/admin/`, store-manager dashboard at `/store/`), the chatbot on 18001, visual search on 18002 and scene generation on 18003. Each output line starts with its part's name, and each part also writes `.dev/logs/<part>.log`. When Laravel, the queue worker, Reverb or a frontend stops, everything stops and the launcher names the part. When an AI service stops, the rest keeps running and the health table shows it down with its fix. The launcher does not build the chatbot and visual-search indexes; `npm run doctor` prints the exact command when one is missing or older than its source.
+
+**Secrets.** Each part reads its own `.env`; the launcher never passes secrets to a part. The keys shared between Laravel and an AI service live once in `~/.config/damascene-art/ai-secrets.env` (another file through `DAMASCENE_SECRETS_FILE`): `CHATBOT_API_KEY`, `SCENE_SERVICE_API_KEY` and `VISUAL_SEARCH_API_KEY`. `npm run secrets:sync` writes each into `backend/.env` and into the service's `.env` (the chatbot's is named `API_KEY`), creating a missing service `.env` from its `.env.example`. It also gives each frontend the `REVERB_APP_KEY` of `backend/.env` as `VITE_REVERB_APP_KEY`. It prints key and file names only. The Gemini key stays a manual step: set `LLM_API_KEY` in `ai-services/damascene-chatbot/.env` and `GEMINI_API_KEY` in `ai-services/scene-generation/.env`.
+
+### Each part on its own
+
+The commands below still start one part at a time. Start the backend first, since the frontends call it.
+
+#### Backend (Laravel)
 
 Requirements: PHP 8.4+ (the locked Symfony 8 packages need it), Composer.
 
@@ -48,10 +84,11 @@ cp .env.example .env
 php artisan key:generate
 touch database/database.sqlite
 php artisan migrate --seed
-php artisan storage:link     # serves storage/app/public at /storage
-php artisan serve            # http://127.0.0.1:8000
-php artisan reverb:start     # http://127.0.0.1:8080 (optional second terminal for live messaging/notifications)
+node ../tools/dev/serve-backend.mjs   # http://127.0.0.1:8000, serving storage/app/public at /storage, with the upload limits of php/uploads.ini
+php artisan reverb:start              # http://127.0.0.1:8080 (optional second terminal for live messaging/notifications)
 ```
+
+`composer dev` starts the server, queue worker, log viewer and the backend's own Vite together.
 
 Run the tests (they use an in-memory SQLite database, no setup needed):
 
@@ -62,7 +99,7 @@ php artisan test
 
 See [backend/TESTING.md](backend/TESTING.md) for the test layers and [docs/api.md](docs/api.md) for every endpoint.
 
-### Frontend (React + Vite)
+#### Frontend (React + Vite)
 
 Requirements: Node.js 22 and npm.
 
@@ -83,7 +120,7 @@ The admin panel opens only for an admin account: it shows its own login screen, 
 
 The customer site, admin panel, and store-manager dashboard have end-to-end browser tests that start seeded backends themselves: run `npm run test:e2e` in `frontend/customer-guest`, `frontend/Admin-panel`, or `frontend/store-manager-dashboard`. See [frontend/customer-guest/README.md](frontend/customer-guest/README.md#end-to-end-tests); each panel's setup is documented in its app directory. CI runs all three suites.
 
-### AI services (Python)
+#### AI services (Python)
 
 Requirements: Python 3.12. Each service has its own virtual environment and `requirements.txt`, and its own README with setup steps and the API keys it needs:
 
@@ -98,7 +135,7 @@ ai-services/start-ai-services.sh                  # Linux/macOS: gateway on 8100
 ai-services/start-ai-services.sh --services-only  # services only, on 18001-18003
 ```
 
-On Windows, run `py -3.12 ai-services/serve_all.py` (or `start-ai-services.bat`). Each service needs its own virtual environment in `<service>/.venv` with that service's `requirements.txt` (`bin/python` on Linux/macOS, `Scripts/python.exe` on Windows); the gateway process needs `ai-services/requirements.txt`. The gateway listens on port 8100 (`PUBLIC_PORT`) and routes `/chatbot/`, `/visual-search/`, and `/scene/` to the services on ports 18001, 18002, and 18003. Laravel calls the services directly through `CHATBOT_URL`, `VISUAL_SEARCH_SERVICE_URL`, and `SCENE_SERVICE_URL`, so the gateway is optional locally and does not clash with `php artisan serve` on port 8000.
+On Windows, run `py -3.12 ai-services/serve_all.py` (or `start-ai-services.bat`). Each service needs its own virtual environment in `<service>/.venv` with that service's `requirements.txt` (`bin/python` on Linux/macOS, `Scripts/python.exe` on Windows); the gateway process needs `ai-services/requirements.txt`. The gateway listens on port 8100 (`PUBLIC_PORT`) and routes `/chatbot/`, `/visual-search/`, and `/scene/` to the services on ports 18001, 18002, and 18003. Laravel calls the services directly through `CHATBOT_URL`, `VISUAL_SEARCH_SERVICE_URL`, and `SCENE_SERVICE_URL`, so the gateway is optional locally and does not clash with Laravel on port 8000.
 
 ## Branching and contributing
 

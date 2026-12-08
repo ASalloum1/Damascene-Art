@@ -1,0 +1,15 @@
+{
+  "name": "damascene-art",
+  "private": true,
+  "description": "Runs the whole application for local development: backend, Reverb, queue worker, frontends and AI services.",
+  "scripts": {
+    "dev": "node tools/dev/cli.mjs dev",
+    "stop": "node tools/dev/cli.mjs stop",
+    "doctor": "node tools/dev/cli.mjs doctor",
+    "secrets:sync": "node tools/dev/cli.mjs secrets:sync",
+    "test:dev-tools": "node --test tools/dev/tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
