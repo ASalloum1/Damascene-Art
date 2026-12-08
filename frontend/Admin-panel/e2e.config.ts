@@ -7,6 +7,10 @@ export default {
   // Tests share seeded fixture data and mutate common orders, inventory, and
   // stores, so keep them serial for deterministic business assertions.
   workers: 1,
+  // No retries, also in CI (where the runner's default is 1): the stack seeds
+  // once per run, so a retry reruns a test against the rows its first attempt
+  // changed, fails earlier, and reports that error instead of the real one.
+  retries: 0,
   agents: {
     default: { model: chatgpt('gpt-6-luna') },
   },

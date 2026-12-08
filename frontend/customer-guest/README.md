@@ -95,7 +95,7 @@ Useful variations (with npm, flags go after `--`):
 ```bash
 npm run test:e2e -- --headed            # watch the browser
 npm run test:e2e -- tests/shop.e2e.ts   # one file
-CI=1 npm run test:e2e -- --exclude-tag live-model  # CI defaults: 1 retry, 1 worker, read-only replay cache, no live model
+CI=1 npm run test:e2e -- --exclude-tag live-model  # CI mode: 1 worker, read-only replay cache, no live model (retries stay 0, see e2e.config.ts)
 ```
 
 When a test fails, the terminal names its trace page,
