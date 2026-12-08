@@ -6,7 +6,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { viteReverbKey } from './checks.mjs';
 import { createEnvFile, readEnvFile, setEnvValues } from './env-file.mjs';
-import { KEY_PAIRS, displayPath } from './layout.mjs';
+import { displayPath, KEY_PAIRS } from './layout.mjs';
 
 // Writes each file's keys, creating a missing file from its template when it has one.
 function write(layout, updates, out) {
@@ -37,7 +37,7 @@ export function syncSecrets(layout, out = console.log) {
   const source = readEnvFile(layout.secretsFile);
   if (!source.exists) {
     out(`✗ secrets file ${layout.secretsFile} not found.`);
-    out(`  Create it with one KEY=value line each for ${KEY_PAIRS.map((pair) => pair.secret).join(', ')}, then run npm run secrets:sync again.`);
+    out(`  Create it with one KEY=value line each for ${KEY_PAIRS.map((pair) => pair.laravelKey).join(', ')}, then run npm run secrets:sync again.`);
     return 1;
   }
 
@@ -45,9 +45,9 @@ export function syncSecrets(layout, out = console.log) {
   const pairs = collect();
   for (const pair of KEY_PAIRS) {
     const service = layout.services[pair.service];
-    const value = source.values.get(pair.secret);
+    const value = source.values.get(pair.laravelKey);
     if (!value) {
-      out(`✗ ${pair.secret} is missing or empty in ${layout.secretsFile}; ${displayPath(layout, layout.backend.envFile)} and ${displayPath(layout, service.envFile)} were left unchanged for it.`);
+      out(`✗ ${pair.laravelKey} is missing or empty in ${layout.secretsFile}; ${displayPath(layout, layout.backend.envFile)} and ${displayPath(layout, service.envFile)} were left unchanged for it.`);
       status = 1;
       continue;
     }

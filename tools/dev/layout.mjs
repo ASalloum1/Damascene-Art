@@ -75,9 +75,9 @@ export function displayPath(layout, file) {
 }
 
 // Keys that must hold the same value in backend/.env and in a service's .env. Each pair's
-// value is kept in the secrets file outside the repository under `secret`.
+// value is kept in the secrets file outside the repository under its Laravel key.
 export const KEY_PAIRS = [
-  { secret: 'CHATBOT_API_KEY', laravelKey: 'CHATBOT_API_KEY', service: 'chatbot', serviceKey: 'API_KEY' },
-  { secret: 'SCENE_SERVICE_API_KEY', laravelKey: 'SCENE_SERVICE_API_KEY', service: 'scene', serviceKey: 'SCENE_SERVICE_API_KEY' },
-  { secret: 'VISUAL_SEARCH_API_KEY', laravelKey: 'VISUAL_SEARCH_API_KEY', service: 'visualSearch', serviceKey: 'VISUAL_SEARCH_API_KEY' },
+  { laravelKey: 'CHATBOT_API_KEY', service: 'chatbot', serviceKey: 'API_KEY' },
+  { laravelKey: 'SCENE_SERVICE_API_KEY', service: 'scene', serviceKey: 'SCENE_SERVICE_API_KEY' },
+  { laravelKey: 'VISUAL_SEARCH_API_KEY', service: 'visualSearch', serviceKey: 'VISUAL_SEARCH_API_KEY' },
 ];
