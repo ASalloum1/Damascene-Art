@@ -12,6 +12,7 @@ use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -116,6 +117,7 @@ class StoreManagerPortalTest extends TestCase
 
     public function test_seeded_store_manager_receives_role_dashboard_contract(): void
     {
+        Storage::fake('public');
         $this->seed();
 
         $managerUser = User::query()->where('email', 'manager1@example.com')->firstOrFail();

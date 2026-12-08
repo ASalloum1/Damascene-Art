@@ -48,6 +48,7 @@ cp .env.example .env
 php artisan key:generate
 touch database/database.sqlite
 php artisan migrate --seed
+php artisan storage:link     # serves storage/app/public at /storage
 php artisan serve            # http://127.0.0.1:8000
 php artisan reverb:start     # http://127.0.0.1:8080 (optional second terminal for live messaging/notifications)
 ```
