@@ -48,6 +48,7 @@ npm ci --prefix frontend/customer-guest
 npm ci --prefix frontend/Admin-panel
 npm ci --prefix frontend/store-manager-dashboard
 npm run secrets:sync
+git config core.hooksPath tools/git-hooks   # the pre-commit hook below
 ```
 
 Then, from the repository root:
@@ -144,6 +145,7 @@ On Windows, run `py -3.12 ai-services/serve_all.py` (or `start-ai-services.bat`)
 - Create a task branch from `sandbox` for every change and open the pull request against `sandbox`.
 - Release pull requests go from `sandbox` to `main`.
 - CI runs on every pull request to `sandbox` and `main`: lint and build for the three frontends, the Laravel test suite, a Python syntax check for the AI services, and the customer site's end-to-end tests (a separate `E2E (customer-guest)` job).
+- The pre-commit hook in `tools/git-hooks` runs CI's quick checks on the files a commit stages: ESLint for each frontend, Pint for the backend, a compile check for Python, and the dev-tools tests when `tools/dev/`, the PHP limits or a stack's scripts change. Enable it once per clone with `git config core.hooksPath tools/git-hooks`; `npm run doctor` warns until then.
 - Every feature needs its documentation updated alongside the code.
 
 See [TEAM-AGREEMENT.md](TEAM-AGREEMENT.md) for team rules and [CLAUDE.md](CLAUDE.md) for the rules AI coding agents follow in this repository.
