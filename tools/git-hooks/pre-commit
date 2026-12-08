@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Runs CI's quick checks on the files a commit stages, so a broken file stops the commit
+# instead of failing after a push. Enable it once per clone:
+#   git config core.hooksPath tools/git-hooks
+# (npm run doctor warns until it is enabled). It checks the working-tree copy of each
+# staged file.
+set -uo pipefail
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+mapfile -d '' staged < <(git diff --cached --name-only -z --diff-filter=ACMR)
+(( ${#staged[@]} )) || exit 0
+
+failed=0
+step() { printf 'pre-commit: %s\n' "$1"; }
+problem() { printf 'pre-commit: %s\n' "$1" >&2; failed=1; }
+
+# Each frontend app: ESLint with the app's own config, as its npm run lint runs it.
+for app in frontend/Admin-panel frontend/customer-guest frontend/store-manager-dashboard; do
+  files=()
+  for file in "${staged[@]}"; do
+    case "$file" in "$app"/*.js | "$app"/*.jsx | "$app"/*.mjs | "$app"/*.cjs) files+=("${file#"$app"/}") ;; esac
+  done
+  (( ${#files[@]} )) || continue
+  if [[ ! -x $app/node_modules/.bin/eslint ]]; then
+    problem "$app has no node_modules, so its files cannot be linted (cd $app && npm ci)"
+    continue
+  fi
+  step "eslint in $app"
+  (cd "$app" && node_modules/.bin/eslint --no-warn-ignored "${files[@]}") || problem "eslint found problems in $app"
+done
+
+# Backend: Pint's Laravel preset, as composer lint runs it.
+php=()
+for file in "${staged[@]}"; do [[ $file == backend/*.php ]] && php+=("${file#backend/}"); done
+if (( ${#php[@]} )); then
+  if [[ ! -x backend/vendor/bin/pint ]]; then
+    problem 'backend has no vendor folder, so its PHP cannot be checked (cd backend && composer install)'
+  else
+    step 'pint --test in backend'
+    (cd backend && vendor/bin/pint --test "${php[@]}") || problem 'pint found formatting problems (cd backend && vendor/bin/pint)'
+  fi
+fi
+
+# AI services: each staged Python file compiles, as CI's compileall checks. The bytecode goes
+# to a temporary folder, not into the checkout.
+py=()
+for file in "${staged[@]}"; do [[ $file == ai-services/*.py ]] && py+=("$file"); done
+if (( ${#py[@]} )); then
+  step 'py_compile in ai-services'
+  cache=$(mktemp -d)
+  PYTHONPYCACHEPREFIX=$cache python3 -m py_compile "${py[@]}" || problem 'a staged Python file does not compile'
+  rm -rf "$cache"
+fi
+
+# The dev tools, the PHP upload limits and how the stacks start PHP: the CI dev-tools job's tests.
+for file in "${staged[@]}"; do
+  case "$file" in
+    tools/dev/* | backend/php/* | frontend/*/scripts/* | .github/workflows/ci.yml | package.json)
+      step 'npm run test:dev-tools'
+      log=$(mktemp)
+      # Without the GIT_* variables Git exports to hooks, so a test's own git commands act
+      # on its temporary repository, never on this one.
+      (
+        while IFS= read -r name; do unset "$name"; done < <(compgen -e | grep '^GIT_')
+        npm run --silent test:dev-tools
+      ) >"$log" 2>&1 || { cat "$log" >&2; problem 'the dev-tools tests failed'; }
+      rm -f "$log"
+      break
+      ;;
+  esac
+done
+
+(( failed )) && printf 'pre-commit: commit stopped; fix the problems above and commit again.\n' >&2
+exit "$failed"

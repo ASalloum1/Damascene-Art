@@ -115,8 +115,18 @@ jobs:
         with:
           node-version: 22
 
+      # The tests write only to temporary folders: the checkout, ignored files included,
+      # looks the same after them as before.
+      - name: Record the checkout before the tests
+        run: git status --porcelain --ignored > "$RUNNER_TEMP/checkout-before.txt"
+
       - name: Run tests
         run: npm run test:dev-tools
+
+      - name: Check the tests left the checkout as they found it
+        run: |
+          git status --porcelain --ignored > "$RUNNER_TEMP/checkout-after.txt"
+          diff -u "$RUNNER_TEMP/checkout-before.txt" "$RUNNER_TEMP/checkout-after.txt"
 
   ai-services:
     name: AI services (Python syntax)

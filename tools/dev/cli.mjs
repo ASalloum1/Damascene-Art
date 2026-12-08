@@ -6,6 +6,7 @@
 // Secret values are read only to hide them in the output (redact.mjs); they are never passed to a part.
 import path from 'node:path';
 import { checkAppUrl, checkUploads } from './checks/backend.mjs';
+import { checkGitHooks } from './checks/git-hooks.mjs';
 import { checkIndexes } from './checks/indexes.mjs';
 import { checkInstalled } from './checks/install.mjs';
 import { checkKeys } from './checks/keys.mjs';
@@ -54,6 +55,7 @@ function preflight(layout, { ai }) {
   const services = ai ? Object.values(layout.services) : [];
   return [
     ...checkInstalled(layout),
+    ...checkGitHooks(layout),
     ...checkUploads(layout),
     ...checkKeys(layout, { ai }),
     ...checkAppUrl(layout),
