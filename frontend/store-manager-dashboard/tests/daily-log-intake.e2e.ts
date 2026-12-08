@@ -63,6 +63,7 @@ test('an approved intake appears as actual incoming in the branch daily log', { 
   await signInAs(app, browser, screen, credentials.user('manager'));
   await app.open('/store/daily-log');
   const row = screen.getByRole('main').getByRole('row').filter({ hasText: intake.number });
+  await expect(row.getByRole('cell').nth(1)).toHaveText('Copper Tray');
   await expect(row.getByRole('cell').nth(2)).toHaveText('توريد مخزون');
   await expect(row.getByRole('cell').nth(3)).toHaveText('3');
   await expect(row.getByRole('cell').nth(4)).toHaveText('0');

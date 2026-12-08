@@ -201,6 +201,7 @@ class DailyStockLogSystemTest extends TestCase
         Storage::fake('public');
         Storage::fake('local');
         [$manager, , $branch] = $this->createStoreManagerWithStore('link-branch@example.com', 'Link Branch');
+        [$otherManager] = $this->createStoreManagerWithStore('link-other@example.com', 'Other Link Branch');
         $product = $this->createProduct($branch, 'Brass Lantern', amount: 0);
         $admin = $this->createAdmin('link-admin@example.com');
 
@@ -227,8 +228,16 @@ class DailyStockLogSystemTest extends TestCase
         $intakes = $this->intakeMovements('/api/admin/daily-log?date=2026-11-19');
         $this->assertCount(1, $intakes);
         $this->assertSame(4, $intakes[0]['quantity_delta']);
+        // The request proposed a new card, so the stock lands on the card it was linked to.
+        $this->assertSame($product->id, $intakes[0]['product_id']);
+        $this->assertSame('Brass Lantern', $intakes[0]['product_name']);
         $this->assertSame($branch->id, $intakes[0]['store_id']);
         $this->assertSame($reviewedAt->toIso8601String(), $intakes[0]['occurred_at']);
+
+        $this->signInPortal($manager);
+        $this->assertCount(1, $this->intakeMovements('/api/store-manager/daily-log?date=2026-11-19'));
+        $this->signInPortal($otherManager);
+        $this->assertCount(0, $this->intakeMovements('/api/store-manager/daily-log?date=2026-11-19'));
     }
 
     public function test_direct_addition_enters_the_daily_log_on_the_day_it_is_recorded(): void
