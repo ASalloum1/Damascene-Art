@@ -4,78 +4,12 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { REPO_ROOT } from '../tools/dev/layout.mjs';
+import { frontendJobs } from '../tools/dev/parts.mjs';
 import { runSupervised } from '../tools/dev/supervisor.mjs';
 
 const mode = process.argv[2] || 'unified';
 const frontendDir = path.dirname(fileURLToPath(import.meta.url));
-const standalonePorts = {
-  customer: process.env.CUSTOMER_PORT || '5173',
-  admin: process.env.ADMIN_PORT || '5174',
-  store: process.env.STORE_PORT || '5175',
-};
-const standaloneEnv = {
-  VITE_STANDALONE_CUSTOMER_PORT: standalonePorts.customer,
-  VITE_STANDALONE_ADMIN_PORT: standalonePorts.admin,
-  VITE_STANDALONE_STORE_PORT: standalonePorts.store,
-};
-
-const jobsByMode = {
-  unified: [
-    {
-      name: 'gateway',
-      color: '\x1b[33m',
-      cmd: 'node',
-      args: ['dev-gateway.mjs'],
-      env: {},
-    },
-    {
-      name: 'customer',
-      color: '\x1b[34m',
-      cmd: 'npm',
-      args: ['run', 'dev', '--prefix', 'customer-guest'],
-      env: { PORT: '5176' },
-    },
-    {
-      name: 'admin',
-      color: '\x1b[32m',
-      cmd: 'npm',
-      args: ['run', 'dev', '--prefix', 'Admin-panel'],
-      env: { PORT: '5177', APP_BASE_PATH: '/admin/' },
-    },
-    {
-      name: 'store',
-      color: '\x1b[35m',
-      cmd: 'npm',
-      args: ['run', 'dev', '--prefix', 'store-manager-dashboard'],
-      env: { PORT: '5178', APP_BASE_PATH: '/store/' },
-    },
-  ],
-  ports: [
-    {
-      name: 'customer',
-      color: '\x1b[34m',
-      cmd: 'npm',
-      args: ['run', 'dev', '--prefix', 'customer-guest'],
-      env: { ...standaloneEnv, PORT: standalonePorts.customer },
-    },
-    {
-      name: 'admin',
-      color: '\x1b[32m',
-      cmd: 'npm',
-      args: ['run', 'dev', '--prefix', 'Admin-panel'],
-      env: { ...standaloneEnv, PORT: standalonePorts.admin },
-    },
-    {
-      name: 'store',
-      color: '\x1b[35m',
-      cmd: 'npm',
-      args: ['run', 'dev', '--prefix', 'store-manager-dashboard'],
-      env: { ...standaloneEnv, PORT: standalonePorts.store },
-    },
-  ],
-};
-
-const jobs = jobsByMode[mode];
+const jobs = frontendJobs(mode);
 
 if (!jobs) {
   console.error(`Unknown mode "${mode}". Use "unified" or "ports".`);

@@ -25,6 +25,28 @@ export async function checkHealth(parts, { timeoutMs = 5000, isRunning = () => f
   }));
 }
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Right after a start: parts load models and caches, so each part is probed until it is up,
+// its processes have exited, the run is stopping, or the deadline passes.
+export async function waitForHealth(parts, {
+  timeoutMs = 5000,
+  intervalMs = 1000,
+  deadlineMs = 120_000,
+  isRunning = () => false,
+  hasExited = () => false,
+  isStopping = () => false,
+} = {}) {
+  const deadline = Date.now() + deadlineMs;
+  return Promise.all(parts.map(async (part) => {
+    for (;;) {
+      const [row] = await checkHealth([part], { timeoutMs, isRunning });
+      if (row.state !== 'down' || hasExited(part.name) || isStopping() || Date.now() >= deadline) return row;
+      await sleep(intervalMs);
+    }
+  }));
+}
+
 const ICONS = { up: '✓', down: '✗', skipped: '-' };
 
 export function formatHealth(rows, out = console.log) {

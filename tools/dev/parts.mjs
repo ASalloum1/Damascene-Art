@@ -1,0 +1,120 @@
+// The parts `npm run dev` starts, on fixed ports. The backend, queue worker, Reverb and the
+// frontends are essential: when one stops, everything stops. The AI services are not: when
+// one stops, the rest keeps running and its health shows it down.
+import path from 'node:path';
+import { PORTS, shown } from './layout.mjs';
+
+const COLORS = {
+  backend: '\x1b[36m',
+  queue: '\x1b[90m',
+  reverb: '\x1b[96m',
+  gateway: '\x1b[33m',
+  customer: '\x1b[34m',
+  admin: '\x1b[32m',
+  store: '\x1b[35m',
+  chatbot: '\x1b[93m',
+  'visual-search': '\x1b[95m',
+  'scene-generation': '\x1b[91m',
+};
+
+// The frontends: one gateway on 5173 in front of the three Vite servers ('unified'), or each
+// Vite server on its own port ('ports'). Shared with frontend/dev-all.mjs.
+export function frontendJobs(mode, env = process.env) {
+  const vite = (name, folder, port, extraEnv = {}) => ({
+    name,
+    color: COLORS[name],
+    cmd: 'npm',
+    args: ['run', 'dev', '--prefix', folder],
+    env: { PORT: String(port), ...extraEnv },
+    port: Number(port),
+  });
+
+  if (mode === 'unified') {
+    return [
+      // The gateway answers `/admin` itself (a redirect to `/admin/`), so its health does not
+      // depend on the Vite servers behind it.
+      { name: 'gateway', color: COLORS.gateway, cmd: 'node', args: ['dev-gateway.mjs'], env: {}, port: PORTS.gateway, url: `http://127.0.0.1:${PORTS.gateway}/admin` },
+      { ...vite('customer', 'customer-guest', PORTS.customerBehindGateway), url: `http://localhost:${PORTS.customerBehindGateway}/` },
+      { ...vite('admin', 'Admin-panel', PORTS.adminBehindGateway, { APP_BASE_PATH: '/admin/' }), url: `http://localhost:${PORTS.adminBehindGateway}/admin/` },
+      { ...vite('store', 'store-manager-dashboard', PORTS.storeBehindGateway, { APP_BASE_PATH: '/store/' }), url: `http://localhost:${PORTS.storeBehindGateway}/store/` },
+    ];
+  }
+  if (mode === 'ports') {
+    const ports = {
+      customer: env.CUSTOMER_PORT || String(PORTS.customer),
+      admin: env.ADMIN_PORT || String(PORTS.admin),
+      store: env.STORE_PORT || String(PORTS.store),
+    };
+    const standalone = {
+      VITE_STANDALONE_CUSTOMER_PORT: ports.customer,
+      VITE_STANDALONE_ADMIN_PORT: ports.admin,
+      VITE_STANDALONE_STORE_PORT: ports.store,
+    };
+    return [
+      { ...vite('customer', 'customer-guest', ports.customer, standalone), url: `http://localhost:${ports.customer}/` },
+      { ...vite('admin', 'Admin-panel', ports.admin, standalone), url: `http://localhost:${ports.admin}/` },
+      { ...vite('store', 'store-manager-dashboard', ports.store, standalone), url: `http://localhost:${ports.store}/` },
+    ];
+  }
+  return null;
+}
+
+// Every part of a run, with how to start it, its port, its health address and its fix.
+export function buildParts(layout, { ai = true, mode = 'unified' } = {}) {
+  const logOf = (name) => shown(layout, path.join(layout.stateDir, 'logs', `${name}.log`));
+  const lookAt = (name, extra = '') => `look at ${logOf(name)}${extra}`;
+  const backend = layout.backend.dir;
+  const parts = [
+    {
+      name: 'backend',
+      cmd: process.execPath,
+      args: [path.join(layout.root, 'tools/dev/serve-backend.mjs'), '--port', String(PORTS.backend)],
+      cwd: backend,
+      port: PORTS.backend,
+      url: `http://127.0.0.1:${PORTS.backend}/up`,
+    },
+    {
+      name: 'queue',
+      cmd: 'php',
+      args: ['artisan', 'queue:listen', '--tries=1', '--timeout=0'],
+      cwd: backend,
+    },
+    {
+      name: 'reverb',
+      cmd: 'php',
+      args: ['artisan', 'reverb:start', '--host=127.0.0.1', `--port=${PORTS.reverb}`],
+      cwd: backend,
+      port: PORTS.reverb,
+      url: `http://127.0.0.1:${PORTS.reverb}/up`,
+    },
+    ...frontendJobs(mode).map((job) => ({ ...job, cwd: layout.frontendDir })),
+  ].map((part) => ({ ...part, color: part.color ?? COLORS[part.name], essential: true, fix: lookAt(part.name) }));
+
+  for (const service of Object.values(layout.services)) {
+    const health = `http://127.0.0.1:${service.port}/health`;
+    if (!ai) {
+      parts.push({ name: service.name, skipped: 'started with --no-ai', port: service.port });
+      continue;
+    }
+    parts.push({
+      name: service.name,
+      color: COLORS[service.name],
+      cmd: service.python,
+      args: ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', String(service.port)],
+      cwd: service.dir,
+      env: { PYTHONUNBUFFERED: '1', PYTHONIOENCODING: 'utf-8' },
+      port: service.port,
+      url: health,
+      essential: false,
+      fix: lookAt(service.name, service.key === 'chatbot'
+        ? '; a 503 means its knowledge base index or LLM_API_KEY is missing (npm run doctor)'
+        : '; npm run doctor checks its keys and environment'),
+    });
+  }
+  return parts;
+}
+
+// What to hand to the supervisor, to the port check, and to the health table.
+export const jobsOf = (parts) => parts.filter((part) => !part.skipped);
+export const portsOf = (parts) => parts.filter((part) => !part.skipped && part.port);
+export const healthOf = (parts) => parts.map(({ name, url, fix, skipped }) => (skipped ? { name, skipped } : { name, url, fix }));

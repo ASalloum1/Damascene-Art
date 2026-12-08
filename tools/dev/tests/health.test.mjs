@@ -7,7 +7,7 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { ok, warn } from '../checks.mjs';
 import { runDoctor } from '../doctor.mjs';
-import { checkHealth, formatHealth } from '../health.mjs';
+import { checkHealth, formatHealth, waitForHealth } from '../health.mjs';
 import { describe, writeState } from '../state.mjs';
 import { collector } from './fixture.mjs';
 
@@ -92,6 +92,40 @@ test('a part with no health address is up while its processes run', async () => 
 
   const [running] = await checkHealth([{ name: 'queue' }], { isRunning: () => true });
   assert.equal(running.state, 'up');
+});
+
+test('after a start, health waits for a slow part to answer and stops waiting for a part that exited', async () => {
+  const latePort = await closedPort();
+  const late = http.createServer((request, response) => response.end('ok'));
+  servers.push(late);
+  setTimeout(() => late.listen(latePort, '127.0.0.1'), 400);
+
+  const started = Date.now();
+  const rows = await waitForHealth([part('chatbot', latePort), part('scene', silentPort)], {
+    timeoutMs: 200,
+    intervalMs: 100,
+    deadlineMs: 5000,
+    hasExited: (name) => name === 'scene',
+  });
+  const byName = Object.fromEntries(rows.map((row) => [row.name, row]));
+  assert.equal(byName.chatbot.state, 'up');
+  assert.equal(byName.scene.state, 'down');
+  assert.match(byName.scene.detail, /not listening/);
+  assert.ok(Date.now() - started < 4000, 'it did not wait until the deadline');
+});
+
+test('health stops waiting once it is told the run is stopping', async () => {
+  const started = Date.now();
+  let stopping = false;
+  setTimeout(() => { stopping = true; }, 200);
+  const rows = await waitForHealth([part('reverb', silentPort)], {
+    timeoutMs: 100,
+    intervalMs: 50,
+    deadlineMs: 10_000,
+    isStopping: () => stopping,
+  });
+  assert.equal(rows[0].state, 'down');
+  assert.ok(Date.now() - started < 3000);
 });
 
 // A state file whose launcher is this test process, so doctor sees `npm run dev` running.
