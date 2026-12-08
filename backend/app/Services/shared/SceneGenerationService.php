@@ -159,7 +159,7 @@ class SceneGenerationService
         }
 
         if (strlen($bytes) > self::CUSTOMER_EDIT_MAX_BYTES) {
-            Log::error('SceneGenerationService::createCustomerEdit got an image above the custom-order photo limit.', [
+            Log::error('SceneGenerationService::createCustomerEdit got an image above the customer-edit output cap.', [
                 'customer_id' => $customer->id,
                 'bytes' => strlen($bytes),
             ]);
