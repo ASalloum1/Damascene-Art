@@ -36,9 +36,9 @@ class StoreSpecialOrderRequest extends FormRequest
             'pudget' => ['required', 'numeric', 'min:0'],
             'description' => ['required', 'string'],
             'store_id' => ['nullable', 'integer', 'exists:stores,id'],
-            // Reference image, sent as multipart/form-data. 2 MB matches PHP's
-            // default upload_max_filesize, so larger files fail here with 422.
-            'photo' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            // Reference image, sent as multipart/form-data. 10 MB like the other
+            // customer photos; php/uploads.ini lets PHP accept it.
+            'photo' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
         ];
     }
 

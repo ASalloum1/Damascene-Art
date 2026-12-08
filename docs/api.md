@@ -643,7 +643,7 @@ Success `200` (exactly these two fields):
 }
 ```
 
-The stored file keeps the real image type of the returned bytes, and the service reports that type in `image_mime`. The service re-encodes a customer edit as JPEG until it fits 2 MB (the custom-order upload limit); Laravel refuses a larger one with `503` and stores nothing.
+The stored file keeps the real image type of the returned bytes, and the service reports that type in `image_mime`. The service re-encodes a customer edit as JPEG until it fits 2 MB (ADR 0026's output cap; the custom-order form accepts up to 10 MB); Laravel refuses a larger one with `503` and stores nothing.
 
 Possible errors: `401`, `403`, `422`, `429`, `503`.
 
@@ -1746,7 +1746,7 @@ Also accepted:
 Important:
 
 - The stored field name in code is `pudget`, so that exact key will appear in saved data and validation output
-- `photo` may be a plain string URL/path or an uploaded file when the frontend switches to `multipart/form-data`
+- `photo` may be a plain string URL/path or an uploaded file when the frontend switches to `multipart/form-data`; an uploaded photo is JPG, PNG or WEBP and at most 10 MB, otherwise `422`
 - `store_id` is optional and lets the request target a specific store
 
 Success `201`:

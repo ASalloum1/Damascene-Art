@@ -13,6 +13,7 @@ import {
   galleryErrorMessage,
   imagesFromProductGallery,
   moveImage,
+  rejectedUploadName,
   orderedGalleryForDisplay,
   proposalEntriesToImages,
   removeImage,
@@ -64,6 +65,19 @@ test('error messages are written in the chosen language with Western digits', ()
   assert.match(galleryErrorMessage({ code: 'size', fileName: 'raw.png', size: 6.4 * MB }, 'ar'), /raw\.png.*5 MB.*6\.4/);
   assert.match(galleryErrorMessage({ code: 'type', fileName: 'x.svg' }, 'ar'), /JPEG/);
   assert.doesNotMatch(galleryErrorMessage({ code: 'last-image' }, 'ar'), /[٠-٩]/);
+});
+
+test('a 422 upload names the first file a per-file rule rejected', () => {
+  const files = [file('ok.png'), file('broken.png')];
+  assert.equal(rejectedUploadName({ 'images.1': ['The images.1 field must be an image.'] }, files), 'broken.png');
+  assert.equal(rejectedUploadName({ 'images.4': ['too large'] }, files), '');
+  assert.equal(rejectedUploadName({ images: ['A product can have no more than five images.'] }, files), null);
+  assert.equal(rejectedUploadName(undefined, files), null);
+  assert.equal(
+    galleryErrorMessage({ code: 'server-rejected', fileName: 'broken.png' }, 'ar'),
+    'رفض الخادم الصورة "broken.png": الصيغ المسموحة هي JPEG وPNG وWebP بحجم لا يتجاوز 5 MB.',
+  );
+  assert.match(galleryErrorMessage({ code: 'server-rejected', fileName: '' }, 'en'), /^The server rejected "Image": only JPEG, PNG, and WebP images up to 5 MB/);
 });
 
 test('setting the primary keeps every photo in place', () => {

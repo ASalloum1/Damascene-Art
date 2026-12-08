@@ -34,9 +34,9 @@ class SceneGenerationService
     public const UNAVAILABLE_MESSAGE = 'خدمة توليد المشاهد غير متاحة حالياً. يرجى المحاولة بعد قليل.';
 
     /**
-     * A customer edit becomes the custom-order reference photo, which StoreSpecialOrderRequest
-     * caps at 2048 KB. The service re-encodes larger edits (ADR 0026); anything still larger
-     * would fail at checkout, so it is refused here.
+     * The output cap for a customer edit (ADR 0026), which becomes the custom-order reference
+     * photo. The custom-order form accepts 10 MB since #203; this cap stayed at 2048 KB. The
+     * service re-encodes larger edits; anything still larger is refused here.
      */
     public const CUSTOMER_EDIT_MAX_BYTES = 2048 * 1024;
 
@@ -159,7 +159,7 @@ class SceneGenerationService
         }
 
         if (strlen($bytes) > self::CUSTOMER_EDIT_MAX_BYTES) {
-            Log::error('SceneGenerationService::createCustomerEdit got an image above the custom-order photo limit.', [
+            Log::error('SceneGenerationService::createCustomerEdit got an image above the customer-edit output cap.', [
                 'customer_id' => $customer->id,
                 'bytes' => strlen($bytes),
             ]);

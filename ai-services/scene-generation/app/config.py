@@ -27,7 +27,8 @@ class Settings(BaseSettings):
     SCENE_PORT: int = 18003
     MAX_IMAGE_BYTES: int = 10 * 1024 * 1024
     MAX_PROMPT_CHARS: int = 1000
-    # A customer edit becomes the custom-order photo, which Laravel caps at 2 MB (2048 KB).
+    # Output cap for a customer edit (ADR 0026); Laravel refuses anything above 2048 KB.
+    # The custom-order form it hands off to accepts 10 MB since #203.
     CUSTOMER_EDIT_MAX_OUTPUT_BYTES: int = 2_000_000
     LOG_LEVEL: str = "INFO"
 

@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuthPreferences } from './authPreferencesContext.js';
 import ProductGalleryGrid from './ProductGalleryGrid.jsx';
-import { imagesFromProductGallery } from './productGallery.mjs';
+import { galleryErrorMessage, imagesFromProductGallery, rejectedUploadName } from './productGallery.mjs';
 import styles from './ProductGalleryEditor.module.css';
 
 function galleryRows(result) {
@@ -68,7 +68,7 @@ export default function ProductGalleryEditor({ productId, api, onChange, reloadK
     return () => controller.abort();
   }, [api, productId, reloadKey, applySaved]);
 
-  const save = useCallback(async (optimistic, request, operation) => {
+  const save = useCallback(async (optimistic, request, operation, files = []) => {
     setImages(optimistic);
     setSaving(true);
     setError('');
@@ -83,9 +83,15 @@ export default function ProductGalleryEditor({ productId, api, onChange, reloadK
         message: saveError?.message,
       });
       setImages(savedRef.current);
-      setError(saveError?.status === 422 && saveError?.message
-        ? saveError.message
-        : (englishRef.current ? 'Could not save the gallery. Try again.' : 'تعذّر حفظ المعرض. حاول مجدداً.'));
+      // A file the server refuses gets the gallery's own copy, not Laravel's English rule text.
+      const rejectedName = saveError?.status === 422 ? rejectedUploadName(saveError.body?.errors, files) : null;
+      if (rejectedName !== null) {
+        setError(galleryErrorMessage({ code: 'server-rejected', fileName: rejectedName }, englishRef.current ? 'en' : 'ar'));
+      } else {
+        setError(saveError?.status === 422 && saveError?.message
+          ? saveError.message
+          : (englishRef.current ? 'Could not save the gallery. Try again.' : 'تعذّر حفظ المعرض. حاول مجدداً.'));
+      }
     } finally {
       setSaving(false);
     }
@@ -96,7 +102,7 @@ export default function ProductGalleryEditor({ productId, api, onChange, reloadK
       ?? savedRef.current.find((image) => image.id === id)?.productImageId;
     switch (action.type) {
       case 'add':
-        void save(next, () => api.upload(productId, action.files), 'upload');
+        void save(next, () => api.upload(productId, action.files), 'upload', action.files);
         break;
       case 'set-primary':
         void save(next, () => api.setPrimary(productId, productImageId(action.id)), 'setPrimary');
