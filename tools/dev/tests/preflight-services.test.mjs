@@ -9,6 +9,10 @@ import { formatFindings } from '../findings.mjs';
 import { collector, makeFixture, write } from './fixture.mjs';
 
 const systemPython = execFileSync('python3', ['-c', 'import sys; print(sys.executable)'], { encoding: 'utf8' }).trim();
+// A distribution the fixture's interpreter (the system Python) has installed, and its version.
+const [installedName, installedVersion] = execFileSync('python3', ['-I', '-c',
+  'import importlib.metadata as m; d = min(m.distributions(), key=lambda d: d.metadata["Name"].lower()); print(d.metadata["Name"], d.version)',
+], { encoding: 'utf8' }).trim().split(' ');
 
 function withVenv(root, folder) {
   const bin = path.join(root, 'ai-services', folder, '.venv', 'bin');
@@ -39,15 +43,15 @@ test('a missing .venv names the service and how to create it', () => {
 
 test('requirements the .venv lacks are listed by name', () => {
   const { layout, root } = makeFixture({
-    'ai-services/scene-generation/requirements.txt': '# deps\ndamascene-not-installed-package==1.0\npip>=1\n',
+    'ai-services/scene-generation/requirements.txt': `# deps\ndamascene-not-installed-package==1.0\n${installedName}>=${installedVersion}\n`,
   });
   withVenv(root, 'scene-generation');
 
   const findings = checkPythonEnvironments(layout, [layout.services.scene]);
 
   assert.equal(findings[0].level, 'fail');
-  assert.match(text(findings), /damascene-not-installed-package/);
-  assert.doesNotMatch(text(findings), /\bpip\b.*missing/);
+  assert.match(text(findings), /lacks requirements: damascene-not-installed-package \(not installed\)$/m);
+  assert.ok(!text(findings).includes(installedName), `${installedName} is installed at the required version`);
 });
 
 test('a specifier the check cannot read is reported, not passed over', () => {
