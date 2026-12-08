@@ -16,6 +16,16 @@ export function makeFixture(files = {}) {
   return { root, layout: createLayout({ root, secretsFile }), secretsFile };
 }
 
+// A throwaway Laravel storage folder (LARAVEL_STORAGE_PATH), so tests that run the real
+// backend write compiled views, logs and seeded files there instead of into the checkout.
+export function scratchStorage() {
+  const storage = mkdtempSync(path.join(tmpdir(), 'damascene-dev-storage-'));
+  for (const dir of ['app/public', 'app/private', 'framework/cache/data', 'framework/sessions', 'framework/views', 'logs']) {
+    mkdirSync(path.join(storage, dir), { recursive: true });
+  }
+  return storage;
+}
+
 export function write(root, file, content) {
   mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
   writeFileSync(path.join(root, file), content);

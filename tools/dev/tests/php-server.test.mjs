@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { checkUploadLimits, startBackendServer } from '../php-server.mjs';
+import { scratchStorage } from './fixture.mjs';
 
 const MiB = 1024 * 1024;
 
@@ -60,6 +61,9 @@ test('the started backend server itself runs with the upload limits', { timeout:
       DB_CONNECTION: 'sqlite',
       DB_DATABASE: ':memory:',
       LOG_CHANNEL: 'stderr',
+      // Requests to PHP's built-in server do not see LARAVEL_STORAGE_PATH, but env() reads
+      // this one, so the view /up compiles stays out of the checkout.
+      VIEW_COMPILED_PATH: path.join(scratchStorage(), 'framework/views'),
     },
     stdio: ['ignore', 'ignore', 'ignore'],
   });

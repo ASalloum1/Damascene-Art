@@ -7,12 +7,15 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { databaseStatus, prepareDatabase, readGallery } from '../database.mjs';
 import { createLayout } from '../layout.mjs';
-import { collector } from './fixture.mjs';
+import { collector, scratchStorage } from './fixture.mjs';
 
-// The real backend, pointed at a throwaway SQLite file through the environment (which wins
-// over backend/.env), so a developer's own database is never touched.
+// The real backend, pointed through the environment (which wins over backend/.env) at a
+// throwaway SQLite file and a throwaway storage folder, so neither a developer's own
+// database nor anything in the checkout is touched: compiled views, logs and seeded files
+// land in the temporary folder.
 const layout = createLayout();
-const database = path.join(mkdtempSync(path.join(tmpdir(), 'damascene-dev-db-')), 'database.sqlite');
+const scratch = mkdtempSync(path.join(tmpdir(), 'damascene-dev-db-'));
+const database = path.join(scratch, 'database.sqlite');
 const cacheDir = `${database}.cache`;
 const env = {
   ...process.env,
@@ -23,6 +26,7 @@ const env = {
   CACHE_STORE: 'file',
   CACHE_FILE_PATH: cacheDir,
   LOG_CHANNEL: 'stderr',
+  LARAVEL_STORAGE_PATH: scratchStorage(),
 };
 
 const digest = () => createHash('sha256').update(readFileSync(database)).digest('hex');
