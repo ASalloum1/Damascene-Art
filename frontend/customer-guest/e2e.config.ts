@@ -7,6 +7,10 @@ export default {
   // Tests sign in with fixed fixture accounts, so keep them sequential to
   // avoid changing shared database state at the same time.
   workers: 1,
+  // No retries, also in CI (where the runner's default is 1): the stack seeds
+  // once per run, so a retry reruns a test against the rows its first attempt
+  // changed, fails earlier, and reports that error instead of the real one.
+  retries: 0,
   agents: {
     default: { model: chatgpt('gpt-6-luna') },
   },
