@@ -148,7 +148,7 @@ On Windows, run `py -3.12 ai-services/serve_all.py` (or `start-ai-services.bat`)
 - The pre-commit hook in `tools/git-hooks` runs CI's quick checks on the files a commit stages: ESLint for each frontend, Pint for the backend, a compile check for Python, and the dev-tools tests when `tools/dev/`, the PHP limits or a stack's scripts change. Enable it once per clone with `git config core.hooksPath tools/git-hooks`; `npm run doctor` warns until then.
 - Every feature needs its documentation updated alongside the code.
 
-See [TEAM-AGREEMENT.md](TEAM-AGREEMENT.md) for team rules and [CLAUDE.md](CLAUDE.md) for the rules AI coding agents follow in this repository.
+See [TEAM-AGREEMENT.md](TEAM-AGREEMENT.md) for team rules, [CLAUDE.md](CLAUDE.md) for the rules AI coding agents follow in this repository, and [CODING_STANDARDS.md](CODING_STANDARDS.md) for what code review checks.
 
 ## History
 
