@@ -17,6 +17,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startVisualSearchStandIn } from './visual-search-stand-in.js';
 import { CHATBOT_STAND_IN_KEY, startChatbotStandIn } from './chatbot-stand-in.js';
+import { assertUploadLimits, startBackendServer } from '../../../tools/dev/php-server.mjs';
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const backendDir = path.resolve(appDir, '../../backend');
@@ -104,27 +105,28 @@ const backendEnv = {
   SCENE_SERVICE_API_KEY: 'e2e-scene-key',
   VISUAL_SEARCH_SERVICE_URL: visualSearch.url,
   VISUAL_SEARCH_API_KEY: visualSearchApiKey,
-  // Customers upload photos up to 10 MB; `php -d` flags would not reach the
-  // server that `artisan serve` spawns, so add php/uploads.ini to the scan path.
-  PHP_INI_SCAN_DIR: `${process.env.PHP_INI_SCAN_DIR ?? ''}${path.delimiter}${path.join(backendDir, 'php')}`,
   CHATBOT_URL: `http://127.0.0.1:${chatbotPort}`,
   CHATBOT_API_KEY: CHATBOT_STAND_IN_KEY,
   // Every chat journey shares one IP; tests/chatbot.e2e.ts exhausts it on purpose last.
   CHATBOT_PER_MINUTE: '30',
 };
 
+// Fail at startup, before the database reset, when PHP would reject uploads the app accepts.
+try {
+  assertUploadLimits(backendEnv);
+} catch (error) {
+  fail('main', error.message);
+}
+
 ensurePublicStorageLink(backendEnv);
 resetDatabase(backendEnv);
 await indexGalleryImages(backendEnv);
 
-// --no-reload passes this environment on to the PHP server it starts;
-// without it the server rereads backend/.env and could use another database.
-const backend = spawn(
-  'php',
-  ['artisan', 'serve', '--host=127.0.0.1', `--port=${backendPort}`, '--no-reload'],
-  { cwd: backendDir, env: backendEnv, stdio: ['ignore', 'inherit', 'inherit'] },
-);
-backend.on('error', (error) => fail('main', `could not start "php artisan serve": ${error.message}`));
+// The shared PHP part loads backend/php/uploads.ini (10 MB customer photos) and
+// refuses to start below the limits the upload rules accept. It passes this
+// environment on to the server, so the server cannot fall back to backend/.env.
+const backend = startBackendServer({ port: backendPort, env: backendEnv, stdio: ['ignore', 'inherit', 'inherit'] });
+backend.on('error', (error) => fail('main', `could not start the backend: ${error.message}`));
 
 const reverb = spawn(
   'php',

@@ -1,0 +1,76 @@
+// The one place that starts Laravel's development server (`php artisan serve`).
+// The dev launcher (tools/dev/cli.mjs), `composer dev` (tools/dev/serve-backend.mjs)
+// and the three frontend E2E stacks all start it through startBackendServer, so the
+// server always runs with backend/php/uploads.ini and refuses to start below the
+// upload limits the validation rules accept. tests/artisan-serve-sites.test.mjs fails
+// when another file in the repository starts the server itself.
+import { spawn, spawnSync } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const BACKEND_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../backend');
+export const UPLOADS_INI_DIR = path.join(BACKEND_DIR, 'php');
+
+const MiB = 1024 * 1024;
+
+// What the validation rules accept: 10 MB customer photos (max:10240, the largest single
+// file) and up to six 5 MB product images (max:5120) in one product request. A request
+// body carries form fields and multipart framing on top of the files, hence the margin.
+export const UPLOAD_REQUIREMENTS = {
+  upload_max_filesize: { bytes: 10 * MiB, label: '10M', reason: '10 MB customer photos' },
+  post_max_size: { bytes: 31 * MiB, label: '31M', reason: 'six 5 MB product images in one request' },
+};
+
+// `php -d` flags do not reach the PHP process that `artisan serve` spawns, but the
+// environment does. A leading separator keeps PHP's own scan directory (extensions);
+// adding ours last lets uploads.ini override it.
+export function phpEnv(env = process.env, { iniDir = UPLOADS_INI_DIR } = {}) {
+  return { ...env, PHP_INI_SCAN_DIR: `${env.PHP_INI_SCAN_DIR ?? ''}${path.delimiter}${iniDir}` };
+}
+
+// Reads the effective limits from PHP itself, with the configuration the server gets.
+export function readUploadLimits(env = process.env, { iniDir = UPLOADS_INI_DIR } = {}) {
+  const script = 'echo json_encode(array_map(fn ($name) => [ini_get($name), ini_parse_quantity(ini_get($name))], '
+    + "['upload_max_filesize' => 'upload_max_filesize', 'post_max_size' => 'post_max_size']));";
+  const result = spawnSync('php', ['-r', script], { cwd: BACKEND_DIR, env: phpEnv(env, { iniDir }), encoding: 'utf8' });
+  if (result.error) throw new Error(`readUploadLimits: could not run php: ${result.error.message}`);
+  if (result.status !== 0) throw new Error(`readUploadLimits: php exited with code ${result.status}: ${result.stderr.trim()}`);
+  const values = JSON.parse(result.stdout);
+  return Object.fromEntries(Object.entries(values).map(([name, [value, bytes]]) => [name, { value, bytes }]));
+}
+
+export function checkUploadLimits(env = process.env, { iniDir = UPLOADS_INI_DIR } = {}) {
+  const limits = readUploadLimits(env, { iniDir });
+  const problems = [];
+  for (const [name, required] of Object.entries(UPLOAD_REQUIREMENTS)) {
+    const { value, bytes } = limits[name];
+    // post_max_size = 0 disables PHP's request size limit.
+    if (name === 'post_max_size' && bytes === 0) continue;
+    if (bytes < required.bytes) {
+      problems.push(`PHP ${name} is ${value}; the app needs at least ${required.label} for ${required.reason}`);
+    }
+  }
+  return { ok: problems.length === 0, problems, limits };
+}
+
+export class UploadLimitError extends Error {}
+
+export function assertUploadLimits(env = process.env, { iniDir = UPLOADS_INI_DIR } = {}) {
+  const { ok, problems } = checkUploadLimits(env, { iniDir });
+  if (!ok) {
+    throw new UploadLimitError(`${problems.join('; ')}. Check ${path.join(iniDir, 'uploads.ini')}.`);
+  }
+}
+
+// Starts `php artisan serve` on host:port. `--no-reload` matters: without it, and with a
+// backend/.env present, artisan serve drops environment variables it does not know from the
+// server process, which can include PHP_INI_SCAN_DIR. Restart the server after editing .env.
+export function startBackendServer({ host = '127.0.0.1', port, env = process.env, stdio = 'inherit', detached = false, iniDir = UPLOADS_INI_DIR }) {
+  assertUploadLimits(env, { iniDir });
+  return spawn('php', ['artisan', 'serve', `--host=${host}`, `--port=${port}`, '--no-reload'], {
+    cwd: BACKEND_DIR,
+    env: phpEnv(env, { iniDir }),
+    stdio,
+    detached,
+  });
+}

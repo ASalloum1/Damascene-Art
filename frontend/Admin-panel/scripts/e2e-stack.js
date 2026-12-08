@@ -17,6 +17,7 @@ import { createServer as createHttpServer } from 'node:http';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { assertUploadLimits, startBackendServer } from '../../../tools/dev/php-server.mjs';
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const backendDir = path.resolve(appDir, '../../backend');
@@ -107,17 +108,21 @@ const backendEnv = {
   SCENE_STAFF_PER_DAY: '1000',
 };
 
+// Fail at startup, before the database reset, when PHP would reject uploads the app accepts.
+try {
+  assertUploadLimits(backendEnv);
+} catch (error) {
+  fail('main', error.message);
+}
+
 ensurePublicStorageLink(backendEnv);
 resetDatabase(backendEnv);
 
-// --no-reload passes this environment on to the PHP server it starts;
-// without it the server rereads backend/.env and could use another database.
-const backend = spawn(
-  'php',
-  ['artisan', 'serve', '--host=127.0.0.1', `--port=${backendPort}`, '--no-reload'],
-  { cwd: backendDir, env: backendEnv, stdio: ['ignore', 'inherit', 'inherit'] },
-);
-backend.on('error', (error) => fail('main', `could not start "php artisan serve": ${error.message}`));
+// The shared PHP part loads backend/php/uploads.ini (six 5 MB product images per
+// request) and refuses to start below the limits the upload rules accept. It passes
+// this environment on to the server, so the server cannot fall back to backend/.env.
+const backend = startBackendServer({ port: backendPort, env: backendEnv, stdio: ['ignore', 'inherit', 'inherit'] });
+backend.on('error', (error) => fail('main', `could not start the backend: ${error.message}`));
 
 const reverb = spawn(
   'php',

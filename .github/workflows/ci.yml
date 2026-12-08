@@ -71,6 +71,8 @@ jobs:
         with:
           php-version: '8.4'
           extensions: mbstring, pdo_sqlite, sqlite3
+          # The limits of backend/php/uploads.ini (tools/dev/tests/ci-php-limits.test.mjs checks they match).
+          ini-values: upload_max_filesize=12M, post_max_size=32M
           coverage: none
 
       - name: Validate Composer manifest and lock
@@ -185,6 +187,8 @@ jobs:
         with:
           php-version: '8.4'
           extensions: mbstring, pdo_sqlite, sqlite3
+          # The limits of backend/php/uploads.ini (tools/dev/tests/ci-php-limits.test.mjs checks they match).
+          ini-values: upload_max_filesize=12M, post_max_size=32M
           coverage: none
 
       - name: Install backend dependencies
@@ -246,6 +250,8 @@ jobs:
         with:
           php-version: '8.4'
           extensions: mbstring, pdo_sqlite, sqlite3
+          # The limits of backend/php/uploads.ini (tools/dev/tests/ci-php-limits.test.mjs checks they match).
+          ini-values: upload_max_filesize=12M, post_max_size=32M
           coverage: none
 
       - name: Install backend dependencies
@@ -309,6 +315,8 @@ jobs:
         with:
           php-version: '8.4'
           extensions: mbstring, pdo_sqlite, sqlite3
+          # The limits of backend/php/uploads.ini (tools/dev/tests/ci-php-limits.test.mjs checks they match).
+          ini-values: upload_max_filesize=12M, post_max_size=32M
           coverage: none
 
       - name: Install backend dependencies
