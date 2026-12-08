@@ -1,14 +1,14 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
-import { laravelMaxBytes, realSizePhoto } from '../../tests/support/realSizePhoto.mjs';
+import { MAX_GALLERY_IMAGE_BYTES as MAX_PHOTO_BYTES, MAX_GALLERY_IMAGES as MAX_IMAGES } from '../../shared/productGallery.mjs';
+import { realSizePhoto } from '../../tests/support/realSizePhoto.mjs';
 
 // #203: every product photo upload sends files at the largest size the server
-// rule accepts (`images.*` max:5120), through the real backend. The direct-add
-// request carries five of them (MAX_IMAGES), so it also needs post_max_size
-// above PHP's default. Both fail when php/uploads.ini is not loaded.
+// rule accepts (`images.*` max:5120, mirrored by MAX_GALLERY_IMAGE_BYTES),
+// through the real backend. The direct-add request carries five of them
+// (MAX_GALLERY_IMAGES), so it also needs post_max_size above PHP's default.
+// Both fail when php/uploads.ini is not loaded.
 const SOURCE = 'tests/fixtures/gallery-landscape.png';
-const MAX_PHOTO_BYTES = laravelMaxBytes(5120);
-const MAX_IMAGES = 5;
 
 async function openProducts({ app, browser, screen }) {
   await browser.setViewport({ width: 1280, height: 900 });
@@ -120,7 +120,7 @@ test('photos uploaded at the size limit show in the edit window', { session: 'ad
     await Promise.all(images.map((image) => image.decode().catch(() => undefined)));
   });
   await agent.assert(
-    'Both product photo cards in the gallery show a picture of dark navy diamonds on an orange and yellow background; neither card is blank or shows a broken-image icon.',
+    'Both product photo cards in the gallery show a pattern of dark navy diamonds on an orange and yellow background.',
     { vision: true, timeout: 120_000 },
   );
 });

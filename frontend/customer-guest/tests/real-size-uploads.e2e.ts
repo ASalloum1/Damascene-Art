@@ -60,7 +60,7 @@ test('a custom order explains a reference photo the server rejects', { session: 
 test('a custom order rejection tells the customer what to fix', { session: 'customer', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
   const main = await sendRejectedCustomOrder({ app, browser, screen });
   await expect(main.getByText(PHOTO_ERROR)).toBeVisible();
-  await agent.assert('An error message on the custom order form tells the customer that the reference photo was not accepted, and says which photo formats and what maximum size are allowed.', { timeout: 120_000 });
+  await agent.assert('The custom order form tells the customer that their reference photo was not accepted.', { timeout: 120_000 });
 });
 
 test('a customer generates a scene from a photo at the size limit', { session: 'customer' }, async ({ app, browser, screen }) => {

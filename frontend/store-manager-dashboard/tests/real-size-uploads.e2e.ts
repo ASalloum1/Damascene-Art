@@ -1,14 +1,14 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
-import { laravelMaxBytes, realSizePhoto } from '../../tests/support/realSizePhoto.mjs';
+import { MAX_GALLERY_IMAGE_BYTES as MAX_PHOTO_BYTES, MAX_GALLERY_IMAGES as MAX_IMAGES } from '../../shared/productGallery.mjs';
+import { realSizePhoto } from '../../tests/support/realSizePhoto.mjs';
 
 // #203: the branch request and the online manager's gallery upload photos at
-// the largest size the server rule accepts (`images.*` max:5120), through the
-// real backend. Five of them (MAX_IMAGES) in one request also need
-// post_max_size above PHP's default. Both fail when php/uploads.ini is not loaded.
+// the largest size the server rule accepts (`images.*` max:5120, mirrored by
+// MAX_GALLERY_IMAGE_BYTES), through the real backend. Five of them
+// (MAX_GALLERY_IMAGES) in one request also need post_max_size above PHP's
+// default. Both fail when php/uploads.ini is not loaded.
 const SOURCE = 'tests/fixtures/product-request.png';
-const MAX_PHOTO_BYTES = laravelMaxBytes(5120);
-const MAX_IMAGES = 5;
 
 const maxSizePhotos = (prefix: string) => Array.from(
   { length: MAX_IMAGES },

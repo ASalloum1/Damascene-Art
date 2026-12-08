@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { laravelMaxBytes, realSizePhoto } from '../../tests/support/realSizePhoto.mjs';
 
 // The stack's visual-search stand-in (scripts/visual-search-stand-in.js) indexes
 // the seeded gallery through the real sync command. reference.png has the bytes
@@ -22,9 +23,9 @@ function generatedPhoto(name: string, bytes: Buffer): string {
   return relative;
 }
 const noMatchPng = readFileSync('tests/fixtures/visual-search-no-match.png');
-// Exactly 10 MB, the largest photo VisualSearchController::MAX_FILE_KILOBYTES accepts (#203):
-// far above PHP's 2 MB default, so it only passes with the stack's php/uploads.ini.
-const LARGE_NO_MATCH_PHOTO = generatedPhoto('large-no-match.png', Buffer.concat([noMatchPng, Buffer.alloc(10240 * 1024 - noMatchPng.length)]));
+// The largest photo VisualSearchController::MAX_FILE_KILOBYTES (10240) accepts (#203): far above
+// PHP's 2 MB default, so it only passes with the stack's php/uploads.ini.
+const LARGE_NO_MATCH_PHOTO = realSizePhoto('tests/fixtures/visual-search-no-match.png', 'large-no-match.png', laravelMaxBytes(10240));
 const TOO_LARGE_PHOTO = generatedPhoto('too-large.png', Buffer.concat([noMatchPng, Buffer.alloc(10 * 1024 * 1024)]));
 const BROKEN_PHOTO = generatedPhoto('not-really.png', Buffer.from('plain text pretending to be a photo'));
 
