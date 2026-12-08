@@ -2,11 +2,14 @@
 
 namespace Tests\Feature\System;
 
+use App\Models\Cart;
+use App\Models\ProductCart;
 use App\Models\Store;
 use App\Models\StoreStockBalance;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
@@ -147,6 +150,90 @@ class DailyStockLogSystemTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1, 'data.movements')
             ->assertJsonPath('data.movements.0.quantity_delta', 6);
+    }
+
+    public function test_confirmed_sellable_return_unit_is_logged_as_restock_on_its_acceptance_day_and_damaged_unit_is_not(): void
+    {
+        $admin = $this->createAdmin('daily-log-return-admin@example.com');
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore('daily-log-return-branch@example.com', 'Return Branch');
+        [$otherManager] = $this->createStoreManagerWithStore('daily-log-return-other@example.com', 'Other Branch');
+        [, $customer] = $this->createCustomer('daily-log-return-customer@example.com');
+        $product = $this->createProduct($branch, 'Inlaid Box', oldPrice: 100, newPrice: 100, amount: 0);
+
+        $this->travelTo(CarbonImmutable::parse('2026-11-18 10:00:00', config('app.timezone')));
+
+        $order = Cart::query()->create([
+            'customer_id' => $customer->id,
+            'status' => 'completed',
+            'order_number' => 'ORD-DAILY-LOG-RETURN',
+            'payment_method' => 'cash_on_delivery',
+            'placed_at' => now(),
+            'shipped_at' => now(),
+            'total_price_before_coupon' => 200,
+            'total_price_after_coupon' => 200,
+        ]);
+        $line = ProductCart::query()->create([
+            'cart_id' => $order->id,
+            'product_id' => $product->id,
+            'count' => 2,
+            'sum_price' => 200,
+            'product_snapshot' => [
+                'product_id' => $product->id,
+                'name' => 'Inlaid Box',
+                'price' => 100,
+            ],
+        ]);
+
+        // Day 1: the branch drafts the visit; a draft moves no stock.
+        $visitId = $this->signInPortal($branchManager)->postJson('/api/store-manager/return-visits', [
+            'order_number' => $order->order_number,
+            'items' => [
+                ['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'accepted_sellable', 'reason' => 'store_error'],
+                ['product_cart_id' => $line->id, 'unit_ordinal' => 2, 'decision' => 'accepted_damaged', 'reason' => 'arrival_damage'],
+            ],
+        ])->assertCreated()->json('data.visit.id');
+
+        // Day 2: confirming accepts both units; only the sellable one returns to stock.
+        $acceptedAt = CarbonImmutable::parse('2026-11-19 11:30:00', config('app.timezone'));
+        $this->travelTo($acceptedAt);
+        $this->signInPortal($branchManager)->postJson('/api/store-manager/return-visits/'.$visitId.'/confirm', ['actual_paid' => 0])
+            ->assertOk()
+            ->assertJsonPath('data.visit.status', 'confirmed');
+
+        // Confirmation writes created_at and accepted_at at the same instant. Move created_at to
+        // another day so the log can only pass by following the acceptance time.
+        DB::table('customer_return_unit_acceptances')->update(['created_at' => '2026-11-20 09:00:00']);
+
+        $this->getJson('/api/store-manager/daily-log?date=2026-11-19')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.movements')
+            ->assertJsonPath('data.movements.0.type', 'return_restock')
+            ->assertJsonPath('data.movements.0.direction', 'in')
+            ->assertJsonPath('data.movements.0.quantity_delta', 1)
+            ->assertJsonPath('data.movements.0.product_id', $product->id)
+            ->assertJsonPath('data.movements.0.store_id', $branch->id)
+            ->assertJsonPath('data.movements.0.occurred_at', $acceptedAt->toIso8601String());
+
+        // Days outside the acceptance day carry no restock.
+        $this->getJson('/api/store-manager/daily-log?date=2026-11-18')
+            ->assertOk()
+            ->assertJsonCount(0, 'data.movements');
+        $this->getJson('/api/store-manager/daily-log?date=2026-11-20')
+            ->assertOk()
+            ->assertJsonCount(0, 'data.movements');
+
+        // Another branch does not see this branch's restock; the admin sees it once.
+        $this->signInPortal($otherManager);
+        $this->getJson('/api/store-manager/daily-log?date=2026-11-19')
+            ->assertOk()
+            ->assertJsonCount(0, 'data.movements');
+
+        $this->signInPortal($admin);
+        $this->getJson('/api/admin/daily-log?date=2026-11-19')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.movements')
+            ->assertJsonPath('data.movements.0.type', 'return_restock')
+            ->assertJsonPath('data.movements.0.store_id', $branch->id);
     }
 
     public function test_approved_intake_enters_the_daily_log_on_the_review_day(): void
