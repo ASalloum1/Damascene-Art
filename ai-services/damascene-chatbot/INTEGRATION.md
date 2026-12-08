@@ -22,15 +22,15 @@ The service is **stateless**. It does **not** store conversations. The backend o
 
 ## 3. Authentication
 
-The chatbot service supports an **optional shared-secret API key** via the `X-API-Key` header.
+The chatbot service requires a shared-secret API key, sent in the `X-API-Key` header.
 
 | State | Behavior |
 |-------|----------|
 | Service env has `API_KEY=<value>` | Auth is **enforced** on `/chat`, `/ingest`, `/search`. Missing/wrong header → `401`. |
-| Service env has `API_KEY=` (empty) | Auth is **disabled**. Endpoints accept any caller. |
+| Service env has `API_KEY=` (empty), or no `LLM_API_KEY` | The service **refuses to start** and names the empty setting. |
 | `/health` | **Always open**, no auth. Use for liveness/readiness probes. |
 
-**Operational rule:** turn auth on in any environment reachable from outside the local machine. Generate a long random value (e.g. `openssl rand -hex 32`) and put the same value on both sides:
+**Operational rule:** put the same value on both sides. Locally, `npm run secrets:sync` copies it from the shared secrets file; elsewhere generate a long random value (e.g. `openssl rand -hex 32`):
 
 - Chatbot service `.env`: `API_KEY=<value>`
 - Laravel `.env`: `CHATBOT_API_KEY=<same value>`
@@ -219,14 +219,7 @@ The chatbot service has **no built-in rate limit**. Always rate-limit on the Lar
 
 ## 8. Quick smoke tests
 
-**Unauthenticated (auth off):**
-```bash
-curl -X POST http://127.0.0.1:18001/chat \
-  -H "Content-Type: application/json" \
-  -d '{"message":"hi","session_id":"test-1","conversation_history":[]}'
-```
-
-**Authenticated (auth on):**
+**Chat:**
 ```bash
 curl -X POST http://127.0.0.1:18001/chat \
   -H "Content-Type: application/json" \

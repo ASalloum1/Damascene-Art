@@ -32,13 +32,31 @@ class Settings:
     TOP_K: int = int(os.getenv("TOP_K", "5"))
     COLLECTION_NAME: str = "damascene_kb"
 
-    # Security — when API_KEY is empty, /chat /ingest /search are unauthenticated.
-    # When set, callers must send X-API-Key: <value>.
+    # Shared secret with Laravel (CHATBOT_API_KEY): callers send it as X-API-Key on
+    # /chat, /ingest and /search. The service refuses to start without it.
     API_KEY: str = os.getenv("API_KEY", "")
     # Comma-separated allowed CORS origins. Use "*" to allow any origin.
     CORS_ORIGINS: list[str] = [
         o.strip() for o in os.getenv("CORS_ORIGINS", "*").split(",") if o.strip()
     ]
+
+
+# Settings the service cannot work without: it refuses to start when one is empty.
+REQUIRED_SETTINGS = ("LLM_API_KEY", "API_KEY")
+
+
+class SettingsError(RuntimeError):
+    """A required setting is missing. Names the settings, never their values."""
+
+
+def require_settings(current: "Settings") -> None:
+    missing = [name for name in REQUIRED_SETTINGS if not str(getattr(current, name, "")).strip()]
+    if missing:
+        raise SettingsError(
+            f"chatbot: required settings are empty: {', '.join(missing)}. "
+            "Set them in ai-services/damascene-chatbot/.env (npm run secrets:sync copies API_KEY "
+            "from the shared secrets file; LLM_API_KEY is the Gemini key)."
+        )
 
 
 settings = Settings()

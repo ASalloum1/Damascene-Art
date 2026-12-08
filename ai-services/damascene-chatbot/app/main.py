@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from fastapi.security.api_key import APIKeyHeader
 from pydantic import BaseModel, Field
 
-from app.config import settings
+from app.config import require_settings, settings
 from app.embeddings import EmbeddingService, get_embedding_service
 from app.errors import ChatbotError, RetrievalUnavailableError
 from app.language import is_decisive, resolve_session_language
@@ -65,6 +65,9 @@ def create_app(warmup: bool = True) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
+        # Like the scene and visual-search services, stop at startup rather than run open
+        # or answer every chat with an error.
+        require_settings(settings)
         if warmup:
             try:
                 get_embedding_service()
