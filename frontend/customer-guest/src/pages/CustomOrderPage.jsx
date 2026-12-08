@@ -33,7 +33,7 @@ const COPY = {
     intro: 'هل تريد قطعة فنية بمواصفات خاصة؟ أخبرنا بتفاصيل حلمك وسنعمل مع حرفيينا لتحويله إلى حقيقة.',
     required: 'مطلوب',
     fillRequired: 'يرجى تعبئة الحقول المطلوبة',
-    photoError: 'الصورة يجب أن تكون بصيغة JPG أو PNG أو WEBP وبحجم لا يتجاوز 10 ميغابايت',
+    photoError: 'لم تُقبل الصورة المرجعية: يجب أن تكون بصيغة JPG أو PNG أو WEBP وبحجم لا يتجاوز 10 ميغابايت',
     reviewFields: 'يرجى مراجعة الحقول المطلوبة',
     sendError: 'حدث خطأ في إرسال الطلب',
     sendFailed: 'فشل في إرسال الطلب. يرجى المحاولة مجددًا.',
@@ -62,7 +62,7 @@ const COPY = {
     intro: 'Want a piece made to your own specifications? Tell us the details and we will work with our artisans to make it real.',
     required: 'Required',
     fillRequired: 'Fill in the required fields',
-    photoError: 'The photo must be JPG, PNG or WEBP and no larger than 10 MB',
+    photoError: 'The reference photo was not accepted: it must be JPG, PNG or WEBP and no larger than 10 MB',
     reviewFields: 'Check the required fields',
     sendError: 'The order could not be sent',
     sendFailed: 'The order could not be sent. Please try again.',
@@ -301,8 +301,8 @@ export function CustomOrderPage() {
 
         {/* Error Message */}
         {errorMessage && (
-          <div className={`${styles.messageBox} ${styles.messageError}`}>
-            <AlertCircle size={20} />
+          <div className={`${styles.messageBox} ${styles.messageError}`} role="alert">
+            <AlertCircle size={20} aria-hidden="true" />
             <span>{errorMessage}</span>
           </div>
         )}
