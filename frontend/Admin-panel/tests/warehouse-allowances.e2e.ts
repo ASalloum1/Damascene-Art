@@ -13,6 +13,12 @@ async function expectRtlViewport(browser, width) {
     .toBeLessThanOrEqual(width);
 }
 
+function deferred() {
+  let resolve;
+  const promise = new Promise((done) => { resolve = done; });
+  return { promise, resolve };
+}
+
 const hasArabicDigits = (browser) => browser.evaluate(() => /[\u0660-\u0669\u06F0-\u06F9]/.test(document.body.innerText));
 
 test('an admin updates the online warehouse grant within physical stock', { session: 'admin' }, async ({ app, browser, screen }) => {
@@ -120,9 +126,26 @@ test('an admin updates the online warehouse grant within physical stock', { sess
 
   await edit.tap();
   await grant.fill('2');
-  await save.tap();
-  await expect(dialog).toHaveCount(0);
-  await edit.tap();
+  // A save closes the window and reloads the list. Hold that reload, as a slow server would,
+  // so the window reopens over the row it was saved from and must follow the reloaded one.
+  const releaseList = deferred();
+  let reloadHeld = false;
+  await browser.route('**/api/admin/warehouse-allowances', async (route) => {
+    if (route.request.method !== 'GET') return route.fallback();
+    reloadHeld = true;
+    await releaseList.promise;
+    await route.continue();
+  });
+  try {
+    await save.tap();
+    await expect(dialog).toHaveCount(0);
+    await edit.tap();
+    await expect(dialog).toBeVisible();
+    await expect.poll(() => reloadHeld, { message: 'the list reload after the save was not held' }).toBe(true);
+  } finally {
+    releaseList.resolve();
+  }
+  await expect(dialog).toContainText('المنحة الحالية: 2');
   await expect(grant).toHaveValue('2');
 });
 

@@ -13,7 +13,10 @@ import styles from '../../../../shared/inventoryTable.module.css';
 /** @param allowance row of GET /admin/warehouse-allowances; the parent keys this by product id */
 export default function GrantModal({ allowance, english, onClose, onSaved }) {
   const { showToast } = useToast();
-  const [value, setValue] = useState(String(allowance.offered_quantity));
+  // Only what the admin typed. Until then the field shows the row's grant, so a window opened
+  // before the list reloads after a save follows the reloaded row instead of keeping the old one.
+  const [typed, setTyped] = useState(null);
+  const value = typed ?? String(allowance.offered_quantity);
   const [serverRejected, setServerRejected] = useState(false);
   const [saving, setSaving] = useState(false);
   const problem = grantProblem(value, allowance) ?? (serverRejected ? 'server' : null);
@@ -76,7 +79,7 @@ export default function GrantModal({ allowance, english, onClose, onSaved }) {
           )}
           value={value}
           error={problem ? grantProblemText(problem, allowance, english) : null}
-          onChange={(next) => { setValue(next); setServerRejected(false); }}
+          onChange={(next) => { setTyped(next); setServerRejected(false); }}
         />
       </form>
     </Modal>
