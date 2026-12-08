@@ -119,6 +119,7 @@ export function checkPythonEnvironments(layout, services) {
     const lacking = [
       ...report.missing.map((dist) => `${dist} (not installed)`),
       ...report.mismatched.map(({ name, installed, required }) => `${name} ${installed} (needs ${required})`),
+      ...report.unreadable.map(({ name, required }) => `${name} ${required} (a specifier this check cannot read)`),
     ];
     if (lacking.length) {
       findings.push(fail(service.name, `${venv} lacks requirements: ${lacking.join(', ')}`, `${install}, or start with --no-ai`));

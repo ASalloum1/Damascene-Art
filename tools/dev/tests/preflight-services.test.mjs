@@ -48,6 +48,16 @@ test('requirements the .venv lacks are listed by name', () => {
   assert.doesNotMatch(text(findings), /\bpip\b.*missing/);
 });
 
+test('a specifier the check cannot read is reported, not passed over', () => {
+  const { layout, root } = makeFixture({ 'ai-services/scene-generation/requirements.txt': 'pip~=1.0\n' });
+  withVenv(root, 'scene-generation');
+
+  const findings = checkPythonEnvironments(layout, [layout.services.scene]);
+
+  assert.equal(findings[0].level, 'fail');
+  assert.match(text(findings), /pip ~=1\.0 \(a specifier this check cannot read\)/);
+});
+
 test('a .venv with every requirement passes', () => {
   const { layout, root } = makeFixture({ 'ai-services/scene-generation/requirements.txt': '# nothing to install\n' });
   withVenv(root, 'scene-generation');
