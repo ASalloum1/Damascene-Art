@@ -15,6 +15,7 @@ How the round works, and why: [ADR 0030](../../../decisions/0030-live-ai-round-i
 | `2026-12-09T15-16-04-833Z` | `76354440` | The leave test after moving that check | Passed |
 | A temporary live folder and storage path | `774335c2` | A dataset base built from nothing, stopped with SIGINT while visual search indexed it | Runner exited 130; nothing on port 18002, no visual-search process; the development database, the real base and `backend/storage/app/public` (247 files) unchanged. The half-built `base.building` folder stays until the next build removes it |
 | `2026-12-09T16-00-50-530Z` | `774335c2`, then `a2b15e37` | `--serve` with `SCENE_CUSTOMER_EDIT_PER_MINUTE=1`, for the scene breaks (Seen red) | Three breaks, three failing runs; SIGINT stopped the stack with nothing left running. `--serve` writes no report: the runs' redacted e2e output, path A's trace (e2e cleared B's and C's at each new run) and the scene calls each side logged are saved in the round's `scene-breaks/` folder |
+| `2026-12-09T16-21-08-144Z` | `0b946884` | `--serve`, for the leave-test break the owner approved as a 13th generation | One failing run; nothing left running. Its e2e output, trace and scene calls are in the round's `scene-breaks/` folder |
 
 The rounds ran before the branch history was split into single-topic commits; each commit named here has the same tree as the one the round ran at.
 
@@ -61,8 +62,9 @@ Each break was made on purpose in the running stack, run, and reverted:
 | `SceneEditorPage` drops its in-flight guard, so two clicks in one task send two requests. The stack ran with a customer limit of 1 a minute, so Laravel refused the second before the service (1 generation) | Path C: the scene never showed (`expect.toBeVisible failed`); Laravel logged two requests, the service one provider call |
 | `ProductImageGalleryService::addMarketingScene` makes a saved scene the product's primary image | Path B: `expected 1 to be 0` (the saved scene's `is_primary`) |
 | `ProductRequestGalleryService::preparePublication` publishes the request's scene as the primary image | Path A: `expected true to be false` (the approved scene entry's `is_primary`) |
+| The scene editor no longer aborts its request when the customer leaves | Leave test: `expected {"started":1,"aborted":0,"settled":0} to equal {"started":1,"aborted":1,"settled":0}` |
 
-**Not seen red**: the leave test (a break spends a 13th generation, past the owner's 12), path C's download and order handoff (the break stopped the test before them), the customer-session permissions test, the English chat test, and the chat drawer's close-and-reopen check (the transcript break above failed only at the reload).
+**Not seen red**: path C's download and order handoff (the break stopped the test before them), the customer-session permissions test, the English chat test, and the chat drawer's close-and-reopen check (the transcript break above failed only at the reload).
 
 ## The #136 inventory
 
@@ -82,20 +84,20 @@ Live AI quality against the #93 and #133 criteria is #117–#119's server-level 
 ## Findings
 
 1. **Leaving mid-generation spends a paid generation the customer never sees.** The browser aborts its request, but Laravel keeps waiting, the provider call finishes with 200, and the `customer_scene_edits` row is saved. Nothing shows it to the customer again. Recorded in all three paid runs of the leave test (development, the full round and the rerun), and posted as evidence on #227. The owner chose the fix: a «توليداتي السابقة» section in the scene editor that keeps the customer's last 3 generations on the server, tracked in #231. This branch does not fix it.
-2. **The home page has no English copy or dark styling, and shows Arabic-Indic digits.** After "Back", the English, dark customer lands on the home page in Arabic and light colours, with category counts reading `٢ منتج` (`formatCount` uses `ar-SY` on purpose). The preference itself survived: on the same screen the page's `main` label, the assistant button and the title are in English. The home page is not an AI path, so #133's 0-9 rule does not reach it, and the leave test's digit check was moved to the scene editor (`76354440`). Whether the storefront should be bilingual and use one digit style everywhere is the owner's call; no issue filed.
-3. **The E2E stand-in scene themes differ from the real catalog.** The Admin and store-manager stacks (`scripts/e2e-stack.js`) serve one theme, `old_damascus_wall`, named 'دمشق القديمة'. The real service names it 'جدار دمشقي عتيق' and serves seven themes. Only test fidelity is affected; the live tests use the real names.
+2. **The home page has no English copy or dark styling, and shows Arabic-Indic digits.** After "Back", the English, dark customer lands on the home page in Arabic and light colours, with category counts reading `٢ منتج` (`formatCount` uses `ar-SY` on purpose). The preference itself survived: on the same screen the page's `main` label, the assistant button and the title are in English. The home page is not an AI path, so #133's 0-9 rule does not reach it, and the leave test's digit check was moved to the scene editor (`76354440`). Added to #201 (both languages and both themes on every page), which covers the storefront's pages but named neither the home page nor the digit style.
+3. **The E2E stand-in scene themes differ from the real catalog.** The Admin and store-manager stacks (`scripts/e2e-stack.js`) serve one theme, `old_damascus_wall`, named 'دمشق القديمة'. The real service names it 'جدار دمشقي عتيق' and serves seven themes. Only test fidelity is affected; the live tests use the real names. Added to #230.
 4. **A live test's read of the round database could fail on the queue worker's lock.** The first path C break run failed at its first query with `database is locked`, before any click: the queue worker writes between jobs, and `node:sqlite`'s busy timeout defaults to 0. Fixed in this branch (`a2b15e37`): reads now wait up to 10 s. Every later run read through it.
 
 No P0 or P1 defect was found.
 
 ## Generation budget
 
-The owner approved up to 12 scene generations for this session. Developing the four scene tests spent 4, the full round 4, the leave rerun 1 and the three scene breaks 3: **12 of 12**, about 0.204 USD at ADR 0026's price. Each count comes from the scene service's provider log, which the report checks against the generations the service answered.
+The owner approved up to 12 scene generations for this session, then a 13th for the leave-test break. Developing the four scene tests spent 4, the full round 4, the leave rerun 1 and the four scene breaks 4: **13**, about 0.221 USD at ADR 0026's price. Each count comes from the scene service's provider log, which the report checks against the generations the service answered.
 
 ## Not covered or unverified
 
 - **No single round has every case passing.** The owner accepted the full round and the leave rerun as this issue's evidence, so no other full round ran.
-- The leave test, and path C's download and handoff steps, were not seen red (Seen red).
+- Path C's download and handoff steps were not seen red (Seen red).
 - The chat formatting check relies on a question that asks for a list with bold labels, as the model formats only some replies.
 - Feature-scoped `e2e explore` with real inputs was not run; ADR 0027 requires it before a release PR, not for this branch.
 - NFR-P06 stays unverified until measured from the deployment host (out of scope).
