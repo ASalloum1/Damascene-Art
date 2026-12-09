@@ -155,6 +155,10 @@ function servicesSection(facts) {
   const calls = Object.entries(facts.logs ?? {}).flatMap(([name, text]) => (
     Object.entries(countCalls(text)).map(([route, count]) => `| ${name} | ${route} | ${count.total} | ${statuses(count.byStatus)} |`)
   ));
+  // A service the tests never reached is not evidence for any case that names it.
+  const idle = facts.results.length
+    ? Object.entries(facts.logs ?? {}).filter(([, text]) => !Object.keys(countCalls(text)).length).map(([name]) => name)
+    : [];
   const sceneLog = facts.logs?.['scene-generation'] ?? '';
   const images = Object.entries(countProviderCalls(sceneLog));
   const generations = images.reduce((sum, [, count]) => sum + count.total, 0);
@@ -183,6 +187,7 @@ function servicesSection(facts) {
     '| Service | Route | Requests | Statuses |',
     '| --- | --- | --- | --- |',
     ...(calls.length ? calls : ['| none | | 0 | |']),
+    ...(idle.length ? ['', `**No request reached ${idle.join(', ')} in this round**.`] : []),
     '',
     `Image generations: ${generations} provider calls in the scene service's log. Cost is estimated from the calls that succeeded; it is not a bill.`,
     ...(images.length ? [

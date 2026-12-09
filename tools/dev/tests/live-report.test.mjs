@@ -216,3 +216,18 @@ test('each part\'s allowlisted settings are shown, and any other name it is give
   assert.match(report, /\| scene-generation \| GEMINI_MODEL: gemini-3\.1-flash-lite-image, GEMINI_THINKING_LEVEL: high \|/);
   assert.doesNotMatch(report, /API_KEY|sk-backend-secret|sk-gemini-secret/);
 });
+
+test('an AI service that answered no request while tests ran is flagged, since no case reached it', () => {
+  const report = renderReport(facts({
+    results: [result('finds a product', ['case:vs-result'], 'passed')],
+    logs: {
+      chatbot: 'INFO:     127.0.0.1:3 - "POST /chat HTTP/1.1" 200 OK\n',
+      'visual-search': 'INFO:     127.0.0.1:4 - "GET /health HTTP/1.1" 200 OK\n',
+      'scene-generation': '',
+    },
+  }));
+  assert.match(report, /\*\*No request reached visual-search, scene-generation in this round\*\*/);
+
+  const notRun = renderReport(facts({ notRun: 'chatbot did not come up', logs: { chatbot: '' } }));
+  assert.doesNotMatch(notRun, /No request reached/);
+});
