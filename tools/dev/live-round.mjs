@@ -152,16 +152,21 @@ async function runE2e(layout, env, args, logFile, redact, onStart) {
   onStart(child);
   logLines(child, logFile, redact, { echo: true });
   let timer;
+  let stopping;
   const startLimit = () => {
     timer ??= setTimeout(() => {
       console.error(`✗ e2e ran for more than ${E2E_LIMIT_MS / 60_000} minutes; stopping it`);
-      terminate([child], STOP);
+      stopping = terminate([child], STOP);
     }, E2E_LIMIT_MS);
   };
   child.stdout.once('data', startLimit);
   child.stderr.once('data', startLimit);
   try {
-    return await waitForExit(child);
+    const status = await waitForExit(child);
+    // waitForExit sees only flock. After the limit, e2e is still tearing down and writing its
+    // report, so wait for its whole group before the round is collected.
+    await stopping;
+    return status;
   } finally {
     clearTimeout(timer);
   }

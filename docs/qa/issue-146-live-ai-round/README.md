@@ -16,6 +16,9 @@ How the round works, and why: [ADR 0030](../../../decisions/0030-live-ai-round-i
 | A temporary live folder and storage path | `774335c2` | A dataset base built from nothing, stopped with SIGINT while visual search indexed it | Runner exited 130; nothing on port 18002, no visual-search process; the development database, the real base and `backend/storage/app/public` (247 files) unchanged. The half-built `base.building` folder stays until the next build removes it |
 | `2026-12-09T16-00-50-530Z` | `774335c2`, then `a2b15e37` | `--serve` with `SCENE_CUSTOMER_EDIT_PER_MINUTE=1`, for the scene breaks (Seen red) | Three breaks, three failing runs; SIGINT stopped the stack with nothing left running. `--serve` writes no report: the runs' redacted e2e output, path A's trace (e2e cleared B's and C's at each new run) and the scene calls each side logged are saved in the round's `scene-breaks/` folder |
 | `2026-12-09T16-21-08-144Z` | `0b946884` | `--serve`, for the leave-test break the owner approved as a 13th generation | One failing run; nothing left running. Its e2e output, trace and scene calls are in the round's `scene-breaks/` folder |
+| `2026-12-09T17-06-50-908Z` | `89537a58` | Visual search only, with a secrets file of two fake values that the logs print, and the e2e limit cut to 60 s | Passed in 51 s, so the limit did not fire; both values read `[redacted]` in `launcher.log`, `e2e.log`, the service-log copies, `report.md` and the `report.json` copy, and in the dev tools' own logs, with no leak in any file |
+| `2026-12-09T17-08-27-876Z` | `89537a58` | Visual search only, with the e2e limit cut to 25 s | The limit fired inside the unavailable-service test, while visual search was paused. Nothing was left running or paused, and the lock was free. The report said the tests did not run (Findings, 5) |
+| `2026-12-09T17-10-45-646Z` | `89537a58` and the fix | The same | The same stop; the report now lists the two passed cases, marks the interrupted one unverified and copies e2e's output |
 
 The rounds ran before the branch history was split into single-topic commits; each commit named here has the same tree as the one the round ran at.
 
@@ -87,6 +90,7 @@ Live AI quality against the #93 and #133 criteria is #117–#119's server-level 
 2. **The home page has no English copy or dark styling, and shows Arabic-Indic digits.** After "Back", the English, dark customer lands on the home page in Arabic and light colours, with category counts reading `٢ منتج` (`formatCount` uses `ar-SY` on purpose). The preference itself survived: on the same screen the page's `main` label, the assistant button and the title are in English. The home page is not an AI path, so #133's 0-9 rule does not reach it, and the leave test's digit check was moved to the scene editor (`76354440`). Added to #201 (both languages and both themes on every page), which covers the storefront's pages but named neither the home page nor the digit style.
 3. **The E2E stand-in scene themes differ from the real catalog.** The Admin and store-manager stacks (`scripts/e2e-stack.js`) serve one theme, `old_damascus_wall`, named 'دمشق القديمة'. The real service names it 'جدار دمشقي عتيق' and serves seven themes. Only test fidelity is affected; the live tests use the real names. Added to #230.
 4. **A live test's read of the round database could fail on the queue worker's lock.** The first path C break run failed at its first query with `database is locked`, before any click: the queue worker writes between jobs, and `node:sqlite`'s busy timeout defaults to 0. Fixed in this branch (`a2b15e37`): reads now wait up to 10 s. Every later run read through it.
+5. **A round stopped at the e2e time limit lost e2e's report.** `runE2e` waited only for `flock`, so the round was collected before e2e's process group had finished writing `report.json`. The report then said the tests did not run, dropped the passed cases and skipped the e2e copy. Fixed in `b9ade8bc`: the round waits for e2e's whole process group (red at `17-08-27`, green at `17-10-45`).
 
 No P0 or P1 defect was found.
 
@@ -97,8 +101,8 @@ The owner approved up to 12 scene generations for this session, then a 13th for 
 ## Not covered or unverified
 
 - **No single round has every case passing.** The owner accepted the full round and the leave rerun as this issue's evidence, so no other full round ran.
-- Path C's download and handoff steps were not seen red (Seen red).
+- Path C's download and handoff steps were not seen red (Seen red); it takes 2 generations and the owner's approval, tracked in #233 with the review notes left from this work.
 - The chat formatting check relies on a question that asks for a list with bold labels, as the model formats only some replies.
 - Feature-scoped `e2e explore` with real inputs was not run; ADR 0027 requires it before a release PR, not for this branch.
 - NFR-P06 stays unverified until measured from the deployment host (out of scope).
-- Parts of the runner that never fired: the 45-minute e2e limit, and a secret value in a log (every log had 0 redactions).
+- The e2e limit was checked at 25 s, not at its real 45 minutes: the same code path, a different constant.
