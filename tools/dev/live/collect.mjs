@@ -1,8 +1,10 @@
 // Gathers what a round produced into its folder (outside the repository) and writes report.md
-// from it: e2e's own report and traces, the services' logs and health, the dataset manifest,
-// the staged inputs, and the facts tests recorded. Everything written passes through `redact`.
+// from it: the services' logs and health, the dataset manifest, the staged inputs, the facts
+// tests recorded, then a copy of e2e's own output. Text passes through `redact`; screenshots,
+// videos and traces are copied as they are (they hold what the browser saw, and the services'
+// keys stay on the servers).
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { codeDefaults } from '../checks/python.mjs';
 import { readEnvFile } from '../env-file.mjs';
@@ -75,6 +77,21 @@ async function serviceHealth(layout) {
   })));
 }
 
+const TEXT_FILE = /\.(json|jsonl|md|txt|log|html|xml|yaml|yml|csv)$/i;
+
+// e2e's output folder, with every text file redacted on the way. Saved sign-in sessions (their
+// cookies) are left out: they are credentials, not evidence.
+function copyRedacted(from, to, redact) {
+  for (const relative of readdirSync(from, { recursive: true }).map(String)) {
+    const source = path.join(from, relative);
+    const target = path.join(to, relative);
+    if (relative.split(path.sep)[0] === 'sessions' || statSync(source).isDirectory()) continue;
+    mkdirSync(path.dirname(target), { recursive: true });
+    if (TEXT_FILE.test(relative)) writeFileSync(target, redact(readFileSync(source, 'utf8')));
+    else copyFileSync(source, target);
+  }
+}
+
 export async function collectRound({ layout, live, round, env, inputs, notRun, redact }) {
   const e2eDir = path.join(layout.frontendDir, 'customer-guest/.e2e/live');
 
@@ -87,7 +104,6 @@ export async function collectRound({ layout, live, round, env, inputs, notRun, r
   }
 
   const run = readJson(path.join(e2eDir, 'report.json'))?.run ?? null;
-  if (roundRun(run, round.startedAt)) cpSync(e2eDir, path.join(round.dir, 'e2e'), { recursive: true });
   const facts = {
     round: round.stamp,
     startedAt: round.startedAt,
@@ -104,5 +120,14 @@ export async function collectRound({ layout, live, round, env, inputs, notRun, r
   };
   const report = path.join(round.dir, 'report.md');
   writeFileSync(report, redact(renderReport(facts)));
+
+  // After the report, so a failed copy cannot cost it.
+  if (roundRun(run, round.startedAt)) {
+    try {
+      copyRedacted(e2eDir, path.join(round.dir, 'e2e'), redact);
+    } catch (error) {
+      console.error(`✗ collectRound: copying e2e's output failed (${error.message}); it is still in ${e2eDir}`);
+    }
+  }
   return report;
 }
