@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     # Output cap for a customer edit (ADR 0026); Laravel refuses anything above 2048 KB.
     # The custom-order form it hands off to accepts 10 MB since #203.
     CUSTOMER_EDIT_MAX_OUTPUT_BYTES: int = 2_000_000
+    # How long one Gemini call may run. Keep it below Laravel's SCENE_SERVICE_TIMEOUT (180 s),
+    # so a slow call ends here and is logged, not cut off by Laravel mid-generation.
+    GEMINI_TIMEOUT_SECONDS: int = 170
     LOG_LEVEL: str = "INFO"
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")

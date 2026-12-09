@@ -42,7 +42,11 @@ class GeneratedImage:
 @lru_cache(maxsize=1)
 def get_gemini_client():
     """The shared SDK client, created on first use (a FastAPI dependency)."""
-    return genai.Client(api_key=settings.GEMINI_API_KEY)
+    return genai.Client(
+        api_key=settings.GEMINI_API_KEY,
+        # HttpOptions.timeout is in milliseconds; the SDK does not retry unless told to.
+        http_options=types.HttpOptions(timeout=settings.GEMINI_TIMEOUT_SECONDS * 1000),
+    )
 
 
 def generation_config(thinking_level: str) -> types.GenerateContentConfig | None:
