@@ -14,17 +14,21 @@ import { copyFileSync, createWriteStream, existsSync, mkdirSync, readdirSync, wr
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { healthOf, buildParts } from './parts.mjs';
+import { hasExited, isTreeRunning, signalTree, terminate } from './process-tree.mjs';
 import { createLayout } from './layout.mjs';
 import { formatHealth, waitForHealth } from './health.mjs';
 import { redactor, redactStreams, secretValues } from './redact.mjs';
 import { partRunning, readState, runningLauncher, stopRecorded } from './state.mjs';
 import { sleep } from './wait.mjs';
-import { datasetEnv, liveLayout, prepareRound, syncVisualSearch } from './live/dataset.mjs';
+import { datasetEnv, liveLayout, prepareRound, stopIndexing, syncVisualSearch } from './live/dataset.mjs';
 import { HELD_OUT_PHOTOS, SCENE_INPUTS } from './live/inputs.mjs';
 import { resumeAll } from './live/services.mjs';
 import { collectRound } from './live/collect.mjs';
 
 const E2E_LOCK = path.join(homedir(), '.cache/damascene-art/e2e.lock');
+// How long e2e may run, counted from its first output so the wait behind the lock is not.
+const E2E_LIMIT_MS = 45 * 60_000;
+const STOP = { signal: signalTree, isRunning: isTreeRunning, killAfterMs: 15_000, giveUpAfterMs: 20_000 };
 
 function parseArgs(args) {
   const options = { serve: false, rebuild: false, e2eArgs: [] };
@@ -100,13 +104,15 @@ function logLines(child, logFile, redact, { echo = false } = {}) {
 }
 
 // The #200 launcher, unchanged, with the dataset copy in its environment. Its own output goes
-// to the round folder; the health table is printed here once every part answers.
-async function startLauncher(layout, env, logFile, redact) {
+// to the round folder; the health table is printed here once every part answers. `onStart`
+// receives the child as soon as it exists.
+async function startLauncher(layout, env, logFile, redact, onStart) {
   const launcher = spawn(process.execPath, [path.join(layout.root, 'tools/dev/cli.mjs'), 'dev'], {
     cwd: layout.root,
     env,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
+  onStart(launcher);
   logLines(launcher, logFile, redact);
   const deadline = Date.now() + 60_000;
   while (!runningLauncher(layout.stateDir) || readState(layout.stateDir)?.launcher?.pid !== launcher.pid) {
@@ -131,17 +137,34 @@ async function waitForParts(layout) {
   return rows;
 }
 
-function runE2e(layout, env, args, logFile, redact) {
+// e2e behind the shared lock, in its own process group so the round can stop all of it (a
+// detached group does not get the terminal's Ctrl+C). `onStart` receives the child.
+async function runE2e(layout, env, args, logFile, redact, onStart) {
   const appDir = path.join(layout.root, 'frontend/customer-guest');
   mkdirSync(path.dirname(E2E_LOCK), { recursive: true });
-  const child = spawn('flock', [E2E_LOCK, 'timeout', '45m', 'npx', 'e2e', 'run',
+  const child = spawn('flock', [E2E_LOCK, 'npx', 'e2e', 'run',
     '--config', 'e2e.live.config.ts', '--no-cache', '--debug', '--reporter', 'list,markdown', ...args], {
     cwd: appDir,
     env,
     stdio: ['ignore', 'pipe', 'pipe'],
+    detached: true,
   });
+  onStart(child);
   logLines(child, logFile, redact, { echo: true });
-  return waitForExit(child);
+  let timer;
+  const startLimit = () => {
+    timer ??= setTimeout(() => {
+      console.error(`✗ e2e ran for more than ${E2E_LIMIT_MS / 60_000} minutes; stopping it`);
+      terminate([child], STOP);
+    }, E2E_LIMIT_MS);
+  };
+  child.stdout.once('data', startLimit);
+  child.stderr.once('data', startLimit);
+  try {
+    return await waitForExit(child);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function main() {
@@ -157,21 +180,26 @@ async function main() {
     return 1;
   }
 
-  const round = await prepareRound(layout, live, { rebuild: options.rebuild });
-  console.log(`round folder: ${round.dir}`);
-  const appDir = path.join(layout.root, 'frontend/customer-guest');
-  const inputs = stageInputs(appDir, live);
-  const env = datasetEnv(round);
-
-  let launcher;
-  let stopping = false;
-  const stopAll = async () => {
-    if (stopping) return;
-    stopping = true;
+  // What the round has started, so a signal at any point stops all of it: e2e first (a test may
+  // pause a service again), then every service resumed, as a paused one ignores SIGTERM, then
+  // the stack. One stop runs however many times it is asked for.
+  const started = { launcher: null, e2e: null };
+  let stopping;
+  const stopAll = () => (stopping ??= (async () => {
+    await stopIndexing();
+    if (started.e2e) await terminate([started.e2e], STOP);
     resumeAll(layout.stateDir);
-    await stopRecorded(layout.stateDir, { out: (line) => console.log(`[stop] ${line}`) });
-    if (launcher) await waitForExit(launcher);
-  };
+    if (started.launcher) {
+      await stopRecorded(layout.stateDir, { out: (line) => console.log(`[stop] ${line}`) });
+      // A launcher stopped before it recorded its state is not in the state file. It shares this
+      // process group, so it is signalled alone.
+      await terminate([started.launcher], {
+        ...STOP,
+        signal: (child, signal) => !hasExited(child) && child.kill(signal),
+        isRunning: (child) => !hasExited(child),
+      });
+    }
+  })());
   for (const signal of ['SIGINT', 'SIGTERM']) {
     process.on(signal, () => {
       console.log(`\n${signal}: stopping the round`);
@@ -180,7 +208,13 @@ async function main() {
   }
 
   try {
-    launcher = await startLauncher(layout, env, path.join(round.dir, 'launcher.log'), redact);
+    const round = await prepareRound(layout, live, { rebuild: options.rebuild });
+    console.log(`round folder: ${round.dir}`);
+    const appDir = path.join(layout.root, 'frontend/customer-guest');
+    const inputs = stageInputs(appDir, live);
+    const env = datasetEnv(round);
+
+    await startLauncher(layout, env, path.join(round.dir, 'launcher.log'), redact, (child) => { started.launcher = child; });
     console.log('npm run dev started on the round dataset; waiting for every part…');
     const health = await waitForParts(layout);
     syncVisualSearch(layout, env, { out: console.log });
@@ -197,7 +231,7 @@ async function main() {
       for (const key of ['LIVE_ROUND_DIR', 'LIVE_ROUND_DB', 'LIVE_STATE_DIR', 'NODE_OPTIONS']) console.log(`  export ${key}='${testEnv[key]}'`);
       console.log('  npx e2e run --config e2e.live.config.ts --no-cache <file>:<line>');
       console.log('Ctrl+C stops everything.');
-      await waitForExit(launcher);
+      await waitForExit(started.launcher);
       return 0;
     }
 
@@ -206,7 +240,7 @@ async function main() {
     const e2eLog = path.join(round.dir, 'e2e.log');
     const status = notRun
       ? (console.error(`✗ not running the tests: ${notRun}; every case is unverified`), 1)
-      : await runE2e(layout, testEnv, options.e2eArgs, e2eLog, redact);
+      : await runE2e(layout, testEnv, options.e2eArgs, e2eLog, redact, (child) => { started.e2e = child; });
 
     resumeAll(layout.stateDir);
     const report = await collectRound({ layout, live, round, env, inputs, notRun, redact });

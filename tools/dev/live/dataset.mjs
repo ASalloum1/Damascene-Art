@@ -18,7 +18,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { prepareDatabase, readGallery } from '../database.mjs';
 import { probe } from '../health.mjs';
 import { buildParts } from '../parts.mjs';
-import { signalGroup, groupRunning } from '../process-tree.mjs';
+import { isTreeRunning, signalTree, terminate } from '../process-tree.mjs';
 import { sleep } from '../wait.mjs';
 import { HELD_OUT_PHOTOS } from './inputs.mjs';
 
@@ -97,6 +97,16 @@ function artisan(caller, layout, env, args, { out }) {
 }
 
 // Starts only the visual-search service, on its usual port, against the dataset's index.
+// The visual-search process buildBase starts for indexing. It runs in its own process group,
+// which Ctrl+C in the terminal does not reach, so the round stops it on a signal.
+let indexing = null;
+
+export async function stopIndexing() {
+  const child = indexing;
+  indexing = null;
+  if (child) await terminate([child], { signal: signalTree, isRunning: isTreeRunning, killAfterMs: 15_000, giveUpAfterMs: 20_000 });
+}
+
 async function startVisualSearch(layout, env, { out }) {
   const part = buildParts(layout).find((candidate) => candidate.name === 'visual-search');
   const already = await probe(part.url, { timeoutMs: 2000 });
@@ -105,20 +115,15 @@ async function startVisualSearch(layout, env, { out }) {
   }
   out(`  starting visual-search on port ${part.port} for indexing`);
   const child = spawn(part.cmd, part.args, { cwd: part.cwd, env: { ...env, ...part.env }, stdio: 'ignore', detached: true });
+  indexing = child;
   const deadline = Date.now() + 240_000;
   while (Date.now() < deadline) {
     if ((await probe(part.url, { timeoutMs: 2000 })).up) return child;
     if (child.exitCode !== null) throw new Error(`buildBase: visual-search exited with code ${child.exitCode} while loading`);
     await sleep(1000);
   }
-  signalGroup(child.pid, 'SIGTERM');
+  await stopIndexing();
   throw new Error(`buildBase: visual-search did not answer ${part.url} within 240 s`);
-}
-
-async function stopGroup(child) {
-  signalGroup(child.pid, 'SIGTERM');
-  for (let waited = 0; waited < 15_000 && groupRunning(child.pid); waited += 250) await sleep(250);
-  if (groupRunning(child.pid)) signalGroup(child.pid, 'SIGKILL');
 }
 
 // Indexes every pending gallery change of the dataset; the sync command handles 1000 a run.
@@ -164,12 +169,12 @@ export async function buildBase(layout, live, { out = console.log } = {}) {
     ...HELD_OUT_PHOTOS.map((photo) => `--exclude=${photo.path}`),
   ], { out });
 
-  const service = await startVisualSearch(layout, env, { out });
+  await startVisualSearch(layout, env, { out });
   let gallery;
   try {
     gallery = syncVisualSearch(layout, env, { out });
   } finally {
-    await stopGroup(service);
+    await stopIndexing();
   }
 
   const storage = path.join(layout.backend.dir, 'storage/app/public');
