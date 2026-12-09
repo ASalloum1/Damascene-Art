@@ -13,7 +13,7 @@ def watch_project(root: Path) -> None:
     native_observer = watchdog.observers.Observer
 
     class MetadataObserver(native_observer):
-        # Graphify (0.9.129+) passes its own read-only-event filter (upstream #5033)
+        # Graphify 0.9.129 passes its own read-only-event filter (upstream #5033)
         # only when `schedule` declares `event_filter`, and it watches each new
         # directory through the directory events in that filter. Extend the filter
         # rather than replace it, so `touch` and chmod still reach the watcher.
