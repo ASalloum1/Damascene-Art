@@ -120,7 +120,7 @@ test('the report names the commit, the inputs, what tests recorded, and why test
       heldOut: [{ file: '.e2e/live-inputs/held-out-0.png', product: 'صندوق 1', source: 'صندوق 1/scene-souq-logo.png' }],
       scenes: { customerEdit: { file: '.e2e/live-inputs/customer-edit.jpg', source: 'box-shell-flowers.jpg' } },
     },
-    notes: [{ test: 'leave mid-generation', providerCallFinished: true, sceneRowKept: true }],
+    notes: [{ test: 'leave mid-generation', serviceAnswered: true, sceneRowKept: true }],
     notRun: 'scene-generation did not come up',
   }));
   assert.match(report, /Commit: `929978cd3d86` with uncommitted changes/);
@@ -128,7 +128,7 @@ test('the report names the commit, the inputs, what tests recorded, and why test
   assert.match(report, /219 owner photos, 214 indexed gallery images, 1 held out of the index/);
   assert.match(report, /\| صندوق 1 \| صندوق 1\/scene-souq-logo\.png \|/);
   assert.match(report, /\| customerEdit \| box-shell-flowers\.jpg \|/);
-  assert.match(report, /\| leave mid-generation \| providerCallFinished: true, sceneRowKept: true \|/);
+  assert.match(report, /\| leave mid-generation \| serviceAnswered: true, sceneRowKept: true \|/);
   assert.match(report, /\*\*The tests did not run\*\*: scene-generation did not come up\. Every case is unverified\./);
 });
 
