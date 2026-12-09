@@ -14,13 +14,12 @@ import { checkPorts } from './checks/ports.mjs';
 import { checkPythonEnvironments, checkSettingsDrift } from './checks/python.mjs';
 import { databaseStatus, prepareDatabase, readGallery } from './database.mjs';
 import { runDoctor } from './doctor.mjs';
-import { readEnvFile } from './env-file.mjs';
 import { formatFindings, hasFailure, hasProblem } from './findings.mjs';
 import { formatHealth, waitForHealth } from './health.mjs';
 import { createLayout, displayPath } from './layout.mjs';
 import { buildParts, healthOf, jobsOf, portsOf } from './parts.mjs';
 import { isTreeRunning } from './process-tree.mjs';
-import { redactStreams } from './redact.mjs';
+import { redactStreams, secretValues } from './redact.mjs';
 import { syncSecrets } from './secrets.mjs';
 import { partRunning, readState, runningLauncher, stopRecorded } from './state.mjs';
 import { runSupervised } from './supervisor.mjs';
@@ -62,20 +61,6 @@ function preflight(layout, { ai }) {
     ...checkPythonEnvironments(layout, services),
     ...checkSettingsDrift(layout, services),
   ];
-}
-
-// Values to hide in the output: every key, secret, token and password in the .env files and
-// every value in the secrets file.
-function secretValues(layout) {
-  const values = [];
-  const files = [layout.backend.envFile, ...Object.values(layout.services).map((service) => service.envFile)];
-  for (const file of files) {
-    for (const [key, value] of readEnvFile(file).values) {
-      if (/(KEY|SECRET|TOKEN|PASSWORD)$/i.test(key) && value) values.push(value);
-    }
-  }
-  for (const value of readEnvFile(layout.secretsFile).values.values()) if (value) values.push(value);
-  return values;
 }
 
 // A run already in progress, or parts an earlier run left behind (the queue worker has no

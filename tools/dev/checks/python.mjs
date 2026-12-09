@@ -56,7 +56,7 @@ export function checkPythonEnvironments(layout, services) {
 }
 
 // The defaults app/config.py gives each setting, read from its source (settings_defaults.py).
-function codeDefaults(service) {
+export function codeDefaults(service) {
   return runPythonHelper('python3', 'settings_defaults.py', [service.configFile], service.dir);
 }
 

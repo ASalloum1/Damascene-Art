@@ -7,6 +7,7 @@
     "stop": "node tools/dev/cli.mjs stop",
     "doctor": "node tools/dev/cli.mjs doctor",
     "secrets:sync": "node tools/dev/cli.mjs secrets:sync",
+    "live:ai": "node tools/dev/live-round.mjs",
     "test:dev-tools": "node --test tools/dev/tests/*.test.mjs"
   },
   "engines": {
