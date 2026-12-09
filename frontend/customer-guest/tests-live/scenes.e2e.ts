@@ -102,6 +102,8 @@ test('leaving the scene editor mid-generation keeps the new page, on an English 
   await main.getByLabel('Scene description').fill('Put the box on a brass tray in a sunlit Damascene courtyard');
   await main.getByRole('button', 'Generate Scene').tap();
   await expect.poll(generations).toEqual({ started: 1, aborted: 0, settled: 0 });
+  // The digits rule (#133) is the scene editor's; the home page it leaves for is not an AI path.
+  expect(ARABIC_INDIC_DIGITS.test(await mainText(browser))).toBe(false);
 
   await main.getByRole('button', 'Back').tap();
   await expect(main.getByRole('heading', 'Scene Editor')).toHaveCount(0);
@@ -123,7 +125,6 @@ test('leaving the scene editor mid-generation keeps the new page, on an English 
   expect(await browser.evaluate(() => window.location.pathname)).toBe('/');
   await expect(main.getByRole('img', 'Generated scene')).toHaveCount(0);
   await expect(main.getByRole('alert')).toHaveCount(0);
-  expect(ARABIC_INDIC_DIGITS.test(await mainText(browser))).toBe(false);
   expect(await fitsViewport(browser)).toBe(true);
   await app.screenshot('scene-left-mid-generation-en-dark-390');
 });
