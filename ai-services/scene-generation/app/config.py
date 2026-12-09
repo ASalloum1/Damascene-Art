@@ -18,12 +18,14 @@ MODEL_THINKING_LEVELS = {
 class Settings(BaseSettings):
     GEMINI_API_KEY: str
     SCENE_SERVICE_API_KEY: str
-    # The owner chose Flash Lite at "high" for both paths after the live round (ADR 0026).
+    # The owner chose Flash Lite after the live round (ADR 0026), and on 2026-12-09 moved both
+    # paths from "high" to "minimal": about 5 to 6 s per image instead of 14 to 18 s (36 s and
+    # more on slow days), while each generation still holds the request open.
     GEMINI_MODEL: str = "gemini-3.1-flash-lite-image"
-    # Customer edits (POST /customer-edit). "minimal" is faster (about 5 to 6 s instead of 14 to 18 s).
-    GEMINI_THINKING_LEVEL: str = "high"
+    # Customer edits (POST /customer-edit).
+    GEMINI_THINKING_LEVEL: str = "minimal"
     # Marketing scenes (POST /marketing), published after approval.
-    GEMINI_MARKETING_THINKING_LEVEL: str = "high"
+    GEMINI_MARKETING_THINKING_LEVEL: str = "minimal"
     SCENE_PORT: int = 18003
     MAX_IMAGE_BYTES: int = 10 * 1024 * 1024
     MAX_PROMPT_CHARS: int = 1000
