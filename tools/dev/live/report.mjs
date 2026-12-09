@@ -5,6 +5,15 @@ import { countCalls, countProviderCalls } from './calls.mjs';
 
 // Health fields that describe a service's setup; anything else a service reports stays out.
 const SETTINGS = ['model', 'kb_size', 'environment'];
+
+// The settings the report shows for each part, by name. collect.mjs reads only these, and the
+// report drops any other name, so a key or token never reaches the report.
+export const SETTING_NAMES = {
+  backend: ['CHATBOT_URL', 'CHATBOT_TIMEOUT', 'SCENE_SERVICE_URL', 'SCENE_SERVICE_TIMEOUT', 'VISUAL_SEARCH_SERVICE_URL', 'VISUAL_SEARCH_TIMEOUT'],
+  chatbot: ['LLM_MODEL', 'LLM_REASONING_EFFORT', 'LLM_TEMPERATURE', 'LLM_TIMEOUT', 'EMBEDDING_MODEL', 'TOP_K'],
+  'visual-search': ['MODEL_NAME', 'VISUAL_SEARCH_MIN_SCORE', 'DEVICE'],
+  'scene-generation': ['GEMINI_MODEL', 'GEMINI_THINKING_LEVEL', 'GEMINI_MARKETING_THINKING_LEVEL', 'GEMINI_TIMEOUT_SECONDS', 'MAX_IMAGE_BYTES', 'CUSTOMER_EDIT_MAX_OUTPUT_BYTES'],
+};
 // USD per 1K image for each scene model with a price on record (ADR 0026); an estimate, not a bill.
 const USD_PER_IMAGE = { 'gemini-3.1-flash-lite-image': 0.017 };
 
@@ -135,6 +144,10 @@ const succeeded = (byStatus) => Object.entries(byStatus).filter(([status]) => st
 const statuses = (byStatus) => Object.entries(byStatus).map(([status, count]) => `${status}: ${count}`).join(', ');
 
 function servicesSection(facts) {
+  const configured = Object.entries(SETTING_NAMES).filter(([part]) => facts.settings?.[part]).map(([part, names]) => {
+    const shown = names.filter((name) => facts.settings[part][name] !== undefined).map((name) => `${name}: ${facts.settings[part][name]}`);
+    return `| ${part} | ${shown.join(', ') || 'none found'} |`;
+  });
   const settings = Object.entries(facts.services ?? {}).map(([name, health]) => {
     const shown = SETTINGS.filter((key) => health?.[key] !== undefined).map((key) => `${key}: ${health[key]}`);
     return `| ${name} | ${shown.join(', ') || 'none reported'} |`;
@@ -159,7 +172,11 @@ function servicesSection(facts) {
   return [
     '## AI services',
     '',
-    '| Service | Settings |',
+    '| Part | Settings in effect (round environment, else .env, else code default) |',
+    '| --- | --- |',
+    ...configured,
+    '',
+    '| Service | Reported by /health |',
     '| --- | --- |',
     ...settings,
     '',

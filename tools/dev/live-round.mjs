@@ -190,7 +190,7 @@ async function main() {
       : await runE2e(layout, testEnv, options.e2eArgs, e2eLog);
 
     resumeAll(layout.stateDir);
-    const report = await collectRound({ layout, live, round, inputs, notRun, redact: redactor(secrets) });
+    const report = await collectRound({ layout, live, round, env, inputs, notRun, redact: redactor(secrets) });
     console.log(`\nreport: ${report}`);
     return status;
   } finally {

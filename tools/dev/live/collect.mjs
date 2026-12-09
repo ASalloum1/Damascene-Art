@@ -4,8 +4,10 @@
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { codeDefaults } from '../checks/python.mjs';
+import { readEnvFile } from '../env-file.mjs';
 import { buildParts } from '../parts.mjs';
-import { renderReport, roundRun } from './report.mjs';
+import { SETTING_NAMES, renderReport, roundRun } from './report.mjs';
 import { AI_PARTS } from './services.mjs';
 
 function readJson(file) {
@@ -33,6 +35,33 @@ function git(layout, args) {
   return execFileSync('git', args, { cwd: layout.root, encoding: 'utf8' }).trim();
 }
 
+// The defaults config/services.php gives its env() settings.
+function laravelDefaults(file) {
+  const defaults = {};
+  for (const match of readFileSync(file, 'utf8').matchAll(/env\('([A-Z0-9_]+)',\s*'?([^)']*)'?\)/g)) defaults[match[1]] = match[2];
+  return defaults;
+}
+
+// Each part's allowlisted settings as it resolves them: the round's environment (which the
+// launcher passes on and which wins over .env in Laravel and pydantic), else its .env, else the
+// default in its code. Only names in SETTING_NAMES are read.
+function partSettings(layout, env) {
+  const { chatbot, visualSearch, scene } = layout.services;
+  const sources = {
+    backend: [layout.backend.envFile, () => laravelDefaults(path.join(layout.backend.dir, 'config/services.php'))],
+    chatbot: [chatbot.envFile, () => codeDefaults(chatbot)],
+    'visual-search': [visualSearch.envFile, () => codeDefaults(visualSearch)],
+    'scene-generation': [scene.envFile, () => codeDefaults(scene)],
+  };
+  return Object.fromEntries(Object.entries(SETTING_NAMES).map(([part, names]) => {
+    const [envFile, defaults] = sources[part];
+    const fromFile = readEnvFile(envFile).values;
+    const fromCode = defaults();
+    return [part, Object.fromEntries(names.map((name) => [name, env[name] ?? fromFile.get(name) ?? fromCode[name]])
+      .filter(([, value]) => value !== undefined && value !== ''))];
+  }));
+}
+
 // Each AI service's own /health answer; report.mjs shows only allowlisted fields of it.
 async function serviceHealth(layout) {
   const parts = buildParts(layout).filter((part) => AI_PARTS.includes(part.name));
@@ -46,7 +75,7 @@ async function serviceHealth(layout) {
   })));
 }
 
-export async function collectRound({ layout, live, round, inputs, notRun, redact }) {
+export async function collectRound({ layout, live, round, env, inputs, notRun, redact }) {
   const e2eDir = path.join(layout.frontendDir, 'customer-guest/.e2e/live');
 
   const logs = {};
@@ -63,6 +92,7 @@ export async function collectRound({ layout, live, round, inputs, notRun, redact
     round: round.stamp,
     startedAt: round.startedAt,
     commit: { sha: git(layout, ['rev-parse', 'HEAD']), dirty: git(layout, ['status', '--porcelain']) !== '' },
+    settings: partSettings(layout, env),
     services: await serviceHealth(layout),
     base: readJson(live.base.manifest),
     inputs,

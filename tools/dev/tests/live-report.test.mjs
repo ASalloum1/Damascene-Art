@@ -206,3 +206,13 @@ test('generation requests the service answered without a logged provider call ar
   ].join('\n') } }));
   assert.doesNotMatch(matched, /has no provider call/);
 });
+
+test('each part\'s allowlisted settings are shown, and any other name it is given is left out', () => {
+  const report = renderReport(facts({ settings: {
+    backend: { SCENE_SERVICE_URL: 'http://127.0.0.1:18003', SCENE_SERVICE_TIMEOUT: '180', SCENE_SERVICE_API_KEY: 'sk-backend-secret' },
+    'scene-generation': { GEMINI_MODEL: 'gemini-3.1-flash-lite-image', GEMINI_THINKING_LEVEL: 'high', GEMINI_API_KEY: 'sk-gemini-secret' },
+  } }));
+  assert.match(report, /\| backend \| SCENE_SERVICE_URL: http:\/\/127\.0\.0\.1:18003, SCENE_SERVICE_TIMEOUT: 180 \|/);
+  assert.match(report, /\| scene-generation \| GEMINI_MODEL: gemini-3\.1-flash-lite-image, GEMINI_THINKING_LEVEL: high \|/);
+  assert.doesNotMatch(report, /API_KEY|sk-backend-secret|sk-gemini-secret/);
+});
