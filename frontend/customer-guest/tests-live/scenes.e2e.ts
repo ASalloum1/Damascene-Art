@@ -1,4 +1,5 @@
 import { readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import {
@@ -6,11 +7,22 @@ import {
   observeFetches, query, serviceCalls, staffLogin, usePreferences,
 } from './support/round';
 
+// A value from the backend source that owns it, so the tests follow it when it changes.
+function fromBackend(file: string, pattern: RegExp): string {
+  const match = readFileSync(path.join('../../backend', file), 'utf8').match(pattern);
+  if (!match) throw new Error(`scenes.e2e.ts: ${pattern} is not in backend/${file}`);
+  return match[1];
+}
+
 // Each test here spends exactly one Gemini image generation through the real scene service.
-// A generation takes tens of seconds, so the waits around it are long.
-const GENERATION = { timeout: 180_000 };
+// Laravel gives up on the service after SCENE_SERVICE_TIMEOUT (its default in
+// config/services.php); the browser waits longer, so a Laravel timeout arrives as an answer.
+const SCENE_SERVICE_TIMEOUT_S = Number(fromBackend('config/services.php', /env\('SCENE_SERVICE_TIMEOUT', (\d+)\)/));
+const GENERATION = { timeout: (SCENE_SERVICE_TIMEOUT_S + 30) * 1000 };
 const THEME = 'جدار دمشقي عتيق';
-const MAX_DOWNLOAD_BYTES = 2 * 1024 * 1024;
+// The largest customer scene the server returns (SceneGenerationService::CUSTOMER_EDIT_MAX_BYTES).
+const MAX_DOWNLOAD_BYTES = fromBackend('app/Services/shared/SceneGenerationService.php', /CUSTOMER_EDIT_MAX_BYTES = ([\d\s*]+);/)
+  .split('*').reduce((product, factor) => product * Number(factor), 1);
 
 function count(sql: string, ...params: (string | number)[]): number {
   return Number(query<{ c: number }>(sql, ...params)[0].c);
