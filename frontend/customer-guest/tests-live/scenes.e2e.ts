@@ -1,0 +1,257 @@
+import { readFileSync, statSync } from 'node:fs';
+import { test } from '@e2e-dev/web';
+import { expect } from 'e2e';
+import {
+  ARABIC_INDIC_DIGITS, fitsViewport, heldOutProducts, imageLoaded, inputs, judgeScreen, mainText, note,
+  observeFetches, query, serviceCalls, staffLogin, usePreferences,
+} from './support/round';
+
+// Each test here spends exactly one Gemini image generation through the real scene service.
+// A generation takes tens of seconds, so the waits around it are long.
+const GENERATION = { timeout: 180_000 };
+const THEME = 'جدار دمشقي عتيق';
+const MAX_DOWNLOAD_BYTES = 2 * 1024 * 1024;
+
+function count(sql: string, ...params: (string | number)[]): number {
+  return Number(query<{ c: number }>(sql, ...params)[0].c);
+}
+
+test('path C: a customer turns a photo into a scene once, downloads it and orders it', { session: 'customer', tags: ['live-model', 'case:scene-c', 'case:scene-duplicate', 'case:scene-download', 'case:scene-handoff', 'case:combo-digits'] }, async ({ app, agent, browser, screen }) => {
+  const header = screen.getByRole('banner');
+  const main = screen.getByRole('main');
+  const photo = inputs().scenes.customerEdit;
+  await usePreferences(browser, 'customer', 'ar', 'light');
+  await browser.setViewport({ width: 1280, height: 900 });
+  const generations = await observeFetches(browser, '/api/customers/scene/customer-edit');
+  const rowsBefore = count('select count(*) c from customer_scene_edits');
+  const callsBefore = serviceCalls('scene-generation', '/customer-edit');
+
+  await app.open('/');
+  await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 15_000 });
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'محرّر المشهد').tap();
+  await expect(main.getByRole('heading', 'محرّر المشهد')).toBeVisible();
+  await main.getByRole('button', /اسحب صورة هنا أو انقر للاختيار/).setInputFiles(photo.file);
+  await main.getByLabel('وصف المشهد').fill('ضع العلبة على طاولة خشبية في فناء بيت دمشقي قديم بضوء الصباح');
+
+  // Two clicks in one task, faster than any re-render: the editor must still send one request.
+  const generated = browser.waitForResponse(/\/api\/customers\/scene\/customer-edit$/, GENERATION);
+  await browser.evaluate(() => {
+    const button = Array.from(document.querySelectorAll('button')).find((candidate) => candidate.className.includes('generateBtn'));
+    if (!(button instanceof HTMLButtonElement)) throw new Error('The generate button was not found');
+    button.click();
+    button.click();
+  });
+  const response = await generated;
+  expect(response.status).toBe(200);
+  const scene = await response.json();
+  await expect(main.getByRole('img', 'المشهد المُولَّد')).toBeVisible({ timeout: 15_000 });
+  await expect.poll(() => imageLoaded(browser, 'المشهد المُولَّد')).toBe(true);
+  expect(await generations()).toEqual({ started: 1, aborted: 0, settled: 1 });
+  expect(count('select count(*) c from customer_scene_edits')).toBe(rowsBefore + 1);
+  expect(serviceCalls('scene-generation', '/customer-edit').total).toBe(callsBefore.total + 1);
+  await judgeScreen(agent, 'the generated scene shows a mother-of-pearl inlaid box like the uploaded photo, placed in a new setting rather than the original background');
+  expect(ARABIC_INDIC_DIGITS.test(await mainText(browser))).toBe(false);
+  await app.screenshot('scene-path-c-result-ar-light-1280');
+
+  const download = await browser.waitForDownload(() => main.getByRole('button', 'تنزيل').tap());
+  expect(download.suggestedFilename).toBe(`damascene-scene-${scene.id}.jpg`);
+  const bytes = readFileSync(download.absolutePath);
+  expect([...bytes.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
+  expect(statSync(download.absolutePath).size).toBeLessThanOrEqual(MAX_DOWNLOAD_BYTES);
+  note('path C', { sceneId: scene.id, downloadBytes: bytes.length });
+
+  await main.getByRole('button', 'استخدم للطلب الخاص').tap();
+  await expect(main.getByRole('heading', 'طلب مخصص')).toBeVisible();
+  await expect(main.getByText('تم استخدام الصورة من محرر المشاهد')).toBeVisible({ timeout: 10_000 });
+  await expect.poll(() => count('select count(*) c from customer_scene_edits where id = ? and used_in_order = 1', scene.id)).toBe(1);
+  const ordersBefore = count('select count(*) c from special_orders where photo is not null');
+  await main.getByLabel('نوع المنتج').selectOption('خشب مطعّم بالصدف');
+  await main.getByLabel('الميزانية التقريبية ($)').fill('500');
+  await main.getByRole('button', 'إرسال الطلب').tap();
+  await expect(main.getByText(/^تم إنشاء طلبك بنجاح! رقم الطلب: \d+$/)).toBeVisible({ timeout: 15_000 });
+  expect(count('select count(*) c from special_orders where photo is not null')).toBe(ordersBefore + 1);
+});
+
+// Leaving aborts the browser's request only: the provider job is not cancelled, so this test
+// records whether it still finished (and was billed) and whether the server kept its result.
+test('leaving the scene editor mid-generation keeps the new page, on an English dark phone', { session: 'customer', tags: ['case:scene-leave', 'case:combo-en', 'case:combo-dark', 'case:combo-mobile', 'case:combo-digits'] }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const photo = inputs().scenes.customerEdit;
+  await usePreferences(browser, 'customer', 'en', 'dark');
+  await browser.setViewport({ width: 390, height: 844 });
+  const generations = await observeFetches(browser, '/api/customers/scene/customer-edit');
+  const rowsBefore = count('select count(*) c from customer_scene_edits');
+  const callsBefore = serviceCalls('scene-generation', '/customer-edit');
+
+  await app.open('/');
+  await app.open('/scene-editor');
+  await expect(main.getByRole('heading', 'Scene Editor')).toBeVisible({ timeout: 15_000 });
+  await main.getByRole('button', /Drag a photo here or click to choose/).setInputFiles(photo.file);
+  await main.getByLabel('Scene description').fill('Put the box on a brass tray in a sunlit Damascene courtyard');
+  await main.getByRole('button', 'Generate Scene').tap();
+  await expect.poll(generations).toEqual({ started: 1, aborted: 0, settled: 0 });
+
+  await main.getByRole('button', 'Back').tap();
+  await expect(main.getByRole('heading', 'Scene Editor')).toHaveCount(0);
+  expect(await generations()).toEqual({ started: 1, aborted: 1, settled: 0 });
+  expect(await browser.evaluate(() => window.location.pathname)).toBe('/');
+
+  // The service log shows the provider call finishing after the customer left.
+  await expect.poll(() => serviceCalls('scene-generation', '/customer-edit').total, GENERATION).toBe(callsBefore.total + 1);
+  const after = serviceCalls('scene-generation', '/customer-edit');
+  const rowsAfter = count('select count(*) c from customer_scene_edits');
+  note('leave mid-generation', {
+    providerCallFinished: after.ok === callsBefore.ok + 1,
+    serviceStatus: after.ok === callsBefore.ok + 1 ? 200 : 'other',
+    sceneRowKept: rowsAfter === rowsBefore + 1,
+  });
+  expect(await browser.evaluate(() => window.location.pathname)).toBe('/');
+  await expect(main.getByRole('img', 'Generated scene')).toHaveCount(0);
+  await expect(main.getByRole('alert')).toHaveCount(0);
+  expect(ARABIC_INDIC_DIGITS.test(await mainText(browser))).toBe(false);
+  expect(await fitsViewport(browser)).toBe(true);
+  await app.screenshot('scene-left-mid-generation-en-dark-390');
+});
+
+test('path B: an admin generates a marketing scene for a real product and saves it to its gallery', { tags: ['live-model', 'case:scene-b', 'case:combo-dark', 'case:combo-digits'] }, async (fixtures) => {
+  const { app, agent, browser, screen } = fixtures;
+  const main = screen.getByRole('main');
+  const excluded = heldOutProducts();
+  const product = query<{ id: number; name: string; images: number }>(
+    `select p.id, p.name, count(i.id) images from products p join product_images i on i.product_id = p.id
+     where p.name not in (${excluded.map(() => '?').join(', ')})
+     group by p.id having images between 2 and 4 order by p.id limit 1`,
+    ...excluded,
+  )[0];
+  const primaryBefore = query<{ id: number }>('select id from product_images where product_id = ? and is_primary = 1', product.id);
+  expect(primaryBefore).toHaveLength(1);
+  await usePreferences(browser, 'staff', 'ar', 'dark');
+  await browser.setViewport({ width: 1280, height: 900 });
+
+  await staffLogin(fixtures, 'admin', '/admin/');
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await screen.getByRole('navigation').getByRole('button', 'توليد المشهد التسويقي').tap();
+  await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await main.getByLabel('ابحث عن منتج').fill(product.name);
+  await main.getByRole('option', new RegExp(`#${product.id}$`)).tap();
+  const picker = main.getByRole('group', 'اختيار صورة المصدر للمشهد التسويقي');
+  await expect(picker.getByRole('button')).toHaveCount(product.images, { timeout: 10_000 });
+  await expect(main.getByText('سيُنشأ المشهد من الصورة الأساسية تلقائياً (أو اختر صورة أخرى أعلاه).')).toBeVisible();
+  await main.getByRole('button', `اختيار النمط: ${THEME}`).tap();
+
+  const [generated] = await Promise.all([
+    browser.waitForResponse('**/api/staff/scene/marketing', GENERATION),
+    main.getByRole('button', 'توليد المشهد').tap(),
+  ]);
+  expect(generated.status).toBe(200);
+  await expect(main.getByRole('img', 'المشهد التسويقي المُولَّد')).toBeVisible({ timeout: 15_000 });
+  await expect.poll(() => imageLoaded(browser, 'المشهد التسويقي المُولَّد')).toBe(true);
+  await judgeScreen(agent, 'the generated marketing scene shows a handcrafted Damascene piece in a styled setting with an old Damascus wall');
+  expect(ARABIC_INDIC_DIGITS.test(await mainText(browser))).toBe(false);
+  await app.screenshot('scene-path-b-result-ar-dark-1280');
+
+  const [saved] = await Promise.all([
+    browser.waitForResponse('**/api/staff/scene/marketing/*/save'),
+    main.getByRole('button', 'حفظ في معرض المنتج').tap(),
+  ]);
+  expect(saved.status).toBe(200);
+  await expect(main.getByRole('status')).toContainText('تم حفظ المشهد في معرض المنتج');
+  const gallery = query<{ id: number; source: string; is_primary: number; image_path: string }>(
+    'select id, source, is_primary, image_path from product_images where product_id = ? order by id',
+    product.id,
+  );
+  expect(gallery).toHaveLength(product.images + 1);
+  const scenes = gallery.filter((image) => image.source === 'marketing_scene');
+  expect(scenes).toHaveLength(1);
+  expect(scenes[0].is_primary).toBe(0);
+  expect(gallery.filter((image) => image.is_primary === 1).map((image) => image.id)).toEqual([primaryBefore[0].id]);
+
+  // The customer storefront shows the saved scene in the product's gallery.
+  await browser.clearCookies();
+  await app.open(`/products/${product.id}`);
+  const sceneFile = scenes[0].image_path.split('/').pop();
+  await expect.poll(() => browser.evaluate((file: string) => (
+    Array.from(document.images).some((image) => image.currentSrc.endsWith(file) && image.naturalWidth > 0)
+  ), sceneFile), { timeout: 15_000 }).toBe(true);
+  note('path B', { productId: product.id, galleryBefore: product.images });
+});
+
+test('path A: a branch attaches a scene to a product request and the admin approves it once', { tags: ['live-model', 'case:scene-a'] }, async (fixtures) => {
+  const { app, agent, browser, screen } = fixtures;
+  const main = screen.getByRole('main');
+  const photo = inputs().scenes.branchRequest;
+  const name = `جولة حية ${Date.now()}`;
+  await usePreferences(browser, 'staff', 'ar', 'light');
+  await browser.setViewport({ width: 1280, height: 900 });
+
+  await staffLogin(fixtures, 'manager', '/store/staff/login');
+  const navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
+  await expect(navigation.getByRole('button', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
+  await navigation.getByRole('button', 'إدارة المنتجات').tap();
+  await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
+  const intake = screen.getByRole('dialog');
+  await intake.getByLabel('اسم الصنف').fill(name);
+  await intake.getByLabel('المادة والمواصفات').fill('محفظة يد مطعّمة بالصدف والموزاييك');
+  await intake.getByLabel('السعر المقترح').fill('180');
+  await intake.getByLabel('الكمية الواردة').fill('2');
+  await intake.getByLabel('اختيار صور المعرض').setInputFiles(photo.file);
+  const [createdResponse] = await Promise.all([
+    browser.waitForResponse('**/api/store-manager/product-requests'),
+    intake.getByRole('button', 'إرسال طلب الإضافة').tap(),
+  ]);
+  expect(createdResponse.status).toBe(201);
+  const request = (await createdResponse.json()).data.request;
+
+  await navigation.getByRole('button', 'توليد المشهد التسويقي').tap();
+  await expect(main.getByRole('heading', 'إرفاق مشهد تسويقي بطلب المنتج', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await screen.getByLabel('طلب المنتج').selectOption({ value: String(request.id) });
+  await expect.poll(() => imageLoaded(browser, 'صورة المنتج المرفقة بالطلب')).toBe(true);
+  await screen.getByRole('button', `اختيار النمط: ${THEME}`).tap();
+  const [sceneResponse] = await Promise.all([
+    browser.waitForResponse('**/api/store-manager/product-requests/*/scene', GENERATION),
+    screen.getByRole('button', 'توليد المشهد وإرفاقه بالطلب').tap(),
+  ]);
+  expect(sceneResponse.status).toBe(200);
+  await expect(screen.getByRole('img', 'معاينة المشهد التسويقي')).toBeVisible({ timeout: 15_000 });
+  await expect.poll(() => imageLoaded(browser, 'معاينة المشهد التسويقي')).toBe(true);
+  await expect(main.getByText('المشهد مرفق بالطلب وينتظر قرار المراجع المركزي.')).toBeVisible();
+  await judgeScreen(agent, 'the marketing scene preview shows a handcrafted inlaid clutch or box in a styled setting');
+  await app.screenshot('scene-path-a-branch-ar-light-1280');
+
+  await staffLogin(fixtures, 'admin', '/admin/');
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
+  await screen.getByRole('tab', 'مراجعة الطلبات').tap();
+  await expect(main.getByRole('tab', 'مراجعة الطلبات', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
+  const card = main.getByRole('article').filter({ hasText: name });
+  await card.getByRole('button', /مراجعة الطلب/).tap();
+  const review = screen.getByRole('dialog', /مراجعة الطلب/);
+  const sceneAlt = `المشهد التسويقي للطلب ${request.number}`;
+  await expect(review.getByRole('img', sceneAlt)).toBeVisible({ timeout: 10_000 });
+  await expect.poll(() => imageLoaded(browser, sceneAlt)).toBe(true);
+  const proposed = review.getByRole('region', 'صور الطلب المرفوعة');
+  await expect(proposed.getByRole('article')).toHaveCount(1);
+  const [added] = await Promise.all([
+    browser.waitForResponse(`**/api/admin/product-requests/${request.id}/gallery/scene`),
+    review.getByRole('button', 'إضافة إلى المعرض').tap(),
+  ]);
+  expect(added.status).toBe(200);
+  await expect(proposed.getByRole('article')).toHaveCount(2, { timeout: 10_000 });
+  await expect(proposed.getByRole('article', 'صورة المنتج رقم 2').getByText('مشهد تسويقي')).toBeVisible();
+  const [reviewed] = await Promise.all([
+    browser.waitForResponse(`**/api/admin/product-requests/${request.id}/review`),
+    review.getByRole('button', 'قبول', { exact: true }).tap(),
+  ]);
+  expect(reviewed.status).toBe(200);
+  const decided = (await reviewed.json()).data.request;
+  expect(decided.proposal.marketing_scene.status).toBe('approved');
+  const sceneEntries = decided.proposal.gallery.entries.filter((entry: { source: string }) => entry.source === 'marketing_scene');
+  expect(sceneEntries).toHaveLength(1);
+  expect(sceneEntries[0].is_primary).toBe(false);
+  expect(count(
+    "select count(*) c from product_images where source_product_request_id = ? and source = 'marketing_scene' and is_primary = 0",
+    request.id,
+  )).toBe(1);
+  note('path A', { requestId: request.id, requestNumber: request.number });
+});
