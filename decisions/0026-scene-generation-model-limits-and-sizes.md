@@ -92,6 +92,10 @@ staff portal.
   holds its request open for the whole call. On the one-worker dev server,
   which the defense also uses, every other request waits that long, so other
   tabs show the session check until the image returns. `minimal` took about
-  5 to 6 s in the 2026-12-07 live round. The owner checks 2 to 3 images at
-  `minimal` before relying on it. The fix that removes the wait, a queued
-  job that answers `202`, is #227.
+  5 to 6 s in the 2026-12-07 live round. On 2026-12-09 the owner reviewed
+  three live images at `minimal` and approved it: two marketing scenes on
+  `old_damascus_wall`, set beside the approved `high` images of the same
+  photos, and one customer edit. Both products kept their mother-of-pearl
+  colour and pattern. These calls took 11.4 to 17.0 s, not 5 to 6 s, so the
+  gain from `minimal` varies with Gemini's load. The fix that removes the
+  wait, a queued job that answers `202`, is #227.
