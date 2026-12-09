@@ -131,3 +131,12 @@ test('the report names the commit, the inputs, what tests recorded, and why test
   assert.match(report, /\| leave mid-generation \| providerCallFinished: true, sceneRowKept: true \|/);
   assert.match(report, /\*\*The tests did not run\*\*: scene-generation did not come up\. Every case is unverified\./);
 });
+
+test('the report lists every network stand-in found in the live tests, and says so when there is none', () => {
+  const found = renderReport(facts({ standIns: [{ file: 'tests-live/chatbot.e2e.ts', line: 12, text: "await browser.route('**/api/chat', handler);" }] }));
+  assert.match(found, /\*\*Stand-ins in covered paths: 1\*\*/);
+  assert.match(found, /- `tests-live\/chatbot\.e2e\.ts:12`: `await browser\.route\('\*\*\/api\/chat', handler\);`/);
+
+  const none = renderReport(facts({ standIns: [] }));
+  assert.match(none, /Stand-ins in covered paths: none \(no `browser\.route`, `route\.fulfill` or `unroute` in the live tests\)\./);
+});

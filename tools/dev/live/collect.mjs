@@ -2,7 +2,7 @@
 // from it: e2e's own report and traces, the services' logs and health, the dataset manifest,
 // the staged inputs, and the facts tests recorded. Everything written passes through `redact`.
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { buildParts } from '../parts.mjs';
 import { renderReport } from './report.mjs';
@@ -19,6 +19,18 @@ function readJson(file) {
 function readLines(file) {
   if (!existsSync(file)) return [];
   return readFileSync(file, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line));
+}
+
+// Lines in the live tests that would answer a request in place of the real stack.
+const STAND_IN = /\b(browser\.route|\.fulfill|browser\.unroute)\s*\(/;
+
+function findStandIns(testsDir) {
+  return readdirSync(testsDir, { recursive: true })
+    .map(String)
+    .filter((file) => /\.(ts|mjs|js)$/.test(file))
+    .flatMap((file) => readFileSync(path.join(testsDir, file), 'utf8').split('\n')
+      .map((text, index) => ({ file: `tests-live/${file}`, line: index + 1, text }))
+      .filter((hit) => STAND_IN.test(hit.text)));
 }
 
 function git(layout, args) {
@@ -74,6 +86,7 @@ export async function collectRound({ layout, live, round, inputs, notRun, redact
     inputs,
     logs,
     notes: readLines(path.join(round.dir, 'notes.jsonl')),
+    standIns: findStandIns(path.join(layout.frontendDir, 'customer-guest/tests-live')),
     results,
     notRun,
   };

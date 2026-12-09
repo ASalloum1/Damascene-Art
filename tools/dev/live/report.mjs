@@ -165,7 +165,6 @@ const INSTRUMENTS = [
   'SIGSTOP and SIGCONT on the visual-search process group, so Laravel meets an unresponsive service (503, and a search kept in flight).',
   'Empty chat messages (422, no model call) spend the real per-minute chat limit before the limit test sends a real one.',
   'Read-only queries on the round database, and request counts from the services\' own logs.',
-  'No `browser.route` and no AI stand-in in any covered path.',
 ];
 
 const short = (sha) => (sha ? sha.slice(0, 12) : 'unknown');
@@ -202,7 +201,18 @@ function notesSection(facts) {
   ];
 }
 
-function referencesSection() {
+// Network stand-ins the collector found in the live tests: the brief allows none in covered paths.
+function standInLines(facts) {
+  const found = facts.standIns ?? [];
+  if (!found.length) return ['Stand-ins in covered paths: none (no `browser.route`, `route.fulfill` or `unroute` in the live tests).'];
+  return [
+    `**Stand-ins in covered paths: ${found.length}**`,
+    '',
+    ...found.map((hit) => `- \`${hit.file}:${hit.line}\`: \`${hit.text.trim()}\``),
+  ];
+}
+
+function referencesSection(facts) {
   return [
     '## Earlier live evidence',
     '',
@@ -213,6 +223,8 @@ function referencesSection() {
     '## Instruments',
     '',
     ...INSTRUMENTS.map((item) => `- ${item}`),
+    '',
+    ...standInLines(facts),
   ];
 }
 
@@ -235,7 +247,7 @@ export function renderReport(facts) {
     ...browserSection(facts),
     '',
     ...notesSection(facts),
-    ...referencesSection(),
+    ...referencesSection(facts),
     '',
   ].join('\n');
 }
