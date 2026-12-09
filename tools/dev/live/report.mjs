@@ -1,0 +1,241 @@
+// Renders the live AI round report (#146) from what the round collected. Pure: collect.mjs
+// gathers the facts (e2e's report.json, the services' logs and health, the dataset manifests)
+// and writes the result.
+import { countCalls, countProviderCalls } from './calls.mjs';
+
+// Health fields that describe a service's setup; anything else a service reports stays out.
+const SETTINGS = ['model', 'kb_size', 'environment'];
+// ADR 0026: about 0.017 USD per 1K image for the scene model; an estimate, not a bill.
+const USD_PER_IMAGE = 0.017;
+
+// The brief's cases. Each live test names the cases it covers with a `case:<id>` tag.
+export const CASES = [
+  { id: 'vs-result', area: 'Visual search', name: 'Result card, its fields and where it leads' },
+  { id: 'vs-superseded', area: 'Visual search', name: 'A newer photo cancels the search in flight' },
+  { id: 'vs-unavailable', area: 'Visual search', name: 'Unavailable service shown, retry recovers' },
+  { id: 'chat-reply', area: 'Chat drawer', name: 'Formatted reply from the real model' },
+  { id: 'chat-history', area: 'Chat drawer', name: 'History after close, reopen and reload' },
+  { id: 'chat-limit', area: 'Chat drawer', name: 'The real rate-limit message' },
+  { id: 'chat-retry', area: 'Chat drawer', name: 'Retry gets an answer' },
+  { id: 'scene-c', area: 'Scenes', name: 'Path C: customer scene editor' },
+  { id: 'scene-duplicate', area: 'Scenes', name: 'Duplicate submit sends one request' },
+  { id: 'scene-download', area: 'Scenes', name: 'Download as JPEG' },
+  { id: 'scene-handoff', area: 'Scenes', name: 'Handoff to a custom order' },
+  { id: 'scene-leave', area: 'Scenes', name: 'Leaving mid-generation' },
+  { id: 'scene-b', area: 'Scenes', name: 'Path B: Admin marketing scene saved to the gallery' },
+  { id: 'scene-a', area: 'Scenes', name: 'Path A: branch request scene approved once' },
+  { id: 'combo-en', area: 'Combinations', name: 'English' },
+  { id: 'combo-dark', area: 'Combinations', name: 'Dark theme' },
+  { id: 'combo-mobile', area: 'Combinations', name: 'Phone width (390)' },
+  { id: 'combo-digits', area: 'Combinations', name: '0-9 digits only' },
+  { id: 'permissions', area: 'Combinations', name: 'Permissions' },
+];
+
+const cell = (text) => String(text).replaceAll('|', '\\|').replaceAll('\n', ' ').slice(0, 240);
+const tests = (results) => (results ?? []).filter((entry) => entry.kind === 'test');
+
+function caseStatus(id, results) {
+  const covering = tests(results).filter((entry) => entry.tags?.includes(`case:${id}`));
+  if (covering.some((entry) => entry.status === 'failed')) return 'failed';
+  if (covering.length && covering.every((entry) => entry.status === 'passed')) return 'passed';
+  return 'unverified';
+}
+
+const liveCalls = (entry) => (entry.attempts ?? []).flatMap((attempt) => attempt.steps ?? [])
+  .filter((step) => step.cache?.mode !== 'self-finalized')
+  .reduce((sum, step) => sum + (step.model?.calls ?? 0), 0);
+
+// The first line of a failure, which names the assertion; the full text is in e2e's report.
+const failure = (entry) => (entry.attempts ?? []).map((attempt) => attempt.error?.message).find(Boolean)?.split('\n')[0] ?? '';
+
+function testsTable(facts) {
+  return [
+    '| Test | Status | Live model calls | Failure |',
+    '| --- | --- | --- | --- |',
+    ...tests(facts.results).map((entry) => `| ${cell(entry.titlePath.at(-1))} | ${entry.status} | ${liveCalls(entry)} | ${cell(failure(entry))} |`),
+  ];
+}
+
+function casesSection(facts) {
+  const rows = CASES.map((entry) => ({ ...entry, status: caseStatus(entry.id, facts.results) }));
+  const ready = rows.every((row) => row.status === 'passed');
+  return {
+    ready,
+    lines: [
+      ready
+        ? "**Ready on this round's evidence**, provided no P0 or P1 defect from it is open."
+        : '**Not ready**: a case failed or is unverified.',
+      '',
+      '| Case | Area | Status |',
+      '| --- | --- | --- |',
+      ...rows.map((row) => `| ${row.name} | ${row.area} | ${row.status} |`),
+      '',
+      ...testsTable(facts),
+    ],
+  };
+}
+
+const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+
+// Live judgment steps against replayed ones (ADR 0027): a replayed step spends no model call.
+function agentSection(facts) {
+  const steps = tests(facts.results).flatMap((entry) => (entry.attempts ?? []).flatMap((attempt) => (
+    (attempt.steps ?? []).filter((step) => step.kind === 'agent').map((step) => ({ test: entry.titlePath.at(-1), step }))
+  )));
+  const replayed = steps.filter(({ step }) => step.cache?.mode === 'self-finalized');
+  const live = steps.filter(({ step }) => step.cache?.mode !== 'self-finalized' && (step.model?.calls ?? 0) > 0);
+  const calls = live.reduce((sum, { step }) => sum + step.model.calls, 0);
+  return [
+    '## Test agent',
+    '',
+    `Test-agent model calls: ${calls} live in ${plural(live.length, 'step')}; ${plural(replayed.length, 'step')} replayed from cache with no call.`,
+    ...(calls === 0 ? ['', '**Verification gap**: no live test-agent model call in this round.'] : []),
+  ];
+}
+
+// Browser log lines a test causes on purpose. `when` limits a rule to tests tagged with that case.
+const EXPECTED = [
+  { pattern: /\/api\/(customers|staff)\/me 401\b/, why: 'session check before sign-in' },
+  { pattern: /\/api\/visual-search 503\b/, when: 'vs-unavailable', why: 'visual search paused on purpose' },
+  { pattern: /\/api\/chat 42[29]\b/, when: 'chat-limit', why: 'the limit test reaching the real limit' },
+  { pattern: /\/api\/(customers|staff)\/scene\/\S+ 40[13]\b/, when: 'permissions', why: 'a refusal the permissions test checks' },
+];
+
+function browserSection(facts) {
+  const rows = tests(facts.results).flatMap((entry) => (entry.attempts ?? []).flatMap((attempt) => (attempt.appLog ?? [])
+    .filter((log) => log.level !== 'info')
+    .map((log) => {
+      const known = EXPECTED.find((rule) => rule.pattern.test(log.text) && (!rule.when || entry.tags?.includes(`case:${rule.when}`)));
+      return { test: entry.titlePath.at(-1), log, why: known?.why };
+    })));
+  const unexplained = rows.filter((row) => !row.why).length;
+  return [
+    '## Browser errors and warnings',
+    '',
+    `Browser errors and warnings: ${rows.length}, ${unexplained} unexplained.`,
+    ...(rows.length ? [
+      '',
+      '| Test | Level | Entry | Why |',
+      '| --- | --- | --- | --- |',
+      ...rows.map((row) => `| ${cell(row.test)} | ${row.log.level} | ${cell(row.log.text)} | ${row.why ?? '**unexplained**'} |`),
+    ] : []),
+  ];
+}
+
+const statuses = (byStatus) => Object.entries(byStatus).map(([status, count]) => `${status}: ${count}`).join(', ');
+
+function servicesSection(facts) {
+  const settings = Object.entries(facts.services ?? {}).map(([name, health]) => {
+    const shown = SETTINGS.filter((key) => health?.[key] !== undefined).map((key) => `${key}: ${health[key]}`);
+    return `| ${name} | ${shown.join(', ') || 'none reported'} |`;
+  });
+  const calls = Object.entries(facts.logs ?? {}).flatMap(([name, text]) => (
+    Object.entries(countCalls(text)).map(([route, count]) => `| ${name} | ${route} | ${count.total} | ${statuses(count.byStatus)} |`)
+  ));
+  const images = countProviderCalls(facts.logs?.['scene-generation'] ?? '');
+  const generations = Object.values(images).reduce((sum, count) => sum + count.total, 0);
+  const billed = Object.values(images).reduce((sum, count) => sum + Object.entries(count.byStatus)
+    .filter(([status]) => status.startsWith('2')).reduce((total, [, n]) => total + n, 0), 0);
+  const perModel = Object.entries(images).map(([model, count]) => `${model}: ${statuses(count.byStatus)}`).join('; ');
+  return [
+    '## AI services',
+    '',
+    '| Service | Settings |',
+    '| --- | --- |',
+    ...settings,
+    '',
+    '| Service | Route | Requests | Statuses |',
+    '| --- | --- | --- | --- |',
+    ...(calls.length ? calls : ['| none | | 0 | |']),
+    '',
+    `Image generations: ${generations}${perModel ? ` (${perModel})` : ''}, about ${(billed * USD_PER_IMAGE).toFixed(3)} USD for the ${billed} that succeeded, at ${USD_PER_IMAGE} USD per 1K image (ADR 0026). An estimate, not a bill.`,
+  ];
+}
+
+// Server-level live evidence from #117-#119, referenced rather than repeated (#146 brief).
+const EARLIER_EVIDENCE = [
+  '`visual-search-report-117.html` (owner-approved): same photo ranked 1st 10/10, another photo of the product in the top 5 5/5, "no match" 6/6, median 0.11 s.',
+  '`live-report-118-119.html`: paths A, B and C live, unsigned preview 403, a scene added once and never primary, 401/422/503 in Arabic, 11 paid images for about 0.31 USD.',
+  '`chat-policy-round2.json` (#193) and `chat-nfr-p06-round*.json`: two rounds of 30 answers, p50 8.1 and 5.5 s, p95 23.5 and 18.2 s. NFR-P06 stays unverified until measured from the deployment host.',
+];
+
+// What the round uses besides the real stack. None answers a request in place of a service.
+const INSTRUMENTS = [
+  'A fetch observer in the page counts the requests it starts, aborts and settles; it passes every call through.',
+  'SIGSTOP and SIGCONT on the visual-search process group, so Laravel meets an unresponsive service (503, and a search kept in flight).',
+  'Empty chat messages (422, no model call) spend the real per-minute chat limit before the limit test sends a real one.',
+  'Read-only queries on the round database, and request counts from the services\' own logs.',
+  'No `browser.route` and no AI stand-in in any covered path.',
+];
+
+const short = (sha) => (sha ? sha.slice(0, 12) : 'unknown');
+
+function provenanceSection(facts) {
+  const base = facts.base ?? {};
+  const scenes = Object.entries(facts.inputs?.scenes ?? {});
+  return [
+    `Commit: \`${short(facts.commit?.sha)}\`${facts.commit?.dirty ? ' with uncommitted changes' : ''}. Test agent: ${facts.agentModel ?? 'unknown'}.`,
+    '',
+    '## Inputs',
+    '',
+    `Isolated dataset built ${base.builtAt ?? 'at an unknown time'} at \`${short(base.commit)}\`: ${base.photoFiles ?? '?'} owner photos, ${base.galleryImages ?? '?'} indexed gallery images, ${(base.heldOut ?? []).length} held out of the index. Photos stay outside the repository.`,
+    '',
+    '| Visual-search query product | Held-out photo |',
+    '| --- | --- |',
+    ...(facts.inputs?.heldOut ?? []).map((photo) => `| ${photo.product} | ${photo.source} |`),
+    '',
+    '| Scene input | Photo |',
+    '| --- | --- |',
+    ...scenes.map(([use, photo]) => `| ${use} | ${photo.source} |`),
+  ];
+}
+
+function notesSection(facts) {
+  if (!facts.notes?.length) return [];
+  return [
+    '## Recorded facts',
+    '',
+    '| Test | Facts |',
+    '| --- | --- |',
+    ...facts.notes.map(({ test, ...rest }) => `| ${test} | ${Object.entries(rest).map(([key, value]) => `${key}: ${value}`).join(', ')} |`),
+    '',
+  ];
+}
+
+function referencesSection() {
+  return [
+    '## Earlier live evidence',
+    '',
+    'In `~/.local/share/damascene-art/live-133/`, referenced, not repeated. This round adds the browser journeys after #136.',
+    '',
+    ...EARLIER_EVIDENCE.map((item) => `- ${item}`),
+    '',
+    '## Instruments',
+    '',
+    ...INSTRUMENTS.map((item) => `- ${item}`),
+  ];
+}
+
+export function renderReport(facts) {
+  const cases = casesSection(facts);
+  return [
+    `# Live AI round ${facts.round}`,
+    '',
+    ...(facts.notRun ? [`**The tests did not run**: ${facts.notRun}. Every case is unverified.`, ''] : []),
+    ...provenanceSection(facts),
+    '',
+    '## Cases',
+    '',
+    ...cases.lines,
+    '',
+    ...agentSection(facts),
+    '',
+    ...servicesSection(facts),
+    '',
+    ...browserSection(facts),
+    '',
+    ...notesSection(facts),
+    ...referencesSection(),
+    '',
+  ].join('\n');
+}
