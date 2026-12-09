@@ -17,27 +17,33 @@ export const SETTING_NAMES = {
 // USD per 1K image for each scene model with a price on record (ADR 0026); an estimate, not a bill.
 const USD_PER_IMAGE = { 'gemini-3.1-flash-lite-image': 0.017 };
 
-// The brief's cases. Each live test names the cases it covers with a `case:<id>` tag.
+// Where earlier live evidence for a case is (in ~/.local/share/damascene-art/live-133/).
+const RANKING_117 = '#117 ranking (`visual-search-report-117.html`)';
+const SCENES_118_119 = '#118 and #119 server paths (`live-report-118-119.html`)';
+const NEW = 'none: new after #136';
+
+// The brief's cases. Each live test names the cases it covers with a `case:<id>` tag; `earlier`
+// keeps what this round adds after #136 apart from what earlier rounds showed.
 export const CASES = [
-  { id: 'vs-result', area: 'Visual search', name: 'Result card, its fields and where it leads' },
-  { id: 'vs-superseded', area: 'Visual search', name: 'A newer photo cancels the search in flight' },
-  { id: 'vs-unavailable', area: 'Visual search', name: 'Unavailable service shown, retry recovers' },
-  { id: 'chat-reply', area: 'Chat drawer', name: 'Formatted reply from the real model' },
-  { id: 'chat-history', area: 'Chat drawer', name: 'History after close, reopen and reload' },
-  { id: 'chat-limit', area: 'Chat drawer', name: 'The real rate-limit message' },
-  { id: 'chat-retry', area: 'Chat drawer', name: 'Retry gets an answer' },
-  { id: 'scene-c', area: 'Scenes', name: 'Path C: customer scene editor' },
-  { id: 'scene-duplicate', area: 'Scenes', name: 'Duplicate submit sends one request' },
-  { id: 'scene-download', area: 'Scenes', name: 'Download as JPEG' },
-  { id: 'scene-handoff', area: 'Scenes', name: 'Handoff to a custom order' },
-  { id: 'scene-leave', area: 'Scenes', name: 'Leaving mid-generation' },
-  { id: 'scene-b', area: 'Scenes', name: 'Path B: Admin marketing scene saved to the gallery' },
-  { id: 'scene-a', area: 'Scenes', name: 'Path A: branch request scene approved once' },
-  { id: 'combo-en', area: 'Combinations', name: 'English' },
-  { id: 'combo-dark', area: 'Combinations', name: 'Dark theme' },
-  { id: 'combo-mobile', area: 'Combinations', name: 'Phone width (390)' },
-  { id: 'combo-digits', area: 'Combinations', name: '0-9 digits only' },
-  { id: 'permissions', area: 'Combinations', name: 'Permissions' },
+  { id: 'vs-result', area: 'Visual search', name: 'Result card, its fields and where it leads', earlier: RANKING_117 },
+  { id: 'vs-superseded', area: 'Visual search', name: 'A newer photo cancels the search in flight', earlier: NEW },
+  { id: 'vs-unavailable', area: 'Visual search', name: 'Unavailable service shown, retry recovers', earlier: NEW },
+  { id: 'chat-reply', area: 'Chat drawer', name: 'Formatted reply from the real model', earlier: '#118 and #193 answers (`chat-policy-round2.json`)' },
+  { id: 'chat-history', area: 'Chat drawer', name: 'History after close, reopen and reload', earlier: NEW },
+  { id: 'chat-limit', area: 'Chat drawer', name: 'The real rate-limit message', earlier: NEW },
+  { id: 'chat-retry', area: 'Chat drawer', name: 'Retry gets an answer', earlier: NEW },
+  { id: 'scene-c', area: 'Scenes', name: 'Path C: customer scene editor', earlier: SCENES_118_119 },
+  { id: 'scene-duplicate', area: 'Scenes', name: 'Duplicate submit sends one request', earlier: NEW },
+  { id: 'scene-download', area: 'Scenes', name: 'Download as JPEG', earlier: NEW },
+  { id: 'scene-handoff', area: 'Scenes', name: 'Handoff to a custom order', earlier: NEW },
+  { id: 'scene-leave', area: 'Scenes', name: 'Leaving mid-generation', earlier: NEW },
+  { id: 'scene-b', area: 'Scenes', name: 'Path B: Admin marketing scene saved to the gallery', earlier: SCENES_118_119 },
+  { id: 'scene-a', area: 'Scenes', name: 'Path A: branch request scene approved once', earlier: SCENES_118_119 },
+  { id: 'combo-en', area: 'Combinations', name: 'English', earlier: NEW },
+  { id: 'combo-dark', area: 'Combinations', name: 'Dark theme', earlier: NEW },
+  { id: 'combo-mobile', area: 'Combinations', name: 'Phone width (390)', earlier: NEW },
+  { id: 'combo-digits', area: 'Combinations', name: '0-9 digits only', earlier: NEW },
+  { id: 'permissions', area: 'Combinations', name: 'Permissions', earlier: '#118 and #119 refusals: 401, unsigned preview 403 (`live-report-118-119.html`)' },
 ];
 
 const cell = (text) => String(text).replaceAll('|', '\\|').replaceAll('\n', ' ').slice(0, 240);
@@ -82,9 +88,9 @@ function casesSection(facts) {
         ? "**Ready on this round's evidence**, provided no P0 or P1 defect from it is open."
         : '**Not ready**: a case failed or is unverified.',
       '',
-      '| Case | Area | Status |',
-      '| --- | --- | --- |',
-      ...rows.map((row) => `| ${row.name} | ${row.area} | ${row.status} |`),
+      '| Case | Area | Status | Earlier live evidence |',
+      '| --- | --- | --- | --- |',
+      ...rows.map((row) => `| ${row.name} | ${row.area} | ${row.status} | ${row.earlier} |`),
       '',
       ...testsTable(facts),
     ],
@@ -276,7 +282,7 @@ function referencesSection(facts) {
   return [
     '## Earlier live evidence',
     '',
-    'In `~/.local/share/damascene-art/live-133/`, referenced, not repeated. This round adds the browser journeys after #136.',
+    'In `~/.local/share/damascene-art/live-133/`, referenced, not repeated; the Cases table names what each case builds on.',
     '',
     ...EARLIER_EVIDENCE.map((item) => `- ${item}`),
     '',

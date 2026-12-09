@@ -231,3 +231,9 @@ test('an AI service that answered no request while tests ran is flagged, since n
   const notRun = renderReport(facts({ notRun: 'chatbot did not come up', logs: { chatbot: '' } }));
   assert.doesNotMatch(notRun, /No request reached/);
 });
+
+test('each case names the earlier live evidence it builds on, or that it is new after #136', () => {
+  const report = renderReport(facts());
+  assert.match(line(report, '| Path A'), /\| unverified \| #118 and #119 server paths \(`live-report-118-119\.html`\) \|$/);
+  assert.match(line(report, '| Leaving mid-generation'), /\| unverified \| none: new after #136 \|$/);
+});
