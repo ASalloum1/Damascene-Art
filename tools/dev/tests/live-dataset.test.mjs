@@ -40,8 +40,11 @@ test('a photo in neither storage nor the master copy is reported missing, so the
 });
 
 test('a dataset path that climbs out of storage is refused', () => {
-  const master = folder('master');
-  const storage = folder('storage');
+  // Both folders sit in one temporary folder, so the file outside them stays inside it.
+  const root = folder('escape');
+  const master = path.join(root, 'master');
+  const storage = path.join(root, 'storage');
+  mkdirSync(storage);
   put(master, '../escape.jpg', 'outside');
 
   assert.throws(
