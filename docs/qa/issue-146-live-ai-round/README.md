@@ -11,7 +11,7 @@ How the round works, and why: [ADR 0030](../../../decisions/0030-live-ai-round-i
 | `2026-12-09T14-54-53-049Z` | `15279c65` | Visual search, chat and permissions, no generation | 9 of 9 passed (8 tests and the session setup) |
 | `2026-12-09T14-57-49-131Z` | `15279c65` | The chat limit test, stopped with SIGINT mid-run | Runner exited 130; no e2e, browser or stack process left, lock free |
 | `2026-12-09T15-08-27-761Z` | `15279c65` | The same, stopped with SIGTERM | The 5 processes of e2e's group gone, stack stopped, lock free |
-| `2026-12-09T15-09-24-346Z` | `15279c65` | **The full round** | 12 of 13 passed. The leave test failed on a misplaced check (Findings, 2) |
+| `2026-12-09T15-09-24-346Z` | `15279c65` | **The full round** | 12 of 13 passed. The leave test failed on a misplaced check (Findings, 2), so its report marks five cases failed: leaving mid-generation and the four combinations that test also carries |
 | `2026-12-09T15-16-04-833Z` | `fd4b2b98` | The leave test after moving that check | Passed |
 
 The full round's own report reads **Not ready**, because the leave test failed there. That test passed alone after the fix. Every case therefore has passing evidence, but no single round has every case passing (see Not covered or unverified).
@@ -35,7 +35,7 @@ From the full round unless noted. Each check is a locator or server-state assert
 | English, dark, phone width, 0-9 digits | Tagged tests: `dir`, the dark drawer surface, no horizontal scroll at 390 px, no Arabic-Indic digit on the AI pages |
 | Permissions | Guest and branch manager refused (401, 403) and the editor shows sign-in; a customer gets themes (200) but no staff generation (401) |
 | Live test-agent calls are counted apart from replays | 6 live calls in 6 steps and 0 replays (full round); 3 in the shakedown |
-| No stand-in in covered paths | No `browser.route`, `route.fulfill` or `unroute` in `tests-live/` |
+| No stand-in in covered paths | No `browser.route`, `route.fulfill` or `unroute` in `tests-live/`; Laravel's service URLs point at ports 18001 to 18003, and each real service's own access log shows the requests (chatbot 3, visual search 4, scene 10) |
 | Browser errors | 59 in the full round, 0 unexplained |
 
 ## Seen red
@@ -74,8 +74,8 @@ Live AI quality against the #93 and #133 criteria is #117–#119's server-level 
 
 ## Findings
 
-1. **Leaving mid-generation spends a paid generation the customer never sees.** The browser aborts its request, but Laravel keeps waiting, the provider call finishes with 200, and the `customer_scene_edits` row is saved. Nothing shows it to the customer again. Seen in both rounds that ran the leave test. Owned by #227, whose scope already says "a page left and reopened finds its result"; no separate issue.
-2. **The home page ignores English and shows Arabic-Indic digits.** After "Back", the English customer lands on the Arabic home page, whose category counts read `٢ منتج` (`formatCount` uses `ar-SY` on purpose). The home page is not an AI path, so #133's 0-9 rule does not reach it, and the leave test's digit check was moved to the scene editor (`fd4b2b98`). Whether the storefront should use one digit style everywhere is the owner's call; no issue filed.
+1. **Leaving mid-generation spends a paid generation the customer never sees.** The browser aborts its request, but Laravel keeps waiting, the provider call finishes with 200, and the `customer_scene_edits` row is saved. Nothing shows it to the customer again. Recorded in all three paid runs of the leave test (development, the full round and the rerun). Owned by #227, whose scope already says "a page left and reopened finds its result"; no separate issue.
+2. **The home page has no English copy or dark styling, and shows Arabic-Indic digits.** After "Back", the English, dark customer lands on the home page in Arabic and light colours, with category counts reading `٢ منتج` (`formatCount` uses `ar-SY` on purpose). The preference itself survived: on the same screen the page's `main` label, the assistant button and the title are in English. The home page is not an AI path, so #133's 0-9 rule does not reach it, and the leave test's digit check was moved to the scene editor (`fd4b2b98`). Whether the storefront should be bilingual and use one digit style everywhere is the owner's call; no issue filed.
 3. **The E2E stand-in scene themes differ from the real catalog.** The Admin and store-manager stacks (`scripts/e2e-stack.js`) serve one theme, `old_damascus_wall`, named 'دمشق القديمة'. The real service names it 'جدار دمشقي عتيق' and serves seven themes. Only test fidelity is affected; the live tests use the real names.
 
 No P0 or P1 defect was found.
@@ -91,3 +91,4 @@ The owner approved up to 12 scene generations for this session. Developing the f
 - The chat formatting check relies on a question that asks for a list with bold labels, as the model formats only some replies.
 - Feature-scoped `e2e explore` with real inputs was not run; ADR 0027 requires it before a release PR, not for this branch.
 - NFR-P06 stays unverified until measured from the deployment host (out of scope).
+- Parts of the runner that never fired: a signal while the dataset base is built (it is rebuilt only with `--rebuild`, which replaces the base), the 45-minute e2e limit, and a secret value in a log (every log had 0 redactions). `--serve` was not rerun after the runner changes.
