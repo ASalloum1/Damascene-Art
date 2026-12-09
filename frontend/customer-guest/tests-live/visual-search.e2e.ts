@@ -1,6 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
-import { ARABIC_INDIC_DIGITS, fitsViewport, inputs, judgeScreen, mainText, observeFetches, pauseService, resumeService, usePreferences } from './support/round';
+import { ARABIC_INDIC_DIGITS, fitsViewport, imageLoaded, inputs, judgeScreen, mainText, observeFetches, pauseService, resumeService, usePreferences } from './support/round';
 
 // Visual search against the real service (DINOv2 + FAISS on the owner's photos). Each query is
 // a photo held out of the index: a customer's other photo of an indexed product. Ranking and
@@ -38,6 +38,12 @@ test('an Arabic customer finds a real product from another photo of it', { tags:
   await expect(card).toContainText(`${Math.round(hit.similarity_score * 100)}% تطابق`);
   expect(hit.product.currency).toBe('USD');
   expect(await mainText(browser)).not.toMatch(ARABIC_INDIC_DIGITS);
+  // Card photos load lazily: the judgment needs both photos on screen with their pixels.
+  await browser.evaluate((name: string) => (
+    Array.from(document.images).find((image) => image.alt === name)?.scrollIntoView({ block: 'center' })
+  ), query.product);
+  await expect.poll(() => imageLoaded(browser, query.product), { timeout: 15_000 }).toBe(true);
+  await expect.poll(() => imageLoaded(browser, 'الصورة المرفوعة للبحث')).toBe(true);
   await judgeScreen(
     agent,
     'the result card for {product} shows a photo of the same kind of handcrafted piece as the uploaded photo in the preview',
