@@ -26,7 +26,8 @@ function required(name: string): string {
 
 /** Reads the round database, read-only: server state the screen cannot show. */
 export function query<T = Record<string, unknown>>(sql: string, ...params: (string | number)[]): T[] {
-  const db = new DatabaseSync(required('LIVE_ROUND_DB'), { readOnly: true });
+  // The stack's queue worker writes between jobs; wait out its lock instead of failing the read.
+  const db = new DatabaseSync(required('LIVE_ROUND_DB'), { readOnly: true, timeout: 10_000 });
   try {
     return db.prepare(sql).all(...params) as T[];
   } finally {
