@@ -10,6 +10,12 @@ const DROP_ZONE = {
   en: 'Photo upload area. Click to choose a photo or drag one from your device',
 };
 
+// The product names on the result cards, in page order, read from each card's button label.
+async function cardNames(browser, region: string, prefix: string): Promise<string[]> {
+  return browser.evaluate(({ region, prefix }) => [...document.querySelectorAll(`[aria-label="${region}"] button[aria-label^="${prefix}"]`)]
+    .map((button) => button.getAttribute('aria-label').slice(prefix.length)), { region, prefix });
+}
+
 test('an Arabic customer finds a real product from another photo of it', { tags: ['live-model', 'case:vs-result', 'case:combo-digits'] }, async ({ app, agent, browser, screen }) => {
   const query = inputs().heldOut[0];
   await browser.setViewport({ width: 1280, height: 800 });
@@ -85,8 +91,8 @@ test('a newer photo replaces a search still in flight, on an English dark phone'
   expect(names.slice(0, 5)).toContain(second.product);
   const results = main.getByRole('region', 'Visual search results');
   await expect(results.getByRole('button', `View product: ${second.product}`)).toBeVisible({ timeout: 30_000 });
-  await expect(results.getByRole('button', /^View product: /)).toHaveCount(names.length);
-  if (!names.includes(first.product)) await expect(results.getByRole('button', `View product: ${first.product}`)).toHaveCount(0);
+  // The cards are the newer search's results, in its order, and none is left from the first.
+  expect(await cardNames(browser, 'Visual search results', 'View product: ')).toEqual(names);
   expect(await fetches()).toEqual({ started: 2, aborted: 1, settled: 1 });
   expect(await mainText(browser)).not.toMatch(ARABIC_INDIC_DIGITS);
   expect(await fitsViewport(browser)).toBe(true);
