@@ -5,8 +5,8 @@ import { countCalls, countProviderCalls } from './calls.mjs';
 
 // Health fields that describe a service's setup; anything else a service reports stays out.
 const SETTINGS = ['model', 'kb_size', 'environment'];
-// ADR 0026: about 0.017 USD per 1K image for the scene model; an estimate, not a bill.
-const USD_PER_IMAGE = 0.017;
+// USD per 1K image for each scene model with a price on record (ADR 0026); an estimate, not a bill.
+const USD_PER_IMAGE = { 'gemini-3.1-flash-lite-image': 0.017 };
 
 // The brief's cases. Each live test names the cases it covers with a `case:<id>` tag.
 export const CASES = [
@@ -129,6 +129,9 @@ function browserSection(facts) {
   ];
 }
 
+// The scene service's routes that each make one image generation.
+const GENERATION_ROUTES = ['POST /customer-edit', 'POST /marketing'];
+const succeeded = (byStatus) => Object.entries(byStatus).filter(([status]) => status.startsWith('2')).reduce((sum, [, n]) => sum + n, 0);
 const statuses = (byStatus) => Object.entries(byStatus).map(([status, count]) => `${status}: ${count}`).join(', ');
 
 function servicesSection(facts) {
@@ -139,11 +142,20 @@ function servicesSection(facts) {
   const calls = Object.entries(facts.logs ?? {}).flatMap(([name, text]) => (
     Object.entries(countCalls(text)).map(([route, count]) => `| ${name} | ${route} | ${count.total} | ${statuses(count.byStatus)} |`)
   ));
-  const images = countProviderCalls(facts.logs?.['scene-generation'] ?? '');
-  const generations = Object.values(images).reduce((sum, count) => sum + count.total, 0);
-  const billed = Object.values(images).reduce((sum, count) => sum + Object.entries(count.byStatus)
-    .filter(([status]) => status.startsWith('2')).reduce((total, [, n]) => total + n, 0), 0);
-  const perModel = Object.entries(images).map(([model, count]) => `${model}: ${statuses(count.byStatus)}`).join('; ');
+  const sceneLog = facts.logs?.['scene-generation'] ?? '';
+  const images = Object.entries(countProviderCalls(sceneLog));
+  const generations = images.reduce((sum, [, count]) => sum + count.total, 0);
+  // Provider calls are httpx's INFO request lines (httpx/_client.py logs every response); with a
+  // quieter LOG_LEVEL they vanish, and the count and cost would miss generations.
+  const answered = Object.entries(countCalls(sceneLog))
+    .filter(([route]) => GENERATION_ROUTES.includes(route))
+    .reduce((sum, [, count]) => sum + succeeded(count.byStatus), 0);
+  const unlogged = answered - images.reduce((sum, [, count]) => sum + succeeded(count.byStatus), 0);
+  const cost = (model, count) => {
+    const price = USD_PER_IMAGE[model];
+    if (price === undefined) return 'no price on record';
+    return `about ${(succeeded(count.byStatus) * price).toFixed(3)} USD at ${price} USD per 1K image (ADR 0026)`;
+  };
   return [
     '## AI services',
     '',
@@ -155,7 +167,14 @@ function servicesSection(facts) {
     '| --- | --- | --- | --- |',
     ...(calls.length ? calls : ['| none | | 0 | |']),
     '',
-    `Image generations: ${generations}${perModel ? ` (${perModel})` : ''}, about ${(billed * USD_PER_IMAGE).toFixed(3)} USD for the ${billed} that succeeded, at ${USD_PER_IMAGE} USD per 1K image (ADR 0026). An estimate, not a bill.`,
+    `Image generations: ${generations} provider calls in the scene service's log. Cost is estimated from the calls that succeeded; it is not a bill.`,
+    ...(images.length ? [
+      '',
+      '| Model | Calls | Statuses | Estimated cost |',
+      '| --- | --- | --- | --- |',
+      ...images.map(([model, count]) => `| ${model} | ${count.total} | ${statuses(count.byStatus)} | ${cost(model, count)} |`),
+    ] : []),
+    ...(unlogged > 0 ? ['', `**${plural(unlogged, 'generation')} the scene service answered ${unlogged === 1 ? 'has' : 'have'} no provider call in its log**: the count and cost above miss ${unlogged === 1 ? 'it' : 'them'}.`] : []),
   ];
 }
 

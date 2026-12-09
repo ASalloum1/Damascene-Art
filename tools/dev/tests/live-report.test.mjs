@@ -82,7 +82,8 @@ test('service calls, image generations and their estimated cost come from the lo
   }));
   assert.match(report, /\| scene-generation \| POST \/customer-edit \| 1 \| 200: 1 \|/);
   assert.match(report, /\| chatbot \| POST \/chat \| 1 \| 200: 1 \|/);
-  assert.match(report, /Image generations: 2 \(gemini-3\.1-flash-lite-image: 200: 2\), about 0\.034 USD/);
+  assert.match(report, /Image generations: 2 provider calls in the scene service's log\./);
+  assert.match(report, /\| gemini-3\.1-flash-lite-image \| 2 \| 200: 2 \| about 0\.034 USD at 0\.017 USD per 1K image \(ADR 0026\) \|/);
   assert.match(report, /\| scene-generation \| model: gemini-3\.1-flash-lite-image \|/);
   assert.match(report, /\| chatbot \| model: gemini-3\.5-flash, kb_size: 2035 \|/);
   assert.doesNotMatch(report, /api_key|sk-not-for-the-report/);
@@ -176,4 +177,32 @@ test('a setup step is listed with the tests, so its failure shows, but it decide
   const report = renderReport(facts({ results: [setup, result('finds a product', ['case:vs-result'], 'passed')] }));
   assert.match(report, /\| setup: save a customer session \| failed \| 0 \| login refused \|/);
   assert.match(line(report, '| Result card'), /\| passed \|/);
+});
+
+test('a generation by a model with no price on record is counted but not priced', () => {
+  const provider = (model, status) => `INFO:httpx:HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent "HTTP/1.1 ${status}"`;
+  const report = renderReport(facts({ logs: { 'scene-generation': [
+    provider('gemini-3.1-flash-lite-image', '200 OK'),
+    provider('gemini-3.1-flash-lite-image', '429 Too Many Requests'),
+    provider('gemini-9-image', '200 OK'),
+  ].join('\n') } }));
+  assert.match(report, /Image generations: 3 provider calls in the scene service's log\./);
+  assert.match(report, /\| gemini-3\.1-flash-lite-image \| 2 \| 200: 1, 429: 1 \| about 0\.017 USD at 0\.017 USD per 1K image \(ADR 0026\) \|/);
+  assert.match(report, /\| gemini-9-image \| 1 \| 200: 1 \| no price on record \|/);
+});
+
+test('generation requests the service answered without a logged provider call are flagged as missing from the count', () => {
+  const report = renderReport(facts({ logs: { 'scene-generation': [
+    'INFO:httpx:HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite-image:generateContent "HTTP/1.1 200 OK"',
+    'INFO:     127.0.0.1:1 - "POST /customer-edit HTTP/1.1" 200 OK',
+    'INFO:     127.0.0.1:2 - "POST /marketing HTTP/1.1" 200 OK',
+    'INFO:     127.0.0.1:3 - "POST /marketing HTTP/1.1" 502 Bad Gateway',
+  ].join('\n') } }));
+  assert.match(report, /\*\*1 generation the scene service answered has no provider call in its log\*\*/);
+
+  const matched = renderReport(facts({ logs: { 'scene-generation': [
+    'INFO:httpx:HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite-image:generateContent "HTTP/1.1 200 OK"',
+    'INFO:     127.0.0.1:1 - "POST /customer-edit HTTP/1.1" 200 OK',
+  ].join('\n') } }));
+  assert.doesNotMatch(matched, /has no provider call/);
 });
