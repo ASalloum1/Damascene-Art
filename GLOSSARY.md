@@ -1,5 +1,16 @@
 # Damascene Art
 
+## Catalog
+
+**Category**
+
+A named group of related **Products**, such as copperware. The Arabic interface calls it التصنيف.
+_Avoid_: الصنف (the interface uses it for a **Product**)
+
+**Product**
+
+One sellable design with its own name and specifications, such as a 28 cm round copper tray in the copperware **Category**. Three matching trays are three units of the same product. The Arabic interface calls it الصنف.
+
 ## Ordering
 
 **Cart**
