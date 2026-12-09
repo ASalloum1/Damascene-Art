@@ -41,12 +41,13 @@ return [
     ],
 
     // ai-services/scene-generation, proxied by the customer and staff scene routes. SCENE_SERVICE_API_KEY
-    // must equal the service's own SCENE_SERVICE_API_KEY. Image edits take a
-    // few seconds on the lite model and longer on the larger ones.
+    // must equal the service's own SCENE_SERVICE_API_KEY. One generation took 36 to 60 s on
+    // 2026-12-08 and once ran past 120 s. The service ends its Gemini call at 170 s
+    // (GEMINI_TIMEOUT_SECONDS), so this timeout stays above it and the image is not lost.
     'scene' => [
         'url' => env('SCENE_SERVICE_URL', ''),
         'api_key' => env('SCENE_SERVICE_API_KEY', ''),
-        'timeout' => (int) env('SCENE_SERVICE_TIMEOUT', 120),
+        'timeout' => (int) env('SCENE_SERVICE_TIMEOUT', 180),
         'themes_timeout' => (int) env('SCENE_SERVICE_THEMES_TIMEOUT', 10),
         // Per customer, on POST /api/customers/scene/customer-edit (each call is billed).
         'customer_edit_per_minute' => (int) env('SCENE_CUSTOMER_EDIT_PER_MINUTE', 5),

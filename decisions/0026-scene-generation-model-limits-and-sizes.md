@@ -21,7 +21,8 @@ staff portal.
   `gemini-3.1-flash-lite-image`, and two thinking levels:
   `GEMINI_THINKING_LEVEL` for customer edits and
   `GEMINI_MARKETING_THINKING_LEVEL` for marketing scenes, both default
-  `high`. `off` sends no thinking config. Settings reject unknown levels,
+  `minimal` since 2026-12-09 (`high` before; see the update under
+  Consequences). `off` sends no thinking config. Settings reject unknown levels,
   because the SDK only warns about them, and a level the configured model
   rejects (Flash Lite and 3.1 Flash Image: `minimal`, `high`; Nano Banana
   2.1: `minimal`, `medium`, `high`), because Google answers every such call
@@ -58,9 +59,9 @@ staff portal.
   documented alternative: it accepts `minimal`, `medium` and `high`, but in
   the live round it changed the product's colours and pattern, was slower
   and cost twice as much per image.
-- **Flash Lite at `minimal`.** Faster (about 5 to 6 s live against 14 to
-  18 s at `high`) and available by setting the level, but `high` was the
-  level the owner compared and approved.
+- **Flash Lite at `high`.** The level the owner compared and approved on
+  2026-12-07 (13.9 to 18.0 s per image), and the default until 2026-12-09.
+  Setting either level back to `high` restores it per path.
 - **A separate marketing model.** Not needed once both paths use the same
   model; each path keeps its own thinking level.
 
@@ -85,3 +86,16 @@ staff portal.
 - **Update 2026-12-08 (#203):** the custom-order form now accepts 10 MB
   photos. The owner kept the 2 MB output cap for customer edits, so the cap
   no longer follows the form's limit; raising it is a separate decision.
+- **Update 2026-12-09:** the owner moved both paths to `minimal`, putting a
+  complete delivery ahead of the best image in every part. At `high`, live
+  generations took 36 to 60 s on 2026-12-08 and one ran past 120 s, and each
+  holds its request open for the whole call. On the one-worker dev server,
+  which the defense also uses, every other request waits that long, so other
+  tabs show the session check until the image returns. `minimal` took about
+  5 to 6 s in the 2026-12-07 live round. On 2026-12-09 the owner reviewed
+  three live images at `minimal` and approved it: two marketing scenes on
+  `old_damascus_wall`, set beside the approved `high` images of the same
+  photos, and one customer edit. Both products kept their mother-of-pearl
+  colour and pattern. These calls took 11.4 to 17.0 s, not 5 to 6 s, so the
+  gain from `minimal` varies with Gemini's load. The fix that removes the
+  wait, a queued job that answers `202`, is #227.

@@ -3,6 +3,7 @@ import logging
 import secrets
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
@@ -56,6 +57,8 @@ async def read_source_image(image: UploadFile) -> bytes:
     return raw
 
 
+# The SDK call blocks for the whole generation, so routes run it in a worker thread: on the event
+# loop it would hold every other request, /health and a second generation included.
 def run_generation(route: str, prompt_text: str, raw: bytes, mime: str, thinking_level: str, client) -> GeneratedImage:
     try:
         return generate_image(
@@ -110,7 +113,8 @@ async def customer_edit(
     if not prompt.strip():
         raise HTTPException(422, "empty prompt")
 
-    result = run_generation(
+    result = await run_in_threadpool(
+        run_generation,
         "customer_edit", build_customer_prompt(prompt), raw, image.content_type, settings.GEMINI_THINKING_LEVEL, client,
     )
     # The edit is handed to the custom-order form; ADR 0026 caps its output at 2 MB.
@@ -138,7 +142,8 @@ async def marketing(
     if not theme:
         raise HTTPException(422, "unknown theme_id")
 
-    result = run_generation(
+    result = await run_in_threadpool(
+        run_generation,
         "marketing", theme["prompt"], raw, image.content_type, settings.GEMINI_MARKETING_THINKING_LEVEL, client,
     )
     return to_response(result, result.data, result.mime)

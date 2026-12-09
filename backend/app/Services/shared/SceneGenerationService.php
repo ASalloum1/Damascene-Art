@@ -108,7 +108,7 @@ class SceneGenerationService
         string $sourceType,
         ?int $sourceProductId,
     ): ?CustomerSceneEdit {
-        $request = $this->request((int) config('services.scene.timeout', 120));
+        $request = $this->request((int) config('services.scene.timeout'));
 
         if ($request === null) {
             return null;
@@ -200,7 +200,7 @@ class SceneGenerationService
             return null;
         }
 
-        $request = $this->request((int) config('services.scene.timeout', 120));
+        $request = $this->request((int) config('services.scene.timeout'));
 
         if ($request === null) {
             return null;

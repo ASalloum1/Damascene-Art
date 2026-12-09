@@ -135,4 +135,8 @@ export function buildParts(layout, { ai = true, mode = 'unified' } = {}) {
 // What to hand to the supervisor, to the port check, and to the health table.
 export const jobsOf = (parts) => parts.filter((part) => !part.skipped);
 export const portsOf = (parts) => parts.filter((part) => !part.skipped && part.port);
-export const healthOf = (parts) => parts.map(({ name, url, fix, skipped }) => (skipped ? { name, skipped } : { name, url, fix }));
+export const healthOf = (parts) => parts.map(({ name, url, address, fix, skipped }) => {
+  if (skipped) return { name, skipped };
+  // `opensAt`: the address to open when it is not the one health probes (an app behind the gateway).
+  return address && address !== url ? { name, url, opensAt: address, fix } : { name, url, fix };
+});

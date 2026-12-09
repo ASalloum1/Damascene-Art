@@ -563,7 +563,7 @@ Configuration in `backend/.env`:
 | --- | --- |
 | `SCENE_SERVICE_URL` | Base URL of the service, for example `http://127.0.0.1:18003`. Empty means the feature is off and the routes return `503`. |
 | `SCENE_SERVICE_API_KEY` | Same value as the service's `SCENE_SERVICE_API_KEY`. Required: the service refuses `/themes` and `/customer-edit` without it. |
-| `SCENE_SERVICE_TIMEOUT` | Optional, seconds, default `120`. The default model (Flash Lite at `high` thinking) took 14 to 18 s per image in the live round. |
+| `SCENE_SERVICE_TIMEOUT` | Optional, seconds, default `180`. Keep it above the service's `GEMINI_TIMEOUT_SECONDS` (`170`), so a slow image ends in the service, not in Laravel after Gemini has billed it. The default model (Flash Lite at `high` thinking) took 14 to 18 s per image in the live round and 36 to 60 s, once over 120 s, on 2026-12-08. |
 | `SCENE_CUSTOMER_EDIT_PER_MINUTE` | Optional, default `5`: image edits per customer per minute. |
 | `SCENE_CUSTOMER_EDIT_PER_DAY` | Optional, default `30`: image edits per customer per day. Every edit is billed by Google. |
 | `SCENE_STAFF_PER_MINUTE` | Optional, default `5`: staff scene generations per user per minute, shared by `/staff/scene/marketing` and the branch `/store-manager/product-requests/{id}/scene`. |

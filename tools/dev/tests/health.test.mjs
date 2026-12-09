@@ -8,8 +8,9 @@ import { after, before, test } from 'node:test';
 import { runDoctor } from '../doctor.mjs';
 import { ok, warn } from '../findings.mjs';
 import { checkHealth, formatHealth, waitForHealth } from '../health.mjs';
+import { buildParts, healthOf } from '../parts.mjs';
 import { processIdentity, writeState } from '../state.mjs';
-import { collector } from './fixture.mjs';
+import { collector, makeFixture } from './fixture.mjs';
 
 const servers = [];
 const listen = (server) => new Promise((resolve) => {
@@ -81,6 +82,30 @@ test('the health table gives each part its state, and a fix for each part that i
   assert.match(out.text(), /fix: look at \.dev\/logs\/chatbot\.log/);
   assert.match(out.text(), /fix: look at \.dev\/logs\/reverb\.log/);
   assert.doesNotMatch(out.text(), /fix: look at \.dev\/logs\/backend\.log/);
+});
+
+test('an app behind the gateway shows the gateway address to open, not the port it is probed on', async () => {
+  const [row] = await checkHealth([part('store', healthyPort, { url: url(healthyPort, '/store/'), opensAt: 'http://localhost:5173/store/' })]);
+  assert.equal(row.state, 'up');
+  assert.match(row.detail, /open http:\/\/localhost:5173\/store\//);
+  assert.doesNotMatch(row.detail, new RegExp(`:${healthyPort}`));
+
+  const [down] = await checkHealth([part('store', silentPort, { url: url(silentPort, '/store/'), opensAt: 'http://localhost:5173/store/' })]);
+  assert.equal(down.state, 'down');
+  assert.match(down.detail, new RegExp(`not listening on .*:${silentPort}`));
+});
+
+test('npm run dev probes each app on its own Vite port and names the gateway address for it', () => {
+  const { layout } = makeFixture();
+  const rows = Object.fromEntries(healthOf(buildParts(layout)).map((row) => [row.name, row]));
+  assert.equal(rows.store.opensAt, 'http://localhost:5173/store/');
+  assert.equal(rows.admin.opensAt, 'http://localhost:5173/admin/');
+  assert.equal(rows.customer.opensAt, 'http://localhost:5173/');
+  assert.notEqual(rows.store.url, rows.store.opensAt);
+  assert.equal(rows.backend.opensAt, undefined);
+
+  const ports = Object.fromEntries(healthOf(buildParts(layout, { mode: 'ports' })).map((row) => [row.name, row]));
+  assert.equal(ports.store.opensAt, undefined);
 });
 
 test('a part with no health address is up while its processes run', async () => {

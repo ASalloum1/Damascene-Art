@@ -20,7 +20,7 @@ def decoded(body):
 
 # ── Model and thinking configuration ───────────────────────────────
 
-def test_defaults_are_flash_lite_with_high_thinking_on_both_paths(monkeypatch):
+def test_defaults_are_flash_lite_with_minimal_thinking_on_both_paths(monkeypatch):
     from app.config import Settings
 
     for name in ("GEMINI_MODEL", "GEMINI_THINKING_LEVEL", "GEMINI_MARKETING_THINKING_LEVEL"):
@@ -28,15 +28,15 @@ def test_defaults_are_flash_lite_with_high_thinking_on_both_paths(monkeypatch):
     defaults = Settings(GEMINI_API_KEY="k", SCENE_SERVICE_API_KEY="s", _env_file=None)
 
     assert defaults.GEMINI_MODEL == "gemini-3.1-flash-lite-image"
-    assert defaults.GEMINI_THINKING_LEVEL == "high"
-    assert defaults.GEMINI_MARKETING_THINKING_LEVEL == "high"
+    assert defaults.GEMINI_THINKING_LEVEL == "minimal"
+    assert defaults.GEMINI_MARKETING_THINKING_LEVEL == "minimal"
 
 
 def test_health_reports_the_active_model(api):
     assert api.get("/health").json()["model"] == "gemini-3.1-flash-lite-image"
 
 
-def test_customer_edit_uses_high_thinking_and_the_configured_model(api):
+def test_customer_edit_uses_minimal_thinking_and_the_configured_model(api):
     fake = api.fake()
     result = api.post("/customer-edit", files=upload(), data={"prompt": "ضع القطعة على طاولة خشبية"})
 
@@ -44,17 +44,17 @@ def test_customer_edit_uses_high_thinking_and_the_configured_model(api):
     call = fake.calls[0]
     assert call["model"] == "gemini-3.1-flash-lite-image"
     assert isinstance(call["config"], types.GenerateContentConfig)
-    assert call["config"].thinking_config.thinking_level == types.ThinkingLevel.HIGH
+    assert call["config"].thinking_config.thinking_level == types.ThinkingLevel.MINIMAL
     assert result.json()["model"] == "gemini-3.1-flash-lite-image"
 
 
-def test_marketing_uses_high_thinking(api):
+def test_marketing_uses_minimal_thinking(api):
     fake = api.fake()
     result = api.post("/marketing", files=upload(), data={"theme_id": "old_damascus_wall"})
 
     assert result.status_code == 200
     assert fake.calls[0]["model"] == "gemini-3.1-flash-lite-image"
-    assert fake.calls[0]["config"].thinking_config.thinking_level == types.ThinkingLevel.HIGH
+    assert fake.calls[0]["config"].thinking_config.thinking_level == types.ThinkingLevel.MINIMAL
 
 
 def test_thinking_levels_and_model_come_from_the_environment(api, monkeypatch):

@@ -38,7 +38,7 @@ def test_two_photos_on_both_models_make_four_generations(tmp_path, photos):
     assert len(records) == 4
     for record in records:
         assert record["theme"] == "old_damascus_wall"
-        assert record["thinking_level"] == "high"
+        assert record["thinking_level"] == "minimal"
         assert record["latency_seconds"] >= 0
         assert record["image_mime"] == "image/jpeg"
         assert (out / record["before"]).is_file()
