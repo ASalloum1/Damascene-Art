@@ -11,16 +11,18 @@ function judgment(calls, cache) {
   return { kind: 'agent', api: 'agent.assert', status: 'passed', model: { calls }, ...(cache ? { cache: { mode: cache } } : {}) };
 }
 
-function facts(overrides = {}) {
+// What collect.mjs gathers; `results` stands for the e2e run this round started.
+function facts({ results = [], ...overrides } = {}) {
   return {
     round: '2026-12-09T13-41-38-212Z',
+    startedAt: '2026-12-09T13:41:38.212Z',
     commit: { sha: '929978cd3d86dce30e7316d00d9d98aaf6cd7879', dirty: false },
     services: {},
     base: { photoFiles: 219, galleryImages: 214, heldOut: [] },
     inputs: { heldOut: [], scenes: {} },
     logs: {},
     notes: [],
-    results: [],
+    run: { startedAt: '2026-12-09T13:44:02.000Z', results },
     ...overrides,
   };
 }
@@ -114,7 +116,6 @@ test('browser errors and warnings are listed per test, with the ones a test caus
 test('the report names the commit, the inputs, what tests recorded, and why tests did not run', () => {
   const report = renderReport(facts({
     commit: { sha: '929978cd3d86dce30e7316d00d9d98aaf6cd7879', dirty: true },
-    agentModel: 'chatgpt.responses/gpt-6-luna',
     base: { builtAt: '2026-12-09T13:41:38.205Z', commit: '929978cd', photoFiles: 219, galleryImages: 214, heldOut: ['صندوق 1/scene-souq-logo.png'] },
     inputs: {
       heldOut: [{ file: '.e2e/live-inputs/held-out-0.png', product: 'صندوق 1', source: 'صندوق 1/scene-souq-logo.png' }],
@@ -124,7 +125,6 @@ test('the report names the commit, the inputs, what tests recorded, and why test
     notRun: 'scene-generation did not come up',
   }));
   assert.match(report, /Commit: `929978cd3d86` with uncommitted changes/);
-  assert.match(report, /Test agent: chatgpt\.responses\/gpt-6-luna/);
   assert.match(report, /219 owner photos, 214 indexed gallery images, 1 held out of the index/);
   assert.match(report, /\| صندوق 1 \| صندوق 1\/scene-souq-logo\.png \|/);
   assert.match(report, /\| customerEdit \| box-shell-flowers\.jpg \|/);
@@ -132,11 +132,48 @@ test('the report names the commit, the inputs, what tests recorded, and why test
   assert.match(report, /\*\*The tests did not run\*\*: scene-generation did not come up\. Every case is unverified\./);
 });
 
-test('the report lists every network stand-in found in the live tests, and says so when there is none', () => {
-  const found = renderReport(facts({ standIns: [{ file: 'tests-live/chatbot.e2e.ts', line: 12, text: "await browser.route('**/api/chat', handler);" }] }));
-  assert.match(found, /\*\*Stand-ins in covered paths: 1\*\*/);
-  assert.match(found, /- `tests-live\/chatbot\.e2e\.ts:12`: `await browser\.route\('\*\*\/api\/chat', handler\);`/);
+test('the report lists every network stand-in in the live test sources, and says so when there is none', () => {
+  const found = renderReport(facts({ testSources: [
+    { file: 'tests-live/chatbot.e2e.ts', text: "import { test } from '@e2e-dev/web';\n\n  await browser.route('**/api/chat', handler);\n" },
+    { file: 'tests-live/support/round.ts', text: 'export const routeName = (route) => route.name;\n  await route.fulfill({ status: 200 });\n' },
+  ] }));
+  assert.match(found, /\*\*Stand-ins in covered paths: 2\*\*/);
+  assert.match(found, /- `tests-live\/chatbot\.e2e\.ts:3`: `await browser\.route\('\*\*\/api\/chat', handler\);`/);
+  assert.match(found, /- `tests-live\/support\/round\.ts:2`: `await route\.fulfill\(\{ status: 200 \}\);`/);
 
-  const none = renderReport(facts({ standIns: [] }));
+  const none = renderReport(facts({ testSources: [{ file: 'tests-live/chatbot.e2e.ts', text: "await browser.waitForResponse('**/api/chat');\n" }] }));
   assert.match(none, /Stand-ins in covered paths: none \(no `browser\.route`, `route\.fulfill` or `unroute` in the live tests\)\./);
+});
+
+test('an e2e report from before the round is not this round\'s: its tests are not counted', () => {
+  const earlier = { startedAt: '2026-12-09T12:00:00.000Z', results: [result('finds a product', ['case:vs-result'], 'passed')] };
+  const report = renderReport(facts({ run: earlier }));
+  assert.match(report, /\*\*The tests did not run\*\*: e2e wrote no report for this round \(see e2e\.log\)\. Every case is unverified\./);
+  assert.match(line(report, '| Result card'), /\| unverified \|/);
+  assert.doesNotMatch(report, /\| finds a product \|/);
+
+  const missing = renderReport(facts({ run: null }));
+  assert.match(missing, /\*\*The tests did not run\*\*: e2e wrote no report for this round/);
+});
+
+test('the report names the test agent\'s model from the steps that called it', () => {
+  const step = { ...judgment(1), model: { provider: 'chatgpt.responses', model: 'gpt-6-luna', calls: 1 } };
+  const report = renderReport(facts({ results: [
+    result('signs in', ['case:permissions'], 'passed', { steps: [{ kind: 'action', api: 'locator.fill', status: 'passed' }] }),
+    result('finds a product', ['case:vs-result'], 'passed', { steps: [step] }),
+  ] }));
+  assert.match(report, /Test agent: chatgpt\.responses\/gpt-6-luna\./);
+
+  assert.match(renderReport(facts()), /Test agent: none called\./);
+});
+
+test('a setup step is listed with the tests, so its failure shows, but it decides no case', () => {
+  const setup = {
+    ...result('save a customer session', ['case:vs-result'], 'failed'),
+    kind: 'setup',
+    attempts: [{ status: 'failed', steps: [], error: { message: 'login refused\nat sessions.setup.e2e.ts:12' } }],
+  };
+  const report = renderReport(facts({ results: [setup, result('finds a product', ['case:vs-result'], 'passed')] }));
+  assert.match(report, /\| setup: save a customer session \| failed \| 0 \| login refused \|/);
+  assert.match(line(report, '| Result card'), /\| passed \|/);
 });

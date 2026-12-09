@@ -32,7 +32,10 @@ export const CASES = [
 ];
 
 const cell = (text) => String(text).replaceAll('|', '\\|').replaceAll('\n', ' ').slice(0, 240);
+// Tests decide cases; setup steps (sessions.setup.e2e.ts) are listed beside them so a failure shows.
 const tests = (results) => (results ?? []).filter((entry) => entry.kind === 'test');
+const runRows = (results) => (results ?? []).filter((entry) => entry.kind === 'test' || entry.kind === 'setup');
+const title = (entry) => `${entry.kind === 'setup' ? 'setup: ' : ''}${entry.titlePath.at(-1)}`;
 
 function caseStatus(id, results) {
   const covering = tests(results).filter((entry) => entry.tags?.includes(`case:${id}`));
@@ -41,8 +44,12 @@ function caseStatus(id, results) {
   return 'unverified';
 }
 
+// A step e2e replayed in full from its cache, with no model call (StepCacheInfo in e2e's
+// dist/run/steps.d.ts; ADR 0027).
+const replayed = (step) => step.cache?.mode === 'self-finalized';
+
 const liveCalls = (entry) => (entry.attempts ?? []).flatMap((attempt) => attempt.steps ?? [])
-  .filter((step) => step.cache?.mode !== 'self-finalized')
+  .filter((step) => !replayed(step))
   .reduce((sum, step) => sum + (step.model?.calls ?? 0), 0);
 
 // The first line of a failure, which names the assertion; the full text is in e2e's report.
@@ -52,7 +59,7 @@ function testsTable(facts) {
   return [
     '| Test | Status | Live model calls | Failure |',
     '| --- | --- | --- | --- |',
-    ...tests(facts.results).map((entry) => `| ${cell(entry.titlePath.at(-1))} | ${entry.status} | ${liveCalls(entry)} | ${cell(failure(entry))} |`),
+    ...runRows(facts.results).map((entry) => `| ${cell(title(entry))} | ${entry.status} | ${liveCalls(entry)} | ${cell(failure(entry))} |`),
   ];
 }
 
@@ -79,16 +86,16 @@ const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 // Live judgment steps against replayed ones (ADR 0027): a replayed step spends no model call.
 function agentSection(facts) {
-  const steps = tests(facts.results).flatMap((entry) => (entry.attempts ?? []).flatMap((attempt) => (
-    (attempt.steps ?? []).filter((step) => step.kind === 'agent').map((step) => ({ test: entry.titlePath.at(-1), step }))
+  const steps = runRows(facts.results).flatMap((entry) => (entry.attempts ?? []).flatMap((attempt) => (
+    (attempt.steps ?? []).filter((step) => step.kind === 'agent')
   )));
-  const replayed = steps.filter(({ step }) => step.cache?.mode === 'self-finalized');
-  const live = steps.filter(({ step }) => step.cache?.mode !== 'self-finalized' && (step.model?.calls ?? 0) > 0);
-  const calls = live.reduce((sum, { step }) => sum + step.model.calls, 0);
+  const replayedSteps = steps.filter(replayed);
+  const live = steps.filter((step) => !replayed(step) && (step.model?.calls ?? 0) > 0);
+  const calls = live.reduce((sum, step) => sum + step.model.calls, 0);
   return [
     '## Test agent',
     '',
-    `Test-agent model calls: ${calls} live in ${plural(live.length, 'step')}; ${plural(replayed.length, 'step')} replayed from cache with no call.`,
+    `Test-agent model calls: ${calls} live in ${plural(live.length, 'step')}; ${plural(replayedSteps.length, 'step')} replayed from cache with no call.`,
     ...(calls === 0 ? ['', '**Verification gap**: no live test-agent model call in this round.'] : []),
   ];
 }
@@ -102,11 +109,11 @@ const EXPECTED = [
 ];
 
 function browserSection(facts) {
-  const rows = tests(facts.results).flatMap((entry) => (entry.attempts ?? []).flatMap((attempt) => (attempt.appLog ?? [])
+  const rows = runRows(facts.results).flatMap((entry) => (entry.attempts ?? []).flatMap((attempt) => (attempt.appLog ?? [])
     .filter((log) => log.level !== 'info')
     .map((log) => {
       const known = EXPECTED.find((rule) => rule.pattern.test(log.text) && (!rule.when || entry.tags?.includes(`case:${rule.when}`)));
-      return { test: entry.titlePath.at(-1), log, why: known?.why };
+      return { test: title(entry), log, why: known?.why };
     })));
   const unexplained = rows.filter((row) => !row.why).length;
   return [
@@ -169,11 +176,18 @@ const INSTRUMENTS = [
 
 const short = (sha) => (sha ? sha.slice(0, 12) : 'unknown');
 
+// The model the test agent called, from the first step that names one.
+function agentModel(results) {
+  const step = runRows(results).flatMap((entry) => (entry.attempts ?? []).flatMap((attempt) => attempt.steps ?? []))
+    .find((candidate) => candidate.model?.provider);
+  return step ? `${step.model.provider}/${step.model.model}` : 'none called';
+}
+
 function provenanceSection(facts) {
   const base = facts.base ?? {};
   const scenes = Object.entries(facts.inputs?.scenes ?? {});
   return [
-    `Commit: \`${short(facts.commit?.sha)}\`${facts.commit?.dirty ? ' with uncommitted changes' : ''}. Test agent: ${facts.agentModel ?? 'unknown'}.`,
+    `Commit: \`${short(facts.commit?.sha)}\`${facts.commit?.dirty ? ' with uncommitted changes' : ''}. Test agent: ${agentModel(facts.results)}.`,
     '',
     '## Inputs',
     '',
@@ -201,9 +215,14 @@ function notesSection(facts) {
   ];
 }
 
-// Network stand-ins the collector found in the live tests: the brief allows none in covered paths.
+// Lines in the live tests that would answer a request in place of the real stack; the brief
+// allows none in covered paths.
+const STAND_IN = /\b(browser\.route|\.fulfill|browser\.unroute)\s*\(/;
+
 function standInLines(facts) {
-  const found = facts.standIns ?? [];
+  const found = (facts.testSources ?? []).flatMap(({ file, text }) => text.split('\n')
+    .map((line, index) => ({ file, line: index + 1, text: line }))
+    .filter((hit) => STAND_IN.test(hit.text)));
   if (!found.length) return ['Stand-ins in covered paths: none (no `browser.route`, `route.fulfill` or `unroute` in the live tests).'];
   return [
     `**Stand-ins in covered paths: ${found.length}**`,
@@ -228,7 +247,16 @@ function referencesSection(facts) {
   ];
 }
 
-export function renderReport(facts) {
+// e2e's report.json is this round's only when its run started after the round did; an older one
+// is left from an earlier run, and this round's tests wrote none.
+export function roundRun(run, startedAt) {
+  return run && new Date(run.startedAt) >= new Date(startedAt) ? run : null;
+}
+
+export function renderReport(collected) {
+  const run = roundRun(collected.run, collected.startedAt);
+  const notRun = collected.notRun ?? (run ? undefined : 'e2e wrote no report for this round (see e2e.log)');
+  const facts = { ...collected, notRun, results: notRun ? [] : run.results };
   const cases = casesSection(facts);
   return [
     `# Live AI round ${facts.round}`,

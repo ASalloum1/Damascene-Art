@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { buildParts } from '../parts.mjs';
-import { renderReport } from './report.mjs';
+import { renderReport, roundRun } from './report.mjs';
 import { AI_PARTS } from './services.mjs';
 
 function readJson(file) {
@@ -21,16 +21,12 @@ function readLines(file) {
   return readFileSync(file, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line));
 }
 
-// Lines in the live tests that would answer a request in place of the real stack.
-const STAND_IN = /\b(browser\.route|\.fulfill|browser\.unroute)\s*\(/;
-
-function findStandIns(testsDir) {
+// The live tests' sources, which report.mjs searches for network stand-ins.
+function testSources(testsDir) {
   return readdirSync(testsDir, { recursive: true })
     .map(String)
     .filter((file) => /\.(ts|mjs|js)$/.test(file))
-    .flatMap((file) => readFileSync(path.join(testsDir, file), 'utf8').split('\n')
-      .map((text, index) => ({ file: `tests-live/${file}`, line: index + 1, text }))
-      .filter((hit) => STAND_IN.test(hit.text)));
+    .map((file) => ({ file: `tests-live/${file}`, text: readFileSync(path.join(testsDir, file), 'utf8') }));
 }
 
 function git(layout, args) {
@@ -50,16 +46,6 @@ async function serviceHealth(layout) {
   })));
 }
 
-function agentModel(results) {
-  for (const result of results ?? []) {
-    for (const attempt of result.attempts ?? []) {
-      const step = (attempt.steps ?? []).find((candidate) => candidate.model?.provider);
-      if (step) return `${step.model.provider}/${step.model.model}`;
-    }
-  }
-  return null;
-}
-
 export async function collectRound({ layout, live, round, inputs, notRun, redact }) {
   const e2eDir = path.join(layout.frontendDir, 'customer-guest/.e2e/live');
 
@@ -71,23 +57,19 @@ export async function collectRound({ layout, live, round, inputs, notRun, redact
     writeFileSync(path.join(round.dir, 'logs', `${name}.log`), logs[name]);
   }
 
-  // A report.json older than the round is an earlier run's: this round's tests wrote none.
-  const run = readJson(path.join(e2eDir, 'report.json'))?.run;
-  const fresh = run && new Date(run.startedAt) >= new Date(round.startedAt);
-  if (!notRun && !fresh) notRun = 'e2e wrote no report for this round (see e2e.log)';
-  const results = notRun ? [] : run.results;
-  if (fresh) cpSync(e2eDir, path.join(round.dir, 'e2e'), { recursive: true });
+  const run = readJson(path.join(e2eDir, 'report.json'))?.run ?? null;
+  if (roundRun(run, round.startedAt)) cpSync(e2eDir, path.join(round.dir, 'e2e'), { recursive: true });
   const facts = {
     round: round.stamp,
+    startedAt: round.startedAt,
     commit: { sha: git(layout, ['rev-parse', 'HEAD']), dirty: git(layout, ['status', '--porcelain']) !== '' },
     services: await serviceHealth(layout),
-    agentModel: agentModel(results),
     base: readJson(live.base.manifest),
     inputs,
     logs,
     notes: readLines(path.join(round.dir, 'notes.jsonl')),
-    standIns: findStandIns(path.join(layout.frontendDir, 'customer-guest/tests-live')),
-    results,
+    testSources: testSources(path.join(layout.frontendDir, 'customer-guest/tests-live')),
+    run,
     notRun,
   };
   const report = path.join(round.dir, 'report.md');
