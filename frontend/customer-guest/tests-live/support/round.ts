@@ -123,14 +123,11 @@ export function heldOutProducts(): string[] {
 }
 
 /**
- * A vision judgment of the screen as it is now. A judgment also sees the test title, which names
- * steps still to come, and answers inconclusive when it looks for them; the claim says so.
+ * A vision judgment of the screen as it is now. The judge also reads the test title, which names
+ * later steps; the agent context in e2e.live.config.ts tells it not to wait for them.
  */
 export function judgeScreen(agent, claim: string, params?: Record<string, string>) {
-  return agent.assert(
-    `Judging only what the screen shows now, since later steps of this test check the rest of its title: ${claim}`,
-    { vision: true, ...(params ? { params } : {}) },
-  );
+  return agent.assert(claim, { vision: true, ...(params ? { params } : {}) });
 }
 
 /** The visible text of the main landmark, for digit and wording checks. */

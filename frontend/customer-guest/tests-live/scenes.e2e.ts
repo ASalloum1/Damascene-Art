@@ -16,7 +16,7 @@ function count(sql: string, ...params: (string | number)[]): number {
   return Number(query<{ c: number }>(sql, ...params)[0].c);
 }
 
-test('path C: a customer turns a photo into a scene once, downloads it and orders it', { session: 'customer', tags: ['live-model', 'case:scene-c', 'case:scene-duplicate', 'case:scene-download', 'case:scene-handoff', 'case:combo-digits'] }, async ({ app, agent, browser, screen }) => {
+test('path C: a customer photo becomes exactly one generated scene, ready to download and order', { session: 'customer', tags: ['live-model', 'case:scene-c', 'case:scene-duplicate', 'case:scene-download', 'case:scene-handoff', 'case:combo-digits'] }, async ({ app, agent, browser, screen }) => {
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
   const photo = inputs().scenes.customerEdit;
@@ -113,7 +113,7 @@ test('leaving the scene editor mid-generation keeps the new page, on an English 
   await app.screenshot('scene-left-mid-generation-en-dark-390');
 });
 
-test('path B: an admin generates a marketing scene for a real product and saves it to its gallery', { tags: ['live-model', 'case:scene-b', 'case:combo-dark', 'case:combo-digits'] }, async (fixtures) => {
+test('path B: an admin generates a marketing scene for a real product, ready to save to its gallery', { tags: ['live-model', 'case:scene-b', 'case:combo-dark', 'case:combo-digits'] }, async (fixtures) => {
   const { app, agent, browser, screen } = fixtures;
   const main = screen.getByRole('main');
   const excluded = heldOutProducts();
@@ -176,7 +176,7 @@ test('path B: an admin generates a marketing scene for a real product and saves 
   note('path B', { productId: product.id, galleryBefore: product.images });
 });
 
-test('path A: a branch attaches a scene to a product request and the admin approves it once', { tags: ['live-model', 'case:scene-a'] }, async (fixtures) => {
+test('path A: a branch attaches a generated scene to its product request for central approval', { tags: ['live-model', 'case:scene-a'] }, async (fixtures) => {
   const { app, agent, browser, screen } = fixtures;
   const main = screen.getByRole('main');
   const photo = inputs().scenes.branchRequest;

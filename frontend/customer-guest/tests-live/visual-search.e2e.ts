@@ -10,7 +10,7 @@ const DROP_ZONE = {
   en: 'Photo upload area. Click to choose a photo or drag one from your device',
 };
 
-test('an Arabic customer finds a real product from another photo of it and opens its page', { tags: ['live-model', 'case:vs-result', 'case:combo-digits'] }, async ({ app, agent, browser, screen }) => {
+test('an Arabic customer finds a real product from another photo of it', { tags: ['live-model', 'case:vs-result', 'case:combo-digits'] }, async ({ app, agent, browser, screen }) => {
   const query = inputs().heldOut[0];
   await browser.setViewport({ width: 1280, height: 800 });
   await usePreferences(browser, 'customer', 'ar', 'light');

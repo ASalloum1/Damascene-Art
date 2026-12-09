@@ -21,7 +21,16 @@ export default {
   output: '.e2e/live',
   cache: { dir: '.e2e/live-cache' },
   agents: {
-    default: { model: chatgpt('gpt-6-luna') },
+    default: {
+      model: chatgpt('gpt-6-luna'),
+      // A judgment reads the test title too. Here each judgment checks one moment of a longer
+      // journey, so without this the judge waits for later steps and answers inconclusive.
+      context: [
+        'Each judgment in these tests checks one moment of a longer journey.',
+        'The test title names steps that run after the judgment, such as opening a page, downloading, ordering, saving or approving; the screen is not expected to show them yet.',
+        'Judge only the instruction against the current screen, and never answer inconclusive because a later step of the title is not visible.',
+      ].join(' '),
+    },
   },
   targets: [
     {

@@ -50,8 +50,6 @@ test('an Arabic question gets a real formatted reply that stays after closing, r
   expect(answered).not.toContain('**');
   expect(answered).not.toMatch(/(^|\n)#{1,6} /);
   expect(answered).not.toMatch(ARABIC_INDIC_DIGITS);
-  await judgeScreen(agent, "the assistant's reply in the chat window answers how payment and delivery work, in Arabic, as formatted text with no raw Markdown symbols");
-  await app.screenshot('chat-reply-ar-light-1280');
 
   await drawer.getByRole('button', 'إغلاق').tap();
   await expect(drawer).toBeHidden();
@@ -61,9 +59,11 @@ test('an Arabic question gets a real formatted reply that stays after closing, r
   await browser.reload();
   drawer = await openDrawer(screen, AR);
   await expect.poll(() => drawerText(browser)).toBe(answered);
+  await judgeScreen(agent, "the assistant's reply in the chat window answers how payment and delivery work, in Arabic, as formatted text with no raw Markdown symbols");
+  await app.screenshot('chat-reply-ar-light-1280');
 });
 
-test('an English question on a dark phone gets an English reply with 0-9 digits', { tags: ['live-model', 'case:combo-en', 'case:combo-dark', 'case:combo-mobile', 'case:combo-digits'] }, async ({ app, agent, browser, screen }) => {
+test('an English question on a dark phone gets an English reply', { tags: ['live-model', 'case:combo-en', 'case:combo-dark', 'case:combo-mobile', 'case:combo-digits'] }, async ({ app, agent, browser, screen }) => {
   await browser.setViewport({ width: 390, height: 844 });
   await usePreferences(browser, 'customer', 'en', 'dark');
   await app.open('/');
