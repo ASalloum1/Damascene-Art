@@ -26,18 +26,21 @@ The development database holds demo rows and whatever the developer last did. Vi
   - The round pauses a service's process group (SIGSTOP) and resumes it (SIGCONT). Laravel then meets an unresponsive service and answers 503 after its own timeout, and a search stays in flight while a newer photo replaces it.
   - The chat limit is reached with empty messages: Laravel rejects each with 422 before any model call, but its limiter counts them.
   - Every pause is resumed in the test's `finally`, again by the runner after the tests, and on Ctrl+C.
+- **Uploads are the owner's real photos, not files at the largest accepted size.** This is an exception to the rule that an upload test sends a file at the server's limit: the round asks about real products, so its inputs are photos of them. The E2E suites' `real-size-uploads` tests (#203) cover the size limits.
 - **The tests observe without answering.** A fetch wrapper in the page counts started, aborted and settled requests and passes every call through. Server state comes from read-only queries on the round database and from the services' own access logs.
-- **Tests sit apart from CI.** `frontend/customer-guest/tests-live/` runs only through `e2e.live.config.ts`: no replay cache, no retries, behind the shared E2E lock. The default config collects `tests/` only. Each test names the #146 cases it covers with a `case:<id>` tag. A judgment also reads the test title, so each title describes what the screen shows when its judgment runs, and the agent context says a title may name later steps.
-- **One report per round.** `tools/dev/live/report.mjs` renders it from the facts `collect.mjs` gathers:
-  - the commit;
-  - inputs and allowlisted service settings;
-  - each case's status, where a case with no passing test is unverified;
-  - service requests, image generations with an estimate from ADR 0026's price, and test-agent calls live apart from replays;
+- **Tests sit apart from CI.** `frontend/customer-guest/tests-live/` runs only through `e2e.live.config.ts`: no replay cache, no retries, behind the shared E2E lock. The default config collects `tests/` only. Each test names the #146 cases it covers with a `case:<id>` tag. A judgment also reads the test title (e2e puts it in the judgment's prompt, `buildPrompt` in `node_modules/e2e/dist/agent/prompts.js`), so each title describes what the screen shows when its judgment runs, and the agent context says a title may name later steps.
+- **One report per round.** `tools/dev/live/report.mjs` renders it from the facts `collect.mjs` gathers, and decides what counts under test:
+  - the commit, the inputs, and each part's settings in effect, read by name from an allowlist (Laravel's service URLs and timeouts, the models and thinking levels), so no key reaches it;
+  - each case's status, where a case with no passing test is unverified, and the earlier live evidence it builds on, keeping what this round adds after #136 apart;
+  - service requests, with a flag for a service no request reached;
+  - image generations counted from the provider requests httpx logs at INFO (`httpx/_client.py`), priced per model from ADR 0026, a model with no price on record left unpriced, and a flag when the service answered more generations than its log shows;
+  - test-agent calls live apart from replays (e2e's `self-finalized` cache mode, `StepCacheInfo` in `node_modules/e2e/dist/run/steps.d.ts`);
   - browser errors, with those a test causes on purpose labelled;
-  - any stand-in found in the live tests.
+  - any stand-in found in the live test sources.
 
-  The report, e2e's traces and the service logs stay in the round folder.
-- **Each scene test spends exactly one generation.** A full round spends four, about 0.07 USD.
+  The report, e2e's output and the service logs stay in the round folder. Their text passes through the redactor, and saved sign-in sessions are not copied.
+- **A signal stops everything the round started**, in order: e2e's own process group, the visual-search started for indexing, then every service resumed, as a paused one ignores SIGTERM, and the stack.
+- **Each scene test spends exactly one generation.** A full round spends four, about 0.07 USD at ADR 0026's price. The owner approves the spend before each round.
 
 ## Alternatives rejected
 
