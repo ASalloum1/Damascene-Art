@@ -73,17 +73,41 @@ function waitForExit(child) {
     : new Promise((resolve) => child.once('exit', (code) => resolve(code ?? 1)));
 }
 
+// Writes a child's stdout and stderr to one log, and to the terminal when `echo` is set, a whole
+// line at a time through `redact`, so a secret split across two chunks is still hidden. The log
+// closes once both streams end.
+function logLines(child, logFile, redact, { echo = false } = {}) {
+  const log = createWriteStream(logFile, { flags: 'w' });
+  const write = (line) => {
+    const text = `${redact(line)}\n`;
+    log.write(text);
+    if (echo) process.stdout.write(text);
+  };
+  let open = 2;
+  for (const stream of [child.stdout, child.stderr]) {
+    let pending = '';
+    stream.setEncoding('utf8');
+    stream.on('data', (chunk) => {
+      const lines = (pending + chunk).split('\n');
+      pending = lines.pop();
+      lines.forEach(write);
+    });
+    stream.on('end', () => {
+      if (pending) write(pending);
+      if (--open === 0) log.end();
+    });
+  }
+}
+
 // The #200 launcher, unchanged, with the dataset copy in its environment. Its own output goes
 // to the round folder; the health table is printed here once every part answers.
-async function startLauncher(layout, env, logFile) {
-  const log = createWriteStream(logFile, { flags: 'w' });
+async function startLauncher(layout, env, logFile, redact) {
   const launcher = spawn(process.execPath, [path.join(layout.root, 'tools/dev/cli.mjs'), 'dev'], {
     cwd: layout.root,
     env,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
-  launcher.stdout.pipe(log);
-  launcher.stderr.pipe(log);
+  logLines(launcher, logFile, redact);
   const deadline = Date.now() + 60_000;
   while (!runningLauncher(layout.stateDir) || readState(layout.stateDir)?.launcher?.pid !== launcher.pid) {
     if (launcher.exitCode !== null) throw new Error(`startLauncher: npm run dev exited with code ${launcher.exitCode}; see ${logFile}`);
@@ -107,22 +131,16 @@ async function waitForParts(layout) {
   return rows;
 }
 
-function runE2e(layout, env, args, logFile) {
+function runE2e(layout, env, args, logFile, redact) {
   const appDir = path.join(layout.root, 'frontend/customer-guest');
   mkdirSync(path.dirname(E2E_LOCK), { recursive: true });
-  const log = createWriteStream(logFile, { flags: 'w' });
   const child = spawn('flock', [E2E_LOCK, 'timeout', '45m', 'npx', 'e2e', 'run',
     '--config', 'e2e.live.config.ts', '--no-cache', '--debug', '--reporter', 'list,markdown', ...args], {
     cwd: appDir,
     env,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
-  for (const stream of [child.stdout, child.stderr]) {
-    stream.on('data', (chunk) => {
-      process.stdout.write(chunk);
-      log.write(chunk);
-    });
-  }
+  logLines(child, logFile, redact, { echo: true });
   return waitForExit(child);
 }
 
@@ -130,6 +148,7 @@ async function main() {
   const layout = createLayout();
   const secrets = secretValues(layout);
   redactStreams(secrets);
+  const redact = redactor(secrets);
   const options = parseArgs(process.argv.slice(2));
   const live = liveLayout();
 
@@ -161,7 +180,7 @@ async function main() {
   }
 
   try {
-    launcher = await startLauncher(layout, env, path.join(round.dir, 'launcher.log'));
+    launcher = await startLauncher(layout, env, path.join(round.dir, 'launcher.log'), redact);
     console.log('npm run dev started on the round dataset; waiting for every part…');
     const health = await waitForParts(layout);
     syncVisualSearch(layout, env, { out: console.log });
@@ -187,10 +206,10 @@ async function main() {
     const e2eLog = path.join(round.dir, 'e2e.log');
     const status = notRun
       ? (console.error(`✗ not running the tests: ${notRun}; every case is unverified`), 1)
-      : await runE2e(layout, testEnv, options.e2eArgs, e2eLog);
+      : await runE2e(layout, testEnv, options.e2eArgs, e2eLog, redact);
 
     resumeAll(layout.stateDir);
-    const report = await collectRound({ layout, live, round, env, inputs, notRun, redact: redactor(secrets) });
+    const report = await collectRound({ layout, live, round, env, inputs, notRun, redact });
     console.log(`\nreport: ${report}`);
     return status;
   } finally {
