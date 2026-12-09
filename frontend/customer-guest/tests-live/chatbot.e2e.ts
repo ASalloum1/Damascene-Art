@@ -8,6 +8,7 @@ import { ARABIC_INDIC_DIGITS, fitsViewport, judgeScreen, usePreferences } from '
 // it uses up the per-IP chat limit, which Laravel keeps in the round database.
 const AR = { fab: 'المساعد الذكي، Damascene Art', dialog: 'نافذة المساعد الذكي', input: 'رسالة إلى المساعد الذكي', send: 'إرسال' };
 const EN = { fab: 'Smart assistant, Damascene Art', dialog: 'Smart assistant window', input: 'Message to the smart assistant', send: 'Send' };
+const QUESTION = 'كيف يتم الدفع والتوصيل؟ أجب بقائمة نقاط، وابدأ كل نقطة بعنوان قصير بخط عريض.';
 const RATE_LIMITED = 'وصلت إلى الحد المسموح من الرسائل خلال دقيقة. انتظر قليلاً ثم حاول مجدداً.';
 
 async function openDrawer(screen, copy) {
@@ -19,6 +20,24 @@ async function openDrawer(screen, copy) {
 
 async function drawerText(browser): Promise<string> {
   return browser.evaluate(() => document.getElementById('chatbot-drawer')?.innerText ?? '');
+}
+
+// List items and bold spans in the raw reply the service returned, read with the drawer's own
+// Markdown subset (src/components/chatbot/chatbotMarkdown.js).
+function markdownIn(reply: string) {
+  return {
+    items: reply.split('\n').filter((line) => /^\s*([-*•]|\d{1,3}[.)])\s+\S/.test(line)).length,
+    bold: (reply.match(/\*\*[^*\n]+?\*\*/g) ?? []).length,
+  };
+}
+
+// The same, as the drawer rendered them. Once a message is sent the drawer holds only the
+// conversation: the suggestion list (also list items) is gone.
+async function renderedIn(browser) {
+  return browser.evaluate(() => {
+    const drawer = document.getElementById('chatbot-drawer');
+    return { items: drawer?.querySelectorAll('li').length ?? 0, bold: drawer?.querySelectorAll('strong').length ?? 0 };
+  });
 }
 
 // The page's own POST /api/chat, with an empty message: Laravel's limiter counts it, the
@@ -37,16 +56,23 @@ test('an Arabic question gets a real formatted reply that stays after closing, r
   await app.open('/');
   let drawer = await openDrawer(screen, AR);
 
+  // The model formats only some replies, so the question asks for a list with bold labels.
+  const input = drawer.getByLabel(AR.input);
+  await input.fill(QUESTION);
   const [response] = await Promise.all([
     browser.waitForResponse('**/api/chat', { timeout: 60_000 }),
-    drawer.getByRole('button', 'كيف يتم الدفع والتوصيل؟').tap(),
+    input.press('Enter'),
   ]);
   expect(response.status).toBe(200);
-  expect((await response.json()).response.length).toBeGreaterThan(0);
+  const reply: string = (await response.json()).response;
   await expect(drawer.getByRole('button', AR.send)).toBeVisible({ timeout: 30_000 });
 
+  const asked = markdownIn(reply);
+  expect(asked.items).toBeGreaterThan(0);
+  expect(asked.bold).toBeGreaterThan(0);
+  expect(await renderedIn(browser)).toEqual(asked);
   const answered = await drawerText(browser);
-  expect(answered).toContain('كيف يتم الدفع والتوصيل؟');
+  expect(answered).toContain(QUESTION);
   expect(answered).not.toContain('**');
   expect(answered).not.toMatch(/(^|\n)#{1,6} /);
   expect(answered).not.toMatch(ARABIC_INDIC_DIGITS);
