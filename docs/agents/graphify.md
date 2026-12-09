@@ -46,13 +46,14 @@ shared Git hook is installed by it.
    use approved read-only host process inspection to check the exact root.
 
    The launcher uses Graphify's own watcher, handler, debounce and rebuild loop.
-   On Linux it supplies watchdog's `event_filter` for file creation, modification,
-   metadata changes, move, deletion and close-after-write. Filtering read-only events here keeps
-   recursive registration from flooding the kernel's inotify queue with its own
-   directory open/close events. Graphify's handler-only filter runs too late to
-   prevent this on a dependency-heavy checkout. Other platforms keep Graphify's
-   observer unchanged. Use the launcher rather than the raw `graphify watch`
-   command; changing `.graphifyignore` alone does not change OS subscriptions.
+   Since 0.9.129 Graphify passes watchdog an `event_filter` that keeps read-only
+   inotify events out of the subscription (upstream #5033), so recursive
+   registration no longer floods the kernel queue, and it watches each new
+   directory through the directory events in that filter. On Linux the launcher
+   adds metadata changes (`touch`, chmod) to Graphify's filter, which leaves them
+   out. Other platforms keep Graphify's observer unchanged. Use the launcher rather
+   than the raw `graphify watch` command, whose piped output holds back its
+   startup line.
 
 Keep `graphify-out/` local and ignored. Build a fresh graph in each worktree;
 do not share a writable graph or cache, copy root markers, or modify shared Git
@@ -100,7 +101,8 @@ launcher or watcher dependencies. On Linux this checks startup over a large
 idle dependency tree, then verifies automatic graph updates after a source
 edit, a metadata-only change, a new directory/file and a directory move. Temporary fixtures and logs
 are retained under the printed `/tmp/graphify-watch-test-*` paths. Pass
-`--native` to reproduce the unfiltered upstream watcher failure on Linux.
+`--native` to run the raw `graphify watch` instead; with 0.9.129 it fails at
+startup because piped output holds back its startup line.
 
 ## Limits of this trial
 
@@ -108,7 +110,7 @@ Only local AST extraction and official CLI/watch behavior were tested. The
 ignore rules exclude the current document/media formats; inspect detection when
 new formats are introduced. Semantic indexing requires its own evaluation.
 No shared hooks, global skill edits or copied baseline graphs were installed.
-The Linux subscription workaround in the project launcher was added after the
-trial; its regression check covers the dependency-heavy startup that the original
-trial did not. Codex follows this lifecycle through agent instructions, not an
+The project launcher's Linux event filter was added after the trial; since
+Graphify 0.9.129 it only extends Graphify's own filter. Its regression check
+covers the dependency-heavy startup that the original trial did not. Codex follows this lifecycle through agent instructions, not an
 enforced pre-tool hook. See the trial report for the original coverage and costs.
