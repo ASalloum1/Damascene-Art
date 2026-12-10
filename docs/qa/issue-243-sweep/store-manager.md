@@ -36,13 +36,13 @@ item to its lane.
 
 | Id | Checkbox in #243 | Test (file:lines) | Red before the fix | Fix commit | Green run |
 | --- | --- | --- | --- | --- | --- |
-| S1 | Expense entry succeeds with the category the list shows (branch and online manager) | `tests/expenses-vendors.e2e.ts:107-128` (both personas) | `243-sm-s1-red`: the saved row never appeared (`toHaveCount` expected 1, observed 0) for `store-manager` and `online-manager`; the trace shows a 422 asking to check the fields | `492ea98d` | `243-sm-s1-green`: 4 of 4 passed |
+| S1 | Expense entry succeeds with the category the list shows (branch and online manager) | `tests/expenses-vendors.e2e.ts:107-128` (both personas) | `243-sm-s1-red`: the saved row never appeared (`toHaveCount` expected 1, observed 0) for `store-manager` and `online-manager`; the trace shows a 422 asking to check the fields | `492ea98d` | `243-sm-s1-green`: 4 of 4 passed; rerun at the final tree `243-sm-s1-final`: 4 of 4 |
 | S2 | POS: open elsewhere (409) shows Arabic text and retry; «بيع جديد» and «العودة للتعديل» show failures | `tests/pos-sales.e2e.ts:490-550` | `243-sm-s2-red`: no alert «نقطة البيع مفتوحة في تبويب أو جهاز آخر» (no node) while the lease answered 409. `243-sm-s2-red2`: no alert for a failed return to editing; the 409 on confirm showed «Available stock changed.» instead of the Arabic text; no «تعذّر بدء بيع جديد، أعد المحاولة.» | `1108a908` | `243-sm-s2-green`: `pos-sales.e2e.ts` 4 of 4 passed |
 | S3 | Returns: no «الخزينة الحالية · 0» before a search; Arabic damage types and order status; non-delivered order message | `tests/returns.e2e.ts:167-228`; `ReturnWorkflowSystemTest.php:66-73` (`order_status`), `:188` (`status_label`) | `243-sm-s3s4-red`: treasury text present before a search (count 1, expected 0); the alert read «تعذّر فتح الطلب. راجع الرقم وحاول مرة أخرى.» instead of «يمكن إرجاع الطلبات المسلّمة فقط»; no «· تم التسليم»; the damaged unit read `handling_damage` (2 assertions). Backend: `data.order.status_label` was null, and the 422 had no `order_status` key | `5cabdef2` (the E2E test landed with `28a29b06`) | `243-sm-s3s4-green`: `returns.e2e.ts` 2 of 2 passed; backend filter green (see Checks) |
 | S4 | A draft return visit can be deleted before confirming | `ReturnWorkflowSystemTest.php:632-680` (deleted, confirmed refused 409, other branch refused 404); `tests/returns.e2e.ts:167-228` (button, dialog, API) | Backend: every DELETE answered 405, because the route did not exist. The E2E's missing «حذف المسودة» button (`LOCATOR_NOT_FOUND`) shows the feature was absent; it does not count as a behavioural red | `28a29b06` | backend filter green; `243-sm-s3s4-green` |
 | S5 | Phone scanner after 401 returns to pairing; «الربط غير متاح» clears after success | `tests/phone-repeat-video.e2e.ts:117-145` | `243-sm-s5s6-red`: «الربط غير متاح حالياً.» stayed visible after a successful heartbeat; «امسح رمز الاقتران من اللابتوب للبدء.» absent after the 401 | `5f4f7e9c` | `243-sm-s5s6-green`: `phone-repeat-video.e2e.ts` 4 of 4 passed |
 | S6 | Phone scanner: a non-store QR shows the desktop camera's warning | `tests/phone-repeat-video.e2e.ts:147-187`; `tests/scan-presentation.test.mjs:26-32` | `243-sm-s5s6-red`: no status «هذا الرمز ليس ملصق صنف من الفن الدمشقي.» (no node). Unit: `observe` returned `null` for `https://example.com/menu` | `1f4f3d79` | `243-sm-s5s6-green`; `npm run test:unit` 14 of 14 |
-| S7 | A revoked phone leaves the list (verify) | `backend/tests/Feature/Pos/PhonePairingTest.php:117-118` (in the test at `:102`) | It already worked, so the check was broken on purpose. Replacing the `token_id` foreign key with a plain column in `2026_12_04_000001_create_pos_phone_pairing_tables.php` gave `PhonePairingTest.php:117`, "Failed asserting that actual size 1 matches expected size 0." The migration was then restored, with no diff | `c0427a4e` (test only) | `phpunit --filter test_manager_can_rename_and_revoke_a_paired_phone`: OK, 1 test, 17 assertions |
+| S7 | A revoked phone leaves the list (verify) | `backend/tests/Feature/Pos/PhonePairingTest.php:117-118` (in the test at `:102`) | It already worked, so the check was broken on purpose. Replacing the `token_id` foreign key with a plain column in `2026_12_04_000001_create_pos_phone_pairing_tables.php` gave `PhonePairingTest.php:117`, "Failed asserting that actual size 1 matches expected size 0." The migration was then restored, with no diff. The evidence is at API level, not the UI list | `c0427a4e` (test only) | `phpunit --filter test_manager_can_rename_and_revoke_a_paired_phone`: OK, 1 test, 17 assertions |
 | S9 | Uncalled store-manager API code and routes are deleted or wired | `StoreManagerPortalTest.php:118-132` | `GET inventory`, `GET reports` and `POST pos/sales` answered 200 instead of 404 | `81d95d61` | backend filter green |
 
 ## Notes and decisions
@@ -103,9 +103,25 @@ item to its lane.
 | `npm run test:unit` (store-manager) | 14 of 14 |
 | ESLint on the changed store-manager files, and the pre-commit hook on each commit | pass |
 | Dependent E2E: `phone-pairing.e2e.ts` (`243-sm-dep-phone-pairing`), `pos-draft-recovery.e2e.ts` (`243-sm-dep-pos-draft-recovery`) | 6 of 6 and 2 of 2 passed, `modelTokens 0` |
+| Dependent E2E: `qr-finder-regression.e2e.ts` (`243-sm-dep-qr-finder`), which tests the ZXing decoder, not the modal's warning | 2 of 2 passed, `modelTokens 0` |
 | `npm run lint` (store-manager) | 0 errors; 1 warning in `MarketingScenePage.jsx:344`, which predates this branch |
 | Vite build into a temporary folder | pass; the chunk-size notice predates this branch |
 | `php artisan test` (whole backend) | 693 tests, 0 failures, 8806 assertions; 688 carry the missing-`.env` warning |
+| `vendor/bin/phpunit --display-warnings` (whole backend) | `OK (693 tests, 8806 assertions)`, no warnings, so the artisan warnings are only the missing `.env` |
+
+## Left unfixed or unverified
+
+- **`order` key in update and confirm.** `CustomerReturnService::updateDraft`
+  and `confirmVisit` still refuse an order that is no longer delivered under
+  the key `order`. That happens only when an order's status changes after
+  its draft was created. The page then shows its generic save or confirm
+  copy, not «يمكن إرجاع الطلبات المسلّمة فقط».
+- **Desktop camera warning.** No test reaches the warning in
+  `PosCameraScannerModal`. The change only moved the check and its text into
+  `isStoreLabel` and `notStoreLabelMessage`, which keep the same pattern (any
+  letter case) and the same Arabic and English text.
+- **S7.** The evidence is at API level: the device list is empty and the row
+  is gone. No UI test checks the paired-phones list after a revoke.
 
 ## Open questions for the owner
 
