@@ -1,6 +1,9 @@
 // Real product-images API client (talks to the Laravel backend).
 //
-// All five exports return Promises and throw `ApiError` on non-2xx responses.
+// Every export returns a Promise and throws `ApiError` on non-2xx responses
+// or when the server cannot be reached (`status` 0). The error's `message` is
+// the page's own copy (#243), never the server's text, which stays on
+// `serverMessage`; the gallery picks its field copy from `status` and `body`.
 // Laravel-style envelopes ({ data: ... }) are unwrapped defensively so the
 // caller always receives the inner payload.
 //
@@ -10,6 +13,7 @@
 // available; otherwise it uses the plain `fetch` path.
 
 import { apiBaseUrl } from '../config/index.js';
+import { createApiError } from '../../../shared/apiErrorMessages.mjs';
 import { staffSession } from '../../../shared/browserStaffSession.mjs';
 import { createStaffUpload } from '../../../shared/staffUpload.mjs';
 
@@ -58,6 +62,13 @@ const staffUpload = createStaffUpload({
   },
 });
 
+function connectionError(error, signal) {
+  if (error?.name === 'AbortError' || signal?.aborted) return error;
+  const failure = createApiError(0, null, {}, ApiError);
+  failure.cause = error;
+  return failure;
+}
+
 /**
  * Internal fetch helper. Uses the staff cookie session and asks for JSON.
  * Throws ApiError on non-2xx.
@@ -77,15 +88,17 @@ async function request(path, opts = {}) {
   }
 
   const init = { ...opts, headers };
-  const response = await staffSession.request(path, init);
+  let response;
+  try {
+    response = await staffSession.request(path, init);
+  } catch (error) {
+    throw connectionError(error, opts.signal);
+  }
 
   const body = await parseBody(response);
 
   if (!response.ok) {
-    const message =
-      (body && typeof body === 'object' && body.message) ||
-      `Request failed with status ${response.status}`;
-    throw new ApiError(message, response.status, body);
+    throw createApiError(response.status, body, {}, ApiError);
   }
 
   return unwrap(body);
@@ -119,10 +132,15 @@ export async function upload(productId, files, options = {}) {
     });
   }
 
-  const response = await staffUpload(`/api/online-manager/products/${productId}/images`, formData, onProgress, signal);
+  let response;
+  try {
+    response = await staffUpload(`/api/online-manager/products/${productId}/images`, formData, onProgress, signal);
+  } catch (error) {
+    throw connectionError(error, signal);
+  }
   if (response.status === 401) await staffSession.check();
   const parsed = await parseBody(response);
-  if (!response.ok) throw new ApiError(parsed?.message || `Request failed with status ${response.status}`, response.status, parsed);
+  if (!response.ok) throw createApiError(response.status, parsed, {}, ApiError);
   try { onProgress({ loaded: 1, total: 1, percent: 100 }); } catch { /* Consumer callback errors do not change upload results. */ }
   return unwrap(parsed);
 }
