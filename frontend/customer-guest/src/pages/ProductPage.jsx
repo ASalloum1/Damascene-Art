@@ -13,6 +13,7 @@ import { OWN_REVIEW_ID } from '../components/reviews/reviewCopy.js';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { fetchProductReviews, fetchSimilarProducts } from '../api/catalogApi.js';
+import { useWishlistToggle } from '../hooks/useWishlist.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import styles from './ProductPage.module.css';
@@ -29,8 +30,7 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
   const [error, setError] = useState('');
   const [isAddingToCart, setIsAddingToCart] = useState(false);
   const [addToCartMessage, setAddToCartMessage] = useState('');
-  const [isAddingToWishlist, setIsAddingToWishlist] = useState(false);
-  const [wishlistMessage, setWishlistMessage] = useState('');
+  const wishlist = useWishlistToggle(activeProductId);
   // Keyed by product so a list for the previous product never shows on the next one.
   const [similar, setSimilar] = useState({ productId: null, products: [] });
   const similarProducts = similar.productId === activeProductId ? similar.products : [];
@@ -182,47 +182,6 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
       setAddToCartMessage(`خطأ: ${err.message}`);
     } finally {
       setIsAddingToCart(false);
-    }
-  };
-
-  const handleAddToWishlist = async () => {
-    if (!selectedProductId) {
-      setWishlistMessage('خطأ: لم يتم تحديد المنتج');
-      return;
-    }
-
-    setIsAddingToWishlist(true);
-    setWishlistMessage('');
-
-    try {
-      const wishlistUrl = `${baseUrl}/api/customers/wish-lists`;
-      const response = await customerFetch(
-        wishlistUrl,
-        buildRequestInit({
-          method: 'POST',
-
-          body: JSON.stringify({
-            product_id: selectedProductId,
-          }),
-        }),
-      );
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || `خطأ: ${response.status}`);
-      }
-
-      await response.json();
-      setWishlistMessage('✓ تم إضافة المنتج للمفضلة بنجاح');
-
-      // Clear message after 2 seconds
-      setTimeout(() => {
-        setWishlistMessage('');
-      }, 2000);
-    } catch (err) {
-      setWishlistMessage(`خطأ: ${err.message}`);
-    } finally {
-      setIsAddingToWishlist(false);
     }
   };
 
@@ -385,11 +344,12 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
             </Button>
             <Button
               variant="outline"
-              icon={<Heart size={16} />}
-              onClick={handleAddToWishlist}
-              disabled={isAddingToWishlist}
+              icon={<Heart size={16} fill={wishlist.saved ? 'currentColor' : 'none'} />}
+              onClick={() => void wishlist.toggle()}
+              disabled={wishlist.busy}
+              aria-pressed={wishlist.saved}
             >
-              {isAddingToWishlist ? 'جاري الإضافة...' : 'أضف للمفضلة'}
+              {wishlist.saved ? 'في المفضلة' : 'أضف للمفضلة'}
             </Button>
           </div>
 
@@ -404,20 +364,6 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
               aria-live="polite"
             >
               {addToCartMessage}
-            </p>
-          )}
-
-          {wishlistMessage && (
-            <p
-              className={
-                wishlistMessage.includes('خطأ')
-                  ? styles.statusError
-                  : styles.statusSuccess
-              }
-              role="status"
-              aria-live="polite"
-            >
-              {wishlistMessage}
             </p>
           )}
 

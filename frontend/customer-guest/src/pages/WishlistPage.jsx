@@ -8,10 +8,13 @@ import { Button } from '../components/Button.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { mapCatalogProduct } from '../api/catalogApi.js';
+import { replaceWishlist, setWishlisted, useWishlistState } from '../hooks/useWishlist.js';
 import styles from './WishlistPage.module.css';
 
 export function WishlistPage({ onNavigate }) {
-  const { baseUrl } = useApi();
+  const { baseUrl, session } = useApi();
+  const customerId = session.user?.id ?? null;
+  const wishlist = useWishlistState();
   const [wishlistItems, setWishlistItems] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
@@ -46,8 +49,9 @@ export function WishlistPage({ onNavigate }) {
 
       const wishLists = data?.data?.wish_lists;
       if (!Array.isArray(wishLists)) throw new Error('فشل تحميل قائمة المفضلة');
-      // The cards read the same product shape as every other list; the row id removes it.
-      setWishlistItems(wishLists.map((row) => ({ ...mapCatalogProduct(row.product), wishlistId: row.id })));
+      // These rows are the customer's whole list: every heart reads them too.
+      replaceWishlist(customerId, wishLists);
+      setWishlistItems(wishLists.map((row) => mapCatalogProduct(row.product)));
     } catch (err) {
       if (controller.signal.aborted) return;
       setError(err.message || 'فشل تحميل قائمة المفضلة');
@@ -57,24 +61,26 @@ export function WishlistPage({ onNavigate }) {
         if (wishlistRequestRef.current === controller) wishlistRequestRef.current = null;
       }
     }
-  }, [baseUrl]);
+  }, [baseUrl, customerId]);
 
   useEffect(() => {
     void fetchWishlist();
     return () => wishlistRequestRef.current?.abort();
   }, [fetchWishlist]);
 
-  const handleRemove = async (wishlistId) => {
-    if (!wishlistId || removingId) return;
-    setRemovingId(wishlistId);
+  // A product removed here or from its card heart leaves the list at once.
+  const shownItems = wishlist.owner === customerId && wishlist.status === 'ready'
+    ? wishlistItems.filter((product) => wishlist.rows[product.id] != null)
+    : wishlistItems;
+
+  const handleRemove = async (productId) => {
+    if (removingId) return;
+    setRemovingId(productId);
     setRemoveError('');
     try {
-      const response = await customerFetch(`${baseUrl}/api/customers/wish-lists/${wishlistId}`, { method: 'DELETE' });
-      // 404: the row is already gone (removed in another tab), so drop it here too.
-      if (!response.ok && response.status !== 404) throw new Error(`status ${response.status}`);
-      setWishlistItems((prev) => prev.filter((p) => p.wishlistId !== wishlistId));
+      await setWishlisted(baseUrl, productId, false);
     } catch (err) {
-      console.error('WishlistPage.handleRemove: wishlist removal failed', { wishlistId, message: err?.message });
+      console.error('WishlistPage.handleRemove: wishlist removal failed', { productId, message: err?.message });
       setRemoveError('تعذّرت إزالة المنتج من المفضلة، حاول مرة أخرى.');
     } finally {
       setRemovingId(null);
@@ -113,7 +119,7 @@ export function WishlistPage({ onNavigate }) {
 
       {removeError ? <p className={styles.removeError} role="alert">{removeError}</p> : null}
 
-      {wishlistItems.length === 0 ? (
+      {shownItems.length === 0 ? (
         <EmptyState
           icon={Heart}
           title="معرض تفضيلاتكم فارغ حالياً"
@@ -123,7 +129,7 @@ export function WishlistPage({ onNavigate }) {
         />
       ) : (
         <div className={styles.grid}>
-          {wishlistItems.map((product) => (
+          {shownItems.map((product) => (
             <div key={product.id} className={styles.cardWrap}>
               <ProductCard
                 product={product}
@@ -133,8 +139,8 @@ export function WishlistPage({ onNavigate }) {
                 variant="outline"
                 size="sm"
                 icon={<Heart size={14} fill="currentColor" />}
-                onClick={() => handleRemove(product.wishlistId)}
-                disabled={removingId === product.wishlistId}
+                onClick={() => handleRemove(product.id)}
+                disabled={removingId === product.id}
                 ariaLabel={`إزالة ${product.name} من المفضلة`}
                 full
               >

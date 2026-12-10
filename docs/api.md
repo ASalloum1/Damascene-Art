@@ -237,9 +237,9 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/customers/addresses` | Address book page and checkout saved-address selector. |
 | `POST` | `/customers/addresses` | Add-address modal or address book form. |
 | `POST` | `/customers/addresses/delete` | Delete-address action in account or checkout. |
-| `GET` | `/customers/wish-lists` | Wishlist page load. |
-| `POST` | `/customers/wish-lists` | Heart/favorite button on product cards and product details page. |
-| `DELETE` | `/customers/wish-lists/{wishList}` | Remove button on the wishlist page. |
+| `GET` | `/customers/wish-lists` | Wishlist page load, and once per signed-in customer for the saved state of every product card heart and the product page button. |
+| `POST` | `/customers/wish-lists` | Heart on product cards and the product page button, when the product is not saved. |
+| `DELETE` | `/customers/wish-lists/{wishList}` | Remove button on the wishlist page, and the heart or product page button of a saved product. |
 | `POST` | `/customers/product-carts` | Add-to-cart button on product cards and product details page. |
 | `POST` | `/customers/product-carts/delete` | Remove-line-item action on the cart page. |
 | `POST` | `/customers/product-carts/plus-one` | Cart page quantity increment control. |
