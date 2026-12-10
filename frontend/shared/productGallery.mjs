@@ -374,8 +374,8 @@ export function galleryErrorMessage(error, lang = 'ar', maxImages = MAX_GALLERY_
         : 'تبقى صور الصنف المحفوظة ضمن الطلب. استخدم «إبقاء الصورة» لإلغاء الحذف.';
     case 'gallery-changed':
       return en
-        ? 'The gallery changed in another window. Close this window and open it again.'
-        : 'تغيّر المعرض في نافذة أخرى. أغلق هذه النافذة وافتحها مجدداً.';
+        ? 'The gallery changed in another window. Check the photos shown now and try again.'
+        : 'تغيّر المعرض في نافذة أخرى. راجع الصور المعروضة الآن ثم حاول مجدداً.';
     case 'replacement':
       return en
         ? 'Choose another photo in this gallery to become the primary.'

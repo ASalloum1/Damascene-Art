@@ -102,7 +102,11 @@ test('a failed live gallery save is explained in the staff language, never in th
   );
   assert.equal(
     gallerySaveErrorMessage(rejected({ order: ['Reorder must include every product image exactly once.'] }), [], 'ar'),
-    'تغيّر المعرض في نافذة أخرى. أغلق هذه النافذة وافتحها مجدداً.',
+    'تغيّر المعرض في نافذة أخرى. راجع الصور المعروضة الآن ثم حاول مجدداً.',
+  );
+  assert.equal(
+    gallerySaveErrorMessage(rejected({ order: ['Reorder must include every product image exactly once.'] }), [], 'en'),
+    'The gallery changed in another window. Check the photos shown now and try again.',
   );
   assert.equal(
     gallerySaveErrorMessage(rejected({ replacement_image_id: ['Choose another image in this gallery.'] }), [], 'en'),
