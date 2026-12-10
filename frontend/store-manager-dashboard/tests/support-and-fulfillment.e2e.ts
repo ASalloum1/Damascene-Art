@@ -396,7 +396,9 @@ test('an Admin note on a fulfillment task reaches the open branch thread without
   });
   expect(sent.status).toBe(201);
 
-  await expect(screen.getByText(note)).toBeVisible({ timeout: 10_000 });
+  // The open thread shows it, and the task list shows it as the task's latest message.
+  await expect(screen.getByText(note)).toHaveCount(2, { timeout: 10_000 });
+  await expect(screen.getByText(note).last()).toBeVisible();
   expect(subscribed).toBe(true);
 });
 
