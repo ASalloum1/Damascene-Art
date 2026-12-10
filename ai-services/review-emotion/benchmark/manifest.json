@@ -1,6 +1,29 @@
 {
   "schema_version": 1,
   "about": "Written by python -m review_emotion.benchmark.freeze (splits) and pilot reveal --record (pilot). Never edit by hand. See docs/academic/review-emotion/labelling-protocol.md.",
-  "emotions": ["joy", "sadness", "anger", "fear", "disgust", "surprise"],
-  "splits": {}
+  "emotions": [
+    "joy",
+    "sadness",
+    "anger",
+    "fear",
+    "disgust",
+    "surprise"
+  ],
+  "splits": {},
+  "pilot": {
+    "revealed_at": "2026-12-10",
+    "ratings": {
+      "claude-opus-5-5": {
+        "usable": 7,
+        "usable_after_edits": 2,
+        "unusable": 1
+      },
+      "gemini-4-neon": {
+        "usable": 10,
+        "usable_after_edits": 0,
+        "unusable": 0
+      }
+    },
+    "syrian_writer": "both"
+  }
 }
