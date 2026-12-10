@@ -17,7 +17,7 @@ class WishListService
         return WishList::query()
             ->where('customer_id', $customer->id)
             ->whereHas('product', fn ($query) => $query->customerVisible())
-            ->with('product')
+            ->with('product.category')
             ->latest('id')
             ->get();
     }

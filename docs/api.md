@@ -1474,13 +1474,19 @@ Success `200`:
         "products_id": 1,
         "product": {
           "id": 1,
-          "name": "Handmade Table"
+          "name": "Handmade Table",
+          "category": {
+            "id": 2,
+            "name": "Traditional Gifts"
+          }
         }
       }
     ]
   }
 }
 ```
+
+Each `product` carries its `category`, which the wishlist page shows by name.
 
 ### POST `/customers/wish-lists`
 
