@@ -51,8 +51,12 @@ const PAYMENT_OPTIONS = [
 ];
 
 const PAGE_SIZE = 10;
-const EMPTY_SELECTION = [];
-const NOOP = () => {};
+
+// Sortable columns (#243): the amount, and the date the order was placed.
+const SORT_VALUE = {
+  amount: (row) => row.amount,
+  date: (row) => Date.parse(row.date) || 0,
+};
 
 // Order status → timeline step index; cancelled and returned leave the line.
 const TIMELINE_STEPS = ['new', 'processing', 'shipped', 'completed'];
@@ -105,6 +109,7 @@ export default function OrdersManagementPage({ navigationOptions = {} }) {
   const [paymentFilter, setPayment] = useState('');
   const [page, setPage]             = useState(1);
   const [pageSize, setPageSize]     = useState(PAGE_SIZE);
+  const [sort, setSort]             = useState({ key: '', direction: 'asc' });
 
   // Details modal
   const [viewOrder, setViewOrder]       = useState(null);
@@ -202,9 +207,16 @@ export default function OrdersManagementPage({ navigationOptions = {} }) {
     });
   }, [orders, activeTab, search, storeFilter, paymentFilter]);
 
+  const sorted = useMemo(() => {
+    const value = SORT_VALUE[sort.key];
+    if (!value) return filtered;
+    const factor = sort.direction === 'desc' ? -1 : 1;
+    return [...filtered].sort((a, b) => (value(a) - value(b)) * factor);
+  }, [filtered, sort]);
+
   const pagedRows = useMemo(
-    () => filtered.slice((page - 1) * pageSize, page * pageSize),
-    [filtered, page, pageSize],
+    () => sorted.slice((page - 1) * pageSize, page * pageSize),
+    [sorted, page, pageSize],
   );
 
   const resetFilters = () => {
@@ -414,9 +426,12 @@ export default function OrdersManagementPage({ navigationOptions = {} }) {
           <DataTable
             headers={headers}
             rows={pagedRows}
-            selectable
-            selected={EMPTY_SELECTION}
-            onSelectChange={NOOP}
+            sortKey={sort.key}
+            sortDirection={sort.direction}
+            onSort={(key, direction) => {
+              setSort({ key, direction });
+              setPage(1);
+            }}
             loading={isLoading}
             emptyState={
               orders.length === 0 ? (
