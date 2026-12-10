@@ -113,7 +113,7 @@ Text-only decisions that govern screens with no prototype: [#58](https://github.
 - «أصداء الرضا» as the home section name: now «آراء زبائننا» (ADR 0031).
 - The customer sign-in page's «نسيت كلمة المرور؟», Google and Facebook links ([#96](https://github.com/ASalloum1/Damascene-Art/issues/96#issuecomment-7594475341)).
 - Every prototype's `?variant=` switcher, role/language/theme switcher bars, `empty=1` toggles and stand-in data.
-- Arabic-Indic digits (٠–٩) wherever an older reference shows them (for example the notification count in `R-EXP`, and `R-A`, `R-INV`, `R-QR`): replaced by 0–9 everywhere ([#57](https://github.com/ASalloum1/Damascene-Art/issues/57#issuecomment-7189786741)).
+- Arabic-Indic digits (٠–٩) wherever a reference shows them (for example the notification count in `R-EXP`, and the counts, ratings and percentages of `R-RM` at `b2d2aaef`): digits are 0–9 everywhere ([#57](https://github.com/ASalloum1/Damascene-Art/issues/57#issuecomment-7189786741), #157 item 11). #96's approval of `R-RM` does not mention digits.
 - Admin sidebars with 12 items in `R-HOME` and earlier references: 13 items since ADR 0019 (`R-192`).
 
 ## Screen register by batch
@@ -345,7 +345,7 @@ Use the method in [`INDEX.md`](../../design-references/approved/INDEX.md): archi
 
 ### Real-app prototypes (`R-PC`, `R-RM`, `R-CR`, `R-SUP`)
 
-These are variants inside the real pages and read the API. Run them the way #230 captured its reference side: archive the approved commit into a temporary folder, install the backend (`composer install`) and the app (`npm ci`; for the store dashboard also `npm run verify:zxing-patch`), copy a scratch test into that tree's `tests/zz-*.e2e.ts`, and run it through the app's own E2E config, which starts a seeded SQLite database, PHP and Vite on free ports. Set `E2E_DATABASE_PATH` to a fresh file and hold the shared lock: `flock ~/.cache/damascene-art/e2e.lock timeout 45m npx e2e run …`. Pages and queries:
+These are variants inside the real pages and read the API. Run them the way #230 captured its reference side: archive the approved commit into a temporary folder (`backend`, `frontend`, `tools`, and `ai-services/scene-generation/app/themes.py`, which the E2E stack reads at startup), install the backend (`composer install`) and the app (`npm ci`; for the store dashboard also `npm run verify:zxing-patch`), copy a scratch test into that tree's `tests/zz-*.e2e.ts`, and run it through the app's own E2E config, which starts a seeded SQLite database, PHP and Vite on free ports. Set `E2E_DATABASE_PATH` to a fresh file and hold the shared lock: `flock ~/.cache/damascene-art/e2e.lock timeout 45m npx e2e run …`. Pages and queries:
 
 | Ref | App | Page |
 | --- | --- | --- |
@@ -432,6 +432,6 @@ Each real-app reference was archived from its commit (`backend`, `frontend`, `to
 | Ref | Commit | Page | Result |
 | --- | --- | --- | --- |
 | `R-SUP` | `dda614cd` | `/messages?tab=support&variant=B` (served at the app root in the E2E stack) | Passed (1 test, 5.5 s). «الرسائل» with the «دعم الزبائن» tab selected, the empty support list, and the variant bar naming layout B («صندوق مرتّب حسب الاستلام») and photo C. Covers #166. |
-| `R-RM` | `b2d2aaef` | `/reviews?variant=B` | Pending at the time of this commit. |
+| `R-RM` | `b2d2aaef` | `/reviews?variant=B` | Page started; the test failed on its own second locator. The variant toolbar check passed, then the exact-text check for «تنتظر قراراً» found no node because the pill reads «٥ تنتظر قراراً». The failure screenshot shows board B: navy header with the red pill, the stats and star-distribution cards, the segments («تحتاج قراراً», «متأخرة», «منشورة», «مخفية», «الكل»), the queue beside the review panel with its three cards («القرار», «رد علني», «تواصل خاص»), and the bar naming B («قائمة ولوحة مراجعة»). Not rerun. Covers #168. |
 
 The store-dashboard side of these real-app references (the online manager's pages) and the customer side (`R-CR`, `R-PC`) were not started for this register; the store dashboard's install also applies its ZXing patch, which this check did not exercise.
