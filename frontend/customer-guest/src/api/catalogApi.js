@@ -2,6 +2,7 @@
 //   GET /api/customers/categories                      -> data.categories: Category[]
 //   GET /api/customers/categories/{category}/products  -> data.category, data.products
 //   GET /api/customers/search?q=&category_id=&store_id= -> data.query, data.products
+//   GET /api/customers/products/{product}/similar      -> data.products
 // Products from the last two come from CustomerPortalService::mapCatalogProduct.
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { readJson } from '../utils/customerApi.js';
@@ -85,6 +86,19 @@ export async function searchProducts(baseUrl, { q, categoryId, storeId } = {}, s
     `${baseUrl}/api/customers/search${query ? `?${query}` : ''}`,
     signal,
     'searchProducts',
+  );
+  return (Array.isArray(data.products) ? data.products : []).map(mapCatalogProduct);
+}
+
+/**
+ * Up to four in-stock products like this one (FR-021): same category first,
+ * then the closest price within 20%. A hidden or unknown product throws with status 404.
+ */
+export async function fetchSimilarProducts(baseUrl, productId, signal) {
+  const data = await getJson(
+    `${baseUrl}/api/customers/products/${encodeURIComponent(productId)}/similar`,
+    signal,
+    'fetchSimilarProducts',
   );
   return (Array.isArray(data.products) ? data.products : []).map(mapCatalogProduct);
 }

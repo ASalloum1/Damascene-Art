@@ -89,3 +89,25 @@ test('a guest sorts the shop by price and filters it by category', async ({ app,
   await expect(products).toContainText(CATEGORY_PRODUCTS);
   await expect(main.getByRole('button', 'Mosaic Mirror')).toHaveCount(0);
 });
+
+// FR-021: same category first, then the closest price within 20%. In the seeded
+// catalog Copper Tray and Damascus Lantern are the two Traditional Gifts.
+test('a product page suggests similar catalog products and opens one', async ({ app, screen }) => {
+  const header = screen.getByRole('banner');
+  const main = screen.getByRole('main');
+  const similar = main.getByRole('region', 'منتجات مشابهة');
+
+  await app.open('/');
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
+  await main.getByRole('list', 'المنتجات').getByRole('button', 'Copper Tray').tap();
+  await expect(main.getByRole('heading', 'Copper Tray', { level: 1 })).toBeVisible({ timeout: 10_000 });
+
+  await expect(similar.getByRole('button', 'Damascus Lantern')).toBeVisible({ timeout: 10_000 });
+  await expect(similar.getByRole('button', 'Copper Tray')).toHaveCount(0);
+  await expect(similar.getByText('صندوق خشب مطعّم بالصدف')).toHaveCount(0);
+
+  await similar.getByRole('button', 'Damascus Lantern').tap();
+  await expect(main.getByRole('heading', 'Damascus Lantern', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(similar.getByRole('button', 'Copper Tray')).toBeVisible({ timeout: 10_000 });
+  await expect(similar.getByRole('button', 'Damascus Lantern')).toHaveCount(0);
+});

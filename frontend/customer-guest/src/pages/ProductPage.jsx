@@ -12,7 +12,7 @@ import { ProductCard } from '../components/ProductCard.jsx';
 import { InputField } from '../components/InputField.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
-import { products } from '../data/index.js';
+import { fetchSimilarProducts } from '../api/catalogApi.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import styles from './ProductPage.module.css';
@@ -57,6 +57,9 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const [reviewSubmitMessage, setReviewSubmitMessage] = useState('');
   const [reviewSubmitStatus, setReviewSubmitStatus] = useState('idle'); // 'idle' | 'success' | 'error'
+  // Keyed by product so a list for the previous product never shows on the next one.
+  const [similar, setSimilar] = useState({ productId: null, products: [] });
+  const similarProducts = similar.productId === activeProductId ? similar.products : [];
   const thumbnailsRef = useRef(null);
 
   const isLoggedIn = Boolean(session.user);
@@ -124,6 +127,20 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
     void fetchProductDetails(controller.signal);
     return () => controller.abort();
   }, [fetchProductDetails]);
+
+  useEffect(() => {
+    if (!activeProductId) return undefined;
+    const controller = new AbortController();
+    fetchSimilarProducts(baseUrl, activeProductId, controller.signal)
+      .then((products) => setSimilar({ productId: activeProductId, products }))
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        // The section is a suggestion: without it the page still works, so it stays hidden.
+        console.error('ProductPage: similar products request failed', { productId: activeProductId, status: err?.status });
+        setSimilar({ productId: activeProductId, products: [] });
+      });
+    return () => controller.abort();
+  }, [activeProductId, baseUrl]);
 
   const handleAddToCart = async () => {
     if (!selectedProductId) {
@@ -590,18 +607,20 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
       </div>
 
       {/* ── Related Products ── */}
-      <div className={styles.related}>
-        <SectionHeader title="منتجات مشابهة" />
-        <div className={styles.relatedGrid}>
-          {products.slice(1, 5).map((product) => (
-            <ProductCard
-              key={product.id}
-              product={product}
-              onNavigate={() => onNavigate?.('product', { productId: product.id })}
-            />
-          ))}
-        </div>
-      </div>
+      {similarProducts.length > 0 ? (
+        <section className={styles.related} aria-label="منتجات مشابهة">
+          <SectionHeader title="منتجات مشابهة" />
+          <div className={styles.relatedGrid}>
+            {similarProducts.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                onNavigate={() => onNavigate?.('product', { productId: product.id })}
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

@@ -246,6 +246,55 @@ class CustomerPortalService
     }
 
     /**
+     * Similar products for a product page (FR-021): products from the same
+     * category first, then others priced within 20% of this one, each group
+     * ordered by the closest price. Hidden and out-of-stock products are left out.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function similarProducts(int $productId, int $limit = 4): array
+    {
+        $product = Product::query()
+            ->customerVisible()
+            ->where('online_hidden', false)
+            ->find($productId);
+
+        if (! $product) {
+            throw new HttpException(404, 'Product not found.');
+        }
+
+        $price = $this->catalogPrice($product);
+        $low = $price * 0.8;
+        $high = $price * 1.2;
+
+        $candidates = Product::query()
+            ->customerVisible()
+            ->where('online_hidden', false)
+            ->whereKeyNot($product->id)
+            ->where(function ($query) use ($product, $low, $high): void {
+                $query
+                    ->where('category_id', $product->category_id)
+                    // Laravel binds floats as text, and COALESCE has no affinity to convert them in SQLite.
+                    ->orWhereRaw('COALESCE(new_price, old_price, 0) BETWEEN CAST(? AS DECIMAL(12, 2)) AND CAST(? AS DECIMAL(12, 2))', [$low, $high]);
+            })
+            ->with(['category.store', 'productImages'])
+            ->get();
+        $availability = $this->onlineInventoryService->customerAvailability($candidates);
+
+        return $candidates
+            ->filter(fn (Product $candidate): bool => ($availability[$candidate->id] ?? 0) > 0)
+            ->sortBy([
+                fn (Product $a, Product $b): int => ($b->category_id === $product->category_id) <=> ($a->category_id === $product->category_id),
+                fn (Product $a, Product $b): int => abs($this->catalogPrice($a) - $price) <=> abs($this->catalogPrice($b) - $price),
+                fn (Product $a, Product $b): int => $a->id <=> $b->id,
+            ])
+            ->take($limit)
+            ->map(fn (Product $candidate): array => $this->mapCatalogProduct($candidate, $availability[$candidate->id]))
+            ->values()
+            ->all();
+    }
+
+    /**
      * @return array<int, array<string, mixed>>
      */
     public function orders(Customer $customer): array
@@ -451,6 +500,11 @@ class CustomerPortalService
         ];
     }
 
+    private function catalogPrice(Product $product): float
+    {
+        return (float) ($product->new_price ?? $product->old_price ?? 0);
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -466,7 +520,7 @@ class CustomerPortalService
                 ->map(fn ($image) => ProductImagePath::url($image->image_path))
                 ->values()
                 ->all(),
-            'price' => (float) ($product->new_price ?? $product->old_price ?? 0),
+            'price' => $this->catalogPrice($product),
             'old_price' => $product->old_price,
             'new_price' => $product->new_price,
             'amount' => $amount ?? (int) $product->amount,
