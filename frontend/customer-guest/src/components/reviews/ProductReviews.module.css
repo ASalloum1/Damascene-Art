@@ -234,18 +234,13 @@
   color: var(--color-stone-mid);
 }
 
-/* ── Variant A ────────────────────────────────────────── */
-
-.aSection:focus,
+/* The section and the own-review panel take focus when the page jumps to them. */
 .bSection:focus,
-.cSection:focus,
 .bPanel:focus {
   outline: none;
 }
 
-.aTitle > div,
-.bTitle > div,
-.cHead > div > div {
+.bTitle > div {
   margin-block-end: 0;
 }
 
@@ -254,10 +249,9 @@
     padding: var(--space-4);
     border-radius: var(--radius-lg);
   }
-  
 }
 
-/* ── Variant B ────────────────────────────────────────── */
+/* ── Section layout: a sticky side column beside the list ── */
 .bSection {
   display: flex;
   flex-direction: column;
@@ -345,5 +339,3 @@
     overflow: visible;
   }
 }
-
-/* ── Variant C ────────────────────────────────────────── */

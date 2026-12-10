@@ -174,8 +174,7 @@
   object-fit: cover;
 }
 
-.orderMark,
-.orderMarkSm {
+.orderMark {
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
@@ -186,8 +185,7 @@
   color: var(--color-gold-dark);
 }
 
-.cardCompact .orderMark,
-.orderMarkSm {
+.cardCompact .orderMark {
   width: 40px;
   height: 40px;
 }
@@ -231,15 +229,12 @@
   cursor: pointer;
 }
 
-.textLink:focus-visible,
-.tab:focus-visible,
-.filter:focus-visible,
-.expand:focus-visible {
+.textLink:focus-visible {
   outline: none;
   box-shadow: var(--glow-gold);
 }
 
-/* ── B: status ledger ──────────────────────────────────── */
+/* ── Column titles ─────────────────────────────────────── */
 
 .groupTitle {
   display: flex;
@@ -255,7 +250,7 @@
   color: var(--color-gold-dark);
 }
 
-/* ── C: two columns ────────────────────────────────────── */
+/* ── Two columns: product reviews and store ratings ───── */
 .columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
