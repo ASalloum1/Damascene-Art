@@ -3,7 +3,10 @@
 //   GET /api/customers/categories/{category}/products  -> data.category, data.products
 //   GET /api/customers/search?q=&category_id=&store_id= -> data.query, data.products
 //   GET /api/customers/products/{product}/similar      -> data.products
-// Products from the last two come from CustomerPortalService::mapCatalogProduct.
+//   GET /api/customers/products/{product}/reviews      -> data.summary, data.reviews
+//   GET /api/customers/store-feedback/highlights       -> data.reviews
+// Products from search and similar come from CustomerPortalService::mapCatalogProduct;
+// reviews from CustomerReviewService, which returns visible reviews only (ADR 0031).
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { readJson } from '../utils/customerApi.js';
 
@@ -101,6 +104,43 @@ export async function fetchSimilarProducts(baseUrl, productId, signal) {
     'fetchSimilarProducts',
   );
   return (Array.isArray(data.products) ? data.products : []).map(mapCatalogProduct);
+}
+
+function mapPublicReview(review) {
+  return {
+    author: review.author ?? null,
+    rating: Number(review.rating) || 0,
+    text: review.text ?? '',
+    submittedAt: review.submitted_at ?? null,
+    reply: review.reply ?? null,
+  };
+}
+
+/**
+ * A product's visible reviews, newest first, and their summary. The summary's
+ * average is the one the product header shows. A hidden or unknown product throws with status 404.
+ */
+export async function fetchProductReviews(baseUrl, productId, signal) {
+  const data = await getJson(
+    `${baseUrl}/api/customers/products/${encodeURIComponent(productId)}/reviews`,
+    signal,
+    'fetchProductReviews',
+  );
+  const summary = data.summary ?? {};
+  return {
+    summary: {
+      average: toNumber(summary.average),
+      count: Number(summary.count) || 0,
+      distribution: summary.distribution ?? {},
+    },
+    reviews: (Array.isArray(data.reviews) ? data.reviews : []).map(mapPublicReview),
+  };
+}
+
+/** The newest published store ratings that have text, for the home page's testimonials. */
+export async function fetchStoreHighlights(baseUrl, signal) {
+  const data = await getJson(`${baseUrl}/api/customers/store-feedback/highlights`, signal, 'fetchStoreHighlights');
+  return (Array.isArray(data.reviews) ? data.reviews : []).map(mapPublicReview);
 }
 
 /** Formats a count with Arabic-Indic digits, as the rest of the site's Arabic copy does. */

@@ -7,12 +7,6 @@ export const categories = [
   { id: 'pottery', name: "فخار وخزف", count: 15 },
 ];
 
-export const testimonials = [
-  { name: "أحمد الشامي", text: "قطع فنية مذهلة! الجودة تفوق التوقعات والتغليف كان ممتازاً.", rating: 5, location: "دبي" },
-  { name: "Sarah Mueller", text: "Absolutely stunning craftsmanship. Each piece tells a story.", rating: 5, location: "Berlin" },
-  { name: "ليلى حسن", text: "أجمل هدية قدمتها لأمي! صندوق الصدف كان تحفة حقيقية.", rating: 5, location: "عمّان" },
-];
-
 export const navLinks = [
   { id: 'home', label: 'الرئيسية' },
   { id: 'shop', label: 'المتجر' },
