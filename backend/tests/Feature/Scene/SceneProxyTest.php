@@ -427,23 +427,24 @@ class SceneProxyTest extends TestCase
 
     public function test_previous_generations_never_include_another_customers_edits(): void
     {
-        [, $owner] = $this->createCustomer('owner@example.com');
-        [$other, $otherCustomer] = $this->createCustomer('other@example.com');
-        $own = $this->createScene($otherCustomer->id, ['prompt' => 'مشهدي']);
-        $this->createScene($owner->id, ['prompt' => 'مشهد غيري']);
-        $this->signInPortal($other);
+        [, $someoneElse] = $this->createCustomer('someone-else@example.com');
+        [$viewer, $viewerCustomer] = $this->createCustomer('viewer@example.com');
+        $viewersEdit = $this->createScene($viewerCustomer->id, ['prompt' => 'مشهدي']);
+        $this->createScene($someoneElse->id, ['prompt' => 'مشهد غيري']);
+        $this->signInPortal($viewer);
 
         $this->getJson('/api/customers/scene/customer-edits')
             ->assertOk()
             ->assertJsonCount(1, 'edits')
-            ->assertJsonPath('edits.0.id', $own->id)
+            ->assertJsonPath('edits.0.id', $viewersEdit->id)
             ->assertJsonPath('edits.0.prompt', 'مشهدي');
     }
 
     public function test_previous_generations_have_a_configurable_per_customer_limit(): void
     {
         config(['services.scene.customer_edit_list_per_minute' => 2]);
-        [$user] = $this->createCustomer();
+        [$user] = $this->createCustomer('first@example.com');
+        [$otherUser] = $this->createCustomer('second@example.com');
         $this->signInPortal($user);
 
         $this->getJson('/api/customers/scene/customer-edits')->assertOk();
@@ -451,6 +452,10 @@ class SceneProxyTest extends TestCase
         $this->getJson('/api/customers/scene/customer-edits')
             ->assertStatus(429)
             ->assertHeader('Retry-After');
+
+        // Another customer's reads have a budget of their own.
+        $this->signInPortal($otherUser);
+        $this->getJson('/api/customers/scene/customer-edits')->assertOk();
     }
 
     public function test_previous_generations_require_a_customer_session(): void
