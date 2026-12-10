@@ -116,7 +116,7 @@ test('the edit window explains a refused reorder entry in Arabic, never in the s
   await usePreferences(app, browser, 'ar', 'light');
   await browser.setViewport({ width: 1280, height: 800 });
   await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'إدارة المنتجات').tap();
-  await main.getByLabel('البحث').fill('Mosaic Mirror');
+  await main.getByLabel('بحث عن منتج أو رمز QR...').fill('Mosaic Mirror');
   const productRow = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   await expect(productRow).toBeVisible({ timeout: 10_000 });
   const productId = await browser.evaluate(async () => {
