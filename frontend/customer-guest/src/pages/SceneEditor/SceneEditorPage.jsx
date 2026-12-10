@@ -65,9 +65,6 @@ function scrubResult(payload, allowed = GENERATION_FIELDS) {
   return scrubbed;
 }
 
-// «توليداتي السابقة» shows at most this many (the server also sends 3).
-const PREVIOUS_GENERATIONS_MAX = 3;
-
 export default function SceneEditorPage({ onNavigate, onReplaceUrl, params }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
@@ -101,7 +98,8 @@ export default function SceneEditorPage({ onNavigate, onReplaceUrl, params }) {
   // ─── «توليداتي السابقة» ──────────────────────────────────────────────
   //
   // Read from the server on open and after every generation, so a scene that
-  // finished after the customer left (or refreshed) is still here. Each read
+  // finished after the customer left (or refreshed) is still here. The server
+  // sends at most 3 (SceneController::RECENT_CUSTOMER_EDITS). Each read
   // aborts the one before it, so a slow first read never overwrites a newer
   // list. A failed read leaves the strip as it was.
   const loadPreviousGenerations = useCallback(async () => {
@@ -114,12 +112,11 @@ export default function SceneEditorPage({ onNavigate, onReplaceUrl, params }) {
       setPreviousGenerations(
         edits
           .map((edit) => scrubResult(edit, SAVED_GENERATION_FIELDS))
-          .filter((edit) => edit?.image_url)
-          .slice(0, PREVIOUS_GENERATIONS_MAX),
+          .filter((edit) => edit?.image_url),
       );
     } catch (err) {
       if (controller.signal.aborted) return;
-      console.error('[SceneEditor] previous generations could not be read:', err);
+      console.error('[SceneEditor] loadPreviousGenerations failed:', err);
     } finally {
       if (previousGenerationsRequestRef.current === controller) {
         previousGenerationsRequestRef.current = null;

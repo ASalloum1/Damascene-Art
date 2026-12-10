@@ -115,7 +115,8 @@ const backendEnv = {
   // The stack keeps its cache (and so the limiter's daily count) between runs, so a
   // day of local runs would pass the production 30 a day.
   SCENE_CUSTOMER_EDIT_PER_DAY: '1000',
-  // The editor reads «توليداتي السابقة» on every open (twice under React's dev StrictMode).
+  // The editor reads «توليداتي السابقة» on every open, twice in development because
+  // src/main.jsx wraps the app in StrictMode.
   SCENE_CUSTOMER_EDIT_LIST_PER_MINUTE: '120',
   VISUAL_SEARCH_SERVICE_URL: visualSearch.url,
   VISUAL_SEARCH_API_KEY: visualSearchApiKey,

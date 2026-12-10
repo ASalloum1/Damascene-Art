@@ -1,11 +1,12 @@
 import { test } from '@e2e-dev/web';
 import type { Browser } from '@e2e-dev/web';
 import { expect } from 'e2e';
-import type { Screen } from 'e2e';
+import type { App, Screen } from 'e2e';
 
 // «توليداتي السابقة» (#231): the scene editor shows the customer's last 3 saved generations,
 // read from the backend. Generations run through the real backend route and the e2e stack's
-// scene-service stand-in (scripts/e2e-stack.js), which answers a "[slow]" prompt after 3 s.
+// scene-service stand-in (scripts/e2e-stack.js), which holds a "[slow]" prompt's answer
+// (SLOW_SCENE_MS) long enough to leave the editor mid-generation.
 // Earlier tests generate as the same customer, so each test checks its own generations by
 // their image paths rather than counting the strip from zero.
 
@@ -13,22 +14,29 @@ const REFERENCE_IMAGE = 'tests/fixtures/reference.png';
 const RESTORE = 'استعادة هذه النتيجة';
 
 type Generation = { id: number; path: string; prompt: string };
+type SavedEdit = { id: number; image_url: string; prompt: string };
 
 const stamp = () => String(Date.now());
 
-/** The strip's thumbnails, in order, as same-origin paths. */
-function stripImagePaths(browser: Browser) {
-  return browser.evaluate((label: string) => Array.from(
-    document.querySelectorAll(`button[aria-label="${label}"] img`),
+/** The `src` paths of the images a selector matches, in order. */
+function imagePaths(browser: Browser, selector: string) {
+  return browser.evaluate((css: string) => Array.from(
+    document.querySelectorAll(css),
     (image) => new URL(image.getAttribute('src') ?? '', window.location.href).pathname,
-  ), RESTORE);
+  ), selector);
 }
 
-function resultImagePath(browser: Browser) {
-  return browser.evaluate(() => {
-    const image = document.querySelector('img[alt="المشهد المُولَّد"]');
-    return image ? new URL(image.getAttribute('src') ?? '', window.location.href).pathname : null;
-  });
+/** The strip's thumbnails, in order, as same-origin paths. */
+const stripImagePaths = (browser: Browser) => imagePaths(browser, `button[aria-label="${RESTORE}"] img`);
+
+const resultImagePath = async (browser: Browser) => (await imagePaths(browser, 'img[alt="المشهد المُولَّد"]'))[0] ?? null;
+
+/** Reloads the editor, as the customer refreshing the page. */
+async function reloadEditor(app: App, screen: Screen) {
+  await app.open('/scene-editor');
+  const main = screen.getByRole('main');
+  await expect(main.getByRole('heading', 'محرّر المشهد')).toBeVisible({ timeout: 10_000 });
+  return main;
 }
 
 async function openEditorFromHeader(screen: Screen) {
@@ -43,7 +51,7 @@ async function openEditorFromHeader(screen: Screen) {
 async function generate(screen: Screen, browser: Browser, prompt: string): Promise<Generation> {
   const main = screen.getByRole('main');
   await main.getByLabel('وصف المشهد').fill(prompt);
-  // The editor waits 5 s between generations; the button keeps another label meanwhile.
+  // The editor makes the customer wait between generations; the button keeps another label meanwhile.
   const button = main.getByRole('button', 'توليد المشهد');
   await expect(button).toBeEnabled({ timeout: 10_000 });
   const [response] = await Promise.all([
@@ -84,12 +92,12 @@ test('a scene that finishes after the customer left the editor shows in my previ
   await expect(main.getByRole('heading', 'محرّر المشهد')).toHaveCount(0);
 
   // The backend finishes the paid generation without the page and saves it.
-  let saved: { id: number; image_url: string; prompt: string } | undefined;
+  let saved: SavedEdit | undefined;
   await expect.poll(async () => {
     const edits = await browser.evaluate(async () => {
       const response = await fetch('/api/customers/scene/customer-edits', { headers: { Accept: 'application/json' } });
       return response.ok ? (await response.json()).edits : [];
-    }) as { id: number; image_url: string; prompt: string }[];
+    }) as SavedEdit[];
     saved = edits[0];
     return saved?.prompt;
   }, { timeout: 20_000, interval: 500 }).toBe(prompt);
@@ -116,9 +124,7 @@ test('my previous generations keep the last 3 after a reload, and a fourth pushe
   await expect.poll(() => stripImagePaths(browser), { timeout: 10_000 })
     .toEqual([scenes[2].path, scenes[1].path, scenes[0].path]);
 
-  await app.open('/scene-editor');
-  main = screen.getByRole('main');
-  await expect(main.getByRole('heading', 'محرّر المشهد')).toBeVisible({ timeout: 10_000 });
+  main = await reloadEditor(app, screen);
   await expect.poll(() => stripImagePaths(browser), { timeout: 10_000 })
     .toEqual([scenes[2].path, scenes[1].path, scenes[0].path]);
   await expect(main.getByRole('region', 'سجل التوليدات').getByRole('heading', 'توليداتي السابقة')).toBeVisible();
@@ -137,9 +143,7 @@ test('a previous generation chosen after a reload continues to a custom order an
   const older = await generate(screen, browser, `مشهد أقدم للطلب الخاص ${run}`);
   const newer = await generate(screen, browser, `مشهد أحدث ${run}`);
 
-  await app.open('/scene-editor');
-  main = screen.getByRole('main');
-  await expect(main.getByRole('heading', 'محرّر المشهد')).toBeVisible({ timeout: 10_000 });
+  main = await reloadEditor(app, screen);
   await expect.poll(async () => (await stripImagePaths(browser)).slice(0, 2), { timeout: 10_000 })
     .toEqual([newer.path, older.path]);
   await main.getByRole('button', RESTORE).nth(1).tap();
