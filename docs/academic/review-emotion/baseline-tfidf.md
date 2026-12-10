@@ -96,7 +96,7 @@ Validation Macro-F1 for reference. The tuned column is optimistic, because the t
 Observations from these measurements:
 
 - **Tuning raises Macro-F1 on the test from 0.493 to 0.622 overall, and from 0.413 to 0.565 on Arabic.**
-  - At 0.5 the model is conservative. Precision is 0.74–0.91 for five emotions, but recall is low for fear (0.296), disgust (0.322) and surprise (0.019).
+  - At 0.5 the model is conservative. Precision is 0.74–0.91 for every emotion, but recall is low for fear (0.296), disgust (0.322) and surprise (0.019).
   - The tuned thresholds (0.15–0.40) trade precision for recall.
 - **Neutral accuracy falls when thresholds are lowered:** 0.506 at 0.5, 0.048 when tuned, because almost every tweet then gets some emotion.
   - The SemEval-2018 test is only 1.8% neutral (83 of 4,742; 8 of the 1,504 Arabic tweets), so these neutral figures rest on few items.
@@ -135,7 +135,7 @@ Observations from these measurements:
 
 - **Micro-F1 matches the published baseline closely.** Macro-F1 is about 0.05 lower.
 - **The gap comes from the rare labels.** Recall at 0.5 is near zero for anticipation (0.003), trust (0.000), surprise (0.024) and pessimism (0.057), and each of these counts fully in the macro mean.
-- **The setups differ.** The paper's baseline was trained per language. Here one model covers both languages, and its hyperparameters were not tuned.
+- **The setups differ.** The paper describes its baseline only as "a baseline SVM system using just word unigrams as features" and reports it per language. Here one model covers both languages with word and character n-grams, and its hyperparameters were not tuned. The comparison is a sanity check, not a replication.
 
 The task's official E-c metric, multi-label (Jaccard) accuracy, is not computed here.
 
