@@ -246,7 +246,7 @@ The Transformer's tuned thresholds are above 0.5 for fear (0.95, the top of the 
   - CPU and memory: 11th Gen Intel Core i7-11800H (16 logical CPUs), 30 GiB RAM.
 - **Software.** Python 3.12.13, PyTorch 2.15.0+cu132 (CUDA runtime 13.2, cuDNN 9.26), SentencePiece 0.2.3, NumPy 2.5.5. The results files record every version.
 - **Parameters.** All of them are trainable.
-- **Training time.** Wall time of the training loop, including the Validation pass after every epoch; corpus loading and test scoring are left out. An epoch took 3.8–4.0 s for the BiGRU and 4.8–5.2 s for the Transformer. The six reported trainings took 7.7 minutes together.
+- **Training time.** Wall time of the training loop, including the Validation pass after every epoch; corpus loading and test scoring are left out. An epoch took 3.8–4.0 s on average for the BiGRU and 4.8–5.2 s for the Transformer (per-seed means; single epochs varied more: 3.3–5.1 s for the BiGRU and 4.7–7.5 s for the Transformer in the pilot). The six reported trainings took 7.7 minutes together.
 - **Epochs.** Every reported run stopped early; none reached the 40-epoch cap. The best epochs were 7–10 for the BiGRU and 13–17 for the Transformer.
 - **Peak VRAM.**
   - *Allocated* is `torch.cuda.max_memory_allocated`, the peak memory occupied by tensors. *Reserved* is `torch.cuda.max_memory_reserved`, the peak held by PyTorch's caching allocator.
