@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Layers, Diamond, AlertCircle } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
+import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { Button } from '../components/Button.jsx';
 import { ProductCard } from '../components/ProductCard.jsx';
@@ -16,6 +17,9 @@ const EMPTY_PRODUCTS = [];
 
 export function HomePage({ onNavigate }) {
   const { baseUrl, setSelectedProductId } = useApi();
+  const { preferences } = useAuthPreferences();
+  const english = preferences.language === 'en';
+  const testimonialsTitle = english ? 'What our customers say' : 'آراء زبائننا';
   // The last finished catalog request: { key, status: 'ready' | 'error', categories, products }.
   const [loaded, setLoaded] = useState({ key: null, status: 'loading', categories: [], products: [] });
   const [reloadKey, setReloadKey] = useState(0);
@@ -204,14 +208,14 @@ export function HomePage({ onNavigate }) {
 
       {/* ── 5. Testimonials ── */}
       {testimonials.length > 0 ? (
-        <section className={styles.testimonials} aria-label="أصداء الرضا من مقتني أعمالنا">
+        <section className={styles.testimonials} aria-label={testimonialsTitle}>
           <div className={styles.container}>
-            <SectionHeader title="أصداء الرضا من مقتني أعمالنا" />
+            <SectionHeader title={testimonialsTitle} />
             <div className={styles.testimonialGrid}>
               {testimonials.map((testimonial, index) => (
                 <TestimonialCard
                   key={`${testimonial.submittedAt}-${index}`}
-                  name={testimonial.author ?? 'زبون'}
+                  name={testimonial.author ?? (english ? 'Customer' : 'زبون')}
                   text={testimonial.text}
                   rating={testimonial.rating}
                 />

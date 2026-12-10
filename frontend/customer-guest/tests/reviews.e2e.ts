@@ -42,13 +42,25 @@ async function sendReview(screen: Screen, stars: string, text: string) {
 }
 
 test('the home page shows store ratings from customers instead of invented testimonials', async ({ app, screen }) => {
-  const testimonials = screen.getByRole('main').getByRole('region', 'أصداء الرضا من مقتني أعمالنا');
+  const testimonials = screen.getByRole('main').getByRole('region', 'آراء زبائننا');
 
   await app.open('/');
   await expect(testimonials.getByText(RAMA_STORE_RATING, { exact: false })).toBeVisible({ timeout: 10_000 });
+  await expect(testimonials.getByRole('heading', 'آراء زبائننا')).toBeVisible();
   await expect(testimonials.getByText('Rama A.')).toBeVisible();
   await expect(testimonials.getByRole('article')).toHaveCount(1);
   await expect(screen.getByText('Sarah Mueller')).toHaveCount(0);
+});
+
+test('the home page names its store ratings section in English too', async ({ app, browser, screen }) => {
+  await browser.addInitScript(() => {
+    localStorage.setItem('damascene.auth.customer.language.v1', 'en');
+  });
+  const testimonials = screen.getByRole('main').getByRole('region', 'What our customers say');
+
+  await app.open('/');
+  await expect(testimonials.getByRole('heading', 'What our customers say')).toBeVisible({ timeout: 10_000 });
+  await expect(testimonials.getByText(RAMA_STORE_RATING, { exact: false })).toBeVisible();
 });
 
 test('a product page lists its published reviews and its header shows their count', async ({ app, screen }) => {
