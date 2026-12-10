@@ -16,6 +16,7 @@ export function WishlistPage({ onNavigate }) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [removingId, setRemovingId] = useState(null);
+  const [removeError, setRemoveError] = useState('');
   const wishlistRequestRef = useRef(null);
 
   const fetchWishlist = useCallback(async () => {
@@ -74,14 +75,21 @@ export function WishlistPage({ onNavigate }) {
     return () => wishlistRequestRef.current?.abort();
   }, [fetchWishlist]);
 
-  // TODO(backend follow-up): wishlist DELETE endpoint not present in customer-guest API today.
-  // For now we toggle locally (optimistic UI). When the backend exposes a delete route,
-  // wire it here without changing the call signature.
-  const handleRemove = (wishlistId) => {
-    if (!wishlistId) return;
+  const handleRemove = async (wishlistId) => {
+    if (!wishlistId || removingId) return;
     setRemovingId(wishlistId);
-    setWishlistItems((prev) => prev.filter((p) => p.wishlistId !== wishlistId));
-    setRemovingId(null);
+    setRemoveError('');
+    try {
+      const response = await customerFetch(`${baseUrl}/api/customers/wish-lists/${wishlistId}`, { method: 'DELETE' });
+      // 404: the row is already gone (removed in another tab), so drop it here too.
+      if (!response.ok && response.status !== 404) throw new Error(`status ${response.status}`);
+      setWishlistItems((prev) => prev.filter((p) => p.wishlistId !== wishlistId));
+    } catch (err) {
+      console.error('WishlistPage.handleRemove: wishlist removal failed', { wishlistId, message: err?.message });
+      setRemoveError('تعذّرت إزالة المنتج من المفضلة، حاول مرة أخرى.');
+    } finally {
+      setRemovingId(null);
+    }
   };
 
   if (isLoading) {
@@ -114,6 +122,8 @@ export function WishlistPage({ onNavigate }) {
     <div className={styles.container}>
       <SectionHeader title="قائمة المفضلة" subtitle="المنتجات التي نالت إعجابكم" />
 
+      {removeError ? <p className={styles.removeError} role="alert">{removeError}</p> : null}
+
       {wishlistItems.length === 0 ? (
         <EmptyState
           icon={Heart}
@@ -136,7 +146,7 @@ export function WishlistPage({ onNavigate }) {
                 icon={<Heart size={14} fill="currentColor" />}
                 onClick={() => handleRemove(product.wishlistId)}
                 disabled={removingId === product.wishlistId}
-                ariaLabel="إزالة من المفضلة"
+                ariaLabel={`إزالة ${product.name} من المفضلة`}
                 full
               >
                 إزالة من المفضلة

@@ -10,6 +10,12 @@
   gap: var(--space-5);
 }
 
+.removeError {
+  margin: 0 0 var(--space-4);
+  color: var(--color-error);
+  font-size: var(--font-size-sm);
+}
+
 .cardWrap {
   display: flex;
   flex-direction: column;
