@@ -142,7 +142,7 @@ function EditCardDialog({ product, stores, categories, english, onClose, onSaved
   );
 }
 
-export default function AdminCatalog({ onTabChange, productAction = null }) {
+export default function AdminCatalog({ onProductAction, productAction = null }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const { showToast } = useToast();
@@ -186,7 +186,7 @@ export default function AdminCatalog({ onTabChange, productAction = null }) {
     { label: english ? 'View Product' : 'عرض الصنف', icon: Eye, onClick: () => setDetailsId(product.id) },
     { label: english ? 'Add Batch' : 'إضافة دفعة', icon: Plus, onClick: () => setAddFor(product) },
     { label: english ? 'Edit Card' : 'تعديل البطاقة', icon: Pencil, onClick: () => setEditId(product.id) },
-    { label: english ? 'Transfer Stock' : 'نقل بضاعة', icon: Truck, onClick: () => onTabChange?.('transfers') },
+    { label: english ? 'Transfer Stock' : 'نقل بضاعة', icon: Truck, onClick: () => onProductAction?.('transfer', product.id) },
     {
       label: product.status === 'hidden' ? (english ? 'Enable Card' : 'تفعيل البطاقة') : (english ? 'Disable Card' : 'تعطيل البطاقة'),
       icon: Ban,

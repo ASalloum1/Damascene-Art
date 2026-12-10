@@ -23,7 +23,7 @@ function actionKey() {
   return window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
-export default function StockTransfersPage({ navigationOptions = {} }) {
+export default function StockTransfersPage({ navigationOptions = {}, transferProductId = null }) {
   const { showToast } = useToast();
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
@@ -40,6 +40,8 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
   const [busyAction, setBusyAction] = useState('');
   const [formError, setFormError] = useState('');
   const [productSearch, setProductSearch] = useState('');
+  // «نقل بضاعة» chosen on a product (#243) opens the window on that product once the balances are in.
+  const [pendingProductId, setPendingProductId] = useState(transferProductId);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -85,10 +87,11 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
     setRevision((value) => value + 1);
   }
 
-  function openCreate() {
-    const firstAvailableBalance = balances.find((balance) => balance.available_quantity > 0);
+  function openCreate(productId = null) {
+    const wanted = productId === null ? null : Number(productId);
+    const firstAvailableBalance = balances.find((balance) => balance.available_quantity > 0 && (wanted === null || balance.product_id === wanted));
     const firstSource = locations.find((location) => location.id === firstAvailableBalance?.store_id) || locations[0];
-    const firstProduct = products.find((product) => product.id === firstAvailableBalance?.product_id) || products[0];
+    const firstProduct = products.find((product) => product.id === (wanted ?? firstAvailableBalance?.product_id)) || products[0];
     const firstDestination = locations.find((location) => location.id !== firstSource?.id);
     setDraft({
       sourceId: String(firstSource?.id || ''),
@@ -98,6 +101,11 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
     });
     setFormError('');
     setCreateOpen(true);
+  }
+
+  if (pendingProductId !== null && data) {
+    setPendingProductId(null);
+    openCreate(pendingProductId);
   }
 
   function updateDraft(field, value) {
@@ -188,7 +196,7 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
           <h3>{tx('التحويلات', 'Transfers')}</h3>
           <p>{tx('الوارد والصادر بيعرضوا اسم الوجهة من دون كشف رصيدها.', 'Incoming and outgoing rows show destination name without exposing its stock.')}</p>
         </div>
-        <button className={t.openTransfer} type="button" onClick={openCreate} disabled={!locations.length || !products.length}>
+        <button className={t.openTransfer} type="button" onClick={() => openCreate()} disabled={!locations.length || !products.length}>
           <Plus size={17} aria-hidden="true" />
           {tx('نقل بضاعة', 'Transfer Stock')}
         </button>
