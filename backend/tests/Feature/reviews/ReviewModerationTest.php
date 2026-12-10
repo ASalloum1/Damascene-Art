@@ -170,6 +170,22 @@ class ReviewModerationTest extends TestCase
         $this->postJson("/api/online-manager/reviews/product/{$review->id}/status", ['status' => 'published'])->assertOk();
     }
 
+    public function test_a_status_outside_the_three_is_refused_so_no_spelling_skips_the_hide_reason(): void
+    {
+        [$product, $customer] = $this->productAndCustomer();
+        $review = $this->productReview($product, $customer, 'pending', now()->subHour());
+
+        $this->signInPortal($this->createOnlineManager());
+        $this->postJson("/api/online-manager/reviews/product/{$review->id}/status", ['status' => 'hidden'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('status');
+        $this->postJson("/api/online-manager/reviews/product/{$review->id}/status", ['status' => 'مرفوض'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('reason');
+        $this->assertSame('pending', $review->fresh()->status);
+        $this->assertDatabaseCount('review_moderation_events', 0);
+    }
+
     public function test_a_hidden_review_takes_no_new_public_reply_but_an_earlier_one_can_still_be_removed(): void
     {
         [$product, $customer] = $this->productAndCustomer();

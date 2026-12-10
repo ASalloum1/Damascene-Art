@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Concerns;
 use App\Services\backoffice\BackofficeService;
 use App\Support\ApiPresenter;
 use App\Support\ReviewVisibility;
+use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -29,7 +30,12 @@ trait ManagesReviews
     {
         return $this->respond(function () use ($request, $source, $review): array {
             $data = $this->validateApiRequest($request, [
-                'status' => ['required', 'string', 'max:255'],
+                // Any stored spelling of the three statuses; anything else would skip the reason below.
+                'status' => ['required', 'string', 'max:255', function (string $attribute, mixed $value, Closure $fail): void {
+                    if (! in_array(ApiPresenter::normalizeReviewStatus((string) $value), ['published', 'pending', 'rejected'], true)) {
+                        $fail('The status must be published, pending or rejected.');
+                    }
+                }],
                 // Hiding always names one of the listed reasons (ADR 0031, rule 2).
                 'reason' => [
                     Rule::requiredIf(fn (): bool => ApiPresenter::normalizeReviewStatus((string) $request->input('status')) === 'rejected'),

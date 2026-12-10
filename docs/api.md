@@ -3026,7 +3026,7 @@ Update body for `POST /admin/reviews/{source}/{review}/status`:
 }
 ```
 
-`reason` is one of `abuse`, `personal_data`, `off_topic`, `spam` or `fake`. Hiding (`rejected`) without one returns `422` on `reason`; other statuses ignore it. Hiding never changes the customer's text.
+`status` is `published`, `pending` or `rejected` (a stored spelling such as `approved` also works); any other value returns `422` on `status`. `reason` is one of `abuse`, `personal_data`, `off_topic`, `spam` or `fake`. Hiding (`rejected`) without one returns `422` on `reason`; other statuses ignore it. Hiding never changes the customer's text.
 
 Public reply body: `{ "text": "at most 1000 characters" }`. Both reply routes return the updated review. A hidden review takes no new or changed public reply (`422`); its earlier reply can still be removed.
 
