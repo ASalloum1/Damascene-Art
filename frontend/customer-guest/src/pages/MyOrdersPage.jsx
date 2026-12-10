@@ -53,8 +53,8 @@ function mapStatus(order) {
   };
 }
 
-// A refused unit comes back as items.<n>.unit_ordinal, which a field pattern
-// cannot name, so any other 422 gets the status text.
+// A refused unit comes back as items.<n>.unit_ordinal; it and any other 422
+// field get the status text.
 const RETURN_REQUEST_COPY = {
   lang: 'ar',
   byField: { order: 'يتاح طلب الإرجاع بعد تسليم الطلب.' },
