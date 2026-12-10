@@ -1,5 +1,24 @@
 import { test } from '@e2e-dev/web';
+import type { Browser } from '@e2e-dev/web';
 import { expect } from 'e2e';
+
+// Leaving the page releases its invoice lease with DELETE, but the page also
+// renews that lease with POST to the same URL every 5 s, so a wait on the URL
+// alone can catch a renewal. `status` settles with the DELETE's status only.
+async function watchLeaseRelease(browser: Browser): Promise<{ status: Promise<number> }> {
+  let resolveStatus: (status: number) => void = () => {};
+  const status = new Promise<number>((resolve) => { resolveStatus = resolve; });
+  await browser.route('**/api/store-manager/pos/draft/lease', async (route) => {
+    if (route.request.method !== 'DELETE') {
+      await route.continue();
+      return;
+    }
+    const response = await route.fetch();
+    resolveStatus(response.status);
+    await route.fulfill({ status: response.status, headers: { ...response.headers }, body: await response.text() });
+  });
+  return { status };
+}
 
 test('a store manager scans shared QR labels and keeps the phone invoice total live', { session: 'store-manager' }, async ({ app, screen, browser }) => {
   await app.open('/store/');
@@ -339,9 +358,9 @@ test('a store manager scans shared QR labels and keeps the phone invoice total l
   await main.getByRole('button', 'Remove Stock Transfer Test Tray from invoice').tap();
   await expect(main.getByText('Invoice is empty')).toBeVisible();
   await browser.setViewport({ width: 1280, height: 800 });
-  const released = browser.waitForResponse('**/api/store-manager/pos/draft/lease');
+  const release = await watchLeaseRelease(browser);
   await navigation.getByRole('button', 'Home').tap();
-  expect((await released).status).toBe(204);
+  expect(await release.status).toBe(204);
 });
 
 test('the Arabic phone-camera invoice uses Western digits and has no desktop trigger', { session: 'store-manager' }, async ({ app, screen, browser }) => {
@@ -397,9 +416,9 @@ test('the Arabic phone-camera invoice uses Western digits and has no desktop tri
   await main.getByRole('button', 'حذف Mosaic Mirror من الفاتورة').tap();
   await expect(main.getByText('الفاتورة فارغة')).toBeVisible();
   await browser.setViewport({ width: 1280, height: 800 });
-  const released = browser.waitForResponse('**/api/store-manager/pos/draft/lease');
+  const release = await watchLeaseRelease(browser);
   await navigation.getByRole('button', 'الرئيسية').tap();
-  expect((await released).status).toBe(204);
+  expect(await release.status).toBe(204);
 });
 
 test('a store manager confirms a negotiated POS sale and prints its receipt', { session: 'store-manager' }, async ({ app, screen, browser }) => {

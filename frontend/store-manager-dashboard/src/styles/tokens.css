@@ -192,7 +192,8 @@
 
   /* ── Text Colors (Synchronized with Admin Panel) ── */
   --color-text-primary:   var(--color-stone-dark);
-  --color-text-secondary: var(--color-stone-mid);
+  /* At least 4.5:1 on white and on the cream page and card backgrounds (owner, #96). */
+  --color-text-secondary: #6A625C;
   --color-text-on-navy:   var(--color-white);
   --color-text-on-gold:   var(--color-navy);
 }

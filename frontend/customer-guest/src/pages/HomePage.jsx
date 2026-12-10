@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Layers, Diamond, AlertCircle } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
+import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { Button } from '../components/Button.jsx';
 import { ProductCard } from '../components/ProductCard.jsx';
@@ -8,8 +9,7 @@ import { CategoryCard } from '../components/CategoryCard.jsx';
 import { TestimonialCard } from '../components/TestimonialCard.jsx';
 import { Ornament } from '../components/Ornament.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
-import { testimonials } from '../data/index.js';
-import { fetchCategories, formatCount, searchProducts } from '../api/catalogApi.js';
+import { fetchCategories, fetchStoreHighlights, formatCount, searchProducts } from '../api/catalogApi.js';
 import styles from './HomePage.module.css';
 
 const FEATURED_COUNT = 4;
@@ -17,6 +17,9 @@ const EMPTY_PRODUCTS = [];
 
 export function HomePage({ onNavigate }) {
   const { baseUrl, setSelectedProductId } = useApi();
+  const { preferences } = useAuthPreferences();
+  const english = preferences.language === 'en';
+  const testimonialsTitle = english ? 'What our customers say' : 'آراء زبائننا';
   // The last finished catalog request: { key, status: 'ready' | 'error', categories, products }.
   const [loaded, setLoaded] = useState({ key: null, status: 'loading', categories: [], products: [] });
   const [reloadKey, setReloadKey] = useState(0);
@@ -53,6 +56,20 @@ export function HomePage({ onNavigate }) {
   }, [baseUrl, reloadKey]);
 
   const retry = useCallback(() => setReloadKey((key) => key + 1), []);
+
+  // Published store ratings with text (ADR 0031). The section is extra
+  // reassurance, so it stays hidden until there is something real to show.
+  const [testimonials, setTestimonials] = useState([]);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchStoreHighlights(baseUrl, controller.signal)
+      .then(setTestimonials)
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        console.error('HomePage: store ratings request failed', { status: err?.status });
+      });
+    return () => controller.abort();
+  }, [baseUrl]);
 
   const countFor = (categoryId) => formatCount(productCountsByCategory.get(categoryId) ?? 0);
 
@@ -190,22 +207,23 @@ export function HomePage({ onNavigate }) {
       </section>
 
       {/* ── 5. Testimonials ── */}
-      <section className={styles.testimonials}>
-        <div className={styles.container}>
-          <SectionHeader title="أصداء الرضا من مقتني أعمالنا" />
-          <div className={styles.testimonialGrid}>
-            {testimonials.map((t) => (
-              <TestimonialCard
-                key={t.name}
-                name={t.name}
-                text={t.text}
-                rating={t.rating}
-                location={t.location}
-              />
-            ))}
+      {testimonials.length > 0 ? (
+        <section className={styles.testimonials} aria-label={testimonialsTitle}>
+          <div className={styles.container}>
+            <SectionHeader title={testimonialsTitle} />
+            <div className={styles.testimonialGrid}>
+              {testimonials.map((testimonial, index) => (
+                <TestimonialCard
+                  key={`${testimonial.submitted_at}-${index}`}
+                  name={testimonial.author ?? (english ? 'Customer' : 'زبون')}
+                  text={testimonial.text}
+                  rating={testimonial.rating}
+                />
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      ) : null}
     </div>
   );
 }

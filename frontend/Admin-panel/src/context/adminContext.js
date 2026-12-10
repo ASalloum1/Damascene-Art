@@ -8,6 +8,7 @@ export const AdminContext = createContext(null);
  * status:  'checking' | 'signed-out' | 'unreachable' | 'ready'
  * notice:  why the user is signed out: null | 'forbidden' | 'expired'
  * profile: GET /api/admin/profile → data.profile, once status is 'ready'
+ * replaceProfile(profile): the profile a save returned, so the header shows it at once
  */
 export function useAdmin() {
   const context = useContext(AdminContext);

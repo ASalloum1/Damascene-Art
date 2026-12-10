@@ -352,7 +352,7 @@
   {
     "action": "App\\Http\\Controllers\\customers\\CartController@indexRateFeedbacks",
     "service": "App\\Services\\customers\\CartService",
-    "method": "allRateFeedbacks",
+    "method": "customerRateFeedbacks",
     "verb": "GET",
     "uri": "api/customers/carts/rate-feedbacks",
     "fallback": "Unable to retrieve cart rates and feedback right now.",

@@ -295,7 +295,7 @@ test('the gallery windows work in English dark at 390×844', { session: 'admin' 
   await browser.setViewport({ width: 1280, height: 900 });
   const row = () => main.getByRole('row').filter({ hasText: productName });
   await expect(row()).toBeVisible({ timeout: 10_000 });
-  await row().getByRole('button', 'خيارات').tap();
+  await row().getByRole('button', 'Options').tap();
   await screen.getByRole('menuitem', 'Edit Card').tap();
   const edit = screen.getByRole('dialog', `Edit Card: ${productName}`);
   const gallery = edit.getByRole('region', 'Manage Product Photos');

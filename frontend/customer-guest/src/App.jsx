@@ -28,6 +28,11 @@ const CheckoutPage = lazy(() => import('./pages/CheckoutPage.jsx'));
 const ConfirmationPage = lazy(() => import('./pages/ConfirmationPage.jsx'));
 const LoginPage = lazy(() => import('./pages/LoginPage.jsx'));
 const StaffLoginForm = lazy(() => import('../../shared/StaffLoginForm.jsx'));
+const StoreFeedbackPrompt = lazy(() => import('./components/reviews/StoreRating.jsx')
+  .then((module) => ({ default: module.StoreFeedbackPrompt })));
+// The store rating prompt never interrupts an order in progress, and stays off
+// product pages, where it would cover the review form (owner, #96).
+const STORE_PROMPT_HIDDEN_PAGES = new Set(['cart', 'checkout', 'confirmation', 'product']);
 const RegisterPage = lazy(() => import('./pages/RegisterPage.jsx'));
 const AccountPage = lazy(() => import('./pages/AccountPage.jsx'));
 const AddressesPage = lazy(() => import('./pages/AddressesPage.jsx'));
@@ -78,6 +83,10 @@ const pages = {
 
 function currentBrowserUrl() {
   return `${window.location.pathname}${window.location.search}`;
+}
+
+function withHash(url, hash) {
+  return hash ? `${url}#${encodeURIComponent(hash)}` : url;
 }
 
 export default function App() {
@@ -224,7 +233,7 @@ function AppContent() {
     if (session.user && GUEST_ONLY_PAGES.has(activePage)) {
       const destPage = loginRedirectInfo?.intendedPage ?? 'account';
       const destParams = loginRedirectInfo?.intendedParams ?? null;
-      const targetUrl = buildStorefrontUrl(destPage, destParams);
+      const targetUrl = withHash(buildStorefrontUrl(destPage, destParams), loginRedirectInfo?.hash);
       if (currentBrowserUrl() !== targetUrl) {
         window.history.replaceState(null, '', targetUrl);
       }
@@ -292,8 +301,18 @@ function AppContent() {
     if (targetPage !== 'login' && loginRedirectInfo) {
       setLoginRedirectInfo(null);
     }
+    // A page that offers sign-in for one of its own actions (the product page's
+    // review form) asks to come back to it, at that part of the page.
+    if (targetPage === 'login' && options?.returnTo) {
+      setLoginRedirectInfo({
+        intendedPage: options.returnTo.pageId,
+        intendedParams: options.returnTo.params ?? null,
+        hash: options.returnTo.hash ?? null,
+      });
+    }
 
-    const targetUrl = buildStorefrontUrl(targetPage, targetParams);
+    // `options.hash` opens the page at one of its parts, such as the product page's own review.
+    const targetUrl = withHash(buildStorefrontUrl(targetPage, targetParams), options?.hash);
     const historyState = targetPage === 'confirmation' && targetParams?.order
       ? { order: targetParams.order }
       : targetPage === 'category' && targetParams?.categoryName
@@ -332,7 +351,7 @@ function AppContent() {
       ?? (AUTH_REQUIRED_PAGES.has(activePage) ? activePage : 'account');
     const destParams = loginRedirectInfo?.intendedParams
       ?? (AUTH_REQUIRED_PAGES.has(activePage) ? pageParams : null);
-    const targetUrl = buildStorefrontUrl(destPage, destParams);
+    const targetUrl = withHash(buildStorefrontUrl(destPage, destParams), loginRedirectInfo?.hash);
     window.history.replaceState(null, '', targetUrl);
     const parsed = new URL(targetUrl, window.location.origin);
     setLoginRedirectInfo(null);
@@ -486,6 +505,11 @@ function AppContent() {
         </main>
         <Footer onNavigate={handleNavigate} />
       </div>
+      {isLoggedIn ? (
+        <Suspense fallback={null}>
+          <StoreFeedbackPrompt hidden={STORE_PROMPT_HIDDEN_PAGES.has(shownPage) || mobileNavOpen || chatbotOpen} />
+        </Suspense>
+      ) : null}
       <ChatbotFab
         english={english}
         open={chatbotOpen}

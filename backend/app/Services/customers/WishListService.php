@@ -17,7 +17,7 @@ class WishListService
         return WishList::query()
             ->where('customer_id', $customer->id)
             ->whereHas('product', fn ($query) => $query->customerVisible())
-            ->with('product')
+            ->with('product.category')
             ->latest('id')
             ->get();
     }
@@ -39,5 +39,16 @@ class WishListService
             'wish_list' => $wishList,
             'created' => $wishList->wasRecentlyCreated,
         ];
+    }
+
+    /**
+     * Removes one of the customer's own wishlist rows; false when none matches.
+     */
+    public function destroy(Customer $customer, int $wishListId): bool
+    {
+        return WishList::query()
+            ->whereKey($wishListId)
+            ->where('customer_id', $customer->id)
+            ->delete() > 0;
     }
 }

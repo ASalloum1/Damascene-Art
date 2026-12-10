@@ -6,7 +6,8 @@ import { SectionHeader } from '../components/SectionHeader.jsx';
 import { Badge } from '../components/Badge.jsx';
 import { InputField } from '../components/InputField.jsx';
 import { Button } from '../components/Button.jsx';
-import { fetchMyReviews, fieldErrorsFrom, readJson } from '../utils/customerApi.js';
+import { fieldErrorsFrom, readJson } from '../utils/customerApi.js';
+import { fetchMyReviews } from '../api/reviewsApi.js';
 import styles from './AccountPage.module.css';
 
 const AR_LOCALE = 'ar-EG';
@@ -152,7 +153,11 @@ export function AccountPage({ onNavigate, onLogout }) {
       ...COUNT_REQUESTS.map((req) => ({ key: req.key, run: () => fetchCount(req) })),
       {
         key: 'reviews',
-        run: async () => (await fetchMyReviews(baseUrl, buildRequestInit, controller.signal)).length,
+        // The same reviews «تقييماتي» lists: product reviews and store ratings.
+        run: async () => {
+          const mine = await fetchMyReviews(baseUrl, buildRequestInit, controller.signal);
+          return mine.product_reviews.length + mine.store_reviews.length;
+        },
       },
     ];
 

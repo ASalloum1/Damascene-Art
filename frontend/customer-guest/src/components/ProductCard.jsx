@@ -1,5 +1,6 @@
 import { Heart, Eye, ImageIcon } from 'lucide-react';
 import { useState } from 'react';
+import { useWishlistToggle } from '../hooks/useWishlist.js';
 import { Badge } from './Badge.jsx';
 import { StarRating } from './StarRating.jsx';
 import { Skeleton } from './Skeleton.jsx';
@@ -14,10 +15,11 @@ function getBadgeVariant(badgeText) {
 
 // TODO(routing): convert article[role="button"] to <a href> once a URL contract
 // for product detail pages exists. Tracks audit 2.4 row 4.
-export function ProductCard({ product, onNavigate, onQuickView, onWishlistToggle }) {
+export function ProductCard({ product, onNavigate, onQuickView }) {
   const { id, name, cat, category, price, oldPrice, originalPrice, rating, reviews, badge, image } = product;
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageError, setImageError] = useState(false);
+  const wishlist = useWishlistToggle(id);
 
   const handleNavigate = () => onNavigate?.(id);
 
@@ -74,12 +76,14 @@ export function ProductCard({ product, onNavigate, onQuickView, onWishlistToggle
             type="button"
             className={styles.quickBtn}
             aria-label="إضافة للمفضلة"
+            aria-pressed={wishlist.saved}
+            disabled={wishlist.busy}
             onClick={(e) => {
               stop(e);
-              onWishlistToggle?.(id);
+              void wishlist.toggle();
             }}
           >
-            <Heart size={16} strokeWidth={1.8} />
+            <Heart size={16} strokeWidth={1.8} fill={wishlist.saved ? 'currentColor' : 'none'} />
           </button>
           <button
             type="button"

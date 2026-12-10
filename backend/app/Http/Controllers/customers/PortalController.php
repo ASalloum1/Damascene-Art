@@ -35,6 +35,16 @@ class PortalController extends Controller
         }, 'Unable to search products right now.', 'Customer search failed.');
     }
 
+    public function similarProducts(int $product): JsonResponse
+    {
+        return $this->handleRequestFailure(fn (): JsonResponse => response()->json([
+            'message' => 'Similar products retrieved successfully.',
+            'data' => [
+                'products' => $this->customerPortalService->similarProducts($product),
+            ],
+        ]), 'Unable to retrieve similar products right now.', 'Customers.PortalController.similarProducts', translateHttpExceptions: true);
+    }
+
     public function categoryProducts(Category $category): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($category): JsonResponse {

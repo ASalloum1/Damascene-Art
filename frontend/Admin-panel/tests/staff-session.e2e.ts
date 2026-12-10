@@ -119,8 +119,10 @@ test('an admin replies to a review using the staff session', { session: 'admin' 
   await app.open('/');
   await expect(screen.getByRole('navigation')).toBeVisible();
   await screen.getByRole('navigation').getByRole('button').filter({ hasText: 'التقييمات والمراجعات' }).tap();
-  const review = screen.getByRole('article').filter({ hasText: 'Very nice customer support.' });
-  await review.getByRole('button', 'رد بالبريد').tap();
+  const reviewRow = screen.getByRole('region', 'قائمة المراجعة').getByRole('button').filter({ hasText: 'Very nice customer support.' });
+  await expect(reviewRow).toBeVisible({ timeout: 10_000 });
+  await reviewRow.tap();
+  await screen.getByRole('article').getByRole('region', 'تواصل خاص').getByRole('button', 'بريد').tap();
   const dialog = screen.getByRole('dialog');
   await dialog.getByLabel('نص الرد').fill('شكراً جزيلاً على تقييمك الكريم');
   const [response] = await Promise.all([

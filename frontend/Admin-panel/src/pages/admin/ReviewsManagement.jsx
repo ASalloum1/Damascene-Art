@@ -1,79 +1,55 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import { Star, Check, EyeOff, StarHalf, AlertTriangle, Reply, Send } from 'lucide-react';
-import StatCard from '../../components/ui/StatCard.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import InputField from '../../components/ui/InputField.jsx';
 import TextArea from '../../components/ui/TextArea.jsx';
-import MiniBar from '../../components/ui/MiniBar.jsx';
 import SelectField from '../../components/ui/SelectField.jsx';
 import SearchInput from '../../components/ui/SearchInput.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import { replyToReview } from '../../api/reviewsApi.js';
 import {
-  describeApiError,
+  fetchReviewEvents,
   fetchReviews,
-  serverFieldErrors,
+  removeReviewPublicReply,
+  saveReviewPublicReply,
   updateReviewStatus,
 } from '../../api/adminApi.js';
-import { formatDate, toArabicNum } from '../../utils/formatters.js';
+import { toArabicNum } from '../../utils/formatters.js';
+import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
+import { matchesQueueFilter, reviewKey, reviewSubject, reviewSummary } from '../../../../shared/reviewModeration/reviewModerationModel.js';
+import { createReviewModerationApi } from '../../../../shared/reviewModeration/reviewModerationApi.js';
+import ReviewModerationBoard from '../../../../shared/reviewModeration/ReviewModerationBoard.jsx';
+import ReviewEmailReplyModal from '../../../../shared/reviewModeration/ReviewEmailReplyModal.jsx';
+import { ReviewSummaryStrip } from '../../../../shared/reviewModeration/ReviewModerationParts.jsx';
+import ReviewsPageHeader from '../../../../shared/reviewModeration/ReviewsPageHeader.jsx';
+import '../../../../shared/reviewModeration/reviewModerationTheme.css';
 import styles from './ReviewsManagement.module.css';
 
-// Backend status keys (ApiPresenter::normalizeReviewStatus) and their labels.
-const STATUS_META = {
-  published: { label: 'منشور',   variant: 'success' },
-  pending:   { label: 'بانتظار', variant: 'warning' },
-  rejected:  { label: 'مخفي',    variant: 'danger' },
-};
+const MODERATION_UI = { Button, Badge, Modal, TextArea, EmptyState, InputField };
 
-const STATUS_OPTIONS = Object.entries(STATUS_META).map(([value, { label }]) => ({ value, label }));
+const MODERATION_API = createReviewModerationApi({
+  updateStatus: updateReviewStatus,
+  savePublicReply: saveReviewPublicReply,
+  removePublicReply: removeReviewPublicReply,
+  events: (source, id, signal) => fetchReviewEvents(source, id, { signal }),
+});
 
-const RATING_OPTIONS = [
-  { value: '5', label: '٥ نجوم' },
-  { value: '4', label: '٤ نجوم' },
-  { value: '3', label: '٣ نجوم' },
-  { value: '2', label: '٢ نجوم' },
-  { value: '1', label: '١ نجمة' },
-];
+const sendEmailReply = (review, body) => replyToReview(review.source, review.id, body);
 
-const DIST_COLORS = {
-  5: 'var(--color-green)',
-  4: 'var(--color-blue)',
-  3: 'var(--color-gold)',
-  2: 'var(--color-orange)',
-  1: 'var(--color-red)',
-};
+const RATING_VALUES = ['5', '4', '3', '2', '1'];
+const ARABIC_RATING_LABELS = { 5: '٥ نجوم', 4: '٤ نجوم', 3: '٣ نجوم', 2: '٢ نجوم', 1: '١ نجمة' };
 
-const SERVER_FIELD = { status: 'status' };
-const SERVER_MESSAGES = { status: 'حالة التقييم غير مقبولة' };
-
-// Unanswered low ratings come first.
-const needsAttention = (r) => r.rating <= 3 && r.status === 'pending';
-
-// Review ids are only unique within their source (product or general review).
-const reviewKey = (r) => `${r.source}-${r.id}`;
-
-function StarRating({ rating }) {
-  return (
-    <div className={styles.starRow} aria-label={`تقييم ${toArabicNum(rating)} من ٥`}>
-      {[1, 2, 3, 4, 5].map((s) => (
-        <Star
-          key={s}
-          size={14}
-          strokeWidth={1.8}
-          className={s <= rating ? styles.starFilled : styles.starEmpty}
-        />
-      ))}
-    </div>
-  );
-}
-
-export default function ReviewsManagementPage() {
+export default function ReviewsManagementPage({ onNavigate }) {
   const { showToast } = useToast();
+  const { preferences } = useAuthPreferences();
+  const english = preferences.language === 'en';
+  const t = (ar, en) => (english ? en : ar);
+  const localNum = (value) => (english ? String(value) : toArabicNum(value));
 
   const [reviews, setReviews]     = useState([]);
+  const [rules, setRules]         = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -81,23 +57,16 @@ export default function ReviewsManagementPage() {
   const [search, setSearch]             = useState('');
   const [storeFilter, setStoreFilter]   = useState('');
   const [ratingFilter, setRatingFilter] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
 
-  // The review and target status being saved (`${key}:${status}`), and
-  // the last error message per review.
-  const [savingKey, setSavingKey]     = useState(null);
-  const [cardErrors, setCardErrors]   = useState({});
   const [replyReview, setReplyReview] = useState(null);
-  const [replySubject, setReplySubject] = useState('');
-  const [replyMessage, setReplyMessage] = useState('');
-  const [replyError, setReplyError] = useState('');
-  const [sendingReply, setSendingReply] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
     fetchReviews({ signal: controller.signal })
       .then((data) => {
-        setReviews(data?.reviews || []);
+        if (!data?.rules) throw new Error('The review list came back without its rules.');
+        setReviews(data.reviews || []);
+        setRules(data.rules);
         setLoadError(null);
       })
       .catch((error) => {
@@ -113,370 +82,113 @@ export default function ReviewsManagementPage() {
 
   const reload = useCallback(() => {
     setIsLoading(true);
+    setLoadError(null);
     setReloadKey((key) => key + 1);
   }, []);
+
+  const onUpdated = useCallback((updated) => {
+    setReviews((list) => list.map((r) => (reviewKey(r) === reviewKey(updated) ? updated : r)));
+  }, []);
+
+  const onOpenConversation = useCallback((review) => {
+    onNavigate?.('messages', { tab: 'support', conversationId: review.support_conversation.id });
+  }, [onNavigate]);
 
   const storeOptions = useMemo(() => {
     const names = new Set(reviews.map((r) => r.store).filter(Boolean));
     return [...names].sort().map((name) => ({ value: name, label: name }));
   }, [reviews]);
 
+  const ratingOptions = useMemo(
+    () => RATING_VALUES.map((value) => ({ value, label: english ? `${value} ★` : ARABIC_RATING_LABELS[value] })),
+    [english],
+  );
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const matched = reviews.filter((r) => {
+    return reviews.filter((r) => {
       const matchSearch = !q
         || (r.customer || '').toLowerCase().includes(q)
         || (r.product || '').toLowerCase().includes(q)
         || (r.text || '').toLowerCase().includes(q);
       const matchStore = !storeFilter || r.store === storeFilter;
       const matchRating = !ratingFilter || String(r.rating) === ratingFilter;
-      const matchStatus = !statusFilter || r.status === statusFilter;
-      return matchSearch && matchStore && matchRating && matchStatus;
+      return matchSearch && matchStore && matchRating;
     });
-    // Stable sort: needs-attention first, server order kept within each group.
-    return [...matched].sort((a, b) => Number(needsAttention(b)) - Number(needsAttention(a)));
-  }, [reviews, search, storeFilter, ratingFilter, statusFilter]);
+  }, [reviews, search, storeFilter, ratingFilter]);
 
-  const stats = useMemo(() => {
-    const total = reviews.length;
-    const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
-    let sum = 0;
-    let pending = 0;
-    let attention = 0;
-    for (const review of reviews) {
-      const rating = Number(review.rating || 0);
-      sum += rating;
-      if (counts[rating] !== undefined) counts[rating] += 1;
-      if (review.status === 'pending') pending += 1;
-      if (needsAttention(review)) attention += 1;
-    }
-    const dist = [5, 4, 3, 2, 1].map((stars) => {
-      const count = counts[stars];
-      const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-      return { stars, pct, label: RATING_OPTIONS.find((o) => o.value === String(stars)).label };
-    });
-    return {
-      total,
-      pending,
-      attention,
-      average: total > 0 ? toArabicNum((sum / total).toFixed(1)) : '٠',
-      dist,
-    };
-  }, [reviews]);
+  const summary = useMemo(() => reviewSummary(reviews), [reviews]);
+  // Reviews awaiting a decision: overdue, or still inside the 72-hour window (owner, 2026-12-10).
+  const attention = useMemo(() => reviews.filter((review) => matchesQueueFilter(review, 'decide')).length, [reviews]);
 
-  async function changeStatus(review, status) {
-    const key = reviewKey(review);
-    setSavingKey(`${key}:${status}`);
-    setCardErrors((prev) => ({ ...prev, [key]: '' }));
-    try {
-      const data = await updateReviewStatus(review.source, review.id, status);
-      const updated = data?.review;
-      setReviews((prev) => prev.map((r) => (
-        reviewKey(r) === key ? (updated ? { ...r, ...updated } : { ...r, status }) : r
-      )));
-      showToast({
-        message: status === 'published' ? 'تم نشر التقييم' : 'تم إخفاء التقييم',
-        type: 'success',
-      });
-    } catch (error) {
-      console.error(`ReviewsManagementPage.changeStatus: ${review.source} review ${review.id}`, error);
-      const fieldErrors = serverFieldErrors(error, SERVER_FIELD, SERVER_MESSAGES);
-      const message = describeApiError(error, 'تعذّر تغيير حالة التقييم، حاول مرة أخرى');
-      setCardErrors((prev) => ({ ...prev, [key]: fieldErrors.status || message }));
-      showToast({ message, type: 'error' });
-    } finally {
-      setSavingKey(null);
-    }
-  }
+  const listStatus = loadError ? 'error' : isLoading ? 'loading' : reviews.length === 0 ? 'empty' : 'ready';
 
-  function openReply(review) {
-    setReplyReview(review);
-    setReplySubject(`رد من الفن الدمشقي على تقييمك: ${review.product}`);
-    setReplyMessage('');
-    setReplyError('');
-  }
-
-  function closeReply() {
-    if (sendingReply) return;
-    setReplyReview(null);
-    setReplySubject('');
-    setReplyMessage('');
-    setReplyError('');
-  }
-
-  async function sendReply() {
-    if (!replyReview) return;
-    const subject = replySubject.trim();
-    const message = replyMessage.trim();
-    if (!subject) {
-      setReplyError('يرجى إدخال موضوع الرسالة');
-      return;
-    }
-    if (message.length < 10) {
-      setReplyError('يجب أن يحتوي الرد على ١٠ أحرف على الأقل');
-      return;
-    }
-
-    setSendingReply(true);
-    setReplyError('');
-    try {
-      await replyToReview(replyReview.source, replyReview.id, { subject, message });
-      showToast({ message: 'تم إرسال الرد إلى العميل', type: 'success' });
-      setReplyReview(null);
-      setReplySubject('');
-      setReplyMessage('');
-      setReplyError('');
-    } catch (error) {
-      console.error('ReviewsManagementPage.sendReply: email reply failed', {
-        reviewId: replyReview.id,
-        source: replyReview.source,
-        status: error?.status,
-      });
-      setReplyError(describeApiError(error, 'تعذّر إرسال الرد، حاول مرة أخرى'));
-    } finally {
-      setSendingReply(false);
-    }
-  }
-
-  function renderList() {
-    if (loadError) {
-      return (
-        <div className={styles.emptyWrapper} role="alert">
-          <EmptyState
-            icon={AlertTriangle}
-            title="تعذّر تحميل التقييمات"
-            description={describeApiError(loadError)}
-            actionLabel="إعادة المحاولة"
-            onAction={reload}
-          />
-        </div>
-      );
-    }
-    if (isLoading) {
-      return (
-        <div className={styles.emptyWrapper} role="status">
-          <EmptyState icon={Star} title="جارٍ تحميل التقييمات…" />
-        </div>
-      );
-    }
-    if (filtered.length === 0) {
-      return (
-        <div className={styles.emptyWrapper}>
-          {reviews.length === 0 ? (
-            <EmptyState
-              icon={Star}
-              title="لا توجد تقييمات بعد"
-              description="ستظهر هنا تقييمات العملاء للمنتجات وللمتجر فور وصولها."
-            />
-          ) : (
-            <EmptyState
-              icon={Star}
-              title="لا توجد نتائج"
-              description="لا يوجد تقييم يطابق البحث أو التصفية."
-            />
-          )}
-        </div>
-      );
-    }
-
-    return (
-      <div className={styles.reviewGrid}>
-        {filtered.map((review) => {
-          const key = reviewKey(review);
-          const meta = STATUS_META[review.status] || { label: review.status_label, variant: 'default' };
-          const busy = Boolean(savingKey);
-          return (
-            <article
-              key={key}
-              className={styles.reviewCard}
-              aria-label={`تقييم ${review.customer}: ${review.product}`}
-            >
-              <div className={styles.reviewCardHeader}>
-                <div className={styles.reviewInfo}>
-                  <span className={styles.reviewCustomer}>{review.customer}</span>
-                  <span className={styles.reviewProduct}>{review.product}</span>
-                </div>
-                <div className={styles.reviewHeaderRight}>
-                  <Badge text={meta.label} variant={meta.variant} />
-                </div>
-              </div>
-
-              <div className={styles.reviewMeta}>
-                <StarRating rating={Number(review.rating || 0)} />
-                <span className={styles.reviewDate}>{formatDate(review.date)}</span>
-              </div>
-
-              {review.text ? <p className={styles.reviewText}>{review.text}</p> : null}
-
-              {cardErrors[key] ? (
-                <p className={styles.reviewText} role="alert">{cardErrors[key]}</p>
-              ) : null}
-
-              <div className={styles.reviewFooter}>
-                <span className={styles.reviewStore}>{review.store || 'تقييم عام للمتجر'}</span>
-                <div className={styles.reviewActions}>
-                  {review.email ? (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      icon={Reply}
-                      disabled={busy}
-                      onClick={() => openReply(review)}
-                    >
-                      رد بالبريد
-                    </Button>
-                  ) : null}
-                  {review.status !== 'published' ? (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      icon={Check}
-                      loading={savingKey === `${key}:published`}
-                      disabled={busy}
-                      onClick={() => changeStatus(review, 'published')}
-                    >
-                      نشر
-                    </Button>
-                  ) : null}
-                  {review.status !== 'rejected' ? (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      icon={EyeOff}
-                      loading={savingKey === `${key}:rejected`}
-                      disabled={busy}
-                      onClick={() => changeStatus(review, 'rejected')}
-                    >
-                      إخفاء
-                    </Button>
-                  ) : null}
-                </div>
-              </div>
-            </article>
-          );
-        })}
-      </div>
-    );
-  }
+  const replySubjectFor = (review) => (english
+    ? `Damascene Art's reply to your review: ${reviewSubject(review, true)}`
+    : `رد من الفن الدمشقي على تقييمك: ${reviewSubject(review, false)}`);
 
   return (
-    <div className={`${styles.page} page-enter`}>
-      <div className={styles.pageHeader}>
-        <div className={styles.headerIcon}>
-          <Star size={35} strokeWidth={2} />
-        </div>
-        <div>
-          <h1 className={styles.pageTitle}>إدارة التقييمات</h1>
-          <p className={styles.pageSubtitle}>مراجعة تقييمات العملاء ونشرها أو إخفاؤها</p>
-        </div>
-        {stats.attention > 0 ? (
-          <Badge variant="danger" text={`${toArabicNum(stats.attention)} بحاجة إلى مراجعة`} />
-        ) : null}
-      </div>
+    <div className={`${styles.page} page-enter`} data-review-moderation="">
+      <ReviewsPageHeader
+        title={t('إدارة التقييمات', 'Review management')}
+        subtitle={t('مراجعة تقييمات العملاء ونشرها أو إخفاؤها', 'Review customer feedback, then publish or hide it')}
+        attention={attention > 0
+          ? t(`${localNum(attention)} تنتظر قراراً`, `${localNum(attention)} need a decision`)
+          : ''}
+      />
 
-      {/* Stats Row */}
-      <div className={styles.statsRow}>
-        <StatCard
-          icon={Star}
-          label="متوسط التقييم"
-          value={`${stats.average} / ٥`}
-          color="gold"
-          subtitle="كل التقييمات"
-        />
-        <StatCard
-          icon={StarHalf}
-          label="تقييمات جديدة"
-          value={toArabicNum(stats.pending)}
-          color="orange"
-          subtitle="بانتظار المراجعة"
-        />
-        <StatCard
-          icon={Star}
-          label="إجمالي التقييمات"
-          value={toArabicNum(stats.total)}
-          color="blue"
-          subtitle="جميع التقييمات"
-        />
-      </div>
-
-      {/* Rating Distribution */}
-      <div className={styles.distCard}>
-        <h3 className={styles.distTitle}>توزيع التقييمات</h3>
-        <div className={styles.distBars}>
-          {stats.dist.map((d) => (
-            <MiniBar
-              key={d.stars}
-              percentage={d.pct}
-              label={d.label}
-              value={`${toArabicNum(d.pct)}%`}
-              color={DIST_COLORS[d.stars]}
-              height={10}
-            />
-          ))}
-        </div>
-      </div>
-
-      {/* Filters */}
-      <div className={styles.filterBar}>
-        <div className={styles.searchWrapper}>
-          <SearchInput
-            placeholder="بحث في التقييمات..."
-            onSearch={setSearch}
-            value={search}
-            onChange={setSearch}
-          />
-        </div>
-        <SelectField
-          label=""
-          options={storeOptions}
-          value={storeFilter}
-          onChange={(e) => setStoreFilter(e.target.value)}
-          placeholder="كل المتاجر"
-        />
-        <SelectField
-          label=""
-          options={RATING_OPTIONS}
-          value={ratingFilter}
-          onChange={(e) => setRatingFilter(e.target.value)}
-          placeholder="كل التقييمات"
-        />
-        <SelectField
-          label=""
-          options={STATUS_OPTIONS}
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          placeholder="كل الحالات"
-        />
-      </div>
-
-      {renderList()}
-
-      <Modal
-        isOpen={!!replyReview}
-        onClose={closeReply}
-        title="الرد على التقييم بالبريد الإلكتروني"
-        size="md"
-        closeOnBackdrop={!sendingReply}
-        footer={(
+      <ReviewModerationBoard
+        status={listStatus}
+        onRetry={reload}
+        reviews={filtered}
+        rules={rules}
+        api={MODERATION_API}
+        ui={MODERATION_UI}
+        english={english}
+        notify={showToast}
+        onUpdated={onUpdated}
+        onEmailReply={setReplyReview}
+        onOpenConversation={onOpenConversation}
+        summary={<ReviewSummaryStrip summary={summary} english={english} showDistribution />}
+        filters={(
           <>
-            <Button variant="ghost" onClick={closeReply} disabled={sendingReply}>إلغاء</Button>
-            <Button variant="primary" icon={Send} loading={sendingReply} onClick={sendReply}>إرسال الرد</Button>
+            <SearchInput
+              placeholder={t('بحث في التقييمات...', 'Search reviews…')}
+              onSearch={setSearch}
+              value={search}
+              onChange={setSearch}
+              lang={english ? 'en' : 'ar'}
+            />
+            <SelectField
+              label=""
+              ariaLabel={t('تصفية حسب المتجر', 'Filter by store')}
+              options={storeOptions}
+              value={storeFilter}
+              onChange={(e) => setStoreFilter(e.target.value)}
+              placeholder={t('كل المتاجر', 'All stores')}
+            />
+            <SelectField
+              label=""
+              ariaLabel={t('تصفية حسب التقييم', 'Filter by rating')}
+              options={ratingOptions}
+              value={ratingFilter}
+              onChange={(e) => setRatingFilter(e.target.value)}
+              placeholder={t('كل التقييمات', 'All ratings')}
+            />
           </>
         )}
-      >
-        {replyReview ? (
-          <div className={styles.replyModalBody}>
-            <div className={styles.replyModalSummary}>
-              <div className={styles.replyMetaRow}><span className={styles.replyMetaLabel}>العميل</span><span className={styles.replyMetaValue}>{replyReview.customer}</span></div>
-              <div className={styles.replyMetaRow}><span className={styles.replyMetaLabel}>البريد الإلكتروني</span><span className={styles.replyMetaValue}>{replyReview.email}</span></div>
-              <div className={styles.replyMetaRow}><span className={styles.replyMetaLabel}>المنتج</span><span className={styles.replyMetaValue}>{replyReview.product}</span></div>
-              <p className={styles.replyQuote}>{replyReview.text}</p>
-            </div>
-            <InputField label="الموضوع" value={replySubject} onChange={(event) => setReplySubject(event.target.value)} required disabled={sendingReply} />
-            <TextArea label="نص الرد" value={replyMessage} onChange={(event) => setReplyMessage(event.target.value)} rows={5} required disabled={sendingReply} error={replyError || undefined} placeholder="اكتب ردّك للعميل" />
-          </div>
-        ) : null}
-      </Modal>
+      />
+
+      <ReviewEmailReplyModal
+        review={replyReview}
+        rules={rules}
+        ui={MODERATION_UI}
+        english={english}
+        subjectFor={replySubjectFor}
+        send={sendEmailReply}
+        notify={showToast}
+        onClose={() => setReplyReview(null)}
+      />
     </div>
   );
 }

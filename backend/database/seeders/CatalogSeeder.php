@@ -107,8 +107,9 @@ class CatalogSeeder extends Seeder
                         $productData
                     );
 
+                    // Staff-queue samples: with no customer behind them they never show on the storefront (ADR 0031).
                     RateFeedbackProduct::updateOrCreate(
-                        ['product_id' => $product->id],
+                        ['product_id' => $product->id, 'customer_id' => null],
                         ['feedback' => $feedback, 'rate' => $rate]
                     );
                 }

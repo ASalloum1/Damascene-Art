@@ -27,14 +27,18 @@ function formatLatinTime(isoString, english) {
   }
 }
 
+const LINKED_RECORD_LABELS = {
+  order: ['طلب', 'Order'],
+  return_request: ['إرجاع', 'Return'],
+  special_order: ['طلب خاص', 'Special order'],
+  product_review: ['تقييم المنتج', 'Product review'],
+  store_rating: ['تقييم المتجر', 'Store rating'],
+};
+
 function linkedRecordLabel(record, english) {
   if (!record) return null;
-  const typeLabel = record.type === 'order'
-    ? (english ? 'Order' : 'طلب')
-    : record.type === 'return_request'
-      ? (english ? 'Return' : 'إرجاع')
-      : (english ? 'Special order' : 'طلب خاص');
-  return `${typeLabel} ${record.reference}`;
+  const labels = LINKED_RECORD_LABELS[record.type] ?? LINKED_RECORD_LABELS.special_order;
+  return `${labels[english ? 1 : 0]} ${record.reference}`;
 }
 
 function dedupeMessages(list) {

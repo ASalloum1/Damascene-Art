@@ -88,11 +88,11 @@ class CartController extends Controller
 
     public function indexRateFeedbacks(Request $request): JsonResponse
     {
-        return $this->handleRequestFailure(function (): JsonResponse {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
             return response()->json([
                 'message' => 'Cart rates and feedback retrieved successfully.',
                 'data' => [
-                    'carts' => $this->cartService->allRateFeedbacks(),
+                    'carts' => $this->cartService->customerRateFeedbacks($request->user()->customer),
                 ],
             ]);
         }, 'Unable to retrieve cart rates and feedback right now.', 'Cart rate and feedback retrieval failed.');

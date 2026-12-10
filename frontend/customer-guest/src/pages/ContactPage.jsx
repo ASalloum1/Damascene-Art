@@ -62,14 +62,19 @@ function dedupeMessages(list) {
   return next.sort((a, b) => Number(a.id) - Number(b.id));
 }
 
+const LINKED_LABELS = {
+  order: ['طلب', 'Order'],
+  return_request: ['طلب إرجاع', 'Return'],
+  special_order: ['طلب خاص', 'Special order'],
+  product_review: ['تقييمك للمنتج', 'Your review of'],
+};
+
 function linkedLabel(record, english) {
   if (!record) return null;
-  const label = record.type === 'order'
-    ? (english ? 'Order' : 'طلب')
-    : record.type === 'return_request'
-      ? (english ? 'Return' : 'طلب إرجاع')
-      : (english ? 'Special order' : 'طلب خاص');
-  return `${label} ${record.reference}`;
+  // A store rating has no reference the customer would recognise.
+  if (record.type === 'store_rating') return english ? 'Your rating of our service' : 'تقييمك لخدمة المتجر';
+  const labels = LINKED_LABELS[record.type] ?? LINKED_LABELS.special_order;
+  return `${labels[english ? 1 : 0]} ${record.reference}`;
 }
 
 function CustomerSupportSubscriber({ conversationId, broadcastChannelKey, onMessage, onResubscribed }) {

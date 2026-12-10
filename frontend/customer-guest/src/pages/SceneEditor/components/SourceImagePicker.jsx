@@ -13,10 +13,10 @@
 // stays here, near the file input.
 
 import { useEffect, useRef, useState } from 'react';
-import { Upload, ImageIcon, X } from 'lucide-react';
+import { Upload, ImageIcon, X, RotateCcw } from 'lucide-react';
 import { resolveImageUrl } from '../../../utils/imageUrl.js';
-import { products as fallbackProducts } from '../../../data/index.js';
 import { useApi } from '../../../context/apiContext.js';
+import { Button } from '../../../components/Button.jsx';
 import { sceneEditorCopy } from '../sceneEditorCopy.js';
 import styles from '../SceneEditor.module.css';
 
@@ -55,10 +55,9 @@ export function SourceImagePicker({
     return () => URL.revokeObjectURL(preview.url);
   }, [preview]);
 
-  // Fetch a small product list for the Catalog tab. We keep this best-effort
-  // — if the endpoint fails, fall back to the static products in
-  // data/index.js so the UI still has something selectable. Mock products
-  // do not have a real backend image, so they remain demo-only.
+  // Fetch the product list for the Catalog tab. A failed read shows an error
+  // with a retry instead of placeholder products: a product the backend does
+  // not know cannot be used as a scene source.
   useEffect(() => {
     if (sourceType !== 'catalog' || catalog !== null) return undefined;
     const controller = new AbortController();
@@ -83,12 +82,10 @@ export function SourceImagePicker({
           error: null,
         });
       })
-      .catch(() => {
+      .catch((error) => {
         if (controller.signal.aborted) return;
-        setCatalog({
-          products: fallbackProducts.map((p) => ({ id: p.id, name: p.name, image: null })),
-          error: 'fallback',
-        });
+        console.error('SourceImagePicker: catalog products request failed', { message: error?.message });
+        setCatalog({ products: [], error: 'failed' });
       });
     return () => controller.abort();
   }, [sourceType, baseUrl, endpoints, catalog]);
@@ -213,7 +210,18 @@ export function SourceImagePicker({
             <div className={styles.catalogStatus}>{t.catalogLoading}</div>
           ) : null}
           {catalogError ? (
-            <div className={styles.catalogStatusWarn}>{t.catalogFallback}</div>
+            <div className={styles.catalogFailure} role="alert">
+              <span className={styles.catalogStatusWarn}>{t.catalogFailed}</span>
+              <Button
+                variant="outline"
+                size="sm"
+                icon={RotateCcw}
+                onClick={() => setCatalog(null)}
+                disabled={disabled}
+              >
+                {t.catalogRetry}
+              </Button>
+            </div>
           ) : null}
 
           <div className={styles.catalogGrid} role="listbox" aria-label={t.chooseProduct}>

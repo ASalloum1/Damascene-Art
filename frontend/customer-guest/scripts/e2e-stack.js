@@ -234,6 +234,22 @@ function resetDatabase(env) {
   if (checkoutFixture.error) fail('resetDatabase', `could not seed checkout inventory fixture: ${checkoutFixture.error.message}`);
   if (checkoutFixture.status !== 0) fail('resetDatabase', `checkout inventory E2E seeder exited with code ${checkoutFixture.status}`);
 
+  const reviewEditFixture = spawnSync('php', ['artisan', 'db:seed', '--class=E2EReviewEditSeeder', '--force', '--no-interaction'], {
+    cwd: backendDir,
+    env,
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  if (reviewEditFixture.error) fail('resetDatabase', `could not seed review edit fixture: ${reviewEditFixture.error.message}`);
+  if (reviewEditFixture.status !== 0) fail('resetDatabase', `review edit E2E seeder exited with code ${reviewEditFixture.status}`);
+
+  const customerReviewFixture = spawnSync('php', ['artisan', 'db:seed', '--class=E2ECustomerReviewSeeder', '--force', '--no-interaction'], {
+    cwd: backendDir,
+    env,
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  if (customerReviewFixture.error) fail('resetDatabase', `could not seed customer review fixture: ${customerReviewFixture.error.message}`);
+  if (customerReviewFixture.status !== 0) fail('resetDatabase', `customer review E2E seeder exited with code ${customerReviewFixture.status}`);
+
   const productGalleryFixtures = spawnSync('php', ['artisan', 'db:seed', '--class=E2EProductGallerySeeder', '--force', '--no-interaction'], {
     cwd: backendDir,
     env,

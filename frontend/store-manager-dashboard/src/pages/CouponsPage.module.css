@@ -1,4 +1,0 @@
-.form[dir='ltr'] :is(input, select),
-.form input[dir='ltr'] {
-  direction: ltr;
-}
