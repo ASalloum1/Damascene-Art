@@ -93,6 +93,12 @@ class CouponManagementRulesTest extends TestCase
         $this->putJson("/api/{$prefix}/coupons/public/{$couponId}", ['type' => 'fixed', 'value' => 101])
             ->assertOk()
             ->assertJsonPath('data.coupon.value', 101);
+        $this->putJson("/api/{$prefix}/coupons/public/{$couponId}", ['type' => 'percentage'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('value');
+        $this->putJson("/api/{$prefix}/coupons/public/{$couponId}", ['type' => 'percentage', 'value' => 40])
+            ->assertOk()
+            ->assertJsonPath('data.coupon.type', 'percentage');
     }
 
     #[DataProvider('couponManagers')]

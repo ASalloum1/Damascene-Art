@@ -56,6 +56,11 @@ trait ManagesCoupons
         return $this->respond(function () use ($request, $audience, $coupon): array {
             $stored = $this->backofficeService->findCoupon($audience, $coupon);
 
+            // Switching to a percentage keeps the stored value, so it must fit the percentage rule too.
+            if ($request->input('type') === 'percentage') {
+                $request->mergeIfMissing(['value' => (float) $stored->value]);
+            }
+
             $data = $this->validateApiRequest($request, [
                 'name' => ['sometimes', 'string', 'max:255'],
                 'code' => ['sometimes', 'string', 'max:255', $this->uniqueCouponCode($audience, $stored->id)],
