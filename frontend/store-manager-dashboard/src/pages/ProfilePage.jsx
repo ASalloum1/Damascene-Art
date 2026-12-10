@@ -286,7 +286,6 @@ export default function ProfilePage() {
           <h3 className={styles.cardTitle}>{copy.passwordTitle}</h3>
         </div>
         <div className={styles.cardBody}>
-          <p className={styles.uploadHint}>{copy.passwordHint}</p>
           <div className={styles.formGrid}>
             <InputField
               label={copy.currentPassword}
