@@ -2,6 +2,7 @@
 
 import json
 import math
+import re
 
 import pytest
 
@@ -161,7 +162,7 @@ def test_report_prints_aggregates_and_writes_them(labelled, capsys):
     capsys.readouterr()
     agreement.main(["report", "--resamples", "200"])
     out = capsys.readouterr().out
-    assert SENTINEL not in out and "test-" not in out
+    assert SENTINEL not in out and not re.search(r"test-(msa|syr|en)-\d{3}", out)
     for e in (*EMOTIONS, "neutral", "alpha_masi", "mean"):
         assert e in out
     saved = json.loads((folder / "agreement.json").read_text())

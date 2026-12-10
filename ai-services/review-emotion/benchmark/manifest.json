@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "about": "Written by python -m review_emotion.benchmark.freeze (splits) and pilot reveal --record (pilot). Never edit by hand. See docs/academic/review-emotion/labelling-protocol.md.",
+  "emotions": ["joy", "sadness", "anger", "fear", "disgust", "surprise"],
+  "splits": {}
+}
