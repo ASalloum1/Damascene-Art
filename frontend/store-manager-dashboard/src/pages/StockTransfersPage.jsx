@@ -1,13 +1,15 @@
 // Transfers tab ported from the approved #130 prototype (StockTransfersPrototype, commit 24c50983) over the real
 // transfer API. Notifications, movement history, found-stock reports and the balance table stay as working extras.
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, CircleAlert, Clock3, Package, Plus, Search, Truck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Ban, Check, CheckCircle2, CircleAlert, Clock3, Package, Plus, Search, Truck } from 'lucide-react';
 import { TransferBalances, TransferRoute, TransferSummary, actualActor, transferEventText, transferQty, transferStyles as t, transferTime, useTransferMotion, waitingText } from '../../../shared/StockTransferParts.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { focusDashboardRecord } from '../utils/dashboardNavigation.js';
+import ConfirmModal from '../components/ui/ConfirmModal.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import Modal from '../components/ui/Modal.jsx';
 import styles from './StockTransfersPage.module.css';
@@ -42,6 +44,7 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
   const [busyAction, setBusyAction] = useState('');
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState('');
+  const [cancelTarget, setCancelTarget] = useState(null);
 
   useEffect(() => {
     if (!isLoading && data && navigationOptions.transferId) {
@@ -164,6 +167,32 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
     }
   }
 
+  async function confirmCancel() {
+    const transfer = cancelTarget;
+    setBusyAction(`${transfer.id}:cancel`);
+    setActionError('');
+    try {
+      await request('cancelTransfer', transfer.id, actionKey());
+      setNotice({ text: tx(`أُلغي التحويل ${transfer.reference}. لم تتحرك أي كمية.`, `Transfer ${transfer.reference} cancelled. No stock moved.`), transferId: transfer.id });
+      refresh();
+    } catch (requestError) {
+      console.error('StockTransfersPage.confirmCancel: request failed', { transferId: transfer.id, status: requestError?.status });
+      setActionError(apiErrorMessage(requestError, {
+        lang: english ? 'en' : 'ar',
+        byCode: {
+          'transfer.not_cancellable': tx('غادر هذا التحويل موقعك أو أُلغي من قبل، فلم يعد ممكنًا إلغاؤه. حدّث الصفحة.', 'This transfer has left your location or was already cancelled, so it can no longer be cancelled. Refresh the page.'),
+        },
+        byStatus: {
+          403: tx('هذا التحويل وجّهه مدير المتاجر، فيلغيه هو وحده.', 'The stores manager directed this transfer, so only they can cancel it.'),
+        },
+        fallback: tx('تعذّر إلغاء التحويل. أعد المحاولة.', 'Could not cancel the transfer. Try again.'),
+      }));
+    } finally {
+      setCancelTarget(null);
+      setBusyAction('');
+    }
+  }
+
   function updateDraft(field, value) {
     setDraft((current) => ({ ...current, [field]: value }));
     setActionError('');
@@ -218,6 +247,8 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
             const canShip = isSender && transfer.status === 'awaiting_sender';
             const canReceive = isReceiver && ['in_transit', 'shortage'].includes(transfer.status) && transfer.receivable_quantity > 0;
             const canReportFound = isSender && transfer.status === 'shortage' && transfer.outstanding_quantity > 0;
+            // The sender cancels only what its own location planned; an admin-directed transfer stays the admin's call.
+            const canCancel = isSender && transfer.status === 'awaiting_sender' && !transfer.created_by_admin && !transfer.restock_allocated;
             const busy = busyAction.startsWith(`${transfer.id}:`);
             const unreportedShortage = Math.max(0, transfer.outstanding_quantity - Math.max(0, transfer.found_reported_quantity - transfer.found_resolved_quantity));
 
@@ -261,10 +292,11 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
                     ) : null}
                     {!canShip && !canReceive && !canReportFound ? (
                       <p className={t.waiting}>
-                        {['received', 'resolved'].includes(transfer.status) ? <CheckCircle2 size={18} aria-hidden="true" /> : <Clock3 size={18} aria-hidden="true" />}
+                        {['received', 'resolved'].includes(transfer.status) ? <CheckCircle2 size={18} aria-hidden="true" /> : transfer.status === 'cancelled' ? <Ban size={18} aria-hidden="true" /> : <Clock3 size={18} aria-hidden="true" />}
                         <span>{waitingText(transfer, english)}</span>
                       </p>
                     ) : null}
+                    {canCancel ? <button type="button" className={t.reset} disabled={busy} onClick={() => setCancelTarget(transfer)}><Ban size={16} aria-hidden="true" />{tx('إلغاء التحويل', 'Cancel Transfer')}</button> : null}
                   </footer>
                   {transfer.events?.length ? (
                     <details className={styles.history}>
@@ -302,6 +334,17 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
           </div>
         ) : <p className={styles.state}>{tx('لا توجد أرصدة مسجلة في هذا الموقع.', 'No balances recorded at this location.')}</p>}
       </section>
+
+      <ConfirmModal
+        isOpen={cancelTarget !== null}
+        onClose={() => { if (!busyAction) setCancelTarget(null); }}
+        onConfirm={confirmCancel}
+        title={tx('إلغاء التحويل', 'Cancel Transfer')}
+        message={cancelTarget ? tx(`سيُلغى التحويل ${cancelTarget.reference} (${cancelTarget.product_name}، ${quantity(cancelTarget.quantity)}) قبل إرساله، ولن تتحرك أي كمية. لا يمكن التراجع عن الإلغاء.`, `Transfer ${cancelTarget.reference} (${cancelTarget.product_name}, ${quantity(cancelTarget.quantity)}) will be cancelled before dispatch, and no stock will move. This cannot be undone.`) : ''}
+        confirmLabel={tx('إلغاء التحويل', 'Cancel Transfer')}
+        cancelLabel={tx('تراجع', 'Keep Transfer')}
+        loading={Boolean(cancelTarget && busyAction === `${cancelTarget.id}:cancel`)}
+      />
 
       <Modal isOpen={createOpen} onClose={closeCreate} title={tx('نقل بضاعة', 'Transfer Stock')} size="lg" variant="approved-restock" dir={english ? 'ltr' : 'rtl'} closeLabel={tx('إغلاق', 'Close')} footer={(
         <div className={t.transferFooter}>

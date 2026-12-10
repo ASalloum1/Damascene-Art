@@ -84,6 +84,7 @@ const STATUS = {
   shortage: { label: 'نقص قيد التحقق', en: 'Shortage Under Review', tone: 'statusAttention' },
   received: { label: 'اكتمل الاستلام', en: 'Received', tone: 'statusComplete' },
   resolved: { label: 'أُغلقت المتابعة', en: 'Follow-up Closed', tone: 'statusResolved' },
+  cancelled: { label: 'أُلغي التحويل', en: 'Cancelled', tone: 'statusCancelled' },
 };
 
 const numberFormat = new Intl.NumberFormat('en-US');
@@ -146,16 +147,19 @@ export function TransferSummary({ transfer, english = false }) {
 
 export function TransferRoute({ transfer, english = false }) {
   const { status } = transfer;
-  const current = status === 'awaiting_sender' ? 0 : status === 'in_transit' ? 1 : 2;
-  const progress = status === 'awaiting_sender' ? 0 : status === 'in_transit' ? 0.5 : status === 'shortage' ? 0.75 : 1;
+  // A cancelled transfer never left its sender, so its marker stays at the source.
+  const current = status === 'awaiting_sender' || status === 'cancelled' ? 0 : status === 'in_transit' ? 1 : 2;
+  const progress = status === 'awaiting_sender' || status === 'cancelled' ? 0 : status === 'in_transit' ? 0.5 : status === 'shortage' ? 0.75 : 1;
   const transitCaption = english
-    ? { awaiting_sender: 'Awaiting confirmation', in_transit: 'Reserved in transit', shortage: 'Under verification', received: 'Transfer complete', resolved: 'Follow-up closed' }[status]
-    : { awaiting_sender: 'بانتظار التأكيد', in_transit: 'الكمية محجوزة', shortage: 'قيد التحقق', received: 'اكتمل النقل', resolved: 'أُغلقت المتابعة' }[status];
+    ? { awaiting_sender: 'Awaiting confirmation', in_transit: 'Reserved in transit', shortage: 'Under verification', received: 'Transfer complete', resolved: 'Follow-up closed', cancelled: 'Cancelled before dispatch' }[status]
+    : { awaiting_sender: 'بانتظار التأكيد', in_transit: 'الكمية محجوزة', shortage: 'قيد التحقق', received: 'اكتمل النقل', resolved: 'أُغلقت المتابعة', cancelled: 'أُلغي قبل الإرسال' }[status];
   const receiverCaption = status === 'received' || status === 'resolved'
     ? (english ? `Received at ${transfer.to.name}` : `مستلم لدى ${transfer.to.name}`)
-    : status === 'shortage'
-      ? (english ? 'Partially received, remainder under review' : 'وصل جزء، والباقي قيد التحقق')
-      : (english ? 'Awaiting receipt' : 'بانتظار الاستلام');
+    : status === 'cancelled'
+      ? (english ? 'Will not arrive' : 'لن يصل')
+      : status === 'shortage'
+        ? (english ? 'Partially received, remainder under review' : 'وصل جزء، والباقي قيد التحقق')
+        : (english ? 'Awaiting receipt' : 'بانتظار الاستلام');
   const hereNow = english ? 'Here now' : 'هنا الآن';
   const steps = [
     { title: transfer.from.name, caption: english ? 'Held at source' : 'محجوز في المصدر', icon: <Package size={21} /> },
@@ -190,6 +194,9 @@ export function TransferRoute({ transfer, english = false }) {
 
 /** The sender's or receiver's waiting line when this viewer has no action on the transfer. */
 export function waitingText(transfer, english = false) {
+  if (transfer.status === 'cancelled') {
+    return english ? 'Cancelled before dispatch. No stock moved.' : 'أُلغي التحويل قبل الإرسال، ولم تتحرك أي كمية.';
+  }
   if (transfer.status === 'awaiting_sender') {
     return english ? `Waiting for ${actualActor(transfer.from, true)} to confirm dispatch.` : `بانتظار ${actualActor(transfer.from)} لتأكيد الإرسال.`;
   }
@@ -208,6 +215,7 @@ export function transferEventText(event, english = false) {
     case 'found_reported': return english ? `Reported ${qty} as found` : `أبلغ عن العثور على ${qty}`;
     case 'found_released': return english ? `Released ${qty}` : `اعتمد فك ${qty}`;
     case 'lost': return english ? `Recorded a loss: ${event.reason || ''}` : `سجل فاقدًا: ${event.reason || ''}`;
+    case 'cancelled': return english ? 'Cancelled the transfer' : 'ألغى التحويل';
     default: return english ? 'Created the transfer' : 'أنشأ التحويل';
   }
 }

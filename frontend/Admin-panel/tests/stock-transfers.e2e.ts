@@ -27,6 +27,11 @@ const planFromWarehouse = (browser, productName: string, destination: string, qu
   return { id: transfer.id, reference: transfer.reference, productId };
 }, [productName, destination, quantity, ship]);
 
+const deleteProduct = (browser, productId: number) => browser.evaluate(async (id) => {
+  const xsrf = decodeURIComponent(document.cookie.split('; ').find((item) => item.startsWith('XSRF-STAFF='))?.slice('XSRF-STAFF='.length) ?? '');
+  return (await fetch(`/api/admin/products/${id}`, { method: 'DELETE', credentials: 'include', headers: { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf } })).status;
+}, productId);
+
 test('an admin sends warehouse stock and sees it held outside available stock', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
 
@@ -126,4 +131,49 @@ test('an admin reports found stock on a warehouse transfer in shortage, then app
   await transfer.getByText(/^سجل الحركة/).click();
   await expect(transfer).toContainText('أبلغ عن العثور على 2 قطعة');
   await expect(transfer).toContainText('اعتمد فك 2 قطعة');
+});
+
+// #243: a transfer still awaiting its sender can be cancelled, which unblocks deleting its product.
+test('an admin cancels a transfer awaiting its sender, and its product can be deleted again', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const productName = `Cancelled Transfer Vase ${Date.now()}`;
+
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/products?tab=transfers');
+  await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible({ timeout: 15_000 });
+  const planned = await planFromWarehouse(browser, productName, 'Damascene Art Coast', 2, false);
+  // The open transfer blocks deleting its product.
+  expect(await deleteProduct(browser, planned.productId)).toBe(422);
+
+  await app.open('/products?tab=transfers');
+  const transfer = main.getByRole('article', `التحويل ${planned.reference}`);
+  await expect(transfer).toContainText('بانتظار تأكيد المرسل', { timeout: 15_000 });
+  await expect(transfer.getByRole('button', 'إلغاء التحويل')).toBeVisible();
+
+  // A refusal (the warehouse sent it from another tab) reads in Arabic, never the server's English.
+  const cancelRoute = '**/api/admin/transfers/*/cancel';
+  await browser.route(cancelRoute, async (route) => {
+    await route.fulfill({ status: 409, json: { message: 'Only a transfer awaiting its sender can be cancelled.', error_code: 'transfer.not_cancellable' } });
+  });
+  await transfer.getByRole('button', 'إلغاء التحويل').tap();
+  const confirm = screen.getByRole('dialog', 'إلغاء التحويل');
+  await expect(confirm).toContainText(planned.reference);
+  await confirm.getByRole('button', 'إلغاء التحويل').tap();
+  const refusal = main.getByRole('alert').filter({ hasText: 'لم يعد ممكنًا إلغاؤه' });
+  await expect(refusal).toBeVisible({ timeout: 10_000 });
+  await expect(main).not.toContainText('Only a transfer awaiting');
+  await browser.unroute(cancelRoute);
+
+  await transfer.getByRole('button', 'إلغاء التحويل').tap();
+  await screen.getByRole('dialog', 'إلغاء التحويل').getByRole('button', 'إلغاء التحويل').tap();
+  await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
+  await expect(transfer).toContainText('أُلغي التحويل', { timeout: 10_000 });
+  await expect(transfer.getByRole('button', /تأكيد إرسال/)).toHaveCount(0);
+  await expect(transfer.getByRole('button', 'إلغاء التحويل')).toHaveCount(0);
+
+  await app.open('/products?tab=transfers');
+  await expect(transfer).toContainText('أُلغي التحويل', { timeout: 15_000 });
+  await transfer.getByText(/^سجل الحركة/).click();
+  await expect(transfer).toContainText('ألغى التحويل');
+  expect(await deleteProduct(browser, planned.productId)).toBe(200);
 });
