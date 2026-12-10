@@ -128,7 +128,8 @@ function QuickRating({ order, rated, english, onDismiss }) {
 
 /**
  * The floating prompt. The app shell mounts it once and hides it where an order
- * is in progress (cart, checkout, confirmation) or another layer covers the page.
+ * is in progress (cart, checkout, confirmation), on product pages, or while
+ * another layer covers the page.
  * It shows only to a signed-in customer and takes no focus from the page.
  */
 export function StoreFeedbackPrompt({ hidden = false }) {

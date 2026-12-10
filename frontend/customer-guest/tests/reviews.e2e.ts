@@ -253,7 +253,7 @@ test('a customer who received the product edits her review and it goes back to m
   await expect(main.getByText('لم تُقيَّم بعد', { exact: true })).toHaveCount(2);
 });
 
-test('the store rating prompt asks on any page but the cart, «ليس الآن» outlasts a reload, and «طلباتي» still rates the order', async ({ app, browser, screen }) => {
+test('the store rating prompt asks on any page but the cart, confirmation and product pages, «ليس الآن» outlasts a reload, and «طلباتي» still rates the order', async ({ app, browser, screen }) => {
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
   const prompt = screen.getByRole('complementary', 'تقييم المتجر لهذا الطلب');
@@ -275,6 +275,20 @@ test('the store rating prompt asks on any page but the cart, «ليس الآن»
   await app.open('/cart');
   await pending;
   await expect(main.getByRole('heading', 'سلة المشتريات')).toBeVisible({ timeout: 10_000 });
+  await expect(prompt).toHaveCount(0);
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
+  await expect(prompt).toBeVisible({ timeout: 10_000 });
+
+  // Nor the confirmation page.
+  pending = browser.waitForResponse(PENDING_FEEDBACK);
+  await app.open('/confirmation');
+  await pending;
+  await expect(main.getByText('تجد كل طلباتك في صفحة طلباتي.')).toBeVisible({ timeout: 10_000 });
+  await expect(prompt).toHaveCount(0);
+
+  // Nor a product page, where it would cover the review form (owner, #96).
+  await openProduct(screen, MIRROR);
+  await expect(reviewsSection(screen)).toBeVisible({ timeout: 10_000 });
   await expect(prompt).toHaveCount(0);
   await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
   await expect(prompt).toBeVisible({ timeout: 10_000 });
