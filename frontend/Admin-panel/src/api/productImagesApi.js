@@ -158,20 +158,6 @@ export async function list(productId, options = {}) {
 }
 
 /**
- * Update metadata fields on an existing image.
- *
- * @param {number|string} productId
- * @param {number|string} imageId
- * @param {Partial<{ image_role: string, sort_order: number, alt_text_ar: string|null, alt_text_en: string|null }>} fields
- */
-export async function patch(productId, imageId, fields) {
-  return request(`/api/admin/products/${productId}/images/${imageId}`, {
-    method: 'PATCH',
-    body: JSON.stringify(fields),
-  });
-}
-
-/**
  * Delete an image. The backend may auto-promote another image to cover.
  *
  * @param {number|string} productId
