@@ -1,0 +1,60 @@
+/* PROTOTYPE (#96): the variant switcher bar. Deliberately unlike the app so
+   nobody mistakes it for part of a design. Sits under dialogs (z-index 1000). */
+.prototype-switcher__spacer {
+  height: 64px;
+  flex-shrink: 0;
+}
+
+.prototype-switcher {
+  position: fixed;
+  inset-block-end: 12px;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  z-index: 900;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100vw - 32px);
+  padding: 4px;
+  border-radius: 999px;
+  background: #111;
+  color: #fff;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.35);
+  font: 600 13px/1.2 system-ui, sans-serif;
+}
+
+.prototype-switcher__arrow {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.prototype-switcher__arrow:hover {
+  background: rgb(255 255 255 / 0.15);
+}
+
+.prototype-switcher__arrow:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+
+.prototype-switcher__label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  padding-inline: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.prototype-switcher__label strong {
+  color: #ffd54a;
+}

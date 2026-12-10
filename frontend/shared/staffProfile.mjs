@@ -43,6 +43,7 @@ const AR = {
   invalidValue: 'قيمة غير صالحة',
   strength: ['', 'ضعيفة', 'متوسطة', 'جيدة', 'قوية'],
   memberSince: (date) => `منذ ${date}`,
+  joined: 'تاريخ الانضمام',
   roles: {
     admin: 'مدير المتاجر',
     'store-manager': 'مدير الفرع',
@@ -90,6 +91,7 @@ const EN = {
   invalidValue: 'Invalid value',
   strength: ['', 'Weak', 'Fair', 'Good', 'Strong'],
   memberSince: (date) => `Since ${date}`,
+  joined: 'Joined',
   roles: {
     admin: 'Stores Manager',
     'store-manager': 'Branch Manager',
@@ -208,6 +210,15 @@ export function profileInitials(profile) {
   const parts = [profile?.first_name, profile?.last_name].map((part) => String(part ?? '').trim()).filter(Boolean);
   if (parts.length === 0) return '?';
   return parts.slice(0, 2).map((part) => part[0]).join('').toUpperCase();
+}
+
+/** PROTOTYPE (#96, header variants B and C): "كانون الأول 2026" / "December 2026", or null. */
+export function profileJoinedMonth(registeredAt, english) {
+  if (!registeredAt) return null;
+  const date = new Date(registeredAt);
+  if (Number.isNaN(date.getTime())) return null;
+  const locale = english ? 'en-GB' : 'ar-SY-u-nu-latn';
+  return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(date);
 }
 
 /** "منذ كانون الأول 2026" / "Since December 2026", or null without a date. */
