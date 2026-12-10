@@ -721,7 +721,6 @@ export default function InternalMessagesWorkspace({
           initialConversationId={initialSupportConvId}
           navNonce={navNonce}
           useEcho={useEcho}
-          icons={icons}
           onUnreadChange={handleSupportUnreadChange}
           onOpenLightbox={openLightbox}
         />

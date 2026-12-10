@@ -284,13 +284,22 @@ test('online manager claims shared support thread reflected to admin, while bran
   await browser.setViewport({ width: 390, height: 844 });
   await expect(screen.getByRole('button', 'Back to support list')).toBeVisible({ timeout: 5_000 });
 
-  const headerOverlap = await browser.evaluate(() => {
-    const peer = document.querySelector('.im-thread-peer')?.getBoundingClientRect();
-    const actions = document.querySelector('.im-thread-actions')?.getBoundingClientRect();
-    if (!peer || !actions) return true;
-    const horizOverlap = Math.min(peer.right, actions.right) - Math.max(peer.left, actions.left) > 1;
-    const vertOverlap = Math.min(peer.bottom, actions.bottom) - Math.max(peer.top, actions.top) > 1;
-    return horizOverlap && vertOverlap;
+  // The thread title and «Close» do not overlap, the name and the email take a line each with
+  // no «·» left hanging, and the page does not scroll sideways (#230, approved layout B).
+  const header = await browser.evaluate(() => {
+    const head = document.querySelector('.im-support-header');
+    const title = head?.querySelector('h2')?.parentElement?.getBoundingClientRect();
+    const close = [...(head?.querySelectorAll('button') ?? [])]
+      .find((button) => button.textContent?.trim() === 'Close')?.getBoundingClientRect();
+    const dot = head?.querySelector('p > [aria-hidden="true"]');
+    if (!title || !close || !dot) return null;
+    const overlap = Math.min(title.right, close.right) - Math.max(title.left, close.left) > 1
+      && Math.min(title.bottom, close.bottom) - Math.max(title.top, close.top) > 1;
+    return {
+      overlap,
+      dotShown: getComputedStyle(dot).display !== 'none',
+      sideScroll: document.documentElement.scrollWidth > window.innerWidth,
+    };
   });
-  expect(headerOverlap).toBe(false);
+  expect(header).toEqual({ overlap: false, dotShown: false, sideScroll: false });
 });

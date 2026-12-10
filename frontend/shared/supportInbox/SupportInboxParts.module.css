@@ -1,0 +1,183 @@
+/* Parts of the «دعم الزبائن» tab (#230, approved layout B). --im-* tokens only. */
+
+/* Reply row: attach, text and send on one level (owner, 2026-12-10). */
+
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-block-start: 1px solid var(--im-border);
+  background: var(--im-surface-subtle);
+}
+
+.row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.iconBtn,
+.sendBtn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 40px;
+  block-size: 40px;
+  padding: 0;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.iconBtn {
+  border: 1px solid var(--im-border);
+  background: var(--im-surface);
+  color: var(--im-text-muted);
+}
+
+.iconBtn:hover:not(:disabled) {
+  border-color: var(--im-accent);
+  color: var(--im-accent);
+}
+
+.sendBtn {
+  border: 1px solid var(--im-primary-bg);
+  background: var(--im-primary-bg);
+  color: var(--im-primary-text);
+}
+
+.sendBtn:hover:not(:disabled) {
+  background: var(--im-primary-bg-hover);
+  border-color: var(--im-primary-bg-hover);
+}
+
+.sendBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* lucide's Send points to the inline end in LTR; mirror it for Arabic. */
+:global([dir='rtl']) .sendIcon {
+  transform: scaleX(-1);
+}
+
+.iconBtn:focus-visible,
+.sendBtn:focus-visible {
+  outline: 2px solid var(--im-accent);
+  outline-offset: 2px;
+}
+
+.input {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 40px;
+  max-block-size: 140px;
+  field-sizing: content;
+  padding: 9px 12px;
+  border: 1px solid var(--im-border);
+  border-radius: 10px;
+  background: var(--im-surface);
+  color: var(--im-text);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  resize: none;
+  box-sizing: border-box;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--im-accent);
+  box-shadow: 0 0 0 3px var(--im-accent-soft);
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-inline-size: 360px;
+  padding: 6px;
+  border: 1px solid var(--im-border);
+  border-radius: 10px;
+  background: var(--im-surface);
+}
+
+.chipThumb {
+  flex: none;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.chipText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.chipName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.chipSize {
+  font-size: 11px;
+  color: var(--im-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Thread */
+
+.messages {
+  min-block-size: 0;
+  max-block-size: none;
+}
+
+.recordNote {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: 6px;
+  margin: 0 0 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--im-surface-muted);
+  color: var(--im-text-muted);
+  font-size: 11px;
+}
+
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-block-start: 1px solid var(--im-border);
+  background: var(--im-surface-subtle);
+  color: var(--im-text);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* Start form fields */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.fieldLabel {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--im-text);
+}
