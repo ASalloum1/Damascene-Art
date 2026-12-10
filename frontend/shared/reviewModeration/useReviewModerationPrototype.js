@@ -1,6 +1,7 @@
 // PROTOTYPE ONLY (#96 review moderation). Reads `?variant=B` and `?moderation-state=`
 // in development builds and hands the host page an in-memory stand-in list.
-// Without `?variant=B` the host page renders exactly as before. The owner chose B on
+// Without `?variant=B` the host page keeps its old body on server data (only the navy
+// header is shared by both). The owner chose B on
 // 2026-12-10; variants A and C live in the branch history (commit 0eeb5cbd).
 
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
