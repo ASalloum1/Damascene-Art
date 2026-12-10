@@ -202,6 +202,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/customers/products/by-category` | Legacy category-specific listings and home sections that still post category ids. |
 | `GET` | `/customers/search` | Search page, header search modal, or autocomplete results. |
 | `GET` | `/customers/categories/{category}/products` | Dedicated category page with SEO-friendly category route. |
+| `GET` | `/customers/products/{product}/similar` | Product page «منتجات مشابهة»: up to four in-stock products (FR-021). |
 
 ### Customer Protected
 
