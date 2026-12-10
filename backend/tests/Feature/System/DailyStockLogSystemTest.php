@@ -300,7 +300,7 @@ class DailyStockLogSystemTest extends TestCase
             'details' => 'Pierced brass, 30 cm',
             'price' => 180,
             'quantity' => 4,
-            'image' => UploadedFile::fake()->image('lantern.png'),
+            'images' => [UploadedFile::fake()->image('lantern.png')],
         ], ['Accept' => 'application/json'])->assertCreated()->json('data.request.id');
 
         $reviewedAt = CarbonImmutable::parse('2026-11-19 16:40:00', config('app.timezone'));

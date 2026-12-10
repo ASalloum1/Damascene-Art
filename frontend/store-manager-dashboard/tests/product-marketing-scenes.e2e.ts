@@ -443,7 +443,7 @@ test('the branch and direct scene pages work in English dark at 390×844 and ret
     body.append('details', 'Damascene brass lamp');
     body.append('price', '150');
     body.append('quantity', '1');
-    body.append('image', photo, 'lamp.png');
+    body.append('images[]', photo, 'lamp.png');
     const response = await fetch('/api/store-manager/product-requests', { method: 'POST', body, credentials: 'same-origin', headers: { Accept: 'application/json', 'X-XSRF-TOKEN': token } });
     if (response.status !== 201) throw new Error(`Request creation answered ${response.status}`);
     return (await response.json()).data.request.id as number;
