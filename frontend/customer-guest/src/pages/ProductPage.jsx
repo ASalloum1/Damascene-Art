@@ -27,7 +27,8 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
   const [productData, setProductData] = useState(null);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState('');
+  // The page shows one Arabic message for every failure; the details go to the console.
+  const [loadFailed, setLoadFailed] = useState(false);
   // «إعادة المحاولة» asks for the product again by changing this key.
   const [detailsKey, setDetailsKey] = useState(0);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
@@ -50,13 +51,14 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
 
   const fetchProductDetails = useCallback(async (signal) => {
     if (!activeProductId) {
-      setError('No product selected');
+      console.error('ProductPage.fetchProductDetails: no product id to load');
+      setLoadFailed(true);
       setIsLoading(false);
       return;
     }
 
     setIsLoading(true);
-    setError('');
+    setLoadFailed(false);
 
     try {
       const apiUrl = `${baseUrl}${endpoints.productDetails}`;
@@ -102,7 +104,8 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
       setActiveImageIdx(0);
     } catch (err) {
       if (signal.aborted) return;
-      setError(err.message || 'Failed to load product details');
+      console.error('ProductPage.fetchProductDetails: product request failed', { productId: activeProductId, message: err?.message });
+      setLoadFailed(true);
     } finally {
       if (!signal.aborted) setIsLoading(false);
     }
@@ -243,13 +246,13 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
     );
   }
 
-  if (error || !productData) {
+  if (loadFailed || !productData) {
     return (
       <div className={styles.page}>
         <EmptyState
           icon={AlertCircle}
           title="تعذّر تحميل المنتج"
-          description={error || 'يرجى المحاولة مرة أخرى'}
+          description="حدث خطأ في الاتصال بالمتجر، حاول مرة أخرى بعد قليل"
           actionLabel="إعادة المحاولة"
           onAction={reloadDetails}
         />
