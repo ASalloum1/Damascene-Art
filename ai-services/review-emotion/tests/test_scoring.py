@@ -40,8 +40,11 @@ def write_gold(tmp_path, rows=None, recorded_sha=None, split="test"):
     folder.mkdir(parents=True)
     data = "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in (rows or gold_rows())).encode("utf-8")
     (folder / "gold.jsonl").write_bytes(data)
+    # The record shape written by part B's freeze step (review_emotion/benchmark/freeze.py).
     manifest = {"schema_version": 1, "splits": {split: {
-        "files": {"gold.jsonl": {"sha256": recorded_sha or hashlib.sha256(data).hexdigest()}},
+        "items": len(rows or gold_rows()),
+        "frozen_at": "2026-12-10T00:00:00Z",
+        "gold_sha256": recorded_sha or hashlib.sha256(data).hexdigest(),
     }}}
     path = tmp_path / "committed" / "manifest.json"
     path.parent.mkdir(parents=True)
@@ -249,3 +252,4 @@ def test_tfidf_command_refuses_to_write_predictions_inside_the_benchmark_folder(
 
     assert code == 2
     assert not (tmp_path / "data" / "benchmark" / "test" / "preds.jsonl").exists()
+

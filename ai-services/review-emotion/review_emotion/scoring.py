@@ -4,7 +4,7 @@
     python -m review_emotion.scoring tfidf --split test [--out preds.jsonl]
 
 The gold file is `$REVIEW_EMOTION_DATA_DIR/benchmark/<split>/gold.jsonl`. It is scored only when its
-sha256 equals `splits.<split>.files["gold.jsonl"].sha256` in the committed manifest
+sha256 equals `splits.<split>.gold_sha256` in the committed manifest written by the freeze step
 (`ai-services/review-emotion/benchmark/manifest.json`, or `$REVIEW_EMOTION_MANIFEST`). The hash is
 taken from the same bytes that are parsed. Nothing here prints a review text or an item id.
 """
@@ -48,7 +48,7 @@ def expected_gold_sha256(split: str) -> str:
         raise ScoringError(f"expected_gold_sha256: the manifest {path.name} does not exist; freeze the split first")
     manifest = json.loads(path.read_text(encoding="utf-8"))
     try:
-        digest = manifest["splits"][split]["files"][GOLD_FILE]["sha256"]
+        digest = manifest["splits"][split]["gold_sha256"]
     except (KeyError, TypeError):
         digest = None
     if not isinstance(digest, str) or len(digest) != 64:

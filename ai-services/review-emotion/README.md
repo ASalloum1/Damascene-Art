@@ -45,7 +45,7 @@ Run these from this folder with the experiment venv, in order. Each step checks 
 .venv/bin/python -m review_emotion.scoring tfidf --split test   # TF-IDF predictions for a split, then scored
 ```
 
-- **Hash check.** `scoring` reads `<data>/benchmark/<split>/gold.jsonl` only when its sha256 equals `splits.<split>.files["gold.jsonl"].sha256` in `benchmark/manifest.json` (`REVIEW_EMOTION_MANIFEST` overrides the path).
+- **Hash check.** `scoring` reads `<data>/benchmark/<split>/gold.jsonl` only when its sha256 equals `splits.<split>.gold_sha256` in `benchmark/manifest.json`, the record the freeze step writes (`REVIEW_EMOTION_MANIFEST` overrides the path).
 - **Refusals.** It refuses missing, extra or duplicate prediction ids.
 - **Output.** It prints aggregate metrics only: overall, per language, per source, per edge case, and per generator (descriptive). It never prints review text or ids.
 - **TF-IDF predictions.** `tfidf` writes them to `<data>/predictions/`, never inside `<data>/benchmark/`.
