@@ -193,3 +193,44 @@ test('a newly created address survives an older in-flight list response', { sess
   }
   if (cleanupError) throw cleanupError;
 });
+
+// #243: the address server answers in English; the page shows Arabic and keeps the list.
+test('a failed address deletion keeps the list and explains the failure in the dialog', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await browser.route('**/api/customers/addresses/delete', (route) => route.fulfill({
+    status: 404,
+    json: { message: 'Address not found for your account.' },
+  }));
+
+  await app.open('/addresses');
+  await expect(main.getByText('Bab Touma Street')).toBeVisible({ timeout: 10_000 });
+  await main.getByRole('button', 'حذف العنوان').tap();
+  const deleteDialog = screen.getByRole('dialog', 'حذف العنوان');
+  await deleteDialog.getByRole('button', 'حذف').tap();
+
+  await expect(deleteDialog.getByText('لم نجد هذا العنوان في حسابك، ربما حُذف من قبل. حدّث الصفحة.')).toBeVisible({ timeout: 10_000 });
+  await expect(deleteDialog).not.toContainText('Address not found');
+  await expect(main.getByText('Bab Touma Street')).toBeVisible();
+
+  await deleteDialog.getByRole('button', 'إلغاء').tap();
+  await expect(deleteDialog).toBeHidden();
+  await expect(main.getByText('Bab Touma Street')).toBeVisible();
+  await expect(main).not.toContainText('Address not found');
+});
+
+test('an address the server refuses shows Arabic copy, never «Validation failed.»', { session: 'customer' }, async ({ app, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/addresses');
+  await expect(main.getByText('Bab Touma Street')).toBeVisible({ timeout: 10_000 });
+
+  // The server allows 255 characters: it answers 422 «Validation failed.» with errors.zip_code.
+  await main.getByLabel('البلد').fill('Syria');
+  await main.getByLabel('المدينة').fill('Damascus');
+  await main.getByLabel('الشارع').fill('Straight Street');
+  await main.getByLabel('الرمز البريدي').fill('1'.repeat(256));
+  await main.getByRole('button', 'إضافة العنوان').tap();
+
+  await expect(main.getByText('الرمز البريدي طويل جداً، اختصره ثم أعد المحاولة.')).toBeVisible({ timeout: 10_000 });
+  await expect(main).not.toContainText('Validation failed');
+  await expect(main.getByText('Straight Street')).toHaveCount(0);
+});

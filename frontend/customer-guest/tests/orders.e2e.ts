@@ -56,3 +56,39 @@ test('a signed-in customer opens an order, its details and its tracking', { sess
   await expect(steps.getByText('تم استلام الطلب')).toBeVisible();
   await expect(steps.getByText('تم التسليم')).toBeVisible();
 });
+
+// #243: the seeded delivered order's return section, opened from My orders.
+const RETURNS = 'طلب إرجاع اختياري';
+
+test('a refused return request shows Arabic copy, never the server English', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await browser.route('**/api/customers/orders/*/return-requests', (route) => route.fulfill({
+    status: 409,
+    json: { message: 'This order already has an open return request.' },
+  }));
+
+  await app.open('/orders');
+  await main.getByRole('listitem').filter({ hasText: DELIVERED }).getByRole('button', /^عرض تفاصيل الطلب ORD-/).tap();
+  const returns = main.getByRole('region', RETURNS);
+  await expect(returns).toBeVisible({ timeout: 10_000 });
+  await returns.getByRole('checkbox').first().check();
+  await returns.getByRole('button', 'إرسال طلب الإرجاع').tap();
+
+  await expect(returns.getByRole('alert')).toHaveText('لهذا الطلب طلب إرجاع مفتوح بالفعل، حدّث الصفحة لمتابعته.', { timeout: 10_000 });
+  await expect(main).not.toContainText('open return request');
+});
+
+test('the return section speaks of products, not pieces', { session: 'customer' }, async ({ app, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/orders');
+  await main.getByRole('listitem').filter({ hasText: DELIVERED }).getByRole('button', /^عرض تفاصيل الطلب ORD-/).tap();
+  const returns = main.getByRole('region', RETURNS);
+  await expect(returns).toBeVisible({ timeout: 10_000 });
+
+  // Seeded: 3 × Mosaic Mirror, so three units to choose from.
+  await expect(returns.getByRole('checkbox')).toHaveCount(3);
+  await expect(returns).not.toContainText('قطع');
+  await expect(returns.getByRole('checkbox', 'طلب إرجاع المنتج 1 من Mosaic Mirror')).toBeVisible();
+  await returns.getByRole('button', 'إرسال طلب الإرجاع').tap();
+  await expect(returns.getByRole('alert')).toHaveText('اختر منتجاً واحداً على الأقل لطلب الإرجاع.');
+});

@@ -558,3 +558,32 @@ test('a support conversation started with a photo alone shows the photo to the c
   await expect.poll(() => browser.evaluate(() => document.querySelector<HTMLImageElement>('img[alt="engraving-photo.png"]')?.naturalWidth ?? 0)).toBeGreaterThan(0);
   expect(await browser.evaluate(() => document.querySelector('img[alt="engraving-photo.png"]')?.parentElement?.textContent?.trim() ?? null)).toBe('');
 });
+
+// #243: support requests that fail show copy in the page's language, never the server's English.
+test('failed support requests show Arabic or English copy, never the server text', { session: 'customer' }, async ({ app, browser, screen }) => {
+  await browser.route(/\/api\/customers\/support-conversations(?:\?.*)?$/, async (route) => {
+    if (route.request.method !== 'GET') {
+      await route.fallback();
+      return;
+    }
+    await route.fulfill({ status: 503, json: { message: 'Service Unavailable' } });
+  });
+
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/contact');
+  await expect(screen.getByRole('main').getByRole('alert')).toHaveText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.', { timeout: 10_000 });
+  await expect(screen.getByRole('main')).not.toContainText('Service Unavailable');
+
+  // The server allows a 255-character subject: it answers 422 «Validation failed.» with errors.subject.
+  await screen.getByRole('tab', /مراسلة دعم جديدة/).tap();
+  await screen.getByLabel('الموضوع').fill('S'.repeat(256));
+  await screen.getByLabel('الرسالة').fill('A subject longer than the server accepts.');
+  await screen.getByRole('button', 'إرسال المراسلة').tap();
+  await expect(screen.getByRole('main').getByRole('alert')).toHaveText('الموضوع طويل جداً، اختصره ثم أعد المحاولة.', { timeout: 10_000 });
+  await expect(screen.getByRole('main')).not.toContainText('Validation failed');
+
+  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
+  await screen.getByRole('button', 'Send support message').tap();
+  await expect(screen.getByRole('main').getByRole('alert')).toHaveText('The subject is too long. Shorten it and try again.', { timeout: 10_000 });
+  await expect(screen.getByRole('main')).not.toContainText('Validation failed');
+});

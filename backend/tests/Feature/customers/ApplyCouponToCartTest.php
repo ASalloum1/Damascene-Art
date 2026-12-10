@@ -253,6 +253,72 @@ class ApplyCouponToCartTest extends TestCase
         $this->assertSame(136.0, (float) $cart->total_price_after_coupon);
     }
 
+    public function test_customer_can_remove_the_applied_coupon(): void
+    {
+        [$customerUser, $customer] = $this->createCustomer('customer@example.com');
+        $admin = $this->createAdmin();
+        $product = $this->createProduct(200);
+
+        $cart = Cart::query()->create([
+            'customer_id' => $customer->id,
+            'status' => 'in-progres',
+            'coupon_name' => null,
+            'total_price_before_coupon' => 200,
+            'total_price_after_coupon' => 200,
+        ]);
+        ProductCart::query()->create([
+            'cart_id' => $cart->id,
+            'count' => 1,
+            'sum_price' => 200,
+            'product_id' => $product->id,
+        ]);
+        Coupon::query()->create([
+            'admin_id' => $admin->id,
+            'name' => 'Welcome Discount',
+            'code' => 'WELCOME10',
+            'type' => 'percentage',
+            'value' => 10,
+            'is_active' => true,
+        ]);
+
+        $this->signInPortal($customerUser);
+        $this->postJson('/api/customers/carts/apply-coupon', ['code' => 'WELCOME10'])->assertOk();
+        $revisionWithCoupon = (int) $cart->refresh()->pricing_revision;
+
+        $this->postJson('/api/customers/carts/remove-coupon')
+            ->assertOk()
+            ->assertJsonPath('message', 'Coupon removed successfully.')
+            ->assertJsonPath('data.cart.id', $cart->id)
+            ->assertJsonPath('data.cart.coupon_name', null);
+
+        $cart->refresh();
+        $this->assertNull($cart->coupon_name);
+        $this->assertSame(200.0, (float) $cart->total_price_before_coupon);
+        $this->assertSame(200.0, (float) $cart->total_price_after_coupon);
+        // A price review approved with the coupon no longer matches.
+        $this->assertSame($revisionWithCoupon + 1, (int) $cart->pricing_revision);
+
+        $this->getJson('/api/customers/cart-summary')
+            ->assertOk()
+            ->assertJsonPath('data.cart.coupon_name', null)
+            ->assertJsonPath('data.discount', 0);
+    }
+
+    public function test_remove_coupon_without_an_in_progress_cart_answers_not_found(): void
+    {
+        [$customerUser] = $this->createCustomer('customer@example.com');
+        $this->signInPortal($customerUser);
+
+        $this->postJson('/api/customers/carts/remove-coupon')
+            ->assertNotFound()
+            ->assertExactJson(['message' => 'No in progress cart found.']);
+    }
+
+    public function test_remove_coupon_route_requires_authentication(): void
+    {
+        $this->postJson('/api/customers/carts/remove-coupon')->assertStatus(401);
+    }
+
     public function test_apply_coupon_route_requires_authentication(): void
     {
         $response = $this->postJson('/api/customers/carts/apply-coupon', [
