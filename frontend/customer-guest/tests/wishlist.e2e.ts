@@ -314,3 +314,47 @@ test('a product removed while the wishlist page loads stays removed', { session:
   await expect(main.getByRole('button', 'إزالة Copper Tray من المفضلة')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('button', 'Damascus Lantern')).toHaveCount(0);
 });
+
+// The hearts belong to the customer signed in now. In the same tab, after one
+// customer signs out and another signs in, the first one's saved products show empty.
+test('the next customer to sign in sees only their own saved products', async ({ app, screen }) => {
+  const header = screen.getByRole('banner');
+  const main = screen.getByRole('main');
+  const heartOf = (name: string) => main.getByRole('button', name).getByRole('button', 'إضافة للمفضلة');
+  const lantern = heartOf('Damascus Lantern');
+  const signIn = async (account: 'customer' | 'stockCheckout') => {
+    const customer = credentials.user(account);
+    await header.getByRole('button', 'الدخول').tap();
+    await main.getByLabel('البريد الإلكتروني').fill(customer.username);
+    await main.getByLabel('كلمة المرور').fill(customer.password);
+    await main.getByRole('button', 'تسجيل الدخول').tap();
+    await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
+    await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'الرئيسية').tap();
+  };
+  const signOut = async () => {
+    await header.getByRole('button', 'تسجيل الخروج').tap();
+    await expect(header.getByRole('button', 'الدخول')).toBeVisible({ timeout: 10_000 });
+  };
+  const tapLantern = async (pressedAfter: 'true' | 'false') => {
+    await expect(lantern).toBeEnabled({ timeout: 10_000 });
+    await lantern.focus();
+    await lantern.tap();
+    await expect(lantern).toHaveAttribute('aria-pressed', pressedAfter, { timeout: 10_000 });
+  };
+
+  await app.open('/');
+  await signIn('stockCheckout');
+  await tapLantern('true');
+  await signOut();
+
+  await signIn('customer');
+  // Rama's own saved product shows as saved; the other customer's does not.
+  await expect(heartOf('Copper Tray')).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
+  await expect(lantern).toHaveAttribute('aria-pressed', 'false');
+  await signOut();
+
+  // The first customer's list holds the Lantern still, and goes back to empty.
+  await signIn('stockCheckout');
+  await expect(lantern).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
+  await tapLantern('false');
+});
