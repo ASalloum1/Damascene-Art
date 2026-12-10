@@ -89,3 +89,18 @@ test('the heart on a product card saves the product to the wishlist, and asks a 
   await remove.tap();
   await expect(remove).toHaveCount(0);
 });
+
+test('on a phone the card heart shows and takes a tap without hover or focus', async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 390, height: 844 });
+  await app.open('/');
+  const heart = screen.getByRole('main').getByRole('button', 'Damascus Lantern').getByRole('button', 'إضافة للمفضلة');
+  await expect(heart).toBeAttached({ timeout: 10_000 });
+  // Playwright counts an element at opacity 0 as visible, so read what the eye and the finger get.
+  await expect.poll(() => browser.evaluate(() => {
+    const button = document.querySelector('[aria-label="Damascus Lantern"] button[aria-label="إضافة للمفضلة"]');
+    const actions = button ? getComputedStyle(button.parentElement as Element) : null;
+    return actions && { opacity: actions.opacity, pointerEvents: actions.pointerEvents };
+  })).toEqual({ opacity: '1', pointerEvents: 'auto' });
+  await heart.tap();
+  await expect(screen.getByRole('alert').filter({ hasText: 'سجّل الدخول لتحفظ المنتجات في المفضلة.' })).toBeVisible();
+});

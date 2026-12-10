@@ -85,6 +85,16 @@
   pointer-events: auto;
 }
 
+/* A touch screen has no hover, and a tap on a phone must reach the heart
+   without focusing the card first, so the actions stay shown there. */
+@media (hover: none), (any-pointer: coarse), (max-width: 767px) {
+  .quickActions {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+}
+
 .quickBtn {
   width: 36px;
   height: 36px;
