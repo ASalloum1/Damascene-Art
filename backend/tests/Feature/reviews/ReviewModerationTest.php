@@ -167,7 +167,8 @@ class ReviewModerationTest extends TestCase
         $this->signInPortal($this->createOnlineManager());
         $this->getJson("/api/online-manager/reviews/product/{$review->id}/events")
             ->assertJsonPath('data.events.0.action', 'customer_edit')
-            ->assertJsonPath('data.events.0.actor', 'Lina Saad');
+            // The log names the role, not the person, as it does for the 7-day rule's `system`.
+            ->assertJsonPath('data.events.0.actor', 'customer');
     }
 
     public function test_hiding_a_review_needs_one_of_the_listed_reasons(): void

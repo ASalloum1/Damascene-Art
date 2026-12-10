@@ -930,7 +930,12 @@ class BackofficeService
             ->map(fn (ReviewModerationEvent $event): array => [
                 'action' => $event->action,
                 'reason' => $event->reason,
-                'actor' => $event->actor ? ApiPresenter::fullName($event->actor->first_name, $event->actor->last_name) : null,
+                // A customer's edit names the role, as the 7-day rule's row says `system`; staff rows name the person.
+                'actor' => match (true) {
+                    $event->action === 'customer_edit' => 'customer',
+                    $event->actor !== null => ApiPresenter::fullName($event->actor->first_name, $event->actor->last_name),
+                    default => null,
+                },
                 'at' => $event->created_at?->toIso8601String(),
             ]);
 

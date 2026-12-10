@@ -3086,7 +3086,7 @@ Update body for `POST /admin/reviews/{source}/{review}/status`:
 
 Public reply body: `{ "text": "at most 1000 characters" }`. Both reply routes return the updated review. A hidden review takes no new or changed public reply (`422`); its earlier reply can still be removed.
 
-`GET …/events` returns `{ "events": [ { "action", "reason", "actor", "at" } ] }`, oldest first. `action` is `hidden`, `published`, `returned_to_review`, `auto_published`, `reply_added`, `reply_updated`, `reply_removed` or `customer_edit`. `auto_published` marks the moment the 7-day rule made a pending review public; its `actor` is `system`.
+`GET …/events` returns `{ "events": [ { "action", "reason", "actor", "at" } ] }`, oldest first. `action` is `hidden`, `published`, `returned_to_review`, `auto_published`, `reply_added`, `reply_updated`, `reply_removed` or `customer_edit`. `auto_published` marks the moment the 7-day rule made a pending review public; its `actor` is `system`. A `customer_edit` row's `actor` is `customer`; the other rows name the staff member.
 
 To talk to the customer about a review, staff start a support conversation with `POST /staff/support-conversations`, sending `linked_type` `product_review` or `store_rating` and the review's id as `linked_id`. The review must belong to that customer (`403` otherwise). Customers cannot link their own conversations to a review.
 
