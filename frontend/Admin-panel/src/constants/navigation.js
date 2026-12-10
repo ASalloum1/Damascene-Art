@@ -12,6 +12,7 @@ import {
   TicketPercent,
   MessageSquare,
   WalletCards,
+  PackagePlus,
 } from 'lucide-react';
 
 // Approved 12-item sidebar for Admin (Stores Manager) per #59 / #62 / #104,
@@ -32,6 +33,16 @@ export const NAV_ITEMS = [
   { id: 'coupons', slug: 'coupons', label: 'الكوبونات', labelEn: 'Coupons', icon: TicketPercent },
   { id: 'messages', slug: 'messages', label: 'الرسائل', labelEn: 'Messages', icon: MessageSquare, badge: 'messages' },
 ];
+
+// PROTOTYPE ONLY (#244 variants B and C): the requests page's sidebar item. The Sidebar
+// shows it, after «طلبات الزبائن», only while one of those variants is open.
+export const PROTOTYPE_REQUESTS_NAV_ITEM = {
+  id: 'special-requests',
+  slug: 'special-requests',
+  label: 'الطلبات الخاصة والجملة',
+  labelEn: 'Special & Wholesale',
+  icon: PackagePlus,
+};
 
 export const ADMIN_ROUTES = [
   { id: 'dashboard', slug: '', roles: ['admin'], labels: { ar: 'الرئيسية', en: 'Home' } },
@@ -71,10 +82,13 @@ export const ADMIN_ROUTES = [
     id: 'messages',
     slug: 'messages',
     roles: ['admin'],
-    tabs: ['internal', 'support'],
+    // PROTOTYPE ONLY (#244): 'requests' is variant A's tab.
+    tabs: ['internal', 'support', 'requests'],
     defaultTab: 'internal',
     labels: { ar: 'الرسائل', en: 'Messages' },
   },
+  // PROTOTYPE ONLY (#244 variants B and C).
+  { id: 'special-requests', slug: 'special-requests', roles: ['admin'], labels: { ar: 'الطلبات الخاصة والجملة', en: 'Special & Wholesale Requests' } },
   { id: 'profile', slug: 'profile', roles: ['admin'], labels: { ar: 'الملف الشخصي', en: 'Profile' } },
 ];
 

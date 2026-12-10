@@ -40,6 +40,7 @@ import {
   Pencil,
   Sparkles,
   ReceiptText,
+  PackagePlus,
 } from 'lucide-react';
 
 const iconsMap = {
@@ -79,6 +80,7 @@ const iconsMap = {
   pencil: Pencil,
   sparkles: Sparkles,
   receipt: ReceiptText,
+  specialRequests: PackagePlus,
 };
 
 export function Icon({ name, size = 18, className = '', style = {}, 'aria-hidden': ariaHidden = true }) {

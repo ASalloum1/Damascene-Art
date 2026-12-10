@@ -27,6 +27,15 @@ export const onlineManagerMenuItems = [
   { id: 'messages', slug: 'messages', icon: 'messages', label: 'الرسائل', labelEn: 'Messages' },
 ];
 
+// PROTOTYPE ONLY (#244 variants B and C): shown after «طلبات الزبائن» while one is open.
+export const PROTOTYPE_REQUESTS_MENU_ITEM = {
+  id: 'special-requests',
+  slug: 'special-requests',
+  icon: 'specialRequests',
+  label: 'الطلبات الخاصة والجملة',
+  labelEn: 'Special & Wholesale',
+};
+
 export const STORE_ROUTES = [
   {
     id: 'dashboard',
@@ -120,10 +129,18 @@ export const STORE_ROUTES = [
     roles: ['store-manager', 'online-manager'],
     tabsByRole: {
       'store-manager': ['internal'],
-      'online-manager': ['internal', 'support'],
+      // PROTOTYPE ONLY (#244): 'requests' is variant A's tab.
+      'online-manager': ['internal', 'support', 'requests'],
     },
     defaultTab: 'internal',
     labels: { ar: 'الرسائل', en: 'Messages' },
+  },
+  // PROTOTYPE ONLY (#244 variants B and C). Online manager only: branch managers get 403 (#60).
+  {
+    id: 'special-requests',
+    slug: 'special-requests',
+    roles: ['online-manager'],
+    labels: { ar: 'الطلبات الخاصة والجملة', en: 'Special & Wholesale Requests' },
   },
   {
     id: 'profile',

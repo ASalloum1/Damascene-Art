@@ -1,4 +1,5 @@
-import { NAV_ITEMS } from '../../constants/navigation.js';
+import { NAV_ITEMS, PROTOTYPE_REQUESTS_NAV_ITEM } from '../../constants/navigation.js';
+import { useAttentionCount, useStaffRequestsPrototype } from '../../../../shared/specialRequestsPrototype/useRequestsPrototype.js';
 import styles from './Sidebar.module.css';
 import { ChevronRight, ChevronLeft, Box } from 'lucide-react';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
@@ -16,6 +17,12 @@ export default function Sidebar({
   const english = preferences.language === 'en';
   const brandName = english ? 'Damascene Art' : 'الفن الدمشقي';
   const subtitle = english ? 'Stores Manager' : 'لوحة مدير المتاجر';
+  // PROTOTYPE ONLY (#244): variants B and C add the requests page after «طلبات الزبائن».
+  const prototype = useStaffRequestsPrototype();
+  const requestsBadge = useAttentionCount();
+  const navItems = prototype && prototype.variant !== 'A'
+    ? NAV_ITEMS.flatMap((item) => (item.id === 'orders' ? [item, { ...PROTOTYPE_REQUESTS_NAV_ITEM, prototypeBadge: requestsBadge }] : [item]))
+    : NAV_ITEMS;
 
   return (
     <>
@@ -44,11 +51,11 @@ export default function Sidebar({
         </div>
 
         <div className={styles.nav}>
-          {NAV_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const Icon = item.icon;
             const label = english && item.labelEn ? item.labelEn : item.label;
             const isActive = activePage === item.id;
-            const badgeCount = item.badge ? badgeCounts?.[item.badge] : undefined;
+            const badgeCount = item.badge ? badgeCounts?.[item.badge] : item.prototypeBadge;
             return (
               <button
                 key={item.id}

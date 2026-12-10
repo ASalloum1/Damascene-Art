@@ -166,6 +166,8 @@ export default function InternalMessagesWorkspace({
   onTotalUnreadChange,
   onNavigate,
   onTabChange,
+  // PROTOTYPE ONLY (#244 variant A): `{ id, label: { ar, en }, badge, render }` adds a tab.
+  extraTab = null,
 }) {
   const {
     ArrowLeft,
@@ -183,9 +185,11 @@ export default function InternalMessagesWorkspace({
   const english = preferences.language === 'en';
   const showSupportTab = currentUserRole === 'admin' || currentUserRole === 'online-manager';
 
-  const [activeTab, setActiveTab] = useState(() => (
-    showSupportTab && initialTab === 'support' ? 'support' : 'internal'
-  ));
+  const extraTabId = extraTab?.id ?? null;
+  const [activeTab, setActiveTab] = useState(() => {
+    if (extraTabId && initialTab === extraTabId) return extraTabId;
+    return showSupportTab && initialTab === 'support' ? 'support' : 'internal';
+  });
   const [internalSection, setInternalSection] = useState('direct');
   const [conversations, setConversations] = useState([]);
   const [totalUnread, setTotalUnread] = useState(0);
@@ -217,10 +221,11 @@ export default function InternalMessagesWorkspace({
   const connectionStatus = useConnectionStatus ? useConnectionStatus() : 'disconnected';
 
   const handleSelectTab = useCallback((nextTab) => {
-    const normalized = nextTab === 'support' && showSupportTab ? 'support' : 'internal';
+    let normalized = nextTab === 'support' && showSupportTab ? 'support' : 'internal';
+    if (extraTabId && nextTab === extraTabId) normalized = extraTabId;
     setActiveTab(normalized);
     onTabChange?.(normalized);
-  }, [onTabChange, showSupportTab]);
+  }, [onTabChange, showSupportTab, extraTabId]);
 
   const openLightbox = useCallback((url, triggerEl = null) => {
     lightboxTriggerRef.current = triggerEl || (typeof document !== 'undefined' ? document.activeElement : null);
@@ -411,7 +416,9 @@ export default function InternalMessagesWorkspace({
   }, [loadConversations, showSupportTab, refreshSupportUnreadCount]);
 
   useEffect(() => {
-    if (showSupportTab && initialTab === 'support') {
+    if (extraTabId && initialTab === extraTabId) {
+      setActiveTab(extraTabId);
+    } else if (showSupportTab && initialTab === 'support') {
       setActiveTab('support');
       if (initialConversationId) {
         setInitialSupportConvId(Number(initialConversationId));
@@ -423,7 +430,7 @@ export default function InternalMessagesWorkspace({
         setSelectedId(Number(initialConversationId));
       }
     }
-  }, [initialConversationId, initialTab, navNonce, showSupportTab]);
+  }, [initialConversationId, initialTab, navNonce, showSupportTab, extraTabId]);
 
   useEffect(() => {
     if (!selectedId || activeTab !== 'internal' || internalSection !== 'direct') {
@@ -710,9 +717,26 @@ export default function InternalMessagesWorkspace({
             ) : null}
           </button>
         ) : null}
+
+        {extraTab ? (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === extraTabId}
+            className="im-tab-btn"
+            onClick={() => handleSelectTab(extraTabId)}
+          >
+            <span>{extraTab.label[english ? 'en' : 'ar']}</span>
+            {extraTab.badge > 0 ? (
+              <span className="im-badge" aria-label={english ? `${extraTab.badge} need attention` : `${extraTab.badge} تحتاج انتباهاً`}>
+                {extraTab.badge}
+              </span>
+            ) : null}
+          </button>
+        ) : null}
       </div>
 
-      {activeTab === 'support' && showSupportTab ? (
+      {extraTab && activeTab === extraTabId ? extraTab.render() : activeTab === 'support' && showSupportTab ? (
         <SupportInboxPanel
           currentUserId={currentUserId}
           currentUserRole={currentUserRole}
