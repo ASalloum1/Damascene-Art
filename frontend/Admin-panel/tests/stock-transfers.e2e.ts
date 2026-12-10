@@ -1,5 +1,31 @@
 import { test } from '@e2e-dev/web';
-import { expect } from 'e2e';
+import { credentials, expect } from 'e2e';
+import { signInStaff } from './support/staffSignIn';
+
+// A warehouse product of the test's own (so Mosaic Mirror keeps its seeded stock) on a transfer
+// from the warehouse to a branch, through the admin's real direct-add and transfer routes.
+const planFromWarehouse = (browser, productName: string, destination: string, quantity: number, ship: boolean) => browser.evaluate(async ([name, to, amount, send]) => {
+  const xsrf = decodeURIComponent(document.cookie.split('; ').find((item) => item.startsWith('XSRF-STAFF='))?.slice('XSRF-STAFF='.length) ?? '');
+  const headers = { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf };
+  const post = async (url, body) => {
+    const response = await fetch(url, { method: 'POST', credentials: 'include', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!response.ok) throw new Error(`${url} ${response.status}`);
+    return (await response.json()).data;
+  };
+  const { locations } = (await (await fetch('/api/admin/transfers', { credentials: 'include', headers })).json()).data;
+  const warehouse = locations.find((location) => location.system_key === 'central-warehouse');
+  const branch = locations.find((location) => location.name === to);
+  const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpMIQAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0));
+  const form = new FormData();
+  for (const [key, value] of Object.entries({ store_id: warehouse.id, quantity: amount, name, details: 'Transfer fixture.', price: 10 })) form.append(key, String(value));
+  form.append('images[]', new Blob([png], { type: 'image/png' }), 'fixture.png');
+  const added = await fetch('/api/admin/product-requests/direct-add', { method: 'POST', credentials: 'include', headers, body: form });
+  if (!added.ok) throw new Error(`direct-add ${added.status}`);
+  const productId = (await added.json()).data.request.resolved_product.id;
+  const { transfer } = await post('/api/admin/transfers', { from_store_id: warehouse.id, to_store_id: branch.id, product_id: productId, quantity: amount });
+  if (send) await post(`/api/admin/transfers/${transfer.id}/ship`, { idempotency_key: `e2e-ship-${transfer.id}` });
+  return { id: transfer.id, reference: transfer.reference, productId };
+}, [productName, destination, quantity, ship]);
 
 test('an admin sends warehouse stock and sees it held outside available stock', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
@@ -56,4 +82,48 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   await expect(englishTransfer).toContainText('From المستودع المركزي');
   await expect(await browser.evaluate(() => getComputedStyle(document.querySelector('section[aria-labelledby="stock-transfers-heading"]')).direction)).toBe('ltr');
   await expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+// #243: the admin, as the warehouse's sender, reports stock found on a warehouse transfer in shortage.
+test('an admin reports found stock on a warehouse transfer in shortage, then approves releasing it', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const productName = `Found Stock Lantern ${Date.now()}`;
+
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/products?tab=transfers');
+  await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible({ timeout: 15_000 });
+  const sent = await planFromWarehouse(browser, productName, 'Damascene Art Downtown', 3, true);
+
+  // Downtown's manager counts only 1 of the 3, which leaves 2 in shortage.
+  await app.open('/api/staff/me');
+  await signInStaff(browser, credentials.user('manager'));
+  const receipt = await browser.evaluate(async (id) => {
+    const xsrf = decodeURIComponent(document.cookie.split('; ').find((item) => item.startsWith('XSRF-STAFF='))?.slice('XSRF-STAFF='.length) ?? '');
+    return (await fetch(`/api/store-manager/transfers/${id}/receipt`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf },
+      body: JSON.stringify({ quantity: 1, idempotency_key: `e2e-receipt-${id}` }),
+    })).status;
+  }, sent.id);
+  expect(receipt).toBe(200);
+  await signInStaff(browser, credentials.user('admin'));
+
+  await app.open('/products?tab=transfers');
+  const transfer = main.getByRole('article', `التحويل ${sent.reference}`);
+  await expect(transfer).toContainText('نقص قيد التحقق', { timeout: 15_000 });
+  await expect(transfer).toContainText('باقي 2 قطعة');
+  await expect(transfer.getByRole('button', 'إبلاغ عن كمية وُجدت')).toBeVisible();
+  await transfer.getByLabel('الكمية التي وُجدت في المستودع').fill('2');
+  await transfer.getByRole('button', 'إبلاغ عن كمية وُجدت').tap();
+
+  // The report opens the release step; nothing is left to report or record as lost.
+  await expect(transfer.getByRole('button', 'اعتماد فك الحجز')).toBeVisible({ timeout: 10_000 });
+  await expect(transfer.getByRole('button', 'إبلاغ عن كمية وُجدت')).toHaveCount(0);
+  await expect(transfer.getByRole('button', 'تسجيل فاقد')).toHaveCount(0);
+  await transfer.getByRole('button', 'اعتماد فك الحجز').tap();
+  await expect(transfer).toContainText('أُغلقت المتابعة', { timeout: 10_000 });
+  await transfer.getByText('سجل الحركة').click();
+  await expect(transfer).toContainText('أبلغ عن العثور على 2 قطعة');
+  await expect(transfer).toContainText('اعتمد فك 2 قطعة');
 });

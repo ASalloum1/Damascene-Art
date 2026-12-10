@@ -152,7 +152,12 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
       if (action === 'resolve-lost') body.reason = reason;
       if (action === 'ship' || action === 'receipt') captureJourney(transfer.id);
       await performStockTransferAction(transfer.id, action, body);
-      showToast({ message: action === 'ship' ? tx(`تم تأكيد إرسال ${transfer.reference}`, `Dispatch confirmed for ${transfer.reference}`) : tx(`تم تحديث التحويل ${transfer.reference}`, `Transfer ${transfer.reference} updated`), type: 'success' });
+      const message = action === 'ship'
+        ? tx(`تم تأكيد إرسال ${transfer.reference}`, `Dispatch confirmed for ${transfer.reference}`)
+        : action === 'report-found'
+          ? tx(`أُبلغ عن العثور على ${quantity(count)} في ${transfer.reference}. اعتمد فك الحجز لإغلاق النقص.`, `Reported ${quantity(count)} found on ${transfer.reference}. Approve the release to close the shortage.`)
+          : tx(`تم تحديث التحويل ${transfer.reference}`, `Transfer ${transfer.reference} updated`);
+      showToast({ message, type: 'success' });
       refresh();
     } catch (error) {
       forgetJourney();
@@ -202,6 +207,8 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
             const unclaimedShortage = Math.max(0, transfer.outstanding_quantity - pendingFound);
             const canShip = transfer.from.system_key === 'central-warehouse' && transfer.status === 'awaiting_sender';
             const canReceive = transfer.to.system_key === 'central-warehouse' && ['in_transit', 'shortage'].includes(transfer.status) && transfer.receivable_quantity > 0;
+            // The admin speaks for the warehouse as its sender (#243): it reports what it found, then approves the release.
+            const canReportFound = transfer.from.system_key === 'central-warehouse' && transfer.status === 'shortage' && unclaimedShortage > 0;
             const canResolveFound = transfer.status === 'shortage' && pendingFound > 0;
             const canResolveLost = transfer.status === 'shortage' && unclaimedShortage > 0;
             const busy = busyAction.startsWith(`${transfer.id}:`);
@@ -233,9 +240,10 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
                         <button type="button" disabled={busy} aria-busy={busy} onClick={() => runAction(transfer, 'receipt', receiptDrafts[transfer.id] || 1)}><Check size={17} aria-hidden="true" />{tx('تأكيد استلام الكمية', 'Confirm Received Qty')}</button>
                       </div>
                     ) : null}
+                    {canReportFound ? <div className={styles.actionGroup}><label htmlFor={`admin-report-found-${transfer.id}`}>{tx('الكمية التي وُجدت في المستودع', 'Quantity found at the warehouse')}</label><input id={`admin-report-found-${transfer.id}`} type="number" min="1" max={unclaimedShortage} value={resolution.reportFound || ''} placeholder="1" onChange={(event) => setResolutionDrafts((current) => ({ ...current, [transfer.id]: { ...current[transfer.id], reportFound: event.target.value } }))} /><Button variant="outline" loading={busy} onClick={() => runAction(transfer, 'report-found', resolution.reportFound || 1)}>{tx('إبلاغ عن كمية وُجدت', 'Report Found Quantity')}</Button></div> : null}
                     {canResolveFound ? <div className={styles.actionGroup}><label htmlFor={`admin-found-${transfer.id}`}>{tx('الكمية التي أبلغ المرسل عن العثور عليها', 'Quantity the sender reported as found')}</label><input id={`admin-found-${transfer.id}`} type="number" min="1" max={pendingFound} value={resolution.found || ''} placeholder={String(pendingFound)} onChange={(event) => setResolutionDrafts((current) => ({ ...current, [transfer.id]: { ...current[transfer.id], found: event.target.value } }))} /><Button variant="success" loading={busy} onClick={() => runAction(transfer, 'resolve-found', resolution.found || pendingFound)}>{tx('اعتماد فك الحجز', 'Approve Release')}</Button></div> : null}
                     {canResolveLost ? <div className={styles.actionGroup}><label htmlFor={`admin-lost-${transfer.id}`}>{tx('الكمية المفقودة وسببها', 'Lost quantity and reason')}</label><div className={styles.lostInputs}><input id={`admin-lost-${transfer.id}`} type="number" min="1" max={unclaimedShortage} value={resolution.lost || ''} placeholder="1" onChange={(event) => setResolutionDrafts((current) => ({ ...current, [transfer.id]: { ...current[transfer.id], lost: event.target.value } }))} /><input aria-label={tx(`سبب الفاقد ${transfer.reference}`, `Loss reason ${transfer.reference}`)} type="text" maxLength="2000" value={resolution.reason || ''} placeholder={tx('سبب الفاقد', 'Loss reason')} onChange={(event) => setResolutionDrafts((current) => ({ ...current, [transfer.id]: { ...current[transfer.id], reason: event.target.value } }))} /><Button variant="danger" loading={busy} disabled={!resolution.reason?.trim()} onClick={() => runAction(transfer, 'resolve-lost', resolution.lost || 1, resolution.reason || '')}>{tx('تسجيل فاقد', 'Record Loss')}</Button></div></div> : null}
-                    {!canShip && !canReceive && !canResolveFound && !canResolveLost ? (
+                    {!canShip && !canReceive && !canReportFound && !canResolveFound && !canResolveLost ? (
                       <p className={t.waiting}>
                         {['received', 'resolved'].includes(transfer.status) ? <CheckCircle2 size={18} aria-hidden="true" /> : <Clock3 size={18} aria-hidden="true" />}
                         <span>{waitingText(transfer, english)}</span>
