@@ -49,3 +49,26 @@ test('an online manager hides a review for a reason, replies publicly and messag
   await expect(main.getByText('شكراً لتقييمك، هل من شيء نحسّنه في خدمتنا؟').first()).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText(/^تقييم المتجر #/).first()).toBeVisible();
 });
+
+test('an online manager emails a customer about their store rating', { session: 'online-manager' }, async ({ app, browser, screen }) => {
+  await app.open('/store/reviews');
+  const main = screen.getByRole('main');
+  const queue = main.getByRole('region', 'قائمة المراجعة');
+  const row = queue.getByRole('button').filter({ hasText: SEED.contactReview });
+  await expect(row).toBeVisible({ timeout: 10_000 });
+  await row.tap();
+  await main.getByRole('article').getByRole('region', 'تواصل خاص').getByRole('button', 'بريد').tap();
+
+  const dialog = screen.getByRole('dialog');
+  await expect(dialog.getByRole('heading', 'الرد على التقييم بالبريد الإلكتروني')).toBeVisible();
+  await expect(dialog.getByText('تجربة المتجر', { exact: true })).toBeVisible();
+  await expect(dialog.getByLabel('الموضوع')).toHaveValue('رد من الفن الدمشقي على تقييمك لتجربة المتجر');
+  await dialog.getByLabel('نص الرد').fill('شكراً لتقييمك، يسعدنا أن خدمتنا نالت رضاك.');
+  const [response] = await Promise.all([
+    browser.waitForResponse('**/api/online-manager/reviews/*/*/reply'),
+    dialog.getByRole('button', 'إرسال الرد').tap(),
+  ]);
+  expect(response.status).toBe(200);
+  await expect(screen.getByText('تم إرسال الرد إلى العميل')).toBeVisible();
+  await expect(screen.getByRole('dialog')).toHaveCount(0);
+});

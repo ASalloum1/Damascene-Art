@@ -1,5 +1,4 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import { Send } from 'lucide-react';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Modal from '../../components/ui/Modal.jsx';
@@ -11,7 +10,6 @@ import EmptyState from '../../components/ui/EmptyState.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import { replyToReview } from '../../api/reviewsApi.js';
 import {
-  describeApiError,
   fetchReviewEvents,
   fetchReviews,
   removeReviewPublicReply,
@@ -20,9 +18,10 @@ import {
 } from '../../api/adminApi.js';
 import { toArabicNum } from '../../utils/formatters.js';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
-import { customerName, matchesQueueFilter, reviewKey, reviewSubject, reviewSummary } from '../../../../shared/reviewModeration/reviewModerationModel.js';
+import { matchesQueueFilter, reviewKey, reviewSubject, reviewSummary } from '../../../../shared/reviewModeration/reviewModerationModel.js';
 import { createReviewModerationApi } from '../../../../shared/reviewModeration/reviewModerationApi.js';
 import ReviewModerationBoard from '../../../../shared/reviewModeration/ReviewModerationBoard.jsx';
+import ReviewEmailReplyModal from '../../../../shared/reviewModeration/ReviewEmailReplyModal.jsx';
 import { ReviewSummaryStrip } from '../../../../shared/reviewModeration/ReviewModerationParts.jsx';
 import ReviewsPageHeader from '../../../../shared/reviewModeration/ReviewsPageHeader.jsx';
 import '../../../../shared/reviewModeration/reviewModerationTheme.css';
@@ -36,6 +35,8 @@ const MODERATION_API = createReviewModerationApi({
   removePublicReply: removeReviewPublicReply,
   events: (source, id, signal) => fetchReviewEvents(source, id, { signal }),
 });
+
+const sendEmailReply = (review, body) => replyToReview(review.source, review.id, body);
 
 const RATING_VALUES = ['5', '4', '3', '2', '1'];
 const ARABIC_RATING_LABELS = { 5: '٥ نجوم', 4: '٤ نجوم', 3: '٣ نجوم', 2: '٢ نجوم', 1: '١ نجمة' };
@@ -57,10 +58,6 @@ export default function ReviewsManagementPage({ onNavigate }) {
   const [ratingFilter, setRatingFilter] = useState('');
 
   const [replyReview, setReplyReview] = useState(null);
-  const [replySubject, setReplySubject] = useState('');
-  const [replyMessage, setReplyMessage] = useState('');
-  const [replyError, setReplyError] = useState('');
-  const [sendingReply, setSendingReply] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -123,56 +120,9 @@ export default function ReviewsManagementPage({ onNavigate }) {
 
   const listStatus = loadError ? 'error' : isLoading ? 'loading' : reviews.length === 0 ? 'empty' : 'ready';
 
-  function openReply(review) {
-    setReplyReview(review);
-    setReplySubject(english
-      ? `Damascene Art's reply to your review: ${reviewSubject(review, true)}`
-      : `رد من الفن الدمشقي على تقييمك: ${reviewSubject(review, false)}`);
-    setReplyMessage('');
-    setReplyError('');
-  }
-
-  function closeReply() {
-    if (sendingReply) return;
-    setReplyReview(null);
-    setReplySubject('');
-    setReplyMessage('');
-    setReplyError('');
-  }
-
-  async function sendReply() {
-    if (!replyReview) return;
-    const subject = replySubject.trim();
-    const message = replyMessage.trim();
-    if (!subject) {
-      setReplyError(t('يرجى إدخال موضوع الرسالة', 'Enter a subject for the email'));
-      return;
-    }
-    if (message.length < 10) {
-      setReplyError(t('يجب أن يحتوي الرد على ١٠ أحرف على الأقل', 'The reply needs at least 10 characters'));
-      return;
-    }
-
-    setSendingReply(true);
-    setReplyError('');
-    try {
-      await replyToReview(replyReview.source, replyReview.id, { subject, message });
-      showToast({ message: t('تم إرسال الرد إلى العميل', 'Reply sent to the customer'), type: 'success' });
-      setReplyReview(null);
-      setReplySubject('');
-      setReplyMessage('');
-      setReplyError('');
-    } catch (error) {
-      console.error('ReviewsManagementPage.sendReply: email reply failed', {
-        reviewId: replyReview.id,
-        source: replyReview.source,
-        status: error?.status,
-      });
-      setReplyError(describeApiError(error, t('تعذّر إرسال الرد، حاول مرة أخرى', 'Could not send the reply. Try again.')));
-    } finally {
-      setSendingReply(false);
-    }
-  }
+  const replySubjectFor = (review) => (english
+    ? `Damascene Art's reply to your review: ${reviewSubject(review, true)}`
+    : `رد من الفن الدمشقي على تقييمك: ${reviewSubject(review, false)}`);
 
   return (
     <div className={`${styles.page} page-enter`} data-review-moderation="">
@@ -193,7 +143,7 @@ export default function ReviewsManagementPage({ onNavigate }) {
         english={english}
         notify={showToast}
         onUpdated={onUpdated}
-        onEmailReply={openReply}
+        onEmailReply={setReplyReview}
         onOpenConversation={onOpenConversation}
         summary={<ReviewSummaryStrip summary={summary} english={english} showDistribution />}
         filters={(
@@ -225,39 +175,15 @@ export default function ReviewsManagementPage({ onNavigate }) {
         )}
       />
 
-      <Modal
-        isOpen={!!replyReview}
-        onClose={closeReply}
-        title={t('الرد على التقييم بالبريد الإلكتروني', 'Reply to the review by email')}
-        closeLabel={t('إغلاق', 'Close')}
-        dir={english ? 'ltr' : 'rtl'}
-        lang={english ? 'en' : 'ar'}
-        size="md"
-        variant="review-moderation"
-        closeOnBackdrop={!sendingReply}
-        footer={(
-          <>
-            <Button variant="ghost" onClick={closeReply} disabled={sendingReply}>{t('إلغاء', 'Cancel')}</Button>
-            <Button variant="primary" icon={Send} loading={sendingReply} onClick={sendReply}>{t('إرسال الرد', 'Send reply')}</Button>
-          </>
-        )}
-      >
-        {replyReview ? (
-          <div className={styles.replyModalBody}>
-            <div className={styles.replyModalSummary}>
-              <div className={styles.replyMetaRow}><span className={styles.replyMetaLabel}>{t('العميل', 'Customer')}</span><span className={styles.replyMetaValue}>{customerName(replyReview, english)}</span></div>
-              <div className={styles.replyMetaRow}><span className={styles.replyMetaLabel}>{t('البريد الإلكتروني', 'Email')}</span><span className={styles.replyMetaValue}>{replyReview.email}</span></div>
-              <div className={styles.replyMetaRow}>
-                <span className={styles.replyMetaLabel}>{replyReview.source === 'product' ? t('المنتج', 'Product') : t('نوع التقييم', 'Review of')}</span>
-                <span className={styles.replyMetaValue}>{reviewSubject(replyReview, english)}</span>
-              </div>
-              <p className={styles.replyQuote} dir="auto">{replyReview.text}</p>
-            </div>
-            <InputField label={t('الموضوع', 'Subject')} value={replySubject} onChange={(event) => setReplySubject(event.target.value)} required disabled={sendingReply} />
-            <TextArea label={t('نص الرد', 'Reply')} value={replyMessage} onChange={(event) => setReplyMessage(event.target.value)} rows={5} required disabled={sendingReply} error={replyError || undefined} placeholder={t('اكتب ردّك للعميل', 'Write your reply to the customer')} />
-          </div>
-        ) : null}
-      </Modal>
+      <ReviewEmailReplyModal
+        review={replyReview}
+        ui={MODERATION_UI}
+        english={english}
+        subjectFor={replySubjectFor}
+        send={sendEmailReply}
+        notify={showToast}
+        onClose={() => setReplyReview(null)}
+      />
     </div>
   );
 }

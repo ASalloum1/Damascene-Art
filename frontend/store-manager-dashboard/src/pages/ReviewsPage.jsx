@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Send } from 'lucide-react';
 import Badge from '../components/ui/Badge.jsx';
 import Button from '../components/ui/Button.jsx';
 import Modal from '../components/ui/Modal.jsx';
@@ -10,9 +9,10 @@ import { useToast } from '../components/ui/toastContext.js';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { toArabicNum } from '../utils/formatters.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
-import { customerName, matchesQueueFilter, reviewKey, reviewSubject, reviewSummary } from '../../../shared/reviewModeration/reviewModerationModel.js';
+import { matchesQueueFilter, reviewKey, reviewSubject, reviewSummary } from '../../../shared/reviewModeration/reviewModerationModel.js';
 import { createReviewModerationApi } from '../../../shared/reviewModeration/reviewModerationApi.js';
 import ReviewModerationBoard from '../../../shared/reviewModeration/ReviewModerationBoard.jsx';
+import ReviewEmailReplyModal from '../../../shared/reviewModeration/ReviewEmailReplyModal.jsx';
 import { ReviewSummaryStrip } from '../../../shared/reviewModeration/ReviewModerationParts.jsx';
 import ReviewsPageHeader from '../../../shared/reviewModeration/ReviewsPageHeader.jsx';
 import '../../../shared/reviewModeration/reviewModerationTheme.css';
@@ -63,69 +63,15 @@ export function ReviewsPage({ onNavigate }) {
     : !serverReviews ? 'loading' : reviews.length === 0 ? 'empty' : 'ready';
 
   const [replyTarget, setReplyTarget] = useState(null);
-  const [subject, setSubject] = useState('');
-  const [message, setMessage] = useState('');
-  const [messageError, setMessageError] = useState('');
-  const [sending, setSending] = useState(false);
-
-  function openReply(review) {
-    setReplyTarget(review);
-    setSubject(english
-      ? `Damascene Art's reply to your review: ${reviewSubject(review, true)}`
-      : review.source === 'product'
-        ? `رد من الفن الدمشقي على تقييمك للمنتج: ${reviewSubject(review, false)}`
-        : 'رد من الفن الدمشقي على تقييمك لتجربة المتجر');
-    setMessage('');
-    setMessageError('');
-  }
-
-  function closeReply() {
-    if (sending) return;
-    setReplyTarget(null);
-    setSubject('');
-    setMessage('');
-    setMessageError('');
-  }
-
-  async function sendReply() {
-    if (!replyTarget) return;
-    const subj = subject.trim();
-    const msg = message.trim();
-    if (!subj) {
-      setMessageError('');
-      showToast({ message: t('يرجى إدخال موضوع الرسالة', 'Enter a subject for the email'), type: 'warning' });
-      return;
-    }
-    if (msg.length < 10) {
-      setMessageError(
-        msg.length === 0
-          ? t('يرجى كتابة نص الرد', 'Write the reply first')
-          : t('يجب أن يحتوي الرد على ١٠ أحرف على الأقل', 'The reply needs at least 10 characters')
-      );
-      return;
-    }
-    setMessageError('');
-    setSending(true);
-    try {
-      await request('replyToReview', replyTarget.source, replyTarget.id, { subject: subj, message: msg });
-      showToast({ message: t('تم إرسال الرد بنجاح', 'Reply sent'), type: 'success' });
-      setReplyTarget(null);
-      setSubject('');
-      setMessage('');
-    } catch (error) {
-      console.error('ReviewsPage.sendReply: email reply failed', {
-        reviewId: replyTarget.id,
-        source: replyTarget.source,
-        status: error?.status,
-      });
-      showToast({
-        message: t('فشل إرسال الرد، يرجى المحاولة لاحقاً', 'Could not send the reply. Try again later.'),
-        type: 'error',
-      });
-    } finally {
-      setSending(false);
-    }
-  }
+  const sendEmailReply = useCallback(
+    (review, body) => request('replyToReview', review.source, review.id, body),
+    [request],
+  );
+  const replySubjectFor = (review) => (english
+    ? `Damascene Art's reply to your review: ${reviewSubject(review, true)}`
+    : review.source === 'product'
+      ? `رد من الفن الدمشقي على تقييمك للمنتج: ${reviewSubject(review, false)}`
+      : 'رد من الفن الدمشقي على تقييمك لتجربة المتجر');
 
   return (
     <div className={`${styles.page} page-enter`} dir={english ? 'ltr' : 'rtl'} data-review-moderation="">
@@ -146,73 +92,20 @@ export function ReviewsPage({ onNavigate }) {
         english={english}
         notify={showToast}
         onUpdated={onUpdated}
-        onEmailReply={openReply}
+        onEmailReply={setReplyTarget}
         onOpenConversation={onOpenConversation}
         summary={<ReviewSummaryStrip summary={summary} english={english} showDistribution={false} />}
       />
 
-      <Modal
-        isOpen={!!replyTarget}
-        onClose={closeReply}
-        title={t('الرد على التقييم', 'Reply to the review')}
-        closeLabel={t('إغلاق', 'Close')}
-        dir={english ? 'ltr' : 'rtl'}
-        lang={english ? 'en' : 'ar'}
-        size="md"
-        variant="review-moderation"
-        closeOnBackdrop={!sending}
-        footer={
-          <>
-            <Button variant="ghost" onClick={closeReply} disabled={sending}>{t('إلغاء', 'Cancel')}</Button>
-            <Button variant="primary" icon={Send} loading={sending} onClick={sendReply}>{t('إرسال الرد', 'Send reply')}</Button>
-          </>
-        }
-      >
-        {replyTarget ? (
-          <div className={styles.replyForm}>
-            <div className={styles.replyInfoBlock}>
-              <div className={styles.replyInfoRow}>
-                <span className={styles.replyInfoLabel}>{t('العميل', 'Customer')}</span>
-                <span className={styles.replyInfoValue}>{customerName(replyTarget, english)}</span>
-              </div>
-              <div className={styles.replyInfoRow}>
-                <span className={styles.replyInfoLabel}>{t('البريد الإلكتروني', 'Email')}</span>
-                <span className={styles.replyInfoValue}>{replyTarget.email}</span>
-              </div>
-              <div className={styles.replyInfoRow}>
-                <span className={styles.replyInfoLabel}>{replyTarget.source === 'product' ? t('المنتج', 'Product') : t('نوع التقييم', 'Review of')}</span>
-                <span className={styles.replyInfoValue}>{reviewSubject(replyTarget, english)}</span>
-              </div>
-              <div className={styles.replyInfoRow}>
-                <span className={styles.replyInfoLabel}>{t('نص التقييم', 'Review')}</span>
-                <p className={styles.replyInfoText} dir="auto">{replyTarget.text}</p>
-              </div>
-            </div>
-
-            <InputField
-              label={t('الموضوع', 'Subject')}
-              value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-              required
-              disabled={sending}
-            />
-
-            <TextArea
-              label={t('نص الرد', 'Reply')}
-              required
-              rows={6}
-              value={message}
-              onChange={(e) => {
-                setMessage(e.target.value);
-                if (messageError) setMessageError('');
-              }}
-              disabled={sending}
-              error={messageError || undefined}
-              placeholder={t('اكتب رسالتك للعميل (١٠ أحرف على الأقل)', 'Write your message to the customer (10 characters at least)')}
-            />
-          </div>
-        ) : null}
-      </Modal>
+      <ReviewEmailReplyModal
+        review={replyTarget}
+        ui={MODERATION_UI}
+        english={english}
+        subjectFor={replySubjectFor}
+        send={sendEmailReply}
+        notify={showToast}
+        onClose={() => setReplyTarget(null)}
+      />
     </div>
   );
 }

@@ -209,3 +209,41 @@ test('a reply written before a review was hidden stays for staff: removable, not
   await expect(reply.getByRole('button', 'تعديل الرد')).toBeVisible();
   await expect(reply.getByText('التقييم مخفي، فلا يظهر ردّه للزوار.')).toHaveCount(0);
 });
+
+test('the email reply names a deleted product, checks its fields, and keeps a failed send in the form', { session: 'admin' }, async ({ screen, app, browser }) => {
+  // Stand-in: no seeded review is of a deleted product, so Rama's review loses its product.
+  await browser.route('**/api/admin/reviews', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.data.reviews = body.data.reviews.map((review) => (
+      review.text === SEED.messageReview ? { ...review, product: null } : review
+    ));
+    await route.fulfill({ status: 200, json: body });
+  });
+  await browser.route('**/api/admin/reviews/*/*/reply', (route) => route.fulfill({ status: 500, json: { message: 'Server Error' } }));
+  const { main, queue, panel } = await openReviews(app, screen);
+  await main.getByRole('button', /^منشورة/).tap();
+  await queue.getByRole('button').filter({ hasText: SEED.messageReview }).tap();
+  await panel.getByRole('region', 'تواصل خاص').getByRole('button', 'بريد').tap();
+
+  const dialog = screen.getByRole('dialog');
+  await expect(dialog.getByRole('heading', 'الرد على التقييم بالبريد الإلكتروني')).toBeVisible();
+  await expect(dialog.getByText('منتج محذوف', { exact: true })).toBeVisible();
+  const subject = dialog.getByLabel('الموضوع');
+  await expect(subject).toHaveValue('رد من الفن الدمشقي على تقييمك: منتج محذوف');
+
+  await subject.fill('');
+  await dialog.getByRole('button', 'إرسال الرد').tap();
+  await expect(dialog.getByRole('alert').filter({ hasText: 'يرجى إدخال موضوع الرسالة' })).toBeVisible();
+  await expect(dialog.getByRole('alert').filter({ hasText: 'يرجى كتابة نص الرد' })).toBeVisible();
+
+  await subject.fill('شكراً لتقييمك');
+  await dialog.getByLabel('نص الرد').fill('شكراً جزيلاً على تقييمك الكريم');
+  await dialog.getByRole('button', 'إرسال الرد').tap();
+  await expect(dialog.getByRole('alert').filter({ hasText: 'تعذّر إرسال الرد، حاول مرة أخرى' })).toBeVisible({ timeout: 10_000 });
+  await expect(dialog.getByRole('alert').filter({ hasText: 'يرجى إدخال موضوع الرسالة' })).toHaveCount(0);
+  await expect(dialog.getByLabel('نص الرد')).toHaveValue('شكراً جزيلاً على تقييمك الكريم');
+
+  await dialog.getByRole('button', 'إلغاء').tap();
+  await expect(screen.getByRole('dialog')).toHaveCount(0);
+});
