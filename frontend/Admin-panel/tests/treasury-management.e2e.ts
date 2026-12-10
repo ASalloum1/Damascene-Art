@@ -269,3 +269,42 @@ test('admin manages spending, direct deposits, and store funding from the three 
   await expect.poll(() => browser.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   await expect.poll(() => browser.evaluate(() => document.body.dataset.adminTheme)).toBe('dark');
 });
+
+// #243: «كشف» shows that the statement is loading, says when it failed, and opens on the next click.
+test('the treasury statement button shows loading and failure and works again after a failure', { session: 'admin', tags: ['treasury', 'issue-243'] }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  let releaseHeld!: () => void;
+  const held = new Promise<void>((done) => { releaseHeld = done; });
+  const gate = { fail: true };
+  await browser.route(/\/api\/admin\/dashboard(\?|$)/, async (route) => {
+    await held;
+    if (gate.fail) {
+      await route.fulfill({ status: 500, json: { message: 'Server Error' } });
+      return;
+    }
+    await route.continue();
+  });
+
+  try {
+    await app.open('/treasury-management');
+    await expect(main.getByRole('heading', 'إدارة الخزائن', { level: 1 })).toBeVisible({ timeout: 15_000 });
+    const site = main.getByTestId(/^treasury-site-/).first();
+    const siteName = (await site.getByRole('rowheader').textContent())!.trim();
+    const statement = site.getByRole('button', 'كشف');
+    await statement.tap();
+    await expect.soft(statement, 'the statement button shows it is loading').toHaveAttribute('aria-busy', 'true');
+    releaseHeld();
+    const failure = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل كشف' });
+    await expect.soft(failure, 'the failed statement says so').toBeVisible();
+    await expect.soft(failure).not.toContainText('Server Error');
+
+    gate.fail = false;
+    await statement.tap();
+    const popup = screen.getByTestId('centered-popup-dialog');
+    await expect(popup).toBeVisible({ timeout: 10_000 });
+    await expect(popup).toContainText(siteName);
+    await expect(failure).toHaveCount(0);
+  } finally {
+    releaseHeld();
+  }
+});

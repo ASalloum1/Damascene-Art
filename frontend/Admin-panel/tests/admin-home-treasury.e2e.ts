@@ -157,3 +157,31 @@ test('a non-treasury Admin modal follows the shell language and direction', { se
   await screen.getByRole('dialog').getByRole('button', 'Cancel').tap();
   await browser.evaluate(() => localStorage.removeItem('damascene.auth.staff.language.v1'));
 });
+
+// #243: a failed management treasury load keeps the card's place with a reason and a retry,
+// and the retry brings back the card and the withdrawal action.
+test('a failed management treasury load on the home page shows a message and a retry', { session: 'admin', tags: ['treasury', 'issue-243'] }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const gate = { fail: true };
+  await browser.route(/\/api\/admin\/treasury\/management(\?|$)/, async (route) => {
+    if (gate.fail) {
+      await route.fulfill({ status: 500, json: { message: 'Server Error' } });
+      return;
+    }
+    await route.continue();
+  });
+
+  await app.open('/');
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByTestId('daily-workbench')).toBeVisible({ timeout: 15_000 });
+  const card = main.getByTestId('management-treasury-rail-card');
+  await expect(card.getByRole('alert')).toContainText('تعذّر تحميل خزينة الإدارة');
+  await expect(card).not.toContainText('Server Error');
+  await expect(main.getByTestId('open-withdraw-dialog')).toHaveCount(0);
+
+  gate.fail = false;
+  await card.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(card.getByTestId('mgmt-treasury-balance')).toBeVisible({ timeout: 10_000 });
+  await expect(card.getByRole('alert')).toHaveCount(0);
+  await expect(main.getByTestId('open-withdraw-dialog')).toBeVisible();
+});
