@@ -120,6 +120,8 @@ class LatestOrdersTest extends TestCase
             'city' => 'Tartus',
             'zip_code' => '30031',
             'shipping_type' => 'economy',
+            'shipping_fee' => 12,
+            'wrapping_type' => 'gift',
         ]);
 
         [$otherCustomerUser, $otherCustomer] = $this->createCustomer('other@example.com');
@@ -207,7 +209,13 @@ class LatestOrdersTest extends TestCase
             [$processingCart->id, $pendingCart->id],
             array_column($response->json('data.orders'), 'id'),
         );
-        $this->assertSame('#'.$processingCart->id, $response->json('data.orders.0.order_number'));
+        // The account page shows the same order number and total as «طلباتي»:
+        // the merchandise after the coupon, plus shipping and the gift wrapping (30).
+        $this->assertSame(
+            'ORD-'.$processingCart->created_at->format('Ymd').'-'.str_pad((string) $processingCart->id, 4, '0', STR_PAD_LEFT),
+            $response->json('data.orders.0.order_number'),
+        );
+        $this->assertEqualsWithDelta(89.99 + 12 + 30, $response->json('data.orders.0.total_price'), 0.001);
         $this->assertSame('processing', $response->json('data.orders.0.status'));
         $this->assertSame(1, $response->json('data.orders.0.items_count'));
         $this->assertSame(1, $response->json('data.orders.0.products_count'));

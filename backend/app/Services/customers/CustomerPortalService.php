@@ -38,6 +38,7 @@ class CustomerPortalService
         private readonly ShippingQuoteService $shippingQuoteService,
         private readonly OrderRefundPriceAllocator $orderRefundPriceAllocator,
         private readonly ProductShapeRanking $productShapeRanking,
+        private readonly OrderTotals $orderTotals,
     ) {}
 
     /**
@@ -134,7 +135,7 @@ class CustomerPortalService
             $shipping?->country,
             $shipping?->city,
         );
-        $wrappingCost = $this->wrappingCost(ApiPresenter::normalizeWrappingType($shipping?->wrapping_type));
+        $wrappingCost = $this->orderTotals->wrappingCost(ApiPresenter::normalizeWrappingType($shipping?->wrapping_type));
         $itemsCount = (int) $productCarts->sum('count');
 
         return [
@@ -183,7 +184,7 @@ class CustomerPortalService
         $shippingType = ApiPresenter::normalizeShippingType((string) $data['shipping_type']);
         $wrappingType = ApiPresenter::normalizeWrappingType((string) ($data['wrapping_type'] ?? 'standard'));
         $shippingCost = $this->shippingQuoteService->fee($shippingType, $address->country, $address->city);
-        $wrappingCost = $this->wrappingCost($wrappingType);
+        $wrappingCost = $this->orderTotals->wrappingCost($wrappingType);
 
         return [
             'destination' => [
@@ -559,15 +560,7 @@ class CustomerPortalService
      */
     private function mapOrder(Cart $cart): array
     {
-        $merchandiseTotal = (float) ($cart->total_price_after_coupon ?? $cart->total_price_before_coupon ?? 0);
-        $subtotal = (float) ($cart->total_price_before_coupon ?? 0);
-        $discount = max(0, $subtotal - $merchandiseTotal);
-        $shippingCost = $cart->shipping?->shipping_fee !== null
-            ? (float) $cart->shipping->shipping_fee
-            : $this->shippingQuoteService->defaultFee(
-                ApiPresenter::normalizeShippingType($cart->shipping?->shipping_type),
-            );
-        $wrappingCost = $this->wrappingCost(ApiPresenter::normalizeWrappingType($cart->shipping?->wrapping_type));
+        $totals = $this->orderTotals->forCart($cart);
         $stores = $cart->productCarts
             ->map(fn (ProductCart $productCart) => $productCart->product?->category?->store)
             ->filter()
@@ -588,11 +581,7 @@ class CustomerPortalService
             'secondary_phone' => $cart->secondary_phone,
             'items_count' => (int) $cart->productCarts->sum('count'),
             'products_count' => $cart->productCarts->count(),
-            'subtotal' => $subtotal,
-            'discount' => $discount,
-            'shipping_cost' => $shippingCost,
-            'wrapping_cost' => $wrappingCost,
-            'total_price' => $merchandiseTotal + $shippingCost + $wrappingCost,
+            ...$totals,
             'total_price_before_coupon' => $cart->total_price_before_coupon,
             'total_price_after_coupon' => $cart->total_price_after_coupon,
             'customer' => $cart->customer?->user ? $this->mapProfile($cart->customer->user) : null,
@@ -704,14 +693,5 @@ class CustomerPortalService
                 ],
             ]);
         }
-    }
-
-    private function wrappingCost(string $wrappingType): float
-    {
-        return match ($wrappingType) {
-            'wooden_box' => 20.0,
-            'gift' => 30.0,
-            default => 0.0,
-        };
     }
 }

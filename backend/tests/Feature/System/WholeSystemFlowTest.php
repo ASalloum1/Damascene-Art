@@ -90,11 +90,13 @@ class WholeSystemFlowTest extends TestCase
 
         $orderId = (int) $checkoutResponse->json('data.order.id');
         $orderNumber = (string) $checkoutResponse->json('data.order.order_number');
-        $latestOrdersNumber = '#'.$orderId;
 
+        // The account page's latest orders name and total the order as the checkout did.
         $this->getJson('/api/customers/orders/latest?limit=1')
             ->assertOk()
-            ->assertJsonPath('data.orders.0.order_number', $latestOrdersNumber);
+            ->assertJsonPath('data.orders.0.id', $orderId)
+            ->assertJsonPath('data.orders.0.order_number', $orderNumber)
+            ->assertJsonPath('data.orders.0.total_price', 325);
 
         $this->postJson('/api/customers/contact-us', [
             'subject' => 'Question about my order',

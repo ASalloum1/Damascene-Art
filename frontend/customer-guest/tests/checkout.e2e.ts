@@ -112,6 +112,12 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   await expect(main.getByText(total, { exact: true })).toBeVisible();
   await expect(main.getByText('ل.س', { exact: false })).toHaveCount(0);
 
+  // The account page's latest orders name the order and total it as «طلباتي» does,
+  // shipping included.
+  await header.getByRole('button', 'حسابي').tap();
+  const latest = main.getByRole('list', 'آخر الطلبات').getByRole('listitem').filter({ hasText: orderNumber });
+  await expect(latest).toHaveCount(1, { timeout: 10_000 });
+  await expect(latest.getByText(total, { exact: true })).toBeVisible();
 });
 
 test('a customer reviews an inventory shortage, adjusts the quantity, and confirms the order', async ({ app, screen }) => {

@@ -6,6 +6,7 @@ use App\Models\Cart;
 use App\Models\Customer;
 use App\Models\ProductCart;
 use App\Models\Shipping;
+use App\Support\ApiPresenter;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -15,6 +16,7 @@ class CartService
     public function __construct(
         private readonly CartPricingService $cartPricingService,
         private readonly CartLifecycleService $cartLifecycleService,
+        private readonly OrderTotals $orderTotals,
     ) {}
 
     public function inProgressCart(Customer $customer): ?Cart
@@ -84,7 +86,7 @@ class CartService
             ->map(function (Cart $cart): array {
                 return [
                     'id' => $cart->id,
-                    'order_number' => '#'.$cart->id,
+                    'order_number' => ApiPresenter::orderNumber($cart),
                     'status' => $cart->status,
                     'coupon_name' => $cart->coupon_name,
                     'feedback' => $cart->feedback,
@@ -93,7 +95,8 @@ class CartService
                     'secondary_phone' => $cart->secondary_phone,
                     'items_count' => (int) $cart->productCarts->sum('count'),
                     'products_count' => $cart->productCarts->count(),
-                    'total_price' => $cart->total_price_after_coupon ?? $cart->total_price_before_coupon,
+                    // The full total, as «طلباتي» shows it: shipping and wrapping included.
+                    'total_price' => $this->orderTotals->forCart($cart)['total_price'],
                     'total_price_before_coupon' => $cart->total_price_before_coupon,
                     'total_price_after_coupon' => $cart->total_price_after_coupon,
                     'shipping' => $this->mapShipping($cart->shipping),
