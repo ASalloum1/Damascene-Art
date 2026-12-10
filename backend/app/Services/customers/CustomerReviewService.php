@@ -92,7 +92,8 @@ class CustomerReviewService
             // A first review has no row to lock yet, so two requests would both insert one; the customer row
             // serializes them, the way submitStoreFeedback locks the order.
             Customer::query()->whereKey($customer->id)->lockForUpdate()->first();
-            $review = $this->customerProductReview($customer, $product->id);
+            // The review row is locked too, so a staff decision made meanwhile cannot slip between read and write.
+            $review = $this->customerProductReview($customer, $product->id, lock: true);
             $attributes = [
                 'rate' => (int) $data['rating'],
                 'feedback' => $this->text($data['text'] ?? null),
@@ -266,11 +267,12 @@ class CustomerReviewService
             ->exists();
     }
 
-    private function customerProductReview(Customer $customer, int $productId): ?RateFeedbackProduct
+    private function customerProductReview(Customer $customer, int $productId, bool $lock = false): ?RateFeedbackProduct
     {
         return RateFeedbackProduct::query()
             ->where('customer_id', $customer->id)
             ->where('product_id', $productId)
+            ->when($lock, fn ($query) => $query->lockForUpdate())
             ->latest('id')
             ->first();
     }

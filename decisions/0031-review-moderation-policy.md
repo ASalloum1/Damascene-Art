@@ -45,5 +45,5 @@ Only a customer who received an order containing a product may review it. Each c
 - **Publish only after a staff decision.** Rule 3 publishes after 7 days, and pre-moderation would let slow staff bury negative reviews.
 - **Run a scheduled job that flips stale reviews to published.** A job that misses a run shows the wrong status. Computing visibility from `submitted_at` cannot drift, and staff still see which reviews were published this way.
 - **Keep a second row for each edit.** One row per customer and product matches the owner's rule, and the decision log already keeps the history.
-- **A unique index on customer and product.** Existing rows were never checked for duplicates. The service locks the customer row instead, so two requests cannot both add a first review, and edits the newest row.
+- **A unique index on customer and product.** Existing rows were never checked for duplicates. The service locks the customer row instead, so two requests cannot both add a first review, and edits the newest row under its own lock.
 - **Storing the store rating on the order's own `rate` and `feedback` columns.** Staff moderation already reads `rate_feedbacks`, and the order columns have no status, reason or reply.
