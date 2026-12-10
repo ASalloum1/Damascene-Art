@@ -83,6 +83,11 @@ done
 .venv/bin/python -m review_emotion.scoring transformer --split test
 ```
 
+- **Thresholds.** `<data>/models/<model>-ekman6.seed134.thresholds.json` holds the seed-134 thresholds tuned on Validation, in the shape `scoring score --thresholds` reads.
+  - For the Transformer they are the primary (gate) reading.
+  - For the BiGRU they are the secondary reading; its gate reading is threshold 0.5, which is `score` without `--thresholds`.
+  - To get a JSON report of a reading, run `score --predictions <data>/predictions/<model>-ekman6.<split>.jsonl [--thresholds ...] --json ...` on the predictions the command above wrote.
+
 The write-up is [`from-scratch-models.md`](../../docs/academic/review-emotion/from-scratch-models.md).
 
 ## Evaluation benchmark and labelling protocol

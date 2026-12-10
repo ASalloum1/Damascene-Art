@@ -51,6 +51,13 @@ def thresholds_file(model: str) -> Path:
     return data_dir() / "models" / f"{model}-ekman6.seed{CHECKPOINT_SEED}.thresholds.json"
 
 
+def write_thresholds(model: str, thresholds: dict[str, float]) -> None:
+    """The seed-134 tuned thresholds, as the flat object `scoring score --thresholds` reads."""
+    path = thresholds_file(model)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({e: thresholds[e] for e in EMOTIONS}, indent=1) + "\n", encoding="utf-8")
+
+
 def tokenizer_file() -> Path:
     from review_emotion.tokenizer import MODEL_FILE
 
@@ -461,9 +468,7 @@ def train_command(model: str, seed: int, replace: bool = False) -> str:
     target.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
     if seed == CHECKPOINT_SEED:
         save_checkpoint(trained, checkpoint_file(model))
-        thresholds_file(model).write_text(json.dumps({
-            "primary_reading": PRIMARY_READING[model], "thresholds_tuned": trained.thresholds_tuned,
-        }, indent=1) + "\n", encoding="utf-8")
+        write_thresholds(model, trained.thresholds_tuned)
     test_macro = results[PRIMARY_READING[model]]["semeval_test"]["all"]["macro_f1"]
     return (f"{model} seed {seed}: {len(trained.history)} epochs (best {trained.best_epoch}), {train_seconds:.0f} s, "
             f"peak VRAM {peak_allocated / 2**20:.0f} MiB; SemEval test Macro-F1 at the primary reading {test_macro:.3f}")

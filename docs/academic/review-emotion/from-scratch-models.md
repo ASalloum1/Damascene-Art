@@ -313,6 +313,7 @@ The 300-review benchmark is scored only after its gold file is frozen and its sh
 ```
 
 - **Predictions.** They go to `<data>/predictions/<model>-ekman6.<split>.jsonl`, never inside `<data>/benchmark/`.
+- **Thresholds.** The seed-134 tuned thresholds are saved beside the checkpoint as `<data>/models/<model>-ekman6.seed134.thresholds.json`, in the shape `scoring score --thresholds` reads. That command writes a JSON report of one reading from the saved predictions.
 - **Refusal.** The command refuses a gold file whose sha256 differs from the manifest.
 - **Output.** It prints aggregate metrics only: overall, per language, per source, per edge case and per generator (descriptive). It also prints how many texts were longer than 128 pieces and were cut; on the SemEval-2018 test, that was one Arabic tweet of 4,742.
 - **The gate reading** in #94's adoption rule is the primary one, as declared above.

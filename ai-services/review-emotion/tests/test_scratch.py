@@ -175,3 +175,14 @@ def test_runs_are_not_changed_by_assembling_them():
     assemble("bigru", runs, **REPORT_EXTRA)
 
     assert runs == before
+
+
+def test_saved_thresholds_file_is_the_one_benchmark_scoring_reads():
+    from review_emotion.scoring import load_thresholds
+    from review_emotion.scratch import thresholds_file, write_thresholds
+
+    thresholds = {**dict.fromkeys(EMOTIONS, 0.3), "fear": 0.95}
+
+    write_thresholds("transformer", thresholds)
+
+    assert load_thresholds(thresholds_file("transformer")) == thresholds
