@@ -51,6 +51,8 @@ test('an admin hides a review only for a listed reason, and a hidden review take
   await app.open('/reviews');
   await main.getByRole('button', /^مخفية/).tap();
   await expect(queue.getByRole('button').filter({ hasText: SEED.hideReview })).toContainText('مخفي: خارج الموضوع', { timeout: 10_000 });
+  // Rama's review is published, so «مخفية» leaves it out.
+  await expect(queue.getByRole('button').filter({ hasText: SEED.messageReview })).toHaveCount(0);
 });
 
 test('an admin adds, edits and removes a public reply, and the log keeps each step', { session: 'admin' }, async ({ screen, app }) => {
@@ -131,6 +133,10 @@ test('an overdue review leads the queue, and the header counts every review awai
   const decideCount = decideText?.match(/[٠-٩]+/)?.[0];
   expect(decideCount).toBeTruthy();
   await expect(main.getByText(`${decideCount} تنتظر قراراً`, { exact: true })).toBeVisible();
+  // «تحتاج قراراً» holds the overdue review and leaves out a published one.
+  await main.getByRole('button', /^تحتاج قراراً/).tap();
+  await expect(overdueRow).toBeVisible();
+  await expect(queue.getByRole('button').filter({ hasText: SEED.messageReview })).toHaveCount(0);
 
   // A review with no customer account offers no conversation and no email, and
   // never publishes itself, so its deadline promises no auto-publish.

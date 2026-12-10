@@ -110,13 +110,40 @@ test('a product page lists its published reviews, and its header and summary sho
   await ramaReview.getByRole('button', 'عرض ردّ المتجر').tap();
   await expect(ramaReview.getByText(RAMA_REPLY)).toBeVisible();
 
-  // The distribution filters the list.
+  // A star count with no reviews offers nothing to filter by.
   await expect(reviews.getByRole('button', 'نجمة واحدة: ٠')).toBeDisabled();
-  await reviews.getByRole('button', '٥ نجوم: ١').tap();
+});
+
+test('the distribution filters the reviews to one star count and drops the others', async ({ app, browser, screen }) => {
+  const reviews = reviewsSection(screen);
+  // Stand-in list: the seed gives each product at most one public review, and the
+  // filter runs in the browser over the listed reviews.
+  const stub = [
+    { author: 'Hala S.', rating: 5, text: 'إطار متين ونقش دقيق.', submitted_at: '2026-12-08T10:00:00+00:00', reply: null },
+    { author: 'Karim D.', rating: 3, text: 'جميلة لكن التوصيل تأخر.', submitted_at: '2026-12-07T10:00:00+00:00', reply: null },
+    { author: 'Maya T.', rating: 5, text: 'أجمل من الصور.', submitted_at: '2026-12-06T10:00:00+00:00', reply: null },
+  ];
+  await browser.route('**/api/customers/products/*/reviews', (route) => route.fulfill({
+    status: 200,
+    json: { data: { summary: { average: 4.3, count: 3, distribution: { 5: 2, 4: 0, 3: 1, 2: 0, 1: 0 } }, reviews: stub } },
+  }));
+
+  await app.open('/');
+  await openProduct(screen, MIRROR);
+  await expect(reviews.getByRole('article')).toHaveCount(3, { timeout: 10_000 });
+
+  await reviews.getByRole('button', '٥ نجوم: ٢').tap();
   await expect(reviews.getByText(/تقييمات ٥ نجوم فقط/)).toBeVisible();
+  await expect(reviews.getByRole('article')).toHaveCount(2);
+  await expect(reviews.getByText('جميلة لكن التوصيل تأخر.')).toHaveCount(0);
+
+  await reviews.getByRole('button', '٣ نجوم: ١').tap();
   await expect(reviews.getByRole('article')).toHaveCount(1);
+  await expect(reviews.getByText('جميلة لكن التوصيل تأخر.')).toBeVisible();
+
   await reviews.getByRole('button', 'عرض الكل').tap();
-  await expect(reviews.getByText(/تقييمات ٥ نجوم فقط/)).toHaveCount(0);
+  await expect(reviews.getByText(/نجوم فقط/)).toHaveCount(0);
+  await expect(reviews.getByRole('article')).toHaveCount(3);
 });
 
 test('a visitor signs in from the review panel and comes back to their own review', async ({ app, browser, screen }) => {
