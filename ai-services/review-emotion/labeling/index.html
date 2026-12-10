@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>وسم المراجعات</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <a class="skip" href="#work">انتقل إلى العنصر الحالي</a>
+  <header class="bar">
+    <h1>وسم مشاعر المراجعات</h1>
+    <p class="lede">أداة تعمل دون اتصال لمعيار تقييم تحليل المشاعر. يظهر نص المراجعة وحده، عنصراً واحداً كل مرة.</p>
+    <form class="setup" id="setup" novalidate>
+      <fieldset class="segmented" id="mode">
+        <legend>المهمة</legend>
+        <label><input type="radio" name="mode" value="label" checked> وسم</label>
+        <label><input type="radio" name="mode" value="edit"> تحرير المسودات</label>
+        <label><input type="radio" name="mode" value="pilot"> تقييم التجربة</label>
+      </fieldset>
+      <label class="field" id="annotator-field">
+        <span>الواسم</span>
+        <select id="annotator">
+          <option value="">اختر</option>
+          <option value="A">A (الواسم الأول)</option>
+          <option value="B">B (الواسم الثاني)</option>
+        </select>
+      </label>
+      <label class="field file">
+        <span id="file-label">ملف العناصر (items.jsonl)</span>
+        <input type="file" id="file" accept=".jsonl,.json,.txt,application/json">
+      </label>
+      <label class="field file" id="resume-field" hidden>
+        <span>متابعة من تصدير سابق لهذا الواسم (اختياري)</span>
+        <input type="file" id="resume" accept=".jsonl,.json,.txt,application/json">
+      </label>
+    </form>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+  </header>
+
+  <main id="work" class="work" hidden>
+    <div class="progress">
+      <p id="position"></p>
+      <progress id="meter" max="1" value="0"></progress>
+    </div>
+
+    <article class="item">
+      <h2 class="visually-hidden">نص المراجعة</h2>
+      <p id="text" class="review"></p>
+      <textarea id="edit-text" class="review-edit" rows="5" hidden aria-label="نص المراجعة بعد التحرير"></textarea>
+    </article>
+
+    <section id="label-panel" class="panel" hidden>
+      <h2>هل يعبّر الكاتب عن هذه المشاعر؟</h2>
+      <div id="questions" class="questions"></div>
+      <p id="neutral" class="neutral" hidden>كل الإجابات «لا»: المراجعة محايدة.</p>
+      <label class="check"><input type="checkbox" id="unclear"> غير واضحة (أجب عن الأسئلة الستة بأفضل قراءة، واكتب السبب)</label>
+    </section>
+
+    <section id="edit-panel" class="panel" hidden>
+      <h2>ملاحظات التحرير</h2>
+      <p class="hint">صحّح الصياغة في النص أعلاه. إذا علّمت عنصراً فعدّل نصه قبل التصدير، وإلا يرفض التجميد العنصر.</p>
+      <div id="flags" class="checks"></div>
+    </section>
+
+    <section id="pilot-panel" class="panel" hidden>
+      <h2>هل تصلح هذه المسودة للمعيار؟</h2>
+      <fieldset class="segmented" id="rating"></fieldset>
+    </section>
+
+    <label class="field note">
+      <span>ملاحظة (اختيارية)</span>
+      <textarea id="note" rows="2"></textarea>
+    </label>
+
+    <nav class="nav" aria-label="التنقل بين العناصر">
+      <button type="button" id="prev">السابق</button>
+      <button type="button" id="next" class="primary">التالي</button>
+      <button type="button" id="next-open">أول عنصر لم يكتمل</button>
+    </nav>
+
+    <footer class="export">
+      <button type="button" id="export" class="primary">تصدير</button>
+      <p class="hint" id="export-hint"></p>
+    </footer>
+  </main>
+
+  <script src="questions.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
