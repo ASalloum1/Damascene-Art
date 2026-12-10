@@ -1726,7 +1726,7 @@ Create a custom special order.
 
 Auth: customer cookie session
 
-Body:
+Body (`multipart/form-data` when it carries `photo`, JSON otherwise):
 
 ```json
 {
@@ -1734,7 +1734,6 @@ Body:
   "variants": "Walnut wood, dark finish",
   "pudget": 500,
   "description": "Custom dining table for 6 people",
-  "photo": "https://example.com/reference.jpg",
   "store_id": 1
 }
 ```
@@ -1746,7 +1745,7 @@ Also accepted:
 Important:
 
 - The stored field name in code is `pudget`, so that exact key will appear in saved data and validation output
-- `photo` may be a plain string URL/path or an uploaded file when the frontend switches to `multipart/form-data`; an uploaded photo is JPG, PNG or WEBP and at most 10 MB, otherwise `422`
+- `photo` is optional and must be an uploaded image file: JPG, PNG or WEBP, at most 10 MB. Any other file, or a string such as a URL, gets `422`. The response's `photo` is the stored file's path on the public disk (`special-orders/...`), or `null` without a photo
 - `store_id` is optional and lets the request target a specific store
 
 Success `201`:
@@ -1763,7 +1762,7 @@ Success `201`:
       "variants": "Walnut wood, dark finish",
       "pudget": 500,
       "description": "Custom dining table for 6 people",
-      "photo": "https://example.com/reference.jpg",
+      "photo": "special-orders/1JkQzX8vT2.jpg",
       "status": "new",
       "is_read": false,
       "reply": null
