@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, lazy, Suspense } from 'react';
 import { Star, Check, X, Reply, Send, FileText } from 'lucide-react';
 import StatCard from '../components/ui/StatCard.jsx';
 import Badge from '../components/ui/Badge.jsx';
@@ -9,7 +9,17 @@ import TextArea from '../components/ui/TextArea.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { toArabicNum } from '../utils/formatters.js';
+import EmptyState from '../components/ui/EmptyState.jsx';
+import SelectField from '../components/ui/SelectField.jsx';
+import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import { useReviewModerationPrototype } from '../../../shared/reviewModeration/useReviewModerationPrototype.js';
+import '../../../shared/reviewModeration/reviewModerationTheme.css';
 import styles from './ReviewsPage.module.css';
+
+// PROTOTYPE ONLY (#96 review moderation): `?variant=A|B|C` swaps the list for a
+// moderation variant on stand-in data. Removed when the owner picks a variant.
+const ReviewModerationPrototype = lazy(() => import('../../../shared/reviewModeration/ReviewModerationPrototype.jsx'));
+const PROTOTYPE_UI = { Button, Badge, Modal, TextArea, EmptyState, SelectField, InputField };
 
 // B.8 — Surface unanswered low-rating reviews first
 const needsAttention = (review) => review.rating <= 3 && review.status === 'pending';
@@ -20,7 +30,10 @@ export function ReviewsPage() {
   const { showToast } = useToast();
   const { request } = useStoreManager();
   const reviewsResource = useStoreResource('reviews');
-  const reviews = useMemo(() => reviewsResource.data?.reviews ?? [], [reviewsResource.data]);
+  const { preferences } = useAuthPreferences();
+  const prototype = useReviewModerationPrototype();
+  const serverReviews = reviewsResource.data?.reviews;
+  const reviews = useMemo(() => (prototype ? prototype.reviews : serverReviews ?? []), [prototype, serverReviews]);
   const [replyTarget, setReplyTarget] = useState(null);
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
@@ -48,7 +61,7 @@ export function ReviewsPage() {
 
   function openReply(review) {
     setReplyTarget(review);
-    setSubject(`رد من الفن الدمشقي على تقييمك للمنتج: ${review.product}`);
+    setSubject(`رد من الفن الدمشقي على تقييمك للمنتج: ${review.product ?? 'تجربة المتجر'}`);
     setMessage('');
     setMessageError('');
   }
@@ -81,7 +94,9 @@ export function ReviewsPage() {
     setMessageError('');
     setSending(true);
     try {
-      await request('replyToReview', replyTarget.source, replyTarget.id, { subject: subj, message: msg });
+      // PROTOTYPE ONLY: stand-in reviews have no server row, so the email is not sent.
+      if (prototype) await new Promise((resolve) => { setTimeout(resolve, 500); });
+      else await request('replyToReview', replyTarget.source, replyTarget.id, { subject: subj, message: msg });
       showToast({ message: 'تم إرسال الرد بنجاح', type: 'success' });
       setReplyTarget(null);
       setSubject('');
@@ -116,7 +131,7 @@ export function ReviewsPage() {
   }
 
   return (
-    <div className={`${styles.page} page-enter`}>
+    <div className={`${styles.page} page-enter`} data-review-moderation={prototype ? '' : undefined}>
       <header className={styles.pageHeader}>
         <div className={styles.headerIcon}>
           <Star size={32} strokeWidth={2} />
@@ -130,9 +145,10 @@ export function ReviewsPage() {
         ) : null}
       </header>
 
-      {reviewsResource.error ? <p role="alert">تعذّر تحميل التقييمات. تحقق من الاتصال ثم حدّث الصفحة.</p> : null}
-      {reviewsResource.isLoading ? <p role="status">جاري تحميل التقييمات...</p> : null}
+      {!prototype && reviewsResource.error ? <p role="alert">تعذّر تحميل التقييمات. تحقق من الاتصال ثم حدّث الصفحة.</p> : null}
+      {!prototype && reviewsResource.isLoading ? <p role="status">جاري تحميل التقييمات...</p> : null}
 
+      {prototype?.variant === 'B' ? null : (
       <div className={styles.statRow}>
         <div className="stagger-1">
           <StatCard
@@ -153,7 +169,21 @@ export function ReviewsPage() {
           />
         </div>
       </div>
+      )}
 
+      {prototype ? (
+        <Suspense fallback={null}>
+          <ReviewModerationPrototype
+            prototype={prototype}
+            reviews={reviews}
+            ui={PROTOTYPE_UI}
+            english={preferences.language === 'en'}
+            notify={showToast}
+            onEmailReply={openReply}
+            actor="Online Manager"
+          />
+        </Suspense>
+      ) : (
       <div className={`${styles.reviewsCard} stagger-2`}>
         {sortedReviews.map((r) => (
           <div key={reviewKey(r)} className={styles.reviewCard}>
@@ -224,12 +254,14 @@ export function ReviewsPage() {
         ))}
         {!reviewsResource.isLoading && sortedReviews.length === 0 ? <p className={styles.reviewText}>لا توجد تقييمات حتى الآن.</p> : null}
       </div>
+      )}
 
       <Modal
         isOpen={!!replyTarget}
         onClose={closeReply}
         title="الرد على التقييم"
         size="md"
+        variant={prototype ? 'review-moderation' : undefined}
         closeOnBackdrop={!sending}
         footer={
           <>

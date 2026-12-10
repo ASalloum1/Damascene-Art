@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useMemo, useEffect, useCallback, lazy, Suspense } from 'react';
 import { Star, Check, EyeOff, StarHalf, AlertTriangle, Reply, Send } from 'lucide-react';
 import StatCard from '../../components/ui/StatCard.jsx';
 import Badge from '../../components/ui/Badge.jsx';
@@ -19,7 +19,15 @@ import {
   updateReviewStatus,
 } from '../../api/adminApi.js';
 import { formatDate, toArabicNum } from '../../utils/formatters.js';
+import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
+import { useReviewModerationPrototype } from '../../../../shared/reviewModeration/useReviewModerationPrototype.js';
+import '../../../../shared/reviewModeration/reviewModerationTheme.css';
 import styles from './ReviewsManagement.module.css';
+
+// PROTOTYPE ONLY (#96 review moderation): `?variant=A|B|C` swaps the list for a
+// moderation variant on stand-in data. Removed when the owner picks a variant.
+const ReviewModerationPrototype = lazy(() => import('../../../../shared/reviewModeration/ReviewModerationPrototype.jsx'));
+const PROTOTYPE_UI = { Button, Badge, Modal, TextArea, EmptyState, SelectField, InputField };
 
 // Backend status keys (ApiPresenter::normalizeReviewStatus) and their labels.
 const STATUS_META = {
@@ -72,6 +80,12 @@ function StarRating({ rating }) {
 
 export default function ReviewsManagementPage() {
   const { showToast } = useToast();
+  const { preferences } = useAuthPreferences();
+  const english = preferences.language === 'en';
+  const prototype = useReviewModerationPrototype();
+  const prototypeActive = Boolean(prototype);
+  // PROTOTYPE ONLY: variant B brings its own summary strip and one toolbar for the filters.
+  const compactChrome = prototype?.variant === 'B';
 
   const [reviews, setReviews]     = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -94,6 +108,10 @@ export default function ReviewsManagementPage() {
   const [sendingReply, setSendingReply] = useState(false);
 
   useEffect(() => {
+    if (prototypeActive) {
+      setIsLoading(false);
+      return undefined;
+    }
     const controller = new AbortController();
     fetchReviews({ signal: controller.signal })
       .then((data) => {
@@ -109,7 +127,9 @@ export default function ReviewsManagementPage() {
         if (!controller.signal.aborted) setIsLoading(false);
       });
     return () => controller.abort();
-  }, [reloadKey]);
+  }, [reloadKey, prototypeActive]);
+
+  const listedReviews = prototype ? prototype.reviews : reviews;
 
   const reload = useCallback(() => {
     setIsLoading(true);
@@ -117,33 +137,33 @@ export default function ReviewsManagementPage() {
   }, []);
 
   const storeOptions = useMemo(() => {
-    const names = new Set(reviews.map((r) => r.store).filter(Boolean));
+    const names = new Set(listedReviews.map((r) => r.store).filter(Boolean));
     return [...names].sort().map((name) => ({ value: name, label: name }));
-  }, [reviews]);
+  }, [listedReviews]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const matched = reviews.filter((r) => {
+    const matched = listedReviews.filter((r) => {
       const matchSearch = !q
         || (r.customer || '').toLowerCase().includes(q)
         || (r.product || '').toLowerCase().includes(q)
         || (r.text || '').toLowerCase().includes(q);
       const matchStore = !storeFilter || r.store === storeFilter;
       const matchRating = !ratingFilter || String(r.rating) === ratingFilter;
-      const matchStatus = !statusFilter || r.status === statusFilter;
+      const matchStatus = compactChrome || !statusFilter || r.status === statusFilter;
       return matchSearch && matchStore && matchRating && matchStatus;
     });
     // Stable sort: needs-attention first, server order kept within each group.
     return [...matched].sort((a, b) => Number(needsAttention(b)) - Number(needsAttention(a)));
-  }, [reviews, search, storeFilter, ratingFilter, statusFilter]);
+  }, [listedReviews, search, storeFilter, ratingFilter, statusFilter, compactChrome]);
 
   const stats = useMemo(() => {
-    const total = reviews.length;
+    const total = listedReviews.length;
     const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
     let sum = 0;
     let pending = 0;
     let attention = 0;
-    for (const review of reviews) {
+    for (const review of listedReviews) {
       const rating = Number(review.rating || 0);
       sum += rating;
       if (counts[rating] !== undefined) counts[rating] += 1;
@@ -162,7 +182,7 @@ export default function ReviewsManagementPage() {
       average: total > 0 ? toArabicNum((sum / total).toFixed(1)) : '٠',
       dist,
     };
-  }, [reviews]);
+  }, [listedReviews]);
 
   async function changeStatus(review, status) {
     const key = reviewKey(review);
@@ -191,7 +211,7 @@ export default function ReviewsManagementPage() {
 
   function openReply(review) {
     setReplyReview(review);
-    setReplySubject(`رد من الفن الدمشقي على تقييمك: ${review.product}`);
+    setReplySubject(`رد من الفن الدمشقي على تقييمك: ${review.product ?? 'تجربة المتجر'}`);
     setReplyMessage('');
     setReplyError('');
   }
@@ -220,7 +240,9 @@ export default function ReviewsManagementPage() {
     setSendingReply(true);
     setReplyError('');
     try {
-      await replyToReview(replyReview.source, replyReview.id, { subject, message });
+      // PROTOTYPE ONLY: stand-in reviews have no server row, so the email is not sent.
+      if (prototype) await new Promise((resolve) => { setTimeout(resolve, 500); });
+      else await replyToReview(replyReview.source, replyReview.id, { subject, message });
       showToast({ message: 'تم إرسال الرد إلى العميل', type: 'success' });
       setReplyReview(null);
       setReplySubject('');
@@ -239,6 +261,35 @@ export default function ReviewsManagementPage() {
   }
 
   function renderList() {
+    if (prototype) {
+      return (
+        <Suspense fallback={null}>
+          <ReviewModerationPrototype
+            prototype={prototype}
+            reviews={filtered}
+            ui={PROTOTYPE_UI}
+            english={english}
+            notify={showToast}
+            onEmailReply={openReply}
+            actor="Admin User"
+            summaryDistribution
+            filters={compactChrome ? (
+              <>
+                <SearchInput placeholder={english ? 'Search reviews…' : 'بحث في التقييمات...'} onSearch={setSearch} value={search} onChange={setSearch} lang={english ? 'en' : 'ar'} />
+                <SelectField label="" options={storeOptions} value={storeFilter} onChange={(e) => setStoreFilter(e.target.value)} placeholder={english ? 'All stores' : 'كل المتاجر'} />
+                <SelectField
+                  label=""
+                  options={english ? RATING_OPTIONS.map((o) => ({ value: o.value, label: `${o.value} ★` })) : RATING_OPTIONS}
+                  value={ratingFilter}
+                  onChange={(e) => setRatingFilter(e.target.value)}
+                  placeholder={english ? 'All ratings' : 'كل التقييمات'}
+                />
+              </>
+            ) : null}
+          />
+        </Suspense>
+      );
+    }
     if (loadError) {
       return (
         <div className={styles.emptyWrapper} role="alert">
@@ -360,7 +411,7 @@ export default function ReviewsManagementPage() {
   }
 
   return (
-    <div className={`${styles.page} page-enter`}>
+    <div className={`${styles.page} page-enter`} data-review-moderation={prototype ? '' : undefined}>
       <div className={styles.pageHeader}>
         <div className={styles.headerIcon}>
           <Star size={35} strokeWidth={2} />
@@ -374,6 +425,7 @@ export default function ReviewsManagementPage() {
         ) : null}
       </div>
 
+      {compactChrome ? null : (<>
       {/* Stats Row */}
       <div className={styles.statsRow}>
         <StatCard
@@ -416,7 +468,10 @@ export default function ReviewsManagementPage() {
         </div>
       </div>
 
+      </>)}
+
       {/* Filters */}
+      {compactChrome ? null : (
       <div className={styles.filterBar}>
         <div className={styles.searchWrapper}>
           <SearchInput
@@ -448,6 +503,7 @@ export default function ReviewsManagementPage() {
           placeholder="كل الحالات"
         />
       </div>
+      )}
 
       {renderList()}
 
@@ -456,6 +512,7 @@ export default function ReviewsManagementPage() {
         onClose={closeReply}
         title="الرد على التقييم بالبريد الإلكتروني"
         size="md"
+        variant={prototype ? 'review-moderation' : undefined}
         closeOnBackdrop={!sendingReply}
         footer={(
           <>

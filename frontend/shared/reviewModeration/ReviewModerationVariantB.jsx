@@ -1,0 +1,325 @@
+// Variant B, «قائمة ولوحة مراجعة»: a compact queue ordered by deadline beside one
+// review panel. The decision, the reason chips, the public reply and the log all
+// live in the panel, with no dialog. On a phone the panel opens over the queue.
+//
+// Owner revision (2026-12-10): one toolbar above the split holds the queue/status
+// filter and the page's search and filters; a private contact block in the panel
+// starts or opens a support conversation with the customer, beside the email reply.
+//
+// Room for #238 (review analysis): its sentiment filter joins the toolbar after the
+// page filters; its sentiment badge joins the badge cluster on each queue row and in
+// the panel head; its analysis details fit in the panel between the review text and
+// the decision.
+
+import { useMemo, useState } from 'react';
+import { ArrowLeft, ArrowRight, Check, EyeOff, Mail, MessageCircle, MessagesSquare, MessageSquareReply, PencilLine, Trash2, X } from 'lucide-react';
+import {
+  HIDE_REASONS, STATUS_QUEUE_FILTERS, canMessageCustomer, canReplyPublicly, matchesQueueFilter, moderationCopy, moderationLane,
+  queueCounts, reasonHint, reasonLabel, reviewKey, sortByUrgency, timeAgo,
+} from './reviewModerationModel.js';
+import {
+  ConversationComposer, DeadlineChip, DecisionLine, EditedMarker, ModerationLog, PublicReplyComposer, PublicReplyView,
+  AnalysisSlot, QueueFilter, RemoveReplyDialog, ReviewStars, ReviewText, SourceLabel, StatusBadge,
+} from './ReviewModerationParts.jsx';
+import { useModerationActions, useNow } from './useModerationActions.js';
+import styles from './ReviewModerationVariantB.module.css';
+
+export default function ReviewModerationVariantB({
+  reviews, api, ui, english, notify, onUpdated, onEmailReply, onOpenConversation, filters, summary, showSlots,
+}) {
+  const copy = moderationCopy(english);
+  const now = useNow();
+  const actions = useModerationActions({ api, english, notify, onUpdated });
+  const [filter, setFilter] = useState('decide');
+  // Select the most urgent review once, so a decision never jumps the panel to another review.
+  const [selectedKey, setSelectedKey] = useState(() => {
+    const first = sortByUrgency(reviews).find((review) => matchesQueueFilter(review, 'decide'));
+    return first ? reviewKey(first) : null;
+  });
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [removeTarget, setRemoveTarget] = useState(null);
+
+  const ordered = useMemo(() => sortByUrgency(reviews, now), [reviews, now]);
+  const counts = useMemo(() => queueCounts(ordered, now), [ordered, now]);
+  const queue = useMemo(() => ordered.filter((review) => matchesQueueFilter(review, filter, now)), [ordered, filter, now]);
+
+  // The selection follows the review even when a decision moves it out of the filter.
+  const selected = ordered.find((review) => reviewKey(review) === selectedKey) ?? queue[0] ?? null;
+  const selectedId = selected ? reviewKey(selected) : null;
+
+  function select(review) {
+    setSelectedKey(reviewKey(review));
+    setPanelOpen(true);
+  }
+
+  return (
+    <div className={styles.layout}>
+      <div className={styles.top}>
+        {summary}
+        <div className={styles.toolbar} role="search" aria-label={english ? 'Find reviews' : 'البحث في التقييمات'}>
+          <QueueFilter value={filter} onChange={setFilter} counts={counts} english={english} keys={STATUS_QUEUE_FILTERS} />
+          {filters ? <div className={styles.hostFilters}>{filters}</div> : null}
+          <AnalysisSlot kind="filter" show={showSlots} english={english} />
+        </div>
+      </div>
+
+      <div className={styles.split}>
+        <section className={styles.queue} aria-label={english ? 'Review queue' : 'قائمة المراجعة'}>
+          {queue.length === 0 ? (
+            <p className={styles.queueEmpty}>{english ? 'No reviews match this view.' : 'لا تقييمات تطابق هذا العرض.'}</p>
+          ) : (
+            <ul className={styles.rows}>
+              {queue.map((review) => {
+                const key = reviewKey(review);
+                const lane = moderationLane(review, now);
+                return (
+                  <li key={key}>
+                    <button
+                      type="button"
+                      className={styles.row}
+                      aria-current={selectedId === key ? 'true' : undefined}
+                      onClick={() => select(review)}
+                    >
+                      <span className={styles.rowTop}>
+                        <span className={styles.rowName}>{review.customer}</span>
+                        <ReviewStars rating={review.rating} english={english} size={12} />
+                      </span>
+                      <span className={styles.rowSource}><SourceLabel review={review} english={english} /></span>
+                      <span className={styles.rowText} dir="auto">{review.text}</span>
+                      <span className={styles.rowChips}>
+                        <DeadlineChip review={review} english={english} now={now} />
+                        {lane === 'decided' ? <StatusBadge review={review} english={english} ui={ui} /> : null}
+                        {review.public_reply ? (
+                          <span className={styles.replied} title={copy.publicReplyTitle}>
+                            <MessageSquareReply size={13} aria-hidden="true" />
+                            <span className={styles.srOnly}>{copy.publicReplyTitle}</span>
+                          </span>
+                        ) : null}
+                        <AnalysisSlot kind="badge" show={showSlots} english={english} />
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        {selected ? (
+          <ReviewPanel
+            key={selectedId}
+            review={selected}
+            now={now}
+            english={english}
+            ui={ui}
+            api={api}
+            actions={actions}
+            open={panelOpen}
+            onClose={() => setPanelOpen(false)}
+            onEmailReply={onEmailReply}
+            onOpenConversation={onOpenConversation}
+            onRemoveReply={setRemoveTarget}
+            showSlots={showSlots}
+          />
+        ) : null}
+
+        {removeTarget ? (
+          <RemoveReplyDialog
+            english={english}
+            ui={ui}
+            saving={actions.isBusy(removeTarget, 'removeReply')}
+            serverError={actions.errorFor(removeTarget)}
+            onClose={() => setRemoveTarget(null)}
+            onConfirm={async () => {
+              if (await actions.removeReply(removeTarget)) setRemoveTarget(null);
+            }}
+          />
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function ReviewPanel({ review, now, english, ui, api, actions, open, onClose, onEmailReply, onOpenConversation, onRemoveReply, showSlots }) {
+  const { Button } = ui;
+  const copy = moderationCopy(english);
+  const [hiding, setHiding] = useState(false);
+  const [reason, setReason] = useState(null);
+  const [missing, setMissing] = useState(false);
+  const [composing, setComposing] = useState(false);
+  const [messaging, setMessaging] = useState(false);
+  const busy = Boolean(actions.busy);
+  const hideBusy = actions.isBusy(review, 'hide');
+  const error = actions.errorFor(review);
+  const BackIcon = english ? ArrowLeft : ArrowRight;
+  const ids = {
+    decision: `rm-b-decision-${review.id}`, reply: `rm-b-reply-${review.id}`, contact: `rm-b-contact-${review.id}`, log: `rm-b-log-${review.id}`,
+  };
+
+  function cancelHide() {
+    setHiding(false);
+    setReason(null);
+    setMissing(false);
+  }
+
+  async function confirmHide() {
+    if (!reason) {
+      setMissing(true);
+      return;
+    }
+    if (await actions.hide(review, reason)) cancelHide();
+  }
+
+  return (
+    <article className={styles.panel} data-open={open ? 'true' : undefined} aria-label={`${review.customer}: ${review.product ?? copy.storeExperience}`}>
+      <button type="button" className={styles.back} onClick={onClose}>
+        <BackIcon size={16} aria-hidden="true" />
+        {english ? 'Back to the queue' : 'العودة إلى القائمة'}
+      </button>
+
+      <header className={styles.panelHead}>
+        <div className={styles.panelWho}>
+          <h2 className={styles.panelName}>{review.customer}</h2>
+          <SourceLabel review={review} english={english} />
+        </div>
+        <div className={styles.badges}>
+          <StatusBadge review={review} english={english} ui={ui} />
+          <AnalysisSlot kind="badge" show={showSlots} english={english} />
+        </div>
+      </header>
+
+      <div className={styles.panelMeta}>
+        <ReviewStars rating={review.rating} english={english} size={16} />
+        <DeadlineChip review={review} english={english} now={now} showAutoIn />
+        <EditedMarker review={review} english={english} />
+      </div>
+
+      <ReviewText text={review.text} english={english} clamp={12} />
+      {/* #238: the analysis details go here, before the decision. */}
+
+      <section className={styles.block} aria-labelledby={ids.decision}>
+        <h3 id={ids.decision} className={styles.blockTitle}>{english ? 'Decision' : 'القرار'}</h3>
+        <DecisionLine review={review} english={english} />
+
+        {hiding ? (
+          <div className={styles.hideForm}>
+            <p className={styles.legend} id={`${ids.decision}-reason`}>{copy.hideReasonLegend}</p>
+            <div className={styles.chips} role="radiogroup" aria-labelledby={`${ids.decision}-reason`} aria-invalid={missing && !reason}>
+              {HIDE_REASONS.map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={reason === value}
+                  className={styles.chip}
+                  disabled={hideBusy}
+                  onClick={() => { setReason(value); setMissing(false); }}
+                >
+                  {reason === value ? <Check size={13} aria-hidden="true" /> : null}
+                  {reasonLabel(value, english)}
+                </button>
+              ))}
+            </div>
+            <p className={styles.reasonHint} data-missing={missing && !reason ? 'true' : undefined} aria-live="polite">
+              {reason ? reasonHint(reason, english) : missing ? copy.hideReasonRequired : copy.hideKeepsText}
+            </p>
+            <div className={styles.inlineActions}>
+              <Button variant="ghost" size="sm" icon={X} onClick={cancelHide} disabled={hideBusy}>{copy.cancel}</Button>
+              <Button variant="danger" size="sm" icon={EyeOff} loading={hideBusy} disabled={busy && !hideBusy} onClick={confirmHide}>{copy.hideConfirm}</Button>
+            </div>
+          </div>
+        ) : (
+          <div className={styles.choices}>
+            {review.status !== 'published' ? (
+              <Button variant="success" size="sm" icon={Check} loading={actions.isBusy(review, 'publish')} disabled={busy} onClick={() => actions.publish(review)}>{copy.publish}</Button>
+            ) : null}
+            {review.status !== 'rejected' ? (
+              <Button variant="outline" size="sm" icon={EyeOff} disabled={busy} onClick={() => setHiding(true)}>{copy.hide}</Button>
+            ) : null}
+          </div>
+        )}
+        {error && !composing && !messaging ? <p className={styles.error} role="alert">{error}</p> : null}
+      </section>
+
+      <section className={styles.block} aria-labelledby={ids.reply}>
+        <h3 id={ids.reply} className={styles.blockTitle}>{copy.publicReply}</h3>
+        {composing ? (
+          <PublicReplyComposer
+            review={review}
+            english={english}
+            ui={ui}
+            label={review.public_reply ? copy.publicReplyEdit : copy.publicReplyAdd}
+            saving={actions.isBusy(review, 'reply')}
+            serverError={error}
+            onCancel={() => setComposing(false)}
+            onSubmit={async (text) => {
+              if (await actions.saveReply(review, text)) setComposing(false);
+            }}
+          />
+        ) : review.public_reply ? (
+          <>
+            <PublicReplyView reply={review.public_reply} english={english} clamp={6} />
+            <div className={styles.inlineActions}>
+              <Button variant="ghost" size="sm" icon={PencilLine} disabled={busy} onClick={() => setComposing(true)}>{copy.publicReplyEdit}</Button>
+              <Button variant="ghost" size="sm" icon={Trash2} disabled={busy} onClick={() => onRemoveReply(review)}>{copy.publicReplyRemove}</Button>
+            </div>
+          </>
+        ) : canReplyPublicly(review) ? (
+          <button type="button" className={styles.addReply} disabled={busy} onClick={() => setComposing(true)}>
+            <MessageSquareReply size={16} aria-hidden="true" />
+            {copy.publicReplyAdd}
+          </button>
+        ) : (
+          <p className={styles.muted}>{copy.publicReplyHiddenHint}</p>
+        )}
+      </section>
+
+      <section className={styles.block} aria-labelledby={ids.contact}>
+        <div className={styles.blockHead}>
+          <h3 id={ids.contact} className={styles.blockTitle}>{copy.privateContact}</h3>
+          <span className={styles.muted}>{copy.privateContactHint}</span>
+        </div>
+        {messaging ? (
+          <ConversationComposer
+            review={review}
+            english={english}
+            ui={ui}
+            saving={actions.isBusy(review, 'conversation')}
+            serverError={error}
+            onCancel={() => setMessaging(false)}
+            onSubmit={async (message) => {
+              if (await actions.startConversation(review, message)) setMessaging(false);
+            }}
+          />
+        ) : (
+          <>
+            {review.support_conversation ? (
+              <div className={styles.thread}>
+                <MessagesSquare size={16} aria-hidden="true" />
+                <span className={styles.threadText}>{copy.conversationOpen(timeAgo(review.support_conversation.last_message_at, english))}</span>
+              </div>
+            ) : null}
+            {canMessageCustomer(review) || review.email ? (
+              <div className={styles.contactActions}>
+                {review.support_conversation ? (
+                  <Button variant="outline" size="sm" icon={MessagesSquare} onClick={() => onOpenConversation?.(review)}>{copy.openConversation}</Button>
+                ) : canMessageCustomer(review) ? (
+                  <Button variant="outline" size="sm" icon={MessageCircle} disabled={busy} onClick={() => setMessaging(true)}>{copy.messageCustomer}</Button>
+                ) : null}
+                {review.email ? (
+                  <Button variant="ghost" size="sm" icon={Mail} disabled={busy} onClick={() => onEmailReply?.(review)}>{copy.emailReply}</Button>
+                ) : null}
+              </div>
+            ) : null}
+            {!canMessageCustomer(review) ? <p className={styles.muted}>{copy.conversationNoAccount}</p> : null}
+          </>
+        )}
+      </section>
+
+      <section className={styles.block} aria-labelledby={ids.log}>
+        <h3 id={ids.log} className={styles.blockTitle}>{copy.log}</h3>
+        <ModerationLog review={review} api={api} english={english} ui={ui} />
+      </section>
+    </article>
+  );
+}
