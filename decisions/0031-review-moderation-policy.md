@@ -19,6 +19,8 @@ The owner set these rules:
 7. Show the average, the count and the star distribution.
 8. Log who hid a review, when and why.
 
+On 2026-12-10 the owner confirmed that the storefront asks for a store rating for 30 days after delivery, that the store's reply stays after a customer edit, and that a returned order counts as received.
+
 Only a customer who received an order containing a product may review it. Each customer has one review per product, and sending it again edits it. Store ratings feed the home page's testimonials.
 
 ## Decision
@@ -38,6 +40,7 @@ Only a customer who received an order containing a product may review it. Each c
 - **A review with no received order behind it never publishes itself.** Nobody can show it came from a customer who received the product or the order. Seeded catalog reviews with no customer stay in the staff queue as samples. Store ratings written before they were tied to an order stay with their author: «تقييماتي» still lists them.
 - **Every decision is logged.** `review_moderation_events` keeps hiding, publishing, a return to pending, public replies added or removed, and customer edits. Each entry has its reason, its actor and its time. The review keeps its latest decision in `moderation_reason`, `moderated_at` and `moderated_by`.
 - **Ratings shown to customers are computed from visible reviews.** The product page summary counts visible reviews only. Catalog cards still show the stored `average_rate`. Replacing it is follow-up work.
+- **The home page shows store ratings unfiltered.** Its «آراء زبائننا» section ("What our customers say") lists the newest public store ratings that have text, whatever their stars. The home page is the only public place for store ratings, so a star filter there would hide low ratings everywhere and break rule 1. The owner decided this on 2026-12-10 and renamed the section from «أصداء الرضا».
 - **Customers see only their own reviews.** `carts/rate-feedbacks` returns only the signed-in customer's orders. `GET /api/customers/reviews/mine` returns their product and store reviews with the status only they see: published, pending, or hidden with its reason.
 
 ## Alternatives rejected
@@ -46,4 +49,5 @@ Only a customer who received an order containing a product may review it. Each c
 - **Run a scheduled job that flips stale reviews to published.** A job that misses a run shows the wrong status. Computing visibility from `submitted_at` cannot drift, and staff still see which reviews were published this way.
 - **Keep a second row for each edit.** One row per customer and product matches the owner's rule, and the decision log already keeps the history.
 - **A unique index on customer and product.** Existing rows were never checked for duplicates. The service locks the customer row instead, so two requests cannot both add a first review, and edits the newest row under its own lock.
+- **Show only ratings of 4 stars and up on the home page.** It would make the section a selection, but no other public place lists store ratings, so lower ratings would never be seen.
 - **Storing the store rating on the order's own `rate` and `feedback` columns.** Staff moderation already reads `rate_feedbacks`, and the order columns have no status, reason or reply.
