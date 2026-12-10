@@ -15,7 +15,7 @@ No corpus text is in the repository. The SemEval-2018 terms say "Do not redistri
 
 SemEval-2018 E-c labels each tweet with any of 11 emotions; a tweet with none is "neutral or no emotion". The Arabic tweets carry no dialect tag, and the task paper's list of Arabic annotator countries does not include Syria.
 
-GoEmotions labels Reddit comments with 27 emotions plus `neutral`. The TSVs and the official Ekman mapping were added in the same commit, and no later commit changed them. They are the same "simplified" release that Hugging Face distributes (43,410 / 5,426 / 5,427 rows), but plain TSV files can be parsed and checked without extra libraries.
+GoEmotions labels Reddit comments with 27 emotions plus `neutral`. The TSVs and the official Ekman mapping were added in the same commit, and no later commit changed them. Their row counts (43,410 / 5,426 / 5,427) match the "simplified" configuration on Hugging Face; the contents were not compared row by row. Plain TSV files can be parsed and checked without extra libraries.
 
 **BRIGHTER (SemEval-2025 Task 11) was considered and not used.** Its Arabic part covers only Algerian and Moroccan Arabic: no Syrian or Levantine dialect and no Modern Standard Arabic. Its task rules also restrict the data to research purposes.
 
@@ -113,6 +113,12 @@ Positive examples per emotion (from `splits/label-stats.json`):
 | SemEval-2018 test, Arabic | 1,504 | 551 | 715 | 609 | 295 | 316 | 38 | 8 | 743 |
 | SemEval-2018 test, English | 3,238 | 1,669 | 1,049 | 1,101 | 485 | 1,099 | 170 | 75 | 1,695 |
 | SemEval-2018 test, all | 4,742 | 2,220 | 1,764 | 1,710 | 780 | 1,415 | 208 | 83 | 2,438 |
+
+**Overlap check (2026-12-10).** Texts were compared after the normalisation below, lowercasing and collapsing whitespace:
+
+- no Validation text also appears in Train;
+- no SemEval-2018 test text appears in the pool;
+- Train holds 4 repeated texts, left as they are.
 
 ## Text preprocessing
 
