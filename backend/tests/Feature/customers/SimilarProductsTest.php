@@ -4,6 +4,7 @@ namespace Tests\Feature\customers;
 
 use App\Models\Product;
 use App\Models\Store;
+use App\Services\customers\CustomerPortalService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
@@ -40,6 +41,23 @@ class SimilarProductsTest extends TestCase
             ->assertJsonPath('data.products.0.name', 'Brass Lamp')
             ->assertJsonPath('data.products.0.price', 110)
             ->assertJsonPath('data.products.0.category.name', 'Lamps');
+    }
+
+    public function test_a_product_from_another_category_is_similar_only_within_the_price_band(): void
+    {
+        [, , $store] = $this->createStoreManagerWithStore();
+        $band = CustomerPortalService::SIMILAR_PRICE_BAND;
+        $current = $this->product($store, 'Current Lamp', 100, categoryName: 'Lamps');
+
+        $atLowEdge = $this->product($store, 'Low Edge Tray', 100 * (1 - $band), categoryName: 'Trays');
+        $atHighEdge = $this->product($store, 'High Edge Box', 100 * (1 + $band), categoryName: 'Boxes');
+        $this->product($store, 'Cheap Coaster', 100 * (1 - $band) - 1, categoryName: 'Coasters');
+        $this->product($store, 'Inlaid Table', 100 * (1 + $band) + 1, categoryName: 'Tables');
+
+        // Fewer than SIMILAR_LIMIT qualify, so only the band keeps the last two out.
+        $this->getJson("/api/customers/products/{$current->id}/similar")
+            ->assertOk()
+            ->assertJsonPath('data.products.*.id', [$atLowEdge->id, $atHighEdge->id]);
     }
 
     public function test_a_product_customers_cannot_see_has_no_similar_products(): void
