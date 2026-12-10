@@ -44,8 +44,8 @@ const ACCEPTED_MIMES = ['image/jpeg', 'image/png', 'image/webp'];
 const ACCEPTED_EXT_RX = /\.(jpe?g|png|webp)$/i;
 const SUBMIT_THROTTLE_MS = 5000; // 5-second client throttle (integration §7.6)
 
-// Mock products use string ids ("p1"..."p10"). Extract the numeric portion
-// so we can submit an integer product_id per integration §2.4.
+// Turns the picked product's id into the integer product_id the scene
+// request needs (integration §2.4).
 function numericProductId(rawId) {
   if (rawId == null) return null;
   if (typeof rawId === 'number') return rawId;
