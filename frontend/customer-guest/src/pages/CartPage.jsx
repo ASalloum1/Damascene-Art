@@ -383,56 +383,59 @@ export function CartPage({ onNavigate, onCartChange }) {
 
           {/* Left: Items */}
           <div>
-            {cartData?.product_carts?.map((item) => (
-              <div key={item.id} className={styles.cartItem}>
-                <div className={styles.itemImage}>
-                  {item.product.image ? (
-                    <img
-                      src={item.product.image}
-                      alt={item.product.name}
-                      loading="lazy"
-                      decoding="async"
-                      className={styles.itemImageImg}
+            {cartData?.product_carts?.map((item) => {
+              const productName = item.product?.name ?? 'منتج غير متوفر';
+              return (
+                <div key={item.id} className={styles.cartItem}>
+                  <div className={styles.itemImage}>
+                    {item.product?.image ? (
+                      <img
+                        src={item.product.image}
+                        alt={productName}
+                        loading="lazy"
+                        decoding="async"
+                        className={styles.itemImageImg}
+                      />
+                    ) : (
+                      <ImageIcon size={28} />
+                    )}
+                  </div>
+                  <div className={styles.itemInfo}>
+                    <p className={styles.itemName}>{productName}</p>
+                    <p className={styles.itemCat}>
+                      السعر: {item.product?.new_price} $
+                    </p>
+                    {item.available_quantity != null
+                      && (quantityMap[item.id] || item.count) > item.available_quantity ? (
+                        <div className={styles.stockNotice} role="status">
+                          <p>
+                            طلبت {formatQuantity(quantityMap[item.id] || item.count)}، والمتاح حالياً {formatQuantity(item.available_quantity)}.
+                            عدّل الكمية التي تريدها قبل تأكيد الطلب.
+                          </p>
+                          <Button variant="ghost" size="sm" onClick={() => onNavigate?.('contact')}>
+                            التواصل مع دعم المتجر الإلكتروني
+                          </Button>
+                        </div>
+                      ) : null}
+                    <QuantitySelector
+                      value={quantityMap[item.id] || item.count}
+                      onChange={(newQty) => handleQuantityChange(item.id, newQty)}
                     />
-                  ) : (
-                    <ImageIcon size={28} />
-                  )}
+                  </div>
+                  <span className={styles.itemPrice}>
+                    {formatPrice(item.current_sum_price ?? item.sum_price)} $
+                  </span>
+                  <button
+                    type="button"
+                    className={styles.deleteBtn}
+                    aria-label="حذف المنتج"
+                    onClick={() => requestDeleteItem(item.id)}
+                  >
+                    <Trash2 size={18} />
+                  </button>
                 </div>
-                <div className={styles.itemInfo}>
-                  <p className={styles.itemName}>{item.product.name}</p>
-                  <p className={styles.itemCat}>
-                    السعر: {item.product.new_price} $
-                  </p>
-                  {item.available_quantity != null
-                    && (quantityMap[item.id] || item.count) > item.available_quantity ? (
-                      <div className={styles.stockNotice} role="status">
-                        <p>
-                          طلبت {formatQuantity(quantityMap[item.id] || item.count)}، والمتاح حالياً {formatQuantity(item.available_quantity)}.
-                          عدّل الكمية التي تريدها قبل تأكيد الطلب.
-                        </p>
-                        <Button variant="ghost" size="sm" onClick={() => onNavigate?.('contact')}>
-                          التواصل مع دعم المتجر الإلكتروني
-                        </Button>
-                      </div>
-                    ) : null}
-                  <QuantitySelector
-                    value={quantityMap[item.id] || item.count}
-                    onChange={(newQty) => handleQuantityChange(item.id, newQty)}
-                  />
-                </div>
-                <span className={styles.itemPrice}>
-                  {formatPrice(item.current_sum_price ?? item.sum_price)} $
-                </span>
-                <button
-                  type="button"
-                  className={styles.deleteBtn}
-                  aria-label="حذف المنتج"
-                  onClick={() => requestDeleteItem(item.id)}
-                >
-                  <Trash2 size={18} />
-                </button>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           {/* Right: Order Summary */}
