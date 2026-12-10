@@ -183,8 +183,12 @@ Each endpoint below includes the intended integration comment for the website or
 | `DELETE` | `/admin/coupons/{audience}/{coupon}` | Admin coupon delete action. |
 | `GET` | `/admin/messages` | Admin inbox for contact-us messages and special orders. |
 | `POST` | `/admin/messages/{kind}/{message}/status` | Admin reply/close workflow for support messages and special-order requests. |
-| `GET` | `/admin/reviews` | Admin review moderation page. |
-| `POST` | `/admin/reviews/{source}/{review}/status` | Admin publish/reject workflow for product or customer reviews. |
+| `GET` | `/admin/reviews` | Admin review moderation page, with the status customers see and the 72-hour deadline. |
+| `POST` | `/admin/reviews/{source}/{review}/status` | Publish, or hide for a listed reason, a product review or store rating. |
+| `POST` | `/admin/reviews/{source}/{review}/reply` | Private email reply to the customer who wrote the review. |
+| `POST` | `/admin/reviews/{source}/{review}/public-reply` | The store's public reply shown under the review. |
+| `DELETE` | `/admin/reviews/{source}/{review}/public-reply` | Remove the store's public reply. |
+| `GET` | `/admin/reviews/{source}/{review}/events` | Decision log: who hid, published or replied, when and why. |
 | `GET` | `/admin/notifications` | Admin bell dropdown or notifications page. |
 | `POST` | `/admin/notifications/{notification}/read` | Admin mark-one-notification-as-read action. |
 | `POST` | `/admin/notifications/read-all` | Admin mark-all-notifications-as-read action. |
@@ -203,6 +207,8 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/customers/search` | Search page, header search modal, or autocomplete results. |
 | `GET` | `/customers/categories/{category}/products` | Dedicated category page with SEO-friendly category route. |
 | `GET` | `/customers/products/{product}/similar` | Product page «منتجات مشابهة»: up to four in-stock products (FR-021). |
+| `GET` | `/customers/products/{product}/reviews` | Product page reviews and the summary the header shows. |
+| `GET` | `/customers/store-feedback/highlights` | Home page testimonials from published store ratings. |
 
 ### Customer Protected
 
@@ -220,7 +226,12 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/customers/orders/{cart}/tracking` | Customer order tracking page and status timeline. |
 | `POST` | `/customers/checkout` | Checkout page submit action that converts the in-progress cart into an order. |
 | `GET` | `/customers/carts/in-progres` | Cart page initial load. |
-| `GET` | `/customers/carts/rate-feedbacks` | Account review history or “rate previous orders” pages. |
+| `GET` | `/customers/carts/rate-feedbacks` | The signed-in customer's own order ratings (legacy columns on the order). |
+| `GET` | `/customers/reviews/mine` | «تقييماتي»: the customer's product reviews and store ratings with their status. |
+| `GET` | `/customers/products/{product}/reviews/mine` | Product page form: whether the customer may review and their current review. |
+| `POST` | `/customers/products/{product}/reviews` | Send or edit the customer's review of a product they received. |
+| `GET` | `/customers/store-feedback/pending` | The newest received order still waiting for a store rating. |
+| `POST` | `/customers/store-feedback` | Rate the store once for a received order. |
 | `POST` | `/customers/carts/apply-coupon` | Coupon field on the cart page or checkout step. |
 | `GET` | `/customers/addresses` | Address book page and checkout saved-address selector. |
 | `POST` | `/customers/addresses` | Add-address modal or address book form. |
@@ -277,8 +288,6 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/store-manager/orders` | Store manager order list page scoped to the assigned store. |
 | `GET` | `/store-manager/orders/{order}` | Store manager order details page scoped to the assigned store. |
 | `POST` | `/store-manager/orders/{order}/status` | Store manager order workflow controls. |
-| `GET` | `/store-manager/reviews` | Store manager product-review moderation page. |
-| `POST` | `/store-manager/reviews/{source}/{review}/status` | Store manager publish/reject action for store product reviews. |
 | `GET` | `/store-manager/messages` | Store manager inbox for store-specific contact messages and special orders. |
 | `POST` | `/store-manager/messages/{kind}/{message}/status` | Store manager reply/close workflow for store-specific messages. |
 | `GET` | `/store-manager/notifications` | Store manager notification bell or notification center. |
@@ -295,6 +304,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/online-manager/dashboard` | Online receipt and ready-to-ship tasks, online sales/refunds, current treasury, and total branch receivables. |
 | `GET` | `/online-manager/profile` | Online manager profile and Online-store assignment. |
 | `GET`, `POST`, `PUT`, `DELETE` | `/online-manager/coupons…` | The same coupon routes and rules as the admin's; see [Admin coupon management](#admin-coupon-management). |
+| `GET`, `POST`, `DELETE` | `/online-manager/reviews…` | The same review moderation routes as the admin's; see [Admin reviews](#admin-reviews). |
 | `GET` | `/online-manager/reports/financial?from=YYYY-MM-DD&to=YYYY-MM-DD` | Online-channel sales and actual refunds, with branch settlement and receivable detail. |
 | `GET` | `/online-manager/treasury?date=YYYY-MM-DD` | Daily cash statement for the assigned Online store. |
 | `POST` | `/online-manager/treasury/counts` | Save an actual cash count for the assigned Online store. |
@@ -1231,7 +1241,7 @@ Notes:
 
 ### GET `/customers/carts/rate-feedbacks`
 
-List cart rate and feedback history.
+List the signed-in customer's own order ratings, read from the order's legacy `rate` and `feedback` columns. Store ratings sent through `POST /customers/store-feedback` are in `GET /customers/reviews/mine`.
 
 Auth: customer cookie session
 
@@ -2161,12 +2171,15 @@ Success `200`:
         "shipping": {
           "shipping_type": "express",
           "wrapping_type": "gift"
-        }
+        },
+        "store_review": { "rating": 4, "status": "pending" }
       }
     ]
   }
 }
 ```
+
+`store_review` is the customer's store rating for that order, or `null`. Its `status` is `published`, `pending` or `hidden`, as in [Customer reviews](#customer-reviews).
 
 ### GET `/customers/orders/{cart}`
 
@@ -2330,6 +2343,74 @@ Possible errors:
 - `404` no in-progress cart found
 - `422` your cart is empty
 - `409` the quote needs review or the supplied review token is stale
+
+### Customer reviews
+
+The moderation rules are in [ADR 0031](../decisions/0031-review-moderation-policy.md):
+- a review is public once staff publish it, or 7 days after it was sent unless staff hid it;
+- only a customer who received an order (delivered or returned) may review its products or rate the store.
+
+Public payloads carry no emails or ids. `author` is the first name and the last initial, such as `Rama A.`, or `null`. Dates are ISO 8601.
+
+#### GET `/customers/products/{product}/reviews`
+
+Public. Returns the visible reviews of a visible product, newest first (at most 50), and a summary of all of them. `404` for a hidden or unknown product. The summary's `average` is `null` when there are no reviews.
+
+```json
+{
+  "data": {
+    "summary": { "average": 4.5, "count": 2, "distribution": { "5": 1, "4": 1, "3": 0, "2": 0, "1": 0 } },
+    "reviews": [
+      {
+        "author": "Rama A.",
+        "rating": 5,
+        "text": "Lovely engraving.",
+        "submitted_at": "2026-12-08T10:00:00+00:00",
+        "reply": { "text": "Thank you, Rama.", "replied_at": "2026-12-09T10:00:00+00:00" }
+      }
+    ]
+  }
+}
+```
+
+#### GET `/customers/products/{product}/reviews/mine`
+
+Returns `{ "eligible": bool, "review": … | null }`. `review` has `rating`, `text`, `status` (`published`, `pending` or `hidden`), `hidden_reason` (set only when hidden), `submitted_at` and `reply`.
+
+#### POST `/customers/products/{product}/reviews`
+
+Body: `{ "rating": 1-5, "text": "optional, at most 2000 characters" }`. Limited to 20 requests a minute.
+
+- `201` with `data.review` for a first review, `200` when it edits the customer's one review. Either way the review returns to `pending` and its 7-day clock restarts.
+- `403` when the customer never received an order containing the product.
+- `422` with `errors.rating` or `errors.text`.
+
+#### GET `/customers/store-feedback/pending`
+
+Returns `{ "order": { "id", "order_number", "delivered_at" } | null }`: the newest received order without a store rating, delivered in the last 30 days. Orders keep no delivery time, so `delivered_at` is the order's last update.
+
+#### POST `/customers/store-feedback`
+
+Body: `{ "order_id": 12, "rating": 1-5, "text": "optional, at most 500 characters" }`. Returns `201` with `data.review`. An order that is not the customer's, not received, or already rated returns `422` with `errors.order_id`.
+
+#### GET `/customers/reviews/mine`
+
+```json
+{
+  "data": {
+    "product_reviews": [
+      { "product": { "id": 3, "name": "Mosaic Mirror", "image": "…" }, "rating": 5, "text": "…", "status": "hidden", "hidden_reason": "spam", "submitted_at": "…", "reply": null }
+    ],
+    "store_reviews": [
+      { "order": { "id": 12, "order_number": "DA-20261201-0001" }, "rating": 4, "text": "…", "status": "pending", "hidden_reason": null, "submitted_at": "…", "reply": null }
+    ]
+  }
+}
+```
+
+#### GET `/customers/store-feedback/highlights`
+
+Public. The newest six visible store ratings that have text: `{ "reviews": [ { "author", "rating", "text", "submitted_at" } ] }`.
 
 ## Admin Portal APIs
 
@@ -2920,8 +3001,11 @@ Routes:
 
 - `GET /admin/reviews`
 - `POST /admin/reviews/{source}/{review}/status`
+- `POST /admin/reviews/{source}/{review}/reply` (private email to the customer: `{ "subject", "message" }`)
+- `POST /admin/reviews/{source}/{review}/public-reply` and `DELETE` on the same path
+- `GET /admin/reviews/{source}/{review}/events`
 
-Integration note: use on the admin moderation page for both product reviews and general customer feedback.
+Integration note: use on the admin moderation page for both product reviews and store ratings. The online manager has the same routes under `/online-manager/reviews`; branch managers have none. The rules are in [ADR 0031](../decisions/0031-review-moderation-policy.md).
 
 Query params for `GET /admin/reviews`:
 
@@ -2931,15 +3015,22 @@ Query params for `GET /admin/reviews`:
 
 Path notes:
 
-- `source` is `product` or `customer`
+- `source` is `product` or `customer` (a store rating)
 
 Update body for `POST /admin/reviews/{source}/{review}/status`:
 
 ```json
 {
-  "status": "published"
+  "status": "rejected",
+  "reason": "personal_data"
 }
 ```
+
+`reason` is one of `abuse`, `personal_data`, `off_topic`, `spam` or `fake`, and is kept only when hiding (`rejected`). It is optional until the moderation screens send one with every hide. Hiding never changes the customer's text.
+
+Public reply body: `{ "text": "at most 1000 characters" }`. Both reply routes return the updated review.
+
+`GET …/events` returns `{ "events": [ { "action", "reason", "actor", "at" } ] }`, oldest first. `action` is `hidden`, `published`, `returned_to_review`, `reply_added`, `reply_removed` or `customer_edit`.
 
 Success shape:
 
@@ -2957,12 +3048,23 @@ Success shape:
         "rating": 5,
         "text": "Excellent quality",
         "status": "pending",
-        "status_label": "بانتظار"
+        "status_label": "بانتظار",
+        "submitted_at": "2026-12-06T10:00:00+00:00",
+        "auto_published": false,
+        "decision_due_at": "2026-12-09T10:00:00+00:00",
+        "overdue": true,
+        "moderation": null,
+        "public_reply": null
       }
     ]
   }
 }
 ```
+
+- `status` is the one customers see: a pending review sent 7 or more days ago shows as `published`, with `auto_published: true`. The `status` filter uses it too.
+- `overdue` is true for a pending review past `decision_due_at`, 72 hours after `submitted_at`.
+- `moderation` is the last staff decision, `{ "action", "reason", "by", "at" }`, or `null`.
+- `public_reply` is `{ "text", "by", "at" }`, or `null`.
 
 ### Admin notifications
 
@@ -3399,51 +3501,7 @@ Success shape:
 
 ### Store manager reviews
 
-Routes:
-
-- `GET /store-manager/reviews`
-- `POST /store-manager/reviews/{source}/{review}/status`
-
-Integration note: use on the store product-review moderation page.
-
-Notes:
-
-- `source` should normally be `product` for the store manager frontend
-
-Query params for `GET /store-manager/reviews`:
-
-- `search` optional text search
-- `status` optional review status filter
-- `rating` optional exact rating filter
-
-Update body:
-
-```json
-{
-  "status": "published"
-}
-```
-
-Success shape:
-
-```json
-{
-  "message": "Reviews retrieved successfully.",
-  "data": {
-    "reviews": [
-      {
-        "id": 8,
-        "source": "product",
-        "customer": "Rama Ali",
-        "product": "Mosaic Mirror",
-        "store": "Main Store",
-        "rating": 5,
-        "status": "pending"
-      }
-    ]
-  }
-}
-```
+Branch managers have no review routes: `/store-manager/reviews…` returns `404`. The admin and the online manager moderate reviews; see [Admin reviews](#admin-reviews).
 
 ### Store manager messages
 
