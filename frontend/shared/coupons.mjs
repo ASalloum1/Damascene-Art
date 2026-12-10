@@ -84,6 +84,9 @@ const COPY = {
     keepCoupon: 'إبقاء الكوبون',
     deleteInline: (code) => `حذف الكوبون ${code} نهائياً؟`,
     deleteInlineHint: 'لن يستطيع العملاء استعماله بعد الحذف.',
+    filterEmpty: { public: 'لا توجد كوبونات عامة بعد.', vip: 'لا توجد كوبونات VIP بعد.' },
+    filterEmptyHint: 'اعرض كل الكوبونات، أو أضف كوبوناً جديداً.',
+    filterShowAll: 'عرض كل الكوبونات',
   },
   en: {
     title: 'Coupons',
@@ -165,6 +168,9 @@ const COPY = {
     keepCoupon: 'Keep coupon',
     deleteInline: (code) => `Delete coupon ${code} for good?`,
     deleteInlineHint: 'Customers can no longer use it once it is deleted.',
+    filterEmpty: { public: 'No public coupons yet.', vip: 'No VIP coupons yet.' },
+    filterEmptyHint: 'Show every coupon, or add a new one.',
+    filterShowAll: 'Show all coupons',
   },
 };
 

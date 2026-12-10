@@ -21,6 +21,10 @@
   gap: var(--space-1);
 }
 
+.pageTitle:focus {
+  outline: none;
+}
+
 .pageTitle {
   margin: 0;
   font-size: var(--font-size-2xl);
@@ -273,6 +277,14 @@
   background: var(--color-white);
   box-shadow: 0 1px 3px var(--color-black-alpha-15);
   transition: inset-inline-start var(--transition-fast);
+}
+
+.switch:disabled {
+  cursor: progress;
+}
+
+.switchPending .switchTrack {
+  opacity: 0.55;
 }
 
 .switchOn {

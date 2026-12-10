@@ -10,14 +10,16 @@ import styles from './CouponsWorkspaceB.module.css';
 
 const FILTERS = ['all', 'public', 'vip'];
 
-function StatusSwitch({ checked, label, text, onToggle }) {
+function StatusSwitch({ checked, label, text, pending, onToggle }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
       aria-label={label}
-      className={`${styles.switch} ${checked ? styles.switchOn : ''}`}
+      aria-busy={pending || undefined}
+      disabled={pending}
+      className={`${styles.switch} ${checked ? styles.switchOn : ''} ${pending ? styles.switchPending : ''}`}
       onClick={onToggle}
     >
       <span className={styles.switchTrack} aria-hidden="true"><span className={styles.switchThumb} /></span>
@@ -26,14 +28,31 @@ function StatusSwitch({ checked, label, text, onToggle }) {
   );
 }
 
-function TicketCard({ coupon, copy, ui, confirming, deleting, onEdit, onToggle, onAskDelete, onCancelDelete, onConfirmDelete }) {
+function TicketCard({ coupon, copy, ui, confirming, deleting, toggling, onEdit, onToggle, onAskDelete, onCancelDelete, onConfirmDelete }) {
   const { Button } = ui;
   const cancelRef = useRef(null);
+  const trashRef = useRef(null);
+  const wasConfirming = useRef(false);
   const vip = coupon.audience === 'vip';
 
+  // Opening the confirmation moves focus to «إبقاء الكوبون»; closing it returns
+  // focus to the trash button, unless another control has already taken it.
   useEffect(() => {
-    if (confirming) cancelRef.current?.focus();
+    if (confirming) {
+      cancelRef.current?.focus();
+    } else if (wasConfirming.current) {
+      const active = document.activeElement;
+      if (!active || active === document.body) trashRef.current?.focus();
+    }
+    wasConfirming.current = confirming;
   }, [confirming]);
+
+  function onConfirmKeyDown(event) {
+    if (event.key === 'Escape' && !deleting) {
+      event.stopPropagation();
+      onCancelDelete();
+    }
+  }
 
   return (
     <li className={`${styles.ticket} ${coupon.is_active ? '' : styles.ticketOff}`}>
@@ -43,7 +62,7 @@ function TicketCard({ coupon, copy, ui, confirming, deleting, onEdit, onToggle, 
       </div>
 
       {confirming ? (
-        <div className={styles.confirm} role="group" aria-label={copy.deleteTitle}>
+        <div className={styles.confirm} role="group" aria-label={copy.deleteTitle} onKeyDown={onConfirmKeyDown}>
           <p className={styles.confirmTitle}>{copy.deleteInline(coupon.code)}</p>
           <p className={styles.confirmHint}>{copy.deleteInlineHint}</p>
           <div className={styles.confirmActions}>
@@ -66,13 +85,14 @@ function TicketCard({ coupon, copy, ui, confirming, deleting, onEdit, onToggle, 
               checked={coupon.is_active}
               label={copy.statusSwitch(coupon.code)}
               text={coupon.is_active ? copy.active : copy.inactive}
+              pending={toggling}
               onToggle={onToggle}
             />
             <div className={styles.iconActions}>
               <button type="button" className={styles.iconBtn} aria-label={copy.editCoupon(coupon.code)} onClick={onEdit}>
                 <Pencil size={16} aria-hidden="true" />
               </button>
-              <button type="button" className={`${styles.iconBtn} ${styles.iconDanger}`} aria-label={copy.deleteCoupon(coupon.code)} onClick={onAskDelete}>
+              <button type="button" className={`${styles.iconBtn} ${styles.iconDanger}`} aria-label={copy.deleteCoupon(coupon.code)} ref={trashRef} onClick={onAskDelete}>
                 <Trash2 size={16} aria-hidden="true" />
               </button>
             </div>
@@ -89,6 +109,35 @@ export default function CouponsWorkspaceB({ api, ui, english, notify }) {
   const { copy, coupons, loading, form, errors, editing } = state;
   const dir = english ? 'ltr' : 'rtl';
   const [filter, setFilter] = useState('all');
+  const [toggling, setToggling] = useState(() => new Set());
+  const titleRef = useRef(null);
+
+  function chooseFilter(key) {
+    state.cancelDelete();
+    setFilter(key);
+  }
+
+  // One request per coupon: the switch stays disabled until its save and reload finish.
+  async function toggle(coupon) {
+    if (toggling.has(coupon.id)) return;
+    setToggling((current) => new Set(current).add(coupon.id));
+    try {
+      await state.toggleStatus(coupon);
+    } finally {
+      setToggling((current) => {
+        const next = new Set(current);
+        next.delete(coupon.id);
+        return next;
+      });
+    }
+  }
+
+  // After a delete the card is gone; keep keyboard focus on the page, not on <body>.
+  async function confirmDelete() {
+    await state.confirmDelete();
+    const active = document.activeElement;
+    if (!active || active === document.body) titleRef.current?.focus();
+  }
 
   const counts = { all: coupons.length, public: 0, vip: 0 };
   for (const coupon of coupons) counts[coupon.audience] += 1;
@@ -98,7 +147,7 @@ export default function CouponsWorkspaceB({ api, ui, english, notify }) {
     <div className={`${styles.page} page-enter`} dir={dir}>
       <header className={styles.pageHeader}>
         <div className={styles.headerTitle}>
-          <h1 className={styles.pageTitle}>{copy.title}</h1>
+          <h1 ref={titleRef} tabIndex={-1} className={styles.pageTitle}>{copy.title}</h1>
           <p className={styles.pageSubtitle}>{copy.subtitle}</p>
         </div>
         <div className={styles.headerActions}>
@@ -114,7 +163,7 @@ export default function CouponsWorkspaceB({ api, ui, english, notify }) {
             type="button"
             aria-pressed={filter === key}
             className={`${styles.filter} ${filter === key ? styles.filterOn : ''}`}
-            onClick={() => setFilter(key)}
+            onClick={() => chooseFilter(key)}
           >
             {copy.filters[key]}
             <span className={styles.filterCount}>{counts[key]}</span>
@@ -133,9 +182,19 @@ export default function CouponsWorkspaceB({ api, ui, english, notify }) {
         <ul className={styles.grid} aria-busy="true">
           {[0, 1, 2].map((n) => <li key={n} className={`${styles.ticketSkeleton} skeleton`} />)}
         </ul>
+      ) : coupons.length === 0 && !state.loadFailed ? (
+        <div className={styles.empty}>
+          <EmptyState icon={TicketPercent} title={copy.emptyTitle} description={copy.emptyHint} actionLabel={copy.add} onAction={() => state.openForm()} />
+        </div>
       ) : shown.length === 0 && !state.loadFailed ? (
         <div className={styles.empty}>
-          <EmptyState icon={TicketPercent} title={copy.emptyTitle} description={copy.emptyHint} />
+          <EmptyState
+            icon={filter === 'vip' ? Crown : Globe}
+            title={copy.filterEmpty[filter]}
+            description={copy.filterEmptyHint}
+            actionLabel={copy.filterShowAll}
+            onAction={() => chooseFilter('all')}
+          />
         </div>
       ) : (
         <ul className={styles.grid}>
@@ -147,11 +206,12 @@ export default function CouponsWorkspaceB({ api, ui, english, notify }) {
               ui={ui}
               confirming={state.pendingDelete?.id === coupon.id}
               deleting={state.deleting}
+              toggling={toggling.has(coupon.id)}
               onEdit={() => state.openForm(coupon)}
-              onToggle={() => state.toggleStatus(coupon)}
+              onToggle={() => toggle(coupon)}
               onAskDelete={() => state.setPendingDelete(coupon)}
               onCancelDelete={state.cancelDelete}
-              onConfirmDelete={state.confirmDelete}
+              onConfirmDelete={confirmDelete}
             />
           ))}
         </ul>
