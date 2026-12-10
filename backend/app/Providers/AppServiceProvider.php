@@ -68,6 +68,12 @@ class AppServiceProvider extends ServiceProvider
             'customer_edit_per_day',
             30,
         ));
+        // GET /api/customers/scene/customer-edits («توليداتي السابقة»): read on every editor open
+        // and after every generation. A named limiter keeps these reads off the shared `throttle:30,1`
+        // budget of the themes and used-in-order routes.
+        RateLimiter::for('scene-customer-edit-list', fn (Request $request): Limit => Limit::perMinute(
+            (int) config('services.scene.customer_edit_list_per_minute', 30),
+        )->by((string) ($request->user()?->id ?? $request->ip())));
         // Staff marketing scenes (direct and branch request routes) share one budget per user.
         RateLimiter::for('scene-staff', fn (Request $request): array => $this->sceneLimits(
             $request,

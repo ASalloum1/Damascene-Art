@@ -389,6 +389,82 @@ class SceneProxyTest extends TestCase
         $this->postJson('/api/customers/scene/customer-edit/abc/used-in-order')->assertNotFound();
     }
 
+    public function test_previous_generations_are_the_customers_latest_three_newest_first(): void
+    {
+        [$user, $customer] = $this->createCustomer();
+        $this->signInPortal($user);
+        $scenes = collect(['أول', 'ثان', 'ثالث', 'رابع'])->map(fn (string $prompt): CustomerSceneEdit => $this->createScene($customer->id, [
+            'prompt' => "مشهد {$prompt}",
+            'image_path' => SceneGenerationService::STORAGE_DIRECTORY."/{$prompt}.jpg",
+            'model' => 'gemini-3.1-flash-lite-image',
+            'input_tokens' => 1274,
+            'output_tokens' => 1439,
+        ]));
+
+        $response = $this->getJson('/api/customers/scene/customer-edits')->assertOk();
+
+        $this->assertSame(['edits'], array_keys($response->json()));
+        $this->assertSame([
+            [
+                'id' => $scenes[3]->id,
+                'image_url' => Storage::disk('public')->url(SceneGenerationService::STORAGE_DIRECTORY.'/رابع.jpg'),
+                'prompt' => 'مشهد رابع',
+            ],
+            [
+                'id' => $scenes[2]->id,
+                'image_url' => Storage::disk('public')->url(SceneGenerationService::STORAGE_DIRECTORY.'/ثالث.jpg'),
+                'prompt' => 'مشهد ثالث',
+            ],
+            [
+                'id' => $scenes[1]->id,
+                'image_url' => Storage::disk('public')->url(SceneGenerationService::STORAGE_DIRECTORY.'/ثان.jpg'),
+                'prompt' => 'مشهد ثان',
+            ],
+        ], $response->json('edits'));
+        // Three is a display limit: the oldest edit stays saved (it may back a custom order).
+        $this->assertTrue(CustomerSceneEdit::query()->whereKey($scenes[0]->id)->exists());
+    }
+
+    public function test_previous_generations_never_include_another_customers_edits(): void
+    {
+        [, $owner] = $this->createCustomer('owner@example.com');
+        [$other, $otherCustomer] = $this->createCustomer('other@example.com');
+        $own = $this->createScene($otherCustomer->id, ['prompt' => 'مشهدي']);
+        $this->createScene($owner->id, ['prompt' => 'مشهد غيري']);
+        $this->signInPortal($other);
+
+        $this->getJson('/api/customers/scene/customer-edits')
+            ->assertOk()
+            ->assertJsonCount(1, 'edits')
+            ->assertJsonPath('edits.0.id', $own->id)
+            ->assertJsonPath('edits.0.prompt', 'مشهدي');
+    }
+
+    public function test_previous_generations_have_a_configurable_per_customer_limit(): void
+    {
+        config(['services.scene.customer_edit_list_per_minute' => 2]);
+        [$user] = $this->createCustomer();
+        $this->signInPortal($user);
+
+        $this->getJson('/api/customers/scene/customer-edits')->assertOk();
+        $this->getJson('/api/customers/scene/customer-edits')->assertOk();
+        $this->getJson('/api/customers/scene/customer-edits')
+            ->assertStatus(429)
+            ->assertHeader('Retry-After');
+    }
+
+    public function test_previous_generations_require_a_customer_session(): void
+    {
+        [, $customer] = $this->createCustomer();
+        $this->createScene($customer->id);
+
+        $this->getJson('/api/customers/scene/customer-edits')->assertUnauthorized();
+
+        [$staff] = $this->createStoreManagerWithStore();
+        $this->signInPortal($staff);
+        $this->getJson('/api/customers/scene/customer-edits')->assertUnauthorized();
+    }
+
     /**
      * @param  array<string, mixed>  $overrides
      * @return array<string, mixed>
@@ -402,13 +478,17 @@ class SceneProxyTest extends TestCase
         ], $overrides);
     }
 
-    private function createScene(int $customerId): CustomerSceneEdit
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    private function createScene(int $customerId, array $attributes = []): CustomerSceneEdit
     {
         return CustomerSceneEdit::query()->create([
             'customer_id' => $customerId,
             'image_path' => SceneGenerationService::STORAGE_DIRECTORY.'/existing.jpg',
             'prompt' => 'مشهد',
             'source_type' => 'upload',
+            ...$attributes,
         ]);
     }
 }

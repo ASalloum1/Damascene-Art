@@ -25,6 +25,7 @@ Route::get('categories/{category}/products', [PortalController::class, 'category
 
 Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'portal-protected:customer', 'auth:sanctum', 'reject-personal-access-token', 'portal-csrf:customer', 'actor:customers'])->group(function (): void {
     Route::get('scene/themes', [SceneController::class, 'themes'])->middleware('throttle:30,1')->name('customers.scene.themes');
+    Route::get('scene/customer-edits', [SceneController::class, 'recentCustomerEdits'])->middleware('throttle:scene-customer-edit-list')->name('customers.scene.customer-edits.index');
     Route::post('scene/customer-edit', [SceneController::class, 'storeCustomerEdit'])->middleware('throttle:scene-customer-edit')->name('customers.scene.customer-edit.store');
     Route::post('scene/customer-edit/{sceneEdit}/used-in-order', [SceneController::class, 'markUsedInOrder'])->whereNumber('sceneEdit')->middleware('throttle:30,1')->name('customers.scene.customer-edit.used-in-order');
     Route::get('account', [PortalController::class, 'account']);
