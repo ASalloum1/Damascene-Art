@@ -21,25 +21,29 @@ final class ReviewVisibility
     /** The only reasons staff may hide a review for, whatever its stars. */
     public const HIDE_REASONS = ['abuse', 'personal_data', 'off_topic', 'spam', 'fake'];
 
-    private const PUBLISHED = ['published', 'approved', 'منشور'];
-
-    private const REJECTED = ['rejected', 'مرفوض'];
-
     public static function scopeVisible(Builder $query): Builder
     {
         $cutoff = now()->subDays(self::AUTO_PUBLISH_DAYS);
+        $published = ApiPresenter::reviewStatusAliases('published');
+        $rejected = ApiPresenter::reviewStatusAliases('rejected');
 
-        return $query->where(function (Builder $visible) use ($cutoff): void {
+        return $query->where(function (Builder $visible) use ($cutoff, $published, $rejected): void {
             $visible
-                ->whereRaw('LOWER(TRIM(status)) IN ('.self::placeholders(self::PUBLISHED).')', self::PUBLISHED)
-                ->orWhere(function (Builder $waited) use ($cutoff): void {
+                ->whereRaw('LOWER(TRIM(status)) IN ('.self::placeholders($published).')', $published)
+                ->orWhere(function (Builder $waited) use ($cutoff, $rejected): void {
                     $waited
                         ->where(fn (Builder $notHidden) => $notHidden
                             ->whereNull('status')
-                            ->orWhereRaw('LOWER(TRIM(status)) NOT IN ('.self::placeholders(self::REJECTED).')', self::REJECTED))
+                            ->orWhereRaw('LOWER(TRIM(status)) NOT IN ('.self::placeholders($rejected).')', $rejected))
                         ->whereRaw('COALESCE(submitted_at, created_at) <= ?', [$cutoff]);
                 });
         });
+    }
+
+    /** Newest submission first, the order every review list uses. */
+    public static function scopeNewestFirst(Builder $query): Builder
+    {
+        return $query->orderByRaw('COALESCE(submitted_at, created_at) DESC')->orderByDesc($query->getModel()->getKeyName());
     }
 
     /**

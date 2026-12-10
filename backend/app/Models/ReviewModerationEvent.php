@@ -21,4 +21,16 @@ class ReviewModerationEvent extends Model
     {
         return $this->belongsTo(User::class, 'actor_id');
     }
+
+    /** Log one decision or edit on a product review or store rating (ADR 0031). */
+    public static function record(RateFeedback|RateFeedbackProduct $review, string $action, ?int $actorId, ?string $reason = null): self
+    {
+        return self::query()->create([
+            'review_type' => $review instanceof RateFeedbackProduct ? 'product' : 'store',
+            'review_id' => $review->getKey(),
+            'action' => $action,
+            'reason' => $reason,
+            'actor_id' => $actorId,
+        ]);
+    }
 }

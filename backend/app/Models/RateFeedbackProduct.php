@@ -41,6 +41,11 @@ class RateFeedbackProduct extends Model
         return ReviewVisibility::scopeVisible($query);
     }
 
+    public function scopeNewestFirst(Builder $query): Builder
+    {
+        return ReviewVisibility::scopeNewestFirst($query);
+    }
+
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);

@@ -863,14 +863,14 @@ class BackofficeService
         $status = ApiPresenter::normalizeReviewStatus((string) ($data['status'] ?? 'published'));
         $reason = $status === 'rejected' ? ($data['reason'] ?? null) : null;
 
-        DB::transaction(function () use ($review, $source, $status, $reason, $actor): void {
+        DB::transaction(function () use ($review, $status, $reason, $actor): void {
             $review->forceFill([
                 'status' => $status,
                 'moderation_reason' => $reason,
                 'moderated_at' => now(),
                 'moderated_by' => $actor?->id,
             ])->save();
-            $this->logReviewEvent($source, $review, $this->moderationAction($status), $reason, $actor);
+            ReviewModerationEvent::record($review, $this->moderationAction($status), $actor?->id, $reason);
         });
 
         return $this->mapReview($source, $review->fresh($this->reviewRelations($source)));
@@ -888,13 +888,13 @@ class BackofficeService
         $hadReply = filled($review->public_reply);
 
         if ($text !== null || $hadReply) {
-            DB::transaction(function () use ($review, $source, $text, $actor): void {
+            DB::transaction(function () use ($review, $text, $actor): void {
                 $review->forceFill([
                     'public_reply' => $text,
                     'public_reply_at' => $text === null ? null : now(),
                     'public_reply_by' => $text === null ? null : $actor->id,
                 ])->save();
-                $this->logReviewEvent($source, $review, $text === null ? 'reply_removed' : 'reply_added', null, $actor);
+                ReviewModerationEvent::record($review, $text === null ? 'reply_removed' : 'reply_added', $actor->id);
             });
         }
 
@@ -909,7 +909,7 @@ class BackofficeService
         $review = $this->findReview($source, $reviewId);
 
         return ReviewModerationEvent::query()
-            ->where('review_type', $this->reviewEventType($source))
+            ->where('review_type', $review instanceof RateFeedbackProduct ? 'product' : 'store')
             ->where('review_id', $review->getKey())
             ->with('actor')
             ->orderBy('created_at')
@@ -1747,22 +1747,6 @@ class BackofficeService
     private function mapReview(string $source, RateFeedback|RateFeedbackProduct $review): array
     {
         return $source === 'product' ? $this->mapProductReview($review) : $this->mapGeneralReview($review);
-    }
-
-    private function reviewEventType(string $source): string
-    {
-        return $source === 'product' ? 'product' : 'store';
-    }
-
-    private function logReviewEvent(string $source, RateFeedback|RateFeedbackProduct $review, string $action, ?string $reason, ?User $actor): void
-    {
-        ReviewModerationEvent::query()->create([
-            'review_type' => $this->reviewEventType($source),
-            'review_id' => $review->getKey(),
-            'action' => $action,
-            'reason' => $reason,
-            'actor_id' => $actor?->id,
-        ]);
     }
 
     /**

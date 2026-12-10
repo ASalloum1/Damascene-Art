@@ -23,6 +23,10 @@ class ReviewModerationTest extends TestCase
         $this->freezeSecond();
         [$product, $customer] = $this->productAndCustomer();
         $review = $this->productReview($product, $customer, 'pending', now()->subHour());
+        $otherReview = $this->productReview($product, $customer, 'pending', now()->subHour());
+        $storeRating = RateFeedback::query()->forceCreate([
+            'id' => $review->id, 'customer_id' => $customer->id, 'rate' => 1, 'feedback' => 'Same id, other kind.', 'status' => 'pending',
+        ]);
         $onlineManager = $this->createOnlineManager();
         $admin = $this->createAdmin('central@example.com');
 
@@ -40,6 +44,8 @@ class ReviewModerationTest extends TestCase
                 'at' => now()->toIso8601String(),
             ]);
         $this->assertSame('Call me on 0999 111 222.', $review->fresh()->feedback, 'Hiding never edits the text.');
+        $this->postJson("/api/online-manager/reviews/product/{$otherReview->id}/status", ['status' => 'rejected', 'reason' => 'spam'])->assertOk();
+        $this->postJson("/api/online-manager/reviews/customer/{$storeRating->id}/status", ['status' => 'rejected', 'reason' => 'abuse'])->assertOk();
         $this->getJson("/api/customers/products/{$product->id}/reviews")->assertJsonPath('data.summary.count', 0);
 
         $this->travel(2)->hours();

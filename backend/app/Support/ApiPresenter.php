@@ -186,13 +186,25 @@ class ApiPresenter
         };
     }
 
+    private const REVIEW_STATUSES = [
+        'published' => ['published', 'approved', 'منشور'],
+        'pending' => ['pending', 'بانتظار'],
+        'rejected' => ['rejected', 'مرفوض'],
+    ];
+
     public static function normalizeReviewStatus(?string $status): string
     {
-        return self::normalizeMappedValue($status, [
-            'published' => ['published', 'approved', 'منشور'],
-            'pending' => ['pending', 'بانتظار'],
-            'rejected' => ['rejected', 'مرفوض'],
-        ], 'pending');
+        return self::normalizeMappedValue($status, self::REVIEW_STATUSES, 'pending');
+    }
+
+    /**
+     * Every stored spelling of one normalized review status.
+     *
+     * @return list<string>
+     */
+    public static function reviewStatusAliases(string $status): array
+    {
+        return self::REVIEW_STATUSES[$status] ?? [];
     }
 
     public static function reviewStatusLabel(?string $status): string

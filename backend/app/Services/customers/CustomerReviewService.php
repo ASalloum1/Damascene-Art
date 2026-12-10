@@ -43,8 +43,7 @@ class CustomerReviewService
             ->whereNotNull('customer_id')
             ->visible()
             ->with('customer.user')
-            ->orderByRaw('COALESCE(submitted_at, created_at) DESC')
-            ->orderByDesc('id')
+            ->newestFirst()
             ->get();
 
         return [
@@ -101,7 +100,7 @@ class CustomerReviewService
 
             if ($review) {
                 $review->update($attributes);
-                $this->logEvent('product', $review, 'customer_edit', $customer->user_id);
+                ReviewModerationEvent::record($review, 'customer_edit', $customer->user_id);
 
                 return ['review' => $this->ownReview($review), 'created' => false];
             }
@@ -178,8 +177,7 @@ class CustomerReviewService
             ->whereNotNull('feedback')
             ->whereRaw("TRIM(feedback) != ''")
             ->with('customer.user')
-            ->orderByRaw('COALESCE(submitted_at, created_at) DESC')
-            ->orderByDesc('id')
+            ->newestFirst()
             ->limit(self::HOME_HIGHLIGHTS_LIMIT)
             ->get()
             ->map(fn (RateFeedback $review): array => [
@@ -202,14 +200,12 @@ class CustomerReviewService
         $productReviews = RateFeedbackProduct::query()
             ->where('customer_id', $customer->id)
             ->with('product.productImages')
-            ->orderByRaw('COALESCE(submitted_at, created_at) DESC')
-            ->orderByDesc('id')
+            ->newestFirst()
             ->get();
         $storeReviews = RateFeedback::query()
             ->where('customer_id', $customer->id)
             ->with('cart')
-            ->orderByRaw('COALESCE(submitted_at, created_at) DESC')
-            ->orderByDesc('id')
+            ->newestFirst()
             ->get();
 
         return [
@@ -378,16 +374,5 @@ class CustomerReviewService
         $text = trim((string) $text);
 
         return $text === '' ? null : $text;
-    }
-
-    private function logEvent(string $type, Model $review, string $action, ?int $actorId, ?string $reason = null): void
-    {
-        ReviewModerationEvent::query()->create([
-            'review_type' => $type,
-            'review_id' => $review->getKey(),
-            'action' => $action,
-            'reason' => $reason,
-            'actor_id' => $actorId,
-        ]);
     }
 }
