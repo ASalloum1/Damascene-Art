@@ -56,11 +56,11 @@ export function isAuthError(error) {
 // GET /orders     → { orders: [{ id, order_number, customer, email, products_count, amount, payment_method_label, status, date, items, ... }] }
 //
 // Product stock and card changes go through review requests; POS sales are
-// confirmed against the manager's assigned store.
+// confirmed from the leased POS draft (/pos/draft/*) of the manager's store.
 // POST   /product-requests       intake or card-change proposal
 // GET    /product-requests       this location's request history
 // GET    /pos/products           location-scoped sale search
-// POST   /pos/sales              confirmed sale and stock movement
+// POST   /pos/draft/sale         confirmed sale and stock movement
 // POST   /orders/{id}/status     { status: 'cancelled'|... } → { order }
 // Validation failures are 422 `{ message, errors: { field: [text] } }`; a
 // store or category problem is 422 `{ message }` only.
@@ -105,7 +105,6 @@ export const storeApi = {
   posRenamePhone: (token, id, body) => apiFetch(`${BASE}/pos/phones/${id}`, { method: 'PATCH', body, token }),
   posRevokePhone: (token, id) => apiFetch(`${BASE}/pos/phones/${id}`, { method: 'DELETE', token }),
   posRevokePhones: (token) => apiFetch(`${BASE}/pos/phones`, { method: 'DELETE', token }),
-  createPosSale: (token, body) => apiFetch(`${BASE}/pos/sales`, { method: 'POST', body, token }),
   returnVisits: (token, signal) => apiFetch(`${BASE}/return-visits`, { token, signal }),
   lookupReturnOrder: (token, orderNumber, signal) => apiFetch(`${BASE}/return-orders?${new URLSearchParams({ order_number: orderNumber })}`, { token, signal }),
   createReturnVisit: (token, body) => apiFetch(`${BASE}/return-visits`, { method: 'POST', body, token }),
@@ -120,14 +119,6 @@ export const storeApi = {
   handoffFulfillmentTask: (token, allocationId) => apiFetch(`${BASE}/order-fulfillment-tasks/${allocationId}/handoff`, { method: 'POST', token }),
   reportFulfillmentShortage: (token, allocationId, note) => apiFetch(`${BASE}/order-fulfillment-tasks/${allocationId}/shortage`, { method: 'POST', body: { note }, token }),
   sendFulfillmentMessage: (token, allocationId, body) => apiFetch(`${BASE}/order-fulfillment-tasks/${allocationId}/messages`, { method: 'POST', body: { body }, token }),
-  createProduct: (token, body) =>
-    apiFetch(`${BASE}/products`, { method: 'POST', body, token }),
-  updateProduct: (token, productId, body) =>
-    apiFetch(`${BASE}/products/${productId}`, { method: 'PUT', body, token }),
-  deleteProduct: (token, productId) =>
-    apiFetch(`${BASE}/products/${productId}`, { method: 'DELETE', token }),
-  updateProductStatus: (token, productId, status) =>
-    apiFetch(`${BASE}/products/${productId}/status`, { method: 'POST', body: { status }, token }),
   updateOrderStatus: (token, orderId, status) =>
     apiFetch(`${BASE}/orders/${orderId}/status`, { method: 'POST', body: { status }, token }),
   expensesVendors: (token, signal) => apiFetch(`${BASE}/expenses-vendors`, { token, signal }),

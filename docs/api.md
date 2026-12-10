@@ -252,21 +252,14 @@ Each endpoint below includes the intended integration comment for the website or
 | Method | Path | Integration note |
 | --- | --- | --- |
 | `GET` | `/store-manager/dashboard` | Assigned branch tasks, today's POS/refund activity, current treasury, and branch receivable. |
-| `GET` | `/store-manager/inventory` | Store inventory page with low-stock alerts and recent movements. |
-| `GET` | `/store-manager/reports` | Store manager reports page with revenue, category sales, and satisfaction metrics. |
 | `GET` | `/store-manager/reports/financial?from=YYYY-MM-DD&to=YYYY-MM-DD` | Assigned-site report with POS sales, site-paid online refunds, treasury-independent settlement balances, and paid expenses. |
 | `GET` | `/store-manager/treasury?date=YYYY-MM-DD` | Daily cash statement for the authenticated manager's assigned site. |
 | `POST` | `/store-manager/treasury/counts` | Save an actual cash count against the current calculated balance; mismatch notices administrators without creating a movement. |
 | `GET` | `/store-manager/products` | Store manager products list page. |
-| `POST` | `/store-manager/products` | Store manager create-product form. |
 | `GET` | `/store-manager/products/{product}` | Store manager product details page. |
-| `PUT` | `/store-manager/products/{product}` | Store manager edit-product form. |
-| `DELETE` | `/store-manager/products/{product}` | Store manager delete-product action for products in the assigned store only. |
-| `POST` | `/store-manager/products/{product}/status` | Store manager quick stock/visibility action. |
 | `GET` | `/store-manager/product-requests` | Assigned branch's submitted addition, card-edit, and grouped restock request history; accepts optional `type` and `status` filters. |
 | `POST` | `/store-manager/product-requests` | Submit a new product request or a multi-item restock request for the assigned branch. |
 | `GET` | `/store-manager/pos/products` | Branch POS catalog with optional product-name search. |
-| `POST` | `/store-manager/pos/sales` | Confirm a sale, decrement branch stock, and record its cash receipt atomically. |
 | `GET` | `/store-manager/expenses-vendors` | Branch ledger for expenses, vendor invoices, payments, notes, discounts, and treasury movements. |
 | `POST` | `/store-manager/expenses` | Record an ordinary store expense and its paid cash outflow in the assigned branch. |
 | `POST` | `/store-manager/vendor-invoices` | Record a vendor invoice when goods are received, including an optional receiving note. |
@@ -3264,24 +3257,6 @@ Success `200`:
 
 The `image` field contains the product image reference or `null`.
 
-### POST `/store-manager/pos/sales`
-
-Confirm the reviewed invoice. Confirmation records a sale and immutable line snapshots, conditionally decrements branch stock, and posts a signed treasury movement equal to the confirmed total in one transaction. Negotiated unit prices and an optional final total do not update catalog prices. When omitted, line prices use the current catalog price and the total is the line subtotal.
-
-This legacy staff endpoint remains available for existing clients. The paired-phone POS uses the server-owned draft and `/store-manager/pos/draft/sale` described below so phone scans and desktop quantity changes share the same revision.
-
-```json
-{
-  "confirmation_key": "8d8ca221-5c8e-47d5-b896-a4607744f802",
-  "items": [
-    { "product_id": 5, "quantity": 2, "unit_price": 80 }
-  ],
-  "final_total": 150
-}
-```
-
-Success `201` includes the confirmed total and item snapshots. Repeating the same request with the same key returns the existing sale without another stock decrement or treasury movement. Reusing a key for a different invoice, or confirming when the branch balance is insufficient, returns `409` and leaves the sale, stock, and treasury unchanged.
-
 ### Paired phone scanner and POS draft
 
 All `/store-manager/pos/...` routes below require the staff cookie, staff CSRF for mutations, and a physical branch manager. Their responses are direct JSON, rather than the usual `data` wrapper. The server derives the branch from the staff account.
@@ -3352,114 +3327,20 @@ Success `200`:
 }
 ```
 
-### GET `/store-manager/inventory`
-
-Return store inventory summary, low-stock alerts, and recent stock movements.
-
-Integration note: use on the store inventory page and low-stock widgets.
-
-Body: none
-
-Success `200`:
-
-```json
-{
-  "message": "Inventory retrieved successfully.",
-  "data": {
-    "summary": {
-      "total_products": 12,
-      "low_stock_count": 3,
-      "out_of_stock_count": 1
-    },
-    "alerts": [
-      {
-        "product_id": 5,
-        "product_name": "Mosaic Mirror",
-        "category": "Handmade Decor",
-        "current_quantity": 2,
-        "minimum_quantity": 5,
-        "status": "low_stock",
-        "status_label": "منخفض"
-      }
-    ],
-    "movements": []
-  }
-}
-```
-
-### GET `/store-manager/reports`
-
-Return store-scoped revenue, category sales, return rate, and customer satisfaction metrics.
-
-Integration note: use on the store manager reports page.
-
-Body: none
-
-Success `200`:
-
-```json
-{
-  "message": "Reports retrieved successfully.",
-  "data": {
-    "monthly_revenue": [],
-    "category_sales": [],
-    "performance": {
-      "monthly_revenue": 4200,
-      "average_order_value": 210,
-      "return_rate": 5,
-      "customer_satisfaction": 4.8
-    }
-  }
-}
-```
-
 ### Store manager product management
 
 Routes:
 
 - `GET /store-manager/products`
-- `POST /store-manager/products`
 - `GET /store-manager/products/{product}`
-- `PUT /store-manager/products/{product}`
-- `DELETE /store-manager/products/{product}`
-- `POST /store-manager/products/{product}/status`
 
-Integration note: use on the store manager catalog page and product create/edit forms.
+Integration note: use on the store manager catalog page. Branch managers change products through product requests, not directly.
 
 Query params for `GET /store-manager/products`:
 
 - `search` optional product-name search
 - `category` optional category-name filter
 - `status` optional product status filter
-
-Create body for `POST /store-manager/products`:
-
-```json
-{
-  "name": "Copper Tray",
-  "category_name": "Handmade Decor",
-  "price": 90,
-  "old_price": 100,
-  "new_price": 90,
-  "quantity": 8,
-  "image": "tray.jpg",
-  "status": "active",
-  "average_rate": 4.5
-}
-```
-
-Notes:
-
-- `store_id` is not accepted here because the store is inferred from the logged-in manager
-- `category_id` is optional if `category_name` is supplied
-
-Status body for `POST /store-manager/products/{product}/status`:
-
-```json
-{
-  "status": "out_of_stock"
-}
-```
 
 Success shape:
 

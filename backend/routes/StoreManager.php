@@ -33,7 +33,6 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::post('pos/draft/edit', [PosDraftController::class, 'edit']);
     Route::post('pos/draft/sale', [PosDraftController::class, 'sale']);
     Route::post('pos/draft/scans/{id}/ack', [PosDraftController::class, 'acknowledge'])->whereNumber('id');
-    Route::post('pos/sales', [PortalController::class, 'confirmPosSale']);
     Route::post('return-visits', [PortalController::class, 'createReturnVisit']);
     Route::patch('return-visits/{visit}', [PortalController::class, 'updateReturnVisit']);
     Route::delete('return-visits/{visit}', [PortalController::class, 'deleteReturnVisit'])->whereNumber('visit');
@@ -47,8 +46,6 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::post('damaged-inventory/{unit}/repair-receipt', [PortalController::class, 'receiveDamagedInventoryRepair']);
     Route::get('dashboard', [PortalController::class, 'dashboard']);
     Route::get('daily-log', [PortalController::class, 'dailyLog']);
-    Route::get('inventory', [PortalController::class, 'inventory']);
-    Route::get('reports', [PortalController::class, 'reports']);
     Route::get('reports/financial', [FinancialReportsController::class, 'report']);
     Route::get('treasury', [FinancialReportsController::class, 'treasury']);
     Route::post('treasury/counts', [FinancialReportsController::class, 'storeCount']);

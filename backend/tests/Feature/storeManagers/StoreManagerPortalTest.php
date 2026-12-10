@@ -115,6 +115,22 @@ class StoreManagerPortalTest extends TestCase
         $this->assertSame(now()->toDateString(), $dashboard['business_date']);
     }
 
+    public function test_routes_no_dashboard_calls_are_gone(): void
+    {
+        // #243: nothing called these; the dashboard sells through pos/draft/* and reads
+        // reports/financial, the treasury and the daily log instead.
+        [$managerUser] = $this->createStoreManagerWithStore('manager@example.com', 'Main Store');
+        $this->signInPortal($managerUser);
+
+        $this->getJson('/api/store-manager/inventory')->assertNotFound();
+        $this->getJson('/api/store-manager/reports')->assertNotFound();
+        $this->postJson('/api/store-manager/pos/sales', [
+            'confirmation_key' => (string) Str::uuid(),
+            'items' => [['product_id' => 1, 'quantity' => 1]],
+        ])->assertNotFound();
+        $this->assertDatabaseCount('in_store_sales', 0);
+    }
+
     public function test_seeded_store_manager_receives_role_dashboard_contract(): void
     {
         Storage::fake('public');
