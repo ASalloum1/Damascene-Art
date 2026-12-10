@@ -12,7 +12,7 @@ import { ProductRatingSlot, ProductReviewsSlot } from '../components/reviews/Pro
 import { OWN_REVIEW_ID } from '../components/reviews/reviewCopy.js';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
-import { fetchProductReviews, fetchSimilarProducts } from '../api/catalogApi.js';
+import { fetchProductReviews, fetchSimilarProducts, mapCatalogProduct } from '../api/catalogApi.js';
 import { useWishlistToggle } from '../hooks/useWishlist.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
@@ -77,20 +77,22 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
       const data = await response.json();
       if (signal.aborted) return;
 
-      // Map API response
       const product = data.data.product;
+      // Price, old price and category follow the same rule as every product card.
+      const card = mapCatalogProduct(product);
 
       setProductData({
         id: product.id,
         name: product.name,
-        price: parseFloat(product.new_price),
-        oldPrice: parseFloat(product.old_price),
+        price: card.price,
+        oldPrice: card.oldPrice,
         images: (Array.isArray(product.images) && product.images.length
           ? product.images
           : [product.image]
         ).map(resolveImageUrl).filter(Boolean),
-        rating: parseFloat(product.average_rate),
-        category: product.category.name,
+        rating: card.rating,
+        category: card.cat,
+        categoryId: card.categoryId,
         inStock: product.amount > 0,
         amount: product.amount,
       });
@@ -337,7 +339,9 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
 
           <div className={styles.priceBlock}>
             <span className={styles.price}>{productData.price} $</span>
-            <span className={styles.oldPrice}>{productData.oldPrice} $</span>
+            {productData.oldPrice != null ? (
+              <span className={styles.oldPrice}>{productData.oldPrice} $</span>
+            ) : null}
           </div>
 
           <div className={styles.actions}>
