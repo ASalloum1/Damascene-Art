@@ -9,8 +9,9 @@ Use this workflow when a ticket names an approved UI prototype.
 
 ## When a prototype is required
 
-A ticket that designs a new page, or changes the design of an existing one, waits for a prototype ticket that blocks it and runs a `/prototype` session. A ticket that only matches an approved design, or keeps the current look, needs none.
+A ticket that designs a new page, or changes the design of an existing one, needs an approved prototype before implementation. A ticket that only matches an approved design, or keeps the current look, needs none.
 
-- Build the prototype with the frontend skill recorded in [`decisions/frontend-skill.md`](../../decisions/frontend-skill.md) and apply `vercel-react-best-practices`.
-- Build each variant's components to production standard in the app's own stack. This overrides the prototype skill's throwaway default: the approved variant becomes the implementation's code. Only the variant switcher, stand-in data, and throwaway route are discarded.
-- Implementation ports the approved variant's components from the approved commit, wires them to the real API, and then follows the steps above.
+- **Separate session.** The prototype runs in its own `/prototype` session, never inside the implementation session. When the need is known while writing tickets, a prototype ticket blocks the implementation ticket. When an implementation run finds it, the run keeps the element's current code as variant A, continues its other work, and writes a `/handoff` for the prototype session: the element, its pages and files, the commit holding variant A, and the data and API it will use.
+- **Production standard.** Build with the frontend skill recorded in [`decisions/frontend-skill.md`](../../decisions/frontend-skill.md) and apply `vercel-react-best-practices`. Build each variant's components to production standard in the app's own stack. This overrides the prototype skill's throwaway default: the approved variant becomes the implementation's code. Only the variant switcher, stand-in data, and throwaway route are discarded.
+- **Hand back.** After the owner picks a variant, the prototype session commits it to a `prototype/<name>` branch, records the approval (variant and commit) on the ticket, and writes a `/handoff` back to the implementation session.
+- **Port.** The implementation session ports the approved variant's components from that commit, wires them to the real API, and then follows the steps above.
