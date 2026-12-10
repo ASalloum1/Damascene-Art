@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
 import Badge from '../components/ui/Badge.jsx';
 import Button from '../components/ui/Button.jsx';
 import Modal from '../components/ui/Modal.jsx';
@@ -6,6 +6,7 @@ import InputField from '../components/ui/InputField.jsx';
 import TextArea from '../components/ui/TextArea.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import { useToast } from '../components/ui/toastContext.js';
+import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { toArabicNum } from '../utils/formatters.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
@@ -20,9 +21,16 @@ import styles from './ReviewsPage.module.css';
 
 const MODERATION_UI = { Button, Badge, Modal, TextArea, EmptyState, InputField };
 
-export function ReviewsPage({ onNavigate }) {
+// #238 prototype: `?variant=` shows the review analysis layouts on stand-in data, on the
+// dev server only. #122 replaces this with the chosen layout and removes the stand-in.
+const ReviewAnalysisPrototype = import.meta.env.DEV
+  ? lazy(() => import('../prototype/reviewAnalysisStandIn.jsx'))
+  : null;
+
+export function ReviewsPage({ onNavigate, navigationOptions, onFilterChange }) {
   const { showToast } = useToast();
   const { request } = useStoreManager();
+  const { user } = useAuth();
   const reviewsResource = useStoreResource('reviews');
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
@@ -69,6 +77,12 @@ export function ReviewsPage({ onNavigate }) {
     (review, body) => request('replyToReview', review.source, review.id, body),
     [request],
   );
+  // Only the online manager sees review analysis (#94); the route already keeps the
+  // physical store manager out of this page.
+  const prototypeQuery = ReviewAnalysisPrototype && user?.role === 'online-manager' && navigationOptions?.variant
+    ? navigationOptions
+    : null;
+
   const replySubjectFor = (review) => (english
     ? `Damascene Art's reply to your review: ${reviewSubject(review, true)}`
     : review.source === 'product'
@@ -85,20 +99,41 @@ export function ReviewsPage({ onNavigate }) {
           : ''}
       />
 
-      <ReviewModerationBoard
-        status={listStatus}
-        onRetry={reviewsResource.refresh}
-        reviews={reviews}
-        rules={rules}
-        api={api}
-        ui={MODERATION_UI}
-        english={english}
-        notify={showToast}
-        onUpdated={onUpdated}
-        onEmailReply={setReplyTarget}
-        onOpenConversation={onOpenConversation}
-        summary={<ReviewSummaryStrip summary={summary} english={english} showDistribution={false} />}
-      />
+      {prototypeQuery ? (
+        <Suspense fallback={null}>
+          <ReviewAnalysisPrototype
+            query={prototypeQuery}
+            onQueryChange={onFilterChange}
+            status={listStatus}
+            onRetry={reviewsResource.refresh}
+            reviews={reviews}
+            showDistribution={false}
+            rules={rules}
+            api={api}
+            ui={MODERATION_UI}
+            english={english}
+            notify={showToast}
+            onUpdated={onUpdated}
+            onEmailReply={setReplyTarget}
+            onOpenConversation={onOpenConversation}
+          />
+        </Suspense>
+      ) : (
+        <ReviewModerationBoard
+          status={listStatus}
+          onRetry={reviewsResource.refresh}
+          reviews={reviews}
+          rules={rules}
+          api={api}
+          ui={MODERATION_UI}
+          english={english}
+          notify={showToast}
+          onUpdated={onUpdated}
+          onEmailReply={setReplyTarget}
+          onOpenConversation={onOpenConversation}
+          summary={<ReviewSummaryStrip summary={summary} english={english} showDistribution={false} />}
+        />
+      )}
 
       <ReviewEmailReplyModal
         review={replyTarget}
