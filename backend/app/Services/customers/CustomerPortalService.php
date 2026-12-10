@@ -23,6 +23,12 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class CustomerPortalService
 {
+    /** FR-021: how many similar products a product page suggests. */
+    public const SIMILAR_LIMIT = 4;
+
+    /** FR-021: a product from another category is similar within this share of the price. */
+    public const SIMILAR_PRICE_BAND = 0.2;
+
     public function __construct(
         private readonly NotificationService $notificationService,
         private readonly OnlineInventoryService $onlineInventoryService,
@@ -253,7 +259,7 @@ class CustomerPortalService
      *
      * @return array<int, array<string, mixed>>
      */
-    public function similarProducts(int $productId, int $limit = 4): array
+    public function similarProducts(int $productId): array
     {
         $product = Product::query()
             ->customerVisible()
@@ -265,8 +271,8 @@ class CustomerPortalService
         }
 
         $price = $this->catalogPrice($product);
-        $low = $price * 0.8;
-        $high = $price * 1.2;
+        $low = $price * (1 - self::SIMILAR_PRICE_BAND);
+        $high = $price * (1 + self::SIMILAR_PRICE_BAND);
 
         $candidates = Product::query()
             ->customerVisible()
@@ -275,7 +281,8 @@ class CustomerPortalService
             ->where(function ($query) use ($product, $low, $high): void {
                 $query
                     ->where('category_id', $product->category_id)
-                    // Laravel binds floats as text, and COALESCE has no affinity to convert them in SQLite.
+                    // Connection::bindValues binds floats as PDO::PARAM_STR, and in SQLite a COALESCE() result has no
+                    // affinity to turn that text back into a number before comparing (sqlite.org/datatype3.html, 4.2).
                     ->orWhereRaw('COALESCE(new_price, old_price, 0) BETWEEN CAST(? AS DECIMAL(12, 2)) AND CAST(? AS DECIMAL(12, 2))', [$low, $high]);
             })
             ->with(['category.store', 'productImages'])
@@ -289,7 +296,7 @@ class CustomerPortalService
                 fn (Product $a, Product $b): int => abs($this->catalogPrice($a) - $price) <=> abs($this->catalogPrice($b) - $price),
                 fn (Product $a, Product $b): int => $a->id <=> $b->id,
             ])
-            ->take($limit)
+            ->take(self::SIMILAR_LIMIT)
             ->map(fn (Product $candidate): array => $this->mapCatalogProduct($candidate, $availability[$candidate->id]))
             ->values()
             ->all();
