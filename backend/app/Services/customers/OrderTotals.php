@@ -32,10 +32,11 @@ class OrderTotals
 
         return [
             'subtotal' => $subtotal,
-            'discount' => max(0, $subtotal - $merchandiseTotal),
+            // To the cent, so a sum such as 128.01999999999998 never reaches the customer.
+            'discount' => round(max(0, $subtotal - $merchandiseTotal), 2),
             'shipping_cost' => $shippingCost,
             'wrapping_cost' => $wrappingCost,
-            'total_price' => $merchandiseTotal + $shippingCost + $wrappingCost,
+            'total_price' => round($merchandiseTotal + $shippingCost + $wrappingCost, 2),
         ];
     }
 
