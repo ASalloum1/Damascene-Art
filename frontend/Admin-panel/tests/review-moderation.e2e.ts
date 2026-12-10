@@ -104,14 +104,19 @@ test('an admin messages a customer about their review and opens that conversatio
 });
 
 test('an overdue review leads the queue, and the header counts every review awaiting a decision', { session: 'admin' }, async ({ screen, app, browser }) => {
-  // Stand-in: the seed sends every review "now", so one pending review is moved past its 72-hour deadline.
+  // Stand-in: the seed sends every review "now", so two pending reviews are moved past
+  // their 72-hour deadline. The one with a customer account keeps a time to publish
+  // itself; the one without keeps the server's null, as it never publishes itself.
   await browser.route('**/api/admin/reviews', async (route) => {
     const response = await route.fetch();
     const body = await response.json();
-    const due = new Date(Date.now() - 5 * 3600000).toISOString();
-    body.data.reviews = body.data.reviews.map((review) => (review.text === SEED.noAccountReview
-      ? { ...review, status: 'pending', overdue: true, decision_due_at: due }
-      : review));
+    const hoursAgo = (hours) => new Date(Date.now() - hours * 3600000).toISOString();
+    const autoPublishAt = new Date(Date.now() + 49 * 3600000).toISOString();
+    body.data.reviews = body.data.reviews.map((review) => {
+      if (review.text === SEED.noAccountReview) return { ...review, status: 'pending', overdue: true, decision_due_at: hoursAgo(5) };
+      if (review.text === SEED.replyReview) return { ...review, status: 'pending', overdue: true, decision_due_at: hoursAgo(3), auto_publish_at: autoPublishAt };
+      return review;
+    });
     await route.fulfill({ status: 200, json: body });
   });
   const { main, queue, panel } = await openReviews(app, screen);
@@ -120,18 +125,25 @@ test('an overdue review leads the queue, and the header counts every review awai
   await expect(queue.getByRole('button').first()).toContainText(SEED.noAccountReview);
   await expect(overdueRow).toContainText('متأخر ٥ ساعات');
   await main.getByRole('button', /^متأخرة/).tap();
-  await expect(queue.getByRole('button')).toHaveCount(1);
+  await expect(queue.getByRole('button')).toHaveCount(2);
 
   const decideText = await main.getByRole('button', /^تحتاج قراراً/).textContent();
   const decideCount = decideText?.match(/[٠-٩]+/)?.[0];
   expect(decideCount).toBeTruthy();
   await expect(main.getByText(`${decideCount} تنتظر قراراً`, { exact: true })).toBeVisible();
 
-  // A review with no customer account offers no conversation and no email.
+  // A review with no customer account offers no conversation and no email, and
+  // never publishes itself, so its deadline promises no auto-publish.
   await overdueRow.tap();
   const contact = panel.getByRole('region', 'تواصل خاص');
   await expect(contact.getByText('هذا التقييم غير مرتبط بحساب زبون، فلا يمكن مراسلته.')).toBeVisible();
   await expect(contact.getByRole('button')).toHaveCount(0);
+  await expect(panel.getByText('متأخر ٥ ساعات')).toBeVisible();
+  await expect(panel.getByText(/يُنشر تلقائياً/)).toHaveCount(0);
+
+  await queue.getByRole('button').filter({ hasText: SEED.replyReview }).tap();
+  await expect(panel).toContainText(SEED.replyReview);
+  await expect(panel.getByText(/يُنشر تلقائياً بعد يومين/)).toBeVisible();
 });
 
 test('a reply written before a review was hidden stays for staff: removable, not editable, editable again once published', { session: 'admin' }, async ({ screen, app }) => {

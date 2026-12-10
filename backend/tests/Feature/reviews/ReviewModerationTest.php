@@ -96,6 +96,10 @@ class ReviewModerationTest extends TestCase
         $this->assertSame(['pending', false, true], [$reviews["product:{$overdue->id}"]['status'], $reviews["product:{$overdue->id}"]['auto_published'], $reviews["product:{$overdue->id}"]['overdue']]);
         $this->assertSame(['pending', false], [$reviews["product:{$fresh->id}"]['status'], $reviews["product:{$fresh->id}"]['overdue']]);
         $this->assertSame(['pending', false], [$reviews["product:{$anonymous->id}"]['status'], $reviews["product:{$anonymous->id}"]['auto_published']]);
+        // Staff see when a review would publish itself, and nothing for one that never will.
+        $this->assertSame(now()->subHour()->addDays(ReviewVisibility::AUTO_PUBLISH_DAYS)->toIso8601String(), $reviews["product:{$fresh->id}"]['auto_publish_at']);
+        $this->assertNull($reviews["product:{$anonymous->id}"]['auto_publish_at']);
+        $this->assertNull($reviews["customer:{$store->id}"]['auto_publish_at']);
         $this->assertSame(now()->subHours(10)->toIso8601String(), $reviews["customer:{$store->id}"]['submitted_at']);
         $this->assertNull($reviews["customer:{$store->id}"]['moderation']);
         $this->assertNull($reviews["customer:{$store->id}"]['public_reply']);

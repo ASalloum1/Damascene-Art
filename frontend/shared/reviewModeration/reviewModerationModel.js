@@ -297,19 +297,20 @@ export function spanText(ms, english) {
 
 /**
  * Where a review stands against the 72-hour window and the 7-day auto-publish.
+ * `autoIn` is null for a review that never publishes itself: the server sends no
+ * `auto_publish_at` for one that no received order stands behind (ADR 0031).
  * `tone` maps to the kit's Badge variants.
  */
 export function deadlineState(review, now = Date.now()) {
   if (review.auto_published) return { kind: 'auto', tone: 'info' };
   if (review.status !== 'pending') return { kind: 'decided', tone: 'default' };
   const due = new Date(review.decision_due_at).getTime();
-  const start = new Date(review.edited_at || review.submitted_at).getTime();
-  const autoAt = start + AUTO_PUBLISH_DAYS * 24 * HOUR;
+  const autoIn = review.auto_publish_at ? new Date(review.auto_publish_at).getTime() - now : null;
   if (review.overdue || now > due) {
-    return { kind: 'overdue', tone: 'danger', late: now - due, autoIn: autoAt - now };
+    return { kind: 'overdue', tone: 'danger', late: now - due, autoIn };
   }
   const left = due - now;
-  return { kind: 'open', tone: left < 24 * HOUR ? 'warning' : 'default', left, autoIn: autoAt - now };
+  return { kind: 'open', tone: left < 24 * HOUR ? 'warning' : 'default', left, autoIn };
 }
 
 export function deadlineLabel(state, english) {

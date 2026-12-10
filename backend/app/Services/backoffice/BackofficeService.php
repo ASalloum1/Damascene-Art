@@ -1752,6 +1752,7 @@ class BackofficeService
             'submitted_at' => ReviewVisibility::submittedAt($review)?->toIso8601String(),
             'auto_published' => ReviewVisibility::autoPublished($review),
             'decision_due_at' => ReviewVisibility::decisionDueAt($review)?->toIso8601String(),
+            'auto_publish_at' => ReviewVisibility::autoPublishAt($review)?->toIso8601String(),
             'overdue' => ReviewVisibility::overdue($review),
             'moderation' => $review->moderated_at ? [
                 'action' => $this->moderationAction($storedStatus),

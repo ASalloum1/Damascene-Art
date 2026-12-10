@@ -3054,6 +3054,7 @@ Success shape:
         "submitted_at": "2026-12-06T10:00:00+00:00",
         "auto_published": false,
         "decision_due_at": "2026-12-09T10:00:00+00:00",
+        "auto_publish_at": "2026-12-13T10:00:00+00:00",
         "overdue": true,
         "moderation": null,
         "public_reply": null,
@@ -3068,6 +3069,7 @@ Success shape:
 
 - `status` is the one customers see: a pending review sent 7 or more days ago shows as `published`, with `auto_published: true`. The `status` filter uses it too.
 - `overdue` is true for a pending review past `decision_due_at`, 72 hours after `submitted_at`.
+- `auto_publish_at` is when a pending review publishes itself, 7 days after `submitted_at`. It is `null` for a decided review and for one that never publishes itself because no received order stands behind it (a product review with no customer, a store rating with no order).
 - `moderation` is the last staff decision, `{ "action", "reason", "by", "at" }`, or `null`.
 - `public_reply` is `{ "text", "by", "at" }`, or `null`.
 - `customer_user_id` is the customer's account, for starting a support conversation; `null` when the review has no customer behind it.

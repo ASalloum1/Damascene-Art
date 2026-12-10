@@ -91,6 +91,19 @@ final class ReviewVisibility
             && self::effectiveStatus($review) === 'published';
     }
 
+    /**
+     * When a review nobody decided on publishes itself; null for one that never will:
+     * a decided review, or one no received order stands behind.
+     */
+    public static function autoPublishAt(Model $review): ?CarbonInterface
+    {
+        if (ApiPresenter::normalizeReviewStatus($review->status) !== 'pending' || ! self::attributable($review)) {
+            return null;
+        }
+
+        return self::submittedAt($review)?->copy()->addDays(self::AUTO_PUBLISH_DAYS);
+    }
+
     public static function decisionDueAt(Model $review): ?CarbonInterface
     {
         return self::submittedAt($review)?->copy()->addHours(self::DECISION_HOURS);

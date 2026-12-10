@@ -60,15 +60,15 @@ export function DeadlineChip({ review, english, now, showAutoIn = false }) {
   const state = deadlineState(review, now);
   if (state.kind === 'decided') return null;
   const Icon = state.kind === 'auto' ? Zap : state.kind === 'overdue' ? AlarmClock : Clock3;
-  const title = state.kind === 'auto'
-    ? copy.autoPublishedHint
-    : `${copy.autoIn(spanText(state.autoIn, english))} · ${formatDateTime(review.decision_due_at, english)}`;
+  const autoIn = state.autoIn === null ? null : copy.autoIn(spanText(state.autoIn, english));
+  const dueAt = formatDateTime(review.decision_due_at, english);
+  const title = state.kind === 'auto' ? copy.autoPublishedHint : autoIn ? `${autoIn} · ${dueAt}` : dueAt;
   return (
     <span className={styles.deadline} data-tone={state.tone} title={title}>
       <Icon size={13} strokeWidth={2.2} aria-hidden="true" />
       <span>{deadlineLabel(state, english)}</span>
-      {showAutoIn && state.kind === 'overdue' ? (
-        <span className={styles.deadlineSub}>· {copy.autoIn(spanText(state.autoIn, english))}</span>
+      {showAutoIn && autoIn && state.kind === 'overdue' ? (
+        <span className={styles.deadlineSub}>· {autoIn}</span>
       ) : null}
     </span>
   );
