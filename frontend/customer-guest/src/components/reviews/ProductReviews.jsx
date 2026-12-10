@@ -1,9 +1,9 @@
 // Reviews on the product page (#96, element C, owner-approved variant B: a sticky
 // side column). ProductPage loads the public summary and list once and hands the
 // same result to <ProductRatingSlot> in the header and <ProductReviewsSlot> below,
-// so both always show the same average (ADR 0031). The customer's own review comes
-// from useOwnProductReview.
-import { useEffect, useRef, useState } from 'react';
+// so both always show the same average (ADR 0031). A star filter asks the server
+// for that rating's reviews. The customer's own review comes from useOwnProductReview.
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, LogIn, MessageSquarePlus, PackageCheck, PenLine, RefreshCw } from 'lucide-react';
 import { Button } from '../Button.jsx';
 import { SectionHeader } from '../SectionHeader.jsx';
@@ -18,6 +18,8 @@ import {
   StatusPill,
   StoreReply,
 } from './ReviewParts.jsx';
+import { useApi } from '../../context/apiContext.js';
+import { fetchProductReviews } from '../../api/catalogApi.js';
 import { useOwnProductReview } from './useOwnProductReview.js';
 import { useReviewSurface } from './useReviewSurface.js';
 import {
@@ -99,6 +101,35 @@ function HeaderRatingLink({ summary, english }) {
 /* ───────────────────────── Reviews slot ───────────────────────── */
 
 /**
+ * The reviews with `filter` stars, asked of the server so the filter reaches past
+ * the newest reviews the page lists. Null while no filter is chosen. `reloadKey`
+ * is the page load's key, so a reload after sending also refreshes the filter.
+ */
+function useFilteredReviews(productId, filter, reloadKey) {
+  const { baseUrl } = useApi();
+  const [attempt, setAttempt] = useState(0);
+  const key = `${productId}:${filter}:${reloadKey}:${attempt}`;
+  const [load, setLoad] = useState({ key: null, status: 'loading', reviews: [] });
+  const retry = useCallback(() => setAttempt((count) => count + 1), []);
+
+  useEffect(() => {
+    if (!filter || reloadKey === undefined) return undefined;
+    const controller = new AbortController();
+    fetchProductReviews(baseUrl, productId, controller.signal, { rating: filter })
+      .then(({ reviews }) => setLoad({ key, status: 'ready', reviews }))
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        console.error('useFilteredReviews: filtered reviews request failed', { productId, rating: filter, status: error?.status });
+        setLoad({ key, status: 'error', reviews: [] });
+      });
+    return () => controller.abort();
+  }, [baseUrl, filter, key, productId, reloadKey]);
+
+  if (!filter) return null;
+  return load.key === key ? { ...load, retry } : { status: 'loading', reviews: [], retry };
+}
+
+/**
  * The reviews section. ProductPage mounts it with a key of the product and the
  * customer, so a new product or a new customer starts from a clean state.
  * `reviews` is the same load the header slot reads, with its `reviews` list;
@@ -118,9 +149,12 @@ export function ProductReviewsSlot({ productId, reviews, onReload, isLoggedIn, o
     jumpTo(OWN_REVIEW_ID);
   }, [ownReady]);
 
-  const list = reviews.status === 'ready' ? reviews.reviews : [];
-  const summary = reviews.status === 'ready' ? reviews.summary : null;
-  const shown = filter ? list.filter((review) => review.rating === filter) : list;
+  const ready = reviews.status === 'ready';
+  const list = ready ? reviews.reviews : [];
+  const summary = ready ? reviews.summary : null;
+  const filtered = useFilteredReviews(productId, filter, ready ? reviews.key : undefined);
+  const listed = filtered ?? { status: reviews.status, reviews: list };
+  const retryList = filtered ? filtered.retry : onReload;
 
   return (
     <div {...surfaceProps} className={`${surfaceProps.className} ${styles.slot}`}>
@@ -146,15 +180,15 @@ export function ProductReviewsSlot({ productId, reviews, onReload, isLoggedIn, o
               <OwnReviewBody own={own} english={english} onSignIn={onSignIn} />
             </div>
           </aside>
-          <div className={styles.bMain} aria-busy={reviews.status === 'loading'}>
-            {reviews.status === 'loading' ? (
+          <div className={styles.bMain} aria-busy={listed.status === 'loading'}>
+            {listed.status === 'loading' ? (
               <Skeleton variant="card" height="96px" count={2} />
-            ) : reviews.status === 'error' ? (
+            ) : listed.status === 'error' ? (
               <div className={`${styles.empty} ${styles.listError}`} role="alert">
                 <AlertCircle size={28} strokeWidth={1.6} aria-hidden="true" />
                 <p className={styles.emptyTitle}>{pick(english, COPY.listError)}</p>
                 <p>{pick(english, COPY.listErrorBody)}</p>
-                <Button variant="outline" size="sm" className="reviews-outline" onClick={onReload}>
+                <Button variant="outline" size="sm" className="reviews-outline" onClick={retryList}>
                   {pick(english, COPY.retry)}
                 </Button>
               </div>
@@ -166,13 +200,13 @@ export function ProductReviewsSlot({ productId, reviews, onReload, isLoggedIn, o
                     <button type="button" className={styles.linkButton} onClick={() => setFilter(0)}>{pick(english, COPY.clearFilter)}</button>
                   </p>
                 ) : null}
-                {list.length === 0 ? (
+                {!summary?.count ? (
                   <EmptyReviews english={english} />
-                ) : shown.length === 0 ? (
+                ) : listed.reviews.length === 0 ? (
                   <p className={styles.muted}>{pick(english, COPY.noneForFilter)}</p>
                 ) : (
                   <ul className={styles.list}>
-                    {shown.map((review, index) => (
+                    {listed.reviews.map((review, index) => (
                       <li key={`${review.author ?? ''}-${review.submitted_at}-${index}`}>
                         <PublicReviewCard review={review} english={english} replyCollapsible />
                       </li>

@@ -119,11 +119,14 @@ function mapPublicReview(review) {
 
 /**
  * A product's visible reviews, newest first, and their summary. The summary's
- * average is the one the product header shows. A hidden or unknown product throws with status 404.
+ * average is the one the product header shows. `rating` (1 to 5) lists only the
+ * reviews with that many stars; the summary still counts every review.
+ * A hidden or unknown product throws with status 404.
  */
-export async function fetchProductReviews(baseUrl, productId, signal) {
+export async function fetchProductReviews(baseUrl, productId, signal, { rating } = {}) {
+  const query = rating ? `?rating=${encodeURIComponent(rating)}` : '';
   const data = await getJson(
-    `${baseUrl}/api/customers/products/${encodeURIComponent(productId)}/reviews`,
+    `${baseUrl}/api/customers/products/${encodeURIComponent(productId)}/reviews${query}`,
     signal,
     'fetchProductReviews',
   );

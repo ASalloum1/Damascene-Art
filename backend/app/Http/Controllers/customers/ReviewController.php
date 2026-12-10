@@ -16,12 +16,19 @@ class ReviewController extends Controller
         private readonly CustomerReviewService $reviews,
     ) {}
 
-    public function productReviews(int $product): JsonResponse
+    public function productReviews(Request $request, int $product): JsonResponse
     {
-        return $this->handleRequestFailure(fn (): JsonResponse => response()->json([
-            'message' => 'Product reviews retrieved successfully.',
-            'data' => $this->reviews->productReviews($product),
-        ]), 'Unable to retrieve product reviews right now.', 'Customers.ReviewController.productReviews', translateHttpExceptions: true);
+        return $this->handleRequestFailure(function () use ($request, $product): JsonResponse {
+            $data = $this->validateApiRequest($request, [
+                'rating' => ['nullable', 'integer', 'between:1,5'],
+            ]);
+            $rating = isset($data['rating']) ? (int) $data['rating'] : null;
+
+            return response()->json([
+                'message' => 'Product reviews retrieved successfully.',
+                'data' => $this->reviews->productReviews($product, $rating),
+            ]);
+        }, 'Unable to retrieve product reviews right now.', 'Customers.ReviewController.productReviews', translateHttpExceptions: true);
     }
 
     public function myProductReview(Request $request, int $product): JsonResponse

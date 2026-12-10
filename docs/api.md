@@ -2407,6 +2407,8 @@ Public payloads carry no emails or ids. `author` is the first name and the last 
 
 Public. Returns the visible reviews of a visible product, newest first (at most 50), and a summary of all of them. A review with no customer behind it is never listed. `404` for a hidden or unknown product. The summary's `average` is `null` when there are no reviews.
 
+The optional query `rating` (`1` to `5`) lists only the reviews with that many stars, again at most 50; the summary still covers every review. Any other value returns `422`.
+
 ```json
 {
   "data": {

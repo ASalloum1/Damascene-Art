@@ -60,6 +60,32 @@ class ProductReviewsTest extends TestCase
             ]);
     }
 
+    public function test_a_star_filter_lists_only_that_rating_while_the_summary_counts_every_review(): void
+    {
+        $this->freezeSecond();
+        [$product] = $this->twoProducts();
+        [, $rama] = $this->customer('Rama', 'Ali', 'rama@example.com');
+        [, $omar] = $this->customer('Omar', 'Khaled', 'omar@example.com');
+        [, $lina] = $this->customer('Lina', 'Saad', 'lina@example.com');
+        $this->review($product, $rama, 5, 'Lovely engraving.', 'published', now()->subDays(3));
+        $this->review($product, $omar, 3, 'Smaller than expected.', 'published', now()->subDays(2));
+        $this->review($product, $lina, 5, 'Second one for my sister.', 'published', now()->subDay());
+
+        $this->getJson("/api/customers/products/{$product->id}/reviews?rating=5")
+            ->assertOk()
+            ->assertJsonPath('data.summary.count', 3)
+            ->assertJsonPath('data.summary.distribution.3', 1)
+            ->assertJsonPath('data.reviews.*.text', ['Second one for my sister.', 'Lovely engraving.']);
+        $this->getJson("/api/customers/products/{$product->id}/reviews?rating=3")
+            ->assertJsonPath('data.reviews.*.text', ['Smaller than expected.']);
+        $this->getJson("/api/customers/products/{$product->id}/reviews?rating=1")
+            ->assertJsonPath('data.reviews', [])
+            ->assertJsonPath('data.summary.count', 3);
+        $this->getJson("/api/customers/products/{$product->id}/reviews?rating=6")
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('rating');
+    }
+
     public function test_a_pending_review_appears_after_seven_days_and_a_hidden_one_never_does(): void
     {
         $this->freezeSecond();

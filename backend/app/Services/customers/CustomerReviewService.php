@@ -23,7 +23,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  */
 class CustomerReviewService
 {
-    /** Newest reviews a product page lists; the summary still counts every visible review. */
+    /** Newest reviews a product page lists, per star filter; the summary still counts every visible review. */
     private const PRODUCT_PAGE_LIMIT = 50;
 
     /** An order delivered longer ago than this no longer prompts for a store rating. */
@@ -32,9 +32,11 @@ class CustomerReviewService
     private const HOME_HIGHLIGHTS_LIMIT = 6;
 
     /**
+     * `$rating` lists only the reviews with that many stars; the summary covers them all.
+     *
      * @return array{summary: array<string, mixed>, reviews: list<array<string, mixed>>}
      */
-    public function productReviews(int $productId): array
+    public function productReviews(int $productId, ?int $rating = null): array
     {
         $product = $this->visibleProduct($productId);
         $reviews = RateFeedbackProduct::query()
@@ -47,6 +49,7 @@ class CustomerReviewService
         return [
             'summary' => $this->summary($reviews),
             'reviews' => $reviews
+                ->when($rating !== null, fn ($listed) => $listed->filter(fn (RateFeedbackProduct $review): bool => $this->rating($review) === $rating))
                 ->take(self::PRODUCT_PAGE_LIMIT)
                 ->map(fn (RateFeedbackProduct $review): array => [
                     'author' => $this->publicAuthor($review),
