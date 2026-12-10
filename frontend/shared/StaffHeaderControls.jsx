@@ -22,12 +22,15 @@ export default function StaffHeaderControls({
   const { preferences, setPreference } = useAuthPreferences();
   const english = preferences.language === 'en';
   const [openPanel, setOpenPanel] = useState(null); // null | 'notifications' | 'account'
+  const [panelNavigationKey, setPanelNavigationKey] = useState(navigationKey);
   const rootRef = useRef(null);
 
-  // Close popovers automatically whenever the page/route changes (including popstate).
-  useEffect(() => {
+  // Close popovers automatically whenever the page/route changes (including popstate). Adjusted
+  // during render rather than in an effect, so the old panel never paints on the new page.
+  if (panelNavigationKey !== navigationKey) {
+    setPanelNavigationKey(navigationKey);
     setOpenPanel(null);
-  }, [navigationKey]);
+  }
 
   useEffect(() => {
     if (!openPanel) return undefined;
