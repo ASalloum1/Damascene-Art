@@ -37,6 +37,7 @@ class CustomerPortalService
         private readonly OrderStockAllocator $orderStockAllocator,
         private readonly ShippingQuoteService $shippingQuoteService,
         private readonly OrderRefundPriceAllocator $orderRefundPriceAllocator,
+        private readonly ProductShapeRanking $productShapeRanking,
     ) {}
 
     /**
@@ -253,9 +254,11 @@ class CustomerPortalService
     }
 
     /**
-     * Similar products for a product page (FR-021): products from the same
-     * category first, then others priced within 20% of this one, each group
-     * ordered by the closest price. Hidden and out-of-stock products are left out.
+     * Similar products for a product page (FR-021): the products whose photos
+     * look most like this one's, closest first, once the queue has ranked them
+     * (ADR 0032). The rest come from the same category first, then others
+     * priced within 20% of this one, each group ordered by the closest price.
+     * Hidden and out-of-stock products are left out.
      *
      * @return array<int, array<string, mixed>>
      */
@@ -273,14 +276,16 @@ class CustomerPortalService
         $price = $this->catalogPrice($product);
         $low = $price * (1 - self::SIMILAR_PRICE_BAND);
         $high = $price * (1 + self::SIMILAR_PRICE_BAND);
+        $shapeRanks = array_flip($this->productShapeRanking->rankedIds($product) ?? []);
 
         $candidates = Product::query()
             ->customerVisible()
             ->where('online_hidden', false)
             ->whereKeyNot($product->id)
-            ->where(function ($query) use ($product, $low, $high): void {
+            ->where(function ($query) use ($product, $low, $high, $shapeRanks): void {
                 $query
-                    ->where('category_id', $product->category_id)
+                    ->whereIn('id', array_keys($shapeRanks))
+                    ->orWhere('category_id', $product->category_id)
                     // Connection::bindValues binds floats as PDO::PARAM_STR, and in SQLite a COALESCE() result has no
                     // affinity to turn that text back into a number before comparing (sqlite.org/datatype3.html, 4.2).
                     ->orWhereRaw('COALESCE(new_price, old_price, 0) BETWEEN CAST(? AS DECIMAL(12, 2)) AND CAST(? AS DECIMAL(12, 2))', [$low, $high]);
@@ -292,6 +297,7 @@ class CustomerPortalService
         return $candidates
             ->filter(fn (Product $candidate): bool => ($availability[$candidate->id] ?? 0) > 0)
             ->sortBy([
+                fn (Product $a, Product $b): int => ($shapeRanks[$a->id] ?? PHP_INT_MAX) <=> ($shapeRanks[$b->id] ?? PHP_INT_MAX),
                 fn (Product $a, Product $b): int => ($b->category_id === $product->category_id) <=> ($a->category_id === $product->category_id),
                 fn (Product $a, Product $b): int => abs($this->catalogPrice($a) - $price) <=> abs($this->catalogPrice($b) - $price),
                 fn (Product $a, Product $b): int => $a->id <=> $b->id,
