@@ -112,16 +112,21 @@ test('a failed online visibility switch shows its error inside the inventory pro
 
 test('inventory details reopen «تعديل البطاقة» on every click and «نقل بضاعة» opens the transfer of that product', { session: 'admin', tags: ['issue-243'] }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
-  await app.open('/products?tab=warehouse');
+  const stamp = Date.now();
+  await app.open('/products');
   await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 15_000 });
 
-  // A product with stock to send that the transfer window would not pick by itself.
-  const product = await browser.evaluate(async () => {
+  // Two products with warehouse stock, so one of them is not the transfer window's own first pick.
+  const ids = [
+    await directAdd({ browser, screen, main }, `E2E Transfer Lamp A ${stamp}`, [PHOTO]),
+    await directAdd({ browser, screen, main }, `E2E Transfer Lamp B ${stamp}`, [PHOTO]),
+  ];
+  const product = await browser.evaluate(async (created: number[]) => {
     const data = (await (await fetch('/api/admin/transfers', { headers: { Accept: 'application/json' } })).json()).data;
     const firstPick = data.balances.find((balance: any) => balance.available_quantity > 0)?.product_id;
-    const other = data.balances.find((balance: any) => balance.available_quantity > 0 && balance.product_id !== firstPick);
-    return data.products.find((item: any) => item.id === other?.product_id)?.name ?? null;
-  });
+    const id = created.find((productId) => productId !== firstPick);
+    return data.products.find((item: any) => item.id === id)?.name ?? null;
+  }, ids);
   expect(product).not.toBeNull();
   const editWindow = screen.getByRole('dialog', `تعديل البطاقة: ${product}`);
 
@@ -155,6 +160,7 @@ test('inventory details reopen «تعديل البطاقة» on every click and 
   await screen.getByRole('tab', 'المنتجات').tap();
   await screen.getByRole('tab', 'التحويلات').tap();
   await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible();
-  await expect(main.getByRole('article').first()).toBeVisible({ timeout: 10_000 });
+  // Loaded: the tab's own «نقل بضاعة» is enabled once transfers and balances arrive.
+  await expect(main.getByRole('button', 'نقل بضاعة', { exact: true })).toBeEnabled({ timeout: 10_000 });
   await expect(transfer).not.toBeVisible();
 });
