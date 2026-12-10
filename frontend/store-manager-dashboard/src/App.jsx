@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useEchoNotification } from '@laravel/echo-react';
 import { ToastProvider } from './components/ui/Toast.jsx';
+import { useToast } from './components/ui/toastContext.js';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import { StoreManagerProvider, useStoreManager } from './context/StoreManagerContext.jsx';
 import Sidebar from './components/Sidebar';
@@ -198,6 +199,8 @@ function Dashboard() {
   const loadNotifications = useCallback((signal) => request('notifications', signal), [request]);
   const markNotificationRead = useCallback((id) => request('markNotificationRead', id), [request]);
   const markAllNotificationsRead = useCallback(() => request('markAllNotificationsRead'), [request]);
+  const { showToast } = useToast();
+  const reportReadFailure = useCallback((message) => showToast({ message, type: 'error' }), [showToast]);
 
   const {
     notifications,
@@ -213,6 +216,7 @@ function Dashboard() {
     loadNotifications,
     markNotificationRead,
     markAllNotificationsRead,
+    onReadFailed: reportReadFailure,
   });
 
   const refreshMessagesUnread = useCallback(async (signal) => {

@@ -22,7 +22,7 @@ export default function StaffHeaderControls({
   const { preferences, setPreference } = useAuthPreferences();
   const english = preferences.language === 'en';
   const [openPanel, setOpenPanel] = useState(null); // null | 'notifications' | 'account'
-  // #243: what the open popover reports: 'unavailable' (a link no page matches).
+  // #243: what the open popover reports: 'mark-all' | 'unavailable' failed.
   const [notice, setNotice] = useState(null);
   const rootRef = useRef(null);
 
@@ -63,6 +63,7 @@ export default function StaffHeaderControls({
   const displayCount = notificationCount > 99 ? '99+' : String(notificationCount);
 
   const noticeText = {
+    'mark-all': english ? 'Could not mark the notifications as read. Try again.' : 'تعذّر تعليم الإشعارات كمقروءة، أعد المحاولة.',
     unavailable: english ? 'This notification cannot be opened: its page is not available.' : 'تعذّر فتح هذا الإشعار: صفحته غير متاحة.',
   }[notice] ?? '';
 
@@ -78,6 +79,12 @@ export default function StaffHeaderControls({
   function toggleAccountMenu() {
     setOpenPanel((current) => (current === 'account' ? null : 'account'));
     setNotice(null);
+  }
+
+  // The owners answer `false` when the request failed; anything else counts as done.
+  async function markAllRead() {
+    setNotice(null);
+    if ((await onMarkAllNotificationsRead()) === false) setNotice('mark-all');
   }
 
   function openNotification(notification) {
@@ -131,7 +138,7 @@ export default function StaffHeaderControls({
                 <button
                   type="button"
                   className="staff-header-controls__linkBtn"
-                  onClick={() => onMarkAllNotificationsRead()}
+                  onClick={markAllRead}
                 >
                   <CheckCheck size={14} aria-hidden="true" />
                   <span>{english ? 'Mark all read' : 'قراءة الكل'}</span>
@@ -139,7 +146,7 @@ export default function StaffHeaderControls({
               ) : null}
             </div>
 
-            {notice === 'unavailable' ? (
+            {notice === 'mark-all' || notice === 'unavailable' ? (
               <p className="staff-header-controls__errorText staff-header-controls__notice" role="alert">{noticeText}</p>
             ) : null}
 

@@ -196,3 +196,26 @@ test('#243 a settlement notification selects its settlement', { session: 'admin'
   await expect(browser).toHaveURL(new RegExp(`/reports\\?(?=.*tab=settlements)(?=.*settlement=${settlement!.id}(?:&|$))`), { timeout: 10_000 });
   await expect.poll(() => browser.evaluate(() => document.activeElement?.id ?? ''), { timeout: 10_000 }).toBe(`dashboard-settlement-${settlement!.id}`);
 });
+
+test('#243 failed reads of one or all notifications say so', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await stubNotifications(browser, [
+    { id: 990031, type: 'alert', title: 'إشعار أول للقراءة', link: '/admin/daily-log' },
+    { id: 990032, type: 'alert', title: 'إشعار ثان للقراءة', link: '/admin/daily-log' },
+  ], { readStatus: 500, readAllStatus: 500 });
+  await app.open('/');
+  const unreadBell = screen.getByRole('button', 'الإشعارات (2 غير مقروءة)');
+  await expect(unreadBell).toBeVisible({ timeout: 15_000 });
+
+  await unreadBell.tap();
+  const popover = screen.getByRole('dialog', 'لوحة الإشعارات');
+  await popover.getByRole('button', 'قراءة الكل').tap();
+  await expect(popover.getByRole('alert')).toContainText('تعذّر تعليم الإشعارات كمقروءة، أعد المحاولة.');
+  await expect(unreadBell).toBeVisible();
+
+  await popover.getByRole('button').filter({ hasText: 'إشعار أول للقراءة' }).tap();
+  await expect(browser).toHaveURL(/\/daily-log$/, { timeout: 10_000 });
+  // The popover has closed on the way to the page: the app's toast says the read failed.
+  await expect(screen.getByRole('alert').filter({ hasText: 'تعذّر تعليم الإشعار كمقروء، أعد المحاولة.' })).toBeVisible();
+  await expect(unreadBell).toBeVisible();
+});

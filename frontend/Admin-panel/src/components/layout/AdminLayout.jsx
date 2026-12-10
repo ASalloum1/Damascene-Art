@@ -11,6 +11,7 @@ import { fetchInternalConversations, fetchSupportConversations } from '../../../
 import { ensureStaffEcho } from '../../utils/staffEcho.js';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { useStaffNotifications } from '../../../../shared/useStaffNotifications.js';
+import { useToast } from '../ui/Toast.jsx';
 import styles from './AdminLayout.module.css';
 
 function AdminNotificationSubscriber({ userId, broadcastChannelKey, onNotify }) {
@@ -57,6 +58,8 @@ export default function AdminLayout({
   const echoReady = ensureStaffEcho(adminId && broadcastChannelKey ? `admin:${adminId}:${broadcastChannelKey}` : null);
 
   const loadNotifications = useCallback((signal) => fetchNotifications({ signal }), []);
+  const { showToast } = useToast();
+  const reportReadFailure = useCallback((message) => showToast({ message, type: 'error' }), [showToast]);
   const {
     notifications,
     unreadCount: notificationCount,
@@ -71,6 +74,7 @@ export default function AdminLayout({
     loadNotifications,
     markNotificationRead,
     markAllNotificationsRead,
+    onReadFailed: reportReadFailure,
   });
 
   const refreshMessagesUnread = useCallback(async (signal) => {
