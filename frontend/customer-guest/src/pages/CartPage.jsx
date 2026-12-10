@@ -9,7 +9,22 @@ import { Button } from '../components/Button.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import ConfirmModal from '../components/ConfirmModal.jsx';
+import { customerErrorMessage, readCustomerResponse } from '../utils/customerApi.js';
 import styles from './CartPage.module.css';
+
+// The cart page has no English copy yet, so its failures stay in Arabic too.
+const LINE_GONE = 'هذا المنتج لم يعد في سلتك، حدّث الصفحة.';
+const CART_COPY = {
+  load: { lang: 'ar', fallback: 'تعذّر تحميل السلة.' },
+  quantity: { lang: 'ar', byField: { product_cart_id: LINE_GONE }, byStatus: { 404: LINE_GONE }, fallback: 'تعذّر تغيير الكمية.' },
+  remove: { lang: 'ar', byField: { id: LINE_GONE }, byStatus: { 404: LINE_GONE }, fallback: 'تعذّر إزالة المنتج من السلة.' },
+  applyCoupon: {
+    lang: 'ar',
+    byField: { code: 'أدخل كود خصم صالحاً.' },
+    byStatus: { 404: 'كود الخصم غير صالح أو غير متاح لحسابك.' },
+    fallback: 'تعذّر تطبيق كود الخصم.',
+  },
+};
 
 export function CartPage({ onNavigate, onCartChange }) {
   const { baseUrl } = useApi();
@@ -22,8 +37,10 @@ export function CartPage({ onNavigate, onCartChange }) {
   const [couponCode, setCouponCode] = useState('');
   const [isApplyingCoupon, setIsApplyingCoupon] = useState(false);
   const [couponMessage, setCouponMessage] = useState('');
+  const [couponMessageVariant, setCouponMessageVariant] = useState('success');
   const [pendingDeleteId, setPendingDeleteId] = useState(null);
   const [isDeletingItem, setIsDeletingItem] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
   const cartRequestRef = useRef(null);
 
   const fetchCart = useCallback(async () => {
@@ -43,12 +60,7 @@ export function CartPage({ onNavigate, onCartChange }) {
         },
       });
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || `خطأ: ${response.status}`);
-      }
-
-      const data = await response.json();
+      const data = await readCustomerResponse(response, CART_COPY.load);
       if (controller.signal.aborted) return;
       setCartData(data.data);
 
@@ -60,7 +72,7 @@ export function CartPage({ onNavigate, onCartChange }) {
       setQuantityMap(qtyMap);
     } catch (err) {
       if (controller.signal.aborted) return;
-      setError(err.message || 'فشل تحميل السلة');
+      setError(customerErrorMessage(err, CART_COPY.load));
     } finally {
       if (!controller.signal.aborted) {
         setIsLoading(false);
@@ -106,12 +118,7 @@ export function CartPage({ onNavigate, onCartChange }) {
           }),
         });
 
-        if (!response.ok) {
-          const errorData = await response.json().catch(() => ({}));
-          throw new Error(errorData.message || `خطأ: ${response.status}`);
-        }
-
-        const data = await response.json();
+        const data = await readCustomerResponse(response, CART_COPY.quantity);
         onCartChange?.();
 
         // Update cartData with new cart and product_carts
@@ -131,7 +138,7 @@ export function CartPage({ onNavigate, onCartChange }) {
           [cartItemId]: data.data.product_cart.count,
         }));
       } catch (err) {
-        showError(`خطأ: ${err.message}`);
+        showError(customerErrorMessage(err, CART_COPY.quantity));
       }
     } else if (newQty < currentQty) {
       // Handle - button (decrement)
@@ -148,12 +155,7 @@ export function CartPage({ onNavigate, onCartChange }) {
           }),
         });
 
-        if (!response.ok) {
-          const errorData = await response.json().catch(() => ({}));
-          throw new Error(errorData.message || `خطأ: ${response.status}`);
-        }
-
-        const data = await response.json();
+        const data = await readCustomerResponse(response, CART_COPY.quantity);
         onCartChange?.();
 
         // Update cartData with new cart and product_carts
@@ -173,13 +175,14 @@ export function CartPage({ onNavigate, onCartChange }) {
           [cartItemId]: data.data.product_cart.count,
         }));
       } catch (err) {
-        showError(`خطأ: ${err.message}`);
+        showError(customerErrorMessage(err, CART_COPY.quantity));
       }
     }
   };
 
   const handleApplyCoupon = async () => {
     if (!couponCode.trim()) {
+      setCouponMessageVariant('error');
       setCouponMessage('برجاء إدخال كود الخصم');
       return;
     }
@@ -199,39 +202,39 @@ export function CartPage({ onNavigate, onCartChange }) {
         }),
       });
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || `خطأ: ${response.status}`);
-      }
-
-      const data = await response.json();
+      const data = await readCustomerResponse(response, CART_COPY.applyCoupon);
 
       // Update cartData with new totals
       setCartData(data.data);
       setCouponCode('');
+      setCouponMessageVariant('success');
       setCouponMessage('✓ تم تطبيق الكود بنجاح');
       await fetchCart();
       setTimeout(() => setCouponMessage(''), 2000);
     } catch (err) {
-      setCouponMessage(`خطأ: ${err.message}`);
+      setCouponMessageVariant('error');
+      setCouponMessage(customerErrorMessage(err, CART_COPY.applyCoupon));
     } finally {
       setIsApplyingCoupon(false);
     }
   };
 
   const requestDeleteItem = (cartItemId) => {
+    setDeleteError('');
     setPendingDeleteId(cartItemId);
   };
 
   const cancelDeleteItem = () => {
     if (isDeletingItem) return;
     setPendingDeleteId(null);
+    setDeleteError('');
   };
 
   const confirmDeleteItem = async () => {
     if (pendingDeleteId == null) return;
     const cartItemId = pendingDeleteId;
     setIsDeletingItem(true);
+    setDeleteError('');
     try {
       setQuantityError('');
 
@@ -246,12 +249,7 @@ export function CartPage({ onNavigate, onCartChange }) {
         }),
       });
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || `خطأ: ${response.status}`);
-      }
-
-      const data = await response.json();
+      const data = await readCustomerResponse(response, CART_COPY.remove);
       onCartChange?.();
 
       // Update cartData - remove the deleted item and update cart totals
@@ -271,7 +269,7 @@ export function CartPage({ onNavigate, onCartChange }) {
       showSuccess('تم حذف المنتج من السلة بنجاح');
       setPendingDeleteId(null);
     } catch (err) {
-      showError(`خطأ: ${err.message}`);
+      setDeleteError(customerErrorMessage(err, CART_COPY.remove));
     } finally {
       setIsDeletingItem(false);
     }
@@ -453,6 +451,7 @@ export function CartPage({ onNavigate, onCartChange }) {
             onApplyCoupon={handleApplyCoupon}
             isApplyingCoupon={isApplyingCoupon}
             couponMessage={couponMessage}
+            couponMessageVariant={couponMessageVariant}
           />
         </div>
       )}
@@ -466,6 +465,7 @@ export function CartPage({ onNavigate, onCartChange }) {
         confirmLabel="إزالة"
         cancelLabel="إلغاء"
         loading={isDeletingItem}
+        error={deleteError}
       />
     </div>
   );

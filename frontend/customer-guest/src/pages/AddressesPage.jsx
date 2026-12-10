@@ -8,7 +8,11 @@ import { Button } from '../components/Button.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import ConfirmModal from '../components/ConfirmModal.jsx';
+import { customerErrorMessage, readCustomerResponse } from '../utils/customerApi.js';
+import { ADDRESS_SAVE_COPY } from '../utils/addressCopy.js';
 import styles from './AddressesPage.module.css';
+
+const ADDRESS_LOAD_COPY = { lang: 'ar', fallback: 'تعذّر تحميل العناوين.' };
 
 const emptyForm = { country: '', street: '', city: '', zip_code: '' };
 
@@ -40,16 +44,13 @@ export function AddressesPage() {
           signal: controller.signal,
         }),
       );
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(data.message || `خطأ: ${response.status}`);
-      }
+      const data = await readCustomerResponse(response, ADDRESS_LOAD_COPY);
       if (controller.signal.aborted) return;
       setAddresses(data?.data?.addresses ?? []);
       hasLoadedAddressesRef.current = true;
     } catch (err) {
       if (controller.signal.aborted) return;
-      setError(err.message || 'فشل تحميل العناوين');
+      setError(customerErrorMessage(err, ADDRESS_LOAD_COPY));
     } finally {
       if (!controller.signal.aborted) {
         setIsLoading(false);
@@ -100,10 +101,7 @@ export function AddressesPage() {
           body: JSON.stringify(form),
         }),
       );
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(data.message || `خطأ: ${response.status}`);
-      }
+      const data = await readCustomerResponse(response, ADDRESS_SAVE_COPY);
       const created = data?.data?.address;
       if (created) {
         addressesRequestRef.current?.abort();
@@ -118,7 +116,7 @@ export function AddressesPage() {
       }
       setForm(emptyForm);
     } catch (err) {
-      setFormError(err.message || 'فشل إضافة العنوان');
+      setFormError(customerErrorMessage(err, ADDRESS_SAVE_COPY));
     } finally {
       setIsSubmitting(false);
     }

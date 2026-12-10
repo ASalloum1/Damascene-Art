@@ -6,6 +6,7 @@ import { SectionHeader } from '../components/SectionHeader.jsx';
 import { InputField } from '../components/InputField.jsx';
 import { Button } from '../components/Button.jsx';
 import { resolveImageUrl } from '../utils/imageUrl.js';
+import { customerErrorMessage, readCustomerResponse } from '../utils/customerApi.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import styles from './CustomOrderPage.module.css';
 
@@ -262,13 +263,12 @@ export function CustomOrderPage() {
         body,
       });
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        if (errorData.errors?.photo) throw new Error(t.photoError);
-        throw new Error(response.status === 422 ? t.reviewFields : t.sendError);
-      }
-
-      const data = await response.json();
+      const data = await readCustomerResponse(response, {
+        lang: english ? 'en' : 'ar',
+        byField: { photo: t.photoError },
+        byStatus: { 422: t.reviewFields },
+        fallback: t.sendError,
+      });
       
       // Success
       setSuccessMessage(t.success(data.data.special_order.id));
@@ -287,7 +287,7 @@ export function CustomOrderPage() {
       clearSceneKeys();
 
     } catch (error) {
-      setErrorMessage(error.message || t.sendFailed);
+      setErrorMessage(customerErrorMessage(error, { lang: english ? 'en' : 'ar', fallback: t.sendFailed }));
     } finally {
       setIsLoading(false);
     }

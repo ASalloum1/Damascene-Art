@@ -8,6 +8,7 @@ import { Badge } from '../components/Badge.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { StoreFeedbackRowSlot } from '../components/reviews/StoreRating.jsx';
+import { customerErrorMessage, readCustomerResponse } from '../utils/customerApi.js';
 import styles from './MyOrdersPage.module.css';
 
 const AR_LOCALE = 'ar-EG';
@@ -51,6 +52,19 @@ function mapStatus(order) {
     label: order?.status_label || order?.status || 'الحالة غير معروفة',
   };
 }
+
+// A refused unit comes back as items.<n>.unit_ordinal, which a field pattern
+// cannot name, so any other 422 gets the status text.
+const RETURN_REQUEST_COPY = {
+  lang: 'ar',
+  byField: { order: 'يتاح طلب الإرجاع بعد تسليم الطلب.' },
+  byStatus: {
+    404: 'لم نجد هذا الطلب في حسابك.',
+    409: 'لهذا الطلب طلب إرجاع مفتوح بالفعل، حدّث الصفحة لمتابعته.',
+    422: 'تعذّر قبول أحد المنتجات المختارة، حدّث الصفحة وأعد الاختيار.',
+  },
+  fallback: 'تعذّر إرسال الطلب. حدّث الصفحة وحاول مرة أخرى.',
+};
 
 function orderDate(order) {
   return order?.placed_at ?? order?.created_at;
@@ -147,16 +161,13 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
           body: JSON.stringify({ items }),
         }),
       );
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(data?.message || 'تعذّر إرسال الطلب. حدّث الصفحة وحاول مرة أخرى.');
-      }
+      const data = await readCustomerResponse(response, RETURN_REQUEST_COPY);
       const request = data?.data?.request;
       setOrder((current) => ({ ...current, return_request: request }));
       setReturnSelection({});
       setReturnMessage(`تم إرسال طلب الإرجاع. احتفظ بالمرجع ${request.reference_code}.`);
     } catch (requestError) {
-      setReturnError(requestError.message || 'تعذّر إرسال الطلب. حاول مرة أخرى.');
+      setReturnError(customerErrorMessage(requestError, RETURN_REQUEST_COPY));
     } finally {
       setIsSubmittingReturn(false);
     }

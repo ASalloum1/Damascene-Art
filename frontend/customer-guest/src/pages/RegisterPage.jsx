@@ -4,10 +4,29 @@ import { API_CONFIG } from '../config/api.config.js';
 import { InputField } from '../components/InputField.jsx';
 import { Button } from '../components/Button.jsx';
 import { customerFetch } from '../api/customerAuth.js';
+import { customerErrorMessage, readCustomerResponse } from '../utils/customerApi.js';
 import { AuthPreferenceControls } from '../../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import styles from './RegisterPage.module.css';
 import authStyles from './LoginPage.module.css';
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// The form checks every field first, so an email the server refuses is taken.
+const REGISTER_COPY = {
+  byField: {
+    email: {
+      ar: 'هذا البريد الإلكتروني مسجّل مسبقاً، سجّل الدخول أو استخدم بريداً آخر.',
+      en: 'This email is already registered. Sign in or use another email.',
+    },
+  },
+  byStatus: {
+    422: {
+      ar: 'تعذّر إنشاء الحساب، راجع بياناتك ثم أعد المحاولة.',
+      en: 'Unable to create the account. Check your details and try again.',
+    },
+  },
+  fallback: { ar: 'فشل إنشاء الحساب.', en: 'Unable to create the account. Try again.' },
+};
 
 export function RegisterPage({ onNavigate }) {
   const { preferences } = useAuthPreferences();
@@ -29,6 +48,11 @@ export function RegisterPage({ onNavigate }) {
     // Validate inputs
     if (!firstName || !lastName || !email || !phone || !address || !password || !confirmPassword) {
       setError(english ? 'Complete all fields.' : 'يرجى ملء جميع الحقول');
+      return;
+    }
+
+    if (!EMAIL_PATTERN.test(email.trim())) {
+      setError(english ? 'Enter a valid email address.' : 'أدخل بريداً إلكترونياً صحيحاً.');
       return;
     }
 
@@ -59,18 +83,12 @@ export function RegisterPage({ onNavigate }) {
           address,
         }),
       }, { purpose: 'guest' });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        setError(english ? 'Unable to create the account. Check your details and try again.' : (data.message || 'فشل إنشاء الحساب'));
-        return;
-      }
+      await readCustomerResponse(response, { ...REGISTER_COPY, lang: english ? 'en' : 'ar' });
 
       // Registration successful - redirect to login
       onNavigate?.('login');
-    } catch {
-      setError(english ? 'Unable to connect. Please try again.' : 'حدث خطأ في الاتصال بالخادم');
+    } catch (err) {
+      setError(customerErrorMessage(err, { ...REGISTER_COPY, lang: english ? 'en' : 'ar' }));
     } finally {
       setIsLoading(false);
     }

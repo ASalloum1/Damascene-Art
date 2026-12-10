@@ -19,6 +19,7 @@ export function OrderSummary({
   onApplyCoupon,
   isApplyingCoupon = false,
   couponMessage = '',
+  couponMessageVariant = 'success',
 }) {
   return (
     <aside className={styles.card}>
@@ -94,7 +95,7 @@ export function OrderSummary({
           {couponMessage && (
             <p
               className={
-                couponMessage.includes('خطأ')
+                couponMessageVariant === 'error'
                   ? styles.couponMessageError
                   : styles.couponMessageSuccess
               }
