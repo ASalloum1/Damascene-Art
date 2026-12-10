@@ -24,24 +24,23 @@ test('the stand-in themes are the scene service\'s own list, in its order', () =
   assert.deepEqual(sceneThemes(), service);
 });
 
-test('a theme entry the reader cannot read stops it instead of being left out', (t) => {
+/** Writes a themes.py whose _SCENES holds `entries` and returns its path. */
+function themesFile(t, entries) {
   const directory = mkdtempSync(path.join(tmpdir(), 'scene-themes-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const file = path.join(directory, 'themes.py');
-  writeFileSync(file, [
-    '_SCENES = {',
-    '    "readable": {',
-    '        "name_en": "Readable",',
-    '        "name_ar": "مقروء",',
-    '        "scene": "...",',
-    '    },',
-    '    "reordered": {',
-    '        "name_ar": "مقلوب",',
-    '        "name_en": "Reordered",',
-    '        "scene": "...",',
-    '    },',
-    '}',
-    '',
-  ].join('\n'));
-  assert.throws(() => sceneThemes(file), /read 1 of 2 themes/);
+  writeFileSync(file, ['_SCENES = {', ...entries.flat(), '}', ''].join('\n'));
+  return file;
+}
+
+const READABLE = ['    "readable": {', '        "name_en": "Readable",', '        "name_ar": "مقروء",', '        "scene": "...",', '    },'];
+
+test('a theme entry the reader cannot read stops it instead of being left out', (t) => {
+  const reordered = ['    "reordered": {', '        "name_ar": "مقلوب",', '        "name_en": "Reordered",', '        "scene": "...",', '    },'];
+  assert.throws(() => sceneThemes(themesFile(t, [READABLE, reordered])), /read 1 of 2 themes/);
+});
+
+test('a theme keyed outside the expected id pattern stops the reader too', (t) => {
+  const oddKey = ['    "Old-Wall": {', '        "name_en": "Old Wall",', '        "name_ar": "جدار قديم",', '        "scene": "...",', '    },'];
+  assert.throws(() => sceneThemes(themesFile(t, [READABLE, oddKey])), /read 1 of 2 themes/);
 });

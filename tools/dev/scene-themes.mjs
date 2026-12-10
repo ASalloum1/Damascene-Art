@@ -8,7 +8,7 @@ import { REPO_ROOT } from './layout.mjs';
 export const THEMES_FILE = path.join(REPO_ROOT, 'ai-services/scene-generation/app/themes.py');
 
 // One `_SCENES` entry opens with its id, then its English and Arabic names.
-const ENTRY_START = /^ {4}"[a-z0-9_]+": \{$/gm;
+const ENTRY_START = /^ {4}"[^"\n]+": \{$/gm;
 const ENTRY = /^ {4}"([a-z0-9_]+)": \{\n {8}"name_en": "([^"\\\n]+)",\n {8}"name_ar": "([^"\\\n]+)",$/gm;
 
 /**
