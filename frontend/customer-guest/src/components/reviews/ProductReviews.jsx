@@ -150,10 +150,11 @@ export function ProductReviewsSlot({ productId, reviews, onReload, isLoggedIn, o
             {reviews.status === 'loading' ? (
               <Skeleton variant="card" height="96px" count={2} />
             ) : reviews.status === 'error' ? (
-              <div className={styles.listError} role="alert">
-                <AlertCircle size={22} strokeWidth={1.6} aria-hidden="true" />
-                <p>{pick(english, COPY.listError)}</p>
-                <Button variant="outline" size="sm" className="reviews-outline" icon={RefreshCw} onClick={onReload}>
+              <div className={`${styles.empty} ${styles.listError}`} role="alert">
+                <AlertCircle size={28} strokeWidth={1.6} aria-hidden="true" />
+                <p className={styles.emptyTitle}>{pick(english, COPY.listError)}</p>
+                <p>{pick(english, COPY.listErrorBody)}</p>
+                <Button variant="outline" size="sm" className="reviews-outline" onClick={onReload}>
                   {pick(english, COPY.retry)}
                 </Button>
               </div>

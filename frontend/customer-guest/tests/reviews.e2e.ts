@@ -165,6 +165,24 @@ test('a visitor signs in from the review panel and comes back to their own revie
   await expect(own.getByText(RAMA_REPLY)).toBeVisible();
 });
 
+test('a product page offers a retry when its reviews fail to load', async ({ app, browser, screen }) => {
+  const reviews = reviewsSection(screen);
+  await browser.route('**/api/customers/products/*/reviews', (route) => (
+    route.request.method === 'GET' ? route.fulfill({ status: 500, json: { message: 'Server Error' } }) : route.fallback()
+  ));
+
+  await app.open('/');
+  await openProduct(screen, MIRROR);
+  const failed = reviews.getByRole('alert');
+  await expect(failed.getByText('تعذّر تحميل التقييمات', { exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(failed.getByText('تحقق من اتصالك ثم أعد المحاولة.')).toBeVisible();
+
+  await browser.unroute('**/api/customers/products/*/reviews');
+  await failed.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(reviews.getByRole('article').filter({ hasText: RAMA_REVIEW })).toBeVisible({ timeout: 10_000 });
+  await expect(reviews.getByRole('alert')).toHaveCount(0);
+});
+
 test('a customer who has not received the product is told when they can review it', async ({ app, screen }) => {
   const main = screen.getByRole('main');
 
