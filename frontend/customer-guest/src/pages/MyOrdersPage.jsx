@@ -145,7 +145,7 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
         };
       });
     if (!items.length) {
-      setReturnError('اختر قطعة واحدة على الأقل لطلب الإرجاع.');
+      setReturnError('اختر منتجاً واحداً على الأقل لطلب الإرجاع.');
       return;
     }
 
@@ -259,7 +259,7 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
             <RotateCcw size={18} aria-hidden="true" />
             <div>
               <h5 id="return-request-heading">طلب إرجاع اختياري</h5>
-              <p>اختر القطع التي ترغب بمراجعتها في أحد الفروع. لا يؤكد هذا الطلب استلام القطعة أو ردّ المبلغ.</p>
+              <p>اختر المنتجات التي ترغب بمراجعتها في أحد الفروع. لا يؤكد هذا الطلب استلام المنتج أو ردّ المبلغ.</p>
             </div>
           </div>
 
@@ -270,7 +270,7 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
               <ul>
                 {order.return_request.items.map((item) => (
                   <li key={item.id}>
-                    {item.product?.name || 'قطعة من الطلب'}، القطعة {toArabicDigits(item.unit_ordinal)} · {item.status === 'promised' ? 'متاحة للإحضار لاحقاً' : item.status === 'received' ? 'تم استلامها' : item.status === 'retained' ? 'أُغلقت المتابعة' : item.status === 'rejected' ? 'لم تُقبل' : 'بانتظار مراجعة الفرع'}
+                    {item.product?.name || 'منتج من الطلب'}، المنتج {toArabicDigits(item.unit_ordinal)} · {item.status === 'promised' ? 'متاح للإحضار لاحقاً' : item.status === 'received' ? 'تم استلامه' : item.status === 'retained' ? 'أُغلقت المتابعة' : item.status === 'rejected' ? 'لم يُقبل' : 'بانتظار مراجعة الفرع'}
                   </li>
                 ))}
               </ul>
@@ -280,7 +280,7 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
           {!hasOpenRequest ? (
             <form className={styles.returnForm} onSubmit={submitReturnRequest}>
               <fieldset className={styles.returnLines}>
-                <legend>اختر القطع وحدّد السبب لكل قطعة</legend>
+                <legend>اختر المنتجات وحدّد السبب لكل منتج</legend>
                 {(order.product_carts ?? []).map((line) => {
                   const productName = line.product?.name || 'منتج غير متوفر';
                   return Array.from({ length: Number(line.count) || 0 }, (_, index) => {
@@ -292,13 +292,13 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
                         <label className={styles.returnUnitChoice}>
                           <input
                             type="checkbox"
-                            aria-label={`طلب إرجاع القطعة ${ordinal} من ${productName}`}
+                            aria-label={`طلب إرجاع المنتج ${ordinal} من ${productName}`}
                             checked={Boolean(selection.selected)}
                             onChange={(event) => updateReturnUnit(key, { selected: event.target.checked })}
                           />
                           <span>
                             <strong>{productName}</strong>
-                            <small>القطعة {toArabicDigits(ordinal)} من الطلب · {formatTotal(Number(line.sum_price || 0) / Math.max(1, Number(line.count) || 1))} $</small>
+                            <small>المنتج {toArabicDigits(ordinal)} من الطلب · {formatTotal(Number(line.sum_price || 0) / Math.max(1, Number(line.count) || 1))} $</small>
                           </span>
                         </label>
                         {selection.selected ? (
@@ -306,7 +306,7 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
                             <label>
                               سبب الطلب
                               <select
-                                aria-label={`سبب طلب الإرجاع للقطعة ${ordinal}`}
+                                aria-label={`سبب طلب الإرجاع للمنتج ${ordinal}`}
                                 value={selection.reason || 'customer_preference'}
                                 onChange={(event) => updateReturnUnit(key, { reason: event.target.value })}
                               >
@@ -318,7 +318,7 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
                             <label>
                               ملاحظة اختيارية
                               <textarea
-                                aria-label={`ملاحظة القطعة ${ordinal}`}
+                                aria-label={`ملاحظة المنتج ${ordinal}`}
                                 rows={2}
                                 maxLength={1000}
                                 value={selection.note || ''}

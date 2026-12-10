@@ -25,7 +25,7 @@ async function openCustomOrder({ app, screen }) {
   await expect(main.getByRole('heading', 'طلب مخصص')).toBeVisible({ timeout: 10_000 });
   await main.getByLabel('نوع المنتج').selectOption('خشب مطعّم بالصدف');
   await main.getByLabel('الميزانية التقريبية ($)').fill('500');
-  await main.getByLabel('وصف القطعة المطلوبة').fill('صندوق مجوهرات مطعّم بالصدف');
+  await main.getByLabel('وصف المنتج المطلوب').fill('صندوق مجوهرات مطعّم بالصدف');
   return main;
 }
 

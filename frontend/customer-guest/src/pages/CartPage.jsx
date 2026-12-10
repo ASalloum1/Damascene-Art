@@ -396,7 +396,7 @@ export function CartPage({ onNavigate, onCartChange }) {
             aria-hidden="true"
           />
           <p className={styles.emptyTitle}>سلة المشتريات فارغة</p>
-          <p className={styles.emptyDesc}>لم تُضف أي قطعة بعد إلى سلتك. تصفّح مجموعتنا واختر ما يناسبك.</p>
+          <p className={styles.emptyDesc}>لم تُضف أي منتج بعد إلى سلتك. تصفّح مجموعتنا واختر ما يناسبك.</p>
           <p className={styles.emptyTotal}>إجمالي السلة: {formatPrice(totals.total)} $</p>
           <Button variant="primary" onClick={() => onNavigate?.('shop')}>
             تصفّح المتجر
@@ -502,7 +502,7 @@ export function CartPage({ onNavigate, onCartChange }) {
         onClose={cancelDeleteItem}
         onConfirm={confirmDeleteItem}
         title="إزالة من السلة"
-        message="إزالة هذه القطعة من السلة؟"
+        message="إزالة هذا المنتج من السلة؟"
         confirmLabel="إزالة"
         cancelLabel="إلغاء"
         loading={isDeletingItem}

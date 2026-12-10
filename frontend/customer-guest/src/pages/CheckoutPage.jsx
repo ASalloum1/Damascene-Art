@@ -649,7 +649,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                     setOrderNotes(e.target.value);
                     clearCheckoutError('note');
                   }}
-                  placeholder="مثلاً: قطعة هدية، يرجى تغليفها بعناية..."
+                  placeholder="مثلاً: هدية، يرجى تغليفها بعناية..."
                   error={checkoutErrors.note}
                 />
                 {checkoutErrors.general ? (
@@ -677,7 +677,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                 ) : null}
                 {priceReviewRequired ? (
                   <div className={styles.priceReview}>
-                    <p>راجع السعر الحالي لكل قطعة في الملخص قبل تأكيد الطلب.</p>
+                    <p>راجع السعر الحالي لكل منتج في الملخص قبل تأكيد الطلب.</p>
                     <label>
                       <input
                         type="checkbox"

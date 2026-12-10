@@ -77,9 +77,9 @@ export function CategoryPage({ onNavigate, onTitleChange, params }) {
     : 'التصنيفات';
   const subtitle = categoryId
     ? category?.store?.name
-      ? `قطع من ${category.store.name}`
+      ? `منتجات من ${category.store.name}`
       : null
-    : 'اختر تصنيفًا لتتصفّح قطعه';
+    : 'اختر تصنيفًا لتتصفّح منتجاته';
 
   let body;
   if (status === 'loading') {
@@ -128,7 +128,7 @@ export function CategoryPage({ onNavigate, onTitleChange, params }) {
       <EmptyState
         icon={PackageOpen}
         title="لا توجد منتجات في هذا التصنيف"
-        description="لم تُضف قطع إلى هذا التصنيف بعد، تصفّح بقية المتجر"
+        description="لم تُضف منتجات إلى هذا التصنيف بعد، تصفّح بقية المتجر"
         actionLabel="الذهاب إلى المتجر"
         onAction={() => onNavigate?.('shop')}
       />
