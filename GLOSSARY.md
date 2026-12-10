@@ -11,6 +11,11 @@ _Avoid_: الصنف (the interface uses it for a **Product**)
 
 One sellable design with its own name and specifications, such as a 28 cm round copper tray in the copperware **Category**. Three matching trays are three units of the same product. The Arabic interface calls it الصنف.
 
+**Similar products**
+
+Up to four other in-stock **Products** shown on a product page: first those whose photos look most like this one, then others from the same **Category**, then others close in price. The Arabic interface calls them منتجات مشابهة.
+_Avoid_: Related products, recommendations
+
 ## Ordering
 
 **Cart**
@@ -57,6 +62,19 @@ A follow-up for one purchased unit the customer will bring later. It remains eli
 
 The saved portion of the order's net merchandise amount allocated to one purchased unit. It preserves coupon effects and does not change with catalog prices.
 
+**Coupon**
+
+A code a customer types at checkout to take a fixed amount or a percentage off the order. Staff can switch it off without deleting it.
+
+**Coupon audience**
+
+Who may use a **Coupon**: every customer (عام) or one named customer (خاص).
+
+**VIP coupon**
+
+A **Coupon** whose audience is one named customer. Nobody else can use its code. The interface calls it كوبون VIP or خاص.
+_Avoid_: Special coupon
+
 ## Reviews
 
 **Product review**
@@ -65,7 +83,7 @@ A customer's stars and optional text about one **Product**, allowed only after t
 
 **Store rating**
 
-A customer's stars and optional line about the store for one received order. The home page's testimonials come from published store ratings.
+A customer's stars and optional line about the store's service for one received order. Public store ratings appear in the **Home testimonials**.
 _Avoid_: General review (staff screens call it تقييم عام)
 
 **Received order**
@@ -80,6 +98,21 @@ _Avoid_: Rejected review (the stored status is `rejected`)
 **Auto-published review**
 
 A review that nobody hid within 7 days of its submission, so it became public without a staff decision.
+
+**Public reply**
+
+The store's answer to a review, public along with the review. A customer's later edit does not remove it. In Arabic: الرد العلني.
+_Avoid_: Private reply (staff contact with the customer about a review is not a public reply)
+
+**Moderation log**
+
+The history of what happened to one review: each hide, publish, return to moderation, customer edit and public reply added or removed, with who did it, when and why. In Arabic: سجل الإشراف.
+_Avoid_: Audit trail
+
+**Home testimonials**
+
+The home page section «آراء زبائننا» ("What our customers say") that shows the newest public **Store ratings** with text, whatever their stars. It is the only public place for store ratings.
+_Avoid_: أصداء الرضا (the section's former title), featured reviews
 
 ## Inventory
 
