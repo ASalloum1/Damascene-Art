@@ -42,6 +42,9 @@ function transferApi(base) {
     resolveLostTransfer: (token, transferId, quantity, reason, idempotencyKey) => apiFetch(`${base}/transfers/${transferId}/resolve-lost`, {
       method: 'POST', body: { quantity, reason, idempotency_key: idempotencyKey }, token,
     }),
+    cancelTransfer: (token, transferId, idempotencyKey) => apiFetch(`${base}/transfers/${transferId}/cancel`, {
+      method: 'POST', body: { idempotency_key: idempotencyKey }, token,
+    }),
   };
 }
 

@@ -161,6 +161,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/admin/transfers/{transfer}/report-found` | Admin reports found stock when the central warehouse is the sender. |
 | `POST` | `/admin/transfers/{transfer}/resolve-found` | Admin approves release of a shortage quantity reported found at its sender. |
 | `POST` | `/admin/transfers/{transfer}/resolve-lost` | Admin records a lost shortage quantity and its reason. |
+| `POST` | `/admin/transfers/{transfer}/cancel` | Admin cancels a transfer still awaiting its sender, unless it is allocated to a restock request. |
 | `GET` | `/admin/products` | Admin catalog products page with search, category, store, and status filters. |
 | `GET` | `/admin/product-requests` | Admin review queue for additions, card edits, and grouped restock requests with persisted line and transfer history. |
 | `GET` | `/admin/product-requests/restock/{productRequest}/comparison?days=7\|30\|90` | Item-specific balances and sales for active locations; defaults to 30 days. |
@@ -282,6 +283,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/store-manager/transfers/{transfer}/ship` | Sender confirms shipment; quantity becomes reserved without changing physical stock. |
 | `POST` | `/store-manager/transfers/{transfer}/receipt` | Recipient records the actual quantity received; stock moves once from sender to destination. |
 | `POST` | `/store-manager/transfers/{transfer}/report-found` | Sender reports shortage stock found at the source for admin approval. |
+| `POST` | `/store-manager/transfers/{transfer}/cancel` | Sender cancels a transfer its branch created, while it still awaits shipment. |
 | `GET` | `/store-manager/orders` | Store manager order list page scoped to the assigned store. |
 | `GET` | `/store-manager/orders/{order}` | Store manager order details page scoped to the assigned store. |
 | `POST` | `/store-manager/orders/{order}/status` | Store manager order workflow controls. |
@@ -318,14 +320,17 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/online-manager/transfers/{transfer}/ship` | Online manager confirms shipment from the Online store. |
 | `POST` | `/online-manager/transfers/{transfer}/receipt` | Online manager records the actual quantity received into the Online store. |
 | `POST` | `/online-manager/transfers/{transfer}/report-found` | Online sender reports shortage stock found for admin approval. |
+| `POST` | `/online-manager/transfers/{transfer}/cancel` | Online sender cancels a transfer the Online store created, while it still awaits shipment. |
 
 ### Stock Transfer Lifecycle
 
-Transfer creation does not hold inventory. The sender's `ship` confirmation atomically increases `reserved_quantity` while leaving physical `quantity` unchanged. Transfer responses use `awaiting_sender`, `in_transit`, `shortage`, `received`, or `resolved` statuses and include sent, received, unresolved, event-history, and location details. `creator_name` names who opened the transfer, and `request_number` gives the linked restock request (`RR-…`) when an Admin allocated the transfer to one, otherwise `null`.
+Transfer creation does not hold inventory. The sender's `ship` confirmation atomically increases `reserved_quantity` while leaving physical `quantity` unchanged. Transfer responses use `awaiting_sender`, `in_transit`, `shortage`, `received`, `resolved`, or `cancelled` statuses and include sent, received, unresolved, event-history, and location details. `creator_name` names who opened the transfer, `created_by_admin` is `true` when an admin opened it, `restock_allocated` is `true` when an Admin allocated it to a restock request, and `request_number` gives that restock request (`RR-…`), otherwise `null`.
 
 Every action body includes an `idempotency_key` (string, max 120 characters). Receipt and shortage-resolution actions also include `quantity` (integer, at least 1). Lost resolution also requires `reason` (string, max 2000 characters). Repeating an action with the same transfer key does not apply stock movement twice.
 
 Managers can read balances only for their assigned location. Admins can read balances for all locations and create transfers between any active locations. Admin shipment and receipt confirmations apply only to the warehouse side; branch and Online-store managers confirm their own side. A branch-to-branch transfer created by an admin waits for its actual branch sender.
+
+`POST …/transfers/{transfer}/cancel` (body: `idempotency_key`) cancels a transfer still in `awaiting_sender` (#243). Nothing was reserved yet, so no stock moves: the transfer becomes `cancelled` with `completed_at` set and a `cancelled` event, its quantity stops counting against the sender's transfer planning capacity, and it no longer blocks deleting its product. The admin cancels any such transfer; a branch or Online-store manager cancels only a transfer its own location created as the sender, not one an admin directed (`403`). The other locations on the transfer get an «إلغاء التحويل TR-…» notice. A transfer that already left its sender returns `409` with `error_code: "transfer.not_cancellable"`; one allocated to a restock request returns `409` with `error_code: "transfer.restock_allocated"`. An unknown transfer returns `404` on every transfer action.
 
 Partial receipt moves only the counted quantity to the recipient. The remaining quantity stays reserved and keeps the transfer in `shortage` until it is received, released as found by an admin, or recorded as lost by an admin with a reason. The recipient's incoming notice and sender/admin shortage follow-up are available in the transfer response.
 
@@ -2686,6 +2691,8 @@ Update body for `PUT /admin/users/{user}`:
 }
 ```
 
+Every field is optional. A field left out keeps its value; `phone` and `address` sent as `null` or `""` are cleared. For a store manager, `store_id` moves the manager to that store and releases any store it managed before; `"store_id": null` («بدون متجر») leaves the manager without a store.
+
 Status body for `POST /admin/users/{user}/status`:
 
 ```json
@@ -2751,7 +2758,7 @@ Create body for `POST /admin/stores`:
 }
 ```
 
-Update body for `PUT /admin/stores/{store}` is the same, but all fields may be partial.
+Update body for `PUT /admin/stores/{store}` is the same, but all fields may be partial. A field left out keeps its value, and `description`, `email`, `phone`, and `address` sent as `null` or `""` are cleared. The status toggle changes only `status`.
 
 Status body for `POST /admin/stores/{store}/status`:
 

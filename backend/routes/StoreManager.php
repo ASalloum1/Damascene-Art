@@ -75,6 +75,7 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::post('transfers/{transfer}/report-found', [StockTransferController::class, 'reportFound'])->whereNumber('transfer');
     Route::post('transfers/{transfer}/resolve-found', [StockTransferController::class, 'resolveFound'])->whereNumber('transfer');
     Route::post('transfers/{transfer}/resolve-lost', [StockTransferController::class, 'resolveLost'])->whereNumber('transfer');
+    Route::post('transfers/{transfer}/cancel', [StockTransferController::class, 'cancel'])->whereNumber('transfer');
     Route::get('profile', [PortalController::class, 'profile']);
     Route::put('profile', [PortalController::class, 'updateProfile']);
     Route::put('profile/password', [PortalController::class, 'updatePassword']);
