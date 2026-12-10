@@ -34,13 +34,15 @@ final class ReviewRules
     /**
      * What the staff review moderation board needs.
      *
-     * @return array{public_reply_max: int, email_reply_min: int, auto_publish_days: int}
+     * @return array{public_reply_max: int, email_reply_min: int, conversation_subject_max: int, conversation_body_max: int, auto_publish_days: int}
      */
     public static function forStaff(): array
     {
         return [
             'public_reply_max' => self::PUBLIC_REPLY_MAX,
             'email_reply_min' => self::EMAIL_REPLY_MIN,
+            'conversation_subject_max' => SupportConversationRules::SUBJECT_MAX,
+            'conversation_body_max' => SupportConversationRules::BODY_MAX,
             'auto_publish_days' => ReviewVisibility::AUTO_PUBLISH_DAYS,
         ];
     }

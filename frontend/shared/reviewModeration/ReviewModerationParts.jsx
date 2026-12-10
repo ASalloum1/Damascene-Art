@@ -9,8 +9,6 @@ import {
   MessageSquareText, PencilLine, RefreshCw, RotateCcw, Send, Sparkles, Star, Store, Zap,
 } from 'lucide-react';
 import {
-  CONVERSATION_BODY_MAX,
-  CONVERSATION_SUBJECT_MAX,
   queueFilterLabel,
   actorLabel,
   deadlineLabel,
@@ -198,6 +196,7 @@ export function PublicReplyComposer({ review, english, ui, saving, serverError, 
 export function ConversationComposer({ review, english, ui, saving, serverError, onSubmit, onCancel }) {
   const { Button, InputField, TextArea } = ui;
   const copy = moderationCopy(english);
+  const { conversation_subject_max: subjectMax, conversation_body_max: bodyMax } = useReviewRules();
   const [subject, setSubject] = useState(() => copy.conversationSubjectFor(reviewSubject(review, english)));
   const [body, setBody] = useState('');
   const [error, setError] = useState('');
@@ -216,13 +215,13 @@ export function ConversationComposer({ review, english, ui, saving, serverError,
       <InputField
         label={copy.conversationSubject}
         value={subject}
-        onChange={(event) => { setSubject(event.target.value.slice(0, CONVERSATION_SUBJECT_MAX)); if (error) setError(''); }}
+        onChange={(event) => { setSubject(event.target.value.slice(0, subjectMax)); if (error) setError(''); }}
         disabled={saving}
       />
       <TextArea
         label={copy.conversationBody}
         value={body}
-        onChange={(event) => { setBody(event.target.value.slice(0, CONVERSATION_BODY_MAX)); if (error) setError(''); }}
+        onChange={(event) => { setBody(event.target.value.slice(0, bodyMax)); if (error) setError(''); }}
         rows={4}
         disabled={saving}
         error={error || serverError || undefined}

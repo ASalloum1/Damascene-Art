@@ -254,7 +254,7 @@ test('the reply limits and the auto-publish period come from the review list', {
   await browser.route('**/api/admin/reviews', async (route) => {
     const response = await route.fetch();
     const body = await response.json();
-    body.data.rules = { ...body.data.rules, public_reply_max: 20, email_reply_min: 40, auto_publish_days: 9 };
+    body.data.rules = { ...body.data.rules, public_reply_max: 20, email_reply_min: 40, conversation_subject_max: 12, conversation_body_max: 30, auto_publish_days: 9 };
     body.data.reviews = body.data.reviews.map((review) => (
       review.text === SEED.replyReview ? { ...review, status: 'published', auto_published: true } : review
     ));
@@ -279,4 +279,12 @@ test('the reply limits and the auto-publish period come from the review list', {
   await dialog.getByLabel('نص الرد').fill('شكراً جزيلاً على تقييمك الكريم');
   await dialog.getByRole('button', 'إرسال الرد').tap();
   await expect(dialog.getByRole('alert').filter({ hasText: 'يجب أن يحتوي الرد على ٤٠ حرفاً على الأقل' })).toBeVisible();
+  await dialog.getByRole('button', 'إلغاء').tap();
+
+  const contact = panel.getByRole('region', 'تواصل خاص');
+  await contact.getByRole('button', 'مراسلة').tap();
+  await contact.getByLabel('الموضوع').fill('سؤال عن تجربتك مع المتجر');
+  await expect(contact.getByLabel('الموضوع')).toHaveValue('سؤال عن تجرب');
+  await contact.getByLabel('الرسالة').fill('شكراً لتقييمك، هل تحب أن نتواصل معك بخصوص طلبك؟');
+  await expect(contact.getByLabel('الرسالة')).toHaveValue('شكراً لتقييمك، هل تحب أن نتواص');
 });

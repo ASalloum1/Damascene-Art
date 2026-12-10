@@ -379,8 +379,6 @@ export function reviewSummary(reviews) {
 
 /** A conversation needs the customer's account; a review without one cannot be messaged. */
 export const canMessageCustomer = (review) => Boolean(review.customer_user_id);
-export const CONVERSATION_SUBJECT_MAX = 255;
-export const CONVERSATION_BODY_MAX = 5000;
 
 const LANE_ORDER = { overdue: 0, open: 1, auto: 2, decided: 3 };
 export function sortByUrgency(reviews, now = Date.now()) {

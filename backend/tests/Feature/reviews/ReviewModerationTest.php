@@ -88,7 +88,13 @@ class ReviewModerationTest extends TestCase
         $this->signInPortal($this->createOnlineManager());
         $list = $this->getJson('/api/online-manager/reviews')->assertOk();
         // The board takes the reply limit and the auto-publish period from here, not from its own copy.
-        $list->assertJsonPath('data.rules', ['public_reply_max' => 1000, 'email_reply_min' => 10, 'auto_publish_days' => 7]);
+        $list->assertJsonPath('data.rules', [
+            'public_reply_max' => 1000,
+            'email_reply_min' => 10,
+            'conversation_subject_max' => 255,
+            'conversation_body_max' => 5000,
+            'auto_publish_days' => 7,
+        ]);
         $reviews = collect($list->json('data.reviews'))
             ->keyBy(fn (array $review): string => $review['source'].':'.$review['id']);
 

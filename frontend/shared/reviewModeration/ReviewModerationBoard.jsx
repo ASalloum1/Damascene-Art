@@ -30,7 +30,7 @@ import styles from './ReviewModerationBoard.module.css';
  * `status` is the host's list state: 'loading', 'error', 'empty' (no reviews at all) or
  * 'ready'. A search or filter that matches nothing keeps the toolbar and says so in the queue.
  * `api` holds updateStatus, savePublicReply, removePublicReply, startConversation and events.
- * `rules` is the review list response's `rules` (the reply limit and the auto-publish days).
+ * `rules` is the review list response's `rules` (the text limits and the auto-publish days).
  */
 export default function ReviewModerationBoard({ status, onRetry, ui, english, rules, ...props }) {
   return (

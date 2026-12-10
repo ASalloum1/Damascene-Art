@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Messaging;
 use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
 use App\Services\messaging\SupportConversationService;
+use App\Support\SupportConversationRules;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -48,8 +49,8 @@ class StaffSupportConversationController extends Controller
         return $this->handleRequestFailure(function () use ($request): JsonResponse {
             $data = $this->validateApiRequest($request, [
                 'customer_user_id' => ['required', 'integer', 'min:1'],
-                'subject' => ['required', 'string', 'max:255'],
-                'body' => ['nullable', 'string', 'max:5000'],
+                'subject' => ['required', 'string', 'max:'.SupportConversationRules::SUBJECT_MAX],
+                'body' => ['nullable', 'string', 'max:'.SupportConversationRules::BODY_MAX],
                 'image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
                 // Staff may also link the review a conversation is about (#96); customers may not.
                 'linked_type' => ['nullable', 'string', 'in:order,return_request,special_order,product_review,store_rating'],
@@ -83,7 +84,7 @@ class StaffSupportConversationController extends Controller
     {
         return $this->handleRequestFailure(function () use ($request, $conversation): JsonResponse {
             $data = $this->validateApiRequest($request, [
-                'body' => ['nullable', 'string', 'max:5000'],
+                'body' => ['nullable', 'string', 'max:'.SupportConversationRules::BODY_MAX],
                 'image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
             ]);
 

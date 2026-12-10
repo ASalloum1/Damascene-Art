@@ -3119,12 +3119,12 @@ Success shape:
         "support_conversation": null
       }
     ],
-    "rules": { "public_reply_max": 1000, "email_reply_min": 10, "auto_publish_days": 7 }
+    "rules": { "public_reply_max": 1000, "email_reply_min": 10, "conversation_subject_max": 255, "conversation_body_max": 5000, "auto_publish_days": 7 }
   }
 }
 ```
 
-- `rules` holds the public reply's maximum length, the email reply's minimum length and the days after which a waiting review publishes itself. The moderation board and the email reply form read them from here; the same values drive the validation of `public-reply` and `reply`.
+- `rules` holds the public reply's maximum length, the email reply's minimum length, the support conversation's subject and first-message limits, and the days after which a waiting review publishes itself. The moderation board and the email reply form read them from here; the same values drive the validation of `public-reply`, `reply` and the support conversation routes.
 - `customer` is the customer's name, or `null` when the review has no customer account. `product` is the product's name, or `null` for a store rating or a deleted product. Each screen names a missing one in its own language.
 - `status` is the one customers see: a pending review sent 7 or more days ago shows as `published`, with `auto_published: true`. The `status` filter uses it too.
 - `overdue` is true for a pending review past `decision_due_at`, 72 hours after `submitted_at`.
