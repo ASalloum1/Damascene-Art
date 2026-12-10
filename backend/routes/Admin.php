@@ -100,6 +100,7 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::post('order-fulfillment-tasks/{allocation}/shortage', [PortalController::class, 'reportOrderFulfillmentShortage']);
     Route::post('order-fulfillment-tasks/{allocation}/messages', [PortalController::class, 'addOrderFulfillmentMessage']);
     Route::get('coupons', [PortalController::class, 'coupons']);
+    Route::get('coupons/customers', [PortalController::class, 'couponCustomers']);
     Route::post('coupons', [PortalController::class, 'storeCoupon']);
     Route::put('coupons/{audience}/{coupon}', [PortalController::class, 'updateCoupon']);
     Route::delete('coupons/{audience}/{coupon}', [PortalController::class, 'destroyCoupon']);
@@ -108,6 +109,9 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::get('reviews', [PortalController::class, 'reviews']);
     Route::post('reviews/{source}/{review}/status', [PortalController::class, 'updateReviewStatus']);
     Route::post('reviews/{source}/{review}/reply', [PortalController::class, 'replyToReview']);
+    Route::post('reviews/{source}/{review}/public-reply', [PortalController::class, 'storeReviewPublicReply'])->whereNumber('review');
+    Route::delete('reviews/{source}/{review}/public-reply', [PortalController::class, 'destroyReviewPublicReply'])->whereNumber('review');
+    Route::get('reviews/{source}/{review}/events', [PortalController::class, 'reviewEvents'])->whereNumber('review');
     Route::get('notifications', [PortalController::class, 'notifications']);
     Route::post('notifications/{notification}/read', [PortalController::class, 'markNotificationRead']);
     Route::post('notifications/read-all', [PortalController::class, 'markAllNotificationsRead']);

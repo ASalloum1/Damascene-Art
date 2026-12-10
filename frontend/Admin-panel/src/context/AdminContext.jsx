@@ -35,10 +35,14 @@ function CookieAdminProvider({ children }) {
     if (response.ok || response.status === 401) window.location.replace('/staff/login');
   }, []);
   const retry = useCallback(() => staffSession.check(), []);
+  // A saved profile replaces the loaded one, so the header shows the new name at once.
+  const replaceProfile = useCallback((profile) => {
+    setProfileState((state) => (state.identityKey === identityKey && profile ? { ...state, profile } : state));
+  }, [identityKey]);
   const broadcastChannelKey = identity.user?.broadcast_channel_key ?? null;
   const value = useMemo(
-    () => ({ status, profile: profileState.profile, broadcastChannelKey, logout, retry }),
-    [status, profileState.profile, broadcastChannelKey, logout, retry],
+    () => ({ status, profile: profileState.profile, broadcastChannelKey, logout, retry, replaceProfile }),
+    [status, profileState.profile, broadcastChannelKey, logout, retry, replaceProfile],
   );
   return <AdminContext.Provider value={value}>{children}</AdminContext.Provider>;
 }

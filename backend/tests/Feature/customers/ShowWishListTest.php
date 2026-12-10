@@ -73,6 +73,8 @@ class ShowWishListTest extends TestCase
         $this->assertSame($latestWishList->id, $response->json('data.wish_lists.0.id'));
         $this->assertSame($secondProduct->id, $response->json('data.wish_lists.0.products_id'));
         $this->assertSame($secondProduct->name, $response->json('data.wish_lists.0.product.name'));
+        // The wishlist page shows each product's category by name.
+        $this->assertSame($secondProduct->category->name, $response->json('data.wish_lists.0.product.category.name'));
         $this->assertSame($firstWishList->id, $response->json('data.wish_lists.1.id'));
         $this->assertNotContains($otherCustomer->id, array_column($response->json('data.wish_lists'), 'customer_id'));
     }

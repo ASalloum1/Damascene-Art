@@ -72,6 +72,9 @@ export const storeApi = {
   markNotificationRead: (token, notificationId) => apiFetch(`${BASE}/notifications/${notificationId}/read`, { method: 'POST', token }),
   markAllNotificationsRead: (token) => apiFetch(`${BASE}/notifications/read-all`, { method: 'POST', token }),
   profile: (token, signal) => apiFetch(`${BASE}/profile`, { token, signal }),
+  updateProfile: (token, body) => apiFetch(`${BASE}/profile`, { method: 'PUT', body, token }),
+  // Success revokes every session of the account (#91), this one included.
+  updatePassword: (token, body) => apiFetch(`${BASE}/profile/password`, { method: 'PUT', body, token }),
   dashboard: (token, signal) => apiFetch(`${BASE}/dashboard`, { token, signal }),
   dailyLog: (token, query, signal) => apiFetch(`${BASE}/daily-log`, { query, token, signal }),
   messages: (token, signal) => apiFetch(`${BASE}/messages`, { token, signal }),
@@ -144,6 +147,7 @@ export const onlineManagerApi = {
   dashboard: (token, signal) => apiFetch(`${ONLINE_BASE}/dashboard`, { token, signal }),
   dailyLog: (token, query, signal) => apiFetch(`${ONLINE_BASE}/daily-log`, { query, token, signal }),
   coupons: (token, signal) => apiFetch(`${ONLINE_BASE}/coupons`, { token, signal }),
+  couponCustomers: (token, signal) => apiFetch(`${ONLINE_BASE}/coupons/customers`, { token, signal }),
   createCoupon: (token, body) => apiFetch(`${ONLINE_BASE}/coupons`, { method: 'POST', body, token }),
   updateCoupon: (token, audience, couponId, body) => apiFetch(`${ONLINE_BASE}/coupons/${audience}/${couponId}`, { method: 'PUT', body, token }),
   deleteCoupon: (token, audience, couponId) => apiFetch(`${ONLINE_BASE}/coupons/${audience}/${couponId}`, { method: 'DELETE', token }),
@@ -169,6 +173,9 @@ export const onlineManagerApi = {
   markNotificationRead: (token, notificationId) => apiFetch(`${ONLINE_BASE}/notifications/${notificationId}/read`, { method: 'POST', token }),
   markAllNotificationsRead: (token) => apiFetch(`${ONLINE_BASE}/notifications/read-all`, { method: 'POST', token }),
   profile: (token, signal) => apiFetch(`${ONLINE_BASE}/profile`, { token, signal }),
+  updateProfile: (token, body) => apiFetch(`${ONLINE_BASE}/profile`, { method: 'PUT', body, token }),
+  // Success revokes every session of the account (#91), this one included.
+  updatePassword: (token, body) => apiFetch(`${ONLINE_BASE}/profile/password`, { method: 'PUT', body, token }),
   returnRequests: (token, search = '', signal) => {
     const query = search ? `?${new URLSearchParams({ q: search })}` : '';
     return apiFetch(`${ONLINE_BASE}/return-requests${query}`, { token, signal });
@@ -187,8 +194,14 @@ export const onlineManagerApi = {
   myProductRequests: (token, signal) => apiFetch(`${ONLINE_BASE}/product-requests/mine`, { token, signal }),
   submitRestockRequest: (token, body) => apiFetch(`${ONLINE_BASE}/product-requests/restock`, { method: 'POST', body, token }),
   reviews: (token, signal) => apiFetch(`${ONLINE_BASE}/reviews`, { token, signal }),
-  updateReviewStatus: (token, source, reviewId, status) =>
-    apiFetch(`${ONLINE_BASE}/reviews/${source}/${reviewId}/status`, { method: 'POST', body: { status }, token }),
+  updateReviewStatus: (token, source, reviewId, { status, reason }) =>
+    apiFetch(`${ONLINE_BASE}/reviews/${source}/${reviewId}/status`, { method: 'POST', body: reason ? { status, reason } : { status }, token }),
+  saveReviewPublicReply: (token, source, reviewId, { text }) =>
+    apiFetch(`${ONLINE_BASE}/reviews/${source}/${reviewId}/public-reply`, { method: 'POST', body: { text }, token }),
+  removeReviewPublicReply: (token, source, reviewId) =>
+    apiFetch(`${ONLINE_BASE}/reviews/${source}/${reviewId}/public-reply`, { method: 'DELETE', token }),
+  reviewEvents: (token, source, reviewId, signal) =>
+    apiFetch(`${ONLINE_BASE}/reviews/${source}/${reviewId}/events`, { token, signal }),
   replyToReview: (token, source, reviewId, body) =>
     apiFetch(`${ONLINE_BASE}/reviews/${source}/${reviewId}/reply`, { method: 'POST', body, token }),
   locationStock: (token, productId) =>

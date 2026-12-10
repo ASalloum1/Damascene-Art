@@ -20,6 +20,7 @@ const SIZE_MAP = {
  * @param {ReactNode} children
  * @param {ReactNode} [footer] — custom footer
  * @param {boolean} [closeOnBackdrop=true]
+ * @param {string} [lang] — language of the dialog content; inherits the document language when omitted
  */
 export default function Modal({
   isOpen,
@@ -32,6 +33,7 @@ export default function Modal({
   closeLabel = 'إغلاق',
   theme,
   dir,
+  lang,
   variant,
 }) {
   const titleId = useId();
@@ -108,6 +110,7 @@ export default function Modal({
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         dir={dir}
+        lang={lang}
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}

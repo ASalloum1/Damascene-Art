@@ -91,7 +91,7 @@ test('the Admin add and edit windows show the scene section under the gallery an
   // «تعديل البطاقة»: live gallery, then the scene section, then the card fields.
   const row = main.getByRole('row').filter({ hasText: productName });
   await expect(row).toBeVisible({ timeout: 10_000 });
-  await row.getByRole('button', 'خيارات').tap();
+  await row.getByRole('button', 'Options').tap();
   await screen.getByRole('menuitem', 'Edit Card').tap();
   const edit = screen.getByRole('dialog', `Edit Card: ${productName}`);
   await expect(edit.getByRole('region', 'Manage Product Photos').getByRole('article')).toHaveCount(1, { timeout: 10_000 });

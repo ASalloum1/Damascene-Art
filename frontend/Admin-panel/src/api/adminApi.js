@@ -39,6 +39,9 @@ export const ENDPOINTS = {
   treasuryVarianceAdjustments: '/api/admin/treasury/variance-adjustments',
   treasuryReversals: '/api/admin/treasury/reversals',
   treasuryCount: (countId) => `/api/admin/treasury/counts/${countId}`,
+  coupons: '/api/admin/coupons',
+  couponCustomers: '/api/admin/coupons/customers',
+  coupon: (audience, couponId) => `/api/admin/coupons/${audience}/${couponId}`,
   users: '/api/admin/users',
   user: (userId) => `/api/admin/users/${userId}`,
   userStatus: (userId) => `/api/admin/users/${userId}/status`,
@@ -76,6 +79,8 @@ export const ENDPOINTS = {
   orderFulfillmentMessage: (allocationId) => `/api/admin/order-fulfillment-tasks/${allocationId}/messages`,
   reviews: '/api/admin/reviews',
   reviewStatus: (source, reviewId) => `/api/admin/reviews/${source}/${reviewId}/status`,
+  reviewPublicReply: (source, reviewId) => `/api/admin/reviews/${source}/${reviewId}/public-reply`,
+  reviewEvents: (source, reviewId) => `/api/admin/reviews/${source}/${reviewId}/events`,
   // The only category listing the backend has. It is public and returns
   // every category with its `store_id`; admin category routes (FR-012) do
   // not exist yet.
@@ -161,6 +166,46 @@ export function describeApiError(error, fallback = 'حدث خطأ غير متو�
 /** GET /api/admin/profile → { profile } */
 export function fetchProfile(options) {
   return request(ENDPOINTS.profile, options);
+}
+
+/** PUT /api/admin/profile { first_name, last_name, email, phone, address } → { profile } */
+export function updateProfile(fields) {
+  return request(ENDPOINTS.profile, { method: 'PUT', body: fields });
+}
+
+/**
+ * PUT /api/admin/profile/password { current_password, password, password_confirmation }.
+ * Success revokes every session of the account (#91), this one included.
+ */
+export function updatePassword(fields) {
+  return request(`${ENDPOINTS.profile}/password`, { method: 'PUT', body: fields });
+}
+
+// ── Coupons ────────────────────────────────────────────────────────────
+
+/** GET /api/admin/coupons → { coupons } (public and VIP) */
+export function fetchCoupons(signal) {
+  return request(ENDPOINTS.coupons, { signal });
+}
+
+/** GET /api/admin/coupons/customers → { customers: [{ id, name, email }] } (active customers) */
+export function fetchCouponCustomers(signal) {
+  return request(ENDPOINTS.couponCustomers, { signal });
+}
+
+/** POST /api/admin/coupons { name, code, type, value, audience, customer_ids?, is_active } → { coupon } */
+export function createCoupon(body) {
+  return request(ENDPOINTS.coupons, { method: 'POST', body });
+}
+
+/** PUT /api/admin/coupons/{audience}/{id} → { coupon } */
+export function updateCoupon(audience, couponId, body) {
+  return request(ENDPOINTS.coupon(audience, couponId), { method: 'PUT', body });
+}
+
+/** DELETE /api/admin/coupons/{audience}/{id} */
+export function deleteCoupon(audience, couponId) {
+  return request(ENDPOINTS.coupon(audience, couponId), { method: 'DELETE' });
 }
 
 // ── Dashboard ──────────────────────────────────────────────────────────
@@ -518,22 +563,39 @@ export function sendOrderFulfillmentMessage(allocationId, body) {
 
 // ── Reviews ────────────────────────────────────────────────────────────
 //
-// A review is { id, source ('product' | 'customer'), customer, product
-// (name, or 'تقييم عام' for a general store review), store (name | null),
-// rating (1-5), text, status ('published' | 'pending' | 'rejected'),
-// status_label, date }. `id` is only unique within its `source`.
+// A review is { id, source ('product' | 'customer'), customer (name, or null with
+// no customer account), product (name, or null for a store rating or a deleted
+// product), store (name | null), rating (1-5), text,
+// status ('published' | 'pending' | 'rejected'), status_label, date }, plus the
+// moderation fields in docs/api.md «Admin reviews». `id` is only unique within
+// its `source`.
 
 /** GET /api/admin/reviews → { reviews } */
 export function fetchReviews(options) {
   return request(ENDPOINTS.reviews, options);
 }
 
-/** POST /api/admin/reviews/{source}/{id}/status → { review } */
-export function updateReviewStatus(source, reviewId, status) {
+/** POST /api/admin/reviews/{source}/{id}/status → { review }. Hiding (`rejected`) needs a `reason`. */
+export function updateReviewStatus(source, reviewId, { status, reason }) {
   return request(ENDPOINTS.reviewStatus(source, reviewId), {
     method: 'POST',
-    body: { status },
+    body: reason ? { status, reason } : { status },
   });
+}
+
+/** POST /api/admin/reviews/{source}/{id}/public-reply → { review } */
+export function saveReviewPublicReply(source, reviewId, { text }) {
+  return request(ENDPOINTS.reviewPublicReply(source, reviewId), { method: 'POST', body: { text } });
+}
+
+/** DELETE /api/admin/reviews/{source}/{id}/public-reply → { review } */
+export function removeReviewPublicReply(source, reviewId) {
+  return request(ENDPOINTS.reviewPublicReply(source, reviewId), { method: 'DELETE' });
+}
+
+/** GET /api/admin/reviews/{source}/{id}/events → { events } */
+export function fetchReviewEvents(source, reviewId, options) {
+  return request(ENDPOINTS.reviewEvents(source, reviewId), options);
 }
 
 // ── Store expenses and vendor ledgers ──────────────────────────────────

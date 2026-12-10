@@ -13,7 +13,7 @@ export function Breadcrumb({ items = [], onNavigate }) {
               <button
                 type="button"
                 className={styles.link}
-                onClick={() => onNavigate?.(item.pageId)}
+                onClick={() => onNavigate?.(item.pageId, item.params)}
               >
                 {item.label}
               </button>

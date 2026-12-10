@@ -50,6 +50,38 @@ test('catalog source aborts its read after switching tabs', { session: 'customer
   }
 });
 
+test('catalog source shows an error with retry instead of placeholder products', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const header = screen.getByRole('banner');
+  const main = screen.getByRole('main');
+  const catalog = main.getByRole('listbox', 'اختر منتجًا');
+  let catalogReads = 0;
+
+  // Only the first read fails; the retry reaches the seeded backend.
+  await browser.route(/\/api\/customers\/products$/, async (route) => {
+    catalogReads += 1;
+    if (catalogReads === 1) {
+      await route.fulfill({ status: 503, json: { message: 'Service unavailable' } });
+      return;
+    }
+    await route.continue();
+  });
+
+  await app.open('/');
+  await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'محرّر المشهد').tap();
+  await main.getByRole('tab', 'من الكتالوج').tap();
+
+  const failure = main.getByRole('alert');
+  await expect(failure).toContainText('تعذّر تحميل المنتجات', { timeout: 10_000 });
+  // A failed read must not offer the old static placeholder products.
+  await expect(catalog.getByRole('option')).toHaveCount(0);
+
+  await failure.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(catalog.getByRole('option', 'Copper Tray')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('alert')).toHaveCount(0);
+  expect(catalogReads).toBe(2);
+});
+
 test('scene handoff sends keepalive before navigation and survives a missing CSRF cookie', { session: 'customer' }, async ({ app, browser, screen }) => {
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
@@ -375,6 +407,7 @@ test('the scene editor and custom order page work in English at 390×844 with 0-
   await main.getByLabel('Scene description').fill('Put the piece on a marble table in morning light');
   await main.getByRole('button', 'Generate Scene').tap();
   await expect(main.getByRole('img', 'Generated scene')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('region', 'Generation history').getByRole('heading', 'My previous generations')).toBeVisible();
   const editorText = await main.textContent() ?? '';
   expect(/[٠-٩۰-۹]/.test(editorText)).toBe(false);
   expect(await browser.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);

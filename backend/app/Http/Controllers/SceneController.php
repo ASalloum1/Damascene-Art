@@ -49,6 +49,9 @@ class SceneController extends Controller
 
     public const NOT_FOUND_MESSAGE = 'لم يتم العثور على هذا المشهد.';
 
+    /** How many saved edits «توليداتي السابقة» shows. */
+    public const RECENT_CUSTOMER_EDITS = 3;
+
     public function __construct(
         private readonly SceneGenerationService $sceneService,
     ) {}
@@ -62,6 +65,30 @@ class SceneController extends Controller
         }
 
         return response()->json(['themes' => $themes]);
+    }
+
+    /**
+     * «توليداتي السابقة» in the scene editor: the customer's latest edits, newest first. The
+     * limit is for display only; older edits stay saved (one may back a custom order).
+     */
+    public function recentCustomerEdits(Request $request): JsonResponse
+    {
+        $edits = CustomerSceneEdit::query()
+            ->where('customer_id', $request->user()->customer->id)
+            ->select(['id', 'image_path', 'prompt'])
+            ->lazyByIdDesc(self::RECENT_CUSTOMER_EDITS)
+            // A lost image would be a broken thumbnail, so the next older edit takes its place.
+            ->filter(fn (CustomerSceneEdit $edit): bool => $this->sceneService->imageExists($edit))
+            ->take(self::RECENT_CUSTOMER_EDITS)
+            ->map(fn (CustomerSceneEdit $edit): array => [
+                'id' => $edit->id,
+                'image_url' => $this->sceneService->imageUrl($edit),
+                'prompt' => $edit->prompt,
+            ])
+            ->values()
+            ->all();
+
+        return response()->json(['edits' => $edits]);
     }
 
     public function storeCustomerEdit(StoreCustomerSceneEditRequest $request): JsonResponse

@@ -13,6 +13,7 @@ import styles from './SelectField.module.css';
  * @param {string} [error]
  * @param {boolean} [required=false]
  * @param {boolean} [disabled=false]
+ * @param {string} [ariaLabel] — the select's name when no label is shown
  */
 export default function SelectField({
   label,
@@ -25,6 +26,7 @@ export default function SelectField({
   disabled = false,
   id,
   name,
+  ariaLabel,
 }) {
   const reactId = useId();
   const selectId = id || reactId;
@@ -45,6 +47,7 @@ export default function SelectField({
           onChange={onChange}
           disabled={disabled}
           required={required}
+          aria-label={label ? undefined : ariaLabel}
           aria-invalid={!!error}
           className={[styles.select, error ? styles.selectError : '']
             .filter(Boolean)

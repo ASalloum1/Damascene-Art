@@ -25,6 +25,8 @@ export const API_CONFIG = {
     // edit without coordinated changes to the integration doc.
     sceneCustomerEdit: '/api/customers/scene/customer-edit',
     sceneCustomerEditUsedInOrder: (id) => `/api/customers/scene/customer-edit/${id}/used-in-order`,
+    // «توليداتي السابقة»: the customer's latest saved edits (docs/api.md).
+    sceneCustomerEdits: '/api/customers/scene/customer-edits',
   },
 
   // Request headers

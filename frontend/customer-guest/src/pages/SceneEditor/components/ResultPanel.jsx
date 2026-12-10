@@ -46,7 +46,7 @@ async function downloadAsBlob(url, id) {
 
 export function ResultPanel({
   generating = false,
-  result, // { id, image_url } or null
+  result, // { id, image_url, prompt } or null
   onUseForCustomOrder,
   errorMessage,
   t = sceneEditorCopy(false),

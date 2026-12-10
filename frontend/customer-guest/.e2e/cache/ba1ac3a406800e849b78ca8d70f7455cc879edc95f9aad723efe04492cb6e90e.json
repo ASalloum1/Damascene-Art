@@ -1,6 +1,6 @@
 {
   "schemaVersion": "trace-1",
-  "createdAt": "2026-12-06T01:24:43.393Z",
+  "createdAt": "2026-12-10T07:35:16.156Z",
   "payload": {
     "actions": [
       {
@@ -29,7 +29,7 @@
       "provider": "chatgpt.responses",
       "model": "gpt-6-luna"
     },
-    "summary": "Opened Mosaic Mirror; the product details page is displayed at /products/1 with product title, price, availability, and purchase controls.",
+    "summary": "Mosaic Mirror product details are open at /products/1, showing its title, image, price, availability, and product actions.",
     "startPath": "/shop?page=2",
     "endPath": "/products/1",
     "endAnchors": [
@@ -44,21 +44,23 @@
         "text": "متوفر"
       },
       {
-        "text": "(48)"
+        "role": "image",
+        "name": "٥ من ٥ نجوم"
+      },
+      {
+        "text": "٥٫٠"
+      },
+      {
+        "role": "link",
+        "name": "تقييم واحد"
+      },
+      {
+        "role": "link",
+        "name": "اكتب تقييمك"
       },
       {
         "role": "button",
         "name": "تقليل الكمية"
-      },
-      {
-        "role": "button",
-        "name": "زيادة الكمية"
-      },
-      {
-        "text": "أضف للسلة"
-      },
-      {
-        "text": "أضف للمفضلة"
       }
     ],
     "goneAnchors": [
@@ -95,7 +97,7 @@
         "name": "Damascene Art Downtown"
       }
     ],
-    "endWaitMs": 12345,
+    "endWaitMs": 10182,
     "keyedBy": {
       "cacheSchema": "trace-1",
       "policyVersion": "conservative/6",

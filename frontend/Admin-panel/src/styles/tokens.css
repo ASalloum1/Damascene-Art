@@ -37,7 +37,8 @@
 
   /* ── Text Colors ── */
   --color-text-primary:   #2C2C2C;
-  --color-text-secondary: #7A7A7A;
+  /* At least 4.5:1 on white and on the cream page and card backgrounds (owner, #96). */
+  --color-text-secondary: #6A625C;
   --color-text-on-navy:   #FFFFFF;
   --color-text-on-gold:   #1A1F3A;
 

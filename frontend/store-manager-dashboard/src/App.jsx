@@ -63,7 +63,6 @@ const ReviewsPage = lazy(() => import('./pages/ReviewsPage.jsx'));
 const CouponsPage = lazy(() => import('./pages/CouponsPage.jsx'));
 const MessagesPage = lazy(() => import('./pages/MessagesPage.jsx'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage.jsx'));
-const OnlineManagerProfilePage = lazy(() => import('./pages/OnlineManagerProfilePage.jsx'));
 
 const PAGES = {
   dashboard: DashboardPage,
@@ -308,9 +307,7 @@ function Dashboard() {
 
   const activePageId = routeState.status === 'ok' ? routeState.route.id : null;
   const activeNavItem = navigationItems.find((item) => item.id === activePageId);
-  const ActivePage = activePageId
-    ? (isOnlineManager && activePageId === 'profile' ? OnlineManagerProfilePage : PAGES[activePageId])
-    : null;
+  const ActivePage = activePageId ? PAGES[activePageId] : null;
 
   const navigationOptions = useMemo(
     () => buildNavigationOptions(routeState, locationTick),

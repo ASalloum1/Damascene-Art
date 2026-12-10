@@ -6,12 +6,14 @@ use App\Mail\ReviewReplyMail;
 use App\Models\Admin;
 use App\Models\Cart;
 use App\Models\ContactUs;
+use App\Models\Conversation;
 use App\Models\Coupon;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\ProductCart;
 use App\Models\RateFeedback;
 use App\Models\RateFeedbackProduct;
+use App\Models\ReviewModerationEvent;
 use App\Models\SpecialCoupon;
 use App\Models\SpecialOrder;
 use App\Models\StockTransfer;
@@ -19,10 +21,13 @@ use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\SystemNotification;
 use App\Models\User;
+use App\Services\Auth\PortalActorAccess;
 use App\Services\Auth\RevokeUserCredentials;
 use App\Services\shared\NotificationService;
 use App\Services\shared\ProductImageGalleryService;
 use App\Support\ApiPresenter;
+use App\Support\ReviewVisibility;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -670,16 +675,10 @@ class BackofficeService
         $creatorUserId = $actor?->id ?? $admin?->user_id;
 
         if (($data['audience'] ?? 'public') === 'vip') {
-            $customerId = $data['customer_ids'][0] ?? null;
-
-            if (! $customerId) {
-                throw new HttpException(422, 'A VIP coupon requires at least one customer.');
-            }
-
             $coupon = SpecialCoupon::query()->create([
                 'admin_id' => $admin?->id,
                 'created_by_user_id' => $creatorUserId,
-                'customer_id' => $customerId,
+                'customer_id' => $data['customer_ids'][0],
                 'name' => $data['name'],
                 'code' => strtoupper($data['code']),
                 'type' => $data['type'],
@@ -709,13 +708,9 @@ class BackofficeService
      */
     public function updateCoupon(string $audience, int $couponId, array $data, ?Admin $admin = null): array
     {
-        if ($audience === 'vip') {
-            $coupon = SpecialCoupon::query()->find($couponId);
+        $coupon = $this->findCoupon($audience, $couponId);
 
-            if (! $coupon) {
-                throw new HttpException(404, 'Coupon not found.');
-            }
-
+        if ($coupon instanceof SpecialCoupon) {
             $coupon->forceFill([
                 'admin_id' => $coupon->admin_id ?? $admin?->id,
                 'customer_id' => $data['customer_ids'][0] ?? $coupon->customer_id,
@@ -727,12 +722,6 @@ class BackofficeService
             ])->save();
 
             return $this->mapCoupon($coupon->fresh(['admin.user', 'customer.user']), 'vip');
-        }
-
-        $coupon = Coupon::query()->find($couponId);
-
-        if (! $coupon) {
-            throw new HttpException(404, 'Coupon not found.');
         }
 
         $coupon->forceFill([
@@ -749,13 +738,62 @@ class BackofficeService
 
     public function deleteCoupon(string $audience, int $couponId): void
     {
-        $deleted = $audience === 'vip'
-            ? SpecialCoupon::query()->whereKey($couponId)->delete()
-            : Coupon::query()->whereKey($couponId)->delete();
+        $this->findCoupon($audience, $couponId)->delete();
+    }
 
-        if (! $deleted) {
+    public function findCoupon(string $audience, int $couponId): Coupon|SpecialCoupon
+    {
+        $coupon = match ($audience) {
+            'public' => Coupon::query()->find($couponId),
+            'vip' => SpecialCoupon::query()->find($couponId),
+            default => null,
+        };
+
+        if (! $coupon) {
             throw new HttpException(404, 'Coupon not found.');
         }
+
+        return $coupon;
+    }
+
+    /**
+     * Whether another coupon, public or VIP, already uses this code.
+     */
+    public function couponCodeTaken(string $code, ?string $exceptAudience = null, ?int $exceptId = null): bool
+    {
+        $normalized = strtoupper(trim($code));
+
+        return Coupon::query()
+            ->whereRaw('upper(code) = ?', [$normalized])
+            ->when($exceptAudience === 'public', fn ($query) => $query->whereKeyNot($exceptId))
+            ->exists()
+            || SpecialCoupon::query()
+                ->whereRaw('upper(code) = ?', [$normalized])
+                ->when($exceptAudience === 'vip', fn ($query) => $query->whereKeyNot($exceptId))
+                ->exists();
+    }
+
+    /**
+     * Active customers a VIP coupon can be issued to.
+     *
+     * @return array<int, array{id: int, name: string, email: string}>
+     */
+    public function couponCustomers(): array
+    {
+        return Customer::query()
+            ->with('user')
+            ->get()
+            ->filter(fn (Customer $customer): bool => $customer->user !== null
+                && $customer->user->type === 'customers'
+                && PortalActorAccess::isActive($customer->user))
+            ->map(fn (Customer $customer): array => [
+                'id' => $customer->id,
+                'name' => ApiPresenter::fullName($customer->user->first_name, $customer->user->last_name) ?: $customer->user->email,
+                'email' => $customer->user->email,
+            ])
+            ->sortBy(fn (array $customer): string => mb_strtolower($customer['name']))
+            ->values()
+            ->all();
     }
 
     /**
@@ -816,57 +854,111 @@ class BackofficeService
     }
 
     /**
-     * @param  array<string, mixed>  $data
+     * Publish or hide a review. Hiding keeps the customer's text and records the reason (ADR 0031).
+     *
+     * @param  array{status?: string, reason?: string|null}  $data
      * @return array<string, mixed>
      */
-    public function updateReviewStatus(string $source, int $reviewId, array $data, ?Store $store = null): array
+    public function updateReviewStatus(string $source, int $reviewId, array $data, ?Store $store = null, ?User $actor = null): array
     {
-        if (! in_array($source, ['customer', 'product'], true)) {
-            throw new HttpException(404, 'Review not found.');
-        }
-
+        $review = $this->findReview($source, $reviewId, $store);
         $status = ApiPresenter::normalizeReviewStatus((string) ($data['status'] ?? 'published'));
+        $reason = $status === 'rejected' ? ($data['reason'] ?? null) : null;
 
-        if ($source === 'customer') {
-            $review = RateFeedback::query()->with('customer.user')->find($reviewId);
-
-            if (! $review) {
-                throw new HttpException(404, 'Review not found.');
-            }
-
+        DB::transaction(function () use ($review, $status, $reason, $actor): void {
             $review->forceFill([
                 'status' => $status,
+                'moderation_reason' => $reason,
+                'moderated_at' => now(),
+                'moderated_by' => $actor?->id,
             ])->save();
+            ReviewModerationEvent::record($review, $this->moderationAction($status), $actor?->id, $reason);
+        });
 
-            return $this->mapGeneralReview($review);
+        return $this->mapReview($source, $review->fresh($this->reviewRelations($source)));
+    }
+
+    /**
+     * Set the store's public reply under a review, or remove it with a null text.
+     *
+     * @return array<string, mixed>
+     */
+    public function setReviewPublicReply(string $source, int $reviewId, ?string $text, User $actor): array
+    {
+        $review = $this->findReview($source, $reviewId);
+        $text = $text === null ? null : trim($text);
+        $hadReply = filled($review->public_reply);
+
+        // Nobody sees a hidden review, so it takes no new reply; an earlier one may still be removed (ADR 0031).
+        if ($text !== null && ReviewVisibility::effectiveStatus($review) === 'rejected') {
+            throw new HttpException(422, 'A hidden review takes no public reply.');
         }
 
-        $review = RateFeedbackProduct::query()
-            ->with(['product.category.store', 'customer.user'])
-            ->find($reviewId);
-
-        if (! $review || ($store && $review->product?->category?->store_id !== $store->id)) {
-            throw new HttpException(404, 'Review not found.');
+        if ($text !== null || $hadReply) {
+            DB::transaction(function () use ($review, $text, $actor, $hadReply): void {
+                $review->forceFill([
+                    'public_reply' => $text,
+                    'public_reply_at' => $text === null ? null : now(),
+                    'public_reply_by' => $text === null ? null : $actor->id,
+                ])->save();
+                $action = match (true) {
+                    $text === null => 'reply_removed',
+                    $hadReply => 'reply_updated',
+                    default => 'reply_added',
+                };
+                ReviewModerationEvent::record($review, $action, $actor->id);
+            });
         }
 
-        $review->forceFill([
-            'status' => $status,
-        ])->save();
+        return $this->mapReview($source, $review->fresh($this->reviewRelations($source)));
+    }
 
-        return $this->mapProductReview($review);
+    /**
+     * @return list<array{action: string, reason: string|null, actor: string|null, at: string|null}>
+     */
+    public function reviewEvents(string $source, int $reviewId): array
+    {
+        $review = $this->findReview($source, $reviewId);
+
+        $events = ReviewModerationEvent::query()
+            ->where('review_type', $review instanceof RateFeedbackProduct ? 'product' : 'store')
+            ->where('review_id', $review->getKey())
+            ->with('actor')
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (ReviewModerationEvent $event): array => [
+                'action' => $event->action,
+                'reason' => $event->reason,
+                // A customer's edit names the role, as the 7-day rule's row says `system`; staff rows name the person.
+                'actor' => match (true) {
+                    $event->action === 'customer_edit' => 'customer',
+                    $event->actor !== null => ApiPresenter::fullName($event->actor->first_name, $event->actor->last_name),
+                    default => null,
+                },
+                'at' => $event->created_at?->toIso8601String(),
+            ]);
+
+        // The 7-day rule writes no row; while its publication stands, the log shows it at the moment it took effect.
+        if (ReviewVisibility::autoPublished($review)) {
+            $events->push([
+                'action' => 'auto_published',
+                'reason' => null,
+                'actor' => 'system',
+                'at' => ReviewVisibility::submittedAt($review)?->copy()->addDays(ReviewVisibility::AUTO_PUBLISH_DAYS)->toIso8601String(),
+            ]);
+        }
+
+        return $events->sortBy('at')->values()->all();
     }
 
     /** @param array{subject:string,message:string} $data @return array{sent:bool} */
     public function replyToReview(string $source, int $reviewId, array $data): array
     {
-        $review = match ($source) {
-            'customer' => RateFeedback::query()->with('customer.user')->find($reviewId),
-            'product' => RateFeedbackProduct::query()->with('customer.user')->find($reviewId),
-            default => null,
-        };
+        $review = $this->findReview($source, $reviewId);
 
-        $recipient = $review?->customer?->user;
-        if (! $review || ! $recipient?->email) {
+        $recipient = $review->customer?->user;
+        if (! $recipient?->email) {
             throw new HttpException(404, 'Review not found.');
         }
 
@@ -1550,21 +1642,23 @@ class BackofficeService
     private function reviewItems(?Store $store = null): Collection
     {
         $productReviews = RateFeedbackProduct::query()
-            ->with(['product.category.store', 'customer.user'])
+            ->with($this->reviewRelations('product'))
             ->when($store, fn ($query) => $query->whereHas('product.category', fn ($categoryQuery) => $categoryQuery->where('store_id', $store->id)))
             ->latest('id')
-            ->get()
-            ->map(fn (RateFeedbackProduct $review): array => $this->mapProductReview($review));
+            ->get();
+        $productLinks = $this->reviewLinks('product', $productReviews->modelKeys());
+        $productReviews = $productReviews->map(fn (RateFeedbackProduct $review): array => $this->mapProductReview($review, $productLinks));
 
         if ($store) {
             return $productReviews;
         }
 
         $generalReviews = RateFeedback::query()
-            ->with('customer.user')
+            ->with($this->reviewRelations('customer'))
             ->latest('id')
-            ->get()
-            ->map(fn (RateFeedback $review): array => $this->mapGeneralReview($review));
+            ->get();
+        $generalLinks = $this->reviewLinks('customer', $generalReviews->modelKeys());
+        $generalReviews = $generalReviews->map(fn (RateFeedback $review): array => $this->mapGeneralReview($review, $generalLinks));
 
         return $productReviews->concat($generalReviews)->sortByDesc('date')->values();
     }
@@ -1572,45 +1666,156 @@ class BackofficeService
     /**
      * @return array<string, mixed>
      */
-    private function mapProductReview(RateFeedbackProduct $review): array
+    private function mapProductReview(RateFeedbackProduct $review, ?array $links = null): array
     {
-        $customerName = $review->customer?->user
-            ? ApiPresenter::fullName($review->customer->user->first_name, $review->customer->user->last_name)
-            : 'عميل غير محدد';
-
+        // A review without a customer account or a product sends null: the
+        // staff screens name it in their own language.
         return [
             'id' => $review->id,
             'source' => 'product',
-            'customer' => $customerName,
+            'customer' => ApiPresenter::fullName($review->customer?->user?->first_name, $review->customer?->user?->last_name) ?: null,
             'email' => $review->customer?->user?->email,
-            'product' => $review->product?->name ?? 'منتج محذوف',
+            'product' => $review->product?->name,
             'store' => $review->product?->category?->store?->name,
             'rating' => (int) ($review->rate ?? 0),
             'text' => $review->feedback,
-            'status' => ApiPresenter::normalizeReviewStatus($review->status),
-            'status_label' => ApiPresenter::reviewStatusLabel($review->status),
             'date' => $review->created_at,
+            ...$this->reviewModerationFields($review, $links ?? $this->reviewLinks('product', [$review->id])),
         ];
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function mapGeneralReview(RateFeedback $review): array
+    private function mapGeneralReview(RateFeedback $review, ?array $links = null): array
     {
         return [
             'id' => $review->id,
             'source' => 'customer',
-            'customer' => ApiPresenter::fullName($review->customer?->user?->first_name, $review->customer?->user?->last_name) ?: 'عميل',
+            'customer' => ApiPresenter::fullName($review->customer?->user?->first_name, $review->customer?->user?->last_name) ?: null,
             'email' => $review->customer?->user?->email,
-            'product' => 'تقييم عام',
+            'product' => null,
             'store' => null,
             'rating' => (int) ($review->rate ?? 0),
             'text' => $review->feedback,
-            'status' => ApiPresenter::normalizeReviewStatus($review->status),
-            'status_label' => ApiPresenter::reviewStatusLabel($review->status),
             'date' => $review->created_at,
+            ...$this->reviewModerationFields($review, $links ?? $this->reviewLinks('customer', [$review->id])),
         ];
+    }
+
+    /**
+     * For each review: when its customer last edited it, and the newest support conversation staff linked to it.
+     *
+     * @param  list<int>  $reviewIds
+     * @return array{edited: array<int, string>, conversations: array<int, array{id: int, status: string, last_message_at: string|null}>}
+     */
+    private function reviewLinks(string $source, array $reviewIds): array
+    {
+        if ($reviewIds === []) {
+            return ['edited' => [], 'conversations' => []];
+        }
+
+        $edited = ReviewModerationEvent::query()
+            ->where('review_type', $source === 'product' ? 'product' : 'store')
+            ->whereIn('review_id', $reviewIds)
+            ->where('action', 'customer_edit')
+            ->groupBy('review_id')
+            ->selectRaw('review_id, MAX(created_at) as edited_at')
+            ->pluck('edited_at', 'review_id')
+            ->map(fn ($at): string => Carbon::parse($at)->toIso8601String())
+            ->all();
+
+        $conversations = Conversation::query()
+            ->where('linked_type', $source === 'product' ? 'product_review' : 'store_rating')
+            ->whereIn('linked_id', $reviewIds)
+            ->orderBy('id')
+            ->get(['id', 'linked_id', 'status', 'last_message_at'])
+            ->keyBy('linked_id')
+            ->map(fn (Conversation $conversation): array => [
+                'id' => (int) $conversation->id,
+                'status' => (string) $conversation->status,
+                'last_message_at' => $conversation->last_message_at?->toIso8601String(),
+            ])
+            ->all();
+
+        return ['edited' => $edited, 'conversations' => $conversations];
+    }
+
+    /**
+     * The status customers see, the 72-hour deadline and the last staff decision (ADR 0031).
+     *
+     * @return array<string, mixed>
+     */
+    private function reviewModerationFields(RateFeedback|RateFeedbackProduct $review, array $links): array
+    {
+        $status = ReviewVisibility::effectiveStatus($review);
+        $storedStatus = ApiPresenter::normalizeReviewStatus($review->status);
+
+        return [
+            'status' => $status,
+            'status_label' => ApiPresenter::reviewStatusLabel($status),
+            'submitted_at' => ReviewVisibility::submittedAt($review)?->toIso8601String(),
+            'auto_published' => ReviewVisibility::autoPublished($review),
+            'decision_due_at' => ReviewVisibility::decisionDueAt($review)?->toIso8601String(),
+            'auto_publish_at' => ReviewVisibility::autoPublishAt($review)?->toIso8601String(),
+            'overdue' => ReviewVisibility::overdue($review),
+            'moderation' => $review->moderated_at ? [
+                'action' => $this->moderationAction($storedStatus),
+                'reason' => $review->moderation_reason,
+                'by' => $review->moderator ? ApiPresenter::fullName($review->moderator->first_name, $review->moderator->last_name) : null,
+                'at' => $review->moderated_at->toIso8601String(),
+            ] : null,
+            'public_reply' => filled($review->public_reply) ? [
+                'text' => $review->public_reply,
+                'by' => $review->publicReplier ? ApiPresenter::fullName($review->publicReplier->first_name, $review->publicReplier->last_name) : null,
+                'at' => $review->public_reply_at?->toIso8601String(),
+            ] : null,
+            'customer_user_id' => $review->customer?->user_id,
+            'edited_at' => $links['edited'][$review->getKey()] ?? null,
+            'support_conversation' => $links['conversations'][$review->getKey()] ?? null,
+        ];
+    }
+
+    private function moderationAction(string $status): string
+    {
+        return match ($status) {
+            'rejected' => 'hidden',
+            'published' => 'published',
+            default => 'returned_to_review',
+        };
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function reviewRelations(string $source): array
+    {
+        return $source === 'product'
+            ? ['product.category.store', 'customer.user', 'moderator', 'publicReplier']
+            : ['customer.user', 'moderator', 'publicReplier'];
+    }
+
+    private function findReview(string $source, int $reviewId, ?Store $store = null): RateFeedback|RateFeedbackProduct
+    {
+        $review = match ($source) {
+            'customer' => $store ? null : RateFeedback::query()->with($this->reviewRelations($source))->find($reviewId),
+            'product' => RateFeedbackProduct::query()->with($this->reviewRelations($source))->find($reviewId),
+            default => null,
+        };
+
+        if (! $review || ($store && $review->product?->category?->store_id !== $store->id)) {
+            throw new HttpException(404, 'Review not found.');
+        }
+
+        return $review;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function mapReview(string $source, RateFeedback|RateFeedbackProduct $review): array
+    {
+        return $source === 'product' ? $this->mapProductReview($review) : $this->mapGeneralReview($review);
     }
 
     /**

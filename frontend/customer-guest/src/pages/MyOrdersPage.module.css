@@ -34,6 +34,7 @@
 
 .item {
   display: flex;
+  flex-wrap: wrap; /* the store rating row (StoreFeedbackRowSlot) takes its own line */
   justify-content: space-between;
   align-items: center;
   gap: var(--space-4);

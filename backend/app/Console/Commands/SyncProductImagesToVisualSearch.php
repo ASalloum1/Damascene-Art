@@ -4,8 +4,7 @@ namespace App\Console\Commands;
 
 use App\Exceptions\UnreadableGalleryImageException;
 use App\Models\ProductImage;
-use App\Services\shared\ExternalProductImageFetcher;
-use App\Support\ProductImagePath;
+use App\Services\shared\GalleryImageReader;
 use Illuminate\Console\Command;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
@@ -13,7 +12,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Throwable;
 
 class SyncProductImagesToVisualSearch extends Command
@@ -28,7 +26,7 @@ class SyncProductImagesToVisualSearch extends Command
 
     protected $description = 'Synchronize product gallery images with the visual-search index';
 
-    public function __construct(private readonly ExternalProductImageFetcher $externalImageFetcher)
+    public function __construct(private readonly GalleryImageReader $galleryImageReader)
     {
         parent::__construct();
     }
@@ -171,36 +169,7 @@ class SyncProductImagesToVisualSearch extends Command
             return null;
         }
 
-        $path = ProductImagePath::resolveStoragePath($image->image_path);
-        $scheme = parse_url($path, PHP_URL_SCHEME);
-        if (is_string($scheme) && $scheme !== '') {
-            $payload = $this->externalImageFetcher->fetch($path);
-            $bytes = $payload['bytes'];
-            $mime = $payload['mime'];
-        } else {
-            if (! Storage::disk('public')->exists($path)) {
-                throw new UnreadableGalleryImageException('The gallery image file is missing from public storage.');
-            }
-
-            $bytes = Storage::disk('public')->get($path);
-            if (! is_string($bytes)) {
-                throw new UnreadableGalleryImageException('The gallery image file could not be read from public storage.');
-            }
-            if (strlen($bytes) > ExternalProductImageFetcher::MAX_BYTES) {
-                throw new UnreadableGalleryImageException('The gallery image exceeds the visual-search size limit.');
-            }
-            $mime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($bytes);
-            if (! in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
-                throw new UnreadableGalleryImageException('The gallery image is not a supported image.');
-            }
-        }
-
-        $extension = match ($mime) {
-            'image/jpeg' => 'jpg',
-            'image/png' => 'png',
-            'image/webp' => 'webp',
-            default => throw new \RuntimeException('The gallery image is not a supported image.'),
-        };
+        ['bytes' => $bytes, 'mime' => $mime, 'extension' => $extension] = $this->galleryImageReader->read($image);
 
         return $this->visualSearchClient()
             ->attach('file', $bytes, 'product-image-'.$image->id.'.'.$extension, ['Content-Type' => $mime])
