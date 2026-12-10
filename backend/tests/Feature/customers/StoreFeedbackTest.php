@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\RateFeedback;
 use App\Models\User;
 use App\Services\customers\CustomerReviewService;
+use App\Support\ReviewVisibility;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
@@ -84,23 +85,27 @@ class StoreFeedbackTest extends TestCase
         $this->assertNull($orders[$processing->id]['store_review']);
     }
 
-    public function test_the_home_page_shows_the_newest_visible_store_ratings_that_have_text(): void
+    public function test_the_home_page_shows_the_newest_visible_store_ratings_of_received_orders_that_have_text(): void
     {
         $this->freezeSecond();
+        $waitedAWeek = now()->subDays(ReviewVisibility::AUTO_PUBLISH_DAYS + 1);
         [, $rama] = $this->customer('Rama', 'Ali', 'rama@example.com');
         [, $omar] = $this->customer('Omar', 'Khaled', 'omar@example.com');
         [, $lina] = $this->customer('Lina', 'Saad', 'lina@example.com');
-        $this->storeReview($rama, 5, 'Beautiful wrapping.', 'published', now()->subDays(3));
-        $this->storeReview($omar, 3, 'Slow courier.', 'pending', now()->subDays(8));
-        $this->storeReview($lina, 4, 'Not decided yet.', 'pending', now()->subDay());
-        $this->storeReview($lina, 1, 'Call me on 0999.', 'rejected', now()->subDays(9));
-        $this->storeReview($lina, 5, null, 'published', now());
+        $this->storeReview($rama, 5, 'Beautiful wrapping.', 'published', now()->subDays(3), $this->order($rama, 'completed'));
+        $this->storeReview($omar, 3, 'Slow courier.', 'pending', $waitedAWeek, $this->order($omar, 'returned'));
+        $this->storeReview($lina, 4, 'Not decided yet.', 'pending', now()->subDay(), $this->order($lina, 'completed'));
+        $this->storeReview($lina, 1, 'Call me on 0999.', 'rejected', $waitedAWeek, $this->order($lina, 'completed'));
+        $this->storeReview($lina, 5, null, 'published', now(), $this->order($lina, 'completed'));
+        $this->storeReview($lina, 5, '   ', 'published', now(), $this->order($lina, 'completed'));
+        // No received order behind it: an older rating, or one from before store ratings were tied to orders.
+        $this->storeReview($lina, 5, 'Rated before any delivery.', 'published', now());
 
         $this->getJson('/api/customers/store-feedback/highlights')
             ->assertOk()
             ->assertJsonPath('data.reviews', [
                 ['author' => 'Rama A.', 'rating' => 5, 'text' => 'Beautiful wrapping.', 'submitted_at' => now()->subDays(3)->toIso8601String()],
-                ['author' => 'Omar K.', 'rating' => 3, 'text' => 'Slow courier.', 'submitted_at' => now()->subDays(8)->toIso8601String()],
+                ['author' => 'Omar K.', 'rating' => 3, 'text' => 'Slow courier.', 'submitted_at' => $waitedAWeek->toIso8601String()],
             ]);
     }
 
@@ -128,10 +133,11 @@ class StoreFeedbackTest extends TestCase
         ]);
     }
 
-    private function storeReview(Customer $customer, int $rate, ?string $text, string $status, $submittedAt): RateFeedback
+    private function storeReview(Customer $customer, int $rate, ?string $text, string $status, $submittedAt, ?Cart $order = null): RateFeedback
     {
         return RateFeedback::query()->forceCreate([
             'customer_id' => $customer->id,
+            'cart_id' => $order?->id,
             'rate' => $rate,
             'feedback' => $text,
             'status' => $status,

@@ -74,6 +74,11 @@ class ReviewModerationTest extends TestCase
         [$product, $customer] = $this->productAndCustomer();
         $waitedAWeek = $this->productReview($product, $customer, 'pending', now()->subDays(ReviewVisibility::AUTO_PUBLISH_DAYS + 1));
         $overdue = $this->productReview($product, $customer, 'pending', now()->subHours(ReviewVisibility::DECISION_HOURS + 1));
+        // With no customer behind it, nobody can show it came from a received order, so it never publishes itself.
+        $anonymous = RateFeedbackProduct::query()->forceCreate([
+            'product_id' => $product->id, 'rate' => 5, 'feedback' => 'Seeded sample.', 'status' => 'pending',
+            'submitted_at' => now()->subDays(ReviewVisibility::AUTO_PUBLISH_DAYS + 1),
+        ]);
         $fresh = $this->productReview($product, $customer, 'pending', now()->subHour());
         $store = RateFeedback::query()->forceCreate([
             'customer_id' => $customer->id, 'rate' => 4, 'feedback' => 'Kind staff.', 'status' => 'pending', 'submitted_at' => now()->subHours(10),
@@ -89,6 +94,7 @@ class ReviewModerationTest extends TestCase
         );
         $this->assertSame(['pending', false, true], [$reviews["product:{$overdue->id}"]['status'], $reviews["product:{$overdue->id}"]['auto_published'], $reviews["product:{$overdue->id}"]['overdue']]);
         $this->assertSame(['pending', false], [$reviews["product:{$fresh->id}"]['status'], $reviews["product:{$fresh->id}"]['overdue']]);
+        $this->assertSame(['pending', false], [$reviews["product:{$anonymous->id}"]['status'], $reviews["product:{$anonymous->id}"]['auto_published']]);
         $this->assertSame(now()->subHours(10)->toIso8601String(), $reviews["customer:{$store->id}"]['submitted_at']);
         $this->assertNull($reviews["customer:{$store->id}"]['moderation']);
         $this->assertNull($reviews["customer:{$store->id}"]['public_reply']);

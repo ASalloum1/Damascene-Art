@@ -24,17 +24,18 @@ Only a customer who received an order containing a product may review it. Each c
 ## Decision
 
 - **One rule decides visibility.** `App\Support\ReviewVisibility` holds it, both as a query scope and for a single review:
-  - a review is visible when its status is published;
+  - a review must have a received order behind it: a product review needs its customer (eligibility is checked when it is sent), and a store rating needs the order it rates;
+  - such a review is visible when its status is published;
   - it is also visible when it is not hidden and was submitted at least 7 days ago;
   - a hidden review is never visible.
 
-  Staff screens, the customer's own view and every public list use this rule, so the status shown to staff is the one customers see.
+  Staff screens, the customer's own view and every public list use this rule, so the status shown to staff is the one customers see. The one exception: staff may publish a review with no received order behind it. It then shows as published to staff but stays off the storefront.
 - **The moderation clock starts at `submitted_at`.** The migration fills it from `created_at` for existing rows. Staff see `decision_due_at` (72 hours after submission) and `overdue`. A review published by the 7-day rule is marked `auto_published`.
 - **An edit restarts moderation.** A customer who sends their review again changes the same row. It returns to pending with a new `submitted_at`, and any earlier hide reason is cleared. This applies to a hidden review too: the customer may rewrite it within the rules. The store's public reply stays, and the decision log records the edit.
 - **A received order is a completed or a returned one.** A returned order was delivered first, so both make a customer eligible to review its products and rate the store. The order statuses come from `ApiPresenter::orderStatusAliases`.
 - **The hide reasons are fixed:** `abuse`, `personal_data`, `off_topic`, `spam` and `fake`. The status endpoint rejects any other reason. Until the moderation screens send one with every hide, the reason stays optional.
 - **The store rates once per order.** A store rating is a `rate_feedbacks` row with `cart_id`. The storefront asks for one on the newest received order without a rating, delivered in the last 30 days. Orders keep no delivery time, so the order's last update stands in for it, as order tracking already does.
-- **A review with no customer is never public.** Nobody can show it came from a received order. Seeded catalog reviews of this kind stay in the staff queue as samples.
+- **A review with no received order behind it never publishes itself.** Nobody can show it came from a customer who received the product or the order. Seeded catalog reviews with no customer stay in the staff queue as samples. Store ratings written before they were tied to an order stay with their author: «تقييماتي» still lists them.
 - **Every decision is logged.** `review_moderation_events` keeps hiding, publishing, a return to pending, public replies added or removed, and customer edits. Each entry has its reason, its actor and its time. The review keeps its latest decision in `moderation_reason`, `moderated_at` and `moderated_by`.
 - **Ratings shown to customers are computed from visible reviews.** The product page summary counts visible reviews only. Catalog cards still show the stored `average_rate`. Replacing it is follow-up work.
 - **Customers see only their own reviews.** `carts/rate-feedbacks` returns only the signed-in customer's orders. `GET /api/customers/reviews/mine` returns their product and store reviews with the status only they see: published, pending, or hidden with its reason.

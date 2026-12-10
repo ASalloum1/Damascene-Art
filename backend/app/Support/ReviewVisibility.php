@@ -2,15 +2,18 @@
 
 namespace App\Support;
 
+use App\Models\RateFeedback;
+use App\Models\RateFeedbackProduct;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use InvalidArgumentException;
 
 /**
  * The one place that decides whether a product or store review is public (ADR 0031).
  *
  * Staff decide within 72 hours. A review nobody hid is published 7 days after it was
- * submitted; a hidden one never is.
+ * submitted; a hidden one never is, nor one that no received order stands behind.
  */
 final class ReviewVisibility
 {
@@ -21,23 +24,28 @@ final class ReviewVisibility
     /** The only reasons staff may hide a review for, whatever its stars. */
     public const HIDE_REASONS = ['abuse', 'personal_data', 'off_topic', 'spam', 'fake'];
 
+    /**
+     * Public reviews: attributable, and published by staff or unhidden for 7 days.
+     */
     public static function scopeVisible(Builder $query): Builder
     {
         $cutoff = now()->subDays(self::AUTO_PUBLISH_DAYS);
         $published = ApiPresenter::reviewStatusAliases('published');
         $rejected = ApiPresenter::reviewStatusAliases('rejected');
 
-        return $query->where(function (Builder $visible) use ($cutoff, $published, $rejected): void {
-            $visible
-                ->whereRaw('LOWER(TRIM(status)) IN ('.self::placeholders($published).')', $published)
-                ->orWhere(function (Builder $waited) use ($cutoff, $rejected): void {
-                    $waited
-                        ->where(fn (Builder $notHidden) => $notHidden
-                            ->whereNull('status')
-                            ->orWhereRaw('LOWER(TRIM(status)) NOT IN ('.self::placeholders($rejected).')', $rejected))
-                        ->whereRaw('COALESCE(submitted_at, created_at) <= ?', [$cutoff]);
-                });
-        });
+        return $query
+            ->whereNotNull(self::attributionColumn($query->getModel()))
+            ->where(function (Builder $visible) use ($cutoff, $published, $rejected): void {
+                $visible
+                    ->whereRaw('LOWER(TRIM(status)) IN ('.self::placeholders($published).')', $published)
+                    ->orWhere(function (Builder $waited) use ($cutoff, $rejected): void {
+                        $waited
+                            ->where(fn (Builder $notHidden) => $notHidden
+                                ->whereNull('status')
+                                ->orWhereRaw('LOWER(TRIM(status)) NOT IN ('.self::placeholders($rejected).')', $rejected))
+                            ->whereRaw('COALESCE(submitted_at, created_at) <= ?', [$cutoff]);
+                    });
+            });
     }
 
     /** Newest submission first, the order every review list uses. */
@@ -47,13 +55,18 @@ final class ReviewVisibility
     }
 
     /**
+     * The status staff see. A review nobody can attribute to a received order never
+     * publishes itself, though staff may still publish it.
+     *
      * @return 'published'|'pending'|'rejected'
      */
     public static function effectiveStatus(Model $review): string
     {
         $stored = ApiPresenter::normalizeReviewStatus($review->status);
 
-        if ($stored === 'pending' && self::submittedAt($review)?->lte(now()->subDays(self::AUTO_PUBLISH_DAYS))) {
+        if ($stored === 'pending'
+            && self::attributable($review)
+            && self::submittedAt($review)?->lte(now()->subDays(self::AUTO_PUBLISH_DAYS))) {
             return 'published';
         }
 
@@ -93,6 +106,24 @@ final class ReviewVisibility
     public static function submittedAt(Model $review): ?CarbonInterface
     {
         return $review->submitted_at ?? $review->created_at;
+    }
+
+    private static function attributable(Model $review): bool
+    {
+        return $review->getAttribute(self::attributionColumn($review)) !== null;
+    }
+
+    /**
+     * What ties a review to a received order: the customer for a product review
+     * (eligibility is checked when it is sent), the rated order for a store rating.
+     */
+    private static function attributionColumn(Model $review): string
+    {
+        return match (true) {
+            $review instanceof RateFeedbackProduct => 'customer_id',
+            $review instanceof RateFeedback => 'cart_id',
+            default => throw new InvalidArgumentException('Not a review model: '.$review::class),
+        };
     }
 
     /**

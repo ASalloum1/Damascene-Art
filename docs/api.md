@@ -2354,7 +2354,7 @@ Public payloads carry no emails or ids. `author` is the first name and the last 
 
 #### GET `/customers/products/{product}/reviews`
 
-Public. Returns the visible reviews of a visible product, newest first (at most 50), and a summary of all of them. `404` for a hidden or unknown product. The summary's `average` is `null` when there are no reviews.
+Public. Returns the visible reviews of a visible product, newest first (at most 50), and a summary of all of them. A review with no customer behind it is never listed. `404` for a hidden or unknown product. The summary's `average` is `null` when there are no reviews.
 
 ```json
 {
@@ -2410,7 +2410,7 @@ Body: `{ "order_id": 12, "rating": 1-5, "text": "optional, at most 500 character
 
 #### GET `/customers/store-feedback/highlights`
 
-Public. The newest six visible store ratings that have text: `{ "reviews": [ { "author", "rating", "text", "submitted_at" } ] }`.
+Public. The newest six visible store ratings that have text, each tied to a received order: `{ "reviews": [ { "author", "rating", "text", "submitted_at" } ] }`.
 
 ## Admin Portal APIs
 

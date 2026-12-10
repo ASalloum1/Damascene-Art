@@ -39,8 +39,6 @@ class CustomerReviewService
         $product = $this->visibleProduct($productId);
         $reviews = RateFeedbackProduct::query()
             ->where('product_id', $product->id)
-            // Only a customer who received the product may review it, so a review with no customer is never public.
-            ->whereNotNull('customer_id')
             ->visible()
             ->with('customer.user')
             ->newestFirst()
