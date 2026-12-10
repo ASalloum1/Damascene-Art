@@ -172,6 +172,12 @@ test('an online manager edits a saved gallery and adds a marketing scene in Engl
   await expect(confirmDelete).toHaveCount(0);
   await expect(gallery.getByRole('article')).toHaveCount(count);
   expect(await savedGallery(browser, productId)).toHaveLength(count);
+  // Escape closes the confirmation, not the window around the gallery (the next steps use it).
+  await card(count - 1).getByRole('button', `Delete photo ${count - 1}`).tap();
+  await expect(confirmDelete).toBeVisible();
+  await browser.keyboard.press('Escape');
+  await expect(confirmDelete).toHaveCount(0);
+  await expect(dialog).toBeVisible();
 
   // Delete the primary: the first remaining photo by order is promoted.
   const firstId = persisted[0].id;

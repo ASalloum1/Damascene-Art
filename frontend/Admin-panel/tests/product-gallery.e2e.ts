@@ -208,6 +208,12 @@ test('an admin adds a card with an ordered gallery and manages its photos and sc
   await expect(confirmDelete).toHaveCount(0);
   await expect(gallery.getByRole('article')).toHaveCount(3);
   expect((await readGallery(browser, productId)).images).toHaveLength(3);
+  // Escape closes the confirmation, not the window around the gallery (the next steps use it).
+  await gallery.getByRole('button', 'حذف الصورة 2').tap();
+  await expect(confirmDelete).toBeVisible();
+  await browser.keyboard.press('Escape');
+  await expect(confirmDelete).toHaveCount(0);
+  await expect(edit).toBeVisible();
 
   // Deleting the primary promotes the first remaining photo by order.
   await gallery.getByRole('button', 'حذف الصورة 2').tap();
