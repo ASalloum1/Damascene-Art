@@ -104,6 +104,37 @@ test('the edit window explains a photo the server rejects and keeps the saved ga
   expect(await galleryCount(browser, productId)).toBe(1);
 });
 
+// #230: every message of the gallery routes reaches staff in their language, not as the server's English.
+test('the edit window says in Arabic that the last photo stays when another window deleted the others', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = await openProducts({ app, browser, screen });
+  const productName = `E2E Last Photo ${Date.now()}`;
+  const photos = [1, 2].map((index) => realSizePhoto(SOURCE, `admin-last-photo-${index}.png`, 64 * 1024));
+  const productId = await directAdd({ browser, screen, main }, productName, photos);
+  const gallery = await openEditWindow({ screen, main }, productName);
+  await expect(gallery.getByRole('article')).toHaveCount(2, { timeout: 10_000 });
+
+  // Another window deletes the second photo; this one still shows both, so the grid lets the first go.
+  const otherWindow = await browser.evaluate(async (id: number) => {
+    const token = decodeURIComponent(document.cookie.split('; ').find((part) => part.startsWith('XSRF-STAFF='))?.slice('XSRF-STAFF='.length) ?? '');
+    const images = (await (await fetch(`/api/admin/products/${id}/images`, { headers: { Accept: 'application/json' } })).json()).data.images;
+    const second = images.find((image: { is_primary: boolean }) => !image.is_primary);
+    return (await fetch(`/api/admin/products/${id}/images/${second.id}`, { method: 'DELETE', headers: { Accept: 'application/json', 'X-XSRF-TOKEN': token } })).status;
+  }, productId);
+  expect(otherWindow).toBe(200);
+
+  const [deletion] = await Promise.all([
+    browser.waitForResponse(`**/api/admin/products/${productId}/images/*`),
+    gallery.getByRole('button', 'حذف الصورة 1').tap(),
+  ]);
+  expect(deletion.status).toBe(422);
+  expect((await deletion.json()).errors.image).toEqual(['A product must keep at least one image.']);
+  await expect(gallery.getByRole('alert')).toContainText('لا يمكن حذف الصورة الوحيدة المتبقية: يجب أن يحتفظ كل منتج بصورة واحدة على الأقل.');
+  await expect(gallery.getByRole('alert')).not.toContainText('A product must keep');
+  // The window reloads the saved gallery: the one photo the server kept.
+  await expect(gallery.getByRole('article')).toHaveCount(1, { timeout: 10_000 });
+  expect(await galleryCount(browser, productId)).toBe(1);
+});
+
 // ADR 0027: whether the photos are really shown is in the pixels, not in the tree. CI has no
 // model, so it runs with --exclude-tag live-model.
 test('photos uploaded at the size limit show in the edit window', { session: 'admin', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
