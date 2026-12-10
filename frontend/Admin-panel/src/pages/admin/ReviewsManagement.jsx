@@ -126,8 +126,8 @@ export default function ReviewsManagementPage({ onNavigate }) {
   function openReply(review) {
     setReplyReview(review);
     setReplySubject(english
-      ? `Damascene Art's reply to your review: ${review.product ?? 'Store experience'}`
-      : `رد من الفن الدمشقي على تقييمك: ${review.product ?? 'تجربة المتجر'}`);
+      ? `Damascene Art's reply to your review: ${reviewSubject(review, true)}`
+      : `رد من الفن الدمشقي على تقييمك: ${reviewSubject(review, false)}`);
     setReplyMessage('');
     setReplyError('');
   }
