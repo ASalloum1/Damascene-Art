@@ -28,7 +28,7 @@ import ReviewsPageHeader from '../../../../shared/reviewModeration/ReviewsPageHe
 import '../../../../shared/reviewModeration/reviewModerationTheme.css';
 import styles from './ReviewsManagement.module.css';
 
-const MODERATION_UI = { Button, Badge, Modal, TextArea, EmptyState, SelectField, InputField };
+const MODERATION_UI = { Button, Badge, Modal, TextArea, EmptyState, InputField };
 
 const MODERATION_API = createReviewModerationApi({
   updateStatus: updateReviewStatus,

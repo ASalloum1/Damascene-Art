@@ -2,8 +2,7 @@
 // online-manager review screens: hide reasons, the 72-hour decision window, the
 // 7-day auto-publish, the public reply limit, and their copy in both languages.
 
-export const DECISION_WINDOW_HOURS = 72;
-export const AUTO_PUBLISH_DAYS = 7;
+const AUTO_PUBLISH_DAYS = 7;
 export const PUBLIC_REPLY_MAX = 1000;
 const HOUR = 3600000;
 
@@ -330,9 +329,7 @@ export function moderationLane(review, now = Date.now()) {
   return 'decided';
 }
 
-/** Toolbar filter shared by the queue views. */
-export const QUEUE_FILTERS = ['decide', 'overdue', 'all'];
-/** The board's single toolbar also replaces the page's status filter. */
+/** The board's toolbar filters; they also replace the page's status filter. */
 export const STATUS_QUEUE_FILTERS = ['decide', 'overdue', 'published', 'hidden', 'all'];
 export const queueFilterLabel = (key, english) => ({
   decide: ['تحتاج قراراً', 'Need a decision'],

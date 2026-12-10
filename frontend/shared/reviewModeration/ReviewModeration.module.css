@@ -179,7 +179,6 @@
   padding-block-end: var(--space-3);
 }
 
-.log[data-dense='true'] .logItem { padding-block-end: var(--space-2); }
 
 .logItem:not(:last-child)::after {
   content: '';

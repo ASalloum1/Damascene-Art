@@ -12,7 +12,6 @@ import {
   CONVERSATION_BODY_MAX,
   CONVERSATION_SUBJECT_MAX,
   PUBLIC_REPLY_MAX,
-  QUEUE_FILTERS,
   queueFilterLabel,
   actorLabel,
   deadlineLabel,
@@ -297,7 +296,7 @@ const EVENT_ICON = {
 };
 
 /** One review's moderation log: who hid or published it, when and why. */
-export function ModerationLog({ review, api, english, ui, dense = false }) {
+export function ModerationLog({ review, api, english, ui }) {
   const { Button } = ui;
   const copy = moderationCopy(english);
   const [state, setState] = useState({ status: 'loading', events: [] });
@@ -348,7 +347,7 @@ export function ModerationLog({ review, api, english, ui, dense = false }) {
     );
   }
   return (
-    <ol className={styles.log} data-dense={dense ? 'true' : undefined} aria-label={copy.log} aria-busy={state.status === 'loading'}>
+    <ol className={styles.log} aria-label={copy.log} aria-busy={state.status === 'loading'}>
       {state.events.map((event, index) => {
         const Icon = EVENT_ICON[event.action] ?? History;
         return (
@@ -419,7 +418,7 @@ export function ListState({ status, english, ui, onRetry }) {
 }
 
 /** Segmented queue filter for a toolbar: need a decision, overdue, all. */
-export function QueueFilter({ value, onChange, counts, english, keys = QUEUE_FILTERS }) {
+export function QueueFilter({ value, onChange, counts, english, keys }) {
   return (
     <div className={styles.filters} role="group" aria-label={english ? 'Show' : 'عرض'}>
       {keys.map((key) => (

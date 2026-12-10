@@ -6,7 +6,6 @@ import Modal from '../components/ui/Modal.jsx';
 import InputField from '../components/ui/InputField.jsx';
 import TextArea from '../components/ui/TextArea.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
-import SelectField from '../components/ui/SelectField.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { toArabicNum } from '../utils/formatters.js';
@@ -19,7 +18,7 @@ import ReviewsPageHeader from '../../../shared/reviewModeration/ReviewsPageHeade
 import '../../../shared/reviewModeration/reviewModerationTheme.css';
 import styles from './ReviewsPage.module.css';
 
-const MODERATION_UI = { Button, Badge, Modal, TextArea, EmptyState, SelectField, InputField };
+const MODERATION_UI = { Button, Badge, Modal, TextArea, EmptyState, InputField };
 
 export function ReviewsPage({ onNavigate }) {
   const { showToast } = useToast();
