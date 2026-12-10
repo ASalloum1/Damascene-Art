@@ -9,10 +9,28 @@
   --reviews-error-on-dark: color-mix(in srgb, var(--color-error), var(--color-white) 45%);
   --reviews-success-on-dark: color-mix(in srgb, var(--color-success), var(--color-white) 35%);
   --reviews-warning-on-dark: color-mix(in srgb, var(--color-warning), var(--color-white) 25%);
+  /* Text-safe tints on the light surfaces: the base gold, stone and status
+     colours fall below WCAG AA (4.5:1) as small text on white and cream. */
+  --reviews-gold-text: color-mix(in srgb, var(--color-gold-dark), var(--color-navy) 30%);
+  --reviews-success-text: color-mix(in srgb, var(--color-success), var(--color-navy) 45%);
+  --reviews-warning-text: color-mix(in srgb, var(--color-warning), var(--color-navy) 45%);
+  --reviews-error-text: color-mix(in srgb, var(--color-error), var(--color-navy) 20%);
 }
 
+/* Light (and the light-only host slots): text-coloured tokens take their safe tints.
+   The dark rules below set these tokens again, so they win there. */
 .reviews-surface {
+  --color-gold-dark: var(--reviews-gold-text);
+  --color-stone: var(--color-stone-mid);
+  --color-success: var(--reviews-success-text);
+  --color-warning: var(--reviews-warning-text);
+  --color-error: var(--reviews-error-text);
   color: var(--color-navy);
+}
+
+/* The shared outline Button draws its label in base gold (2.35:1 on white). */
+.reviews-surface .reviews-outline {
+  color: var(--color-gold-dark);
 }
 
 .reviews-surface ::selection {

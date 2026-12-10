@@ -217,7 +217,7 @@ function OwnReviewBody({ own, english, onSignIn, onEdit }) {
     return (
       <div className={styles.prompt}>
         <p>{pick(english, COPY.signedOut)}</p>
-        <Button variant="outline" size="sm" icon={LogIn} onClick={onSignIn}>{pick(english, COPY.signIn)}</Button>
+        <Button variant="outline" size="sm" className="reviews-outline" icon={LogIn} onClick={onSignIn}>{pick(english, COPY.signIn)}</Button>
       </div>
     );
   }
@@ -268,7 +268,7 @@ function OwnReviewCard({ mine, sent, english, onEdit }) {
       <StatusNote status={mine.status} reason={mine.hidden_reason} english={english} />
       <StoreReply reply={mine.reply} english={english} />
       <div>
-        <Button variant="outline" size="sm" icon={PenLine} onClick={onEdit}>{pick(english, COPY.edit)}</Button>
+        <Button variant="outline" size="sm" className="reviews-outline" icon={PenLine} onClick={onEdit}>{pick(english, COPY.edit)}</Button>
       </div>
     </div>
   );

@@ -90,7 +90,7 @@ export function MyReviewsSlot({ onNavigate }) {
         <AlertCircle size={28} strokeWidth={1.6} aria-hidden="true" />
         <p className={styles.emptyTitle}>{pick(english, COPY.error)}</p>
         <p>{pick(english, COPY.errorBody)}</p>
-        <Button variant="outline" size="sm" onClick={() => window.location.reload()}>{pick(english, COPY.retry)}</Button>
+        <Button variant="outline" size="sm" className="reviews-outline" onClick={() => window.location.reload()}>{pick(english, COPY.retry)}</Button>
       </div>
     );
   } else if (!result.data.product_reviews.length && !result.data.store_reviews.length) {
@@ -100,7 +100,7 @@ export function MyReviewsSlot({ onNavigate }) {
         <p className={styles.emptyTitle}>{pick(english, COPY.emptyAll)}</p>
         <p>{pick(english, COPY.emptyAllBody)}</p>
         <div className={styles.emptyActions}>
-          <Button variant="outline" size="sm" onClick={actions.orders}>{pick(english, COPY.orders)}</Button>
+          <Button variant="outline" size="sm" className="reviews-outline" onClick={actions.orders}>{pick(english, COPY.orders)}</Button>
           <Button variant="ghost" size="sm" onClick={actions.shop}>{pick(english, COPY.shop)}</Button>
         </div>
       </div>
@@ -153,7 +153,7 @@ function GroupEmpty({ english, kind, actions }) {
     <div className={styles.groupEmpty}>
       <p className={styles.groupEmptyTitle}>{pick(english, kind === 'products' ? COPY.noProducts : COPY.noStore)}</p>
       <p>{pick(english, kind === 'products' ? COPY.noProductsBody : COPY.noStoreBody)}</p>
-      <Button variant="outline" size="sm" onClick={kind === 'products' ? actions.shop : actions.orders}>
+      <Button variant="outline" size="sm" className="reviews-outline" onClick={kind === 'products' ? actions.shop : actions.orders}>
         {pick(english, kind === 'products' ? COPY.shop : COPY.orders)}
       </Button>
     </div>
@@ -186,7 +186,7 @@ function ProductReviewCard({ review, english, actions }) {
       </div>
       <ReviewBody review={review} english={english} />
       <div className={styles.cardActions}>
-        <Button variant="outline" size="sm" icon={PenLine} onClick={() => actions.editProduct(review)}>{pick(english, COPY.editProduct)}</Button>
+        <Button variant="outline" size="sm" className="reviews-outline" icon={PenLine} onClick={() => actions.editProduct(review)}>{pick(english, COPY.editProduct)}</Button>
       </div>
     </article>
   );
@@ -315,7 +315,7 @@ function VariantB({ data, english, actions }) {
             english={english}
             lead={<ProductThumb product={review.product} size={40} />}
             title={<bdi dir="auto">{review.product.name}</bdi>}
-            action={<Button variant="outline" size="sm" icon={PenLine} onClick={() => actions.editProduct(review)}>{pick(english, COPY.editProduct)}</Button>}
+            action={<Button variant="outline" size="sm" className="reviews-outline" icon={PenLine} onClick={() => actions.editProduct(review)}>{pick(english, COPY.editProduct)}</Button>}
           />
         ))}
         {data.product_reviews.length > 0 && products.length === 0 ? <p className={styles.muted}>{pick(english, COPY.noneWithStatus)}</p> : null}
