@@ -101,3 +101,29 @@ test('a branch records expenses and vendor invoices in its treasury', { session:
   await expectRtlViewport(browser, 390);
   await app.screenshot('expenses-vendors-mobile');
 });
+
+// #243: the category select shows «مستلزمات» when the dialog opens, so an expense saved
+// without touching it must be recorded in that category (the server requires one).
+for (const persona of [
+  { session: 'store-manager', role: 'branch manager' },
+  { session: 'online-manager', role: 'online manager' },
+] as const) {
+  test(`a ${persona.role} records an expense in the category the dialog shows by default`, { session: persona.session }, async ({ app, screen }) => {
+    const description = `مصروف بالتصنيف الظاهر ${persona.session} ${Date.now()}`;
+    const main = screen.getByRole('main');
+
+    await app.open('/store/expenses-vendors');
+    await expect(main.getByRole('heading', 'المصاريف وفواتير التجار', { level: 1 })).toBeVisible({ timeout: 15_000 });
+    await main.getByRole('button', 'تسجيل مصروف').tap();
+    const dialog = screen.getByRole('dialog');
+    await expect(dialog.getByLabel('التصنيف')).toHaveValue('supplies');
+    await dialog.getByLabel('وصف المصروف').fill(description);
+    await dialog.getByLabel('المبلغ المدفوع').fill('1200');
+    await dialog.getByRole('button', 'حفظ المصروف').tap();
+
+    const row = main.getByRole('table').getByRole('row').filter({ hasText: description });
+    await expect(row).toHaveCount(1, { timeout: 10_000 });
+    await expect(row.getByRole('cell').nth(1)).toHaveText('مستلزمات');
+    await expect(screen.getByRole('dialog')).toBeHidden();
+  });
+}
