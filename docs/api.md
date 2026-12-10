@@ -239,6 +239,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/customers/addresses/delete` | Delete-address action in account or checkout. |
 | `GET` | `/customers/wish-lists` | Wishlist page load. |
 | `POST` | `/customers/wish-lists` | Heart/favorite button on product cards and product details page. |
+| `DELETE` | `/customers/wish-lists/{wishList}` | Remove button on the wishlist page. |
 | `POST` | `/customers/product-carts` | Add-to-cart button on product cards and product details page. |
 | `POST` | `/customers/product-carts/delete` | Remove-line-item action on the cart page. |
 | `POST` | `/customers/product-carts/plus-one` | Cart page quantity increment control. |
@@ -1530,6 +1531,28 @@ Success `200` when already exists:
       "products_id": 1
     }
   }
+}
+```
+
+### DELETE `/customers/wish-lists/{wishList}`
+
+Remove one of the signed-in customer's wishlist rows. `{wishList}` is the row `id` from `GET /customers/wish-lists`, not the product id.
+
+Auth: customer cookie session
+
+Success `200`:
+
+```json
+{
+  "message": "Product removed from wishlist successfully."
+}
+```
+
+`404` when no row with that id belongs to this customer (already removed, or another customer's):
+
+```json
+{
+  "message": "Wishlist item not found for your account."
 }
 ```
 

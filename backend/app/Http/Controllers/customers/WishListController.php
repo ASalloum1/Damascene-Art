@@ -48,4 +48,19 @@ class WishListController extends Controller
             ], $result['created'] ? 201 : 200);
         }, 'Unable to add product to wishlist right now.', 'Wishlist store failed.', translateModelNotFound: true);
     }
+
+    public function destroy(Request $request, int $wishList): JsonResponse
+    {
+        return $this->handleRequestFailure(function () use ($request, $wishList): JsonResponse {
+            if (! $this->wishListService->destroy($request->user()->customer, $wishList)) {
+                return response()->json([
+                    'message' => 'Wishlist item not found for your account.',
+                ], 404);
+            }
+
+            return response()->json([
+                'message' => 'Product removed from wishlist successfully.',
+            ]);
+        }, 'Unable to remove product from wishlist right now.', 'Wishlist delete failed.');
+    }
 }

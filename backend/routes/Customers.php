@@ -61,6 +61,7 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::post('product-carts/plus-one', [ProductCartController::class, 'increment']);
     Route::post('product-carts/minus-one', [ProductCartController::class, 'decrement']);
     Route::post('wish-lists', [WishListController::class, 'store']);
+    Route::delete('wish-lists/{wishList}', [WishListController::class, 'destroy'])->whereNumber('wishList');
     Route::post('contact-us', [ContactUsController::class, 'store']);
     Route::post('special-orders', [SpecialOrderController::class, 'store']);
 
