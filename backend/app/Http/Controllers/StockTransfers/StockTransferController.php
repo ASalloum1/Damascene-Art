@@ -117,6 +117,17 @@ class StockTransferController extends Controller
         }, 'Lost stock resolved successfully.', 'Unable to resolve lost stock right now.');
     }
 
+    public function cancel(Request $request, int $transfer): JsonResponse
+    {
+        return $this->respond($request, function () use ($request, $transfer): array {
+            $data = $this->validateApiRequest($request, [
+                'idempotency_key' => ['required', 'string', 'max:120'],
+            ]);
+
+            return ['transfer' => $this->stockTransferService->cancel($request->user(), $transfer, $data['idempotency_key'])];
+        }, 'Transfer cancelled successfully.', 'Unable to cancel the transfer right now.');
+    }
+
     private function respond(
         Request $request,
         callable $callback,
@@ -129,6 +140,6 @@ class StockTransferController extends Controller
                 'message' => $message,
                 'data' => $callback(),
             ], $status);
-        }, $errorMessage, $errorMessage, translateHttpExceptions: true);
+        }, $errorMessage, $errorMessage, translateHttpExceptions: true, translateModelNotFound: true);
     }
 }
