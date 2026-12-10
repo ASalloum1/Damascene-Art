@@ -1745,7 +1745,7 @@ Also accepted:
 Important:
 
 - The stored field name in code is `pudget`, so that exact key will appear in saved data and validation output
-- `photo` is optional and must be an uploaded image file: JPG, PNG or WEBP, at most 10 MB. Any other file, or a string such as a URL, gets `422`. The response's `photo` is the stored file's path on the public disk (`special-orders/...`), or `null` without a photo
+- `photo` is optional and must be an uploaded image file: JPG, PNG or WEBP, at most 10 MB (the rule is in `StoreSpecialOrderRequest`). Any other file, or a string such as a URL, gets `422`. The response's `photo` is the stored file's path on the public disk (`special-orders/...`), or `null` without a photo
 - `store_id` is optional and lets the request target a specific store
 
 Success `201`:
