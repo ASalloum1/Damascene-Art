@@ -199,7 +199,7 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
           <li key={line.id} className={styles.line}>
             <span className={styles.metaValue}>{line.product?.name ?? 'منتج غير متوفر'}</span>
             <span className={styles.metaLabel}>× {toArabicDigits(line.count)}</span>
-            <span className={styles.metaTotal}>{formatTotal(line.sum_price)} ل.س</span>
+            <span className={styles.metaTotal}>{formatTotal(line.sum_price)} $</span>
           </li>
         ))}
       </ul>
@@ -207,27 +207,27 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
       <dl className={styles.totals}>
         <div className={styles.metaRow}>
           <dt className={styles.metaLabel}>المجموع:</dt>
-          <dd className={styles.metaValue}>{formatTotal(order.subtotal)} ل.س</dd>
+          <dd className={styles.metaValue}>{formatTotal(order.subtotal)} $</dd>
         </div>
         {Number(order.discount) > 0 ? (
           <div className={styles.metaRow}>
             <dt className={styles.metaLabel}>الخصم:</dt>
-            <dd className={styles.metaValue}>{formatTotal(order.discount)} ل.س</dd>
+            <dd className={styles.metaValue}>{formatTotal(order.discount)} $</dd>
           </div>
         ) : null}
         <div className={styles.metaRow}>
           <dt className={styles.metaLabel}>الشحن:</dt>
-          <dd className={styles.metaValue}>{formatTotal(order.shipping_cost)} ل.س</dd>
+          <dd className={styles.metaValue}>{formatTotal(order.shipping_cost)} $</dd>
         </div>
         {Number(order.wrapping_cost) > 0 ? (
           <div className={styles.metaRow}>
             <dt className={styles.metaLabel}>التغليف:</dt>
-            <dd className={styles.metaValue}>{formatTotal(order.wrapping_cost)} ل.س</dd>
+            <dd className={styles.metaValue}>{formatTotal(order.wrapping_cost)} $</dd>
           </div>
         ) : null}
         <div className={styles.metaRow}>
           <dt className={styles.metaLabel}>الإجمالي:</dt>
-          <dd className={styles.metaTotal}>{formatTotal(order.total_price)} ل.س</dd>
+          <dd className={styles.metaTotal}>{formatTotal(order.total_price)} $</dd>
         </div>
       </dl>
 
@@ -287,7 +287,7 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
                           />
                           <span>
                             <strong>{productName}</strong>
-                            <small>القطعة {toArabicDigits(ordinal)} من الطلب · {formatTotal(Number(line.sum_price || 0) / Math.max(1, Number(line.count) || 1))} ل.س</small>
+                            <small>القطعة {toArabicDigits(ordinal)} من الطلب · {formatTotal(Number(line.sum_price || 0) / Math.max(1, Number(line.count) || 1))} $</small>
                           </span>
                         </label>
                         {selection.selected ? (
@@ -426,7 +426,7 @@ export function MyOrdersPage({ onNavigate, params }) {
                       </div>
                       <div className={styles.metaRow}>
                         <span className={styles.metaLabel}>الإجمالي:</span>
-                        <span className={styles.metaTotal}>{formatTotal(order.total_price)} ل.س</span>
+                        <span className={styles.metaTotal}>{formatTotal(order.total_price)} $</span>
                       </div>
                     </div>
                   </div>
