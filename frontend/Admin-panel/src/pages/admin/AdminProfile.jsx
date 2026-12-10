@@ -66,7 +66,7 @@ function RevealButton({ shown, onToggle, copy }) {
 
 export default function AdminProfilePage() {
   const { showToast } = useToast();
-  const { retry: recheckSession } = useAdmin();
+  const { retry: recheckSession, replaceProfile } = useAdmin();
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const copy = staffProfileCopy(english);
@@ -120,6 +120,7 @@ export default function AdminProfilePage() {
     setSavingPersonal(true);
     try {
       const data = await updateProfile(profilePayload(personal));
+      replaceProfile(data?.profile);
       setLoadState({ status: 'ready', profile: data?.profile ?? null });
       setPersonal(profileFormFromProfile(data?.profile));
       showToast({ message: copy.saved, type: 'success' });

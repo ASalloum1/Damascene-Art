@@ -34,11 +34,20 @@ test('a branch manager sees and edits their own profile', async ({ app, browser,
   await expect(main.getByLabel('رقم الهاتف')).toHaveValue('0999000002');
 
   await main.getByLabel('العنوان').fill('Damascus, Old City');
+  await main.getByLabel('الاسم الأخير').fill('Manager Renamed');
   await main.getByRole('button', 'حفظ التغييرات').tap();
   await expect(screen.getByRole('alert').filter({ hasText: 'تم حفظ المعلومات الشخصية' })).toBeVisible({ timeout: 10_000 });
+  // The header names the manager by the saved name at once, not after a reload.
+  const banner = screen.getByRole('banner');
+  await expect(banner.getByText('Store Manager Renamed', { exact: true })).toBeVisible();
 
   await browser.reload();
   await expect(main.getByLabel('العنوان')).toHaveValue('Damascus, Old City', { timeout: 10_000 });
+
+  // The seeded name goes back for the other tests.
+  await main.getByLabel('الاسم الأخير').fill('Manager One');
+  await main.getByRole('button', 'حفظ التغييرات').tap();
+  await expect(banner.getByText('Store Manager One', { exact: true })).toBeVisible({ timeout: 10_000 });
 });
 
 test('an online manager sees their store and role, then changes their password', async ({ app, screen }) => {

@@ -67,7 +67,7 @@ function RevealButton({ shown, onToggle, copy }) {
 // each role reads and saves through its own /profile routes.
 export default function ProfilePage() {
   const { showToast } = useToast();
-  const { user } = useAuth();
+  const { user, replaceProfile } = useAuth();
   const { request } = useStoreManager();
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
@@ -123,6 +123,7 @@ export default function ProfilePage() {
     setSavingPersonal(true);
     try {
       const data = await request('updateProfile', profilePayload(personal));
+      replaceProfile(data?.profile);
       setLoadState({ status: 'ready', profile: data?.profile ?? null });
       setPersonal(profileFormFromProfile(data?.profile));
       showToast({ message: copy.saved, type: 'success' });
