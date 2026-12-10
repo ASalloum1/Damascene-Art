@@ -164,12 +164,22 @@ test('an online manager edits a saved gallery and adds a marketing scene in Engl
   persisted = await savedGallery(browser, productId);
   expect(persisted.findIndex((image) => image.is_primary)).toBe(count - 2);
 
+  // #243: deleting a saved photo asks first; «Cancel» keeps it and sends nothing.
+  await card(count - 1).getByRole('button', `Delete photo ${count - 1}`).tap();
+  const confirmDelete = gallery.getByRole('group', `Confirm deleting photo ${count - 1}`);
+  await expect(confirmDelete).toContainText('Delete this photo from the gallery for good?');
+  await confirmDelete.getByRole('button', 'Cancel').tap();
+  await expect(confirmDelete).toHaveCount(0);
+  await expect(gallery.getByRole('article')).toHaveCount(count);
+  expect(await savedGallery(browser, productId)).toHaveLength(count);
+
   // Delete the primary: the first remaining photo by order is promoted.
   const firstId = persisted[0].id;
   const primaryId = persisted[count - 2].id;
+  await card(count - 1).getByRole('button', `Delete photo ${count - 1}`).tap();
   const [deleteResponse] = await Promise.all([
     browser.waitForResponse(`**/api/online-manager/products/${productId}/images/${primaryId}`),
-    card(count - 1).getByRole('button', `Delete photo ${count - 1}`).tap(),
+    confirmDelete.getByRole('button', 'Delete').tap(),
   ]);
   expect(deleteResponse.status).toBe(200);
   await expect(gallery.getByRole('article')).toHaveCount(count - 1);

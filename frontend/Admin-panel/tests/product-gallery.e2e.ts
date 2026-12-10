@@ -199,9 +199,19 @@ test('an admin adds a card with an ordered gallery and manages its photos and sc
   await expect.poll(() => primaryByOrder(browser, productId)).toEqual([[second, false], [first, true], [third, false]]);
   await expect(gallery.getByRole('article', 'صورة المنتج رقم 2')).toContainText('الصورة الأساسية');
 
-  // Deleting the primary promotes the first remaining photo by order.
+  // #243: deleting a saved photo asks first; «إلغاء» keeps it and sends nothing.
   await expect(gallery.getByRole('button', 'حذف الصورة 2')).toBeEnabled();
   await gallery.getByRole('button', 'حذف الصورة 2').tap();
+  const confirmDelete = gallery.getByRole('group', 'تأكيد حذف الصورة 2');
+  await expect(confirmDelete).toContainText('حذف هذه الصورة من المعرض نهائياً؟');
+  await confirmDelete.getByRole('button', 'إلغاء').tap();
+  await expect(confirmDelete).toHaveCount(0);
+  await expect(gallery.getByRole('article')).toHaveCount(3);
+  expect((await readGallery(browser, productId)).images).toHaveLength(3);
+
+  // Deleting the primary promotes the first remaining photo by order.
+  await gallery.getByRole('button', 'حذف الصورة 2').tap();
+  await confirmDelete.getByRole('button', 'حذف').tap();
   await expect(gallery.getByRole('article')).toHaveCount(2, { timeout: 10_000 });
   await expect.poll(() => primaryByOrder(browser, productId)).toEqual([[second, true], [third, false]]);
   const promoted = await readGallery(browser, productId);
@@ -277,9 +287,10 @@ test('the edit window says in Arabic that the last photo stays when another wind
   ).status, [productId, second!.id, await staffXsrfToken(browser)]);
   expect(otherWindow).toBe(200);
 
+  await gallery.getByRole('button', 'حذف الصورة 1').tap();
   const [deletion] = await Promise.all([
     browser.waitForResponse(`**/api/admin/products/${productId}/images/*`),
-    gallery.getByRole('button', 'حذف الصورة 1').tap(),
+    gallery.getByRole('group', 'تأكيد حذف الصورة 1').getByRole('button', 'حذف').tap(),
   ]);
   expect(deletion.status).toBe(422);
   expect((await deletion.json()).errors.image).toEqual(['A product must keep at least one image.']);
