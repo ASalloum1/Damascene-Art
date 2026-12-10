@@ -111,9 +111,10 @@ class CartService
     /**
      * @return Collection<int, array<string, mixed>>
      */
-    public function allRateFeedbacks()
+    public function customerRateFeedbacks(Customer $customer)
     {
         return Cart::query()
+            ->where('customer_id', $customer->id)
             ->with(['customer.user:id,first_name,last_name'])
             ->select(['id', 'customer_id', 'rate', 'feedback', 'created_at', 'updated_at'])
             ->orderBy('id')
