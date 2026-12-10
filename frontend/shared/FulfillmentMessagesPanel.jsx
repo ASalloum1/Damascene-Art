@@ -17,8 +17,40 @@ function formatLatinTime(isoString, english) {
   }
 }
 
+// Reloads the threads when a fulfillment task message arrives (#243). The event carries ids only:
+// the reload goes through the API, which returns only the tasks this staff member may open. It also
+// reloads on every (re)subscription, so a message sent while the socket was away is not missed.
+function FulfillmentMessagesSubscriber({ broadcastChannelKey, useEcho, onChange }) {
+  const callbackRef = useRef(onChange);
+
+  useEffect(() => {
+    callbackRef.current = onChange;
+  }, [onChange]);
+
+  const { channel } = useEcho(
+    `fulfillment-messages.${broadcastChannelKey}`,
+    '.fulfillment.message.sent',
+    () => callbackRef.current(),
+    [broadcastChannelKey],
+  );
+
+  useEffect(() => {
+    const sub = typeof channel === 'function' ? channel()?.subscription : null;
+    if (!sub || typeof sub.bind !== 'function') return undefined;
+    const handleSubscribed = () => callbackRef.current();
+    sub.bind('pusher:subscription_succeeded', handleSubscribed);
+    return () => {
+      if (typeof sub.unbind === 'function') sub.unbind('pusher:subscription_succeeded', handleSubscribed);
+    };
+  }, [channel, broadcastChannelKey]);
+
+  return null;
+}
+
 export default function FulfillmentMessagesPanel({
   currentUserId,
+  broadcastChannelKey = null,
+  useEcho,
   english,
   icons,
   onNavigate,
@@ -48,11 +80,19 @@ export default function FulfillmentMessagesPanel({
     }
   }, [english]);
 
-  useEffect(() => {
+  // The newest load wins: a realtime reload aborts the one still in flight.
+  const loadAbortRef = useRef(null);
+  const reloadThreads = useCallback(() => {
+    loadAbortRef.current?.abort();
     const controller = new AbortController();
-    loadThreads(controller.signal);
-    return () => controller.abort();
+    loadAbortRef.current = controller;
+    void loadThreads(controller.signal);
   }, [loadThreads]);
+
+  useEffect(() => {
+    reloadThreads();
+    return () => loadAbortRef.current?.abort();
+  }, [reloadThreads]);
 
   const filteredThreads = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -95,6 +135,13 @@ export default function FulfillmentMessagesPanel({
 
   return (
     <>
+      {useEcho && broadcastChannelKey ? (
+        <FulfillmentMessagesSubscriber
+          broadcastChannelKey={broadcastChannelKey}
+          useEcho={useEcho}
+          onChange={reloadThreads}
+        />
+      ) : null}
       {error ? (
         <div className="im-error-banner" role="alert">
           <span>{error}</span>

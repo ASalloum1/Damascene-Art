@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from '@e2e-dev/web';
-import { expect } from 'e2e';
+import { credentials, expect } from 'e2e';
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 const fixtureImagePath = path.join(currentDir, '../../store-manager-dashboard/tests/fixtures/product-request.png');
@@ -120,3 +120,74 @@ test('the internal and fulfillment panels explain a failed load in Arabic, never
   await expect(banner).toHaveCount(0);
   await browser.unroute(listRoute);
 });
+
+// #243: a fulfillment reply reaches the open thread over its private channel, as internal and support messages do.
+test('a branch reply on a fulfillment task reaches the open Admin thread without a reload', { session: 'admin' }, async ({ app, browser, screen }) => {
+  if (!app.baseUrl) throw new Error('Admin app base URL is unavailable.');
+  await app.open('/messages');
+  await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
+  await screen.getByRole('button', 'رسائل مهام التجهيز').tap();
+  const thread = screen.getByRole('button', /DA-E2E-70-001/).filter({ hasText: 'Damascene Art Downtown' });
+  await thread.tap();
+  await expect(screen.getByLabel('نص رسالة التجهيز')).toBeVisible({ timeout: 10_000 });
+  const allocationId = await browser.evaluate(async () => {
+    const response = await fetch('/api/staff/fulfillment-messages', { headers: { Accept: 'application/json' } });
+    const threads = (await response.json()).data.threads as Array<{ allocation_id: number; order_number: string; source_store_name: string }>;
+    return threads.find((item) => item.order_number === 'DA-E2E-70-001' && item.source_store_name === 'Damascene Art Downtown')?.allocation_id ?? 0;
+  });
+  expect(allocationId).toBeGreaterThan(0);
+  // Give the panel time to join its private channel; the result is checked after the reply.
+  const subscribed = await browser.evaluate(async () => {
+    type PusherChannel = { name: string; subscribed: boolean };
+    const pusher = (window as unknown as { Pusher?: { instances?: Array<{ allChannels(): PusherChannel[] }> } }).Pusher;
+    const start = Date.now();
+    while (Date.now() - start < 5_000) {
+      if ((pusher?.instances ?? []).some((client) => client.allChannels()
+        .some((channel) => channel.name.startsWith('private-fulfillment-messages.') && channel.subscribed))) return true;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    return false;
+  });
+
+  // The branch manager answers from its task card (the store-manager task route).
+  const branch = await signInStaffApi(app.baseUrl, credentials.user('manager').username);
+  const reply = `Branch packed the bowl ${Date.now()}`;
+  const sent = await branch(`/api/store-manager/order-fulfillment-tasks/${allocationId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ body: reply }),
+  });
+  expect(sent.status).toBe(201);
+
+  await expect(screen.getByText(reply)).toBeVisible({ timeout: 10_000 });
+  expect(subscribed).toBe(true);
+  await expect(browser).toHaveURL(/\/messages/);
+});
+
+// A signed-in staff API client: carries the staff session cookie and its scoped CSRF token. It sends
+// the seed's public password, as `tests/support/staffSignIn.ts` does.
+async function signInStaffApi(baseUrl: string, email: string) {
+  const origin = new URL(baseUrl).origin;
+  const cookies = new Map<string, string>();
+  const send = async (apiPath: string, init: RequestInit = {}) => {
+    const headers = new Headers(init.headers);
+    headers.set('Accept', 'application/json');
+    headers.set('Origin', origin);
+    headers.set('Cookie', [...cookies].map(([name, value]) => `${name}=${value}`).join('; '));
+    if (init.body) headers.set('Content-Type', 'application/json');
+    const csrf = cookies.get('XSRF-STAFF');
+    if (csrf && (init.method ?? 'GET').toUpperCase() !== 'GET') headers.set('X-XSRF-TOKEN', decodeURIComponent(csrf));
+    const response = await fetch(new URL(apiPath, origin), { ...init, headers, redirect: 'manual' });
+    for (const value of response.headers.getSetCookie()) {
+      const [pair] = value.split(';');
+      const separator = pair.indexOf('=');
+      if (separator > 0) cookies.set(pair.slice(0, separator), pair.slice(separator + 1));
+    }
+    return response;
+  };
+
+  const bootstrap = await send('/sanctum/staff/csrf-cookie');
+  if (!bootstrap.ok) throw new Error(`Staff CSRF bootstrap failed (${bootstrap.status}).`);
+  const login = await send('/api/staff/login', { method: 'POST', body: JSON.stringify({ email, password: process.env.E2E_USER_MANAGER_PASSWORD || 'password123' }) });
+  if (!login.ok) throw new Error(`Staff login failed (${login.status}).`);
+  return send;
+}

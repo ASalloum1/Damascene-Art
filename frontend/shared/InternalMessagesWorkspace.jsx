@@ -752,6 +752,8 @@ export default function InternalMessagesWorkspace({
           {internalSection === 'fulfillment' ? (
             <FulfillmentMessagesPanel
               currentUserId={currentUserId}
+              broadcastChannelKey={broadcastChannelKey}
+              useEcho={useEcho}
               english={english}
               icons={icons}
               onNavigate={onNavigate}
