@@ -5,118 +5,6 @@
   gap: var(--space-5);
 }
 
-.profileHeader {
-  background: var(--color-white);
-  background-image: var(--gradient-gold-subtle);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
-  padding: var(--space-6);
-  display: flex;
-  align-items: center;
-  gap: var(--space-6);
-  border: 1px solid var(--glass-border);
-  border-block-start: 3px solid transparent;
-  transition: box-shadow var(--transition-base), transform var(--transition-base), border-color var(--transition-base);
-}
-
-.profileHeader:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-card-hover);
-  border-block-start-color: var(--color-gold);
-}
-
-.avatarCircle {
-  width: 80px;
-  height: 80px;
-  border-radius: var(--radius-full);
-  background: var(--color-gold-bg);
-  /* `--gradient-gold-subtle` is a linear gradient (tokens.css); layered over
-     the gold-bg color it produces the audit-spec'd subtle radial-feel ring. */
-  background-image: var(--gradient-gold-subtle);
-  color: var(--color-gold-dark);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-black);
-  flex-shrink: 0;
-  border: 3px solid var(--color-gold);
-  box-shadow: var(--glow-gold);
-  transition: transform var(--transition-base), box-shadow var(--transition-base);
-}
-
-.avatarCircle:hover {
-  transform: scale(1.05);
-  box-shadow: var(--glow-gold);
-}
-
-.avatarInitials {
-  line-height: 1;
-}
-
-.profileInfo {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.profileName {
-  font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-black);
-  color: var(--color-navy);
-  margin: 0;
-  position: relative;
-}
-
-.profileName::after {
-  content: '';
-  display: block;
-  width: 32px;
-  height: 2.5px;
-  background: var(--gradient-gold);
-  border-radius: var(--radius-full);
-  margin-block-start: var(--space-1);
-  transition: width var(--transition-base);
-}
-
-.profileHeader:hover .profileName::after {
-  width: 90px;
-}
-
-.profileEmail {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
-  margin: 0;
-}
-
-.profileMeta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  margin: var(--space-1) 0 0;
-}
-
-.profileFact {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.profileFact dd {
-  margin: 0;
-}
-
-.profileFactLabel,
-.profileFactValue {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-secondary);
-}
-
-.profileFactLabel::after {
-  content: ':';
-}
-
 .statusBox {
   display: flex;
   flex-wrap: wrap;
@@ -127,17 +15,6 @@
 .statusText {
   margin: 0;
   font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
-}
-
-.profileRole {
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-gold);
-}
-
-.profileSince {
-  font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
 }
 
@@ -310,22 +187,6 @@
   min-width: 60px;
 }
 
-@media (max-width: 1024px) {
-  .profileHeader {
-    flex-direction: column;
-    text-align: center;
-    align-items: center;
-  }
-
-  .profileMeta {
-    justify-content: center;
-  }
-
-  .profileName::after {
-    margin-inline: auto;
-  }
-}
-
 @media (max-width: 768px) {
   .page {
     padding: var(--space-4);
@@ -341,17 +202,6 @@
 
   .formGrid {
     grid-template-columns: 1fr;
-  }
-
-  .profileHeader {
-    padding: var(--space-4);
-    gap: var(--space-3);
-  }
-
-  .avatarCircle {
-    width: 64px;
-    height: 64px;
-    font-size: var(--font-size-xl);
   }
 }
 

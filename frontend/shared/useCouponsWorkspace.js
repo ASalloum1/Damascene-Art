@@ -1,0 +1,176 @@
+// The coupons screen's state and API calls (list, VIP customers, save,
+// status, delete), kept apart from its layout.
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  EMPTY_COUPON_FORM,
+  couponCopy,
+  couponFormFromCoupon,
+  couponKey,
+  couponPayload,
+  couponSaveErrors,
+  validateCouponForm,
+} from './coupons.mjs';
+
+const IDLE_CUSTOMERS = { status: 'idle', items: [] };
+
+export default function useCouponsWorkspace({ api, english, notify }) {
+  const copy = couponCopy(english);
+  const [coupons, setCoupons] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [form, setForm] = useState(EMPTY_COUPON_FORM);
+  const [errors, setErrors] = useState({});
+  const [formError, setFormError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [customers, setCustomers] = useState(IDLE_CUSTOMERS);
+  const [pendingDelete, setPendingDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const customersRequested = useRef(false);
+
+  const loadCoupons = useCallback(async (signal) => {
+    setLoading(true);
+    setLoadFailed(false);
+    try {
+      const data = await api.list(signal);
+      if (signal?.aborted) return;
+      setCoupons((data?.coupons ?? []).map((coupon) => ({ ...coupon, resourceId: coupon.id, id: couponKey(coupon) })));
+    } catch (error) {
+      if (error?.name === 'AbortError' || signal?.aborted) return;
+      console.error('useCouponsWorkspace.loadCoupons: failed', { status: error?.status });
+      setLoadFailed(true);
+    } finally {
+      if (!signal?.aborted) setLoading(false);
+    }
+  }, [api]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    loadCoupons(controller.signal);
+    return () => controller.abort();
+  }, [loadCoupons]);
+
+  const loadCustomers = useCallback(async () => {
+    if (customersRequested.current) return;
+    customersRequested.current = true;
+    setCustomers({ status: 'loading', items: [] });
+    try {
+      const data = await api.customers();
+      setCustomers({ status: 'ready', items: data?.customers ?? [] });
+    } catch (error) {
+      console.error('useCouponsWorkspace.loadCustomers: failed', { status: error?.status });
+      customersRequested.current = false;
+      setCustomers({ status: 'failed', items: [] });
+    }
+  }, [api]);
+
+  function openForm(coupon = null) {
+    const next = coupon ? couponFormFromCoupon(coupon) : EMPTY_COUPON_FORM;
+    setEditing(coupon);
+    setForm(next);
+    setErrors({});
+    setFormError('');
+    setFormOpen(true);
+    if (next.audience === 'vip') loadCustomers();
+  }
+
+  function closeForm() {
+    if (!saving) setFormOpen(false);
+  }
+
+  function updateField(field, value) {
+    setForm((current) => ({ ...current, [field]: value }));
+    setErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+    if (field === 'audience' && value === 'vip') loadCustomers();
+  }
+
+  async function save(event) {
+    event?.preventDefault();
+    const fieldErrors = validateCouponForm(form, copy);
+    setFormError('');
+    setErrors(fieldErrors);
+    if (Object.keys(fieldErrors).length > 0) return;
+
+    setSaving(true);
+    const body = couponPayload(form, { editing: Boolean(editing) });
+    try {
+      if (editing) await api.update(editing.audience, editing.resourceId, body);
+      else await api.create(body);
+      setFormOpen(false);
+      notify({ message: editing ? copy.updated(body.code) : copy.created(body.code), type: 'success' });
+      await loadCoupons();
+    } catch (error) {
+      console.error('useCouponsWorkspace.save: failed', { couponId: editing?.id, status: error?.status });
+      const mapped = couponSaveErrors(error, copy);
+      setErrors(mapped.fields);
+      setFormError(mapped.form);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function toggleStatus(coupon) {
+    try {
+      await api.update(coupon.audience, coupon.resourceId, { is_active: !coupon.is_active });
+      await loadCoupons();
+    } catch (error) {
+      console.error('useCouponsWorkspace.toggleStatus: failed', { couponId: coupon.id, status: error?.status });
+      notify({ message: copy.toggleFailed, type: 'error' });
+    }
+  }
+
+  async function confirmDelete() {
+    const coupon = pendingDelete;
+    if (!coupon) return;
+    setDeleting(true);
+    try {
+      await api.remove(coupon.audience, coupon.resourceId);
+      setPendingDelete(null);
+      if (editing?.id === coupon.id) setFormOpen(false);
+      notify({ message: copy.deleted(coupon.code), type: 'success' });
+      await loadCoupons();
+    } catch (error) {
+      console.error('useCouponsWorkspace.confirmDelete: failed', { couponId: coupon.id, status: error?.status });
+      setPendingDelete(null);
+      notify({ message: copy.deleteFailed, type: 'error' });
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  function cancelDelete() {
+    if (!deleting) setPendingDelete(null);
+  }
+
+  return {
+    copy,
+    coupons,
+    loading,
+    loadFailed,
+    loadCoupons,
+    customers,
+    loadCustomers,
+    editing,
+    formOpen,
+    form,
+    errors,
+    formError,
+    saving,
+    openForm,
+    closeForm,
+    updateField,
+    save,
+    toggleStatus,
+    pendingDelete,
+    setPendingDelete,
+    cancelDelete,
+    confirmDelete,
+    deleting,
+  };
+}

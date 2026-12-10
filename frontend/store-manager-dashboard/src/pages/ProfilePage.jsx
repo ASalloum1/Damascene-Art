@@ -14,15 +14,15 @@ import {
   passwordFormError,
   passwordPayload,
   passwordStrength,
-  profileDisplayName,
   profileFormErrors,
   profileFormFromProfile,
   profileInitials,
-  profileMemberSince,
+  profileJoinedMonth,
   profilePayload,
   profileSaveErrors,
   staffProfileCopy,
 } from '../../../shared/staffProfile.mjs';
+import ProfileHeader from './ProfileHeader.jsx';
 import styles from './ProfilePage.module.css';
 
 function PasswordStrengthBar({ password, labels }) {
@@ -182,37 +182,11 @@ export default function ProfilePage() {
 
   const profile = loadState.profile;
   const initials = profileInitials(profile);
-  const since = profileMemberSince(profile?.registered_at, english);
+  const joined = profileJoinedMonth(profile?.registered_at, english);
 
   return (
     <div className={styles.page}>
-      {/* Profile Header */}
-      <div className={styles.profileHeader}>
-        <div className={styles.avatarCircle} aria-hidden="true">
-          <span className={styles.avatarInitials}>{initials}</span>
-        </div>
-        <div className={styles.profileInfo}>
-          <h2 className={styles.profileName}>{profileDisplayName(profile)}</h2>
-          <p className={styles.profileEmail} dir="ltr">{profile?.email}</p>
-          <dl className={styles.profileMeta}>
-            <div className={styles.profileFact}>
-              <dt className="visually-hidden">{copy.role}</dt>
-              <dd className={styles.profileRole}>{copy.roles[role]}</dd>
-            </div>
-            {profile?.store?.name ? (
-              <div className={styles.profileFact}>
-                <dt className={styles.profileFactLabel}>{copy.store}</dt>
-                <dd className={styles.profileFactValue}>{profile.store.name}</dd>
-              </div>
-            ) : null}
-            {since ? (
-              <div className={styles.profileFact}>
-                <dd className={styles.profileSince}>{since}</dd>
-              </div>
-            ) : null}
-          </dl>
-        </div>
-      </div>
+      <ProfileHeader profile={profile} role={role} copy={copy} initials={initials} joined={joined} />
 
       {/* Section 1: Personal Info */}
       <div className={styles.card}>
