@@ -1663,16 +1663,14 @@ class BackofficeService
      */
     private function mapProductReview(RateFeedbackProduct $review, ?array $links = null): array
     {
-        $customerName = $review->customer?->user
-            ? ApiPresenter::fullName($review->customer->user->first_name, $review->customer->user->last_name)
-            : 'عميل غير محدد';
-
+        // A review without a customer account or a product sends null: the
+        // staff screens name it in their own language.
         return [
             'id' => $review->id,
             'source' => 'product',
-            'customer' => $customerName,
+            'customer' => ApiPresenter::fullName($review->customer?->user?->first_name, $review->customer?->user?->last_name) ?: null,
             'email' => $review->customer?->user?->email,
-            'product' => $review->product?->name ?? 'منتج محذوف',
+            'product' => $review->product?->name,
             'store' => $review->product?->category?->store?->name,
             'rating' => (int) ($review->rate ?? 0),
             'text' => $review->feedback,
@@ -1689,7 +1687,7 @@ class BackofficeService
         return [
             'id' => $review->id,
             'source' => 'customer',
-            'customer' => ApiPresenter::fullName($review->customer?->user?->first_name, $review->customer?->user?->last_name) ?: 'عميل',
+            'customer' => ApiPresenter::fullName($review->customer?->user?->first_name, $review->customer?->user?->last_name) ?: null,
             'email' => $review->customer?->user?->email,
             'product' => null,
             'store' => null,

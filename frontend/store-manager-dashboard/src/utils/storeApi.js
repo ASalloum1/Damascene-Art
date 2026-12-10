@@ -194,8 +194,14 @@ export const onlineManagerApi = {
   myProductRequests: (token, signal) => apiFetch(`${ONLINE_BASE}/product-requests/mine`, { token, signal }),
   submitRestockRequest: (token, body) => apiFetch(`${ONLINE_BASE}/product-requests/restock`, { method: 'POST', body, token }),
   reviews: (token, signal) => apiFetch(`${ONLINE_BASE}/reviews`, { token, signal }),
-  updateReviewStatus: (token, source, reviewId, status) =>
-    apiFetch(`${ONLINE_BASE}/reviews/${source}/${reviewId}/status`, { method: 'POST', body: { status }, token }),
+  updateReviewStatus: (token, source, reviewId, { status, reason }) =>
+    apiFetch(`${ONLINE_BASE}/reviews/${source}/${reviewId}/status`, { method: 'POST', body: reason ? { status, reason } : { status }, token }),
+  saveReviewPublicReply: (token, source, reviewId, { text }) =>
+    apiFetch(`${ONLINE_BASE}/reviews/${source}/${reviewId}/public-reply`, { method: 'POST', body: { text }, token }),
+  removeReviewPublicReply: (token, source, reviewId) =>
+    apiFetch(`${ONLINE_BASE}/reviews/${source}/${reviewId}/public-reply`, { method: 'DELETE', token }),
+  reviewEvents: (token, source, reviewId, signal) =>
+    apiFetch(`${ONLINE_BASE}/reviews/${source}/${reviewId}/events`, { token, signal }),
   replyToReview: (token, source, reviewId, body) =>
     apiFetch(`${ONLINE_BASE}/reviews/${source}/${reviewId}/reply`, { method: 'POST', body, token }),
   locationStock: (token, productId) =>

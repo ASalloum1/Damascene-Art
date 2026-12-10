@@ -79,6 +79,8 @@ export const ENDPOINTS = {
   orderFulfillmentMessage: (allocationId) => `/api/admin/order-fulfillment-tasks/${allocationId}/messages`,
   reviews: '/api/admin/reviews',
   reviewStatus: (source, reviewId) => `/api/admin/reviews/${source}/${reviewId}/status`,
+  reviewPublicReply: (source, reviewId) => `/api/admin/reviews/${source}/${reviewId}/public-reply`,
+  reviewEvents: (source, reviewId) => `/api/admin/reviews/${source}/${reviewId}/events`,
   // The only category listing the backend has. It is public and returns
   // every category with its `store_id`; admin category routes (FR-012) do
   // not exist yet.
@@ -562,21 +564,37 @@ export function sendOrderFulfillmentMessage(allocationId, body) {
 // ── Reviews ────────────────────────────────────────────────────────────
 //
 // A review is { id, source ('product' | 'customer'), customer, product
-// (name, or 'تقييم عام' for a general store review), store (name | null),
-// rating (1-5), text, status ('published' | 'pending' | 'rejected'),
-// status_label, date }. `id` is only unique within its `source`.
+// (name, or null for a store rating), store (name | null), rating (1-5), text,
+// status ('published' | 'pending' | 'rejected'), status_label, date }, plus the
+// moderation fields in docs/api.md «Admin reviews». `id` is only unique within
+// its `source`.
 
 /** GET /api/admin/reviews → { reviews } */
 export function fetchReviews(options) {
   return request(ENDPOINTS.reviews, options);
 }
 
-/** POST /api/admin/reviews/{source}/{id}/status → { review } */
-export function updateReviewStatus(source, reviewId, status) {
+/** POST /api/admin/reviews/{source}/{id}/status → { review }. Hiding (`rejected`) needs a `reason`. */
+export function updateReviewStatus(source, reviewId, { status, reason }) {
   return request(ENDPOINTS.reviewStatus(source, reviewId), {
     method: 'POST',
-    body: { status },
+    body: reason ? { status, reason } : { status },
   });
+}
+
+/** POST /api/admin/reviews/{source}/{id}/public-reply → { review } */
+export function saveReviewPublicReply(source, reviewId, { text }) {
+  return request(ENDPOINTS.reviewPublicReply(source, reviewId), { method: 'POST', body: { text } });
+}
+
+/** DELETE /api/admin/reviews/{source}/{id}/public-reply → { review } */
+export function removeReviewPublicReply(source, reviewId) {
+  return request(ENDPOINTS.reviewPublicReply(source, reviewId), { method: 'DELETE' });
+}
+
+/** GET /api/admin/reviews/{source}/{id}/events → { events } */
+export function fetchReviewEvents(source, reviewId, options) {
+  return request(ENDPOINTS.reviewEvents(source, reviewId), options);
 }
 
 // ── Store expenses and vendor ledgers ──────────────────────────────────

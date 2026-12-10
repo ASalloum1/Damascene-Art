@@ -262,6 +262,23 @@ class ReviewModerationTest extends TestCase
         $this->assertSame(now()->toIso8601String(), $reviews["product:{$review->id}"]['edited_at']);
     }
 
+    public function test_a_review_without_a_customer_account_sends_no_name_so_each_screen_names_it_in_its_language(): void
+    {
+        [$product, $customer] = $this->productAndCustomer();
+        $review = $this->productReview($product, $customer, 'published', now()->subDays(3));
+        $anonymous = RateFeedbackProduct::query()->forceCreate([
+            'product_id' => $product->id, 'rate' => 4, 'feedback' => 'Seeded sample.', 'status' => 'pending', 'submitted_at' => now()->subDay(),
+        ]);
+
+        $this->signInPortal($this->createOnlineManager());
+        $reviews = collect($this->getJson('/api/online-manager/reviews')->json('data.reviews'))
+            ->keyBy(fn (array $row): string => $row['source'].':'.$row['id']);
+
+        $this->assertNull($reviews["product:{$anonymous->id}"]['customer']);
+        $this->assertSame($product->name, $reviews["product:{$anonymous->id}"]['product']);
+        $this->assertSame(trim($customer->user->first_name.' '.$customer->user->last_name), $reviews["product:{$review->id}"]['customer']);
+    }
+
     public function test_staff_start_a_conversation_from_a_review_and_the_review_points_to_it(): void
     {
         [$product, $customer] = $this->productAndCustomer();

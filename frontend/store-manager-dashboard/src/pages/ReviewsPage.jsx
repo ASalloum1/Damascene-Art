@@ -1,54 +1,81 @@
-import { useState, useMemo } from 'react';
-import { Star, Check, X, Reply, Send, FileText } from 'lucide-react';
-import StatCard from '../components/ui/StatCard.jsx';
+import { useCallback, useMemo, useState } from 'react';
+import { Send } from 'lucide-react';
 import Badge from '../components/ui/Badge.jsx';
 import Button from '../components/ui/Button.jsx';
 import Modal from '../components/ui/Modal.jsx';
 import InputField from '../components/ui/InputField.jsx';
 import TextArea from '../components/ui/TextArea.jsx';
+import EmptyState from '../components/ui/EmptyState.jsx';
+import SelectField from '../components/ui/SelectField.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { toArabicNum } from '../utils/formatters.js';
+import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import { customerName, matchesQueueFilter, reviewKey, reviewSubject, reviewSummary } from '../../../shared/reviewModeration/reviewModerationModel.js';
+import { createReviewModerationApi } from '../../../shared/reviewModeration/reviewModerationApi.js';
+import ReviewModerationBoard from '../../../shared/reviewModeration/ReviewModerationBoard.jsx';
+import { ReviewSummaryStrip } from '../../../shared/reviewModeration/ReviewModerationParts.jsx';
+import ReviewsPageHeader from '../../../shared/reviewModeration/ReviewsPageHeader.jsx';
+import '../../../shared/reviewModeration/reviewModerationTheme.css';
 import styles from './ReviewsPage.module.css';
 
-// B.8 — Surface unanswered low-rating reviews first
-const needsAttention = (review) => review.rating <= 3 && review.status === 'pending';
-const reviewKey = (review) => `${review.source}-${review.id}`;
-const statusLabel = (status) => ({ published: 'منشور', pending: 'بانتظار', rejected: 'مخفي' })[status] || status;
+const MODERATION_UI = { Button, Badge, Modal, TextArea, EmptyState, SelectField, InputField };
 
-export function ReviewsPage() {
+export function ReviewsPage({ onNavigate }) {
   const { showToast } = useToast();
   const { request } = useStoreManager();
   const reviewsResource = useStoreResource('reviews');
-  const reviews = useMemo(() => reviewsResource.data?.reviews ?? [], [reviewsResource.data]);
+  const { preferences } = useAuthPreferences();
+  const english = preferences.language === 'en';
+  const t = (ar, en) => (english ? en : ar);
+  const localNum = (value) => (english ? String(value) : toArabicNum(value));
+  const serverReviews = reviewsResource.data?.reviews;
+
+  // Saved changes replace their review until the next server load brings the list back.
+  const [local, setLocal] = useState({ base: null, updates: {} });
+  const updates = local.base === serverReviews ? local.updates : null;
+  const reviews = useMemo(
+    () => (serverReviews ?? []).map((review) => updates?.[reviewKey(review)] ?? review),
+    [serverReviews, updates],
+  );
+  const onUpdated = useCallback((updated) => {
+    setLocal((prev) => ({
+      base: serverReviews,
+      updates: { ...(prev.base === serverReviews ? prev.updates : {}), [reviewKey(updated)]: updated },
+    }));
+  }, [serverReviews]);
+
+  const api = useMemo(() => createReviewModerationApi({
+    updateStatus: (source, id, body) => request('updateReviewStatus', source, id, body),
+    savePublicReply: (source, id, body) => request('saveReviewPublicReply', source, id, body),
+    removePublicReply: (source, id) => request('removeReviewPublicReply', source, id),
+    events: (source, id, signal) => request('reviewEvents', source, id, signal),
+  }), [request]);
+
+  const onOpenConversation = useCallback((review) => {
+    onNavigate?.('messages', { tab: 'support', conversationId: review.support_conversation.id });
+  }, [onNavigate]);
+
+  const summary = useMemo(() => reviewSummary(reviews), [reviews]);
+  // Reviews awaiting a decision: overdue, or still inside the 72-hour window (owner, 2026-12-10).
+  const attention = useMemo(() => reviews.filter((review) => matchesQueueFilter(review, 'decide')).length, [reviews]);
+  const listStatus = reviewsResource.error && !serverReviews
+    ? 'error'
+    : !serverReviews ? 'loading' : reviews.length === 0 ? 'empty' : 'ready';
+
   const [replyTarget, setReplyTarget] = useState(null);
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
   const [messageError, setMessageError] = useState('');
   const [sending, setSending] = useState(false);
-  const [savingKey, setSavingKey] = useState(null);
-
-  const sortedReviews = useMemo(() => {
-    return [...reviews].sort((a, b) => {
-      const aPriority = needsAttention(a) ? 1 : 0;
-      const bPriority = needsAttention(b) ? 1 : 0;
-      return bPriority - aPriority;
-    });
-  }, [reviews]);
-
-  const attentionCount = useMemo(
-    () => reviews.filter(needsAttention).length,
-    [reviews]
-  );
-
-  const averageRating = reviews.length
-    ? toArabicNum((reviews.reduce((sum, review) => sum + Number(review.rating || 0), 0) / reviews.length).toFixed(1))
-    : '٠';
-  const pendingCount = reviews.filter((review) => review.status === 'pending').length;
 
   function openReply(review) {
     setReplyTarget(review);
-    setSubject(`رد من الفن الدمشقي على تقييمك للمنتج: ${review.product}`);
+    setSubject(english
+      ? `Damascene Art's reply to your review: ${review.product ?? 'Store experience'}`
+      : review.product
+        ? `رد من الفن الدمشقي على تقييمك للمنتج: ${review.product}`
+        : 'رد من الفن الدمشقي على تقييمك لتجربة المتجر');
     setMessage('');
     setMessageError('');
   }
@@ -67,14 +94,14 @@ export function ReviewsPage() {
     const msg = message.trim();
     if (!subj) {
       setMessageError('');
-      showToast({ message: 'يرجى إدخال موضوع الرسالة', type: 'warning' });
+      showToast({ message: t('يرجى إدخال موضوع الرسالة', 'Enter a subject for the email'), type: 'warning' });
       return;
     }
     if (msg.length < 10) {
       setMessageError(
         msg.length === 0
-          ? 'يرجى كتابة نص الرد'
-          : 'يجب أن يحتوي الرد على ١٠ أحرف على الأقل'
+          ? t('يرجى كتابة نص الرد', 'Write the reply first')
+          : t('يجب أن يحتوي الرد على ١٠ أحرف على الأقل', 'The reply needs at least 10 characters')
       );
       return;
     }
@@ -82,13 +109,18 @@ export function ReviewsPage() {
     setSending(true);
     try {
       await request('replyToReview', replyTarget.source, replyTarget.id, { subject: subj, message: msg });
-      showToast({ message: 'تم إرسال الرد بنجاح', type: 'success' });
+      showToast({ message: t('تم إرسال الرد بنجاح', 'Reply sent'), type: 'success' });
       setReplyTarget(null);
       setSubject('');
       setMessage('');
-    } catch {
+    } catch (error) {
+      console.error('ReviewsPage.sendReply: email reply failed', {
+        reviewId: replyTarget.id,
+        source: replyTarget.source,
+        status: error?.status,
+      });
       showToast({
-        message: 'فشل إرسال الرد، يرجى المحاولة لاحقاً',
+        message: t('فشل إرسال الرد، يرجى المحاولة لاحقاً', 'Could not send the reply. Try again later.'),
         type: 'error',
       });
     } finally {
@@ -96,145 +128,43 @@ export function ReviewsPage() {
     }
   }
 
-  async function changeStatus(review, status) {
-    const key = reviewKey(review);
-    setSavingKey(`${key}:${status}`);
-    try {
-      await request('updateReviewStatus', review.source, review.id, status);
-      showToast({ message: status === 'published' ? 'تم نشر التقييم' : 'تم إخفاء التقييم', type: 'success' });
-      reviewsResource.refresh();
-    } catch (error) {
-      console.error('ReviewsPage.changeStatus: review update failed', {
-        reviewId: review.id,
-        source: review.source,
-        status: error?.status,
-      });
-      showToast({ message: 'تعذّر تحديث التقييم، حاول مرة أخرى', type: 'error' });
-    } finally {
-      setSavingKey(null);
-    }
-  }
-
   return (
-    <div className={`${styles.page} page-enter`}>
-      <header className={styles.pageHeader}>
-        <div className={styles.headerIcon}>
-          <Star size={32} strokeWidth={2} />
-        </div>
-        <h1 className={styles.pageTitle}>التقييمات والمراجعات</h1>
-        {attentionCount > 0 ? (
-          <Badge
-            variant="danger"
-            text={`${toArabicNum(attentionCount)} بحاجة إلى رد`}
-          />
-        ) : null}
-      </header>
+    <div className={`${styles.page} page-enter`} dir={english ? 'ltr' : 'rtl'} data-review-moderation="">
+      <ReviewsPageHeader
+        title={t('التقييمات والمراجعات', 'Reviews & Ratings')}
+        subtitle={t('مراجعة تقييمات العملاء ونشرها أو إخفاؤها', 'Review customer feedback, then publish or hide it')}
+        attention={attention > 0
+          ? t(`${localNum(attention)} تنتظر قراراً`, `${localNum(attention)} need a decision`)
+          : ''}
+      />
 
-      {reviewsResource.error ? <p role="alert">تعذّر تحميل التقييمات. تحقق من الاتصال ثم حدّث الصفحة.</p> : null}
-      {reviewsResource.isLoading ? <p role="status">جاري تحميل التقييمات...</p> : null}
-
-      <div className={styles.statRow}>
-        <div className="stagger-1">
-          <StatCard
-            icon={Star}
-            label="متوسط التقييم"
-            value={`${averageRating} / ٥`}
-            color="gold"
-            subtitle="إجمالي"
-          />
-        </div>
-        <div className="stagger-2">
-          <StatCard
-            icon={FileText}
-            label="تقييمات جديدة"
-            value={toArabicNum(pendingCount)}
-            color="blue"
-            subtitle="بانتظار المراجعة"
-          />
-        </div>
-      </div>
-
-      <div className={`${styles.reviewsCard} stagger-2`}>
-        {sortedReviews.map((r) => (
-          <div key={reviewKey(r)} className={styles.reviewCard}>
-            <div className={styles.reviewHeader}>
-              <div>
-                <span className={styles.reviewAuthor}>{r.customer}</span>
-                <span className={styles.reviewProduct}> — {r.product}</span>
-              </div>
-              <div className={styles.reviewMeta}>
-                <span
-                  className={styles.stars}
-                  aria-label={`تقييم ${r.rating} من ٥`}
-                >
-                  {[...Array(5)].map((_, si) => (
-                    <Star
-                      key={si}
-                      size={14}
-                      className={si < r.rating ? styles.starFilled : styles.starEmpty}
-                    />
-                  ))}
-                </span>
-                  <Badge
-                  text={statusLabel(r.status)}
-                  variant={r.status === 'published' ? 'success' : r.status === 'rejected' ? 'danger' : 'warning'}
-                />
-              </div>
-            </div>
-            <p className={styles.reviewText}>{r.text}</p>
-            <div className={styles.reviewFooter}>
-              <span className={styles.reviewDate}>{r.date}</span>
-              <div className={styles.reviewActions}>
-                {r.status === 'pending' ? (
-                  <>
-                    <Button
-                      variant="success"
-                      icon={Check}
-                      size="sm"
-                      loading={savingKey === `${reviewKey(r)}:published`}
-                      disabled={savingKey !== null}
-                      onClick={() => changeStatus(r, 'published')}
-                    >
-                      موافقة
-                    </Button>
-                    <Button
-                      variant="danger"
-                      icon={X}
-                      size="sm"
-                      loading={savingKey === `${reviewKey(r)}:rejected`}
-                      disabled={savingKey !== null}
-                      onClick={() => changeStatus(r, 'rejected')}
-                    >
-                      رفض
-                    </Button>
-                  </>
-                ) : null}
-                <Button
-                  variant="outline"
-                  icon={Reply}
-                  size="sm"
-                  disabled={savingKey !== null}
-                  onClick={() => openReply(r)}
-                >
-                  رد
-                </Button>
-              </div>
-            </div>
-          </div>
-        ))}
-        {!reviewsResource.isLoading && sortedReviews.length === 0 ? <p className={styles.reviewText}>لا توجد تقييمات حتى الآن.</p> : null}
-      </div>
+      <ReviewModerationBoard
+        status={listStatus}
+        onRetry={reviewsResource.refresh}
+        reviews={reviews}
+        api={api}
+        ui={MODERATION_UI}
+        english={english}
+        notify={showToast}
+        onUpdated={onUpdated}
+        onEmailReply={openReply}
+        onOpenConversation={onOpenConversation}
+        summary={<ReviewSummaryStrip summary={summary} english={english} showDistribution={false} />}
+      />
 
       <Modal
         isOpen={!!replyTarget}
         onClose={closeReply}
-        title="الرد على التقييم"
+        title={t('الرد على التقييم', 'Reply to the review')}
+        closeLabel={t('إغلاق', 'Close')}
+        dir={english ? 'ltr' : 'rtl'}
         size="md"
+        variant="review-moderation"
         closeOnBackdrop={!sending}
         footer={
           <>
-            <Button variant="ghost" onClick={closeReply} disabled={sending}>إلغاء</Button>
-            <Button variant="primary" icon={Send} loading={sending} onClick={sendReply}>إرسال الرد</Button>
+            <Button variant="ghost" onClick={closeReply} disabled={sending}>{t('إلغاء', 'Cancel')}</Button>
+            <Button variant="primary" icon={Send} loading={sending} onClick={sendReply}>{t('إرسال الرد', 'Send reply')}</Button>
           </>
         }
       >
@@ -242,25 +172,25 @@ export function ReviewsPage() {
           <div className={styles.replyForm}>
             <div className={styles.replyInfoBlock}>
               <div className={styles.replyInfoRow}>
-                <span className={styles.replyInfoLabel}>العميل</span>
-                <span className={styles.replyInfoValue}>{replyTarget.customer}</span>
+                <span className={styles.replyInfoLabel}>{t('العميل', 'Customer')}</span>
+                <span className={styles.replyInfoValue}>{customerName(replyTarget, english)}</span>
               </div>
               <div className={styles.replyInfoRow}>
-                <span className={styles.replyInfoLabel}>البريد الإلكتروني</span>
+                <span className={styles.replyInfoLabel}>{t('البريد الإلكتروني', 'Email')}</span>
                 <span className={styles.replyInfoValue}>{replyTarget.email}</span>
               </div>
               <div className={styles.replyInfoRow}>
-                <span className={styles.replyInfoLabel}>المنتج</span>
-                <span className={styles.replyInfoValue}>{replyTarget.product}</span>
+                <span className={styles.replyInfoLabel}>{replyTarget.source === 'product' ? t('المنتج', 'Product') : t('نوع التقييم', 'Review of')}</span>
+                <span className={styles.replyInfoValue}>{reviewSubject(replyTarget, english)}</span>
               </div>
               <div className={styles.replyInfoRow}>
-                <span className={styles.replyInfoLabel}>نص التقييم</span>
-                <p className={styles.replyInfoText}>{replyTarget.text}</p>
+                <span className={styles.replyInfoLabel}>{t('نص التقييم', 'Review')}</span>
+                <p className={styles.replyInfoText} dir="auto">{replyTarget.text}</p>
               </div>
             </div>
 
             <InputField
-              label="الموضوع"
+              label={t('الموضوع', 'Subject')}
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
               required
@@ -268,7 +198,7 @@ export function ReviewsPage() {
             />
 
             <TextArea
-              label="نص الرد"
+              label={t('نص الرد', 'Reply')}
               required
               rows={6}
               value={message}
@@ -278,7 +208,7 @@ export function ReviewsPage() {
               }}
               disabled={sending}
               error={messageError || undefined}
-              placeholder="اكتب رسالتك للعميل (١٠ أحرف على الأقل)"
+              placeholder={t('اكتب رسالتك للعميل (١٠ أحرف على الأقل)', 'Write your message to the customer (10 characters at least)')}
             />
           </div>
         ) : null}
