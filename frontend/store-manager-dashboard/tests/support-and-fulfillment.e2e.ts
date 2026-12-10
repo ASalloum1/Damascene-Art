@@ -302,4 +302,38 @@ test('online manager claims shared support thread reflected to admin, while bran
     };
   });
   expect(header).toEqual({ overlap: false, dotShown: false, sideScroll: false });
+
+  // 7. The admin takes the conversation over. The online manager then finds it under
+  // «With a colleague», and the locked banner replaces the reply box, «Claim» and «Close».
+  const takeoverBrowser = await chromium.launch({ headless: true });
+  try {
+    const takeoverPage = await (await takeoverBrowser.newContext()).newPage();
+    await openStaffApiPage(takeoverPage, baseOrigin);
+    const takeoverStatus = await takeoverPage.evaluate(async ({ email, password, convId }) => {
+      const getCookie = (name: string) => {
+        const prefix = `${name}=`;
+        const hit = document.cookie.split('; ').find((c) => c.startsWith(prefix));
+        return hit ? decodeURIComponent(hit.slice(prefix.length)) : '';
+      };
+      const post = (path: string, body: object) => fetch(path, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': getCookie('XSRF-STAFF') },
+        body: JSON.stringify(body),
+      });
+      await fetch('/sanctum/staff/csrf-cookie', { credentials: 'include' });
+      await post('/api/staff/login', { email, password });
+      return (await post(`/api/staff/support-conversations/${convId}/claim`, { takeover: true })).status;
+    }, { email: admin.username, password: adminSeedPassword, convId: conversationId });
+    expect(takeoverStatus).toBe(200);
+  } finally {
+    await takeoverBrowser.close();
+  }
+  await browser.reload();
+  await screen.getByRole('region', 'With a colleague').getByRole('button', new RegExp(subject)).tap();
+  await expect(screen.getByText(/^This conversation is claimed by .+\. Replies are locked to prevent conflicts\.$/)).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByLabel('Support reply text')).toHaveCount(0);
+  await expect(screen.getByRole('button', 'Claim conversation')).toHaveCount(0);
+  // Anchored: the «Closed» group's toggle also contains "Close".
+  await expect(screen.getByRole('button', /^Close$/)).toHaveCount(0);
 });

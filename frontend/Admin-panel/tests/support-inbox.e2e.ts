@@ -119,6 +119,16 @@ test('admin uses shared customer support inbox proactively, switches fulfillment
   expect((await closePromise).status).toBe(200);
   await expect(screen.getByRole('button', 'إعادة فتح')).toBeVisible({ timeout: 10_000 });
 
+  // The closed conversation moves to «مغلقة», which stays collapsed until it is opened.
+  const closedGroup = screen.getByRole('region', 'مغلقة');
+  const closedToggle = closedGroup.getByRole('button', /^مغلقة/);
+  const closedRow = closedGroup.getByRole('button', /Proactive Order Check 2026/);
+  await expect(closedToggle).toHaveAttribute('aria-expanded', 'false', { timeout: 10_000 });
+  await expect(closedRow).toHaveCount(0);
+  await closedToggle.tap();
+  await expect(closedToggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(closedRow).toBeVisible();
+
   // Switch to English + Dark + Mobile 390x844 via approved header Account Menu.
   await screen.getByRole('button', 'قائمة الحساب').tap();
   await screen.getByLabel('اللغة').selectOption({ value: 'en' });
