@@ -10,7 +10,8 @@ import { signInStaff, staffXsrfToken } from './support/staffSignIn';
 // #203, #230: every staff photo upload sends files at the largest size the
 // server rule accepts, through the real backend: product photos (`images.*`
 // max:5120, mirrored by MAX_GALLERY_IMAGE_BYTES), support and internal message
-// photos (`image` max:5120) and the scene page's source (`image` max:10240).
+// photos (`image` max:5120, also the photo that starts a support conversation)
+// and the scene page's source (`image` max:10240).
 // The direct-add request carries five product photos (MAX_GALLERY_IMAGES), so
 // it also needs post_max_size above PHP's default. Both fail when
 // php/uploads.ini is not loaded.
@@ -123,23 +124,43 @@ test('photos uploaded at the size limit show in the edit window', { session: 'ad
   );
 });
 
-test('an admin sends a support reply with a photo at the size limit', { session: 'admin' }, async ({ app, browser, screen }) => {
+// #230: the «محادثة دعم جديدة» dialog starts a conversation with a photo alone, at the
+// size limit. Its own check refuses a photo one kilobyte over and keeps the chosen one.
+test('an admin starts a support conversation with a photo alone, then replies with one, at the size limit', { session: 'admin' }, async ({ app, browser, screen }) => {
   await openMessages({ app, browser, screen }, /دعم الزبائن/);
   await screen.getByRole('button', 'محادثة دعم جديدة').tap();
-  await expect(screen.getByLabel('اختر الزبون')).toBeVisible({ timeout: 10_000 });
+  const startDialog = screen.getByRole('dialog', 'محادثة دعم جديدة');
+  await expect(startDialog.getByLabel('اختر الزبون')).toBeVisible({ timeout: 10_000 });
   const customer = await browser.evaluate(() => {
     const select = document.querySelector<HTMLSelectElement>('select[aria-label="اختر الزبون"]');
     return Array.from(select?.options ?? []).find((option) => option.value !== '')?.value ?? '';
   });
   expect(customer).not.toBe('');
-  await screen.getByLabel('اختر الزبون').selectOption({ value: customer });
-  await screen.getByLabel('موضوع الدعم').fill(`E2E Real Size Support ${Date.now()}`);
-  await screen.getByLabel('الرسالة الأولى للدعم').fill('صورة الطلب في الرد التالي.');
+  await startDialog.getByLabel('اختر الزبون').selectOption({ value: customer });
+  await startDialog.getByLabel('موضوع الدعم').fill(`E2E Real Size Support ${Date.now()}`);
+
+  const photoInput = startDialog.getByLabel('صورة الرسالة الأولى');
+  await photoInput.setInputFiles(realSizePhoto(SOURCE, 'admin-support-start.png', MESSAGE_PHOTO_BYTES));
+  await expect(startDialog.getByText('admin-support-start.png')).toBeVisible({ timeout: 10_000 });
+  await expect(startDialog.getByText('5 ميغابايت من 5 ميغابايت')).toBeVisible();
+  await expect.poll(() => browser.evaluate(() => document.querySelector<HTMLImageElement>('dialog[open] img')?.naturalWidth ?? 0)).toBeGreaterThan(0);
+
+  await photoInput.setInputFiles(realSizePhoto(SOURCE, 'admin-support-too-large.png', MESSAGE_PHOTO_BYTES + 1024));
+  await expect(startDialog.getByRole('alert')).toHaveText('حجم هذه الصورة 5.1 ميغابايت، والحد 5 ميغابايت. اختر صورة أصغر.');
+  await expect(startDialog.getByText('admin-support-start.png')).toBeVisible();
+
+  // With a photo attached the first message is optional, so the photo alone starts the conversation.
+  await expect(startDialog.getByLabel('الرسالة الأولى للدعم')).toHaveAttribute('placeholder', 'أضف تعليقاً على الصورة (اختياري)...');
   const [started] = await Promise.all([
-    browser.waitForResponse(/\/api\/staff\/support-conversations$/),
-    screen.getByRole('button', 'بدء المحادثة').tap(),
+    browser.waitForResponse(/\/api\/staff\/support-conversations$/, { timeout: 60_000 }),
+    startDialog.getByRole('button', 'بدء المحادثة').tap(),
   ]);
   expect(started.status).toBe(201);
+  const startedMessage = (await started.json()).data.message;
+  expect(startedMessage.body).toBeNull();
+  expect(startedMessage.attachments.map((photo: { size_bytes: number }) => photo.size_bytes)).toEqual([MESSAGE_PHOTO_BYTES]);
+  await expect(startDialog).toBeHidden();
+  await expect(screen.getByRole('button', 'فتح معاينة الصورة: admin-support-start.png')).toBeVisible({ timeout: 10_000 });
 
   await screen.getByLabel('ملف صورة الدعم').setInputFiles(realSizePhoto(SOURCE, 'admin-support-reply.png', MESSAGE_PHOTO_BYTES));
   await screen.getByLabel('نص رد الدعم').fill('هذه صورة القطعة بالحجم الكامل.');
@@ -149,7 +170,7 @@ test('an admin sends a support reply with a photo at the size limit', { session:
   ]);
   expect(reply.status).toBe(201);
   expect(await storedPhotoSizes(reply)).toEqual([MESSAGE_PHOTO_BYTES]);
-  await expect(screen.getByRole('button', /فتح معاينة الصورة/).first()).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('button', 'فتح معاينة الصورة: admin-support-reply.png')).toBeVisible({ timeout: 10_000 });
 });
 
 test('an admin sends an internal message with a photo at the size limit', { session: 'admin' }, async ({ app, browser, screen }) => {
