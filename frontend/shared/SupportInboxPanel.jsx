@@ -10,6 +10,15 @@ import {
   startSupportConversation,
   updateSupportConversationStatus,
 } from './internalMessagingApi.mjs';
+import { useStartPhoto } from './supportStartPhoto/useStartPhoto.js';
+// PROTOTYPE ONLY (#230): `?variant=A|B|C` swaps the whole tab for one of three layouts in dev builds.
+import { useForcedPhotoState, useSupportInboxPrototype } from './supportInboxPrototype/supportInboxPrototype.js';
+import PrototypeVariantBar, { PrototypeBarSpacer } from './supportInboxPrototype/PrototypeVariantBar.jsx';
+import LayoutA from './supportInboxPrototype/LayoutA.jsx';
+import LayoutB from './supportInboxPrototype/LayoutB.jsx';
+import LayoutC from './supportInboxPrototype/LayoutC.jsx';
+
+const PROTOTYPE_LAYOUTS = { A: LayoutA, B: LayoutB, C: LayoutC };
 
 function formatLatinTime(isoString, english) {
   if (!isoString) return '';
@@ -135,6 +144,10 @@ export default function SupportInboxPanel({
   const [proactiveSubject, setProactiveSubject] = useState('');
   const [proactiveBody, setProactiveBody] = useState('');
   const [startingProactive, setStartingProactive] = useState(false);
+  const startPhoto = useStartPhoto();
+  const prototype = useSupportInboxPrototype();
+  const forcedPhotoState = prototype && prototype.state !== 'live' ? prototype.state : null;
+  useForcedPhotoState(prototype, startPhoto);
 
   const fileInputRef = useRef(null);
   const messagesEndRef = useRef(null);
@@ -263,6 +276,38 @@ export default function SupportInboxPanel({
     }
   }, [loadConversations, loadThread]);
 
+  // PROTOTYPE ONLY (#230): open the start form when the bar forces a photo state.
+  useEffect(() => {
+    if (!forcedPhotoState) return undefined;
+    setProactiveOpen(true);
+    let cancelled = false;
+    fetchSupportCustomers()
+      .then((data) => {
+        if (!cancelled) setCustomers((prev) => (prev.length > 0 ? prev : data.customers ?? []));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [forcedPhotoState]);
+
+  function handleCancelProactive() {
+    setProactiveOpen(false);
+    startPhoto.clear();
+  }
+
+  async function openProactive() {
+    setProactiveOpen(true);
+    if (customers.length === 0) {
+      try {
+        const data = await fetchSupportCustomers();
+        setCustomers(data.customers ?? []);
+      } catch (err) {
+        setError(err?.message || (english ? 'Failed to load customers.' : 'تعذّر تحميل قائمة الزبائن.'));
+      }
+    }
+  }
+
   async function handleToggleProactive() {
     const next = !proactiveOpen;
     setProactiveOpen(next);
@@ -278,7 +323,8 @@ export default function SupportInboxPanel({
 
   async function handleStartProactive(event) {
     event.preventDefault();
-    if (!proactiveCustomerId || !proactiveSubject.trim() || !proactiveBody.trim() || startingProactive) return;
+    // Text or a photo starts the conversation (owner decision, 2026-12-10).
+    if (!proactiveCustomerId || !proactiveSubject.trim() || (!proactiveBody.trim() && !startPhoto.file) || startingProactive) return;
     setStartingProactive(true);
     setError(null);
     try {
@@ -286,6 +332,7 @@ export default function SupportInboxPanel({
         customerUserId: Number(proactiveCustomerId),
         subject: proactiveSubject,
         body: proactiveBody,
+        image: startPhoto.file,
       });
       if (data.conversation) {
         setConversations((prev) => [data.conversation, ...prev.filter((c) => c.id !== data.conversation.id)]);
@@ -295,6 +342,7 @@ export default function SupportInboxPanel({
       setProactiveCustomerId('');
       setProactiveSubject('');
       setProactiveBody('');
+      startPhoto.clear();
     } catch (err) {
       setError(err?.message || (english ? 'Failed to start support conversation.' : 'تعذّر بدء محادثة الدعم.'));
     } finally {
@@ -411,9 +459,11 @@ export default function SupportInboxPanel({
   const isClosed = activeConversation?.status === 'closed';
   const composerBlockedByClaim = isClaimedByOther && !isAdmin;
   const BackIcon = english ? ArrowLeft : ArrowRight;
+  const PrototypeLayout = prototype ? PROTOTYPE_LAYOUTS[prototype.layout] : null;
 
   return (
     <>
+      {prototype ? <PrototypeVariantBar prototype={prototype} english={english} /> : null}
       {selectedId && useEcho && broadcastChannelKey ? (
         <SupportThreadSubscriber
           conversationId={selectedId}
@@ -433,6 +483,21 @@ export default function SupportInboxPanel({
         </div>
       ) : null}
 
+      {PrototypeLayout ? (
+        <PrototypeLayout
+          inbox={buildPrototypeInbox({
+            english, isAdmin, currentUserId,
+            conversations, filteredConversations, loadingList, search, setSearch, statusFilter, setStatusFilter,
+            selectedId, setSelectedId, activeConversation, messages, loadingThread, messagesEndRef, onOpenLightbox,
+            isClaimedByMe, isClaimedByOther, isClosed, composerBlockedByClaim, busyAction,
+            handleClaim, handleRelease, handleToggleStatus,
+            body, setBody, imageFile, imagePreviewUrl, setImageFile, fileInputRef, sending, handleSend,
+            proactiveOpen, openProactive, handleCancelProactive, customers,
+            proactiveCustomerId, setProactiveCustomerId, proactiveSubject, setProactiveSubject,
+            proactiveBody, setProactiveBody, startPhoto, startingProactive, handleStartProactive, prototype,
+          })}
+        />
+      ) : (
       <div className="im-layout" data-mobile-view={selectedId ? 'thread' : 'list'}>
         <aside className="im-sidebar" aria-label={english ? 'Customer support inbox' : 'صندوق دعم الزبائن'}>
           <div className="im-sidebar-top">
@@ -829,6 +894,127 @@ export default function SupportInboxPanel({
           )}
         </div>
       </div>
+      )}
+      {prototype ? <PrototypeBarSpacer /> : null}
     </>
   );
+}
+
+/** PROTOTYPE ONLY (#230): everything a layout needs, with the panel's actions and banners listed once. */
+function buildPrototypeInbox(p) {
+  const { english, isAdmin, activeConversation: active } = p;
+  const claimedName = active?.claimed_by?.full_name;
+  const open = active && !p.isClosed;
+  const can = {
+    claim: Boolean(open && !active.claimed_by),
+    takeover: Boolean(open && p.isClaimedByOther && isAdmin),
+    release: Boolean(open && (p.isClaimedByMe || (p.isClaimedByOther && isAdmin))),
+    close: Boolean(open && (!p.isClaimedByOther || isAdmin)),
+    reopen: Boolean(active && p.isClosed),
+  };
+  const act = {
+    claim: () => void p.handleClaim(false),
+    takeover: () => void p.handleClaim(true),
+    release: () => void p.handleRelease(),
+    close: () => void p.handleToggleStatus('closed'),
+    reopen: () => void p.handleToggleStatus('open'),
+  };
+  const labels = {
+    claim: english ? 'Claim conversation' : 'استلام المحادثة',
+    takeover: english ? 'Take over' : 'تولّي الاستلام',
+    release: english ? 'Release' : 'إلغاء الاستلام',
+    close: english ? 'Close' : 'إغلاق',
+    reopen: english ? 'Reopen' : 'إعادة فتح',
+  };
+  const primary = new Set(['claim', 'reopen']);
+  const actions = ['claim', 'takeover', 'release', 'close', 'reopen']
+    .filter((key) => can[key])
+    .map((key) => ({ key, label: labels[key], primary: primary.has(key), run: act[key] }));
+
+  let banner = null;
+  if (active && p.composerBlockedByClaim) {
+    banner = {
+      kind: 'locked',
+      text: english
+        ? `This conversation is claimed by ${claimedName}. Replies are locked to prevent conflicts.`
+        : `المحادثة مستلمة حالياً من ${claimedName}. الردود مقفلة لتجنّب التضارب.`,
+    };
+  } else if (active && p.isClosed) {
+    banner = {
+      kind: 'closed',
+      text: english
+        ? 'This conversation is closed. Reopen it to send a new reply, or wait for the customer to reply.'
+        : 'هذه المحادثة مغلقة. أعد فتحها لإرسال رد جديد، أو تُفتح تلقائياً عند رد الزبون.',
+    };
+  }
+
+  const counts = {
+    all: p.conversations.length,
+    open: p.conversations.filter((c) => c.status !== 'closed').length,
+    closed: p.conversations.filter((c) => c.status === 'closed').length,
+  };
+
+  return {
+    english,
+    isAdmin,
+    currentUserId: p.currentUserId,
+    list: {
+      items: p.filteredConversations,
+      loading: p.loadingList,
+      search: p.search,
+      setSearch: p.setSearch,
+      statusFilter: p.statusFilter,
+      setStatusFilter: p.setStatusFilter,
+      counts,
+    },
+    selectedId: p.selectedId,
+    select: p.setSelectedId,
+    active,
+    thread: { messages: p.messages, loading: p.loadingThread, endRef: p.messagesEndRef, onOpenLightbox: p.onOpenLightbox },
+    claim: {
+      isClaimedByMe: p.isClaimedByMe,
+      isClaimedByOther: p.isClaimedByOther,
+      isClosed: p.isClosed,
+      label: active?.claimed_by
+        ? (english ? `Claimed by ${claimedName}` : `مستلمة بواسطة ${claimedName}`)
+        : (english ? 'Unclaimed' : 'غير مستلمة'),
+    },
+    can,
+    act,
+    actions,
+    banner,
+    busy: p.busyAction,
+    reply: {
+      body: p.body,
+      setBody: p.setBody,
+      imageFile: p.imageFile,
+      imagePreviewUrl: p.imagePreviewUrl,
+      setImageFile: p.setImageFile,
+      fileInputRef: p.fileInputRef,
+      clearImage: () => {
+        p.setImageFile(null);
+        if (p.fileInputRef.current) p.fileInputRef.current.value = '';
+      },
+      sending: p.sending,
+      send: p.handleSend,
+    },
+    start: {
+      open: p.proactiveOpen,
+      openForm: () => void p.openProactive(),
+      cancel: p.handleCancelProactive,
+      customers: p.customers,
+      customerId: p.proactiveCustomerId,
+      setCustomerId: p.setProactiveCustomerId,
+      subject: p.proactiveSubject,
+      setSubject: p.setProactiveSubject,
+      body: p.proactiveBody,
+      setBody: p.setProactiveBody,
+      photo: p.startPhoto,
+      submitting: p.startingProactive || p.prototype.state === 'sending',
+      submit: p.handleStartProactive,
+    },
+    photoControl: p.prototype.photo,
+    formatTime: (iso) => formatLatinTime(iso, english),
+    linkedLabel: (record) => linkedRecordLabel(record, english),
+  };
 }

@@ -1,0 +1,316 @@
+/* #230 prototype: photo control variants on the «محادثة دعم جديدة» form.
+   Uses only the Messages workspace's --im-* tokens, so light and dark follow it. */
+
+/* Shared */
+
+.fileName {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--im-text);
+}
+
+.fileSize {
+  display: block;
+  font-size: 11px;
+  color: var(--im-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.chipText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.error {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--im-danger-bg);
+  color: var(--im-danger);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.spin {
+  animation: startPhotoSpin 900ms linear infinite;
+}
+
+@keyframes startPhotoSpin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin { animation: none; }
+}
+
+/* A: the composer's chip, made to hold a long file name in a 280 px sidebar */
+
+.chip {
+  inline-size: 100%;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+}
+
+/* B: one message box holding photo, text and an attach strip */
+
+.messageBox {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--im-border);
+  border-radius: 10px;
+  background: var(--im-surface);
+  overflow: hidden;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.messageBox:focus-within {
+  border-color: var(--im-accent);
+  box-shadow: 0 0 0 3px var(--im-accent-soft);
+}
+
+.messageBox[data-disabled='true'] {
+  opacity: 0.7;
+}
+
+.boxFigure {
+  position: relative;
+  margin: 8px 8px 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--im-surface-muted);
+}
+
+.boxImage {
+  display: block;
+  inline-size: 100%;
+  block-size: 160px;
+  object-fit: contain;
+}
+
+.boxCaption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-block-start: 1px solid var(--im-border);
+  background: var(--im-surface-subtle);
+}
+
+.boxCaption .fileName {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.boxCaption .fileSize {
+  flex: none;
+}
+
+.boxRemove {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  display: grid;
+  place-items: center;
+  inline-size: 30px;
+  block-size: 30px;
+  border: 1px solid var(--im-border);
+  border-radius: 999px;
+  background: var(--im-surface);
+  color: var(--im-text);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+}
+
+.boxRemove:hover:not(:disabled) {
+  color: var(--im-danger);
+  border-color: var(--im-danger);
+}
+
+.boxTextarea {
+  min-block-size: 64px;
+  max-block-size: 160px;
+  padding: 10px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--im-text);
+  font-family: inherit;
+  font-size: 14px;
+  resize: vertical;
+}
+
+.boxTextarea:focus {
+  outline: none;
+}
+
+.boxToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 6px 8px;
+  border-block-start: 1px solid var(--im-border);
+  background: var(--im-surface-subtle);
+}
+
+.boxAttach {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--im-accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.boxAttach:hover:not(:disabled) {
+  background: var(--im-accent-soft);
+}
+
+.boxHint {
+  font-size: 11px;
+  color: var(--im-text-muted);
+}
+
+/* C: a labelled field, a drop zone when empty and a file row when filled */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fieldLabel {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--im-text);
+}
+
+.fieldOptional {
+  font-weight: 500;
+  color: var(--im-text-muted);
+}
+
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  inline-size: 100%;
+  padding: 14px 12px;
+  border: 1.5px dashed var(--im-border);
+  border-radius: 10px;
+  background: var(--im-surface);
+  color: var(--im-text);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.dropzone:hover:not(:disabled),
+.dropzone[data-dragging='true'] {
+  border-color: var(--im-accent);
+  background: var(--im-accent-soft);
+}
+
+.dropIcon {
+  color: var(--im-accent);
+}
+
+.dropTitle {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.dropHint {
+  font-size: 11px;
+  color: var(--im-text-muted);
+}
+
+.fileRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid var(--im-border);
+  border-radius: 10px;
+  background: var(--im-surface);
+}
+
+.fileRow[data-dragging='true'] {
+  border-color: var(--im-accent);
+  background: var(--im-accent-soft);
+}
+
+.fileRowThumb {
+  flex: none;
+  inline-size: 56px;
+  block-size: 56px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: var(--im-surface-muted);
+}
+
+.fileRowActions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex: none;
+}
+
+.linkBtn {
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--im-accent);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.linkBtn[data-tone='danger'] {
+  color: var(--im-danger);
+}
+
+.linkBtn:hover:not(:disabled) {
+  background: var(--im-surface-muted);
+}
+
+/* Focus and disabled, for every variant's own controls */
+
+.boxRemove:focus-visible,
+.boxAttach:focus-visible,
+.dropzone:focus-visible,
+.linkBtn:focus-visible {
+  outline: 2px solid var(--im-accent);
+  outline-offset: 2px;
+}
+
+.boxRemove:disabled,
+.boxAttach:disabled,
+.dropzone:disabled,
+.linkBtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

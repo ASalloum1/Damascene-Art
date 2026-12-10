@@ -1,0 +1,48 @@
+/* PROTOTYPE ONLY (#230). The owner's fixes that every layout shares, applied to the
+   other Messages tabs (internal conversations, fulfillment tasks) while `?variant=`
+   is set: one level for the reply row, an icon-only send, no hover jump of the work
+   area, and a visible disabled state for secondary buttons. */
+
+.im-shell[data-im-proto] .im-layout:hover {
+  transform: none;
+}
+
+.im-shell[data-im-proto] .im-secondary-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.im-shell[data-im-proto] .im-composer-row {
+  align-items: flex-end;
+}
+
+.im-shell[data-im-proto] .im-composer-row > .im-textarea {
+  min-block-size: 40px;
+  max-block-size: 140px;
+  field-sizing: content;
+  padding-block: 9px;
+  line-height: 20px;
+  resize: none;
+}
+
+.im-shell[data-im-proto] .im-composer-row > button {
+  flex: none;
+  min-inline-size: 40px;
+  block-size: 40px;
+  padding-inline: 10px;
+  border-radius: 10px;
+}
+
+/* Icon-only send: the word stays as the button's accessible name. */
+.im-shell[data-im-proto] .im-composer-row > .im-primary-btn > span {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.im-shell[data-im-proto][dir='rtl'] .im-composer-row > .im-primary-btn > svg {
+  transform: scaleX(-1);
+}

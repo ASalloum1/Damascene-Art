@@ -12,6 +12,9 @@ import {
 import FulfillmentMessagesPanel from './FulfillmentMessagesPanel.jsx';
 import SupportInboxPanel from './SupportInboxPanel.jsx';
 import './InternalMessagesWorkspace.css';
+// PROTOTYPE ONLY (#230): shared reply-row fixes on every tab while `?variant=` is set.
+import { useSupportInboxPrototype } from './supportInboxPrototype/supportInboxPrototype.js';
+import './supportInboxPrototype/messagesPrototype.css';
 
 function formatLatinTime(isoString, english) {
   if (!isoString) return '';
@@ -181,6 +184,7 @@ export default function InternalMessagesWorkspace({
   } = icons;
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
+  const prototype = useSupportInboxPrototype();
   const showSupportTab = currentUserRole === 'admin' || currentUserRole === 'online-manager';
 
   const [activeTab, setActiveTab] = useState(() => (
@@ -630,6 +634,7 @@ export default function InternalMessagesWorkspace({
       lang={english ? 'en' : 'ar'}
       dir={english ? 'ltr' : 'rtl'}
       data-im-theme={preferences.theme}
+      data-im-proto={prototype?.layout}
       aria-label={english ? 'Messages' : 'الرسائل'}
     >
       {selectedId && useEcho && broadcastChannelKey ? (
