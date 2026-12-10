@@ -314,6 +314,27 @@ class ApplyCouponToCartTest extends TestCase
             ->assertExactJson(['message' => 'No in progress cart found.']);
     }
 
+    public function test_remove_coupon_leaves_a_cart_without_a_coupon_as_it_is(): void
+    {
+        [$customerUser, $customer] = $this->createCustomer('customer@example.com');
+        $cart = Cart::query()->create([
+            'customer_id' => $customer->id,
+            'status' => 'in-progres',
+            'coupon_name' => null,
+            'total_price_before_coupon' => 200,
+            'total_price_after_coupon' => 200,
+        ]);
+        $revision = (int) $cart->refresh()->pricing_revision;
+
+        $this->signInPortal($customerUser);
+        // A second tap on «إزالة» must not undo a price review the customer approved.
+        $this->postJson('/api/customers/carts/remove-coupon')
+            ->assertOk()
+            ->assertJsonPath('data.cart.coupon_name', null);
+
+        $this->assertSame($revision, (int) $cart->refresh()->pricing_revision);
+    }
+
     public function test_remove_coupon_route_requires_authentication(): void
     {
         $this->postJson('/api/customers/carts/remove-coupon')->assertStatus(401);
