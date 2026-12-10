@@ -104,3 +104,95 @@ test('admin standalone base normalizes legacy deep links, focuses warehouse allo
   const meStatus = await browser.evaluate(async () => (await fetch('/api/staff/me', { credentials: 'include' })).status);
   expect(meStatus).toBe(200);
 });
+
+// #243: the header opens what a notification names, says when it cannot, reports failed reads
+// and reaches every unread notification. The list is stubbed so it can hold links stored before
+// the fix (`/admin/orders/{id}`), links the server writes now, and one that names no page.
+type StubNotification = { id: number; type: string; title: string; link: string | null };
+
+async function stubNotifications(browser, items: StubNotification[], { readStatus = 200, readAllStatus = 200 } = {}) {
+  const notifications = items.map((item) => ({ description: '', type_label: '', timestamp: new Date().toISOString(), read: false, ...item }));
+  await browser.route('**/api/admin/notifications', (route) => route.fulfill({ status: 200, json: { data: { notifications } } }));
+  await browser.route('**/api/admin/notifications/*/read', (route) => route.fulfill(readStatus === 200
+    ? { status: 200, json: { data: { notification: {} } } }
+    : { status: readStatus, json: { message: 'Server Error' } }));
+  await browser.route('**/api/admin/notifications/read-all', (route) => route.fulfill(readAllStatus === 200
+    ? { status: 200, json: { data: [] } }
+    : { status: readAllStatus, json: { message: 'Server Error' } }));
+}
+
+async function openNotification(screen, title: string) {
+  const popover = screen.getByRole('dialog', 'لوحة الإشعارات');
+  await screen.getByRole('button', /^الإشعارات/).tap();
+  await expect(popover).toBeVisible({ timeout: 10_000 });
+  await popover.getByRole('button').filter({ hasText: title }).tap();
+  return popover;
+}
+
+async function adminRecords(browser) {
+  return browser.evaluate(async () => {
+    const read = async (path: string) => (await (await fetch(path, { credentials: 'include', headers: { Accept: 'application/json' } })).json()).data;
+    const [orders, products, settlements] = await Promise.all([read('/api/admin/orders'), read('/api/admin/products'), read('/api/admin/branch-settlements')]);
+    return {
+      order: orders.orders[0] as { id: number; order_number: string },
+      product: products.products[0] as { id: number; name: string },
+      settlement: settlements.settlements[0] as { id: number } | undefined,
+    };
+  });
+}
+
+test('#243 stored and current order and low-stock notifications open their record', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/');
+  await expect(screen.getByRole('navigation')).toBeVisible({ timeout: 15_000 });
+  const { order, product } = await adminRecords(browser);
+  await stubNotifications(browser, [
+    { id: 990001, type: 'order', title: 'طلب برابط محفوظ قديم', link: `/admin/orders/${order.id}` },
+    { id: 990002, type: 'alert', title: 'مخزون برابط محفوظ قديم', link: `/admin/products/${product.id}` },
+    { id: 990003, type: 'order', title: 'طلب برابط الخادم الحالي', link: `/admin/orders?tab=all-orders&order=${order.id}` },
+  ]);
+
+  await openNotification(screen, 'طلب برابط محفوظ قديم');
+  await expect(browser).toHaveURL(new RegExp(`/orders\\?(?=.*tab=all-orders)(?=.*order=${order.id}(?:&|$))`), { timeout: 10_000 });
+  const orderDialog = screen.getByRole('dialog', `تفاصيل الطلب: ${order.order_number}`);
+  await expect(orderDialog).toBeVisible({ timeout: 15_000 });
+  await orderDialog.getByRole('button', 'إغلاق').first().tap();
+  await expect(orderDialog).toHaveCount(0);
+
+  await openNotification(screen, 'مخزون برابط محفوظ قديم');
+  await expect(browser).toHaveURL(new RegExp(`/products\\?(?=.*tab=warehouse)(?=.*product=${product.id}(?:&|$))`), { timeout: 10_000 });
+  const productDialog = screen.getByRole('dialog', product.name);
+  await expect(productDialog).toBeVisible({ timeout: 15_000 });
+  await productDialog.getByRole('button', 'إغلاق').first().tap();
+  await expect(productDialog).toHaveCount(0);
+  // Closing the record leaves the tab without reopening it on the next visit.
+  await expect(browser).not.toHaveURL(/product=/);
+
+  await openNotification(screen, 'طلب برابط الخادم الحالي');
+  await expect(browser).toHaveURL(new RegExp(`/orders\\?(?=.*tab=all-orders)(?=.*order=${order.id}(?:&|$))`), { timeout: 10_000 });
+  await expect(screen.getByRole('dialog', `تفاصيل الطلب: ${order.order_number}`)).toBeVisible({ timeout: 15_000 });
+});
+
+test('#243 a notification whose page does not exist says so and stays put', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/daily-log');
+  await expect(screen.getByRole('navigation')).toBeVisible({ timeout: 15_000 });
+  await stubNotifications(browser, [{ id: 990011, type: 'alert', title: 'إشعار صفحته غير موجودة', link: '/admin/no-such-page' }]);
+
+  const popover = await openNotification(screen, 'إشعار صفحته غير موجودة');
+  await expect(popover.getByRole('alert')).toContainText('تعذّر فتح هذا الإشعار: صفحته غير متاحة.');
+  await expect(browser).toHaveURL(/\/daily-log$/);
+});
+
+test('#243 a settlement notification selects its settlement', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/');
+  await expect(screen.getByRole('navigation')).toBeVisible({ timeout: 15_000 });
+  const { settlement } = await adminRecords(browser);
+  expect(settlement, 'the E2E seed has a branch settlement').toBeTruthy();
+  await stubNotifications(browser, [{ id: 990021, type: 'financial', title: 'نقص في دفعة تسوية', link: `/admin/?page=branch-settlements&settlement=${settlement!.id}` }]);
+
+  await openNotification(screen, 'نقص في دفعة تسوية');
+  await expect(browser).toHaveURL(new RegExp(`/reports\\?(?=.*tab=settlements)(?=.*settlement=${settlement!.id}(?:&|$))`), { timeout: 10_000 });
+  await expect.poll(() => browser.evaluate(() => document.activeElement?.id ?? ''), { timeout: 10_000 }).toBe(`dashboard-settlement-${settlement!.id}`);
+});

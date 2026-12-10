@@ -14,7 +14,7 @@ const TABS = [
   { id: 'requests', ar: 'مراجعة الطلبات', en: 'Review Requests' },
 ];
 
-export default function AdminProductsHub({ onNavigate, navigationOptions = {}, onTabChange }) {
+export default function AdminProductsHub({ onNavigate, navigationOptions = {}, onTabChange, onFilterChange }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const activeTab = TABS.some((item) => item.id === navigationOptions.tab)
@@ -38,7 +38,7 @@ export default function AdminProductsHub({ onNavigate, navigationOptions = {}, o
     <ProductsHubChrome english={english} subtitle={subtitle} tabs={TABS} activeTab={activeTab} onSelect={(tabId) => onTabChange?.(tabId)}>
       <Suspense fallback={fallback}>
         {activeTab === 'warehouse' ? (
-          <WarehouseInventory onProductAction={runProductAction} />
+          <WarehouseInventory onProductAction={runProductAction} navigationOptions={navigationOptions} onFilterChange={onFilterChange} />
         ) : activeTab === 'transfers' ? (
           <StockTransfersPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
         ) : activeTab === 'requests' ? (

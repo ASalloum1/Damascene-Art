@@ -22,12 +22,17 @@ export default function StaffHeaderControls({
   const { preferences, setPreference } = useAuthPreferences();
   const english = preferences.language === 'en';
   const [openPanel, setOpenPanel] = useState(null); // null | 'notifications' | 'account'
+  // #243: what the open popover reports: 'unavailable' (a link no page matches).
+  const [notice, setNotice] = useState(null);
   const rootRef = useRef(null);
 
   // Close popovers automatically whenever the page/route changes (including popstate).
-  useEffect(() => {
+  const [shownNavigationKey, setShownNavigationKey] = useState(navigationKey);
+  if (navigationKey !== shownNavigationKey) {
+    setShownNavigationKey(navigationKey);
     setOpenPanel(null);
-  }, [navigationKey]);
+    setNotice(null);
+  }
 
   useEffect(() => {
     if (!openPanel) return undefined;
@@ -57,9 +62,14 @@ export default function StaffHeaderControls({
     : (english ? 'Notifications' : 'الإشعارات');
   const displayCount = notificationCount > 99 ? '99+' : String(notificationCount);
 
+  const noticeText = {
+    unavailable: english ? 'This notification cannot be opened: its page is not available.' : 'تعذّر فتح هذا الإشعار: صفحته غير متاحة.',
+  }[notice] ?? '';
+
   function toggleNotifications() {
     const next = openPanel === 'notifications' ? null : 'notifications';
     setOpenPanel(next);
+    setNotice(null);
     if (next === 'notifications') {
       onOpenNotifications?.();
     }
@@ -67,6 +77,19 @@ export default function StaffHeaderControls({
 
   function toggleAccountMenu() {
     setOpenPanel((current) => (current === 'account' ? null : 'account'));
+    setNotice(null);
+  }
+
+  function openNotification(notification) {
+    if (!notification.read && onMarkNotificationRead) {
+      onMarkNotificationRead(notification.id);
+    }
+    // A link the app cannot route keeps the panel open and says so.
+    if (onSelectNotification?.(notification) === false) {
+      setNotice('unavailable');
+      return;
+    }
+    setOpenPanel(null);
   }
 
   return (
@@ -116,6 +139,10 @@ export default function StaffHeaderControls({
               ) : null}
             </div>
 
+            {notice === 'unavailable' ? (
+              <p className="staff-header-controls__errorText staff-header-controls__notice" role="alert">{noticeText}</p>
+            ) : null}
+
             <div className="staff-header-controls__notifList">
               {notificationsLoading && notifications.length === 0 ? (
                 <p className="staff-header-controls__empty" role="status">
@@ -148,15 +175,7 @@ export default function StaffHeaderControls({
                       key={notification.id}
                       type="button"
                       className={`staff-header-controls__notifItem ${notification.read ? '' : 'is-unread'}`}
-                      onClick={() => {
-                        if (!notification.read && onMarkNotificationRead) {
-                          onMarkNotificationRead(notification.id);
-                        }
-                        if (onSelectNotification) {
-                          onSelectNotification(notification);
-                        }
-                        setOpenPanel(null);
-                      }}
+                      onClick={() => openNotification(notification)}
                     >
                       <span className="staff-header-controls__notifTitle">
                         {notification.title || (english ? 'Notification' : 'إشعار')}

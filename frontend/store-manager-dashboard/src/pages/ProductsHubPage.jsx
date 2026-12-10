@@ -23,7 +23,7 @@ const ONLINE_TABS = [
   { id: 'my-requests', ar: 'طلباتي', en: 'My Requests' },
 ];
 
-export default function ProductsHubPage({ onNavigate, navigationOptions = {}, onTabChange }) {
+export default function ProductsHubPage({ onNavigate, navigationOptions = {}, onTabChange, onFilterChange }) {
   const { user, storeName } = useAuth();
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
@@ -65,7 +65,7 @@ export default function ProductsHubPage({ onNavigate, navigationOptions = {}, on
         {activeTab === 'catalog' ? (
           <ProductsPage key="catalog" embedded onTabChange={onTabChange} onRequestRefill={requestRefill} productAction={productAction} onNavigate={onNavigate} navigationOptions={{ ...navigationOptions, tab: 'catalog' }} />
         ) : activeTab === 'inventory' ? (
-          <InventoryPage onNavigate={onNavigate} onProductAction={runProductAction} navigationOptions={navigationOptions} initialProductId={refillProductId} />
+          <InventoryPage onNavigate={onNavigate} onProductAction={runProductAction} navigationOptions={navigationOptions} onFilterChange={onFilterChange} initialProductId={refillProductId} />
         ) : activeTab === 'transfers' ? (
           <StockTransfersPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
         ) : activeTab === 'review-requests' && isOnlineManager ? (
