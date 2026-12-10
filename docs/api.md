@@ -2375,7 +2375,7 @@ Public. Returns the visible reviews of a visible product, newest first (at most 
 
 #### GET `/customers/products/{product}/reviews/mine`
 
-Returns `{ "eligible": bool, "review": … | null }`. `review` has `rating`, `text`, `status` (`published`, `pending` or `hidden`), `hidden_reason` (set only when hidden), `submitted_at` and `reply`.
+Returns `{ "eligible": bool, "review": … | null }`. `review` has `rating`, `text`, `status` (`published`, `pending` or `hidden`), `hidden_reason` (set only when hidden), `submitted_at` and `reply`. `reply` is the store's public reply, `{ "text", "replied_at" }`, or `null`; it is always `null` while the review is hidden, because a reply written before the review was hidden stays with staff (ADR 0031).
 
 #### POST `/customers/products/{product}/reviews`
 

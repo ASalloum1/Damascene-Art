@@ -15,7 +15,8 @@ use Illuminate\Database\Seeder;
  * Two customers for the customer E2E review flows (tests/reviews.e2e.ts), each
  * with their own received order, so no other test sees their rows:
  * - review-states@example.com received a Gift Basket, whose review staff hid for
- *   personal data, and a Ceramic Vase they have not reviewed. Their order already
+ *   personal data after replying to it publicly, and a Ceramic Vase they have not
+ *   reviewed. Their order already
  *   has a store rating, so the store rating prompt never covers their review form.
  * - store-feedback@example.com received a Copper Tray and has not rated the
  *   store, so the store rating prompt asks about that order.
@@ -39,11 +40,15 @@ class E2ECustomerReviewSeeder extends Seeder
         ], [
             'feedback' => 'رقم هاتفي للتواصل معي: 0999777771',
             'rate' => 4,
-            'status' => 'hidden',
+            'status' => 'rejected',
             'submitted_at' => now()->subDay(),
             'moderation_reason' => 'personal_data',
             'moderated_at' => now(),
             'moderated_by' => $adminId,
+            // Written before the review was hidden: it stays with staff (ADR 0031).
+            'public_reply' => 'شكراً لك، سنتواصل معك على رقمك قريباً.',
+            'public_reply_at' => now()->subDay()->addHour(),
+            'public_reply_by' => $adminId,
         ]);
         RateFeedback::query()->updateOrCreate([
             'customer_id' => $reviewStates->id,

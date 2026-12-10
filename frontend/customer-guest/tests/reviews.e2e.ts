@@ -10,7 +10,8 @@ import type { Screen } from 'e2e';
 // changes what another one reads:
 // - E2EReviewEditSeeder.php: Lina received a Wall Hanging and reviewed it;
 // - E2ECustomerReviewSeeder.php: Nour's Gift Basket review is hidden for personal
-//   data and her Ceramic Vase is not reviewed yet; Sami has not rated the store
+//   data, under a store reply written before it was hidden, and her Ceramic Vase
+//   is not reviewed yet; Sami has not rated the store
 //   for his delivered order, so the store rating prompt asks him.
 const MIRROR = { name: 'Mosaic Mirror', page: 'الصفحة ٢' };
 const RAMA_REVIEW = 'المرآة أجمل من الصور، والتغليف محكم ووصلت سليمة.';
@@ -20,6 +21,7 @@ const EDITED_PRODUCT = { name: 'Wall Hanging' };
 const EDITED_REVIEW = 'ألوان المعلقة دافئة كما في الصور.';
 const HIDDEN_PRODUCT = { name: 'Gift Basket' };
 const HIDDEN_REVIEW = 'رقم هاتفي للتواصل معي: 0999777771';
+const HIDDEN_REVIEW_REPLY = 'شكراً لك، سنتواصل معك على رقمك قريباً.';
 const UNREVIEWED_PRODUCT = { name: 'Ceramic Vase' };
 const PENDING_FEEDBACK = '**/api/customers/store-feedback/pending';
 
@@ -188,6 +190,8 @@ test('a customer sees why staff hid their review, with their text unchanged', as
   await expect(own.getByText('مخفي', { exact: true })).toBeVisible({ timeout: 10_000 });
   await expect(own.getByText('أخفينا تقييمك لهذا السبب: «بيانات شخصية». لم نغيّر شيئاً من نصك، ويمكنك تعديله وإرساله من جديد.')).toBeVisible();
   await expect(own.getByText(HIDDEN_REVIEW)).toBeVisible();
+  // Staff replied before hiding it; that reply stays with staff (ADR 0031).
+  await expect(main.getByText(HIDDEN_REVIEW_REPLY)).toHaveCount(0);
   await expect(reviewsSection(screen).getByRole('article')).toHaveCount(0);
 
   await own.getByRole('button', 'تعديل تقييمك').tap();

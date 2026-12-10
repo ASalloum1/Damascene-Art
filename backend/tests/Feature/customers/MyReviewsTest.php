@@ -69,4 +69,36 @@ class MyReviewsTest extends TestCase
             ->assertJsonMissing(['text' => 'Not mine.'])
             ->assertJsonMissing(['text' => 'Not mine either.']);
     }
+
+    public function test_a_reply_written_before_a_review_was_hidden_stays_with_staff(): void
+    {
+        [$user, $customer] = $this->createCustomer('rama@example.com');
+        [, , $store] = $this->createStoreManagerWithStore();
+        $lantern = $this->createProduct($store, 'Damascus Lantern', 95, 79, 5, 'Traditional Gifts');
+        $order = Cart::query()->forceCreate(['customer_id' => $customer->id, 'status' => 'completed', 'order_number' => 'DA-20261201-0002']);
+        $order->productCarts()->create(['product_id' => $lantern->id, 'quantity' => 1, 'price' => 79]);
+        // Owner, 2026-12-10 (ADR 0031): the reply stays visible to staff only while the review is hidden.
+        RateFeedbackProduct::query()->forceCreate([
+            'product_id' => $lantern->id, 'customer_id' => $customer->id, 'rate' => 1, 'feedback' => 'Call me on 0999.',
+            'status' => 'rejected', 'moderation_reason' => 'personal_data', 'submitted_at' => now()->subDays(2),
+            'public_reply' => 'Written before it was hidden.', 'public_reply_at' => now()->subDays(2),
+        ]);
+        RateFeedback::query()->forceCreate([
+            'customer_id' => $customer->id, 'cart_id' => $order->id, 'rate' => 2, 'feedback' => 'Slow.',
+            'status' => 'rejected', 'moderation_reason' => 'off_topic', 'submitted_at' => now()->subDay(),
+            'public_reply' => 'Also written before.', 'public_reply_at' => now()->subDay(),
+        ]);
+
+        $this->signInPortal($user);
+        $this->getJson('/api/customers/reviews/mine')->assertOk()
+            ->assertJsonPath('data.product_reviews.0.status', 'hidden')
+            ->assertJsonPath('data.product_reviews.0.reply', null)
+            ->assertJsonPath('data.store_reviews.0.status', 'hidden')
+            ->assertJsonPath('data.store_reviews.0.reply', null)
+            ->assertJsonMissing(['text' => 'Written before it was hidden.'])
+            ->assertJsonMissing(['text' => 'Also written before.']);
+        $this->getJson("/api/customers/products/{$lantern->id}/reviews/mine")->assertOk()
+            ->assertJsonPath('data.review.status', 'hidden')
+            ->assertJsonPath('data.review.reply', null);
+    }
 }

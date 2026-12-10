@@ -324,7 +324,8 @@ class CustomerReviewService
             'status' => $status,
             'hidden_reason' => $status === 'hidden' ? $review->moderation_reason : null,
             'submitted_at' => ReviewVisibility::submittedAt($review)?->toIso8601String(),
-            'reply' => $this->publicReply($review),
+            // A reply written before the review was hidden stays with staff (ADR 0031).
+            'reply' => $status === 'hidden' ? null : $this->publicReply($review),
         ];
     }
 
