@@ -72,7 +72,7 @@ test('an online manager generates a scene from a picked product photo in English
   await expect(thumb(other)).toHaveAttribute('aria-pressed', 'true');
   await expect(thumb(primary)).toHaveAttribute('aria-pressed', 'false');
   await expect(main.getByText('Will generate from your selected source photo.')).toBeVisible();
-  await main.getByRole('button', 'Choose theme: Old Damascus').tap();
+  await main.getByRole('button', 'Choose theme: Old Damascus Wall').tap();
   expect(ARABIC_INDIC_DIGITS.test(await main.textContent() ?? '')).toBe(false);
   expect(await noHorizontalScroll(browser)).toBe(true);
   await scrollToHeading(browser, 'Choose the source photo');
@@ -102,7 +102,7 @@ test('an online manager falls back to an uploaded photo for a product without ph
   await main.getByRole('option', /Wooden Box/).tap();
   await expect(main.getByText('لا توجد صور لهذا المنتج. ارفع صورة لتوليد المشهد.')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('group', 'اختيار صورة المصدر للمشهد التسويقي')).toHaveCount(0);
-  await main.getByRole('button', 'اختيار النمط: دمشق القديمة').tap();
+  await main.getByRole('button', 'اختيار النمط: جدار دمشقي عتيق').tap();
   await expect(main.getByRole('button', 'توليد المشهد')).toBeDisabled();
 
   await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles(UPLOAD);

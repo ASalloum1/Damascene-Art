@@ -339,10 +339,6 @@ test('an admin explicitly adds a generated scene without promoting it to primary
   expect(product.gallery).toHaveLength(1);
   expect(product.gallery[0].is_primary).toBe(true);
 
-  await browser.route('**/api/staff/scene/themes', (route) => route.fulfill({
-    status: 200,
-    json: { themes: [{ id: 'damascus', name_en: 'Old Damascus', name_ar: 'دمشق القديمة' }] },
-  }));
   await browser.route('**/api/staff/scene/marketing', (route) => route.fulfill({
     status: 200,
     json: { id: draftId, image_url: generatedPreview },
@@ -353,7 +349,7 @@ test('an admin explicitly adds a generated scene without promoting it to primary
   await main.getByLabel('ابحث عن منتج').fill('E2E Scene Gallery Product');
   await main.getByRole('option', /E2E Scene Gallery Product/).tap();
   await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles(SCENE_PAGE_FIXTURE);
-  const theme = main.getByRole('button', 'اختيار النمط: دمشق القديمة');
+  const theme = main.getByRole('button', 'اختيار النمط: جدار دمشقي عتيق');
   await theme.tap();
   await expect(theme).toHaveAttribute('aria-pressed', 'true');
   await main.getByRole('button', 'توليد المشهد').tap();
@@ -408,7 +404,7 @@ test('the scene page names the category, generates through the service and retri
   await expect(main.getByRole('listbox')).not.toContainText('[object Object]');
   await option.tap();
   await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles(SCENE_PAGE_FIXTURE);
-  const theme = main.getByRole('button', 'اختيار النمط: دمشق القديمة');
+  const theme = main.getByRole('button', 'اختيار النمط: جدار دمشقي عتيق');
   await theme.tap();
   // Path A through the backend and the scene-service stand-in (no browser stub).
   const [generated] = await Promise.all([
@@ -456,7 +452,7 @@ test('the scene page works in English dark at 390×844 with a pending publicatio
   await expect(option).toContainText('Traditional Gifts · #');
   await option.tap();
   await main.getByRole('button', 'Photo upload area').setInputFiles(SCENE_PAGE_FIXTURE);
-  await main.getByRole('button', 'Choose theme: Old Damascus').tap();
+  await main.getByRole('button', 'Choose theme: Old Damascus Wall').tap();
   await main.getByRole('button', 'Generate Scene').tap();
   await expect(main.getByRole('img', 'Generated marketing scene')).toBeVisible({ timeout: 15_000 });
   expect(await noHorizontalScroll(browser)).toBe(true);

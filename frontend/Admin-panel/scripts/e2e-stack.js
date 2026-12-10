@@ -18,6 +18,7 @@ import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { linkPublicStorage, startBackendServer } from '../../../tools/dev/php-server.mjs';
+import { sceneThemes } from '../../../tools/dev/scene-themes.mjs';
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const backendDir = path.resolve(appDir, '../../backend');
@@ -45,6 +46,13 @@ const reverbAppKey = 'damascene-e2e-key';
 const sceneServicePort = await freePort();
 const sceneServiceUrl = `http://127.0.0.1:${sceneServicePort}`;
 const sceneImageBase64 = readFileSync(path.join(appDir, 'tests/fixtures/gallery-landscape.png')).toString('base64');
+// The service's own themes by their own names (themes.py), so tests choose them as staff see them.
+let sceneServiceThemes;
+try {
+  sceneServiceThemes = sceneThemes();
+} catch (error) {
+  fail('main', error.message);
+}
 const sceneService = createHttpServer(async (request, response) => {
   const url = new URL(request.url, sceneServiceUrl);
   response.setHeader('content-type', 'application/json');
@@ -53,9 +61,7 @@ const sceneService = createHttpServer(async (request, response) => {
     return;
   }
   if (request.method === 'GET' && url.pathname === '/themes') {
-    response.writeHead(200).end(JSON.stringify({
-      themes: [{ id: 'old_damascus_wall', name_en: 'Old Damascus', name_ar: 'دمشق القديمة' }],
-    }));
+    response.writeHead(200).end(JSON.stringify({ themes: sceneServiceThemes }));
     return;
   }
   if (request.method === 'POST' && url.pathname === '/marketing') {
