@@ -17,6 +17,7 @@ The owner then asked for the products that look most like this one to come first
 - **A ranking lasts one day.** The job caches the ranked product ids for 24 hours under the product and a version of its photos. Adding, removing or reordering the product's photos changes the version, so the next page view queues a new ranking.
 - **The rule fills the rest.** The page lists the shape matches first, closest first, then the rule's products, up to four. The self, hidden and out-of-stock checks run when the page is served, so a product hidden or sold out after the ranking does not appear.
 - **The rule alone stays in four cases:** while the ranking is not ready, when the service fails or a photo cannot be read (the job logs a warning and caches nothing), when the product has no gallery photos, and when any of its photos is still waiting in the visual-search outbox.
+- **A failed ranking is retried by the next page view.** It caches nothing, so the next view of that product queues a new job once the last one has ended. Each job waits at most the service timeout. Only these jobs use the queue today, so an outage delays no other queued work.
 - **A queue worker is required for the ranking.** `npm run dev` runs one. The E2E stacks run none, so their product pages always show the rule.
 
 ## Alternatives rejected
