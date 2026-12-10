@@ -177,6 +177,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/admin/orders/{order}` | Admin order details page. |
 | `POST` | `/admin/orders/{order}/status` | Admin order processing workflow buttons. |
 | `GET` | `/admin/coupons` | Admin coupons list page. |
+| `GET` | `/admin/coupons/customers` | Active customers to choose the one owner of a VIP coupon. |
 | `POST` | `/admin/coupons` | Admin create coupon flow for public or VIP customers. |
 | `PUT` | `/admin/coupons/{audience}/{coupon}` | Admin coupon edit form. |
 | `DELETE` | `/admin/coupons/{audience}/{coupon}` | Admin coupon delete action. |
@@ -292,6 +293,7 @@ Each endpoint below includes the intended integration comment for the website or
 | --- | --- | --- |
 | `GET` | `/online-manager/dashboard` | Online receipt and ready-to-ship tasks, online sales/refunds, current treasury, and total branch receivables. |
 | `GET` | `/online-manager/profile` | Online manager profile and Online-store assignment. |
+| `GET`, `POST`, `PUT`, `DELETE` | `/online-manager/coupons…` | The same coupon routes and rules as the admin's; see [Admin coupon management](#admin-coupon-management). |
 | `GET` | `/online-manager/reports/financial?from=YYYY-MM-DD&to=YYYY-MM-DD` | Online-channel sales and actual refunds, with branch settlement and receivable detail. |
 | `GET` | `/online-manager/treasury?date=YYYY-MM-DD` | Daily cash statement for the assigned Online store. |
 | `POST` | `/online-manager/treasury/counts` | Save an actual cash count for the assigned Online store. |
@@ -2807,12 +2809,14 @@ Routes:
 - `PUT /admin/coupons/{audience}/{coupon}`
 - `DELETE /admin/coupons/{audience}/{coupon}`
 
-Integration note: use on the admin coupons page for public campaigns and VIP customer-targeted offers.
+Integration note: use on the admin coupons page for public campaigns and VIP customer-targeted offers. The online manager has the same routes under `/online-manager/coupons` with the same rights; branch managers have none.
 
 Notes:
 
-- `audience` path parameter must be `public` or `vip`
-- VIP coupons use `customer_ids[0]` as the customer that owns the coupon
+- `audience` path parameter must be `public` or `vip`. It comes from the path and cannot change on edit.
+- A VIP coupon belongs to exactly one customer: `customer_ids` must hold one id. `GET /admin/coupons/customers` lists the active customers as `{ id, name, email }`, sorted by name.
+- `code` is unique across public and VIP coupons, ignoring case. A taken code returns `422` with `errors.code`.
+- `value` must be greater than 0, and at most 100 for a `percentage` coupon. `PUT` accepts any subset of the fields; switching to `percentage` checks the stored value too.
 
 Create body for `POST /admin/coupons`:
 
