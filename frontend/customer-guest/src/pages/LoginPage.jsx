@@ -119,9 +119,6 @@ export function LoginPage({ onNavigate, onLoginSuccess, requiredFor }) {
             <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
             {english ? 'Remember me' : 'تذكرني'}
           </label>
-          <button type="button" className={styles.forgotLink}>
-            {english ? 'Forgot password?' : 'نسيت كلمة المرور؟'}
-          </button>
         </div>
 
         <Button 
@@ -133,17 +130,6 @@ export function LoginPage({ onNavigate, onLoginSuccess, requiredFor }) {
         >
           {isLoading ? (english ? 'Signing in...' : 'جاري تسجيل الدخول...') : (english ? 'Sign in' : 'تسجيل الدخول')}
         </Button>
-
-        <p className={styles.divider}>{english ? 'or' : 'أو'}</p>
-
-        <div className={styles.socialRow}>
-          <button type="button" className={styles.socialBtn} disabled={isLoading}>
-            Google
-          </button>
-          <button type="button" className={styles.socialBtn} disabled={isLoading}>
-            Facebook
-          </button>
-        </div>
 
         <p className={styles.registerLink}>
           {english ? 'No account?' : 'ليس لديك حساب؟'}{' '}
