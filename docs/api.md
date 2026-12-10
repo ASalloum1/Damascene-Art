@@ -85,6 +85,12 @@ Unexpected server errors usually use HTTP `500`:
 - Login sets scoped cookies and returns the signed-in user; it does not return a browser Bearer token.
 - The `password` field is hidden on the `user` model in API responses.
 
+## Realtime: fulfillment task messages
+
+Staff pages follow fulfillment task messages on the grant-scoped private channel `fulfillment-messages.{channelKey}` ([ADR 0015](../decisions/0015-realtime-reverb-broadcasting.md)), where `channelKey` is the `broadcast_channel_key` from `/staff/login` or `/staff/me`. Authorize it with `POST /staff/broadcasting/auth`; the key must belong to the current staff session, and the actor must be an Admin, the Online store manager, or a branch manager with an assigned store (`403` otherwise).
+
+Every new message on a task, whichever route saved it (`/staff/fulfillment-messages/{allocation}/messages`, the branch or warehouse task card, or the online order page), sends `fulfillment.message.sent` to the sessions of every Admin, the Online store manager, and the manager of the task's branch. The payload carries ids only, `{ "allocation_id": 12, "message_id": 40 }`; the page reloads `GET /staff/fulfillment-messages` for the text, so each viewer still sees only the tasks the API allows. A failed broadcast is logged and never undoes the saved message.
+
 ## Quick Postman Flow
 
 1. Register a customer with `POST {{base_url}}/customers/register`.

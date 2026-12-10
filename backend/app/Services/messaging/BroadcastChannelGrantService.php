@@ -4,6 +4,7 @@ namespace App\Services\messaging;
 
 use App\Models\Conversation;
 use App\Models\ConversationParticipant;
+use App\Models\OrderItemAllocation;
 use App\Models\User;
 use App\Services\Auth\PortalActorAccess;
 use Illuminate\Broadcasting\PrivateChannel;
@@ -191,6 +192,62 @@ class BroadcastChannelGrantService
             static fn (string $key): PrivateChannel => new PrivateChannel("customer-support-inbox.{$key}"),
             $this->activeKeysForUsers([(int) $customer->id], 'customer'),
         );
+    }
+
+    /**
+     * One channel per live staff session that may open the fulfillment task: every Admin, the
+     * online-store manager, and the manager of the branch the task is assigned to (#243).
+     *
+     * @return array<int, PrivateChannel>
+     */
+    public function fulfillmentMessageChannels(int $allocationId): array
+    {
+        $storeId = OrderItemAllocation::query()->whereKey($allocationId)->value('store_id');
+        if ($storeId === null) {
+            return [];
+        }
+
+        $users = User::query()
+            ->whereRaw('LOWER(TRIM(status)) IN (?, ?, ?, ?)', PortalActorAccess::ACTIVE_STATUSES)
+            ->where(static function ($recipients) use ($storeId): void {
+                $recipients->whereIn('type', ['admin', 'online-manager'])
+                    ->orWhere(static fn ($branch) => $branch
+                        ->where('type', 'store-manager')
+                        ->whereHas('storeManager.store', static fn ($store) => $store->whereKey($storeId)));
+            })
+            ->with(['admin', 'storeManager.store'])
+            ->get();
+
+        $ids = [];
+        foreach ($users as $user) {
+            if ($this->canReceiveFulfillmentMessages($user, (int) $storeId)) {
+                $ids[] = (int) $user->id;
+            }
+        }
+
+        return array_map(
+            static fn (string $key): PrivateChannel => new PrivateChannel("fulfillment-messages.{$key}"),
+            $this->activeKeysForUsers($ids, 'staff'),
+        );
+    }
+
+    /**
+     * Whether a staff member may follow fulfillment task messages at all, or, given a store, the
+     * messages of a task assigned to that store. Mirrors FulfillmentMessageService's access rules.
+     */
+    public function canReceiveFulfillmentMessages(User $user, ?int $storeId = null): bool
+    {
+        if (! $this->isAuthorizedActiveStaff($user)) {
+            return false;
+        }
+
+        if ($user->type !== 'store-manager') {
+            return true;
+        }
+
+        $branchId = $user->storeManager?->store?->id;
+
+        return $branchId !== null && ($storeId === null || (int) $branchId === $storeId);
     }
 
     /**
