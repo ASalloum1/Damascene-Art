@@ -104,3 +104,28 @@ test('on a phone the card heart shows and takes a tap without hover or focus', a
   await heart.tap();
   await expect(screen.getByRole('alert').filter({ hasText: 'سجّل الدخول لتحفظ المنتجات في المفضلة.' })).toBeVisible();
 });
+
+test('the wishlist page names each product\'s category and strikes an old price only when it is higher', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const tray = main.getByRole('button', 'Copper Tray');
+  // Copper Tray's old price, as the server sends it, made equal to its price: no longer a discount.
+  let trayPrice = '';
+  await browser.route('**/api/customers/wish-lists', async (route) => {
+    if (route.request.method !== 'GET') return route.fallback();
+    const upstream = await route.fetch();
+    const body = await upstream.json();
+    for (const row of body.data.wish_lists) {
+      if (row.product.name === 'Copper Tray') {
+        row.product.old_price = row.product.new_price;
+        trayPrice = `${Number.parseFloat(row.product.new_price)} $`;
+      }
+    }
+    return route.fulfill({ status: upstream.status, json: body });
+  });
+
+  await app.open('/');
+  await screen.getByRole('banner').getByRole('button', 'المفضلة').tap();
+  await expect(tray).toBeVisible({ timeout: 10_000 });
+  await expect(tray.getByText('Traditional Gifts')).toBeVisible();
+  await expect(tray.getByText(trayPrice)).toHaveCount(1);
+});

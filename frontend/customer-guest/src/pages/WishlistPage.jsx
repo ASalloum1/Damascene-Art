@@ -7,7 +7,7 @@ import { ProductCard } from '../components/ProductCard.jsx';
 import { Button } from '../components/Button.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
-import { resolveImageUrl } from '../utils/imageUrl.js';
+import { mapCatalogProduct } from '../api/catalogApi.js';
 import styles from './WishlistPage.module.css';
 
 export function WishlistPage({ onNavigate }) {
@@ -44,21 +44,10 @@ export function WishlistPage({ onNavigate }) {
       const data = await response.json();
       if (controller.signal.aborted) return;
 
-      // Transform wish_lists into products format for ProductCard
-      const transformedItems = data.data.wish_lists.map((item) => {
-        return {
-          id: item.product.id,
-          name: item.product.name,
-          category: item.product.category_id,
-          price: parseFloat(item.product.new_price),
-          oldPrice: parseFloat(item.product.old_price),
-          rating: parseFloat(item.product.average_rate),
-          image: resolveImageUrl(item.product.image),
-          wishlistId: item.id, // Store wishlist entry id for delete operations
-        };
-      });
-
-      setWishlistItems(transformedItems);
+      const wishLists = data?.data?.wish_lists;
+      if (!Array.isArray(wishLists)) throw new Error('فشل تحميل قائمة المفضلة');
+      // The cards read the same product shape as every other list; the row id removes it.
+      setWishlistItems(wishLists.map((row) => ({ ...mapCatalogProduct(row.product), wishlistId: row.id })));
     } catch (err) {
       if (controller.signal.aborted) return;
       setError(err.message || 'فشل تحميل قائمة المفضلة');
