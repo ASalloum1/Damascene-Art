@@ -26,7 +26,7 @@ Committed here: the six questions ([`benchmark/questions.json`](benchmark/questi
 
 | Step | Command (`.venv/bin/python -m review_emotion.benchmark.<module>`) |
 | --- | --- |
-| Quota sheet | `quota --split pilot\|dev\|test [--syrian-generator MODEL] [--dry-run]` |
+| Quota sheet | `quota --split pilot\|dev\|test [--syrian-generator MODEL] [--dry-run] [--replace]` |
 | Generation prompt and run record | `prompt build --split SPLIT`, `prompt record --split SPLIT --generator MODEL ...` |
 | Draft checks and merge | `drafts validate --split SPLIT --generator MODEL`, `drafts merge --split SPLIT` |
 | Blind pilot | `pilot blind`, `pilot reveal [--record --syrian-writer both\|MODEL]` |

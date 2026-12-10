@@ -1,7 +1,7 @@
 """Quota sheet: the slots each generator writes a review for.
 
     python -m review_emotion.benchmark.quota --split pilot|dev|test [--seed N]
-        [--syrian-generator MODEL] [--dry-run]
+        [--syrian-generator MODEL] [--dry-run] [--replace]
 
 The sheet is constructed, not sampled: fixed counts per language (neutral, multi-label,
 single-label, edge cases), with the seed used only to choose stars, product hints and edge-case
@@ -270,6 +270,11 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     parser.add_argument("--syrian-generator", choices=GENERATORS, help="give the whole Syrian stratum to one generator (pilot outcome)")
     parser.add_argument("--dry-run", action="store_true", help="print the tables without writing files")
+    parser.add_argument(
+        "--replace",
+        action="store_true",
+        help="rewrite an existing sheet (e.g. after the pilot picks one Syrian writer); refused once drafts or items exist",
+    )
     args = parser.parse_args(argv)
 
     def body():
@@ -283,10 +288,14 @@ def main(argv: list[str] | None = None) -> None:
         files = {"slots.jsonl": jsonl_text(slots)}
         for generator in GENERATORS:
             files[f"slots.{generator}.jsonl"] = jsonl_text(s for s in slots if s["generator"] == generator)
+        dependants = sorted(p.name for pattern in ("drafts.*.jsonl", "items.jsonl", "edited.jsonl") for p in folder.glob(pattern))
         for name, text in files.items():
             path = folder / name
             if path.exists() and path.read_text(encoding="utf-8") != text:
-                raise BenchmarkError(f"{name} already exists with a different sheet; drafts may depend on it")
+                if not args.replace:
+                    raise BenchmarkError(f"{name} already exists with a different sheet; pass --replace to rewrite it")
+                if dependants:
+                    raise BenchmarkError(f"cannot replace the sheet: {', '.join(dependants)} already depend on it")
         folder.mkdir(parents=True, exist_ok=True)
         for name, text in files.items():
             (folder / name).write_text(text, encoding="utf-8")

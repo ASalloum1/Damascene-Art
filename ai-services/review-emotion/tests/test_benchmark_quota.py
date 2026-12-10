@@ -197,3 +197,16 @@ def test_cli_refuses_to_write_test_slots_before_the_dev_freeze(tmp_path):
         quota.main(["--split", "test"])
     assert exc.value.code != 0
     assert not (tmp_path / "data" / "benchmark" / "test").exists()
+
+
+def test_replace_rewrites_a_sheet_only_while_nothing_depends_on_it(tmp_path):
+    folder = tmp_path / "data" / "benchmark" / "dev"
+    quota.main(["--split", "dev"])
+    # The pilot handed the Syrian stratum to one writer: the dev sheet must be rewritten.
+    quota.main(["--split", "dev", "--syrian-generator", "gemini-4-neon", "--replace"])
+    slots = [json.loads(line) for line in (folder / "slots.jsonl").read_text().splitlines()]
+    assert {s["generator"] for s in slots if s["language"] == "syr"} == {"gemini-4-neon"}
+    (folder / "drafts.gemini-4-neon.jsonl").write_text("")
+    with pytest.raises(SystemExit) as exc:
+        quota.main(["--split", "dev", "--replace"])
+    assert exc.value.code == 2

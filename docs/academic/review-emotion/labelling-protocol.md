@@ -73,7 +73,7 @@ Design rules the tests check:
 - stars fit the intended emotions (joy alone or with surprise: 4–5; negative emotions: 1–2; fear alone: 2–3; surprise alone or neutral: 3–4; mixed joy and negative: 2–4), except under `star_text_conflict`, where a joyful slot gets 1–2 stars and a negative one 4–5;
 - product hints come from the real catalogue in `backend/database/seeders/CatalogSeeder.php`. A store rating's hint names what the rated order contained; its text is about the service.
 
-`--syrian-generator <model>` gives the whole Syrian stratum to one generator when the pilot ends that way. The other strata keep the half-and-half split.
+`--syrian-generator <model>` gives the whole Syrian stratum to one generator when the pilot ends that way. The other strata keep the half-and-half split. `quota` refuses to overwrite a different sheet unless `--replace` is given, and refuses even then once drafts, items or edited files exist in that folder.
 
 ## 4. Order of operations
 
@@ -97,7 +97,7 @@ Pilot drafts are never part of dev or test.
 
 ### 4.2 Dev
 
-1. `quota --split dev` (add `--syrian-generator <model>` if the pilot chose one writer).
+1. `quota --split dev`, adding `--syrian-generator <model>` if the pilot chose one writer. If the dev sheet was written before that decision, add `--replace` as well: it rewrites the sheet only while no drafts, items or edited files depend on it.
 2. `prompt build --split dev`, the generator agents, `drafts validate` (run by each agent), then `prompt record` for each generator.
 3. `drafts merge --split dev` writes `items.jsonl`.
 4. **Edit pass.** The owner opens the page in **edit** mode, loads `items.jsonl`, corrects wording so each text reads like a real customer, and flags a draft that is not realistic or whose special case did not come through. A flagged draft must be rewritten in the same pass, or redrafted and merged again; the freeze refuses a flagged draft whose text did not change. Save the export as `dev/edited.jsonl`.
