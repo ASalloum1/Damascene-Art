@@ -168,6 +168,13 @@ test('an admin cancels a transfer awaiting its sender, and its product can be de
   await screen.getByRole('dialog', 'إلغاء التحويل').getByRole('button', 'إلغاء التحويل').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
   await expect(transfer).toContainText('أُلغي التحويل', { timeout: 10_000 });
+  // The badge's dot is painted from a token the Admin app defines (an undefined one leaves it blank).
+  const dotColor = await browser.evaluate((id) => {
+    const dot = document.querySelector(`[data-transfer-id="${id}"] [class*="statusDot"]`);
+    return dot ? getComputedStyle(dot).backgroundColor : 'missing';
+  }, planned.id);
+  expect(dotColor).not.toBe('missing');
+  expect(dotColor).not.toBe('rgba(0, 0, 0, 0)');
   await expect(transfer.getByRole('button', /تأكيد إرسال/)).toHaveCount(0);
   await expect(transfer.getByRole('button', 'إلغاء التحويل')).toHaveCount(0);
 
