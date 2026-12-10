@@ -164,7 +164,7 @@ const addWarehouseProducts = (browser, products) => browser.evaluate(async (rows
   for (const [name, quantity] of rows) {
     const form = new FormData();
     for (const [key, value] of Object.entries({ store_id: warehouse.id, quantity, name, details: 'Batch grant fixture.', price: 10 })) form.append(key, String(value));
-    form.append('image', new Blob([png], { type: 'image/png' }), 'fixture.png');
+    form.append('images[]', new Blob([png], { type: 'image/png' }), 'fixture.png');
     const response = await fetch('/api/admin/product-requests/direct-add', { method: 'POST', credentials: 'include', headers, body: form });
     if (!response.ok) throw new Error(`direct-add ${response.status}`);
   }

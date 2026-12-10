@@ -38,8 +38,6 @@ class ProductUploadSizeLimitsTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('images.0');
         $this->post('/api/admin/product-requests/1/review', ['decision' => 'approve', 'images' => [$this->png(5121)]], self::JSON_HEADERS)
             ->assertUnprocessable()->assertJsonValidationErrors('images.0');
-        $this->post('/api/admin/product-requests/1/review', ['decision' => 'approve', 'image' => $this->png(5121)], self::JSON_HEADERS)
-            ->assertUnprocessable()->assertJsonValidationErrors('image');
         $this->post('/api/admin/product-requests/direct-add', ['images' => [$this->png(5121)]], self::JSON_HEADERS)
             ->assertUnprocessable()->assertJsonValidationErrors('images.0');
 
@@ -54,8 +52,6 @@ class ProductUploadSizeLimitsTest extends TestCase
 
         $this->post('/api/store-manager/product-requests', ['type' => 'addition', 'images' => [$this->png(5121)]], self::JSON_HEADERS)
             ->assertUnprocessable()->assertJsonValidationErrors('images.0');
-        $this->post('/api/store-manager/product-requests', ['type' => 'addition', 'image' => $this->png(5121)], self::JSON_HEADERS)
-            ->assertUnprocessable()->assertJsonValidationErrors('image');
 
         $this->assertDatabaseCount('product_requests', 0);
         $this->assertSame([], Storage::disk('public')->allFiles());
@@ -72,8 +68,6 @@ class ProductUploadSizeLimitsTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('images.0');
         $this->post('/api/online-manager/product-requests/1/review', ['decision' => 'approve', 'images' => [$this->png(5121)]], self::JSON_HEADERS)
             ->assertUnprocessable()->assertJsonValidationErrors('images.0');
-        $this->post('/api/online-manager/product-requests/1/review', ['decision' => 'approve', 'image' => $this->png(5121)], self::JSON_HEADERS)
-            ->assertUnprocessable()->assertJsonValidationErrors('image');
 
         $this->assertSame([], Storage::disk('public')->allFiles());
     }

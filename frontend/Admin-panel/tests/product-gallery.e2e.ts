@@ -2,13 +2,18 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from '@e2e-dev/web';
-import { expect } from 'e2e';
+import { credentials, expect } from 'e2e';
+import { sceneTheme } from '../../tests/support/sceneTheme.mjs';
+import { directAdd, openEditWindow } from './support/productWindows';
+import { signInStaff, staffXsrfToken } from './support/staffSignIn';
 
 // Spec #131: the approved #98 gallery (design A, `prototype/product-multi-images` @ e13c4f18) in the Admin
 // direct-add window and the «تعديل البطاقة» window. Staff order is kept as arranged and the primary is
 // independent of position; deleting the primary promotes the first remaining photo; the upload card is last.
 const FIXTURE = 'tests/fixtures/gallery-landscape.png';
 const SCENE_PAGE_FIXTURE = 'tests/fixtures/product-request.png';
+// The theme the scene steps choose, by the names the scene service gives it.
+const THEME = sceneTheme('old_damascus_wall');
 const ARABIC_INDIC_DIGITS = /[٠-٩۰-۹]/;
 
 type GalleryRow = { id: number; is_primary: boolean; source: string; image_url: string; sort_order: number };
@@ -253,6 +258,38 @@ test('an admin adds a card with an ordered gallery and manages its photos and sc
   await app.screenshot('details-ar-light-1280');
 });
 
+// #230: every message of the gallery routes reaches staff in their language, not as the server's English.
+test('the edit window says in Arabic that the last photo stays when another window deleted the others', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const productName = `E2E Last Photo ${Date.now()}`;
+  await browser.setViewport({ width: 1280, height: 900 });
+  await setPreferences(app, browser, 'ar', 'light', 'last-photo');
+  await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
+  await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  const productId = await directAdd({ browser, screen, main }, productName, [FIXTURE, FIXTURE]);
+  const gallery = await openEditWindow({ screen, main }, productName);
+  await expect(gallery.getByRole('article')).toHaveCount(2, { timeout: 10_000 });
+
+  // Another window deletes the second photo; this one still shows both, so the grid lets the first go.
+  const second = (await readGallery(browser, productId)).images.find((image) => !image.is_primary);
+  const otherWindow = await browser.evaluate(async ([id, imageId, token]: [number, number, string]) => (
+    await fetch(`/api/admin/products/${id}/images/${imageId}`, { method: 'DELETE', headers: { Accept: 'application/json', 'X-XSRF-TOKEN': token } })
+  ).status, [productId, second!.id, await staffXsrfToken(browser)]);
+  expect(otherWindow).toBe(200);
+
+  const [deletion] = await Promise.all([
+    browser.waitForResponse(`**/api/admin/products/${productId}/images/*`),
+    gallery.getByRole('button', 'حذف الصورة 1').tap(),
+  ]);
+  expect(deletion.status).toBe(422);
+  expect((await deletion.json()).errors.image).toEqual(['A product must keep at least one image.']);
+  await expect(gallery.getByRole('alert')).toContainText('لا يمكن حذف الصورة الوحيدة المتبقية: يجب أن يحتفظ كل منتج بصورة واحدة على الأقل.');
+  await expect(gallery.getByRole('alert')).not.toContainText('A product must keep');
+  // The window reloads the saved gallery: the one photo the server kept.
+  await expect(gallery.getByRole('article')).toHaveCount(1, { timeout: 10_000 });
+  expect((await readGallery(browser, productId)).images).toHaveLength(1);
+});
+
 test('the gallery windows work in English dark at 390×844', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const productName = `E2E Gallery EN ${Date.now()}`;
@@ -339,10 +376,6 @@ test('an admin explicitly adds a generated scene without promoting it to primary
   expect(product.gallery).toHaveLength(1);
   expect(product.gallery[0].is_primary).toBe(true);
 
-  await browser.route('**/api/staff/scene/themes', (route) => route.fulfill({
-    status: 200,
-    json: { themes: [{ id: 'damascus', name_en: 'Old Damascus', name_ar: 'دمشق القديمة' }] },
-  }));
   await browser.route('**/api/staff/scene/marketing', (route) => route.fulfill({
     status: 200,
     json: { id: draftId, image_url: generatedPreview },
@@ -353,7 +386,7 @@ test('an admin explicitly adds a generated scene without promoting it to primary
   await main.getByLabel('ابحث عن منتج').fill('E2E Scene Gallery Product');
   await main.getByRole('option', /E2E Scene Gallery Product/).tap();
   await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles(SCENE_PAGE_FIXTURE);
-  const theme = main.getByRole('button', 'اختيار النمط: دمشق القديمة');
+  const theme = main.getByRole('button', `اختيار النمط: ${THEME.name_ar}`);
   await theme.tap();
   await expect(theme).toHaveAttribute('aria-pressed', 'true');
   await main.getByRole('button', 'توليد المشهد').tap();
@@ -408,7 +441,7 @@ test('the scene page names the category, generates through the service and retri
   await expect(main.getByRole('listbox')).not.toContainText('[object Object]');
   await option.tap();
   await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles(SCENE_PAGE_FIXTURE);
-  const theme = main.getByRole('button', 'اختيار النمط: دمشق القديمة');
+  const theme = main.getByRole('button', `اختيار النمط: ${THEME.name_ar}`);
   await theme.tap();
   // Path A through the backend and the scene-service stand-in (no browser stub).
   const [generated] = await Promise.all([
@@ -456,7 +489,7 @@ test('the scene page works in English dark at 390×844 with a pending publicatio
   await expect(option).toContainText('Traditional Gifts · #');
   await option.tap();
   await main.getByRole('button', 'Photo upload area').setInputFiles(SCENE_PAGE_FIXTURE);
-  await main.getByRole('button', 'Choose theme: Old Damascus').tap();
+  await main.getByRole('button', `Choose theme: ${THEME.name_en}`).tap();
   await main.getByRole('button', 'Generate Scene').tap();
   await expect(main.getByRole('img', 'Generated marketing scene')).toBeVisible({ timeout: 15_000 });
   expect(await noHorizontalScroll(browser)).toBe(true);
@@ -582,28 +615,6 @@ test('the direct-add gallery rejects a wrong format and an oversized photo, and 
   await expect(screen.getByText('أُضيفت الكمية إلى الموقع المختار')).toHaveCount(0);
 });
 
-/**
- * Signs this browser in as another staff member through the staff API (ADR 0014 cookie session).
- * It drops this context's cookies instead of logging out, so the saved admin session that other
- * tests reuse stays valid on the server.
- */
-async function signInStaff(browser, email: string) {
-  await browser.clearCookies();
-  const status = await browser.evaluate(async (address: string) => {
-    const readToken = () => decodeURIComponent(document.cookie.split('; ').find((part) => part.startsWith('XSRF-STAFF='))?.slice('XSRF-STAFF='.length) ?? '');
-    await fetch('/sanctum/staff/csrf-cookie', { credentials: 'same-origin' });
-    const token = readToken();
-    const response = await fetch('/api/staff/login', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': token },
-      body: JSON.stringify({ email: address, password: 'password123' }),
-    });
-    return response.status;
-  }, email);
-  expect(status).toBe(200);
-}
-
 test('an admin reviews a card-edit request in the editable proposal gallery', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const productName = `E2E Review Gallery ${Date.now()}`;
@@ -638,7 +649,7 @@ test('an admin reviews a card-edit request in the editable proposal gallery', { 
 
   // Switch accounts on a plain API page, so the Admin app does not react to the session change.
   await app.open('/api/staff/me');
-  await signInStaff(browser, 'manager1@example.com');
+  await signInStaff(browser, credentials.user('manager'));
   const requestNumber = await browser.evaluate(async ([id, script]: [number, string]) => {
     const makePng = new Function(`return (${script})()`) as () => Promise<Blob>;
     const token = decodeURIComponent(document.cookie.split('; ').find((part) => part.startsWith('XSRF-STAFF='))?.slice('XSRF-STAFF='.length) ?? '');
@@ -660,7 +671,7 @@ test('an admin reviews a card-edit request in the editable proposal gallery', { 
     const response = await fetch('/api/store-manager/product-requests', { method: 'POST', body, headers: { Accept: 'application/json', 'X-XSRF-TOKEN': token } });
     return (await response.json()).data.request.number;
   }, [productId, pngBlobScript.toString()]);
-  await signInStaff(browser, 'admin@example.com');
+  await signInStaff(browser, credentials.user('admin'));
 
   await app.open('/?review-gallery=signed-in');
   await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();

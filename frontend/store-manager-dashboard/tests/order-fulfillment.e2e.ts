@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { signInStaff } from './support/staffSignIn';
 
 async function expectRtlViewport(browser, width) {
   const viewport = await browser.evaluate(() => ({
@@ -17,22 +18,13 @@ function finalNumber(text) {
   return Number(matches[matches.length - 1] ?? 0);
 }
 
-async function signIn(app, screen, account) {
-  await app.open('/staff/login');
-  const main = screen.getByRole('main');
-  await main.getByLabel('البريد الإلكتروني').fill(account.username);
-  await main.getByLabel('كلمة المرور').fill(account.password);
-  await main.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(screen.getByRole('navigation', 'القائمة الرئيسية')).toBeVisible({ timeout: 15_000 });
-}
-
 test('branch and online managers move split stock through one customer order', async ({ app, browser, screen }) => {
   const branchManager = credentials.user('manager');
   const onlineManager = credentials.user('online');
   const main = screen.getByRole('main');
 
   await browser.setViewport({ width: 1440, height: 900 });
-  await signIn(app, screen, branchManager);
+  await signInStaff({ app, browser, screen }, branchManager);
   const branchNavigation = screen.getByRole('navigation', 'القائمة الرئيسية');
   await branchNavigation.getByRole('button', 'طلبات التجهيز').tap();
   await expect(main.getByRole('heading', 'تجهيز طلبات الأونلاين', { level: 1 })).toBeVisible();
@@ -49,7 +41,7 @@ test('branch and online managers move split stock through one customer order', a
   await screen.getByRole('button', 'قائمة الحساب').tap();
   await screen.getByRole('menuitem', 'تسجيل الخروج').tap();
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
-  await signIn(app, screen, onlineManager);
+  await signInStaff({ app, browser, screen }, onlineManager);
   const onlineNavigation = screen.getByRole('navigation', 'القائمة الرئيسية');
   await app.open('/store/?page=online-transfers');
   await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible();

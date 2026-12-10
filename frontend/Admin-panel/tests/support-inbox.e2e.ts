@@ -33,11 +33,14 @@ test('admin uses shared customer support inbox proactively, switches fulfillment
   await browser.reload();
   await expect(screen.getByRole('tab', /المحادثات الداخلية/)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
 
-  // Switch to Customer support tab and start a proactive thread with a registered customer.
+  // Switch to Customer support tab and start a proactive thread with a registered customer
+  // in the «محادثة دعم جديدة» dialog (#230, approved layout B).
   await screen.getByRole('tab', /دعم الزبائن/).tap();
   await expect(browser).toHaveURL(/\/messages\?.*tab=support/, { timeout: 5_000 });
   await screen.getByRole('button', 'محادثة دعم جديدة').tap();
-  await expect(screen.getByLabel('اختر الزبون')).toBeVisible({ timeout: 10_000 });
+  const startDialog = screen.getByRole('dialog', 'محادثة دعم جديدة');
+  await expect(startDialog).toBeVisible({ timeout: 10_000 });
+  await expect(startDialog.getByLabel('اختر الزبون')).toBeVisible({ timeout: 10_000 });
 
   const customerOptionVal = await browser.evaluate(() => {
     const select = document.querySelector<HTMLSelectElement>('select[aria-label="اختر الزبون"]');
@@ -46,12 +49,28 @@ test('admin uses shared customer support inbox proactively, switches fulfillment
   });
   expect(customerOptionVal).not.toBe('');
 
+  await startDialog.getByLabel('اختر الزبون').selectOption({ value: customerOptionVal });
+  await startDialog.getByLabel('موضوع الدعم').fill('Proactive Order Check 2026');
+  await startDialog.getByLabel('الرسالة الأولى للدعم').fill('Hello from Stores Director support.');
+
+  // A failed start shows the server's reason inside the dialog, above its backdrop, and keeps what was typed.
+  const startRoute = /\/api\/staff\/support-conversations$/;
+  await browser.route(startRoute, async (route) => {
+    if (route.request.method === 'POST') {
+      await route.fulfill({ status: 503, json: { message: 'Support is unavailable right now.' } });
+      return;
+    }
+    await route.continue();
+  });
+  await startDialog.getByRole('button', 'بدء المحادثة').tap();
+  await expect(startDialog.getByRole('alert')).toHaveText('Support is unavailable right now.', { timeout: 10_000 });
+  await expect(startDialog.getByLabel('موضوع الدعم')).toHaveValue('Proactive Order Check 2026');
+  await browser.unroute(startRoute);
+
   const createPromise = browser.waitForResponse(/\/api\/staff\/support-conversations$/);
-  await screen.getByLabel('اختر الزبون').selectOption({ value: customerOptionVal });
-  await screen.getByLabel('موضوع الدعم').fill('Proactive Order Check 2026');
-  await screen.getByLabel('الرسالة الأولى للدعم').fill('Hello from Stores Director support.');
-  await screen.getByRole('button', 'بدء المحادثة').tap();
+  await startDialog.getByRole('button', 'بدء المحادثة').tap();
   expect((await createPromise).status).toBe(201);
+  await expect(startDialog).toBeHidden();
 
   await expect(screen.getByText('Hello from Stores Director support.').first()).toBeVisible({ timeout: 10_000 });
   await expect(screen.getByText(/مستلمة بواسطة/).first()).toBeVisible();
@@ -100,6 +119,16 @@ test('admin uses shared customer support inbox proactively, switches fulfillment
   expect((await closePromise).status).toBe(200);
   await expect(screen.getByRole('button', 'إعادة فتح')).toBeVisible({ timeout: 10_000 });
 
+  // The closed conversation moves to «مغلقة», which stays collapsed until it is opened.
+  const closedGroup = screen.getByRole('region', 'مغلقة');
+  const closedToggle = closedGroup.getByRole('button', /^مغلقة/);
+  const closedRow = closedGroup.getByRole('button', /Proactive Order Check 2026/);
+  await expect(closedToggle).toHaveAttribute('aria-expanded', 'false', { timeout: 10_000 });
+  await expect(closedRow).toHaveCount(0);
+  await closedToggle.tap();
+  await expect(closedToggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(closedRow).toBeVisible();
+
   // Switch to English + Dark + Mobile 390x844 via approved header Account Menu.
   await screen.getByRole('button', 'قائمة الحساب').tap();
   await screen.getByLabel('اللغة').selectOption({ value: 'en' });
@@ -109,17 +138,51 @@ test('admin uses shared customer support inbox proactively, switches fulfillment
   await browser.setViewport({ width: 390, height: 844 });
   await expect(screen.getByRole('button', 'Back to support list')).toBeVisible({ timeout: 5_000 });
 
-  // Verify customer identity text and thread actions do not overlap at 390px.
-  const headerOverlap = await browser.evaluate(() => {
-    const peer = document.querySelector('.im-thread-peer')?.getBoundingClientRect();
-    const actions = document.querySelector('.im-thread-actions')?.getBoundingClientRect();
-    if (!peer || !actions) return true;
-    const horizOverlap = Math.min(peer.right, actions.right) - Math.max(peer.left, actions.left) > 1;
-    const vertOverlap = Math.min(peer.bottom, actions.bottom) - Math.max(peer.top, actions.top) > 1;
-    return horizOverlap && vertOverlap;
+  // Closing cleared the claim on the server, so reopening offers «Claim conversation» again and no «Release».
+  const reopenPromise = browser.waitForResponse(/\/api\/staff\/support-conversations\/\d+\/status$/);
+  await screen.getByRole('button', 'Reopen').tap();
+  expect((await reopenPromise).status).toBe(200);
+  await expect(screen.getByRole('button', 'Claim conversation')).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('button', 'Release')).toHaveCount(0);
+
+  // At 390 px the thread title and «Close» do not overlap, the name and the email take a line
+  // each with no «·» left hanging, and the page does not scroll sideways.
+  expect(await supportHeaderAtPhoneWidth(browser)).toEqual({ overlap: false, dotShown: false, sideScroll: false });
+
+  // The start dialog fits the phone screen, and Escape cancels it.
+  await screen.getByRole('button', 'Back to support list').tap();
+  await screen.getByRole('button', 'New support thread').tap();
+  const phoneDialog = screen.getByRole('dialog', 'New support thread');
+  await expect(phoneDialog).toBeVisible({ timeout: 5_000 });
+  const dialogBox = await browser.evaluate(() => {
+    const box = document.querySelector('dialog[open]')?.getBoundingClientRect();
+    return box ? { left: box.left, right: box.right, viewport: window.innerWidth } : null;
   });
-  expect(headerOverlap).toBe(false);
+  expect(dialogBox).not.toBeNull();
+  expect(dialogBox!.left).toBeGreaterThanOrEqual(0);
+  expect(dialogBox!.right).toBeLessThanOrEqual(dialogBox!.viewport);
+  await browser.keyboard.press('Escape');
+  await expect(phoneDialog).toBeHidden();
 });
+
+/** The open support thread's header at phone width: whether «Close» overlaps the title, the «·» shows, or the page scrolls sideways. */
+async function supportHeaderAtPhoneWidth(browser) {
+  return browser.evaluate(() => {
+    const header = document.querySelector('.im-support-header');
+    const title = header?.querySelector('h2')?.parentElement?.getBoundingClientRect();
+    const close = [...(header?.querySelectorAll('button') ?? [])]
+      .find((button) => button.textContent?.trim() === 'Close')?.getBoundingClientRect();
+    const dot = header?.querySelector('p > [aria-hidden="true"]');
+    if (!title || !close || !dot) return null;
+    const overlap = Math.min(title.right, close.right) - Math.max(title.left, close.left) > 1
+      && Math.min(title.bottom, close.bottom) - Math.max(title.top, close.top) > 1;
+    return {
+      overlap,
+      dotShown: getComputedStyle(dot).display !== 'none',
+      sideScroll: document.documentElement.scrollWidth > window.innerWidth,
+    };
+  });
+}
 
 // The open staff thread also reloads on support inbox updates and on staff notifications, which
 // hid a dead support.message.sent channel (#175). With both of those channels denied, the

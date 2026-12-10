@@ -468,15 +468,12 @@ class PortalController extends Controller
                 'gallery' => ['nullable', 'string'],
                 'images' => ['sometimes', 'array', 'max:5'],
                 'images.*' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
-                'image' => ['sometimes', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
+                'image' => ['prohibited'],
                 'approve_scene' => ['sometimes', 'boolean'],
             ]);
 
             $images = $request->file('images', []);
             $images = is_array($images) ? $images : [];
-            if ($request->file('image')) {
-                $images[] = $request->file('image');
-            }
 
             return [
                 'request' => $this->productRequestService->review($request->user(), $productRequest, $data, $data['gallery'] ?? null, $images),
@@ -557,7 +554,7 @@ class PortalController extends Controller
             $store = Store::query()->findOrFail((int) $data['store_id']);
 
             return [
-                'request' => $this->productRequestService->directAdd($request->user(), $store, $data, $request->file('image'), $data['images'] ?? []),
+                'request' => $this->productRequestService->directAdd($request->user(), $store, $data, $data['images'] ?? []),
             ];
         }, 'Stock added successfully.', 'Unable to add stock right now.', 201);
     }

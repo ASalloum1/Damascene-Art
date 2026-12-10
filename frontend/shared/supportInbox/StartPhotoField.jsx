@@ -1,0 +1,122 @@
+// The first message and its photo on the «محادثة دعم جديدة» form (approved photo
+// control C, #230). The photo is its own labelled, optional field under the message:
+// a drop zone that also opens the picker while empty, a row with change and remove
+// once filled. Text or a photo starts the conversation (owner decision, 2026-12-10).
+
+import { useState } from 'react';
+import { ImageUp, LoaderCircle } from 'lucide-react';
+import { START_PHOTO_ACCEPT, formatPhotoSize, photoErrorText } from './useStartPhoto.js';
+import styles from './StartPhotoField.module.css';
+
+const LABEL_ID = 'support-start-photo-label';
+const ERROR_ID = 'support-start-photo-error';
+
+export default function StartPhotoField({ english, photo, inputRef, body, onBodyChange, submitting, onCancel }) {
+  const [dragging, setDragging] = useState(false);
+  const optional = Boolean(photo.file);
+  const errorText = photoErrorText(photo.error, english);
+
+  function handleDrop(event) {
+    event.preventDefault();
+    setDragging(false);
+    if (submitting) return;
+    photo.choose(event.dataTransfer.files?.[0] ?? null);
+  }
+
+  return (
+    <>
+      <textarea
+        className="im-textarea"
+        rows={2}
+        value={body}
+        onChange={(event) => onBodyChange(event.target.value)}
+        placeholder={optional
+          ? (english ? 'Add a note to the photo (optional)...' : 'أضف تعليقاً على الصورة (اختياري)...')
+          : (english ? 'Initial message...' : 'الرسالة الأولى...')}
+        aria-label={english ? 'Initial support message' : 'الرسالة الأولى للدعم'}
+        disabled={submitting}
+        required={!optional}
+      />
+
+      <div
+        className={styles.field}
+        role="group"
+        aria-labelledby={LABEL_ID}
+        onDragOver={(event) => {
+          event.preventDefault();
+          if (!dragging) setDragging(true);
+        }}
+        onDragLeave={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setDragging(false);
+        }}
+        onDrop={handleDrop}
+      >
+        <span id={LABEL_ID} className={styles.fieldLabel}>
+          {english ? 'Photo' : 'صورة'}
+          <span className={styles.fieldOptional}>{english ? '(optional)' : '(اختيارية)'}</span>
+        </span>
+        <input
+          ref={inputRef}
+          type="file"
+          accept={START_PHOTO_ACCEPT}
+          className="im-file-input"
+          aria-label={english ? 'First message photo' : 'صورة الرسالة الأولى'}
+          disabled={submitting}
+          onChange={(event) => photo.choose(event.target.files?.[0] ?? null)}
+        />
+
+        {photo.file && photo.previewUrl ? (
+          <div className={styles.fileRow} data-dragging={dragging ? 'true' : 'false'}>
+            <img src={photo.previewUrl} alt="" className={styles.fileRowThumb} />
+            <span className={styles.fileText}>
+              <span className={styles.fileName} title={photo.file.name} dir="auto">{photo.file.name}</span>
+              <span className={styles.fileSize}>
+                {english
+                  ? `${formatPhotoSize(photo.file.size, english)} of 5 MB`
+                  : `${formatPhotoSize(photo.file.size, english)} من 5 ميغابايت`}
+              </span>
+            </span>
+            <span className={styles.fileRowActions}>
+              <button type="button" className={styles.linkBtn} onClick={photo.openPicker} disabled={submitting}>
+                {english ? 'Change' : 'تغيير'}
+              </button>
+              <button type="button" className={styles.linkBtn} data-tone="danger" onClick={photo.clear} disabled={submitting}>
+                {english ? 'Remove' : 'إزالة'}
+              </button>
+            </span>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className={styles.dropzone}
+            data-dragging={dragging ? 'true' : 'false'}
+            onClick={photo.openPicker}
+            disabled={submitting}
+            aria-describedby={errorText ? ERROR_ID : undefined}
+          >
+            <ImageUp size={22} aria-hidden="true" className={styles.dropIcon} />
+            <span className={styles.dropTitle}>
+              {english ? 'Drop a photo here, or choose a file' : 'اسحب صورة إلى هنا أو اختر ملفاً'}
+            </span>
+            <span className={styles.dropHint}>
+              {english ? 'JPEG, PNG or WebP, up to 5 MB' : 'JPEG أو PNG أو WebP، حتى 5 ميغابايت'}
+            </span>
+          </button>
+        )}
+        {errorText ? (
+          <p id={ERROR_ID} className={styles.error} role="alert">{errorText}</p>
+        ) : null}
+      </div>
+
+      <div className="im-thread-actions">
+        <button type="submit" className="im-primary-btn" disabled={submitting} aria-busy={submitting}>
+          {submitting ? <LoaderCircle size={15} className={styles.spin} aria-hidden="true" /> : null}
+          <span>{submitting ? (english ? 'Starting...' : 'جارٍ البدء...') : (english ? 'Start thread' : 'بدء المحادثة')}</span>
+        </button>
+        <button type="button" className="im-secondary-btn" onClick={onCancel} disabled={submitting}>
+          {english ? 'Cancel' : 'إلغاء'}
+        </button>
+      </div>
+    </>
+  );
+}

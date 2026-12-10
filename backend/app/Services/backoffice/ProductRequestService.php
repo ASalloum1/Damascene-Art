@@ -451,7 +451,7 @@ class ProductRequestService
                     return $this->map($request->fresh(['store', 'product', 'resolvedProduct']));
                 }
 
-                $proposal = $this->finalProposal($proposal, $data, null);
+                $proposal = $this->finalProposal($proposal, $data);
                 // The #130 review dialog approves a pending scene with `approve_scene`;
                 // the scene joins the proposed gallery as a non-primary entry before publication.
                 if ((bool) ($data['approve_scene'] ?? false) && $galleryManifest === null
@@ -598,15 +598,15 @@ class ProductRequestService
 
     /**
      * Validation for the new-card images of a direct addition. `images[]` is the
-     * ordered gallery (1-5 files); `image` is the single-file legacy field.
+     * ordered gallery (1-5 files); the old single-file `image` field is refused (#230).
      *
      * @return array<string, array<int, string>>
      */
     public static function directAddImageRules(): array
     {
         return [
-            'image' => ['nullable', 'required_without_all:product_id,images', 'prohibits:images', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
-            'images' => ['sometimes', 'array', 'min:1', 'max:'.ProductImageGalleryService::MAX_IMAGES, 'prohibits:product_id'],
+            'image' => ['prohibited'],
+            'images' => ['required_without:product_id', 'array', 'min:1', 'max:'.ProductImageGalleryService::MAX_IMAGES, 'prohibits:product_id'],
             'images.*' => ['required', 'file', 'image', 'mimes:jpeg,jpg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:5120'],
             'primary_index' => ['sometimes', 'integer', 'min:0'],
             // An add-window marketing scene (product-less draft) placed at `scene_index` of the gallery.
@@ -620,7 +620,7 @@ class ProductRequestService
      * @param  array<int, UploadedFile>  $images  ordered gallery for a new card
      * @return array<string, mixed>
      */
-    public function directAdd(User $actor, Store $store, array $data, ?UploadedFile $image = null, array $images = []): array
+    public function directAdd(User $actor, Store $store, array $data, array $images = []): array
     {
         if ($actor->type === 'online-manager') {
             $onlineStoreId = Store::query()->where('system_key', 'online-store')->value('id');
@@ -633,9 +633,6 @@ class ProductRequestService
         }
 
         $images = array_values($images);
-        if ($images === [] && $image) {
-            $images = [$image];
-        }
         // Gallery positions cover the uploads plus an optional scene; `primary_index` and
         // `scene_index` both count over that combined order.
         $sceneDraftId = isset($data['scene_draft_id']) ? (string) $data['scene_draft_id'] : null;
@@ -661,11 +658,7 @@ class ProductRequestService
                 if (isset($data['product_id'])) {
                     $product = Product::query()->findOrFail((int) $data['product_id']);
                 } else {
-                    $proposal = $this->finalProposal(
-                        array_diff_key($data, array_flip(['image', 'images', 'primary_index'])),
-                        [],
-                        null,
-                    );
+                    $proposal = $this->finalProposal(array_diff_key($data, array_flip(['images', 'primary_index'])), []);
                     $product = $this->createProduct($proposal, $actor);
                     if ($sceneDraftId !== null) {
                         $scene = $this->approveDirectSceneDraft($actor, $sceneDraftId, $product, (int) $sceneIndex);
@@ -779,15 +772,9 @@ class ProductRequestService
     }
 
     /** @param array<string, mixed> $base @param array<string, mixed> $overrides @return array<string, mixed> */
-    private function finalProposal(array $base, array $overrides, ?UploadedFile $image): array
+    private function finalProposal(array $base, array $overrides): array
     {
-        $proposal = array_replace($base, array_intersect_key($overrides, array_flip(['name', 'details', 'price'])));
-
-        if ($image) {
-            $proposal['image'] = $image->store('product-requests', 'public');
-        }
-
-        return $proposal;
+        return array_replace($base, array_intersect_key($overrides, array_flip(['name', 'details', 'price'])));
     }
 
     /** @param array<string, mixed> $proposal */

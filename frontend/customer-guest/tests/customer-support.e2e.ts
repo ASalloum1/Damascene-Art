@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { test } from '@e2e-dev/web';
@@ -519,4 +520,41 @@ test('a Support Team reply reaches the open conversation through its own broadca
     message: 'the inbox update never tried to refetch, so the block proved nothing',
   }).toBeGreaterThan(0);
   await expect(browser).toHaveURL('/contact');
+});
+
+// #230: a staff member may start a support conversation with a photo and no text. The customer's
+// list names it «صورة مرفقة», and the thread shows the photo with no empty text above it.
+test('a support conversation started with a photo alone shows the photo to the customer', { session: 'customer' }, async ({ app, browser, screen }) => {
+  if (!app.baseUrl) throw new Error('Customer app base URL is unavailable.');
+  const customer = credentials.user('customer');
+  const admin = credentials.user('admin');
+  const staff = createStaffJar(app.baseUrl);
+  await staff.login(admin.username, process.env.E2E_USER_ADMIN_PASSWORD || 'password123');
+
+  const customersRes = await staff.request('/api/staff/support-conversations/customers');
+  expect(customersRes.status).toBe(200);
+  const customersJson = await customersRes.json() as { data?: { customers?: Array<{ id: number; email: string }> } };
+  const target = customersJson.data?.customers?.find((c) => c.email === customer.username);
+  if (!target) throw new Error(`Seeded customer ${customer.username} is not in the staff support customer list.`);
+
+  const subject = 'Photo of the engraving';
+  const form = new FormData();
+  form.append('customer_user_id', String(target.id));
+  form.append('subject', subject);
+  form.append('image', new Blob([readFileSync(fixtureImagePath)], { type: 'image/png' }), 'engraving-photo.png');
+  const createRes = await staff.request('/api/staff/support-conversations', { method: 'POST', body: form });
+  expect(createRes.status).toBe(201);
+  const created = await createRes.json() as { data: { message: { body: string | null } } };
+  expect(created.data.message.body).toBeNull();
+
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/contact');
+  await screen.getByRole('tab', /محادثات الدعم/).tap();
+  const row = screen.getByRole('button', new RegExp(subject));
+  await expect(row).toContainText('صورة مرفقة', { timeout: 10_000 });
+  await row.tap();
+
+  await expect(screen.getByRole('img', 'engraving-photo.png')).toBeVisible({ timeout: 10_000 });
+  await expect.poll(() => browser.evaluate(() => document.querySelector<HTMLImageElement>('img[alt="engraving-photo.png"]')?.naturalWidth ?? 0)).toBeGreaterThan(0);
+  expect(await browser.evaluate(() => document.querySelector('img[alt="engraving-photo.png"]')?.parentElement?.textContent?.trim() ?? null)).toBe('');
 });
