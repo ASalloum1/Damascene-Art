@@ -425,6 +425,26 @@ class SceneProxyTest extends TestCase
         $this->assertTrue(CustomerSceneEdit::query()->whereKey($scenes[0]->id)->exists());
     }
 
+    public function test_previous_generations_skip_an_edit_whose_image_is_gone(): void
+    {
+        [$user, $customer] = $this->createCustomer();
+        $this->signInPortal($user);
+        [$oldest, $older, $lost, $newest] = collect(['أول', 'ثان', 'ثالث', 'رابع'])
+            ->map(fn (string $prompt): CustomerSceneEdit => $this->createScene($customer->id, [
+                'prompt' => "مشهد {$prompt}",
+                'image_path' => SceneGenerationService::STORAGE_DIRECTORY."/{$prompt}.jpg",
+            ]))
+            ->all();
+        Storage::disk('public')->delete($lost->image_path);
+
+        $response = $this->getJson('/api/customers/scene/customer-edits')->assertOk();
+
+        // A lost image would be a broken thumbnail, so the next older edit takes its place.
+        $edits = $response->json('edits');
+        $this->assertTrue(array_is_list($edits), 'The editor reads edits only as a JSON array.');
+        $this->assertSame([$newest->id, $older->id, $oldest->id], array_column($edits, 'id'));
+    }
+
     public function test_previous_generations_never_include_another_customers_edits(): void
     {
         [, $someoneElse] = $this->createCustomer('someone-else@example.com');
@@ -488,12 +508,15 @@ class SceneProxyTest extends TestCase
      */
     private function createScene(int $customerId, array $attributes = []): CustomerSceneEdit
     {
-        return CustomerSceneEdit::query()->create([
+        $scene = CustomerSceneEdit::query()->create([
             'customer_id' => $customerId,
             'image_path' => SceneGenerationService::STORAGE_DIRECTORY.'/existing.jpg',
             'prompt' => 'مشهد',
             'source_type' => 'upload',
             ...$attributes,
         ]);
+        Storage::disk('public')->put($scene->image_path, base64_decode(self::JPEG_BASE64));
+
+        return $scene;
     }
 }

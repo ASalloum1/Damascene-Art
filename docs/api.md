@@ -112,7 +112,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/staff/scene/marketing` | Admin or online-manager marketing editor, and add-window scene drafts (admin, online manager, store manager); requires the staff session and an allowed actor type. |
 | `POST` | `/staff/scene/marketing/{draft}/save` | Approve and publish a marketing draft created by the same admin or online manager. |
 | `POST` | `/customers/scene/customer-edit` | Customer site scene editor (`src/api/sceneEditor.js`, `generateCustomerEdit`). Customer session, rate-limited. |
-| `GET` | `/customers/scene/customer-edits` | Scene editor «توليداتي السابقة» (`listRecentCustomerEdits`): the customer's last 3 saved edits. Customer session. |
+| `GET` | `/customers/scene/customer-edits` | Scene editor «توليداتي السابقة» (`listRecentCustomerEdits`): the customer's last 3 saved edits whose image still exists. Customer session. |
 | `POST` | `/customers/scene/customer-edit/{id}/used-in-order` | Customer scene editor hand-off. Customer session and scene ownership required. |
 
 ### Admin
@@ -651,7 +651,7 @@ Possible errors: `401`, `403`, `422`, `429`, `503`.
 
 ### GET `/customers/scene/customer-edits`
 
-The customer's last 3 saved edits, newest first, for the scene editor's «توليداتي السابقة» strip. The editor reads it on open and after every generation, so an edit that finished after the customer left the page still shows. Three is a display limit: older edits stay saved, since one may back a custom order.
+The customer's last 3 saved edits, newest first, for the scene editor's «توليداتي السابقة» strip. The editor reads it on open and after every generation, so an edit that finished after the customer left the page still shows. An edit whose image file is gone from the `public` disk is skipped, and the next older edit takes its place. Three is a display limit: older edits stay saved, since one may back a custom order.
 
 Auth: customer cookie session (only the customer's own edits)
 

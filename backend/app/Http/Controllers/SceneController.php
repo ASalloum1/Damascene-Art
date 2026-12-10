@@ -75,14 +75,18 @@ class SceneController extends Controller
     {
         $edits = CustomerSceneEdit::query()
             ->where('customer_id', $request->user()->customer->id)
-            ->latest('id')
-            ->limit(self::RECENT_CUSTOMER_EDITS)
-            ->get(['id', 'image_path', 'prompt'])
+            ->select(['id', 'image_path', 'prompt'])
+            ->lazyByIdDesc(self::RECENT_CUSTOMER_EDITS)
+            // A lost image would be a broken thumbnail, so the next older edit takes its place.
+            ->filter(fn (CustomerSceneEdit $edit): bool => $this->sceneService->imageExists($edit))
+            ->take(self::RECENT_CUSTOMER_EDITS)
             ->map(fn (CustomerSceneEdit $edit): array => [
                 'id' => $edit->id,
                 'image_url' => $this->sceneService->imageUrl($edit),
                 'prompt' => $edit->prompt,
-            ]);
+            ])
+            ->values()
+            ->all();
 
         return response()->json(['edits' => $edits]);
     }
