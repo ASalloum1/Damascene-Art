@@ -102,7 +102,7 @@ A review that nobody hid within 7 days of its submission, so it became public wi
 **Public reply**
 
 The store's answer to a review, public along with the review. A customer's later edit does not remove it. In Arabic: الرد العلني.
-_Avoid_: Private reply (staff contact with the customer about a review is not a public reply)
+_Avoid_: Reply, unqualified (staff can also email the customer a private reply, which is not public)
 
 **Moderation log**
 
