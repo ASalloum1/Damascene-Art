@@ -26,7 +26,7 @@ const VARIANTS = [
 
 const STATES = [
   { value: 'filled', ar: 'تقييمات من النوعين', en: 'Both kinds' },
-  { value: 'products', ar: 'تقييمات قطع فقط', en: 'Product reviews only' },
+  { value: 'products', ar: 'تقييمات منتجات فقط', en: 'Product reviews only' },
   { value: 'empty', ar: 'لا تقييمات', en: 'No reviews' },
   { value: 'loading', ar: 'جارٍ التحميل', en: 'Loading' },
   { value: 'error', ar: 'خطأ في التحميل', en: 'Load error' },
@@ -34,18 +34,18 @@ const STATES = [
 
 const COPY = {
   title: { ar: 'تقييماتي', en: 'My reviews' },
-  subtitle: { ar: 'تقييماتك للقطع وللمتجر، وأين وصل كل منها', en: 'Your reviews of pieces and of the store, and where each one stands' },
-  products: { ar: 'تقييمات القطع', en: 'Product reviews' },
+  subtitle: { ar: 'تقييماتك للمنتجات وللمتجر، وأين وصل كل منها', en: 'Your reviews of products and of the store, and where each one stands' },
+  products: { ar: 'تقييمات المنتجات', en: 'Product reviews' },
   store: { ar: 'تقييماتي للمتجر', en: 'Store ratings' },
   order: { ar: 'الطلب', en: 'Order' },
   editProduct: { ar: 'تعديل التقييم', en: 'Edit review' },
   viewOrder: { ar: 'عرض الطلب', en: 'View order' },
-  noProducts: { ar: 'لم تقيّم أي قطعة بعد', en: 'You have not reviewed a piece yet' },
-  noProductsBody: { ar: 'بعد استلام طلبك يمكنك تقييم كل قطعة فيه من صفحتها.', en: 'Once an order arrives, you can review each piece in it from its page.' },
+  noProducts: { ar: 'لم تقيّم أي منتج بعد', en: 'You have not reviewed a product yet' },
+  noProductsBody: { ar: 'بعد استلام طلبك يمكنك تقييم كل منتج فيه من صفحته.', en: 'Once an order arrives, you can review each product in it from its page.' },
   noStore: { ar: 'لم تقيّم المتجر بعد', en: 'You have not rated the store yet' },
   noStoreBody: { ar: 'نسألك عن تجربتك بعد تسليم كل طلب، ويمكنك التقييم من «طلباتي».', en: 'We ask about your experience after each delivery; you can also rate from My orders.' },
   emptyAll: { ar: 'لا تقييمات بعد', en: 'No reviews yet' },
-  emptyAllBody: { ar: 'تظهر هنا تقييماتك للقطع التي استلمتها ولتجربتك مع المتجر.', en: 'Your reviews of pieces you received and of your experience with the store appear here.' },
+  emptyAllBody: { ar: 'تظهر هنا تقييماتك للمنتجات التي استلمتها ولتجربتك مع المتجر.', en: 'Your reviews of products you received and of your experience with the store appear here.' },
   shop: { ar: 'تصفّح المتجر', en: 'Browse the shop' },
   orders: { ar: 'طلباتي', en: 'My orders' },
   error: { ar: 'تعذّر تحميل تقييماتك', en: 'Your reviews could not be loaded' },
@@ -124,7 +124,7 @@ export function MyReviewsSlot({ onNavigate }) {
         notes={{
           A: { ar: 'تبويب لكل مجموعة مع العدد؛ كل تقييم بطاقة كاملة بنصه وحالته والردّ.', en: 'One tab per group with its count; each review is a full card with text, status and reply.' },
           B: { ar: 'مرشّح حالة يشمل المجموعتين، وسطر مختصر لكل تقييم يُفتح لعرض النص والردّ.', en: 'A status filter across both groups; one short line per review that opens to show text and reply.' },
-          C: { ar: 'تقييمات القطع في العمود الرئيسي وتقييمات المتجر في عمود جانبي؛ تتتابع على الجوال.', en: 'Product reviews in the main column and store ratings in a side column; they stack on mobile.' },
+          C: { ar: 'تقييمات المنتجات في العمود الرئيسي وتقييمات المتجر في عمود جانبي؛ تتتابع على الجوال.', en: 'Product reviews in the main column and store ratings in a side column; they stack on mobile.' },
         }}
         carryParams={['state']}
       />

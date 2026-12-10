@@ -56,7 +56,8 @@ const COPY = {
   hint: { ar: 'نقرة على النجوم تكفي، والتعليق اختياري.', en: 'A tap on the stars is enough; a note is optional.' },
   // The store rating is about the service, not the pieces; this line says so where
   // the question is short (floating prompt, order rows).
-  scope: { ar: 'تقييم لخدمتنا (التواصل والتغليف والتوصيل). القطع تُقيَّم من صفحاتها.', en: 'This rates our service (contact, packing, delivery). Pieces are reviewed on their own pages.' },
+  scope: { ar: 'تقييم لخدمتنا (التواصل والتغليف والتوصيل).', en: 'This rates our service (contact, packing, delivery).' },
+  scopeProducts: { ar: 'المنتجات تُقيَّم من صفحاتها.', en: 'Products are reviewed on their own pages.' },
   noteLabel: { ar: 'كلمة سريعة (اختياري)', en: 'A quick note (optional)' },
   notePlaceholder: { ar: 'ما الذي أعجبك، أو ما الذي نحسّنه؟', en: 'What did you like, or what should we improve?' },
   send: { ar: 'إرسال', en: 'Send' },
@@ -170,7 +171,14 @@ function QuickRating({ order, rated, english, layout, scenario, onDismiss, initi
     <form className={styles.quick} data-layout={layout} onSubmit={submit} aria-labelledby={`${baseId}-q`}>
       <div className={styles.quickHead}>
         <p id={`${baseId}-q`} className={styles.question}>{before}{orderNumber}{after}</p>
-        <p className={styles.hint}>{pick(english, layout === 'band' ? COPY.hint : COPY.scope)}</p>
+        {layout === 'band' ? (
+          <p className={styles.hint}>{pick(english, COPY.hint)}</p>
+        ) : (
+          <>
+            <p className={styles.hint}>{pick(english, COPY.scope)}</p>
+            <p className={styles.hint}>{pick(english, COPY.scopeProducts)}</p>
+          </>
+        )}
       </div>
       <StarPicker
         value={rating}

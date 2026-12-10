@@ -6,7 +6,7 @@ import { PROTOTYPE_MY_PRODUCT_REVIEW, PROTOTYPE_MY_REVIEW_REPLY } from './review
 
 export const PRODUCT_FORM_STATES = [
   { value: 'guest', ar: 'زائر غير مسجّل', en: 'Signed out' },
-  { value: 'ineligible', ar: 'مسجّل، لم يستلم القطعة', en: 'Signed in, not eligible' },
+  { value: 'ineligible', ar: 'مسجّل، لم يستلم المنتج', en: 'Signed in, not eligible' },
   { value: 'eligible', ar: 'مؤهّل، بلا تقييم', en: 'Eligible, no review yet' },
   { value: 'pending', ar: 'تقييمه بانتظار المراجعة', en: 'Own review pending' },
   { value: 'published', ar: 'تقييمه منشور مع ردّ', en: 'Own review published, with reply' },
