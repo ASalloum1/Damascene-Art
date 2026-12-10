@@ -123,7 +123,7 @@ test('an admin reports found stock on a warehouse transfer in shortage, then app
   await expect(transfer.getByRole('button', 'تسجيل فاقد')).toHaveCount(0);
   await transfer.getByRole('button', 'اعتماد فك الحجز').tap();
   await expect(transfer).toContainText('أُغلقت المتابعة', { timeout: 10_000 });
-  await transfer.getByText('سجل الحركة').click();
+  await transfer.getByText(/^سجل الحركة/).click();
   await expect(transfer).toContainText('أبلغ عن العثور على 2 قطعة');
   await expect(transfer).toContainText('اعتمد فك 2 قطعة');
 });
