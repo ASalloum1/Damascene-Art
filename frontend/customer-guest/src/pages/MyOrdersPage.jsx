@@ -7,6 +7,7 @@ import { Button } from '../components/Button.jsx';
 import { Badge } from '../components/Badge.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
+import { StoreFeedbackOrdersSlot, StoreFeedbackRowSlot } from '../components/reviews/StoreRating.jsx';
 import styles from './MyOrdersPage.module.css';
 
 const AR_LOCALE = 'ar-EG';
@@ -383,6 +384,9 @@ export function MyOrdersPage({ onNavigate, params }) {
     <div className={styles.page}>
       <SectionHeader title="طلباتي" subtitle="تتبّع حالة طلباتك السابقة" />
 
+      {/* ── #96 prototype: store rating after delivery (?variant=) ── */}
+      {selectedOrderId ? null : <StoreFeedbackOrdersSlot orders={orders} />}
+
       <div className={styles.card}>
         <h3 className={styles.cardHeading}>
           <Package size={18} />
@@ -437,6 +441,7 @@ export function MyOrdersPage({ onNavigate, params }) {
                   >
                     عرض التفاصيل
                   </Button>
+                  <StoreFeedbackRowSlot order={order} />
                 </li>
               );
             })}

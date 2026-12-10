@@ -1,0 +1,353 @@
+/* ── Quick rating (shared) ────────────────────────────── */
+.quick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  flex: 1;
+}
+
+.quickHead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.question {
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.6;
+  color: var(--color-navy);
+  text-wrap: balance;
+}
+
+.quick[data-layout='band'] .question {
+  font-size: var(--font-size-lg);
+}
+
+.quick[data-layout='toast'] .question,
+.quick[data-layout='inline'] .question {
+  font-size: var(--font-size-sm);
+}
+
+.hint {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-stone-mid);
+}
+
+.reveal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-width: 520px;
+  animation: reveal 360ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.noteLabel {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-stone-mid);
+}
+
+.note {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1.5px solid var(--color-cream-deep);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  color: var(--color-navy);
+  font: inherit;
+  font-size: var(--font-size-base);
+  caret-color: var(--color-gold-dark);
+}
+
+.note::placeholder {
+  color: var(--color-stone-mid);
+}
+
+.note:focus-visible {
+  outline: none;
+  border-color: var(--color-gold);
+  box-shadow: var(--glow-gold);
+}
+
+.error {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-error);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.textButton {
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-stone-mid);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--color-stone-light);
+  cursor: pointer;
+}
+
+.textButton:hover:not(:disabled) {
+  color: var(--color-navy);
+}
+
+.textButton:focus-visible {
+  outline: none;
+  box-shadow: var(--glow-gold);
+}
+
+.textButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.thanks {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  flex: 1;
+  color: var(--color-success);
+  animation: reveal 360ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.thanks p {
+  margin: 0;
+  flex: 1;
+  min-width: 200px;
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-sm);
+  color: var(--color-navy);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .thanks {
+    animation: none;
+  }
+}
+
+/* ── A: band under the home hero ──────────────────────── */
+.bandWrap {
+  max-width: var(--content-max);
+  margin: var(--space-8) auto 0;
+  padding-inline: var(--space-6);
+  background: none;
+}
+
+.band {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-5);
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--color-gold-alpha-25);
+}
+
+.bandMark {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-full);
+  background: var(--color-gold-alpha-12);
+  color: var(--color-gold-dark);
+}
+
+@media (max-width: 640px) {
+  .bandWrap {
+    padding-inline: var(--space-4);
+    margin-block-start: var(--space-5);
+  }
+  .band {
+    padding: var(--space-4);
+    gap: var(--space-3);
+  }
+  .bandMark {
+    display: none;
+  }
+}
+
+/* ── B: card atop «طلباتي» ────────────────────────────── */
+.topWrap {
+  margin-block-end: var(--space-5);
+  background: none;
+}
+
+.topCard {
+  display: flex;
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--radius-lg);
+  /* Solid, so the dark remap never puts light text on the light host page. */
+  background: color-mix(in srgb, var(--color-white), var(--color-gold) 9%);
+  border: 1px solid var(--color-gold-alpha-25);
+}
+
+/* ── C: floating prompt ───────────────────────────────── */
+.toast {
+  position: fixed;
+  z-index: 1500;
+  /* --prototype-bar-offset: PROTOTYPE ONLY, keeps the prompt above the switcher bar. */
+  inset-block-end: calc(var(--space-6) + var(--prototype-bar-offset, 0px));
+  inset-inline-start: var(--space-6);
+  width: min(360px, calc(100vw - 32px));
+  padding: var(--space-4) var(--space-5);
+  padding-inline-end: var(--space-10);
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
+  box-shadow: var(--shadow-xl);
+  border: 1px solid var(--color-gold-alpha-25);
+  animation: rise 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}
+
+.toastClose {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-end: var(--space-2);
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--color-stone-mid);
+  cursor: pointer;
+}
+
+.toastClose:hover {
+  background: var(--color-cream-mid);
+}
+
+.toastClose:focus-visible {
+  outline: none;
+  box-shadow: var(--glow-gold);
+}
+
+@media (max-width: 640px) {
+  .toast {
+    inset-inline: var(--space-3);
+    width: auto;
+    inset-block-end: calc(var(--space-3) + 72px + var(--prototype-bar-offset, 0px));
+  }
+}
+
+/* ── Row slot in «طلباتي» ─────────────────────────────── */
+.rowSlot {
+  flex-basis: 100%;
+  padding-block-start: var(--space-3);
+  border-block-start: 1px dashed var(--color-cream-deep);
+  background: none;
+}
+
+.rowAction {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-gold-alpha-35);
+  border-radius: var(--radius-full);
+  background: var(--color-white);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-gold-dark);
+  cursor: pointer;
+}
+
+.rowAction:hover {
+  background: var(--color-gold-alpha-08);
+}
+
+.rowAction:focus-visible,
+.rowStar:focus-visible {
+  outline: none;
+  box-shadow: var(--glow-gold);
+}
+
+.rowStars,
+.rowRated {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+
+.rowLabel {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-stone-mid);
+}
+
+.rowStarButtons {
+  display: inline-flex;
+}
+
+.rowStar {
+  display: inline-grid;
+  place-items: center;
+  min-width: 40px;
+  min-height: 40px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-stone);
+  cursor: pointer;
+}
+
+/* Hovering a star fills it and every star before it. */
+.rowStarButtons:hover .rowStar {
+  color: var(--color-gold);
+}
+
+.rowStarButtons:hover .rowStar svg {
+  fill: var(--color-gold);
+}
+
+.rowStar:hover ~ .rowStar {
+  color: var(--color-stone);
+}
+
+.rowStarButtons .rowStar:hover ~ .rowStar svg {
+  fill: none;
+}

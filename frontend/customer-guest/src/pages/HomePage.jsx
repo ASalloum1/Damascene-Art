@@ -6,6 +6,7 @@ import { Button } from '../components/Button.jsx';
 import { ProductCard } from '../components/ProductCard.jsx';
 import { CategoryCard } from '../components/CategoryCard.jsx';
 import { TestimonialCard } from '../components/TestimonialCard.jsx';
+import { StoreFeedbackHomeSlot } from '../components/reviews/StoreRating.jsx';
 import { Ornament } from '../components/Ornament.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { testimonials } from '../data/index.js';
@@ -103,6 +104,9 @@ export function HomePage({ onNavigate }) {
           </div>
         </div>
       </section>
+
+      {/* ── #96 prototype: store rating after delivery (?variant=) ── */}
+      <StoreFeedbackHomeSlot />
 
       {/* ── 2. Categories ── */}
       <section className={styles.categories}>

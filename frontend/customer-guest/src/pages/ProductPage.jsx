@@ -1,15 +1,14 @@
 import { customerFetch } from '../api/customerAuth.js';
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { ImageIcon, Heart, ShoppingCart, Check, Star, AlertCircle } from 'lucide-react';
+import { ImageIcon, Heart, ShoppingCart, Check, AlertCircle } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { Breadcrumb } from '../components/Breadcrumb.jsx';
 import { Badge } from '../components/Badge.jsx';
-import { StarRating } from '../components/StarRating.jsx';
 import { QuantitySelector } from '../components/QuantitySelector.jsx';
 import { Button } from '../components/Button.jsx';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { ProductCard } from '../components/ProductCard.jsx';
-import { InputField } from '../components/InputField.jsx';
+import { ProductRatingSlot, ProductReviewsSlot } from '../components/reviews/ProductReviews.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { fetchSimilarProducts } from '../api/catalogApi.js';
@@ -17,25 +16,6 @@ import { resolveImageUrl } from '../utils/imageUrl.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import styles from './ProductPage.module.css';
 
-function toArabicNumerals(input) {
-  const map = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-  return String(input).replace(/\d/g, (d) => map[Number(d)]);
-}
-
-const reviews = [
-  {
-    name: 'أحمد الشامي',
-    rating: 5,
-    text: 'تحفة فنية حقيقية! التفاصيل مذهلة والقطعة أجمل من الصور.',
-    date: '٠٢/٠٤/٢٠٢٦',
-  },
-  {
-    name: 'Sarah M.',
-    rating: 5,
-    text: 'Beautiful craftsmanship. It\'s the centerpiece of our living room now.',
-    date: '٢٥/٠٣/٢٠٢٦',
-  },
-];
 
 export function ProductPage({ onNavigate, onCartChange, onTitleChange, params }) {
   const { preferences } = useAuthPreferences();
@@ -51,12 +31,6 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
   const [addToCartMessage, setAddToCartMessage] = useState('');
   const [isAddingToWishlist, setIsAddingToWishlist] = useState(false);
   const [wishlistMessage, setWishlistMessage] = useState('');
-  const [reviewRating, setReviewRating] = useState(0);
-  const [reviewHoverRating, setReviewHoverRating] = useState(0);
-  const [reviewText, setReviewText] = useState('');
-  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
-  const [reviewSubmitMessage, setReviewSubmitMessage] = useState('');
-  const [reviewSubmitStatus, setReviewSubmitStatus] = useState('idle'); // 'idle' | 'success' | 'error'
   // Keyed by product so a list for the previous product never shows on the next one.
   const [similar, setSimilar] = useState({ productId: null, products: [] });
   const similarProducts = similar.productId === activeProductId ? similar.products : [];
@@ -227,65 +201,6 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
     }
   };
 
-  const handleSubmitReview = async () => {
-    if (!selectedProductId) {
-      setReviewSubmitStatus('error');
-      setReviewSubmitMessage('خطأ: لم يتم تحديد المنتج');
-      return;
-    }
-
-    setIsSubmittingReview(true);
-    setReviewSubmitMessage('');
-    setReviewSubmitStatus('idle');
-
-    try {
-      const url = `${baseUrl}/api/customers/products/${selectedProductId}/reviews`;
-      const response = await customerFetch(
-        url,
-        buildRequestInit({
-          method: 'POST',
-
-          body: JSON.stringify({ rate: reviewRating, feedback: reviewText.trim() }),
-        }),
-      );
-
-      if (!response.ok) {
-        let backendMessage = '';
-        try {
-          const errorData = await response.json();
-          backendMessage = errorData?.message || '';
-        } catch {
-          // ignore JSON parse failures
-        }
-
-        let friendlyMessage;
-        if (response.status === 404) {
-          friendlyMessage = 'هذه الميزة قيد التفعيل، حاول لاحقاً';
-        } else if (response.status === 401) {
-          friendlyMessage = 'انتهت صلاحية الجلسة، يرجى تسجيل الدخول مجدداً';
-        } else {
-          friendlyMessage = backendMessage || 'تعذّر إرسال التقييم، حاول لاحقاً';
-        }
-
-        setReviewSubmitStatus('error');
-        setReviewSubmitMessage(friendlyMessage);
-        return;
-      }
-
-      setReviewSubmitStatus('success');
-      setReviewSubmitMessage('شكراً لك! سيتم نشر تقييمك بعد المراجعة');
-      setReviewRating(0);
-      setReviewText('');
-      setTimeout(() => setReviewSubmitMessage(''), 4000);
-      // TODO: when GET reviews endpoint is available, trigger refetch here.
-    } catch {
-      setReviewSubmitStatus('error');
-      setReviewSubmitMessage('تعذّر إرسال التقييم، حاول لاحقاً');
-    } finally {
-      setIsSubmittingReview(false);
-    }
-  };
-
   // Thumbnail keyboard navigation: ArrowLeft / ArrowRight (RTL-aware), Home, End
   const handleThumbnailsKeyDown = (e) => {
     if (!productData?.images?.length) return;
@@ -425,7 +340,7 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
           <h1 className={styles.productTitle}>{productData.name}</h1>
 
           <div className={styles.ratingWrap}>
-            <StarRating rating={productData.rating} reviewCount={48} size="md" />
+            <ProductRatingSlot />
           </div>
 
           <div className={styles.priceBlock}>
@@ -488,123 +403,8 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
         </div>
       </div>
 
-      {/* ── Add Review ── */}
-      <section className={styles.addReview} aria-labelledby="add-review-heading">
-        <SectionHeader title="أضف تقييمك" align="start" />
-
-        {!isLoggedIn ? (
-          <div className={styles.loginPrompt}>
-            <p>سجّل دخول لتترك تقييمك</p>
-            <Button variant="outline" onClick={() => onNavigate?.('login')}>
-              تسجيل الدخول
-            </Button>
-          </div>
-        ) : (
-          <form
-            className={styles.reviewForm}
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleSubmitReview();
-            }}
-          >
-            <div className={styles.ratingRow}>
-              <span className={styles.ratingLabel}>تقييمك:</span>
-              <div
-                className={styles.starInput}
-                role="radiogroup"
-                aria-label="اختر التقييم بالنجوم"
-                onMouseLeave={() => setReviewHoverRating(0)}
-              >
-                {[1, 2, 3, 4, 5].map((n) => {
-                  const filled = (reviewHoverRating || reviewRating) >= n;
-                  return (
-                    <button
-                      key={n}
-                      type="button"
-                      role="radio"
-                      aria-checked={reviewRating === n}
-                      aria-label={`${toArabicNumerals(n)} من ٥ نجوم`}
-                      className={styles.starBtn}
-                      onClick={() => setReviewRating(n)}
-                      onMouseEnter={() => setReviewHoverRating(n)}
-                      onFocus={() => setReviewHoverRating(n)}
-                      onBlur={() => setReviewHoverRating(0)}
-                      disabled={isSubmittingReview}
-                    >
-                      <Star
-                        size={28}
-                        fill={filled ? 'var(--color-gold)' : 'none'}
-                        stroke={filled ? 'var(--color-gold)' : 'var(--color-stone-light)'}
-                        strokeWidth={1.5}
-                      />
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <InputField
-              textarea
-              rows={4}
-              label="ملاحظاتك"
-              placeholder="شاركنا انطباعك عن المنتج..."
-              value={reviewText}
-              onChange={(e) => setReviewText(e.target.value.slice(0, 500))}
-              disabled={isSubmittingReview}
-            />
-            <div className={styles.charCounter}>
-              {toArabicNumerals(reviewText.length)} / {toArabicNumerals(500)}
-            </div>
-
-            <div className={styles.submitRow}>
-              <Button
-                type="submit"
-                variant="primary"
-                disabled={
-                  reviewRating === 0 ||
-                  reviewText.trim().length < 10 ||
-                  reviewText.length > 500 ||
-                  isSubmittingReview
-                }
-              >
-                {isSubmittingReview ? 'جاري الإرسال...' : 'إرسال التقييم'}
-              </Button>
-            </div>
-
-            {reviewSubmitMessage && (
-              <p
-                className={
-                  reviewSubmitStatus === 'success'
-                    ? styles.statusSuccess
-                    : styles.statusError
-                }
-                role="status"
-                aria-live="polite"
-              >
-                {reviewSubmitMessage}
-              </p>
-            )}
-          </form>
-        )}
-      </section>
-
-      {/* ── Reviews ── */}
-      {/* TODO: refetch when GET reviews endpoint wired */}
-      <div className={styles.reviews}>
-        <SectionHeader title="تقييمات العملاء" align="start" />
-        {reviews.map((r) => (
-          <div key={r.name} className={styles.reviewCard}>
-            <div className={styles.reviewHeader}>
-              <div>
-                <p className={styles.reviewName}>{r.name}</p>
-                <StarRating rating={r.rating} size="sm" />
-              </div>
-              <span className={styles.reviewDate}>{r.date}</span>
-            </div>
-            <p className={styles.reviewText}>{r.text}</p>
-          </div>
-        ))}
-      </div>
+      {/* ── Reviews (#96 prototype: variants switch with ?variant=) ── */}
+      <ProductReviewsSlot isLoggedIn={isLoggedIn} onNavigate={onNavigate} productName={productData.name} />
 
       {/* ── Related Products ── */}
       {similarProducts.length > 0 ? (

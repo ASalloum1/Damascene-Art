@@ -34,6 +34,7 @@
 
 .item {
   display: flex;
+  flex-wrap: wrap; /* #96 prototype: room for the store-rating row slot */
   justify-content: space-between;
   align-items: center;
   gap: var(--space-4);
