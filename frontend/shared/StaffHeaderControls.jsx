@@ -84,9 +84,13 @@ export default function StaffHeaderControls({
   }
 
   // The owners answer `false` when the request failed; anything else counts as done.
+  // A failure that lands after the popover closed opens it again to say so.
   async function markAllRead() {
     setNotice(null);
-    if ((await onMarkAllNotificationsRead()) === false) setNotice('mark-all');
+    if ((await onMarkAllNotificationsRead()) === false) {
+      setOpenPanel('notifications');
+      setNotice('mark-all');
+    }
   }
 
   function openNotification(notification) {
@@ -107,6 +111,7 @@ export default function StaffHeaderControls({
     setSigningOut(true);
     if ((await onLogout?.()) === false) {
       setSigningOut(false);
+      setOpenPanel('account');
       setNotice('logout');
     }
   }

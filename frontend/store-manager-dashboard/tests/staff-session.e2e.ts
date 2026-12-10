@@ -256,14 +256,22 @@ test('#243 a failed sign-out says so and keeps the branch session and its live u
     return live?.connection.state ?? 'none';
   }), { timeout: 15_000 }).toBe('connected');
 
+  // The sign-out answers 500 only once the account menu has been closed.
   let signOutRequests = 0;
+  let releaseSignOut = () => {};
+  const signOutHeld = new Promise<void>((resolve) => { releaseSignOut = resolve; });
   await browser.route('**/api/staff/logout', async (route) => {
     signOutRequests += 1;
+    await signOutHeld;
     await route.fulfill({ status: 500, json: { message: 'Server Error' } });
   });
   await screen.getByRole('button', 'قائمة الحساب').tap();
   await screen.getByRole('menuitem', 'تسجيل الخروج').tap();
+  await browser.keyboard.press('Escape');
+  await expect(screen.getByRole('menu', 'قائمة الحساب')).toHaveCount(0);
+  releaseSignOut();
 
+  // The failure reopens the menu to say so.
   await expect(screen.getByRole('menu', 'قائمة الحساب').getByRole('alert')).toContainText('تعذّر تسجيل الخروج، أعد المحاولة.');
   expect(signOutRequests).toBe(1);
   expect(await socketState()).toBe('connected');

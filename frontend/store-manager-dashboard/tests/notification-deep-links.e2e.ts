@@ -279,7 +279,14 @@ test('#243 failed reads of one or all branch notifications say so', { session: '
   await stubNotifications(browser, 'store-manager', [
     { id: 990231, type: 'alert', title: 'إشعار فرع أول للقراءة', link: '/store/daily-log' },
     { id: 990232, type: 'alert', title: 'إشعار فرع ثان للقراءة', link: '/store/daily-log' },
-  ], { readStatus: 500, readAllStatus: 500 });
+  ], { readStatus: 500 });
+  // «قراءة الكل» answers 500 only once the panel has been closed.
+  let releaseReadAll = () => {};
+  const readAllHeld = new Promise<void>((resolve) => { releaseReadAll = resolve; });
+  await browser.route('**/api/store-manager/notifications/read-all', async (route) => {
+    await readAllHeld;
+    await route.fulfill({ status: 500, json: { message: 'Server Error' } });
+  });
   await app.open('/store/');
   const unreadBell = screen.getByRole('button', 'الإشعارات (2 غير مقروءة)');
   await expect(unreadBell).toBeVisible({ timeout: 15_000 });
@@ -287,6 +294,10 @@ test('#243 failed reads of one or all branch notifications say so', { session: '
   await unreadBell.tap();
   const popover = screen.getByRole('dialog', 'لوحة الإشعارات');
   await popover.getByRole('button', 'قراءة الكل').tap();
+  await browser.keyboard.press('Escape');
+  await expect(popover).toHaveCount(0);
+  releaseReadAll();
+  // The failure reopens the panel to say so.
   await expect(popover.getByRole('alert')).toContainText('تعذّر تعليم الإشعارات كمقروءة، أعد المحاولة.');
   await expect(unreadBell).toBeVisible();
 
