@@ -55,4 +55,10 @@ class Cart extends Model
     {
         return $this->hasOne(Shipping::class);
     }
+
+    /** The customer's rating of the store for this order (ADR 0031). */
+    public function storeReview(): HasOne
+    {
+        return $this->hasOne(RateFeedback::class);
+    }
 }

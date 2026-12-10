@@ -1,0 +1,48 @@
+# 0031. Reviews come from received orders and are published unless hidden for a listed reason
+
+- **Status:** Accepted
+- **Date:** 2026-12-10
+- **Scope:** Ticket #96 (remove mock data and wire the remaining screens). The owner decided the policy on #96.
+
+## Context
+
+The product page showed two hard-coded reviews, and its form posted to a route that did not exist. The home page showed three invented testimonials. Staff could publish or hide reviews, but nothing decided when a review becomes public, why it was hidden or who did it. `GET /api/customers/carts/rate-feedbacks` returned every customer's order ratings to any signed-in customer.
+
+The owner set these rules:
+
+1. Publish every review that follows the rules, whatever its stars.
+2. Hide only for a listed reason. Never edit the customer's text.
+3. Decide within 72 hours. Publish a review automatically after 7 days with no decision.
+4. Staff may contact the customer meanwhile.
+5. The store may reply publicly.
+6. The product page states that reviews come only from customers who received their orders, and that both positive and negative reviews are published.
+7. Show the average, the count and the star distribution.
+8. Log who hid a review, when and why.
+
+Only a customer who received an order containing a product may review it. Each customer has one review per product, and sending it again edits it. Store ratings feed the home page's testimonials.
+
+## Decision
+
+- **One rule decides visibility.** `App\Support\ReviewVisibility` holds it, both as a query scope and for a single review:
+  - a review is visible when its status is published;
+  - it is also visible when it is not hidden and was submitted at least 7 days ago;
+  - a hidden review is never visible.
+
+  Staff screens, the customer's own view and every public list use this rule, so the status shown to staff is the one customers see.
+- **The moderation clock starts at `submitted_at`.** The migration fills it from `created_at` for existing rows. Staff see `decision_due_at` (72 hours after submission) and `overdue`. A review published by the 7-day rule is marked `auto_published`.
+- **An edit restarts moderation.** A customer who sends their review again changes the same row. It returns to pending with a new `submitted_at`, and any earlier hide reason is cleared. This applies to a hidden review too: the customer may rewrite it within the rules. The store's public reply stays, and the decision log records the edit.
+- **A received order is a completed or a returned one.** A returned order was delivered first, so both make a customer eligible to review its products and rate the store. The order statuses come from `ApiPresenter::orderStatusAliases`.
+- **The hide reasons are fixed:** `abuse`, `personal_data`, `off_topic`, `spam` and `fake`. The status endpoint rejects any other reason. Until the moderation screens send one with every hide, the reason stays optional.
+- **The store rates once per order.** A store rating is a `rate_feedbacks` row with `cart_id`. The storefront asks for one on the newest received order without a rating, delivered in the last 30 days. Orders keep no delivery time, so the order's last update stands in for it, as order tracking already does.
+- **A review with no customer is never public.** Nobody can show it came from a received order. Seeded catalog reviews of this kind stay in the staff queue as samples.
+- **Every decision is logged.** `review_moderation_events` keeps hiding, publishing, a return to pending, public replies added or removed, and customer edits. Each entry has its reason, its actor and its time. The review keeps its latest decision in `moderation_reason`, `moderated_at` and `moderated_by`.
+- **Ratings shown to customers are computed from visible reviews.** The product page summary counts visible reviews only. Catalog cards still show the stored `average_rate`. Replacing it is follow-up work.
+- **Customers see only their own reviews.** `carts/rate-feedbacks` returns only the signed-in customer's orders. `GET /api/customers/reviews/mine` returns their product and store reviews with the status only they see: published, pending, or hidden with its reason.
+
+## Alternatives rejected
+
+- **Publish only after a staff decision.** Rule 3 publishes after 7 days, and pre-moderation would let slow staff bury negative reviews.
+- **Run a scheduled job that flips stale reviews to published.** A job that misses a run shows the wrong status. Computing visibility from `submitted_at` cannot drift, and staff still see which reviews were published this way.
+- **Keep a second row for each edit.** One row per customer and product matches the owner's rule, and the decision log already keeps the history.
+- **A unique index on customer and product.** Existing rows were never checked for duplicates. The service edits the newest row under a lock instead.
+- **Storing the store rating on the order's own `rate` and `feedback` columns.** Staff moderation already reads `rate_feedbacks`, and the order columns have no status, reason or reply.

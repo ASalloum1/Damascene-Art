@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Http\Controllers\Concerns;
+
+use App\Services\backoffice\BackofficeService;
+use App\Support\ReviewVisibility;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+/**
+ * Review moderation shared by the admin and the online manager (ADR 0031). The
+ * using controller provides $this->backofficeService, respond() and
+ * validateApiRequest().
+ *
+ * @property-read BackofficeService $backofficeService
+ */
+trait ManagesReviews
+{
+    public function reviews(Request $request): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'reviews' => $this->backofficeService->reviews($request->query()),
+        ], 'Reviews retrieved successfully.', 'Unable to retrieve reviews right now.');
+    }
+
+    public function updateReviewStatus(Request $request, string $source, int $review): JsonResponse
+    {
+        return $this->respond(function () use ($request, $source, $review): array {
+            $data = $this->validateApiRequest($request, [
+                'status' => ['required', 'string', 'max:255'],
+                // Optional until the moderation screens send a reason with every hide (#96).
+                'reason' => ['nullable', 'string', Rule::in(ReviewVisibility::HIDE_REASONS)],
+            ]);
+
+            return [
+                'review' => $this->backofficeService->updateReviewStatus($source, $review, $data, actor: $request->user()),
+            ];
+        }, 'Review updated successfully.', 'Unable to update review right now.');
+    }
+
+    public function replyToReview(Request $request, string $source, int $review): JsonResponse
+    {
+        return $this->respond(function () use ($request, $source, $review): array {
+            $data = $this->validateApiRequest($request, [
+                'subject' => ['required', 'string', 'max:255'],
+                'message' => ['required', 'string', 'min:10', 'max:10000'],
+            ]);
+
+            return $this->backofficeService->replyToReview($source, $review, $data);
+        }, 'Review reply sent successfully.', 'Unable to send review reply right now.');
+    }
+
+    public function storeReviewPublicReply(Request $request, string $source, int $review): JsonResponse
+    {
+        return $this->respond(function () use ($request, $source, $review): array {
+            $data = $this->validateApiRequest($request, [
+                'text' => ['required', 'string', 'max:1000'],
+            ]);
+
+            return [
+                'review' => $this->backofficeService->setReviewPublicReply($source, $review, $data['text'], $request->user()),
+            ];
+        }, 'Public reply saved successfully.', 'Unable to save the public reply right now.');
+    }
+
+    public function destroyReviewPublicReply(Request $request, string $source, int $review): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'review' => $this->backofficeService->setReviewPublicReply($source, $review, null, $request->user()),
+        ], 'Public reply removed successfully.', 'Unable to remove the public reply right now.');
+    }
+
+    public function reviewEvents(string $source, int $review): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'events' => $this->backofficeService->reviewEvents($source, $review),
+        ], 'Review history retrieved successfully.', 'Unable to retrieve the review history right now.');
+    }
+}

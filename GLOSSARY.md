@@ -57,6 +57,30 @@ A follow-up for one purchased unit the customer will bring later. It remains eli
 
 The saved portion of the order's net merchandise amount allocated to one purchased unit. It preserves coupon effects and does not change with catalog prices.
 
+## Reviews
+
+**Product review**
+
+A customer's stars and optional text about one **Product**, allowed only after they received an order containing it. Each customer has one per product; sending it again edits it and returns it to moderation (ADR 0031). The Arabic interface calls it تقييم المنتج.
+
+**Store rating**
+
+A customer's stars and optional line about the store for one received order. The home page's testimonials come from published store ratings.
+_Avoid_: General review (staff screens call it تقييم عام)
+
+**Received order**
+
+An order that was delivered, including one later returned. Only a received order allows a **Product review** or a **Store rating**.
+
+**Hidden review**
+
+A review staff withheld for one of the listed reasons: abuse, personal data, off-topic, spam or fake. Its text is kept unchanged. The interface calls it مخفي.
+_Avoid_: Rejected review (the stored status is `rejected`)
+
+**Auto-published review**
+
+A review that nobody hid within 7 days of its submission, so it became public without a staff decision.
+
 ## Inventory
 
 **Central warehouse**

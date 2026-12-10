@@ -16,6 +16,7 @@ use App\Services\shared\NotificationService;
 use App\Services\shared\OrderRefundPriceAllocator;
 use App\Support\ApiPresenter;
 use App\Support\ProductImagePath;
+use App\Support\ReviewVisibility;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -474,7 +475,7 @@ class CustomerPortalService
             ->where('customer_id', $customer->id)
             ->whereNotNull('status')
             ->where('status', '!=', 'in-progres')
-            ->with(['productCarts.product.category.store', 'productCarts.allocations.store', 'shipping', 'customer.user'])
+            ->with(['productCarts.product.category.store', 'productCarts.allocations.store', 'shipping', 'customer.user', 'storeReview'])
             ->latest('placed_at')
             ->latest('id');
     }
@@ -587,6 +588,10 @@ class CustomerPortalService
                 'name' => $store->name,
             ])->values()->all(),
             'shipping' => ApiPresenter::mapShipping($cart->shipping),
+            'store_review' => $cart->storeReview ? [
+                'rating' => (int) $cart->storeReview->rate,
+                'status' => ReviewVisibility::customerStatus($cart->storeReview),
+            ] : null,
             'product_carts' => $cart->productCarts
                 ->map(fn (ProductCart $productCart): array => $this->mapProductCart($productCart))
                 ->values()
