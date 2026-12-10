@@ -1,53 +1,8 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
-
-async function signInAs(app, browser, screen, user) {
-  const logoutStatus = await browser.evaluate(async () => {
-    await fetch('/sanctum/staff/csrf-cookie', { credentials: 'include' });
-    const cookie = document.cookie.split('; ').find((part) => part.startsWith('XSRF-STAFF='));
-    if (!cookie) throw new Error('Staff CSRF cookie is unavailable.');
-    const response = await fetch('/api/staff/logout', {
-      method: 'POST',
-      credentials: 'include',
-      headers: { Accept: 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(cookie.slice('XSRF-STAFF='.length)) },
-    });
-    return response.status;
-  });
-  expect(logoutStatus).toBe(204);
-
-  await app.open('/staff/login');
-  const english = await browser.evaluate(() => localStorage.getItem('damascene.auth.staff.language.v1') === 'en');
-  await screen.getByLabel(english ? 'Email address' : 'البريد الإلكتروني').fill(user.username);
-  await screen.getByLabel(english ? 'Password' : 'كلمة المرور').fill(user.password);
-  await screen.getByRole('button', english ? 'Sign in' : 'تسجيل الدخول').tap();
-  await expect(browser).toHaveURL(user.username === credentials.user('admin').username ? '/admin/' : '/store/');
-}
+import { browserApi, switchStaff } from './support/staffSignIn';
 
 const hasArabicDigits = (browser) => browser.evaluate(() => /[\u0660-\u0669\u06F0-\u06F9]/.test(document.body.innerText));
-
-async function browserApi(browser, path, method = 'GET', body) {
-  return browser.evaluate(async ({ path, method, body }) => {
-    const headers = { Accept: 'application/json' };
-    const unsafe = !['GET', 'HEAD', 'OPTIONS'].includes(method);
-    if (unsafe) {
-      let cookie = document.cookie.split('; ').find((part) => part.startsWith('XSRF-STAFF='));
-      if (!cookie) {
-        await fetch('/sanctum/staff/csrf-cookie', { credentials: 'include' });
-        cookie = document.cookie.split('; ').find((part) => part.startsWith('XSRF-STAFF='));
-      }
-      if (!cookie) throw new Error('Staff CSRF cookie is unavailable.');
-      headers['Content-Type'] = 'application/json';
-      headers['X-XSRF-TOKEN'] = decodeURIComponent(cookie.slice('XSRF-STAFF='.length));
-    }
-    const response = await fetch(path, {
-      method,
-      credentials: 'include',
-      headers,
-      body: body == null ? undefined : JSON.stringify(body),
-    });
-    return { status: response.status, payload: await response.json().catch(() => null) };
-  }, { path, method, body: body ?? null });
-}
 
 // Resizing from desktop never opens the drawer; wait for its slide-out to settle and require it off screen.
 async function expectMobileDrawerClosed(browser) {
@@ -280,7 +235,7 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   expect(overSent.status).toBe(201);
   const overRequest = overSent.payload.data.request;
 
-  await signInAs(app, browser, screen, admin);
+  await switchStaff({ app, browser, screen }, admin);
   await app.open('/admin/');
   await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
   await main.getByRole('tab', 'مراجعة الطلبات', { exact: true }).tap();
@@ -338,7 +293,7 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   await warehouseTransferCard.getByRole('button', /^تأكيد إرسال/).tap();
   await expect(warehouseTransferCard).toContainText('بالطريق');
 
-  await signInAs(app, browser, screen, sourceManager);
+  await switchStaff({ app, browser, screen }, sourceManager);
   await app.open('/store/');
   await expect(screen.getByRole('navigation', 'القائمة الرئيسية')).toBeVisible({ timeout: 10_000 });
   await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'إدارة المنتجات').tap();
@@ -351,7 +306,7 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   await branchTransferCard.getByRole('button', /^تأكيد إرسال/).tap();
   await expect(branchTransferCard).toContainText('بالطريق');
 
-  await signInAs(app, browser, screen, manager);
+  await switchStaff({ app, browser, screen }, manager);
   await app.open('/store/');
   await expect(screen.getByRole('navigation', 'القائمة الرئيسية')).toBeVisible({ timeout: 10_000 });
   await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'إدارة المنتجات').tap();
@@ -380,7 +335,7 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   await app.screenshot('requester-split-transfers-ar-light-desktop');
   await requestDetails.getByRole('button', 'العودة إلى الطلبات').tap();
 
-  await signInAs(app, browser, screen, admin);
+  await switchStaff({ app, browser, screen }, admin);
   await app.open('/admin/');
   await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
   await main.getByRole('tab', 'مراجعة الطلبات', { exact: true }).tap();
@@ -420,7 +375,7 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   await expect(overLine).toContainText('المحوّل: 2 قطعة');
   await expect(overLine).not.toContainText('المتبقي:');
 
-  await signInAs(app, browser, screen, manager);
+  await switchStaff({ app, browser, screen }, manager);
   await app.open('/store/');
   await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'إدارة المنتجات').tap();
   await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });

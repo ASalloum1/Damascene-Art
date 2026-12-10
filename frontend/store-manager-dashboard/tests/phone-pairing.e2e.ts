@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { staffXsrfToken } from './support/staffSignIn';
 
 test('a paired phone scan reaches the ready POS and stops during review', { session: 'store-manager', requires: ['browser'] }, async ({ app, screen, browser }) => {
   await app.open('/store/');
@@ -198,8 +199,7 @@ test('pairing QR images decode for origins whose data holds a finder-like patter
 
 test('concurrent redemption cannot exceed five paired phones', { session: 'store-manager', requires: ['browser'] }, async ({ app, browser }) => {
   await app.open('/store/');
-  const outcomes = await browser.evaluate(async () => {
-    const csrf = decodeURIComponent(document.cookie.split('; ').find((entry) => entry.startsWith('XSRF-STAFF='))!.slice('XSRF-STAFF='.length));
+  const outcomes = await browser.evaluate(async (csrf: string) => {
     const issue = async () => {
       const response = await fetch('/api/store-manager/pos/pairing-codes', { method: 'POST', headers: { accept: 'application/json', 'X-XSRF-TOKEN': csrf } });
       if (!response.ok) throw new Error(`Issue failed: ${response.status}`);
@@ -217,7 +217,7 @@ test('concurrent redemption cannot exceed five paired phones', { session: 'store
     const responses = await Promise.all([redeem(code), redeem(code)]);
     const phones = await (await fetch('/api/store-manager/pos/phones')).json();
     return { statuses: responses.map((response) => response.status).sort(), count: phones.devices.length };
-  });
+  }, await staffXsrfToken(browser));
   expect(outcomes.statuses).toEqual([201, 422]);
   expect(outcomes.count).toBe(5);
 });

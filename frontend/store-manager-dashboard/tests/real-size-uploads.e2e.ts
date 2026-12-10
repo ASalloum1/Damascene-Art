@@ -2,6 +2,7 @@ import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { MAX_GALLERY_IMAGE_BYTES as MAX_PHOTO_BYTES, MAX_GALLERY_IMAGES as MAX_IMAGES } from '../../shared/productGallery.mjs';
 import { realSizePhoto } from '../../tests/support/realSizePhoto.mjs';
+import { signInStaff } from './support/staffSignIn';
 
 // #203, #230: the branch requests (a new card, a gallery edit) and the online
 // manager's gallery and review upload photos at the largest size the server
@@ -17,21 +18,14 @@ const maxSizePhotos = (prefix: string) => Array.from(
 );
 
 /**
- * Signs this browser in as another staff member through the login form. It drops this context's
- * cookies instead of signing out, so the saved sessions other tests reuse stay valid.
+ * Signs this browser in as another staff member and opens «إدارة المنتجات». It drops this
+ * context's cookies instead of signing out, so the saved sessions other tests reuse stay valid.
  */
-async function signInAs({ app, browser, screen }, account: 'manager' | 'online') {
-  const user = credentials.user(account);
+async function openProductsAs({ app, browser, screen }, account: 'manager' | 'online') {
   await browser.clearCookies();
-  await app.open('/staff/login');
-  const form = screen.getByRole('main');
-  await form.getByLabel('البريد الإلكتروني').fill(user.username);
-  await form.getByLabel('كلمة المرور').fill(user.password);
-  await form.getByRole('button', 'تسجيل الدخول').tap();
-  const navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await expect(navigation.getByRole('button', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
-  await navigation.getByRole('button', 'إدارة المنتجات').tap();
-  await expect(form.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await signInStaff({ app, browser, screen }, credentials.user(account));
+  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'إدارة المنتجات').tap();
+  await expect(screen.getByRole('main').getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
 }
 
 async function galleryCount(browser, productId: number) {
@@ -129,7 +123,7 @@ test('a branch proposes a gallery photo at the size limit and the online manager
   const productId = (await added.json()).data.request.resolved_product.id as number;
 
   // The branch's «طلب تعديل» window proposes one more photo for the saved card.
-  await signInAs({ app, browser, screen }, 'manager');
+  await openProductsAs({ app, browser, screen }, 'manager');
   await main.getByLabel('بحث عن منتج أو رمز QR...').fill(product);
   const row = main.getByRole('row').filter({ hasText: product });
   await expect(row).toBeVisible({ timeout: 10_000 });
@@ -149,7 +143,7 @@ test('a branch proposes a gallery photo at the size limit and the online manager
   const requestNumber = (await submitted.json()).data.request.number as string;
 
   // The online manager adds another photo at the size limit in the review window, then approves.
-  await signInAs({ app, browser, screen }, 'online');
+  await openProductsAs({ app, browser, screen }, 'online');
   await screen.getByRole('tab', 'مراجعة الطلبات').tap();
   const card = main.getByRole('article').filter({ hasText: requestNumber });
   await expect(card.getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
