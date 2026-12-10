@@ -20,8 +20,8 @@ function waitForDeferred(signal: ReturnType<typeof deferred>, label: string) {
 }
 
 // Seeded by backend/database/seeders: Omar Khaled's order starts "pending"
-// (shown as جديد) and holds two Damascus Lanterns; every review starts
-// "pending" (shown as بانتظار).
+// (shown as جديد) and holds two Damascus Lanterns; the catalog's sample
+// reviews start "pending" (shown as بانتظار).
 const SEED = {
   orderCustomer: 'Omar Khaled',
   reviewText: 'Beautiful craftsmanship and premium finish.',

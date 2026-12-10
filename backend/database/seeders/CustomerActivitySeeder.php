@@ -9,8 +9,10 @@ use App\Models\Customer;
 use App\Models\Product;
 use App\Models\ProductCart;
 use App\Models\RateFeedback;
+use App\Models\RateFeedbackProduct;
 use App\Models\Shipping;
 use App\Models\SpecialOrder;
+use App\Models\User;
 use App\Models\WishList;
 use Illuminate\Database\Seeder;
 
@@ -35,7 +37,14 @@ class CustomerActivitySeeder extends Seeder
                 'product_cart' => ['count' => 3, 'sum_price' => 175.50],
                 'shipping' => ['country' => 'Syria', 'street' => 'Bab Touma Street', 'city' => 'Damascus', 'zip_code' => '10011', 'shipping_type' => 'express'],
                 'wishlist_product_name' => 'Copper Tray',
-                'rate_feedback' => ['feedback' => 'Excellent quality and packaging.', 'rate' => 5],
+                // Rama received her order, so her store rating and her review of what she bought are published.
+                'rate_feedback' => ['feedback' => 'Excellent quality and packaging.', 'rate' => 5, 'status' => 'published'],
+                'product_review' => [
+                    'feedback' => 'المرآة أجمل من الصور، والتغليف محكم ووصلت سليمة.',
+                    'rate' => 5,
+                    'status' => 'published',
+                    'public_reply' => 'سعدنا بأن المرآة وصلتك سليمة، شكراً لثقتك بنا.',
+                ],
                 'special_order' => ['category' => 'Handmade Decor', 'variants' => 'Blue, Gold', 'pudget' => 250, 'description' => 'Custom handcrafted mirror frame', 'photo' => 'special-order-1.jpg'],
                 'contact_us' => ['subject' => 'Delivery Question', 'message' => 'When will my next order arrive?', 'description' => 'Need delivery estimate for a repeat order.'],
             ],
@@ -128,10 +137,23 @@ class CustomerActivitySeeder extends Seeder
                 ['products_id' => $wishListProduct->id]
             );
 
+            $orderReceived = $activity['cart']['status'] === 'completed';
             RateFeedback::updateOrCreate(
                 ['customer_id' => $customer->id],
-                $activity['rate_feedback']
+                $activity['rate_feedback'] + ['cart_id' => $orderReceived ? $cart->id : null, 'submitted_at' => now()]
             );
+
+            if (isset($activity['product_review'])) {
+                $hasReply = isset($activity['product_review']['public_reply']);
+                RateFeedbackProduct::updateOrCreate(
+                    ['customer_id' => $customer->id, 'product_id' => $product->id],
+                    $activity['product_review'] + [
+                        'submitted_at' => now(),
+                        'public_reply_at' => $hasReply ? now() : null,
+                        'public_reply_by' => $hasReply ? User::query()->where('type', 'admin')->value('id') : null,
+                    ]
+                );
+            }
 
             SpecialOrder::updateOrCreate(
                 ['customer_id' => $customer->id],
