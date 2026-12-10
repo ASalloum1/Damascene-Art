@@ -244,7 +244,8 @@ export default function AdminCatalog({ onTabChange, productAction = null }) {
       </HubActions>
 
       {loadError ? <p className={styles.error} role="alert">{describeApiError(loadError, english ? 'Products could not be loaded.' : 'تعذّر تحميل المنتجات')}</p> : null}
-      {visibility.error ? <p className={styles.error} role="alert">{visibility.error}</p> : null}
+      {/* While the details window is open, its switches' errors show inside it. */}
+      {visibility.error && !details ? <p className={styles.error} role="alert">{visibility.error}</p> : null}
       {!data && !loadError ? <div className={styles.loading} role="status">{english ? 'Loading products...' : 'جاري تحميل المنتجات...'}</div> : null}
       {data ? (
         <ProductCatalog
