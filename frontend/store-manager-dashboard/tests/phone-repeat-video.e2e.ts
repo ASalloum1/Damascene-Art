@@ -111,3 +111,33 @@ test('late camera acquisition is released after backgrounding or unpairing', asy
   await browser.evaluate(() => { (window as any).resolveCamera(); });
   await expect.poll(() => browser.evaluate(() => (window as any).pendingTrack.readyState)).toBe('ended');
 });
+
+// #243: after a 401 the phone forgets its pairing and asks for a new pairing QR, and the
+// «الربط غير متاح» notice from a failed heartbeat clears once a later heartbeat succeeds.
+test('the phone returns to pairing after a 401 and clears the unavailable notice after a success', async ({ app, browser, screen }) => {
+  await browser.addInitScript(() => {
+    localStorage.setItem('damascene-phone-scanner-token', 'test-token');
+    localStorage.setItem('damascene.auth.staff.language.v1', 'ar');
+    // The camera stays pending: this test is about the pairing, not scanning.
+    navigator.mediaDevices.getUserMedia = () => new Promise(() => {});
+  });
+  let heartbeat = 200;
+  await browser.route('**/api/pos/phone/heartbeat', async (route) => {
+    if (heartbeat === 200) await route.fulfill({ status: 200, json: { label: 'Phone', store_name: 'Branch', ready: true } });
+    else await route.fulfill({ status: heartbeat, json: { message: heartbeat === 401 ? 'Unauthenticated.' : 'Service Unavailable' } });
+  });
+  await browser.setViewport({ width: 390, height: 844 });
+  await app.open('/store/phone-scanner');
+  await expect(screen.getByRole('button', 'إنهاء الربط')).toBeVisible({ timeout: 10_000 });
+
+  heartbeat = 503;
+  const unavailable = screen.getByText('الربط غير متاح حالياً.', { exact: true });
+  await expect(unavailable).toBeVisible({ timeout: 10_000 });
+  heartbeat = 200;
+  await expect.soft(unavailable).toBeHidden({ timeout: 10_000 });
+
+  heartbeat = 401;
+  await expect(screen.getByText('امسح رمز الاقتران من اللابتوب للبدء.')).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('button', 'إنهاء الربط')).toBeHidden();
+  expect(await browser.evaluate(() => localStorage.getItem('damascene-phone-scanner-token'))).toBeNull();
+});
