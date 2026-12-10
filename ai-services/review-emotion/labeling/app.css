@@ -136,6 +136,7 @@ select, textarea {
 
 .progress { display: grid; gap: 0.35rem; margin-block-end: 1rem; }
 .progress p { margin: 0; color: var(--muted); font-variant-numeric: tabular-nums; }
+.progress .item-id { font-size: 0.85rem; }
 progress {
   appearance: none;
   width: 100%;

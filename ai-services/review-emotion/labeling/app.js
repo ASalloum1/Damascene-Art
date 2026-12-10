@@ -292,6 +292,7 @@
       node.dir = look.dir;
       node.lang = look.lang;
     }
+    $("item-id").textContent = item.id;
     $("text").textContent = item.text;
     $("text").hidden = state.mode === "edit";
     $("edit-text").hidden = state.mode !== "edit";

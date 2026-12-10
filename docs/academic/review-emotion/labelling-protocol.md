@@ -114,7 +114,7 @@ Pilot drafts are never part of dev or test.
 4. `agreement sample` picks 60 items, 20 per language, from the **generator's intended labels** (never A's), so every emotion has at least 4 positives and there are at least 3 neutral items in each language, with seed 134. It writes `items.B.jsonl` in a fresh order.
 5. Annotator B labels `items.B.jsonl` with the page and the guideline, without contact with A, and returns `labels.B.jsonl`. Record both files' sha256 before any discussion.
 6. `agreement report` prints and saves the agreement statistics (section 6) on the labels before adjudication.
-7. `agreement adjudication` writes `adjudication.jsonl` with each disagreeing item. For each line the owner sets `final`, `decided: true` and `adjudicator`. Both raw label files are kept.
+7. `agreement adjudication` writes `adjudication.jsonl` with each disagreeing item. The owner finds each item's text by its id, which the page shows above the text (load `test/edited.jsonl`), and for each line sets `final`, `decided: true` and `adjudicator`. Both raw label files are kept.
 8. `freeze --split test` writes `test/gold.jsonl`: annotator A's labels, with the adjudicated labels on the disagreeing sample items. It records the sample, agreement and adjudication hashes and counts. Commit `manifest.json`.
 
 ## 5. Generators: choice and records
