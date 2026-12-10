@@ -1,16 +1,22 @@
+import { readFileSync } from 'node:fs';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { MAX_GALLERY_IMAGE_BYTES as MAX_PHOTO_BYTES, MAX_GALLERY_IMAGES as MAX_IMAGES } from '../../shared/productGallery.mjs';
-import { realSizePhoto } from '../../tests/support/realSizePhoto.mjs';
+import { laravelMaxBytes, realSizePhoto } from '../../tests/support/realSizePhoto.mjs';
+import { signInStaff } from './support/staffSignIn';
 
-// #203: every product photo upload sends files at the largest size the server
-// rule accepts (`images.*` max:5120, mirrored by MAX_GALLERY_IMAGE_BYTES),
-// through the real backend. The direct-add request carries five of them
-// (MAX_GALLERY_IMAGES), so it also needs post_max_size above PHP's default.
-// Both fail when php/uploads.ini is not loaded.
+// #203, #230: every staff photo upload sends files at the largest size the
+// server rule accepts, through the real backend: product photos (`images.*`
+// max:5120, mirrored by MAX_GALLERY_IMAGE_BYTES), support and internal message
+// photos (`image` max:5120) and the scene page's source (`image` max:10240).
+// The direct-add request carries five product photos (MAX_GALLERY_IMAGES), so
+// it also needs post_max_size above PHP's default. Both fail when
+// php/uploads.ini is not loaded.
 const SOURCE = 'tests/fixtures/gallery-landscape.png';
+const MESSAGE_PHOTO_BYTES = laravelMaxBytes(5120);
+const SCENE_PHOTO_BYTES = laravelMaxBytes(10240);
 
-async function openProducts({ app, browser, screen }) {
+async function openArabic({ app, browser }) {
   await browser.setViewport({ width: 1280, height: 900 });
   await app.open('/?real-size-uploads=initial');
   await browser.evaluate(() => {
@@ -18,10 +24,22 @@ async function openProducts({ app, browser, screen }) {
     localStorage.setItem('damascene.auth.staff.theme.v1', 'light');
   });
   await app.open('/?real-size-uploads=ar');
+}
+
+async function openProducts({ app, browser, screen }) {
+  await openArabic({ app, browser });
   const main = screen.getByRole('main');
   await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
   await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
   return main;
+}
+
+/** Opens a «الرسائل» tab; a tab's name can carry an unread count, so it is matched by a pattern. */
+async function openMessages({ app, browser, screen }, tab: RegExp) {
+  await openArabic({ app, browser });
+  await screen.getByRole('navigation').getByRole('button', /الرسائل/).tap();
+  await screen.getByRole('tab', tab).tap();
+  await expect(screen.getByRole('tab', tab)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
 }
 
 /** Adds a card through the direct-add window and returns its product id. */
@@ -154,4 +172,115 @@ test('photos uploaded at the size limit show in the edit window', { session: 'ad
     'Both product photo cards in the gallery show a pattern of dark navy diamonds on an orange and yellow background.',
     { vision: true, timeout: 120_000 },
   );
+});
+
+test('an admin sends a support reply with a photo at the size limit', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await openMessages({ app, browser, screen }, /دعم الزبائن/);
+  await screen.getByRole('button', 'محادثة دعم جديدة').tap();
+  await expect(screen.getByLabel('اختر الزبون')).toBeVisible({ timeout: 10_000 });
+  const customer = await browser.evaluate(() => {
+    const select = document.querySelector<HTMLSelectElement>('select[aria-label="اختر الزبون"]');
+    return Array.from(select?.options ?? []).find((option) => option.value !== '')?.value ?? '';
+  });
+  expect(customer).not.toBe('');
+  await screen.getByLabel('اختر الزبون').selectOption({ value: customer });
+  await screen.getByLabel('موضوع الدعم').fill(`E2E Real Size Support ${Date.now()}`);
+  await screen.getByLabel('الرسالة الأولى للدعم').fill('صورة الطلب في الرد التالي.');
+  const [started] = await Promise.all([
+    browser.waitForResponse(/\/api\/staff\/support-conversations$/),
+    screen.getByRole('button', 'بدء المحادثة').tap(),
+  ]);
+  expect(started.status).toBe(201);
+
+  await screen.getByLabel('ملف صورة الدعم').setInputFiles(realSizePhoto(SOURCE, 'admin-support-reply.png', MESSAGE_PHOTO_BYTES));
+  await screen.getByLabel('نص رد الدعم').fill('هذه صورة القطعة بالحجم الكامل.');
+  const [reply] = await Promise.all([
+    browser.waitForResponse(/\/api\/staff\/support-conversations\/\d+\/messages$/, { timeout: 60_000 }),
+    screen.getByRole('button', 'إرسال').tap(),
+  ]);
+  expect(reply.status).toBe(201);
+  await expect(screen.getByRole('button', /فتح معاينة الصورة/).first()).toBeVisible({ timeout: 10_000 });
+});
+
+test('an admin sends an internal message with a photo at the size limit', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await openMessages({ app, browser, screen }, /المحادثات الداخلية/);
+  await screen.getByRole('button', 'محادثة جديدة').tap();
+  await expect(screen.getByText('اختر مديراً نشطاً')).toBeVisible({ timeout: 10_000 });
+  await screen.getByRole('button', /مدير فرع/).first().tap();
+  await expect(screen.getByText('سجل خاص ثابت')).toBeVisible({ timeout: 10_000 });
+
+  const text = `E2E Real Size Internal ${Date.now()}`;
+  await screen.getByLabel('ملف الصورة المرفقة').setInputFiles(realSizePhoto(SOURCE, 'admin-internal-message.png', MESSAGE_PHOTO_BYTES));
+  await screen.getByLabel('نص الرسالة').fill(text);
+  const [sent] = await Promise.all([
+    browser.waitForResponse(/\/api\/staff\/internal-conversations\/\d+\/messages$/, { timeout: 60_000 }),
+    screen.getByRole('button', 'إرسال').tap(),
+  ]);
+  expect(sent.status).toBe(201);
+  await expect(screen.getByText(text).first()).toBeVisible({ timeout: 10_000 });
+});
+
+test('an admin generates a marketing scene from a photo at the size limit', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await openArabic({ app, browser });
+  const main = screen.getByRole('main');
+  await screen.getByRole('navigation').getByRole('button', 'توليد المشهد التسويقي').tap();
+  await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await main.getByLabel('ابحث عن منتج').fill('Copper Tray');
+  await main.getByRole('option', /Copper Tray/).tap();
+  await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles(realSizePhoto(SOURCE, 'admin-scene-source.png', SCENE_PHOTO_BYTES));
+  await expect(main.getByText('سيُنشأ المشهد من الصورة المرفوعة.')).toBeVisible();
+  await main.getByRole('button', 'اختيار النمط: جدار دمشقي عتيق').tap();
+
+  // Through the backend and the scene-service stand-in, no browser stub.
+  const [generated] = await Promise.all([
+    browser.waitForResponse('**/api/staff/scene/marketing', { timeout: 60_000 }),
+    main.getByRole('button', 'توليد المشهد').tap(),
+  ]);
+  expect(generated.status).toBe(200);
+  await expect(main.getByRole('img', 'المشهد التسويقي المُولَّد')).toBeVisible({ timeout: 15_000 });
+});
+
+test('an admin adds a photo at the size limit to a branch gallery proposal and approves it', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = await openProducts({ app, browser, screen });
+  const productName = `E2E Real Size Review ${Date.now()}`;
+  const productId = await directAdd({ browser, screen, main }, productName, [realSizePhoto(SOURCE, 'admin-review-start.png', 64 * 1024)]);
+
+  // The branch asks to add a small photo to the card (set up through its API; the branch window is the store-manager suite's).
+  await app.open('/api/staff/me');
+  await signInStaff(browser, 'manager1@example.com');
+  const smallPng = readFileSync('tests/fixtures/product-request.png').toString('base64');
+  const requestNumber = await browser.evaluate(async ([id, png]: [number, string]) => {
+    const token = decodeURIComponent(document.cookie.split('; ').find((part) => part.startsWith('XSRF-STAFF='))?.slice('XSRF-STAFF='.length) ?? '');
+    const snapshot = (await (await fetch(`/api/store-manager/products/${id}/images`, { headers: { Accept: 'application/json' } })).json()).data;
+    const entries = snapshot.images.map((image: { id: number; is_primary: boolean }) => ({ product_image_id: image.id, is_primary: image.is_primary, removed: false }));
+    entries.push({ new_image_index: 0, is_primary: false, removed: false });
+    const body = new FormData();
+    body.append('type', 'modification');
+    body.append('product_id', String(id));
+    body.append('gallery', JSON.stringify({ base_fingerprint: snapshot.fingerprint, revision: 0, entries }));
+    body.append('images[]', new Blob([Uint8Array.from(atob(png), (char) => char.charCodeAt(0))], { type: 'image/png' }), 'branch.png');
+    const response = await fetch('/api/store-manager/product-requests', { method: 'POST', body, headers: { Accept: 'application/json', 'X-XSRF-TOKEN': token } });
+    return (await response.json()).data.request.number as string;
+  }, [productId, smallPng]);
+  await signInStaff(browser, 'admin@example.com');
+
+  await app.open('/?real-size-uploads=review');
+  await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
+  await main.getByRole('tab', 'مراجعة الطلبات', { exact: true }).tap();
+  const card = main.getByRole('article').filter({ hasText: requestNumber });
+  await expect(card).toBeVisible({ timeout: 10_000 });
+  await card.getByRole('button', /مراجعة الطلب/).tap();
+  const dialog = screen.getByRole('dialog', /مراجعة الطلب/);
+  const gallery = dialog.getByRole('region', 'الصور المقترحة (قابلة للتعديل قبل الاعتماد)');
+  await expect(gallery.getByRole('article')).toHaveCount(2, { timeout: 10_000 });
+  await gallery.getByLabel('اختيار صور المعرض').setInputFiles(realSizePhoto(SOURCE, 'admin-review-added.png', MAX_PHOTO_BYTES));
+  await expect(gallery.getByRole('article')).toHaveCount(3);
+  await expect(gallery.getByRole('alert')).toHaveCount(0);
+
+  const [review] = await Promise.all([
+    browser.waitForResponse('**/api/admin/product-requests/*/review', { timeout: 60_000 }),
+    dialog.getByRole('button', 'قبول', { exact: true }).tap(),
+  ]);
+  expect(review.status).toBe(200);
+  await expect.poll(() => galleryCount(browser, productId), { timeout: 10_000 }).toBe(3);
 });

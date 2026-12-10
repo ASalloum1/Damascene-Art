@@ -1,13 +1,15 @@
 import { test } from '@e2e-dev/web';
-import { expect } from 'e2e';
+import { credentials, expect } from 'e2e';
 import { laravelMaxBytes, realSizePhoto } from '../../tests/support/realSizePhoto.mjs';
 
-// #203: customer photos at the largest size the server rule accepts (max:10240
-// for the custom-order photo and the scene editor's image), through the real
-// backend. Far above PHP's 2 MB default, so these fail when php/uploads.ini is
-// not loaded. Visual search covers its own 10 MB photo in visual-search.e2e.ts.
+// #203, #230: customer photos at the largest size the server rule accepts,
+// through the real backend: max:10240 for the custom-order photo and the scene
+// editor's image, max:5120 for a support request («تواصل معنا») and a support
+// reply. Above PHP's 2 MB default, so these fail when php/uploads.ini is not
+// loaded. Visual search covers its own 10 MB photo in visual-search.e2e.ts.
 const SOURCE = 'tests/fixtures/reference.png';
 const MAX_PHOTO_BYTES = laravelMaxBytes(10240);
+const SUPPORT_PHOTO_BYTES = laravelMaxBytes(5120);
 
 async function openCustomOrder({ app, screen }) {
   const header = screen.getByRole('banner');
@@ -79,4 +81,39 @@ test('a customer generates a scene from a photo at the size limit', { session: '
   ]);
   expect(generated.status).toBe(200);
   await expect(main.getByRole('img', 'المشهد المُولَّد')).toBeVisible({ timeout: 10_000 });
+});
+
+// Another seeded customer than the `customer` session: customer-support.e2e.ts needs that inbox empty.
+test('a customer sends a support request and a reply, each with a photo at the size limit', async ({ app, browser, screen }) => {
+  const customer = credentials.user('supportUploads');
+  const header = screen.getByRole('banner');
+  const main = screen.getByRole('main');
+  await app.open('/');
+  await header.getByRole('button', 'الدخول').tap();
+  await main.getByLabel('البريد الإلكتروني').fill(customer.username);
+  await main.getByLabel('كلمة المرور').fill(customer.password);
+  await main.getByRole('button', 'تسجيل الدخول').tap();
+  await expect(main.getByRole('heading', 'حسابي')).toBeVisible({ timeout: 10_000 });
+
+  await app.open('/contact');
+  await main.getByRole('tab', /مراسلة دعم جديدة/).tap();
+  const subject = `E2E Real Size Support ${Date.now()}`;
+  await main.getByLabel('الموضوع').fill(subject);
+  await main.getByLabel('الرسالة').fill('صورة القطعة المتضررة مرفقة.');
+  await main.getByLabel('إرفاق صورة مع طلب الدعم').setInputFiles(realSizePhoto(SOURCE, 'contact-us-max.png', SUPPORT_PHOTO_BYTES));
+  const [request] = await Promise.all([
+    browser.waitForResponse(/\/api\/customers\/contact-us$/, { timeout: 60_000 }),
+    main.getByRole('button', 'إرسال المراسلة').tap(),
+  ]);
+  expect(request.status).toBe(201);
+  await expect(main.getByText('صورة القطعة المتضررة مرفقة.').first()).toBeVisible({ timeout: 10_000 });
+
+  await main.getByLabel('ملف صورة الرد').setInputFiles(realSizePhoto(SOURCE, 'support-reply-max.png', SUPPORT_PHOTO_BYTES));
+  await main.getByLabel('نص الرد على الدعم').fill('وهذه صورة ثانية من زاوية أخرى.');
+  const [reply] = await Promise.all([
+    browser.waitForResponse(/\/api\/customers\/support-conversations\/\d+\/messages$/, { timeout: 60_000 }),
+    main.getByRole('button', 'إرسال', { exact: true }).tap(),
+  ]);
+  expect(reply.status).toBe(201);
+  await expect(main.getByText('وهذه صورة ثانية من زاوية أخرى.').first()).toBeVisible({ timeout: 10_000 });
 });

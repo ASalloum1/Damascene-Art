@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { signInStaff } from './support/staffSignIn';
 
 // Spec #131: the approved #98 gallery (design A, `prototype/product-multi-images` @ e13c4f18) in the Admin
 // direct-add window and the «تعديل البطاقة» window. Staff order is kept as arranged and the primary is
@@ -577,28 +578,6 @@ test('the direct-add gallery rejects a wrong format and an oversized photo, and 
   await expect(screen.getByText('أُضيف الصنف، لكن تعذّر نشر المشهد التسويقي بعد. أضفه مجدداً من «تعديل البطاقة».')).toBeVisible();
   await expect(screen.getByText('أُضيفت الكمية إلى الموقع المختار')).toHaveCount(0);
 });
-
-/**
- * Signs this browser in as another staff member through the staff API (ADR 0014 cookie session).
- * It drops this context's cookies instead of logging out, so the saved admin session that other
- * tests reuse stays valid on the server.
- */
-async function signInStaff(browser, email: string) {
-  await browser.clearCookies();
-  const status = await browser.evaluate(async (address: string) => {
-    const readToken = () => decodeURIComponent(document.cookie.split('; ').find((part) => part.startsWith('XSRF-STAFF='))?.slice('XSRF-STAFF='.length) ?? '');
-    await fetch('/sanctum/staff/csrf-cookie', { credentials: 'same-origin' });
-    const token = readToken();
-    const response = await fetch('/api/staff/login', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': token },
-      body: JSON.stringify({ email: address, password: 'password123' }),
-    });
-    return response.status;
-  }, email);
-  expect(status).toBe(200);
-}
 
 test('an admin reviews a card-edit request in the editable proposal gallery', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
