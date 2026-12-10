@@ -7,8 +7,8 @@ import { test } from 'node:test';
 import { sceneThemes, THEMES_FILE } from '../scene-themes.mjs';
 
 // The E2E stacks' scene-service stand-ins answer `GET /themes` with sceneThemes() (#230). The
-// service's own answer is themes.py's list_themes(); the file is run, not imported, so Python
-// writes no bytecode into the checkout.
+// service's own answer is themes.py's list_themes(), read here by exec'ing the file without the
+// service's package. `-B` keeps Python from writing .pyc files (`python3 --help`).
 const LIST_THEMES = [
   'import json, sys',
   'namespace = {}',
@@ -17,7 +17,7 @@ const LIST_THEMES = [
 ].join('\n');
 
 test('the stand-in themes are the scene service\'s own list, in its order', () => {
-  const result = spawnSync('python3', ['-I', '-c', LIST_THEMES, THEMES_FILE], { encoding: 'utf8' });
+  const result = spawnSync('python3', ['-I', '-B', '-c', LIST_THEMES, THEMES_FILE], { encoding: 'utf8' });
   assert.equal(result.status, 0, `python3 could not list the service's themes: ${result.error?.message ?? result.stderr}`);
   const service = JSON.parse(result.stdout);
   assert.ok(service.length > 1);
