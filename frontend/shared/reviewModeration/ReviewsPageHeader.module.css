@@ -1,0 +1,21 @@
+/* The attention count on the navy header: a solid pill, since the kit's danger badge
+   (red on a pale tint) loses its contrast on navy. */
+.attention {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  align-self: center;
+  padding: 6px 14px;
+  border-radius: var(--radius-full);
+  background: var(--color-red);
+  color: var(--color-white);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* The products header stacks its actions on phones; the pill keeps its own width. */
+@media (max-width: 480px) {
+  .attention { align-self: start; }
+}

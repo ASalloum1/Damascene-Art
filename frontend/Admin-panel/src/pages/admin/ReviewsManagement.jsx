@@ -22,6 +22,7 @@ import { formatDate, toArabicNum } from '../../utils/formatters.js';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { useReviewModerationPrototype } from '../../../../shared/reviewModeration/useReviewModerationPrototype.js';
 import { matchesQueueFilter } from '../../../../shared/reviewModeration/reviewModerationModel.js';
+import ReviewsPageHeader from '../../../../shared/reviewModeration/ReviewsPageHeader.jsx';
 import '../../../../shared/reviewModeration/reviewModerationTheme.css';
 import styles from './ReviewsManagement.module.css';
 
@@ -418,20 +419,13 @@ export default function ReviewsManagementPage() {
 
   return (
     <div className={`${styles.page} page-enter`} data-review-moderation={prototype ? '' : undefined}>
-      <div className={styles.pageHeader}>
-        <div className={styles.headerIcon}>
-          <Star size={35} strokeWidth={2} />
-        </div>
-        <div>
-          <h1 className={styles.pageTitle}>{t('إدارة التقييمات', 'Review management')}</h1>
-          <p className={styles.pageSubtitle}>{t('مراجعة تقييمات العملاء ونشرها أو إخفاؤها', 'Review customer feedback, then publish or hide it')}</p>
-        </div>
-        {stats.attention > 0 ? (
-          <Badge variant="danger" text={prototypeActive
-            ? t(`${localNum(stats.attention)} تنتظر قراراً`, `${localNum(stats.attention)} need a decision`)
-            : t(`${localNum(stats.attention)} بحاجة إلى مراجعة`, `${localNum(stats.attention)} need review`)} />
-        ) : null}
-      </div>
+      <ReviewsPageHeader
+        title={t('إدارة التقييمات', 'Review management')}
+        subtitle={t('مراجعة تقييمات العملاء ونشرها أو إخفاؤها', 'Review customer feedback, then publish or hide it')}
+        attention={stats.attention > 0 ? (prototypeActive
+          ? t(`${localNum(stats.attention)} تنتظر قراراً`, `${localNum(stats.attention)} need a decision`)
+          : t(`${localNum(stats.attention)} بحاجة إلى مراجعة`, `${localNum(stats.attention)} need review`)) : ''}
+      />
 
       {compactChrome ? null : (<>
       {/* Stats Row */}

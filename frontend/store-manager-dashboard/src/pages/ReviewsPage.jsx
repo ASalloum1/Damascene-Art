@@ -14,6 +14,7 @@ import SelectField from '../components/ui/SelectField.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { useReviewModerationPrototype } from '../../../shared/reviewModeration/useReviewModerationPrototype.js';
 import { matchesQueueFilter } from '../../../shared/reviewModeration/reviewModerationModel.js';
+import ReviewsPageHeader from '../../../shared/reviewModeration/ReviewsPageHeader.jsx';
 import '../../../shared/reviewModeration/reviewModerationTheme.css';
 import styles from './ReviewsPage.module.css';
 
@@ -141,20 +142,13 @@ export function ReviewsPage() {
 
   return (
     <div className={`${styles.page} page-enter`} dir={english ? 'ltr' : 'rtl'} data-review-moderation={prototype ? '' : undefined}>
-      <header className={styles.pageHeader}>
-        <div className={styles.headerIcon}>
-          <Star size={32} strokeWidth={2} />
-        </div>
-        <h1 className={styles.pageTitle}>{t('التقييمات والمراجعات', 'Reviews & Ratings')}</h1>
-        {attentionCount > 0 ? (
-          <Badge
-            variant="danger"
-            text={prototype
-              ? t(`${toArabicNum(attentionCount)} تنتظر قراراً`, `${localNum(attentionCount)} need a decision`)
-              : t(`${toArabicNum(attentionCount)} بحاجة إلى رد`, `${localNum(attentionCount)} need a reply`)}
-          />
-        ) : null}
-      </header>
+      <ReviewsPageHeader
+        title={t('التقييمات والمراجعات', 'Reviews & Ratings')}
+        subtitle={t('مراجعة تقييمات العملاء ونشرها أو إخفاؤها', 'Review customer feedback, then publish or hide it')}
+        attention={attentionCount > 0 ? (prototype
+          ? t(`${toArabicNum(attentionCount)} تنتظر قراراً`, `${localNum(attentionCount)} need a decision`)
+          : t(`${toArabicNum(attentionCount)} بحاجة إلى رد`, `${localNum(attentionCount)} need a reply`)) : ''}
+      />
 
       {!prototype && reviewsResource.error ? <p role="alert">تعذّر تحميل التقييمات. تحقق من الاتصال ثم حدّث الصفحة.</p> : null}
       {!prototype && reviewsResource.isLoading ? <p role="status">جاري تحميل التقييمات...</p> : null}

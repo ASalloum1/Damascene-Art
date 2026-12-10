@@ -10,57 +10,6 @@
   gap: var(--space-5);
 }
 
-/* Page header — admin parity (icon tile + title + grow-on-hover underline) */
-.pageHeader {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-
-.headerIcon {
-  width: 60px;
-  height: 60px;
-  border-radius: var(--radius-md);
-  background-color: var(--color-gold-bg);
-  color: var(--color-gold);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  transition: transform var(--transition-base), box-shadow var(--transition-base);
-}
-
-.pageHeader:hover .headerIcon {
-  transform: translateY(-2px);
-  box-shadow: var(--glow-gold);
-}
-
-.pageTitle {
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-navy);
-  margin: 0;
-  position: relative;
-  padding-block-end: var(--space-3);
-}
-
-.pageTitle::after {
-  content: '';
-  position: absolute;
-  inset-inline-start: 0;
-  inset-block-end: 0;
-  width: 55px;
-  height: 2.5px;
-  background: var(--gradient-gold);
-  border-radius: var(--radius-full);
-  transition: width var(--transition-base);
-}
-
-.pageHeader:hover .pageTitle::after {
-  width: 155px;
-}
-
 /* StatCards row */
 .statRow {
   display: grid;

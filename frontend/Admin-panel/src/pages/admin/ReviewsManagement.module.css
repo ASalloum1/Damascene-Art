@@ -7,50 +7,6 @@
   min-height: calc(100vh - var(--topbar-height));
 }
 
-.pageHeader {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-.pageHeader:hover .pageTitle::after{
-  width: 155px;
-}
-.headerIcon {
-  width: 60px;
-  height: 60px;
-  border-radius: var(--radius-md);
-  background-color: var(--color-gold-bg);
-  color: var(--color-gold);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.pageSubtitle {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
-  max-width: 500px;
-}
-.pageTitle {
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-black);
-  color: var(--color-navy);
-  margin: 0;
-  margin-block-end: var(--space-1);
-  position: relative;
-}
-.pageTitle::after {
-  content: '';
-  display: block;
-  width: 55px;
-  height: 4px;
-  background: var(--gradient-gold);
-  border-radius: var(--radius-full);
-  margin-block-start: var(--space-1);
-  margin-block-end: var(--space-1);
-  transition: width var(--transition-base);
-}
-
-
 /* Stats Row — staggered entrance */
 .statsRow {
   display: grid;
