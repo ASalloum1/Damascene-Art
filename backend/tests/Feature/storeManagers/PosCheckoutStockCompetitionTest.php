@@ -8,8 +8,11 @@ use App\Models\OnlineSourcePreference;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\StoreStockBalance;
+use App\Models\User;
+use App\Services\backoffice\PointOfSaleService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -30,12 +33,7 @@ class PosCheckoutStockCompetitionTest extends TestCase
         ]);
         $this->enableOnlineSource($branch, $product);
 
-        $this->signInPortal($manager);
-        $this->postJson('/api/store-manager/pos/sales', [
-            'confirmation_key' => (string) Str::uuid(),
-            'items' => [['product_id' => $product->id, 'quantity' => 1]],
-            'final_total' => 120,
-        ])->assertCreated();
+        $this->confirmPosSale($manager, $branch, $product);
 
         $this->signInPortal($customer);
         $this->addProductToCustomerCart($product->id);
@@ -71,12 +69,12 @@ class PosCheckoutStockCompetitionTest extends TestCase
             ->assertCreated();
         $cartId = $checkout->json('data.order.id');
 
-        $this->signInPortal($manager);
-        $this->postJson('/api/store-manager/pos/sales', [
-            'confirmation_key' => (string) Str::uuid(),
-            'items' => [['product_id' => $product->id, 'quantity' => 1]],
-            'final_total' => 120,
-        ])->assertStatus(409);
+        try {
+            $this->confirmPosSale($manager, $branch, $product);
+            $this->fail('The POS sale took a unit the online order already holds.');
+        } catch (HttpException $exception) {
+            $this->assertSame(409, $exception->getStatusCode());
+        }
 
         $this->assertSame(0, (int) $balance->fresh()->quantity);
         self::assertNotNull(Cart::query()->findOrFail($cartId)->placed_at);
@@ -84,6 +82,19 @@ class PosCheckoutStockCompetitionTest extends TestCase
         $this->assertDatabaseCount('in_store_sales', 0);
         $this->assertDatabaseCount('in_store_sale_items', 0);
         $this->assertDatabaseCount('treasury_movements', 0);
+    }
+
+    /**
+     * Confirm one unit through the sale service behind the POS draft's `pos/draft/sale`
+     * endpoint (the legacy `POST pos/sales` route had no caller and was removed in #243).
+     */
+    private function confirmPosSale(User $manager, Store $branch, Product $product): void
+    {
+        app(PointOfSaleService::class)->confirmSale($branch, $manager, [
+            'confirmation_key' => (string) Str::uuid(),
+            'items' => [['product_id' => $product->id, 'quantity' => 1]],
+            'final_total' => 120,
+        ]);
     }
 
     private function enableOnlineSource(Store $branch, Product $product): void

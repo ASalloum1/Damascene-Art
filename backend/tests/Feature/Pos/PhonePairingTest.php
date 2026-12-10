@@ -113,6 +113,9 @@ class PhonePairingTest extends TestCase
         $id = $this->getJson('/api/store-manager/pos/phones')->assertOk()->json('devices.0.id');
         $this->patchJson("/api/store-manager/pos/phones/{$id}", ['label' => 'Ahmed'])->assertOk()->assertJsonPath('label', 'Ahmed');
         $this->deleteJson("/api/store-manager/pos/phones/{$id}")->assertNoContent();
+        // #243: revoking deletes the phone's token, and the device row cascades with it.
+        $this->getJson('/api/store-manager/pos/phones')->assertOk()->assertJsonCount(0, 'devices');
+        $this->assertDatabaseMissing('pos_phone_devices', ['id' => $id]);
         $this->defaultCookies = [];
         $this->unencryptedCookies = [];
         $this->withoutHeader('X-XSRF-TOKEN');

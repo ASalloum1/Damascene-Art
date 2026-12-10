@@ -27,6 +27,9 @@ const CATEGORY_LABELS = {
   misc: 'متفرقات',
 };
 const CATEGORY_OPTIONS = Object.entries(CATEGORY_LABELS).map(([value, label]) => ({ value, label }));
+// The expense dialog opens on this category; the form state must hold it too, since the
+// server requires `category` and the select only shows what the state says.
+const DEFAULT_EXPENSE_CATEGORY = 'supplies';
 const EMPTY_LIST = Object.freeze([]);
 
 function dateLabel(value) {
@@ -186,7 +189,7 @@ export default function ExpensesVendorsPage() {
           </div>
         </div>
         <div className={styles.primaryActions}>
-          <Button variant="outline" icon={Banknote} onClick={() => openDialog('expense')}>
+          <Button variant="outline" icon={Banknote} onClick={() => openDialog('expense', { category: DEFAULT_EXPENSE_CATEGORY })}>
             تسجيل مصروف
           </Button>
           <Button icon={FilePlus2} onClick={() => openDialog('invoice')}>
@@ -481,7 +484,7 @@ function LedgerDialog({ dialog, form, formError, isSaving, onClose, onSave, onCh
           </> : null}
           {dialog === 'expense' ? <>
             <InputField label="وصف المصروف" value={form.description || ''} onChange={set('description')} required maxLength={255} />
-            <SelectField label="التصنيف" value={form.category || 'supplies'} onChange={set('category')} options={CATEGORY_OPTIONS} required />
+            <SelectField label="التصنيف" value={form.category || DEFAULT_EXPENSE_CATEGORY} onChange={set('category')} options={CATEGORY_OPTIONS} required />
             <InputField label="المبلغ المدفوع" type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} required />
           </> : null}
           {dialog === 'payment' ? <>

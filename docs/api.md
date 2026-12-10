@@ -253,21 +253,14 @@ Each endpoint below includes the intended integration comment for the website or
 | Method | Path | Integration note |
 | --- | --- | --- |
 | `GET` | `/store-manager/dashboard` | Assigned branch tasks, today's POS/refund activity, current treasury, and branch receivable. |
-| `GET` | `/store-manager/inventory` | Store inventory page with low-stock alerts and recent movements. |
-| `GET` | `/store-manager/reports` | Store manager reports page with revenue, category sales, and satisfaction metrics. |
 | `GET` | `/store-manager/reports/financial?from=YYYY-MM-DD&to=YYYY-MM-DD` | Assigned-site report with POS sales, site-paid online refunds, treasury-independent settlement balances, and paid expenses. |
 | `GET` | `/store-manager/treasury?date=YYYY-MM-DD` | Daily cash statement for the authenticated manager's assigned site. |
 | `POST` | `/store-manager/treasury/counts` | Save an actual cash count against the current calculated balance; mismatch notices administrators without creating a movement. |
 | `GET` | `/store-manager/products` | Store manager products list page. |
-| `POST` | `/store-manager/products` | Store manager create-product form. |
 | `GET` | `/store-manager/products/{product}` | Store manager product details page. |
-| `PUT` | `/store-manager/products/{product}` | Store manager edit-product form. |
-| `DELETE` | `/store-manager/products/{product}` | Store manager delete-product action for products in the assigned store only. |
-| `POST` | `/store-manager/products/{product}/status` | Store manager quick stock/visibility action. |
 | `GET` | `/store-manager/product-requests` | Assigned branch's submitted addition, card-edit, and grouped restock request history; accepts optional `type` and `status` filters. |
 | `POST` | `/store-manager/product-requests` | Submit a new product request or a multi-item restock request for the assigned branch. |
 | `GET` | `/store-manager/pos/products` | Branch POS catalog with optional product-name search. |
-| `POST` | `/store-manager/pos/sales` | Confirm a sale, decrement branch stock, and record its cash receipt atomically. |
 | `GET` | `/store-manager/expenses-vendors` | Branch ledger for expenses, vendor invoices, payments, notes, discounts, and treasury movements. |
 | `POST` | `/store-manager/expenses` | Record an ordinary store expense and its paid cash outflow in the assigned branch. |
 | `POST` | `/store-manager/vendor-invoices` | Record a vendor invoice when goods are received, including an optional receiving note. |
@@ -279,6 +272,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/store-manager/return-visits` | List this branch's inspection drafts. |
 | `POST` | `/store-manager/return-visits` | Start an inspection draft with one decision per purchased unit; has no stock or cash effect. |
 | `PATCH` | `/store-manager/return-visits/{visit}` | Replace the unit decisions in an unconfirmed draft and return the recalculated payable amount. |
+| `DELETE` | `/store-manager/return-visits/{visit}` | Delete an unconfirmed draft of this branch; it never had a stock or cash effect. |
 | `POST` | `/store-manager/return-visits/{visit}/confirm` | Confirm accepted units and actual cash paid; applies stock/damaged custody and a treasury refund movement atomically. |
 | `GET` | `/store-manager/damaged-inventory` | Read the shared list of damaged units and their current custody. |
 | `POST` | `/store-manager/damaged-inventory` | Classify in-store damage and remove only available stock, preserving transfer reservations. |
@@ -339,7 +333,7 @@ Partial receipt moves only the counted quantity to the recipient. The remaining 
 
 Customer return intent is optional and separate from a physical branch visit. A customer can submit a request only for a delivered order they own. The body selects one or more purchased units by `product_cart_id` and one-based `unit_ordinal`, with a reason (`customer_preference`, `store_error`, `arrival_damage`, `customer_damage`, or `other`) and an optional note. The response includes a `RET-...` reference and request-item statuses. Submitting intent does not change stock or cash, and branch staff may start a visit without it.
 
-`GET /store-manager/return-orders?order_number=...` returns saved product snapshots, per-unit refundable amounts, which units remain available, open promises, any open customer request, and the assigned branch treasury balance. It omits customer name, email, and address. New checkout snapshots store each unit's share of the net merchandise total in integer cents. An older complete snapshot is allocated once from its saved gross prices and net order total while the order is locked; missing or inconsistent amounts return `422` for review rather than using current catalog prices.
+`GET /store-manager/return-orders?order_number=...` returns the order's `status` and its Arabic `status_label`, saved product snapshots, per-unit refundable amounts, which units remain available, open promises, any open customer request, and the assigned branch treasury balance. It omits customer name, email, and address. New checkout snapshots store each unit's share of the net merchandise total in integer cents. An older complete snapshot is allocated once from its saved gross prices and net order total while the order is locked; missing or inconsistent amounts return `422` for review rather than using current catalog prices.
 
 Start a branch inspection with `POST /store-manager/return-visits`:
 
@@ -360,7 +354,7 @@ Start a branch inspection with `POST /store-manager/return-visits`:
 }
 ```
 
-`return_request_id`, `return_request_item_id`, and `note` are optional. Decisions are `accepted_sellable`, `accepted_damaged`, `rejected`, or `promised`. A later visit can fulfill a promise by sending its `fulfills_visit_item_id`. Creating or updating a draft has no stock or cash effect. Use `PATCH /store-manager/return-visits/{visit}` with a complete nonempty `items` array and the last `preview_fingerprint` to save revisions; the response's `due_amount` previews the current invoice and is recalculated at confirmation. Pass the reviewed `preview_fingerprint` on confirmation to reject stale reviews with `409`; tokenless legacy confirmation settles the latest saved draft. Only delivered orders are eligible. Rolling back the concurrent-draft migration requires resolving duplicate promise links first; the rollback refuses to alter them.
+`return_request_id`, `return_request_item_id`, and `note` are optional. Decisions are `accepted_sellable`, `accepted_damaged`, `rejected`, or `promised`. A later visit can fulfill a promise by sending its `fulfills_visit_item_id`. Creating or updating a draft has no stock or cash effect. Use `PATCH /store-manager/return-visits/{visit}` with a complete nonempty `items` array and the last `preview_fingerprint` to save revisions; the response's `due_amount` previews the current invoice and is recalculated at confirmation. Pass the reviewed `preview_fingerprint` on confirmation to reject stale reviews with `409`; tokenless legacy confirmation settles the latest saved draft. Only delivered orders are eligible; any other order answers the lookup and draft creation with `422` on `order_status` (a `422` on `order_number` means its saved purchase amounts need review). `DELETE /store-manager/return-visits/{visit}` removes a draft and its unit decisions and answers `200` with `data.visit_id`; a confirmed visit returns `409`, and another branch's visit returns `404`. Rolling back the concurrent-draft migration requires resolving duplicate promise links first; the rollback refuses to alter them.
 
 Confirm with `POST /store-manager/return-visits/{visit}/confirm`. The optional `actual_paid` amount is in the currency's major unit and may be less than or equal to the visit due amount. If omitted, the due amount is paid; an explicit `0` records physical receipt without cash movement or receivable accrual. Confirmation is idempotent: retrying a confirmed visit returns the original totals and does not accept stock or post cash twice. Refunds are limited to the current assigned-branch treasury balance under the shared Store lock. Positive payouts create one negative `treasury_movements` row with `source_type=customer_return` and `movement_type=customer_return_refund`, keyed by the visit ID. Confirmed `actual_paid` is the durable return-receivable source for branch settlement reporting.
 
@@ -3303,24 +3297,6 @@ Success `200`:
 
 The `image` field contains the product image reference or `null`.
 
-### POST `/store-manager/pos/sales`
-
-Confirm the reviewed invoice. Confirmation records a sale and immutable line snapshots, conditionally decrements branch stock, and posts a signed treasury movement equal to the confirmed total in one transaction. Negotiated unit prices and an optional final total do not update catalog prices. When omitted, line prices use the current catalog price and the total is the line subtotal.
-
-This legacy staff endpoint remains available for existing clients. The paired-phone POS uses the server-owned draft and `/store-manager/pos/draft/sale` described below so phone scans and desktop quantity changes share the same revision.
-
-```json
-{
-  "confirmation_key": "8d8ca221-5c8e-47d5-b896-a4607744f802",
-  "items": [
-    { "product_id": 5, "quantity": 2, "unit_price": 80 }
-  ],
-  "final_total": 150
-}
-```
-
-Success `201` includes the confirmed total and item snapshots. Repeating the same request with the same key returns the existing sale without another stock decrement or treasury movement. Reusing a key for a different invoice, or confirming when the branch balance is insufficient, returns `409` and leaves the sale, stock, and treasury unchanged.
-
 ### Paired phone scanner and POS draft
 
 All `/store-manager/pos/...` routes below require the staff cookie, staff CSRF for mutations, and a physical branch manager. Their responses are direct JSON, rather than the usual `data` wrapper. The server derives the branch from the staff account.
@@ -3391,114 +3367,20 @@ Success `200`:
 }
 ```
 
-### GET `/store-manager/inventory`
-
-Return store inventory summary, low-stock alerts, and recent stock movements.
-
-Integration note: use on the store inventory page and low-stock widgets.
-
-Body: none
-
-Success `200`:
-
-```json
-{
-  "message": "Inventory retrieved successfully.",
-  "data": {
-    "summary": {
-      "total_products": 12,
-      "low_stock_count": 3,
-      "out_of_stock_count": 1
-    },
-    "alerts": [
-      {
-        "product_id": 5,
-        "product_name": "Mosaic Mirror",
-        "category": "Handmade Decor",
-        "current_quantity": 2,
-        "minimum_quantity": 5,
-        "status": "low_stock",
-        "status_label": "منخفض"
-      }
-    ],
-    "movements": []
-  }
-}
-```
-
-### GET `/store-manager/reports`
-
-Return store-scoped revenue, category sales, return rate, and customer satisfaction metrics.
-
-Integration note: use on the store manager reports page.
-
-Body: none
-
-Success `200`:
-
-```json
-{
-  "message": "Reports retrieved successfully.",
-  "data": {
-    "monthly_revenue": [],
-    "category_sales": [],
-    "performance": {
-      "monthly_revenue": 4200,
-      "average_order_value": 210,
-      "return_rate": 5,
-      "customer_satisfaction": 4.8
-    }
-  }
-}
-```
-
 ### Store manager product management
 
 Routes:
 
 - `GET /store-manager/products`
-- `POST /store-manager/products`
 - `GET /store-manager/products/{product}`
-- `PUT /store-manager/products/{product}`
-- `DELETE /store-manager/products/{product}`
-- `POST /store-manager/products/{product}/status`
 
-Integration note: use on the store manager catalog page and product create/edit forms.
+Integration note: use on the store manager catalog page. Branch managers change products through product requests, not directly.
 
 Query params for `GET /store-manager/products`:
 
 - `search` optional product-name search
 - `category` optional category-name filter
 - `status` optional product status filter
-
-Create body for `POST /store-manager/products`:
-
-```json
-{
-  "name": "Copper Tray",
-  "category_name": "Handmade Decor",
-  "price": 90,
-  "old_price": 100,
-  "new_price": 90,
-  "quantity": 8,
-  "image": "tray.jpg",
-  "status": "active",
-  "average_rate": 4.5
-}
-```
-
-Notes:
-
-- `store_id` is not accepted here because the store is inferred from the logged-in manager
-- `category_id` is optional if `category_name` is supplied
-
-Status body for `POST /store-manager/products/{product}/status`:
-
-```json
-{
-  "status": "out_of_stock"
-}
-```
 
 Success shape:
 
