@@ -147,6 +147,7 @@ export const onlineManagerApi = {
   dashboard: (token, signal) => apiFetch(`${ONLINE_BASE}/dashboard`, { token, signal }),
   dailyLog: (token, query, signal) => apiFetch(`${ONLINE_BASE}/daily-log`, { query, token, signal }),
   coupons: (token, signal) => apiFetch(`${ONLINE_BASE}/coupons`, { token, signal }),
+  couponCustomers: (token, signal) => apiFetch(`${ONLINE_BASE}/coupons/customers`, { token, signal }),
   createCoupon: (token, body) => apiFetch(`${ONLINE_BASE}/coupons`, { method: 'POST', body, token }),
   updateCoupon: (token, audience, couponId, body) => apiFetch(`${ONLINE_BASE}/coupons/${audience}/${couponId}`, { method: 'PUT', body, token }),
   deleteCoupon: (token, audience, couponId) => apiFetch(`${ONLINE_BASE}/coupons/${audience}/${couponId}`, { method: 'DELETE', token }),

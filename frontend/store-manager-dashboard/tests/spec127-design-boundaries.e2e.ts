@@ -95,6 +95,7 @@ test('online coupons use the existing table and add-edit popup pattern', { sessi
   await dialog.getByRole('button', 'Cancel', { exact: true }).tap();
   await row.getByRole('button', 'Options', { exact: true }).tap();
   await row.getByRole('menuitem', 'Delete', { exact: true }).tap();
+  await dialog.getByRole('button', 'Delete', { exact: true }).tap();
   await expect(row).toHaveCount(0);
   await browser.route('**/api/online-manager/coupons', async (route) => {
     await route.fulfill({ status: 200, json: { data: { coupons: [] } } });

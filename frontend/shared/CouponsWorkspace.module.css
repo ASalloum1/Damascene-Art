@@ -156,100 +156,47 @@
   grid-column: 1 / -1;
 }
 
-/* VIP customer picker */
-.vipListLabel {
+/* Header actions, status and form messages */
+.headerActions {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-wrap: wrap;
   gap: var(--space-2);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-navy);
-  margin-block-end: var(--space-2);
 }
 
-.vipListMeta {
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-gold-dark);
-  background: var(--color-gold-bg);
-  padding: 2px var(--space-2);
-  border-radius: var(--radius-full);
-}
-
-.vipList {
+.loadError {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  max-height: 220px;
-  overflow-y: auto;
-  padding: var(--space-2);
-  border: 1px solid var(--color-cream-dark);
-  border-radius: var(--radius-md);
-  background: var(--color-cream);
-  transition: border-color var(--transition-fast);
-}
-
-.vipListError {
-  border-color: var(--color-danger, #d92d20);
-}
-
-.vipItem {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: background var(--transition-fast);
-}
-
-.vipItem:hover {
-  background: var(--color-white);
-}
-
-.vipItemChecked {
-  background: var(--color-gold-bg);
-}
-
-.vipItemChecked:hover {
-  background: var(--color-gold-bg);
-}
-
-.vipCheckbox {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--color-gold-dark);
-  cursor: pointer;
-}
-
-.vipName {
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-navy);
-}
-
-.vipEmail {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-secondary);
-  text-align: end;
-}
-
-.vipEmpty {
   margin: 0;
-  padding: var(--space-3);
-  text-align: center;
-  font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
-  background: var(--color-cream);
-  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
 }
 
-.vipErrorText {
-  margin: var(--space-1) 0 0 0;
+.fieldNote {
+  margin: var(--space-1) 0 0;
   font-size: var(--font-size-xs);
-  color: var(--color-danger, #d92d20);
+  color: var(--color-text-secondary);
+}
+
+.activeToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-primary);
+}
+
+.formError {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-red);
+}
+
+/* Codes, emails and English text keep their own direction inside an RTL form. */
+.form[dir='ltr'] :is(input, select),
+.form input[dir='ltr'] {
+  direction: ltr;
 }
 
 /* Responsive */

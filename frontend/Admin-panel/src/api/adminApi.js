@@ -39,6 +39,9 @@ export const ENDPOINTS = {
   treasuryVarianceAdjustments: '/api/admin/treasury/variance-adjustments',
   treasuryReversals: '/api/admin/treasury/reversals',
   treasuryCount: (countId) => `/api/admin/treasury/counts/${countId}`,
+  coupons: '/api/admin/coupons',
+  couponCustomers: '/api/admin/coupons/customers',
+  coupon: (audience, couponId) => `/api/admin/coupons/${audience}/${couponId}`,
   users: '/api/admin/users',
   user: (userId) => `/api/admin/users/${userId}`,
   userStatus: (userId) => `/api/admin/users/${userId}/status`,
@@ -174,6 +177,33 @@ export function updateProfile(fields) {
  */
 export function updatePassword(fields) {
   return request(`${ENDPOINTS.profile}/password`, { method: 'PUT', body: fields });
+}
+
+// ── Coupons ────────────────────────────────────────────────────────────
+
+/** GET /api/admin/coupons → { coupons } (public and VIP) */
+export function fetchCoupons(signal) {
+  return request(ENDPOINTS.coupons, { signal });
+}
+
+/** GET /api/admin/coupons/customers → { customers: [{ id, name, email }] } (active customers) */
+export function fetchCouponCustomers(signal) {
+  return request(ENDPOINTS.couponCustomers, { signal });
+}
+
+/** POST /api/admin/coupons { name, code, type, value, audience, customer_ids?, is_active } → { coupon } */
+export function createCoupon(body) {
+  return request(ENDPOINTS.coupons, { method: 'POST', body });
+}
+
+/** PUT /api/admin/coupons/{audience}/{id} → { coupon } */
+export function updateCoupon(audience, couponId, body) {
+  return request(ENDPOINTS.coupon(audience, couponId), { method: 'PUT', body });
+}
+
+/** DELETE /api/admin/coupons/{audience}/{id} */
+export function deleteCoupon(audience, couponId) {
+  return request(ENDPOINTS.coupon(audience, couponId), { method: 'DELETE' });
 }
 
 // ── Dashboard ──────────────────────────────────────────────────────────

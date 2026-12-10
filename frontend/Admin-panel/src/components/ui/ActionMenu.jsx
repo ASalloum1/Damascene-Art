@@ -7,7 +7,7 @@ import styles from './ActionMenu.module.css';
  *
  * @param {Array<{label, icon, onClick, danger?, disabled?}>} actions
  */
-export default function ActionMenu({ actions = [] }) {
+export default function ActionMenu({ actions = [], label = 'خيارات' }) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef(null);
   const triggerRef = useRef(null);
@@ -89,7 +89,7 @@ export default function ActionMenu({ actions = [] }) {
         }}
         aria-haspopup="menu"
         aria-expanded={isOpen}
-        aria-label="خيارات"
+        aria-label={label}
       >
         <MoreVertical size={18} strokeWidth={1.8} />
       </button>

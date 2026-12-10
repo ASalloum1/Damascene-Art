@@ -150,10 +150,10 @@ test('a non-treasury Admin modal follows the shell language and direction', { se
 
   await browser.evaluate(() => localStorage.setItem('damascene.auth.staff.language.v1', 'en'));
   await browser.reload();
-  await expect(main.getByRole('heading', /Coupons|الكوبونات/, { level: 1 })).toBeVisible({ timeout: 15_000 });
-  await main.getByRole('button', 'إضافة كوبون جديد').first().tap();
+  await expect(main.getByRole('heading', 'Coupons', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await main.getByRole('button', 'Add coupon').first().tap();
   await expect(screen.getByRole('dialog')).toBeVisible();
   await expect.poll(dialogDirection).toEqual({ dir: 'ltr', lang: 'en' });
-  await screen.getByRole('dialog').getByRole('button', 'إلغاء').tap();
+  await screen.getByRole('dialog').getByRole('button', 'Cancel').tap();
   await browser.evaluate(() => localStorage.removeItem('damascene.auth.staff.language.v1'));
 });
