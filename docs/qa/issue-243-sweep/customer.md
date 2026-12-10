@@ -1,9 +1,11 @@
 # #243 customer lane: storefront messages, cart and return copy
 
 Branch `fix/243-customer`, from `c7fc8fc6` (sandbox `39e9ad5f` plus the shared
-helper `frontend/shared/apiErrorMessages.mjs`). Every regression test was
+helper `frontend/shared/apiErrorMessages.mjs`). The regression tests were
 committed first, in `198e4001`, and seen failing in run R1 before any fix.
-Each fix then has its own commit. Paths below are relative to
+Two tests came later, each seen failing with the code broken on purpose
+before it was restored: the no-coupon backend test (`7539afbd`) and the
+helper unit test (`dd1d7a24`). Each fix has its own commit. Paths below are relative to
 `frontend/customer-guest/` unless they start with `backend/`.
 
 ## Items
@@ -71,7 +73,18 @@ and `--action-timeout 10000`. Only exact steps; no live model calls.
   so the Laravel tests ran through `vendor/bin/phpunit` with a temporary
   `APP_KEY` in the environment.
 
+- Every `tests/*.test.mjs` file of the app, one `node --test` each: 27 pass,
+  0 fail (`scene-editor-copy.test.mjs` included, after A7's edit).
+
 ## Seen while checking, not changed
+
+- Other places that read a server `message` show fixed copy, not the server
+  text: `TrackingPage.jsx:24`, `CheckoutPage.jsx:154` and `:216` (quote and
+  address load), `ProductPage.jsx:78`, `visualSearchApi.js:61` (the hook
+  shows a classified kind), `customerEcho.js:21` (channel auth, not shown).
+  `ChatbotMessageBubble.jsx:120` shows `message.error.message`, which
+  `useChatbot.js` sets from its own constants. `AccountPage.jsx:319` only
+  tests the text. `StripeCheckout.jsx:28` shows Stripe.js's own message.
 
 - `src/pages/SceneEditor/sceneEditorCopy.js:106` shows the scene service's
   own Arabic `message_text` for a validation failure in Arabic mode. It is
@@ -83,3 +96,31 @@ and `--action-timeout 10000`. Only exact steps; no live model calls.
   status text. A helper change for the owner of
   `frontend/shared/apiErrorMessages.mjs`: let `*` stand for one numeric
   segment anywhere in the pattern.
+
+## Open for the owner
+
+- **English mode on Arabic-only pages.** The brief asks for English copy in
+  English mode. Cart, addresses, checkout, My Orders and wishlist have no
+  English copy at all yet, so their error texts stay Arabic (`lang: 'ar'`)
+  and the page stays in one language. Register, contact and custom order
+  follow the page language. This brief line is not met for the five pages.
+- **Applied-coupon row** on the cart: new layout, needs owner design
+  approval (prototype).
+- **Remove-coupon route** chosen as `POST /api/customers/carts/remove-coupon`,
+  matching `carts/apply-coupon`; the alternative was `DELETE`.
+- **Cart remove error** now shows in the confirm dialog, as the address
+  delete does; before, it showed for 3 s under the cart.
+- **Register** checks the email format before sending, so the server's
+  refused `email` field can say «مسجّل مسبقاً».
+- **A7 reach**: the rename also covers marketing copy (footer, about, FAQ,
+  return policy, chatbot welcome, page description).
+
+## Not verified
+
+- No one looked at the new coupon row or the dialog error on screen;
+  `toBeVisible` also passes at `opacity: 0`. No visual comparison was made.
+- The full customer E2E suite, `vite build` and the full Laravel suite were
+  not run by this lane.
+- `customerErrorMessage` treats any `TypeError` as a failed connection, so
+  a success body the page cannot read would say «تعذّر الاتصال بالخادم».
+  The unit test covers a fetch `TypeError` and a plain `Error` only.
