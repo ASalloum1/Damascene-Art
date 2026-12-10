@@ -6,7 +6,7 @@ import styles from './PhonePairing.module.css';
 import './EmployeePhoneScannerPage.css';
 import { usePairingTheme } from './usePairingTheme.js';
 import { playScanTone } from '../utils/scanSound.js';
-import { createScanPresentation } from '../utils/scanPresentation.js';
+import { createScanPresentation, isStoreLabel, notStoreLabelMessage } from '../utils/scanPresentation.js';
 import { getCameraSource, openScannerCamera, rememberSuccessfulCamera } from '../utils/scannerCamera.js';
 
 const TOKEN_KEY = 'damascene-phone-scanner-token';
@@ -114,10 +114,13 @@ export default function EmployeePhoneScannerPage() {
 
   const scan = useCallback(async (code) => {
     const normalized = code.trim().toUpperCase();
-    if (!/^QR-DA-\d{3,}$/.test(normalized)) return;
     const generation = readerGenerationRef.current;
     const sequence = ++feedbackSequenceRef.current;
     setStockAlert('');
+    if (!isStoreLabel(normalized)) {
+      setFeedback(notStoreLabelMessage(english));
+      return;
+    }
     const requestId = crypto.randomUUID();
     try {
       await phoneRequest('phone/scans', token, { method: 'POST', body: { request_id: requestId, code: normalized } });

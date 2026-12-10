@@ -141,3 +141,47 @@ test('the phone returns to pairing after a 401 and clears the unavailable notice
   await expect(screen.getByRole('button', 'إنهاء الربط')).toBeHidden();
   expect(await browser.evaluate(() => localStorage.getItem('damascene-phone-scanner-token'))).toBeNull();
 });
+
+// #243: a QR code that is not a Damascene Art label gets the warning the desktop camera
+// (PosCameraScannerModal) shows, and sends no scan.
+test('a QR code that is not a store label shows the desktop camera warning on the phone', async ({ app, browser, screen }) => {
+  await browser.addInitScript(() => {
+    localStorage.setItem('damascene-phone-scanner-token', 'test-token');
+    localStorage.setItem('damascene.auth.staff.language.v1', 'ar');
+    navigator.mediaDevices.getUserMedia = async () => {
+      const { generateQrCodeImage } = await import('/store/src/utils/qrCodeImage.js');
+      const images = await Promise.all(['https://example.com/menu', 'QR-DA-001'].map(async (code) => {
+        const image = new Image(); image.src = (await generateQrCodeImage(code)).dataUrl; await image.decode(); return image;
+      }));
+      const canvas = document.createElement('canvas'); canvas.width = 640; canvas.height = 480;
+      const ctx = canvas.getContext('2d')!;
+      const draw = () => {
+        ctx.fillStyle = 'white'; ctx.fillRect(0, 0, 640, 480);
+        ctx.drawImage(images[document.documentElement.dataset.feed === 'store' ? 1 : 0], 100, 20);
+        requestAnimationFrame(draw);
+      };
+      draw();
+      return canvas.captureStream(20);
+    };
+  });
+  const scans: { request_id: string; code: string }[] = [];
+  await browser.route('**/api/pos/phone/heartbeat', async (route) => route.fulfill({ status: 200, json: { label: 'Phone', store_name: 'Branch', ready: true } }));
+  await browser.route('**/api/pos/phone/scans**', async (route) => {
+    if (route.request.method === 'POST') {
+      scans.push(JSON.parse(route.request.postData || '{}'));
+      await route.fulfill({ status: 202, json: { scan_id: scans.length } });
+    } else {
+      await route.fulfill({ status: 200, json: { status: 'completed', result: { outcome: 'added', name: 'Mosaic Mirror', quantity: 1 } } });
+    }
+  });
+  await browser.setViewport({ width: 390, height: 844 });
+  await app.open('/store/phone-scanner');
+  await expect(screen.getByRole('button', 'إنهاء الربط')).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('status')).toHaveText('هذا الرمز ليس ملصق صنف من الفن الدمشقي.', { timeout: 15_000 });
+  expect(scans).toHaveLength(0);
+
+  await browser.evaluate(() => { document.documentElement.dataset.feed = 'store'; });
+  await expect.poll(() => scans.length, { timeout: 10_000 }).toBe(1);
+  expect(scans[0].code).toBe('QR-DA-001');
+  await expect(screen.getByRole('status')).toHaveText('Mosaic Mirror: 1', { timeout: 10_000 });
+});

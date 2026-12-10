@@ -20,3 +20,13 @@ test('a presentation is latched until sustained absence or a different code', ()
   miss(15500); s.resetAbsence(); miss(16000); miss(16500);
   assert.equal(see('QR-DA-001', 17000), null);
 });
+
+// #243: the phone warns about a QR code that is not a store label, as the desktop camera does,
+// so the presentation reports it once (latched like any other code) instead of dropping it.
+test('a code that is not a store label is reported once, then a store label after it', () => {
+  const s = createScanPresentation();
+  assert.equal(s.observe(' https://example.com/menu ', null, 0), 'https://example.com/menu');
+  assert.equal(s.observe('https://example.com/menu', null, 500), null);
+  assert.equal(s.observe('QR-DA-001', null, 1000), 'QR-DA-001');
+  assert.equal(s.observe('qr-da-001', null, 1500), null);
+});
