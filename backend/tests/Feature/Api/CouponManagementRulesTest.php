@@ -74,6 +74,27 @@ class CouponManagementRulesTest extends TestCase
     }
 
     #[DataProvider('couponManagers')]
+    public function test_a_coupon_code_is_3_to_20_letters_digits_underscores_or_hyphens(string $prefix): void
+    {
+        $this->signInPortal($this->couponManager($prefix));
+
+        foreach (['AB', str_repeat('A', 21), 'GOLD 20', 'عيد20'] as $code) {
+            $this->postJson("/api/{$prefix}/coupons", $this->publicCoupon($code))
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors('code');
+        }
+
+        $couponId = $this->postJson("/api/{$prefix}/coupons", $this->publicCoupon('EID_2026-A'))
+            ->assertCreated()
+            ->json('data.coupon.id');
+        $this->putJson("/api/{$prefix}/coupons/public/{$couponId}", ['code' => 'EID 2026'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('code');
+        $this->putJson("/api/{$prefix}/coupons/public/{$couponId}", ['code' => str_repeat('B', 20)])
+            ->assertOk();
+    }
+
+    #[DataProvider('couponManagers')]
     public function test_a_coupon_discount_is_positive_and_a_percentage_is_at_most_100(string $prefix): void
     {
         $this->signInPortal($this->couponManager($prefix));
