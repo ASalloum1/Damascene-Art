@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from '@e2e-dev/web';
-import { expect } from 'e2e';
+import { credentials, expect } from 'e2e';
 import { signInStaff } from './support/staffSignIn';
 
 // Spec #131: the approved #98 gallery (design A, `prototype/product-multi-images` @ e13c4f18) in the Admin
@@ -613,7 +613,7 @@ test('an admin reviews a card-edit request in the editable proposal gallery', { 
 
   // Switch accounts on a plain API page, so the Admin app does not react to the session change.
   await app.open('/api/staff/me');
-  await signInStaff(browser, 'manager1@example.com');
+  await signInStaff(browser, credentials.user('manager'));
   const requestNumber = await browser.evaluate(async ([id, script]: [number, string]) => {
     const makePng = new Function(`return (${script})()`) as () => Promise<Blob>;
     const token = decodeURIComponent(document.cookie.split('; ').find((part) => part.startsWith('XSRF-STAFF='))?.slice('XSRF-STAFF='.length) ?? '');
@@ -635,7 +635,7 @@ test('an admin reviews a card-edit request in the editable proposal gallery', { 
     const response = await fetch('/api/store-manager/product-requests', { method: 'POST', body, headers: { Accept: 'application/json', 'X-XSRF-TOKEN': token } });
     return (await response.json()).data.request.number;
   }, [productId, pngBlobScript.toString()]);
-  await signInStaff(browser, 'admin@example.com');
+  await signInStaff(browser, credentials.user('admin'));
 
   await app.open('/?review-gallery=signed-in');
   await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();

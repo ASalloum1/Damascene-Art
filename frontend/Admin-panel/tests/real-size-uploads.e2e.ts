@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { test } from '@e2e-dev/web';
-import { expect } from 'e2e';
+import { credentials, expect } from 'e2e';
 import { MAX_GALLERY_IMAGE_BYTES as MAX_PHOTO_BYTES, MAX_GALLERY_IMAGES as MAX_IMAGES } from '../../shared/productGallery.mjs';
 import { laravelMaxBytes, realSizePhoto } from '../../tests/support/realSizePhoto.mjs';
 import { signInStaff } from './support/staffSignIn';
@@ -254,7 +254,7 @@ test('an admin adds a photo at the size limit to a branch gallery proposal and a
 
   // The branch asks to add a small photo to the card (set up through its API; the branch window is the store-manager suite's).
   await app.open('/api/staff/me');
-  await signInStaff(browser, 'manager1@example.com');
+  await signInStaff(browser, credentials.user('manager'));
   const smallPng = readFileSync('tests/fixtures/product-request.png').toString('base64');
   const requestNumber = await browser.evaluate(async ([id, png]: [number, string]) => {
     const token = decodeURIComponent(document.cookie.split('; ').find((part) => part.startsWith('XSRF-STAFF='))?.slice('XSRF-STAFF='.length) ?? '');
@@ -269,7 +269,7 @@ test('an admin adds a photo at the size limit to a branch gallery proposal and a
     const response = await fetch('/api/store-manager/product-requests', { method: 'POST', body, headers: { Accept: 'application/json', 'X-XSRF-TOKEN': token } });
     return (await response.json()).data.request.number as string;
   }, [productId, smallPng]);
-  await signInStaff(browser, 'admin@example.com');
+  await signInStaff(browser, credentials.user('admin'));
 
   await app.open('/?real-size-uploads=review');
   await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
