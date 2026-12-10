@@ -219,11 +219,11 @@
   border-radius: var(--radius-lg, 14px);
   box-shadow: var(--shadow-card, 0 2px 12px rgba(0, 0, 0, 0.06));
   overflow: hidden;
-  transition: box-shadow var(--transition-base, 250ms ease), transform var(--transition-base, 250ms ease), border-color var(--transition-base, 250ms ease);
+  transition: box-shadow var(--transition-base, 250ms ease), border-color var(--transition-base, 250ms ease);
 }
 
+/* The work area stays put on hover (owner, 2026-12-10): only its shadow and top edge change. */
 .im-layout:hover {
-  transform: translateY(-3px);
   box-shadow: var(--shadow-card-hover, 0 8px 32px rgba(26, 31, 58, 0.14));
   border-block-start-color: var(--color-gold, #c8a45a);
 }
@@ -231,10 +231,6 @@
 @media (prefers-reduced-motion: reduce) {
   .im-layout {
     transition: none;
-  }
-
-  .im-layout:hover {
-    transform: none;
   }
 }
 
@@ -304,6 +300,11 @@
   background: var(--im-surface);
   color: var(--im-text);
   border-color: var(--im-border);
+}
+
+.im-secondary-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .im-search-input {
@@ -580,6 +581,39 @@
   display: flex;
   align-items: flex-end;
   gap: 8px;
+}
+
+/* Reply row (owner, 2026-12-10): the attach button, the text box and the send button
+   sit on one 40 px level, and send shows only its icon. */
+.im-composer-row > .im-textarea {
+  min-height: 40px;
+  field-sizing: content;
+  padding-block: 9px;
+  line-height: 20px;
+  resize: none;
+}
+
+.im-composer-row > button {
+  flex: none;
+  min-width: 40px;
+  height: 40px;
+  padding-inline: 10px;
+  border-radius: 10px;
+}
+
+/* The word stays as the send button's accessible name. */
+.im-composer-row > .im-primary-btn > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* lucide's Send points to the inline end in LTR; mirror it for Arabic. */
+.im-shell[dir='rtl'] .im-composer-row > .im-primary-btn > svg {
+  transform: scaleX(-1);
 }
 
 .im-textarea {
