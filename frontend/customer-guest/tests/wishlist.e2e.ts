@@ -173,19 +173,22 @@ test('on a phone the card heart shows and takes a tap without hover or focus', a
   await expect(screen.getByRole('alert').filter({ hasText: 'سجّل الدخول لتحفظ المنتجات في المفضلة.' })).toBeVisible();
 });
 
-test('the wishlist page names each product\'s category and strikes an old price only when it is higher', { session: 'customer' }, async ({ app, browser, screen }) => {
+test('the wishlist page names each product\'s category, strikes an old price only when it is higher, and prices a product without a new price at its old one', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const tray = main.getByRole('button', 'Copper Tray');
-  // Copper Tray's old price, as the server sends it, made equal to its price: no longer a discount.
-  let trayPrice = '';
+  // First Copper Tray's old price, as the server sends it, made equal to its price: no longer a discount.
+  let change: (product: Record<string, unknown>) => void = (product) => { product.old_price = product.new_price; };
+  let newPrice = '';
+  let oldPrice = '';
   await browser.route('**/api/customers/wish-lists', async (route) => {
     if (route.request.method !== 'GET') return route.fallback();
     const upstream = await route.fetch();
     const body = await upstream.json();
     for (const row of body.data.wish_lists) {
       if (row.product.name === 'Copper Tray') {
-        row.product.old_price = row.product.new_price;
-        trayPrice = `${Number.parseFloat(row.product.new_price)} $`;
+        newPrice = `${Number.parseFloat(row.product.new_price)} $`;
+        oldPrice = `${Number.parseFloat(row.product.old_price)} $`;
+        change(row.product);
       }
     }
     return route.fulfill({ status: upstream.status, json: body });
@@ -195,7 +198,17 @@ test('the wishlist page names each product\'s category and strikes an old price 
   await screen.getByRole('banner').getByRole('button', 'المفضلة').tap();
   await expect(tray).toBeVisible({ timeout: 10_000 });
   await expect(tray.getByText('Traditional Gifts')).toBeVisible();
-  await expect(tray.getByText(trayPrice)).toHaveCount(1);
+  await expect(tray.getByText(newPrice)).toHaveCount(1);
+
+  // Then no new price: the card shows the old price, not struck through, as the cart charges it.
+  change = (product) => { product.new_price = null; };
+  await browser.reload();
+  await expect(tray).toBeVisible({ timeout: 10_000 });
+  await expect(tray.getByText(oldPrice, { exact: true })).toHaveCount(1);
+  expect(await browser.evaluate((shown: string) => [...document.querySelectorAll('main span')]
+    .filter((span) => span.textContent === shown)
+    .map((span) => getComputedStyle(span).textDecorationLine), oldPrice)).toEqual(['none']);
+  await expect(tray.getByText('0 $', { exact: true })).toHaveCount(0);
 });
 
 test('on the wishlist page a full card heart removes the product at once, and the product page button saves and removes it', { session: 'customer' }, async ({ app, browser, screen }) => {

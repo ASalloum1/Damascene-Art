@@ -33,7 +33,9 @@ function toNumber(value) {
 
 /** Maps one catalog product to the shape ProductCard reads, plus the fields filters and sort need. */
 export function mapCatalogProduct(product) {
-  const price = toNumber(product.price) ?? toNumber(product.new_price) ?? 0;
+  // The server's rule (CustomerPortalService::catalogPrice, the cart): the new price,
+  // else the old one. The product details, category and wishlist rows send no `price`.
+  const price = toNumber(product.price) ?? toNumber(product.new_price) ?? toNumber(product.old_price) ?? 0;
   const oldPrice = toNumber(product.old_price);
   return {
     id: product.id,
