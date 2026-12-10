@@ -27,6 +27,12 @@ const CART_COPY = {
   },
 };
 
+// The unit price the server quotes for a line now; the line and the order
+// summary both show it.
+function currentUnitPrice(item) {
+  return Number(item.current_unit_price ?? item.product?.new_price ?? item.product?.old_price) || 0;
+}
+
 export function CartPage({ onNavigate, onCartChange }) {
   const { baseUrl } = useApi();
   const [cartData, setCartData] = useState(null);
@@ -340,7 +346,7 @@ export function CartPage({ onNavigate, onCartChange }) {
   // Prepare summary items from cart data
   const summaryItems = cartData?.product_carts?.map((item) => {
     const qty = quantityMap[item.id] || item.count;
-    const unitPrice = Number(item.current_unit_price ?? item.product?.new_price ?? item.product?.old_price) || 0;
+    const unitPrice = currentUnitPrice(item);
     const subtotal = unitPrice * qty;
     return {
       name: item.product?.name ?? `#${item.product_id}`,
@@ -405,7 +411,7 @@ export function CartPage({ onNavigate, onCartChange }) {
                   <div className={styles.itemInfo}>
                     <p className={styles.itemName}>{productName}</p>
                     <p className={styles.itemCat}>
-                      السعر: {item.product?.new_price} $
+                      السعر: {currentUnitPrice(item)} $
                     </p>
                     {item.available_quantity != null
                       && (quantityMap[item.id] || item.count) > item.available_quantity ? (
