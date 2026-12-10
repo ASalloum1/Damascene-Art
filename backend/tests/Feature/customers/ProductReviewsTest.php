@@ -125,7 +125,10 @@ class ProductReviewsTest extends TestCase
             $this->signInPortal($user);
             $this->getJson("/api/customers/products/{$product->id}/reviews/mine")
                 ->assertOk()
-                ->assertJsonPath('data', ['eligible' => false, 'review' => null]);
+                ->assertJsonPath('data.eligible', false)
+                ->assertJsonPath('data.review', null)
+                // The review form takes its text limit and the moderation periods from here.
+                ->assertJsonPath('data.rules', ['product_text_max' => 2000, 'store_text_max' => 500, 'decision_hours' => 72, 'auto_publish_days' => 7]);
             $this->postJson("/api/customers/products/{$product->id}/reviews", ['rating' => 5, 'text' => 'Never got it.'])
                 ->assertForbidden();
         }
@@ -134,6 +137,9 @@ class ProductReviewsTest extends TestCase
         $this->postJson("/api/customers/products/{$product->id}/reviews", ['rating' => 6])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('rating');
+        $this->postJson("/api/customers/products/{$product->id}/reviews", ['rating' => 4, 'text' => str_repeat('a', 2001)])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('text');
         $this->postJson("/api/customers/products/{$product->id}/reviews", ['rating' => 4, 'text' => 'Beautiful tray.'])
             ->assertCreated()
             ->assertJsonPath('data.review.rating', 4)

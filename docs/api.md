@@ -2428,7 +2428,9 @@ The optional query `rating` (`1` to `5`) lists only the reviews with that many s
 
 #### GET `/customers/products/{product}/reviews/mine`
 
-Returns `{ "eligible": bool, "review": … | null }`. `review` has `rating`, `text`, `status` (`published`, `pending` or `hidden`), `hidden_reason` (set only when hidden), `submitted_at` and `reply`. `reply` is the store's public reply, `{ "text", "replied_at" }`, or `null`; it is always `null` while the review is hidden, because a reply written before the review was hidden stays with staff (ADR 0031).
+Returns `{ "eligible": bool, "review": … | null, "rules": … }`. `review` has `rating`, `text`, `status` (`published`, `pending` or `hidden`), `hidden_reason` (set only when hidden), `submitted_at` and `reply`. `reply` is the store's public reply, `{ "text", "replied_at" }`, or `null`; it is always `null` while the review is hidden, because a reply written before the review was hidden stays with staff (ADR 0031).
+
+`rules` is `{ "product_text_max": 2000, "store_text_max": 500, "decision_hours": 72, "auto_publish_days": 7 }`: the text limits the forms apply and the periods a waiting review's note names. `GET /customers/store-feedback/pending` and `GET /customers/reviews/mine` return the same `rules`; the validation below reads the same values.
 
 #### POST `/customers/products/{product}/reviews`
 
@@ -2440,7 +2442,7 @@ Body: `{ "rating": 1-5, "text": "optional, at most 2000 characters" }`. Limited 
 
 #### GET `/customers/store-feedback/pending`
 
-Returns `{ "order": { "id", "order_number", "delivered_at" } | null }`: the newest received order without a store rating, delivered in the last 30 days. Orders keep no delivery time, so `delivered_at` is the order's last update.
+Returns `{ "order": { "id", "order_number", "delivered_at" } | null, "rules": … }`: the newest received order without a store rating, delivered in the last 30 days. Orders keep no delivery time, so `delivered_at` is the order's last update.
 
 #### POST `/customers/store-feedback`
 
@@ -2456,7 +2458,8 @@ Body: `{ "order_id": 12, "rating": 1-5, "text": "optional, at most 500 character
     ],
     "store_reviews": [
       { "order": { "id": 12, "order_number": "DA-20261201-0001" }, "rating": 4, "text": "…", "status": "pending", "hidden_reason": null, "submitted_at": "…", "reply": null }
-    ]
+    ],
+    "rules": { "product_text_max": 2000, "store_text_max": 500, "decision_hours": 72, "auto_publish_days": 7 }
   }
 }
 ```
@@ -3115,11 +3118,13 @@ Success shape:
         "edited_at": null,
         "support_conversation": null
       }
-    ]
+    ],
+    "rules": { "public_reply_max": 1000, "email_reply_min": 10, "auto_publish_days": 7 }
   }
 }
 ```
 
+- `rules` holds the public reply's maximum length, the email reply's minimum length and the days after which a waiting review publishes itself. The moderation board and the email reply form read them from here; the same values drive the validation of `public-reply` and `reply`.
 - `customer` is the customer's name, or `null` when the review has no customer account. `product` is the product's name, or `null` for a store rating or a deleted product. Each screen names a missing one in its own language.
 - `status` is the one customers see: a pending review sent 7 or more days ago shows as `published`, with `auto_published: true`. The `status` filter uses it too.
 - `overdue` is true for a pending review past `decision_due_at`, 72 hours after `submitted_at`.

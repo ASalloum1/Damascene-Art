@@ -81,6 +81,12 @@ class ReviewRoleAccessTest extends TestCase
         ])->assertOk()->assertJsonPath('data.review.status', 'rejected');
 
         Mail::fake();
+        // The body's minimum is the email_reply_min the review list sends (10 characters).
+        $this->postJson('/api/online-manager/reviews/customer/'.$review->id.'/reply', [
+            'subject' => 'شكراً لملاحظتك',
+            'message' => 'شكراً لك.',
+        ])->assertUnprocessable()->assertJsonValidationErrors('message');
+        Mail::assertNothingSent();
         $this->postJson('/api/online-manager/reviews/customer/'.$review->id.'/reply', [
             'subject' => 'شكراً لملاحظتك',
             'message' => 'نقدّر مشاركتك ونعمل على تحسين تجربتك.',

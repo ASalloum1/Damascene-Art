@@ -33,6 +33,8 @@ class StoreFeedbackTest extends TestCase
         $this->signInPortal($user);
         $this->getJson('/api/customers/store-feedback/pending')
             ->assertOk()
+            // The prompt takes its text limit from here.
+            ->assertJsonPath('data.rules.store_text_max', 500)
             ->assertJsonPath('data.order', [
                 'id' => $newest->id,
                 'order_number' => $newest->order_number,

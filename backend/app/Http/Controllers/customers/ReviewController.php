@@ -5,6 +5,7 @@ namespace App\Http\Controllers\customers;
 use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
 use App\Services\customers\CustomerReviewService;
+use App\Support\ReviewRules;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -35,7 +36,7 @@ class ReviewController extends Controller
     {
         return $this->handleRequestFailure(fn (): JsonResponse => response()->json([
             'message' => 'Your product review retrieved successfully.',
-            'data' => $this->reviews->myProductReview($request->user()->customer, $product),
+            'data' => [...$this->reviews->myProductReview($request->user()->customer, $product), 'rules' => ReviewRules::forCustomers()],
         ]), 'Unable to retrieve your review right now.', 'Customers.ReviewController.myProductReview', translateHttpExceptions: true);
     }
 
@@ -44,7 +45,7 @@ class ReviewController extends Controller
         return $this->handleRequestFailure(function () use ($request, $product): JsonResponse {
             $data = $this->validateApiRequest($request, [
                 'rating' => ['required', 'integer', 'between:1,5'],
-                'text' => ['nullable', 'string', 'max:2000'],
+                'text' => ['nullable', 'string', 'max:'.ReviewRules::PRODUCT_TEXT_MAX],
             ]);
             $result = $this->reviews->submitProductReview($request->user()->customer, $product, $data);
 
@@ -59,7 +60,7 @@ class ReviewController extends Controller
     {
         return $this->handleRequestFailure(fn (): JsonResponse => response()->json([
             'message' => 'Pending store rating retrieved successfully.',
-            'data' => $this->reviews->pendingStoreFeedback($request->user()->customer),
+            'data' => [...$this->reviews->pendingStoreFeedback($request->user()->customer), 'rules' => ReviewRules::forCustomers()],
         ]), 'Unable to retrieve the pending store rating right now.', 'Customers.ReviewController.pendingStoreFeedback');
     }
 
@@ -69,7 +70,7 @@ class ReviewController extends Controller
             $data = $this->validateApiRequest($request, [
                 'order_id' => ['required', 'integer'],
                 'rating' => ['required', 'integer', 'between:1,5'],
-                'text' => ['nullable', 'string', 'max:500'],
+                'text' => ['nullable', 'string', 'max:'.ReviewRules::STORE_TEXT_MAX],
             ]);
 
             return response()->json([
@@ -91,7 +92,7 @@ class ReviewController extends Controller
     {
         return $this->handleRequestFailure(fn (): JsonResponse => response()->json([
             'message' => 'Your reviews retrieved successfully.',
-            'data' => $this->reviews->myReviews($request->user()->customer),
+            'data' => [...$this->reviews->myReviews($request->user()->customer), 'rules' => ReviewRules::forCustomers()],
         ]), 'Unable to retrieve your reviews right now.', 'Customers.ReviewController.myReviews');
     }
 }

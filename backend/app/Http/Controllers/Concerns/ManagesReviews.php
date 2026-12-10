@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Concerns;
 
 use App\Services\backoffice\BackofficeService;
 use App\Support\ApiPresenter;
+use App\Support\ReviewRules;
 use App\Support\ReviewVisibility;
 use Closure;
 use Illuminate\Http\JsonResponse;
@@ -23,6 +24,7 @@ trait ManagesReviews
     {
         return $this->respond(fn (): array => [
             'reviews' => $this->backofficeService->reviews($request->query()),
+            'rules' => ReviewRules::forStaff(),
         ], 'Reviews retrieved successfully.', 'Unable to retrieve reviews right now.');
     }
 
@@ -56,7 +58,7 @@ trait ManagesReviews
         return $this->respond(function () use ($request, $source, $review): array {
             $data = $this->validateApiRequest($request, [
                 'subject' => ['required', 'string', 'max:255'],
-                'message' => ['required', 'string', 'min:10', 'max:10000'],
+                'message' => ['required', 'string', 'min:'.ReviewRules::EMAIL_REPLY_MIN, 'max:10000'],
             ]);
 
             return $this->backofficeService->replyToReview($source, $review, $data);
@@ -67,7 +69,7 @@ trait ManagesReviews
     {
         return $this->respond(function () use ($request, $source, $review): array {
             $data = $this->validateApiRequest($request, [
-                'text' => ['required', 'string', 'max:1000'],
+                'text' => ['required', 'string', 'max:'.ReviewRules::PUBLIC_REPLY_MAX],
             ]);
 
             return [

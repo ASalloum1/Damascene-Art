@@ -49,6 +49,8 @@ class MyReviewsTest extends TestCase
 
         $this->signInPortal($user);
         $response = $this->getJson('/api/customers/reviews/mine')->assertOk();
+        // A waiting review's note takes the moderation periods from here.
+        $response->assertJsonPath('data.rules.decision_hours', 72)->assertJsonPath('data.rules.auto_publish_days', 7);
 
         $this->assertSame(['Damascus Lantern', 'Copper Tray'], array_column(array_column($response->json('data.product_reviews'), 'product'), 'name'));
         $response
