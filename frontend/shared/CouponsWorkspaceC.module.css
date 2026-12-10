@@ -1,0 +1,508 @@
+/* PROTOTYPE (#96): coupons variant C, "list and editor".
+   Tokens limited to those both apps define. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding-bottom: var(--space-10);
+}
+
+.pageHeader {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.headerTitle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.pageTitle {
+  margin: 0;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-black);
+  color: var(--color-navy);
+  line-height: 1.2;
+}
+
+.pageSubtitle {
+  margin: 0;
+  max-width: 560px;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.loadError {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.workbench {
+  display: grid;
+  grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-5);
+}
+
+.listPanel,
+.editor {
+  background: var(--color-white);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+}
+
+.listPanel {
+  padding: var(--space-2) 0;
+}
+
+.editor {
+  position: sticky;
+  inset-block-start: var(--space-4);
+}
+
+.listSkeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+}
+
+.listSkeleton span {
+  height: 52px;
+  border-radius: var(--radius-md);
+}
+
+/* Audience sections */
+.section + .section {
+  margin-block-start: var(--space-2);
+  border-block-start: 1px solid var(--color-cream-dark);
+  padding-block-start: var(--space-2);
+}
+
+.sectionTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-secondary);
+}
+
+.sectionTitle svg {
+  color: var(--color-gold-dark);
+}
+
+.sectionCount {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.sectionEmpty {
+  margin: 0;
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.row:hover {
+  background: var(--color-cream);
+}
+
+.row:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: -2px;
+}
+
+.rowOn,
+.rowOn:hover {
+  background: var(--color-gold-bg);
+  border-color: var(--color-gold-alpha-40);
+}
+
+.rowMain {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rowCode {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-navy);
+  letter-spacing: 0.04em;
+}
+
+.rowName {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowCustomer {
+  color: var(--color-gold-dark);
+  font-weight: var(--font-weight-semibold);
+}
+
+.rowEnd {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.rowValue {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-black);
+  color: var(--color-navy);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rowStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-full);
+  background: var(--color-text-secondary);
+  opacity: 0.5;
+}
+
+.rowStatusOn {
+  color: var(--color-green);
+}
+
+.rowStatusOn .dot {
+  background: var(--color-green);
+  opacity: 1;
+}
+
+/* Editor */
+.form {
+  display: flex;
+  flex-direction: column;
+}
+
+.editorHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-6);
+  border-block-end: 1px solid var(--color-cream-dark);
+  background: var(--color-cream);
+  border-start-start-radius: var(--radius-lg);
+  border-start-end-radius: var(--radius-lg);
+}
+
+.back {
+  display: none;
+  align-items: center;
+  gap: var(--space-1);
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-gold-dark);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.editorTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-navy);
+}
+
+.editorTitle:focus {
+  outline: none;
+}
+
+.editorCode {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-gold-bg);
+  color: var(--color-gold-dark);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--font-size-sm);
+  letter-spacing: 0.04em;
+}
+
+.editorBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-6);
+}
+
+.fieldLegend {
+  padding: 0;
+  margin-block-end: var(--space-2);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.audienceSet {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.segment {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 3px;
+  border: 1px solid var(--color-cream-dark);
+  border-radius: var(--radius-md);
+  background: var(--color-cream);
+}
+
+.segmentOption {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  text-align: center;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.segmentOption input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.segmentOption:has(input:focus-visible) {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 1px;
+}
+
+.segmentOn {
+  background: var(--color-white);
+  color: var(--color-navy);
+  box-shadow: 0 1px 3px var(--color-black-alpha-15);
+}
+
+.segmentOn svg {
+  color: var(--color-gold-dark);
+}
+
+.audienceSet:disabled .segmentOption {
+  cursor: not-allowed;
+}
+
+.audienceSet:disabled .segmentOption:not(.segmentOn) {
+  opacity: 0.45;
+}
+
+.fieldNote {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.full {
+  grid-column: 1 / -1;
+}
+
+.activeRow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-primary);
+}
+
+.formError {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-red);
+}
+
+.editorFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-6);
+  border-block-start: 1px solid var(--color-cream-dark);
+}
+
+.footActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.editorFoot .deleteBtn {
+  color: var(--color-red);
+}
+
+.editorFoot .deleteBtn:hover:not(:disabled) {
+  background: var(--color-red-bg);
+  color: var(--color-red);
+}
+
+.placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-12) var(--space-6);
+  text-align: center;
+  color: var(--color-gold-dark);
+}
+
+.placeholderTitle {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-navy);
+}
+
+.placeholderHint {
+  margin: 0 0 var(--space-3);
+  max-width: 320px;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+/* Text on the bare page background follows the dark theme. */
+:global([data-staff-theme="dark"]) .pageTitle {
+  color: var(--color-cream);
+}
+
+:global([data-staff-theme="dark"]) .pageSubtitle,
+:global([data-staff-theme="dark"]) .loadError {
+  color: var(--color-white-alpha-70);
+}
+
+@media (prefers-color-scheme: dark) {
+  :global([data-staff-theme="system"]) .pageTitle {
+    color: var(--color-cream);
+  }
+
+  :global([data-staff-theme="system"]) .pageSubtitle,
+  :global([data-staff-theme="system"]) .loadError {
+    color: var(--color-white-alpha-70);
+  }
+}
+
+/* Phone and narrow tablet: one panel at a time. */
+@media (max-width: 900px) {
+  .workbench {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .workbench:not(.workbenchEditing) .editor,
+  .workbenchEditing .listPanel {
+    display: none;
+  }
+
+  .editor {
+    position: static;
+  }
+
+  .back {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 640px) {
+  .editorHead,
+  .editorBody,
+  .editorFoot {
+    padding-inline: var(--space-4);
+  }
+
+  .formGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .headerActions {
+    width: 100%;
+  }
+
+  .headerActions > * {
+    flex: 1;
+  }
+}

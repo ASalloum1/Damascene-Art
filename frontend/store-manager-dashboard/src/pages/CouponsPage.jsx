@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
-import CouponsWorkspace from '../../../shared/CouponsWorkspace.jsx';
+import CouponsWorkspace from '../../../shared/CouponsWorkspaceVariants.jsx'; // PROTOTYPE (#96)
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
 import Button from '../components/ui/Button.jsx';
 import Modal from '../components/ui/Modal.jsx';

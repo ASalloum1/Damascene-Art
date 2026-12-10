@@ -1,5 +1,5 @@
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
-import CouponsWorkspace from '../../../../shared/CouponsWorkspace.jsx';
+import CouponsWorkspace from '../../../../shared/CouponsWorkspaceVariants.jsx'; // PROTOTYPE (#96)
 import Button from '../../components/ui/Button.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';

@@ -1,0 +1,579 @@
+/* PROTOTYPE (#96): coupons variant B, "tickets".
+   Tokens limited to those both apps define. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding-bottom: var(--space-10);
+}
+
+.pageHeader {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.headerTitle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.pageTitle {
+  margin: 0;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-black);
+  color: var(--color-navy);
+  line-height: 1.2;
+}
+
+.pageSubtitle {
+  margin: 0;
+  max-width: 560px;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Audience filter */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.filter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-cream-dark);
+  border-radius: var(--radius-full);
+  background: var(--color-white);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.filter:hover {
+  border-color: var(--color-gold);
+}
+
+.filter:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+.filterOn {
+  border-color: var(--color-gold);
+  background: var(--color-gold-bg);
+  color: var(--color-gold-dark);
+}
+
+.filterCount {
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-cream);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.filterOn .filterCount {
+  background: var(--color-white);
+  color: var(--color-gold-dark);
+}
+
+.loadError {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+/* Ticket grid */
+.grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: var(--space-4);
+}
+
+.ticket {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  min-height: 152px;
+  background: var(--color-white);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  transition: box-shadow var(--transition-base);
+}
+
+.ticket:hover {
+  box-shadow: var(--shadow-card-hover);
+}
+
+.ticketSkeleton {
+  min-height: 152px;
+  border-radius: var(--radius-lg);
+}
+
+.stub {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  background: var(--color-navy);
+  color: var(--color-gold-light);
+  border-inline-end: 2px dashed var(--color-gold-alpha-45);
+  text-align: center;
+}
+
+.stubValue {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-black);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.stubType {
+  font-size: var(--font-size-xs);
+  color: var(--color-white-alpha-70);
+}
+
+.ticketOff .stub {
+  background: var(--color-cream-dark);
+  color: var(--color-text-secondary);
+  border-inline-end-color: var(--color-black-alpha-15);
+}
+
+.ticketOff .stubType {
+  color: var(--color-text-secondary);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  min-width: 0;
+}
+
+.bodyTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.name {
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-navy);
+}
+
+.ticketOff .name {
+  color: var(--color-text-secondary);
+}
+
+.code {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-gold-bg);
+  color: var(--color-gold-dark);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--font-size-sm);
+  letter-spacing: 0.04em;
+}
+
+.audience {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.audienceVip {
+  color: var(--color-gold-dark);
+  font-weight: var(--font-weight-semibold);
+}
+
+.bodyFoot {
+  margin-block-start: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--color-cream-dark);
+}
+
+/* Status switch */
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 4px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+.switchTrack {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  border-radius: var(--radius-full);
+  background: var(--color-cream-dark);
+  transition: background-color var(--transition-fast);
+}
+
+.switchThumb {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-full);
+  background: var(--color-white);
+  box-shadow: 0 1px 3px var(--color-black-alpha-15);
+  transition: inset-inline-start var(--transition-fast);
+}
+
+.switchOn {
+  color: var(--color-green);
+  font-weight: var(--font-weight-semibold);
+}
+
+.switchOn .switchTrack {
+  background: var(--color-green);
+}
+
+.switchOn .switchThumb {
+  inset-inline-start: 18px;
+}
+
+.iconActions {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.iconBtn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.iconBtn:hover {
+  background: var(--color-cream);
+  color: var(--color-navy);
+}
+
+.iconBtn:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 1px;
+}
+
+.iconDanger:hover {
+  background: var(--color-red-bg);
+  color: var(--color-red);
+}
+
+/* Delete confirmed inside the ticket */
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  background: var(--color-red-bg);
+}
+
+.confirmTitle {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-navy);
+}
+
+.confirmHint {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.confirmActions {
+  margin-block-start: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-block-start: var(--space-2);
+}
+
+.empty {
+  background: var(--color-white);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+/* Form */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.fieldLegend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  padding: 0;
+  margin-block-end: var(--space-2);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.locked {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  color: var(--color-text-secondary);
+}
+
+.audienceSet,
+.discountSet {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.audienceCards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.audienceCard {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1.5px solid var(--color-cream-dark);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.audienceCard input,
+.segmentOption input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.audienceCard:has(input:focus-visible),
+.segmentOption:has(input:focus-visible) {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+.audienceCard:hover {
+  border-color: var(--color-gold);
+}
+
+.audienceCardOn {
+  border-color: var(--color-gold);
+  background: var(--color-gold-bg);
+  color: var(--color-gold-dark);
+}
+
+.audienceSet:disabled .audienceCard {
+  cursor: not-allowed;
+}
+
+.audienceSet:disabled .audienceCard:not(.audienceCardOn) {
+  opacity: 0.45;
+}
+
+.audienceText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.audienceText strong {
+  font-size: var(--font-size-sm);
+  color: var(--color-navy);
+}
+
+.audienceText span {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.formRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.discountSet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.segment {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 3px;
+  border: 1px solid var(--color-cream-dark);
+  border-radius: var(--radius-md);
+  background: var(--color-cream);
+}
+
+.segmentOption {
+  position: relative;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.segmentOn {
+  background: var(--color-white);
+  color: var(--color-navy);
+  box-shadow: 0 1px 3px var(--color-black-alpha-15);
+}
+
+.activeRow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-primary);
+}
+
+.formError {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-red);
+}
+
+/* Text on the bare page background follows the dark theme. */
+:global([data-staff-theme="dark"]) .pageTitle {
+  color: var(--color-cream);
+}
+
+:global([data-staff-theme="dark"]) .pageSubtitle,
+:global([data-staff-theme="dark"]) .loadError {
+  color: var(--color-white-alpha-70);
+}
+
+/* The navy stub would melt into the navy page; lift it one step. */
+:global([data-staff-theme="dark"]) .ticket:not(.ticketOff) .stub {
+  background: var(--color-navy-mid);
+}
+
+/* The selected filter sits on the navy page: light gold on a gold tint. */
+:global([data-staff-theme="dark"]) .filterOn {
+  background: var(--color-gold-alpha-15);
+  color: var(--color-gold-light);
+}
+
+:global([data-staff-theme="dark"]) .filterOn .filterCount {
+  background: var(--color-gold-alpha-25);
+  color: var(--color-gold-light);
+}
+
+@media (prefers-color-scheme: dark) {
+  :global([data-staff-theme="system"]) .ticket:not(.ticketOff) .stub {
+    background: var(--color-navy-mid);
+  }
+
+  :global([data-staff-theme="system"]) .filterOn {
+    background: var(--color-gold-alpha-15);
+    color: var(--color-gold-light);
+  }
+
+  :global([data-staff-theme="system"]) .filterOn .filterCount {
+    background: var(--color-gold-alpha-25);
+    color: var(--color-gold-light);
+  }
+
+  :global([data-staff-theme="system"]) .pageTitle {
+    color: var(--color-cream);
+  }
+
+  :global([data-staff-theme="system"]) .pageSubtitle,
+  :global([data-staff-theme="system"]) .loadError {
+    color: var(--color-white-alpha-70);
+  }
+}
+
+@media (max-width: 640px) {
+  .audienceCards,
+  .formRow {
+    grid-template-columns: 1fr;
+  }
+
+  .headerActions {
+    width: 100%;
+  }
+
+  .headerActions > * {
+    flex: 1;
+  }
+}

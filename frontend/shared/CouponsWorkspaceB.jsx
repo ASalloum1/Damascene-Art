@@ -1,0 +1,279 @@
+// PROTOTYPE (#96): coupons variant B, "tickets". Coupons as ticket cards
+// filtered by audience, status switched on the card, delete confirmed inside
+// the card, and a form that asks for the audience first.
+import { useEffect, useRef, useState } from 'react';
+import { Crown, Globe, Lock, Pencil, Plus, RefreshCw, TicketPercent, Trash2 } from 'lucide-react';
+import { formatCouponValue, normalizeCouponCode } from './coupons.mjs';
+import useCouponsWorkspace from './useCouponsWorkspace.js';
+import CouponCustomerPicker from './CouponCustomerPicker.jsx';
+import styles from './CouponsWorkspaceB.module.css';
+
+const FILTERS = ['all', 'public', 'vip'];
+
+function StatusSwitch({ checked, label, text, onToggle }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      className={`${styles.switch} ${checked ? styles.switchOn : ''}`}
+      onClick={onToggle}
+    >
+      <span className={styles.switchTrack} aria-hidden="true"><span className={styles.switchThumb} /></span>
+      <span className={styles.switchText}>{text}</span>
+    </button>
+  );
+}
+
+function TicketCard({ coupon, copy, ui, confirming, deleting, onEdit, onToggle, onAskDelete, onCancelDelete, onConfirmDelete }) {
+  const { Button } = ui;
+  const cancelRef = useRef(null);
+  const vip = coupon.audience === 'vip';
+
+  useEffect(() => {
+    if (confirming) cancelRef.current?.focus();
+  }, [confirming]);
+
+  return (
+    <li className={`${styles.ticket} ${coupon.is_active ? '' : styles.ticketOff}`}>
+      <div className={styles.stub}>
+        <bdi className={styles.stubValue}>{formatCouponValue(coupon)}</bdi>
+        <span className={styles.stubType}>{copy.typeShort[coupon.type] ?? coupon.type}</span>
+      </div>
+
+      {confirming ? (
+        <div className={styles.confirm} role="group" aria-label={copy.deleteTitle}>
+          <p className={styles.confirmTitle}>{copy.deleteInline(coupon.code)}</p>
+          <p className={styles.confirmHint}>{copy.deleteInlineHint}</p>
+          <div className={styles.confirmActions}>
+            <Button variant="danger" size="sm" icon={Trash2} loading={deleting} onClick={onConfirmDelete}>{copy.delete}</Button>
+            <Button ref={cancelRef} variant="ghost" size="sm" disabled={deleting} onClick={onCancelDelete}>{copy.keepCoupon}</Button>
+          </div>
+        </div>
+      ) : (
+        <div className={styles.body}>
+          <div className={styles.bodyTop}>
+            <h3 className={styles.name}>{coupon.name}</h3>
+            <bdi className={styles.code}>{coupon.code}</bdi>
+          </div>
+          <p className={`${styles.audience} ${vip ? styles.audienceVip : ''}`}>
+            {vip ? <Crown size={14} aria-hidden="true" /> : <Globe size={14} aria-hidden="true" />}
+            {vip ? copy.vipCustomer(coupon.customers?.[0]?.name ?? '') : copy.allCustomers}
+          </p>
+          <div className={styles.bodyFoot}>
+            <StatusSwitch
+              checked={coupon.is_active}
+              label={copy.statusSwitch(coupon.code)}
+              text={coupon.is_active ? copy.active : copy.inactive}
+              onToggle={onToggle}
+            />
+            <div className={styles.iconActions}>
+              <button type="button" className={styles.iconBtn} aria-label={copy.editCoupon(coupon.code)} onClick={onEdit}>
+                <Pencil size={16} aria-hidden="true" />
+              </button>
+              <button type="button" className={`${styles.iconBtn} ${styles.iconDanger}`} aria-label={copy.deleteCoupon(coupon.code)} onClick={onAskDelete}>
+                <Trash2 size={16} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </li>
+  );
+}
+
+export default function CouponsWorkspaceB({ api, ui, english, notify }) {
+  const { Button, Modal, InputField, EmptyState } = ui;
+  const state = useCouponsWorkspace({ api, english, notify });
+  const { copy, coupons, loading, form, errors, editing } = state;
+  const dir = english ? 'ltr' : 'rtl';
+  const [filter, setFilter] = useState('all');
+
+  const counts = { all: coupons.length, public: 0, vip: 0 };
+  for (const coupon of coupons) counts[coupon.audience] += 1;
+  const shown = filter === 'all' ? coupons : coupons.filter((coupon) => coupon.audience === filter);
+
+  return (
+    <div className={`${styles.page} page-enter`} dir={dir}>
+      <header className={styles.pageHeader}>
+        <div className={styles.headerTitle}>
+          <h1 className={styles.pageTitle}>{copy.title}</h1>
+          <p className={styles.pageSubtitle}>{copy.subtitle}</p>
+        </div>
+        <div className={styles.headerActions}>
+          <Button icon={RefreshCw} variant="outline" onClick={() => state.loadCoupons()} disabled={loading}>{copy.refresh}</Button>
+          <Button icon={Plus} onClick={() => state.openForm()}>{copy.add}</Button>
+        </div>
+      </header>
+
+      <div className={styles.filters} role="group" aria-label={copy.filterLabel}>
+        {FILTERS.map((key) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={filter === key}
+            className={`${styles.filter} ${filter === key ? styles.filterOn : ''}`}
+            onClick={() => setFilter(key)}
+          >
+            {copy.filters[key]}
+            <span className={styles.filterCount}>{counts[key]}</span>
+          </button>
+        ))}
+      </div>
+
+      {state.loadFailed ? (
+        <p className={styles.loadError} role="alert">
+          {copy.loadFailed}
+          <Button variant="ghost" size="sm" onClick={() => state.loadCoupons()}>{copy.retry}</Button>
+        </p>
+      ) : null}
+
+      {loading && coupons.length === 0 ? (
+        <ul className={styles.grid} aria-busy="true">
+          {[0, 1, 2].map((n) => <li key={n} className={`${styles.ticketSkeleton} skeleton`} />)}
+        </ul>
+      ) : shown.length === 0 && !state.loadFailed ? (
+        <div className={styles.empty}>
+          <EmptyState icon={TicketPercent} title={copy.emptyTitle} description={copy.emptyHint} />
+        </div>
+      ) : (
+        <ul className={styles.grid}>
+          {shown.map((coupon) => (
+            <TicketCard
+              key={coupon.id}
+              coupon={coupon}
+              copy={copy}
+              ui={ui}
+              confirming={state.pendingDelete?.id === coupon.id}
+              deleting={state.deleting}
+              onEdit={() => state.openForm(coupon)}
+              onToggle={() => state.toggleStatus(coupon)}
+              onAskDelete={() => state.setPendingDelete(coupon)}
+              onCancelDelete={state.cancelDelete}
+              onConfirmDelete={state.confirmDelete}
+            />
+          ))}
+        </ul>
+      )}
+
+      <Modal
+        isOpen={state.formOpen}
+        dir={dir}
+        onClose={state.closeForm}
+        closeLabel={copy.close}
+        title={editing ? copy.editTitle : copy.addTitle}
+        footer={(
+          <>
+            <Button variant="ghost" disabled={state.saving} onClick={state.closeForm}>{copy.cancel}</Button>
+            <Button type="submit" form="coupon-form-b" icon={editing ? Pencil : Plus} loading={state.saving}>
+              {editing ? copy.save : copy.create}
+            </Button>
+          </>
+        )}
+      >
+        <form id="coupon-form-b" dir={dir} className={styles.form} onSubmit={state.save} noValidate>
+          <fieldset className={styles.audienceSet} disabled={Boolean(editing)}>
+            <legend className={styles.fieldLegend}>
+              {copy.audienceLabel}
+              {editing ? <span className={styles.locked}><Lock size={12} aria-hidden="true" />{copy.audienceLocked}</span> : null}
+            </legend>
+            <div className={styles.audienceCards}>
+              {['public', 'vip'].map((audience) => (
+                <label key={audience} className={`${styles.audienceCard} ${form.audience === audience ? styles.audienceCardOn : ''}`}>
+                  <input
+                    type="radio"
+                    name="coupon-audience-b"
+                    value={audience}
+                    checked={form.audience === audience}
+                    onChange={() => state.updateField('audience', audience)}
+                  />
+                  {audience === 'vip' ? <Crown size={20} aria-hidden="true" /> : <Globe size={20} aria-hidden="true" />}
+                  <span className={styles.audienceText}>
+                    <strong>{copy.filters[audience]}</strong>
+                    <span>{copy.audienceHelp[audience]}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          {form.audience === 'vip' ? (
+            <CouponCustomerPicker
+              copy={copy}
+              customers={state.customers}
+              current={editing?.customers?.[0]}
+              value={form.customerId}
+              onChange={(value) => state.updateField('customerId', value)}
+              error={errors.customerId}
+              onRetry={state.loadCustomers}
+              ui={ui}
+              mode="list"
+            />
+          ) : null}
+
+          <div className={styles.formRow}>
+            <InputField
+              label={copy.nameLabel}
+              placeholder={copy.namePlaceholder}
+              value={form.name}
+              onChange={(event) => state.updateField('name', event.target.value)}
+              error={errors.name}
+              required
+            />
+            <InputField
+              label={copy.codeLabel}
+              placeholder="EID2026"
+              dir="ltr"
+              value={form.code}
+              onChange={(event) => state.updateField('code', normalizeCouponCode(event.target.value))}
+              error={errors.code}
+              hint={copy.codeHint}
+              required
+            />
+          </div>
+
+          <fieldset className={styles.discountSet}>
+            <legend className={styles.fieldLegend}>{copy.typeLabel}</legend>
+            <div className={styles.segment}>
+              {['percentage', 'fixed'].map((type) => (
+                <label key={type} className={`${styles.segmentOption} ${form.type === type ? styles.segmentOn : ''}`}>
+                  <input
+                    type="radio"
+                    name="coupon-type-b"
+                    value={type}
+                    checked={form.type === type}
+                    onChange={() => state.updateField('type', type)}
+                  />
+                  {copy.typeOptions[type]}
+                </label>
+              ))}
+            </div>
+            <InputField
+              label={copy.valueLabel}
+              type="number"
+              min="0.01"
+              step="0.01"
+              max={form.type === 'percentage' ? '100' : undefined}
+              value={form.value}
+              onChange={(event) => state.updateField('value', event.target.value)}
+              error={errors.value}
+              hint={copy.valueHint[form.type]}
+              required
+            />
+          </fieldset>
+
+          <label className={styles.activeRow}>
+            <input
+              type="checkbox"
+              checked={form.isActive}
+              onChange={(event) => state.updateField('isActive', event.target.checked)}
+            />
+            {copy.activeLabel}
+          </label>
+          {state.formError ? <p role="alert" className={styles.formError}>{state.formError}</p> : null}
+        </form>
+      </Modal>
+    </div>
+  );
+}
