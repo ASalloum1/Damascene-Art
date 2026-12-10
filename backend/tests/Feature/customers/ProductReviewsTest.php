@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\ProductCart;
 use App\Models\RateFeedbackProduct;
 use App\Models\User;
+use App\Support\ReviewVisibility;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
@@ -26,7 +27,7 @@ class ProductReviewsTest extends TestCase
         [, $lina] = $this->customer('Lina', 'Saad', 'lina@example.com');
 
         $this->review($product, $rama, 5, 'Lovely engraving.', 'published', now()->subDays(2), reply: 'Thank you, Rama.');
-        $this->review($product, $omar, 2, 'Arrived late.', 'pending', now()->subDays(8));
+        $this->review($product, $omar, 2, 'Arrived late.', 'pending', now()->subDays(ReviewVisibility::AUTO_PUBLISH_DAYS + 1));
         $this->review($product, $lina, 4, 'Still waiting for review.', 'pending', now()->subDay());
         $this->review($product, $lina, 1, 'Spam link here.', 'rejected', now()->subDays(10));
         $this->review($other, $rama, 3, 'Other product.', 'published', now()->subDays(3));
@@ -53,7 +54,7 @@ class ProductReviewsTest extends TestCase
                     'author' => 'Omar K.',
                     'rating' => 2,
                     'text' => 'Arrived late.',
-                    'submitted_at' => now()->subDays(8)->toIso8601String(),
+                    'submitted_at' => now()->subDays(ReviewVisibility::AUTO_PUBLISH_DAYS + 1)->toIso8601String(),
                     'reply' => null,
                 ],
             ]);
@@ -68,7 +69,7 @@ class ProductReviewsTest extends TestCase
         $this->review($product, $rama, 4, 'Waiting.', 'pending', now());
         $this->review($product, $omar, 1, 'Hidden for abuse.', 'rejected', now());
 
-        $this->travel(7 * 24 * 60 - 1)->minutes();
+        $this->travel(ReviewVisibility::AUTO_PUBLISH_DAYS * 24 * 60 - 1)->minutes();
         $this->getJson("/api/customers/products/{$product->id}/reviews")->assertJsonPath('data.summary.count', 0);
 
         $this->travel(1)->minutes();
@@ -142,7 +143,7 @@ class ProductReviewsTest extends TestCase
         $this->assertSame('It cracked.', $published->fresh()->feedback);
         $this->getJson("/api/customers/products/{$product->id}/reviews")->assertJsonPath('data.summary.count', 0);
 
-        $this->travel(7)->days();
+        $this->travel(ReviewVisibility::AUTO_PUBLISH_DAYS)->days();
         $this->getJson("/api/customers/products/{$product->id}/reviews")
             ->assertJsonPath('data.summary.count', 1)
             ->assertJsonPath('data.reviews.0.text', 'It cracked.');

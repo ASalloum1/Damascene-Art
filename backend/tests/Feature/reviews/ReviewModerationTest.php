@@ -9,6 +9,7 @@ use App\Models\RateFeedbackProduct;
 use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
+use App\Support\ReviewVisibility;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
@@ -71,8 +72,8 @@ class ReviewModerationTest extends TestCase
     {
         $this->freezeSecond();
         [$product, $customer] = $this->productAndCustomer();
-        $waitedAWeek = $this->productReview($product, $customer, 'pending', now()->subDays(8));
-        $overdue = $this->productReview($product, $customer, 'pending', now()->subHours(80));
+        $waitedAWeek = $this->productReview($product, $customer, 'pending', now()->subDays(ReviewVisibility::AUTO_PUBLISH_DAYS + 1));
+        $overdue = $this->productReview($product, $customer, 'pending', now()->subHours(ReviewVisibility::DECISION_HOURS + 1));
         $fresh = $this->productReview($product, $customer, 'pending', now()->subHour());
         $store = RateFeedback::query()->forceCreate([
             'customer_id' => $customer->id, 'rate' => 4, 'feedback' => 'Kind staff.', 'status' => 'pending', 'submitted_at' => now()->subHours(10),
@@ -83,7 +84,7 @@ class ReviewModerationTest extends TestCase
             ->keyBy(fn (array $review): string => $review['source'].':'.$review['id']);
 
         $this->assertSame(
-            ['published', true, false, now()->subDays(8)->addHours(72)->toIso8601String()],
+            ['published', true, false, now()->subDays(ReviewVisibility::AUTO_PUBLISH_DAYS + 1)->addHours(ReviewVisibility::DECISION_HOURS)->toIso8601String()],
             [$reviews["product:{$waitedAWeek->id}"]['status'], $reviews["product:{$waitedAWeek->id}"]['auto_published'], $reviews["product:{$waitedAWeek->id}"]['overdue'], $reviews["product:{$waitedAWeek->id}"]['decision_due_at']],
         );
         $this->assertSame(['pending', false, true], [$reviews["product:{$overdue->id}"]['status'], $reviews["product:{$overdue->id}"]['auto_published'], $reviews["product:{$overdue->id}"]['overdue']]);

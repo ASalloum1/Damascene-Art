@@ -6,6 +6,7 @@ use App\Models\Cart;
 use App\Models\Customer;
 use App\Models\RateFeedback;
 use App\Models\User;
+use App\Services\customers\CustomerReviewService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
@@ -23,7 +24,7 @@ class StoreFeedbackTest extends TestCase
         $older = $this->order($customer, 'completed', now()->subDays(10));
         $newest = $this->order($customer, 'delivered', now()->subDays(2));
         $this->order($customer, 'processing', now());
-        $this->order($customer, 'completed', now()->subDays(31));
+        $this->order($customer, 'completed', now()->subDays(CustomerReviewService::STORE_PROMPT_DAYS + 1));
         $this->order($omar, 'completed', now());
 
         $this->getJson('/api/customers/store-feedback/pending')->assertUnauthorized();
