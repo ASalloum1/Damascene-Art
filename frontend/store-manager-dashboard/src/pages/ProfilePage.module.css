@@ -91,9 +91,43 @@
 
 .profileMeta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
-  margin-block-start: var(--space-1);
+  margin: var(--space-1) 0 0;
+}
+
+.profileFact {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.profileFact dd {
+  margin: 0;
+}
+
+.profileFactLabel,
+.profileFactValue {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.profileFactLabel::after {
+  content: ':';
+}
+
+.statusBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.statusText {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
 }
 
 .profileRole {

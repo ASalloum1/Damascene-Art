@@ -72,6 +72,9 @@ export const storeApi = {
   markNotificationRead: (token, notificationId) => apiFetch(`${BASE}/notifications/${notificationId}/read`, { method: 'POST', token }),
   markAllNotificationsRead: (token) => apiFetch(`${BASE}/notifications/read-all`, { method: 'POST', token }),
   profile: (token, signal) => apiFetch(`${BASE}/profile`, { token, signal }),
+  updateProfile: (token, body) => apiFetch(`${BASE}/profile`, { method: 'PUT', body, token }),
+  // Success revokes every session of the account (#91), this one included.
+  updatePassword: (token, body) => apiFetch(`${BASE}/profile/password`, { method: 'PUT', body, token }),
   dashboard: (token, signal) => apiFetch(`${BASE}/dashboard`, { token, signal }),
   dailyLog: (token, query, signal) => apiFetch(`${BASE}/daily-log`, { query, token, signal }),
   messages: (token, signal) => apiFetch(`${BASE}/messages`, { token, signal }),
@@ -169,6 +172,9 @@ export const onlineManagerApi = {
   markNotificationRead: (token, notificationId) => apiFetch(`${ONLINE_BASE}/notifications/${notificationId}/read`, { method: 'POST', token }),
   markAllNotificationsRead: (token) => apiFetch(`${ONLINE_BASE}/notifications/read-all`, { method: 'POST', token }),
   profile: (token, signal) => apiFetch(`${ONLINE_BASE}/profile`, { token, signal }),
+  updateProfile: (token, body) => apiFetch(`${ONLINE_BASE}/profile`, { method: 'PUT', body, token }),
+  // Success revokes every session of the account (#91), this one included.
+  updatePassword: (token, body) => apiFetch(`${ONLINE_BASE}/profile/password`, { method: 'PUT', body, token }),
   returnRequests: (token, search = '', signal) => {
     const query = search ? `?${new URLSearchParams({ q: search })}` : '';
     return apiFetch(`${ONLINE_BASE}/return-requests${query}`, { token, signal });

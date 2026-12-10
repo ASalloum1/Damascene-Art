@@ -1,0 +1,66 @@
+import { test } from '@e2e-dev/web';
+import { credentials, expect } from 'e2e';
+
+// Seeded by backend/database/seeders/UserRoleSeeder.php and
+// E2EOnlineManagerSeeder.php. The isolated runner gives this file its own
+// stack, and the password change runs last, so no other test signs in with
+// the online manager's old password afterwards.
+const NEW_PASSWORD = 'NewPassword456';
+
+async function signIn(app, screen, email: string, password: string) {
+  await app.open('/staff/login');
+  await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
+  await screen.getByLabel('البريد الإلكتروني').fill(email);
+  await screen.getByLabel('كلمة المرور').fill(password);
+  await screen.getByRole('button', 'تسجيل الدخول').tap();
+  await expect(screen.getByRole('button', 'قائمة الحساب')).toBeVisible({ timeout: 10_000 });
+}
+
+async function openProfile(screen) {
+  await screen.getByRole('button', 'قائمة الحساب').tap();
+  await screen.getByRole('menuitem', 'الملف الشخصي').tap();
+}
+
+test('a branch manager sees and edits their own profile', async ({ app, browser, screen }) => {
+  const manager = credentials.user('manager');
+  const main = screen.getByRole('main');
+  await signIn(app, screen, manager.username, manager.password);
+  await openProfile(screen);
+
+  await expect(main.getByRole('heading', 'Store Manager One', { level: 2 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('مدير الفرع')).toBeVisible();
+  await expect(main.getByText('Damascene Art Downtown')).toBeVisible();
+  await expect(main.getByLabel('البريد الإلكتروني')).toHaveValue(manager.username);
+  await expect(main.getByLabel('رقم الهاتف')).toHaveValue('0999000002');
+
+  await main.getByLabel('العنوان').fill('Damascus, Old City');
+  await main.getByRole('button', 'حفظ التغييرات').tap();
+  await expect(screen.getByRole('alert').filter({ hasText: 'تم حفظ المعلومات الشخصية' })).toBeVisible({ timeout: 10_000 });
+
+  await browser.reload();
+  await expect(main.getByLabel('العنوان')).toHaveValue('Damascus, Old City', { timeout: 10_000 });
+});
+
+test('an online manager sees their store and role, then changes their password', async ({ app, screen }) => {
+  const online = credentials.user('online');
+  const main = screen.getByRole('main');
+  await signIn(app, screen, online.username, online.password);
+  await openProfile(screen);
+
+  await expect(main.getByRole('heading', 'Online Manager', { level: 2 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('مدير الأونلاين')).toBeVisible();
+  await expect(main.getByText('المتجر الإلكتروني')).toBeVisible();
+  await expect(main.getByText(online.username).first()).toBeVisible();
+
+  await main.getByLabel('كلمة المرور الحالية').fill('not-the-password');
+  await main.getByLabel('كلمة المرور الجديدة').fill(NEW_PASSWORD);
+  await main.getByLabel('تأكيد كلمة المرور').fill(NEW_PASSWORD);
+  await main.getByRole('button', 'تحديث كلمة المرور').tap();
+  await expect(screen.getByRole('alert').filter({ hasText: 'كلمة المرور الحالية غير صحيحة' })).toBeVisible({ timeout: 10_000 });
+
+  await main.getByLabel('كلمة المرور الحالية').fill(online.password);
+  await main.getByRole('button', 'تحديث كلمة المرور').tap();
+  await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
+
+  await signIn(app, screen, online.username, NEW_PASSWORD);
+});
