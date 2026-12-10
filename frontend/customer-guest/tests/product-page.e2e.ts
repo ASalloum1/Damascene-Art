@@ -54,3 +54,18 @@ test('the product price follows the catalog rule: an old price only when higher,
   await expect(main.getByRole('heading', 'Copper Tray', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('NaN', { exact: false })).toHaveCount(0);
 });
+
+test('a product that failed to load loads again from «إعادة المحاولة»', async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  let failing = true;
+  await browser.route(DETAILS, (route) => (
+    failing ? route.fulfill({ status: 500, json: { message: 'Server Error' } }) : route.fallback()
+  ));
+
+  await app.open('/');
+  await openProduct(screen, 'Copper Tray');
+  await expect(main.getByRole('heading', 'تعذّر تحميل المنتج')).toBeVisible({ timeout: 10_000 });
+  failing = false;
+  await main.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(main.getByRole('heading', 'Copper Tray', { level: 1 })).toBeVisible({ timeout: 10_000 });
+});

@@ -28,6 +28,8 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  // «إعادة المحاولة» asks for the product again by changing this key.
+  const [detailsKey, setDetailsKey] = useState(0);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
   const [addToCartMessage, setAddToCartMessage] = useState('');
   const wishlist = useWishlistToggle(activeProductId);
@@ -110,8 +112,9 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
     const controller = new AbortController();
     void fetchProductDetails(controller.signal);
     return () => controller.abort();
-  }, [fetchProductDetails]);
+  }, [fetchProductDetails, detailsKey]);
 
+  const reloadDetails = useCallback(() => setDetailsKey((key) => key + 1), []);
   // A visitor signs in first and comes back to this product, as the review button does.
   const signInForProduct = () => onNavigate?.('login', null, {
     returnTo: { pageId: 'product', params: { productId: String(activeProductId) } },
@@ -248,7 +251,7 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
           title="تعذّر تحميل المنتج"
           description={error || 'يرجى المحاولة مرة أخرى'}
           actionLabel="إعادة المحاولة"
-          onAction={fetchProductDetails}
+          onAction={reloadDetails}
         />
       </div>
     );
