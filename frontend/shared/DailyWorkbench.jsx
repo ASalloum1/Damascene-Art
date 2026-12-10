@@ -9,6 +9,7 @@ import {
   sortMovementsChronologically,
   toCents,
 } from './dailyWorkbenchHelpers.mjs';
+import { apiErrorMessage, serverMessageOf } from './apiErrorMessages.mjs';
 import { managementMovementMeta } from './treasuryMovementLabels.mjs';
 import styles from './DailyWorkbench.module.css';
 
@@ -1446,6 +1447,16 @@ export function SiteAuditDialog({
   );
 }
 
+/**
+ * Copy for a failed workbench action (#243): picked by the request's status in the workbench's
+ * language, never the error's own text, which may be the server's English or a script error.
+ */
+function actionErrorText(err, isEn) {
+  const fallback = isEn ? 'Unable to complete the action right now.' : 'تعذّر تنفيذ الإجراء حالياً، حاول مرة أخرى.';
+  if (typeof err?.status !== 'number') return fallback;
+  return apiErrorMessage({ status: err.status, body: err.body ?? err.payload }, { lang: isEn ? 'en' : 'ar', fallback });
+}
+
 export default function DailyWorkbench({
   icons,
   role,
@@ -1570,10 +1581,8 @@ export default function DailyWorkbench({
             : 'تغيّر رصيد الخزينة قبل الحفظ. تم تحديث البيانات تلقائياً، راجع الرصيد المحدّث ثم أعد المحاولة.',
         });
       } else {
-        setFeedback({
-          type: 'error',
-          text: err?.message || (isEn ? 'Unable to complete the action right now.' : 'تعذّر تنفيذ الإجراء حالياً، حاول مرة أخرى.'),
-        });
+        console.error('DailyWorkbench.runMutation: action failed', { status: err?.status, serverMessage: serverMessageOf(err) });
+        setFeedback({ type: 'error', text: actionErrorText(err, isEn) });
       }
     } finally {
       setBusy(false);
