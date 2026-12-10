@@ -1,6 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
-import { signInStaff } from './support/staffSignIn';
+import { browserApi, signInStaff } from './support/staffSignIn';
 
 // CustomerActivitySeeder creates this customer's delivered order as sequence 0001.
 // Other E2E fixtures also create delivered carts, so anchor the flow to this order.
@@ -159,4 +159,70 @@ test('customer request, branch inspection and repair, and online follow-up stay 
     return !bounds || bounds.right <= 0 || bounds.left >= window.innerWidth;
   })).toBe(true);
   await app.screenshot('return-followups-mobile');
+});
+
+// #243: the returns page shows no treasury figure before an order is opened, names order
+// statuses and damage reasons in Arabic, explains a non-delivered order, and lets the branch
+// delete a draft return visit before confirming it.
+test('the returns page speaks Arabic about orders and damage and deletes a draft visit', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/store/returns');
+  await expect(main.getByRole('heading', 'الإرجاعات والتالف', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  const treasury = main.getByText(/^الخزينة الحالية · /);
+  await expect.soft(treasury).toHaveCount(0);
+
+  const orders = await browserApi(browser, '/api/store-manager/orders');
+  expect(orders.status).toBe(200);
+  const orderNumber: string = orders.payload.data.orders.map((order) => order.order_number)
+    .find((number: string) => ORDER_NUMBER.test(number));
+  expect(orderNumber).toMatch(ORDER_NUMBER);
+
+  // The server answers a lookup of an order that was not delivered with this 422
+  // (CustomerReturnService::lookupOrder); stub one so the page meets it.
+  let notDelivered = true;
+  await browser.route('**/api/store-manager/return-orders**', async (route) => {
+    if (!notDelivered) return route.continue();
+    await route.fulfill({ status: 422, json: { message: 'Validation failed.', errors: { order_status: ['Only delivered orders can be returned.'] } } });
+  });
+  await main.getByLabel('رقم الطلب').fill(orderNumber);
+  await main.getByRole('button', 'فتح الطلب').tap();
+  await expect.soft(main.getByRole('alert')).toHaveText('يمكن إرجاع الطلبات المسلّمة فقط');
+
+  notDelivered = false;
+  await main.getByRole('button', 'فتح الطلب').tap();
+  await expect(main.getByRole('heading', `قطع الطلب ${orderNumber}`)).toBeVisible({ timeout: 10_000 });
+  await expect(treasury).toHaveCount(1);
+  await expect.soft(main.getByText('· تم التسليم', { exact: true })).toBeVisible();
+
+  await main.getByLabel('المنتج').selectOption({ label: 'Stock Transfer Test Tray' });
+  await main.getByLabel('سبب التلف').selectOption({ value: 'handling_damage' });
+  await main.getByRole('button', 'تسجيل التالف وخصمه').tap();
+  const damaged = main.getByRole('region', 'سجل التالف المشترك').getByRole('article').filter({ hasText: 'Stock Transfer Test Tray' });
+  await expect(damaged.first()).toBeVisible({ timeout: 10_000 });
+  await expect.soft(damaged.first()).toContainText('تلف أثناء المناولة');
+  await expect.soft(damaged.first()).not.toContainText('handling_damage');
+
+  // A draft made through the API, as the inspection form would save it.
+  const lookup = await browserApi(browser, `/api/store-manager/return-orders?order_number=${encodeURIComponent(orderNumber)}`);
+  expect(lookup.status).toBe(200);
+  const line = lookup.payload.data.order.items[0];
+  const created = await browserApi(browser, '/api/store-manager/return-visits', 'POST', {
+    order_number: orderNumber,
+    items: [{ product_cart_id: line.product_cart_id, unit_ordinal: line.units.length, decision: 'rejected', reason: 'other' }],
+  });
+  expect(created.status).toBe(201);
+  const visitId = created.payload.data.visit.id;
+
+  await app.open('/store/returns');
+  const drafts = main.getByRole('region', 'مسودات بانتظار التأكيد');
+  const draft = drafts.getByRole('article').filter({ hasText: orderNumber });
+  await expect(draft).toHaveCount(1, { timeout: 10_000 });
+  await draft.getByRole('button', 'حذف المسودة').tap();
+  const confirm = screen.getByRole('dialog', 'حذف مسودة الإرجاع');
+  await expect(confirm).toContainText('لا يتغير المخزون أو الخزينة');
+  await confirm.getByRole('button', 'حذف المسودة').tap();
+  await expect(main.getByRole('status').filter({ hasText: 'حُذفت مسودة الإرجاع' })).toBeVisible({ timeout: 10_000 });
+  await expect(draft).toHaveCount(0);
+  const remaining = await browserApi(browser, '/api/store-manager/return-visits');
+  expect(remaining.payload.data.drafts.map((visit) => visit.id)).not.toContain(visitId);
 });

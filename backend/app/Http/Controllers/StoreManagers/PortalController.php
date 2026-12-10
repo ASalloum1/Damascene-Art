@@ -173,6 +173,13 @@ class PortalController extends Controller
         }, 'Return draft updated successfully.', 'Unable to update return draft right now.');
     }
 
+    public function deleteReturnVisit(Request $request, int $visit): JsonResponse
+    {
+        return $this->respond($request, fn (Store $store): array => [
+            'visit_id' => $this->customerReturnService->deleteDraft($store, $visit),
+        ], 'Return draft deleted successfully.', 'Unable to delete return draft right now.');
+    }
+
     public function settlements(Request $request): JsonResponse
     {
         return $this->respond($request, fn (): array => $this->branchSettlementService->branchIndex($request->user()), 'Settlements retrieved successfully.', 'Unable to retrieve settlements right now.', needsStore: false);

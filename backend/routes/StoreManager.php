@@ -36,6 +36,7 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::post('pos/sales', [PortalController::class, 'confirmPosSale']);
     Route::post('return-visits', [PortalController::class, 'createReturnVisit']);
     Route::patch('return-visits/{visit}', [PortalController::class, 'updateReturnVisit']);
+    Route::delete('return-visits/{visit}', [PortalController::class, 'deleteReturnVisit'])->whereNumber('visit');
     Route::get('return-visits', [PortalController::class, 'returnVisits']);
     Route::get('return-orders', [PortalController::class, 'lookupReturnOrder']);
     Route::post('return-visits/{visit}/confirm', [PortalController::class, 'confirmReturnVisit']);

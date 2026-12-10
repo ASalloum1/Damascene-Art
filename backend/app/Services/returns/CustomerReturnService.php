@@ -262,6 +262,28 @@ class CustomerReturnService
         }
     }
 
+    /**
+     * Delete an unconfirmed draft of this branch with its unit decisions. A draft never moved
+     * stock or cash, so nothing else changes; its units can be inspected again in a new draft.
+     */
+    public function deleteDraft(Store $store, int $visitId): int
+    {
+        return DB::transaction(function () use ($store, $visitId): int {
+            $visit = CustomerReturnVisit::query()->whereKey($visitId)->where('store_id', $store->id)->lockForUpdate()->first();
+            if (! $visit) {
+                throw new HttpException(404, 'The return draft was not found.');
+            }
+            if ($visit->status !== 'draft') {
+                throw new HttpException(409, 'Only a draft return can be deleted.');
+            }
+
+            CustomerReturnVisitItem::query()->where('customer_return_visit_id', $visit->id)->delete();
+            $visit->delete();
+
+            return (int) $visit->id;
+        });
+    }
+
     /** @param array<string, mixed> $data @return array<string, mixed> */
     public function updateDraft(Store $store, int $visitId, array $data): array
     {
