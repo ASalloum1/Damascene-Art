@@ -69,3 +69,15 @@ test('a product that failed to load loads again from «إعادة المحاول
   await main.getByRole('button', 'إعادة المحاولة').tap();
   await expect(main.getByRole('heading', 'Copper Tray', { level: 1 })).toBeVisible({ timeout: 10_000 });
 });
+
+test('the breadcrumb category opens the product\'s own category', async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+
+  await app.open('/');
+  await openProduct(screen, 'Copper Tray');
+  await expect(main.getByRole('heading', 'Copper Tray', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await main.getByRole('navigation', 'مسار التنقل').getByRole('button', 'Traditional Gifts').tap();
+  await expect(browser).toHaveURL(/\/categories\/\d+$/, { timeout: 10_000 });
+  await expect(main.getByRole('heading', 'Traditional Gifts')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('button', 'Copper Tray')).toBeVisible({ timeout: 10_000 });
+});

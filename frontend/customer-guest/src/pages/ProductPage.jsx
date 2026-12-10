@@ -260,7 +260,11 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
   const breadcrumbItems = [
     { label: 'الرئيسية', pageId: 'home' },
     { label: 'المتجر', pageId: 'shop' },
-    { label: productData.category, pageId: 'category' },
+    {
+      label: productData.category,
+      pageId: 'category',
+      params: productData.categoryId ? { categoryId: productData.categoryId, categoryName: productData.category } : undefined,
+    },
     { label: productData.name, pageId: null },
   ];
 
