@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\admins;
 
+use App\Http\Controllers\Concerns\ManagesCoupons;
 use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
 use App\Models\Store;
@@ -18,6 +19,7 @@ use Illuminate\Http\Request;
 
 class PortalController extends Controller
 {
+    use ManagesCoupons;
     use ValidatesApiRequests;
 
     public function __construct(
@@ -623,61 +625,6 @@ class PortalController extends Controller
                 'order' => $this->backofficeService->updateOrderStatus($order, $data['status']),
             ];
         }, 'Order status updated successfully.', 'Unable to update order status right now.');
-    }
-
-    public function coupons(): JsonResponse
-    {
-        return $this->respond(fn (): array => [
-            'coupons' => $this->backofficeService->coupons(),
-        ], 'Coupons retrieved successfully.', 'Unable to retrieve coupons right now.');
-    }
-
-    public function storeCoupon(Request $request): JsonResponse
-    {
-        return $this->respond(function () use ($request): array {
-            $data = $this->validateApiRequest($request, [
-                'name' => ['required', 'string', 'max:255'],
-                'code' => ['required', 'string', 'max:255', 'unique:coupons,code'],
-                'type' => ['required', 'in:fixed,percentage'],
-                'value' => ['required', 'numeric', 'min:0'],
-                'audience' => ['required', 'in:public,vip'],
-                'customer_ids' => ['nullable', 'array'],
-                'customer_ids.*' => ['integer', 'exists:customers,id'],
-                'is_active' => ['nullable', 'boolean'],
-            ]);
-
-            return [
-                'coupon' => $this->backofficeService->createCoupon($request->user()->admin, $data, $request->user()),
-            ];
-        }, 'Coupon created successfully.', 'Unable to create coupon right now.', 201);
-    }
-
-    public function updateCoupon(Request $request, string $audience, int $coupon): JsonResponse
-    {
-        return $this->respond(function () use ($request, $audience, $coupon): array {
-            $data = $this->validateApiRequest($request, [
-                'name' => ['sometimes', 'string', 'max:255'],
-                'code' => ['sometimes', 'string', 'max:255'],
-                'type' => ['sometimes', 'in:fixed,percentage'],
-                'value' => ['sometimes', 'numeric', 'min:0'],
-                'customer_ids' => ['sometimes', 'array'],
-                'customer_ids.*' => ['integer', 'exists:customers,id'],
-                'is_active' => ['sometimes', 'boolean'],
-            ]);
-
-            return [
-                'coupon' => $this->backofficeService->updateCoupon($audience, $coupon, $data, $request->user()->admin),
-            ];
-        }, 'Coupon updated successfully.', 'Unable to update coupon right now.');
-    }
-
-    public function destroyCoupon(string $audience, int $coupon): JsonResponse
-    {
-        return $this->respond(function () use ($audience, $coupon): array {
-            $this->backofficeService->deleteCoupon($audience, $coupon);
-
-            return [];
-        }, 'Coupon deleted successfully.', 'Unable to delete coupon right now.');
     }
 
     public function messages(Request $request): JsonResponse

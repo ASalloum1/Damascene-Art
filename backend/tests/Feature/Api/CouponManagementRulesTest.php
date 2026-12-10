@@ -1,0 +1,202 @@
+<?php
+
+namespace Tests\Feature\Api;
+
+use App\Models\Store;
+use App\Models\StoreManager;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\CreatesPortalFixtures;
+use Tests\TestCase;
+
+class CouponManagementRulesTest extends TestCase
+{
+    use CreatesPortalFixtures;
+    use RefreshDatabase;
+
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public static function couponManagers(): array
+    {
+        return [
+            'admin' => ['admin'],
+            'online manager' => ['online-manager'],
+        ];
+    }
+
+    #[DataProvider('couponManagers')]
+    public function test_a_coupon_code_belongs_to_one_coupon_across_public_and_vip(string $prefix): void
+    {
+        [, $customer] = $this->createCustomer('vip-code@example.com');
+        $this->signInPortal($this->couponManager($prefix));
+
+        $this->postJson("/api/{$prefix}/coupons", $this->publicCoupon('SHARED10'))->assertCreated();
+        $this->postJson("/api/{$prefix}/coupons", $this->vipCoupon('shared10', $customer->id))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('code');
+
+        $this->postJson("/api/{$prefix}/coupons", $this->vipCoupon('VIPONLY', $customer->id))->assertCreated();
+        $this->postJson("/api/{$prefix}/coupons", $this->publicCoupon('VIPONLY'))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('code');
+        $this->postJson("/api/{$prefix}/coupons", $this->vipCoupon('VIPONLY', $customer->id))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('code');
+
+        $this->getJson("/api/{$prefix}/coupons")->assertOk()->assertJsonCount(2, 'data.coupons');
+    }
+
+    #[DataProvider('couponManagers')]
+    public function test_editing_a_coupon_rejects_another_coupons_code_but_keeps_its_own(string $prefix): void
+    {
+        [, $customer] = $this->createCustomer('vip-edit@example.com');
+        $this->signInPortal($this->couponManager($prefix));
+
+        $publicId = $this->postJson("/api/{$prefix}/coupons", $this->publicCoupon('SPRING5'))->json('data.coupon.id');
+        $vipId = $this->postJson("/api/{$prefix}/coupons", $this->vipCoupon('GOLD20', $customer->id))->json('data.coupon.id');
+
+        $this->putJson("/api/{$prefix}/coupons/public/{$publicId}", ['code' => 'gold20'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('code');
+        $this->putJson("/api/{$prefix}/coupons/vip/{$vipId}", ['code' => 'SPRING5'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('code');
+
+        $this->putJson("/api/{$prefix}/coupons/public/{$publicId}", ['code' => 'SPRING5', 'name' => 'Spring sale'])
+            ->assertOk()
+            ->assertJsonPath('data.coupon.name', 'Spring sale');
+        $this->putJson("/api/{$prefix}/coupons/vip/{$vipId}", ['code' => 'gold20', 'value' => 25])
+            ->assertOk()
+            ->assertJsonPath('data.coupon.code', 'GOLD20')
+            ->assertJsonPath('data.coupon.value', 25);
+    }
+
+    #[DataProvider('couponManagers')]
+    public function test_a_coupon_discount_is_positive_and_a_percentage_is_at_most_100(string $prefix): void
+    {
+        $this->signInPortal($this->couponManager($prefix));
+
+        $this->postJson("/api/{$prefix}/coupons", [...$this->publicCoupon('TOOMUCH'), 'value' => 150])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('value');
+        $this->postJson("/api/{$prefix}/coupons", [...$this->publicCoupon('NOTHING'), 'type' => 'fixed', 'value' => 0])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('value');
+
+        $couponId = $this->postJson("/api/{$prefix}/coupons", $this->publicCoupon('HALF50'))->json('data.coupon.id');
+
+        $this->putJson("/api/{$prefix}/coupons/public/{$couponId}", ['value' => 101])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('value');
+        $this->putJson("/api/{$prefix}/coupons/public/{$couponId}", ['type' => 'fixed', 'value' => 101])
+            ->assertOk()
+            ->assertJsonPath('data.coupon.value', 101);
+    }
+
+    #[DataProvider('couponManagers')]
+    public function test_a_vip_coupon_names_exactly_one_customer(string $prefix): void
+    {
+        [, $first] = $this->createCustomer('vip-first@example.com');
+        [, $second] = $this->createCustomer('vip-second@example.com');
+        $this->signInPortal($this->couponManager($prefix));
+
+        $this->postJson("/api/{$prefix}/coupons", [...$this->vipCoupon('NOBODY', $first->id), 'customer_ids' => []])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('customer_ids');
+        $this->postJson("/api/{$prefix}/coupons", [...$this->vipCoupon('TWOFOLK', $first->id), 'customer_ids' => [$first->id, $second->id]])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('customer_ids');
+
+        $vipId = $this->postJson("/api/{$prefix}/coupons", $this->vipCoupon('ONEFOLK', $first->id))->json('data.coupon.id');
+
+        $this->putJson("/api/{$prefix}/coupons/vip/{$vipId}", ['customer_ids' => [$first->id, $second->id]])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('customer_ids');
+        $this->putJson("/api/{$prefix}/coupons/vip/{$vipId}", ['customer_ids' => [$second->id]])
+            ->assertOk()
+            ->assertJsonPath('data.coupon.customer_ids', [$second->id]);
+    }
+
+    public function test_coupon_managers_list_active_customers_for_vip_coupons_and_branch_managers_cannot(): void
+    {
+        [, $active] = $this->createCustomer('vip-active@example.com');
+        [$suspendedUser] = $this->createCustomer('vip-suspended@example.com');
+        $suspendedUser->forceFill(['status' => 'suspended'])->save();
+        [$branchManager] = $this->createStoreManagerWithStore();
+
+        foreach (['admin' => $this->createAdmin('coupon-admin@example.com'), 'online-manager' => $this->createOnlineManager()] as $prefix => $manager) {
+            $this->signInPortal($manager);
+
+            $this->getJson("/api/{$prefix}/coupons/customers")
+                ->assertOk()
+                ->assertExactJson([
+                    'message' => 'Customers retrieved successfully.',
+                    'data' => ['customers' => [[
+                        'id' => $active->id,
+                        'name' => 'Rama Ali',
+                        'email' => 'vip-active@example.com',
+                    ]]],
+                ]);
+        }
+
+        $this->signInPortal($branchManager);
+        $this->getJson('/api/admin/coupons/customers')->assertForbidden();
+        $this->getJson('/api/online-manager/coupons/customers')->assertForbidden();
+    }
+
+    private function couponManager(string $prefix): User
+    {
+        return $prefix === 'admin'
+            ? $this->createAdmin('coupon-admin@example.com')
+            : $this->createOnlineManager();
+    }
+
+    private function createOnlineManager(): User
+    {
+        $user = User::query()->create([
+            'first_name' => 'Online',
+            'last_name' => 'Manager',
+            'email' => 'coupon-online@example.com',
+            'password' => 'password123',
+            'type' => 'online-manager',
+            'status' => 'active',
+        ]);
+        $profile = StoreManager::query()->create(['user_id' => $user->id, 'status' => 'active']);
+        Store::query()->where('system_key', 'online-store')->update(['store_manager_id' => $profile->id]);
+
+        return $user;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function publicCoupon(string $code): array
+    {
+        return [
+            'name' => 'Public '.$code,
+            'code' => $code,
+            'type' => 'percentage',
+            'value' => 50,
+            'audience' => 'public',
+            'is_active' => true,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function vipCoupon(string $code, int $customerId): array
+    {
+        return [
+            'name' => 'VIP '.$code,
+            'code' => $code,
+            'type' => 'fixed',
+            'value' => 20,
+            'audience' => 'vip',
+            'customer_ids' => [$customerId],
+            'is_active' => true,
+        ];
+    }
+}

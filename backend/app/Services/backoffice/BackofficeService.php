@@ -19,6 +19,7 @@ use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\SystemNotification;
 use App\Models\User;
+use App\Services\Auth\PortalActorAccess;
 use App\Services\Auth\RevokeUserCredentials;
 use App\Services\shared\NotificationService;
 use App\Services\shared\ProductImageGalleryService;
@@ -670,16 +671,10 @@ class BackofficeService
         $creatorUserId = $actor?->id ?? $admin?->user_id;
 
         if (($data['audience'] ?? 'public') === 'vip') {
-            $customerId = $data['customer_ids'][0] ?? null;
-
-            if (! $customerId) {
-                throw new HttpException(422, 'A VIP coupon requires at least one customer.');
-            }
-
             $coupon = SpecialCoupon::query()->create([
                 'admin_id' => $admin?->id,
                 'created_by_user_id' => $creatorUserId,
-                'customer_id' => $customerId,
+                'customer_id' => $data['customer_ids'][0],
                 'name' => $data['name'],
                 'code' => strtoupper($data['code']),
                 'type' => $data['type'],
@@ -709,13 +704,9 @@ class BackofficeService
      */
     public function updateCoupon(string $audience, int $couponId, array $data, ?Admin $admin = null): array
     {
-        if ($audience === 'vip') {
-            $coupon = SpecialCoupon::query()->find($couponId);
+        $coupon = $this->findCoupon($audience, $couponId);
 
-            if (! $coupon) {
-                throw new HttpException(404, 'Coupon not found.');
-            }
-
+        if ($coupon instanceof SpecialCoupon) {
             $coupon->forceFill([
                 'admin_id' => $coupon->admin_id ?? $admin?->id,
                 'customer_id' => $data['customer_ids'][0] ?? $coupon->customer_id,
@@ -727,12 +718,6 @@ class BackofficeService
             ])->save();
 
             return $this->mapCoupon($coupon->fresh(['admin.user', 'customer.user']), 'vip');
-        }
-
-        $coupon = Coupon::query()->find($couponId);
-
-        if (! $coupon) {
-            throw new HttpException(404, 'Coupon not found.');
         }
 
         $coupon->forceFill([
@@ -749,13 +734,62 @@ class BackofficeService
 
     public function deleteCoupon(string $audience, int $couponId): void
     {
-        $deleted = $audience === 'vip'
-            ? SpecialCoupon::query()->whereKey($couponId)->delete()
-            : Coupon::query()->whereKey($couponId)->delete();
+        $this->findCoupon($audience, $couponId)->delete();
+    }
 
-        if (! $deleted) {
+    public function findCoupon(string $audience, int $couponId): Coupon|SpecialCoupon
+    {
+        $coupon = match ($audience) {
+            'public' => Coupon::query()->find($couponId),
+            'vip' => SpecialCoupon::query()->find($couponId),
+            default => null,
+        };
+
+        if (! $coupon) {
             throw new HttpException(404, 'Coupon not found.');
         }
+
+        return $coupon;
+    }
+
+    /**
+     * Whether another coupon, public or VIP, already uses this code.
+     */
+    public function couponCodeTaken(string $code, ?string $exceptAudience = null, ?int $exceptId = null): bool
+    {
+        $normalized = strtoupper(trim($code));
+
+        return Coupon::query()
+            ->whereRaw('upper(code) = ?', [$normalized])
+            ->when($exceptAudience === 'public', fn ($query) => $query->whereKeyNot($exceptId))
+            ->exists()
+            || SpecialCoupon::query()
+                ->whereRaw('upper(code) = ?', [$normalized])
+                ->when($exceptAudience === 'vip', fn ($query) => $query->whereKeyNot($exceptId))
+                ->exists();
+    }
+
+    /**
+     * Active customers a VIP coupon can be issued to.
+     *
+     * @return array<int, array{id: int, name: string, email: string}>
+     */
+    public function couponCustomers(): array
+    {
+        return Customer::query()
+            ->with('user')
+            ->get()
+            ->filter(fn (Customer $customer): bool => $customer->user !== null
+                && $customer->user->type === 'customers'
+                && PortalActorAccess::isActive($customer->user))
+            ->map(fn (Customer $customer): array => [
+                'id' => $customer->id,
+                'name' => ApiPresenter::fullName($customer->user->first_name, $customer->user->last_name) ?: $customer->user->email,
+                'email' => $customer->user->email,
+            ])
+            ->sortBy(fn (array $customer): string => mb_strtolower($customer['name']))
+            ->values()
+            ->all();
     }
 
     /**

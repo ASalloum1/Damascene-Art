@@ -100,6 +100,7 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::post('order-fulfillment-tasks/{allocation}/shortage', [PortalController::class, 'reportOrderFulfillmentShortage']);
     Route::post('order-fulfillment-tasks/{allocation}/messages', [PortalController::class, 'addOrderFulfillmentMessage']);
     Route::get('coupons', [PortalController::class, 'coupons']);
+    Route::get('coupons/customers', [PortalController::class, 'couponCustomers']);
     Route::post('coupons', [PortalController::class, 'storeCoupon']);
     Route::put('coupons/{audience}/{coupon}', [PortalController::class, 'updateCoupon']);
     Route::delete('coupons/{audience}/{coupon}', [PortalController::class, 'destroyCoupon']);
