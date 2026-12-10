@@ -101,7 +101,7 @@ A review that nobody hid within 7 days of its submission, so it became public wi
 
 **Public reply**
 
-The store's answer to a review, public along with the review. A customer's later edit does not remove it. A hidden review takes none. In Arabic: الرد العلني.
+The store's answer to a review, public along with the review. A customer's later edit does not remove it. A hidden review takes none; one written before the review was hidden stays, seen by staff only, who may remove it but not change it until the review is published again. In Arabic: الرد العلني.
 _Avoid_: Reply, unqualified (staff can also email the customer a private reply, which is not public)
 
 **Moderation log**
