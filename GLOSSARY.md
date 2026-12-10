@@ -210,3 +210,10 @@ A stated reduction to the amount owed on a vendor invoice. It changes the outsta
 **Store expense**
 
 Cash a store pays for operating purchases that are not recorded against a vendor invoice.
+
+## Review analysis
+
+**Emotion analysis**
+
+The automatic reading of which of six emotions (joy, sadness, anger, fear, disgust, surprise) the text of a **Product review** or a **Store rating** expresses. A text with none of them is neutral, and one text may express several. Only the Admin and the **Online manager** see it; customers and store managers never do. The Arabic interface calls it تحليل المشاعر.
+_Avoid_: Sentiment analysis (it names positive or negative polarity, which this is not)
