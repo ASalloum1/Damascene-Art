@@ -659,9 +659,13 @@ export default function InternalMessagesWorkspace({
           <div>
             <h1 className="im-title">{english ? 'Messages' : 'الرسائل'}</h1>
             <p className="im-subtitle">
-              {english
-                ? 'Private manager-to-manager conversations with instant delivery and audit history.'
-                : 'محادثات داخلية خاصة بين المدراء بتسليم فوري وسجل ثابت للتدقيق.'}
+              {activeTab === 'support' && showSupportTab
+                ? (english
+                  ? 'Registered customers\' support conversations. Claim one before replying so replies do not clash.'
+                  : 'محادثات دعم الزبائن المسجّلين. استلم المحادثة قبل الرد حتى لا تتضارب الردود.')
+                : (english
+                  ? 'Private manager-to-manager conversations with instant delivery and audit history.'
+                  : 'محادثات داخلية خاصة بين المدراء بتسليم فوري وسجل ثابت للتدقيق.')}
             </p>
           </div>
         </div>
