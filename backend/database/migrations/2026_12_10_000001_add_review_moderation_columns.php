@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\ApiPresenter;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +24,16 @@ return new class extends Migration
                 $table->foreignId('public_reply_by')->nullable()->constrained('users')->nullOnDelete();
             });
 
+            // A review still waiting starts its window now, so none publishes itself
+            // before staff had the full window to see it (owner, ADR 0031). Decided
+            // reviews keep the date they were written.
+            $decided = array_merge(ApiPresenter::reviewStatusAliases('published'), ApiPresenter::reviewStatusAliases('rejected'));
+            DB::table($tableName)
+                ->whereNull('submitted_at')
+                ->where(fn ($waiting) => $waiting
+                    ->whereNull('status')
+                    ->orWhereRaw('LOWER(TRIM(status)) NOT IN ('.implode(', ', array_fill(0, count($decided), '?')).')', $decided))
+                ->update(['submitted_at' => now()]);
             DB::table($tableName)->whereNull('submitted_at')->update(['submitted_at' => DB::raw('created_at')]);
         }
 
