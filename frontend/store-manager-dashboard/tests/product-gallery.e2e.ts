@@ -109,6 +109,54 @@ test('an online manager adds a new card with an ordered gallery and an independe
   expect(persisted.map((image) => image.is_primary)).toEqual([false, true]);
 });
 
+// #243: the reorder route's per-entry rules answer on `order.<index>`, which gets the gallery's own copy too.
+test('the edit window explains a refused reorder entry in Arabic, never in the server text', { session: 'online-manager' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+
+  await usePreferences(app, browser, 'ar', 'light');
+  await browser.setViewport({ width: 1280, height: 800 });
+  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'إدارة المنتجات').tap();
+  await main.getByLabel('البحث').fill('Mosaic Mirror');
+  const productRow = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
+  await expect(productRow).toBeVisible({ timeout: 10_000 });
+  const productId = await browser.evaluate(async () => {
+    const response = await fetch('/api/online-manager/products', { headers: { Accept: 'application/json' } });
+    return (await response.json()).data.products.find((item: { name: string }) => item.name === 'Mosaic Mirror').id;
+  });
+
+  await productRow.getByRole('button', 'خيارات').tap();
+  await productRow.getByRole('menuitem', 'تعديل البطاقة').tap();
+  const gallery = screen.getByRole('dialog', 'تعديل بطاقة الصنف').getByRole('region', 'إدارة صور المنتج');
+  const initial = await savedGallery(browser, productId);
+  await expect(gallery.getByRole('article')).toHaveCount(initial.length, { timeout: 10_000 });
+  // Moving a photo needs two of them.
+  if (initial.length < 2) {
+    const [uploaded] = await Promise.all([
+      browser.waitForResponse(`**/api/online-manager/products/${productId}/images`),
+      gallery.getByLabel('اختيار صور المعرض').setInputFiles([PHOTO]),
+    ]);
+    expect(uploaded.status).toBeLessThan(300);
+  }
+  const count = Math.max(initial.length, 2);
+  await expect(gallery.getByRole('article')).toHaveCount(count);
+
+  const serverText = 'The order.0 field must be an integer.';
+  const reorderRoute = `**/api/online-manager/products/${productId}/images/reorder`;
+  await browser.route(reorderRoute, (route) => route.fulfill({
+    status: 422,
+    json: { message: serverText, errors: { 'order.0': [serverText] } },
+  }));
+  const [reorder] = await Promise.all([
+    browser.waitForResponse(reorderRoute),
+    gallery.getByRole('button', `تقديم الصورة ${count}`).tap(),
+  ]);
+  expect(reorder.status).toBe(422);
+  await expect(gallery.getByRole('alert')).toContainText('تغيّر المعرض في نافذة أخرى. راجع الصور المعروضة الآن ثم حاول مجدداً.');
+  await expect(gallery.getByRole('alert')).not.toContainText(serverText);
+  await browser.unroute(reorderRoute);
+  await expect(gallery.getByRole('article')).toHaveCount(count);
+});
+
 test('an online manager edits a saved gallery and adds a marketing scene in English dark mode', { session: 'online-manager' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
 
