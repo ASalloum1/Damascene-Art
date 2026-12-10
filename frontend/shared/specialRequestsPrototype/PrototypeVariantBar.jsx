@@ -17,6 +17,7 @@ const isTyping = (target) => target instanceof HTMLElement
  * @param current the active variant key
  * @param states optional `{ value, ar, en }[]` for the data-state select
  * @param withPreferences adds language and theme toggles (the storefront has no header control for them)
+ * @param clearCorner on phones, sits above a corner button (the storefront's chat button)
  */
 export default function PrototypeVariantBar({
   variants,
@@ -25,6 +26,7 @@ export default function PrototypeVariantBar({
   stateValue = 'ok',
   onStateChange,
   withPreferences = false,
+  clearCorner = false,
   children = null,
 }) {
   const { preferences, setPreference } = useAuthPreferences();
@@ -56,6 +58,7 @@ export default function PrototypeVariantBar({
   return createPortal(
     <div
       className={styles.bar}
+      data-clear-corner={clearCorner ? '' : undefined}
       role="toolbar"
       aria-label={english ? 'Prototype variants' : 'نسخ النموذج الأولي'}
       dir={english ? 'ltr' : 'rtl'}

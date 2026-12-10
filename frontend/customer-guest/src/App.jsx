@@ -44,6 +44,10 @@ const ReturnPolicyPage = lazy(() => import('./pages/ReturnPolicyPage.jsx'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage.jsx'));
 const VisualSearchPage = lazy(() => import('./pages/VisualSearchPage.jsx'));
 const SceneEditorPage = lazy(() => import('./pages/SceneEditor/SceneEditorPage.jsx'));
+// PROTOTYPE ONLY (#244): variant B's wholesale page, left out of production builds.
+const WholesalePagePrototype = import.meta.env.DEV
+  ? lazy(() => import('./pages/wholesalePrototype/WholesalePagePrototype.jsx'))
+  : NotFoundPage;
 import { ChatbotFab } from './components/ChatbotFab.jsx';
 const ChatbotDrawer = lazy(() => import('./components/chatbot/ChatbotDrawer.jsx').then(({ ChatbotDrawer }) => ({ default: ChatbotDrawer })));
 import styles from './App.module.css';
@@ -71,6 +75,7 @@ const pages = {
   'my-reviews': MyReviewsPage,
   tracking: TrackingPage,
   custom: CustomOrderPage,
+  wholesale: WholesalePagePrototype,
   faq: FAQPage,
   privacy: PrivacyPage,
   return: ReturnPolicyPage,

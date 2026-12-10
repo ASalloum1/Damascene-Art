@@ -1,5 +1,5 @@
 import { customerFetch } from '../api/customerAuth.js';
-import { useState, useRef, useEffect } from 'react';
+import { lazy, Suspense, useState, useRef, useEffect } from 'react';
 import { Paperclip, AlertCircle, CheckCircle, Sparkles } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
@@ -7,7 +7,15 @@ import { InputField } from '../components/InputField.jsx';
 import { Button } from '../components/Button.jsx';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import { readVariant, useLocationSearch } from '../../../shared/specialRequestsPrototype/prototypeUrl.js';
 import styles from './CustomOrderPage.module.css';
+
+// PROTOTYPE ONLY (#244): `?variant=A|B|C` swaps in a wholesale-request prototype in a
+// dev build. Without the param the page below renders exactly as before.
+const PROTOTYPE_VARIANTS = ['A', 'B', 'C'];
+const CustomOrderPrototype = import.meta.env.DEV
+  ? lazy(() => import('./wholesalePrototype/CustomOrderPrototype.jsx'))
+  : null;
 
 const SCENE_KEYS = [
   'damascene.scene.referenceImageUrl',
@@ -419,4 +427,13 @@ export function CustomOrderPage() {
   );
 }
 
-export default CustomOrderPage;
+// PROTOTYPE ONLY (#244): picks the prototype or the page; remove with the switcher.
+export default function CustomOrderRoute(props) {
+  const variant = readVariant(useLocationSearch(), PROTOTYPE_VARIANTS);
+  if (!variant || !CustomOrderPrototype) return <CustomOrderPage {...props} />;
+  return (
+    <Suspense fallback={null}>
+      <CustomOrderPrototype variant={variant} {...props} />
+    </Suspense>
+  );
+}

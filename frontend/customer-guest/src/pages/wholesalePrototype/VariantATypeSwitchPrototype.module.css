@@ -1,0 +1,45 @@
+/* PROTOTYPE ONLY (#244), variant A: the two request types as a large segmented switch. */
+
+.typeOption {
+  justify-content: flex-start;
+  gap: var(--space-3);
+  min-block-size: 64px;
+  padding: var(--space-3) var(--space-4);
+  text-align: start;
+}
+
+.typeIcon {
+  flex-shrink: 0;
+  color: var(--color-stone);
+}
+
+.typeOption:has(input:checked) .typeIcon {
+  color: var(--color-gold-dark);
+}
+
+.typeText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.typeText strong {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+}
+
+.typeText small {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  color: var(--color-stone);
+}
+
+@media (max-width: 520px) {
+  .typeOption {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+    padding: var(--space-3);
+  }
+}

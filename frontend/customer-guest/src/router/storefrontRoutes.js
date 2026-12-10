@@ -10,6 +10,8 @@ export const AUTH_REQUIRED_PAGES = new Set([
   'tracking',
   'custom',
   'scene-editor',
+  // PROTOTYPE ONLY (#244): the wholesale page of variant B.
+  'wholesale',
 ]);
 
 export const GUEST_ONLY_PAGES = new Set(['login', 'register']);
@@ -103,6 +105,7 @@ const PAGE_TITLES = {
   tracking: { ar: 'تتبع الطلب', en: 'Order Tracking' },
   wishlist: { ar: 'المفضلة', en: 'Wishlist' },
   custom: { ar: 'طلب مخصص', en: 'Custom Order' },
+  wholesale: { ar: 'طلبات الجملة', en: 'Wholesale requests' },
   about: { ar: 'من نحن', en: 'About Us' },
   contact: { ar: 'تواصل معنا', en: 'Contact Us' },
   faq: { ar: 'الأسئلة الشائعة', en: 'FAQ' },
@@ -197,6 +200,13 @@ export function parseStorefrontLocation(rawPathname = '/', rawSearch = '', histo
   const pathname = normalizePathname(rawPathname);
   const query = searchToObject(rawSearch);
 
+  // PROTOTYPE ONLY (#244): /wholesale exists only as `?variant=B` in a dev build;
+  // without it the path stays unknown, as before. `?.` keeps Node tests working.
+  if (pathname === '/wholesale') {
+    const prototype = Boolean(import.meta.env?.DEV) && String(query.variant ?? '').toUpperCase() === 'B';
+    return { pageId: prototype ? 'wholesale' : 'not-found', params: null, query };
+  }
+
   const staticPageId = STATIC_PATH_TO_PAGE[pathname];
   if (staticPageId) {
     if (staticPageId === 'search') {
@@ -286,6 +296,8 @@ export function buildStorefrontUrl(pageId, params = null) {
     const tab = VALID_SCENE_TABS.has(params?.tab) ? params.tab : 'upload';
     return tab === 'catalog' ? '/scene-editor?tab=catalog' : '/scene-editor';
   }
+  // PROTOTYPE ONLY (#244): keep the variant so a sign-in round trip lands on the page.
+  if (pageId === 'wholesale') return '/wholesale?variant=B';
   if (pageId === 'shop' && params?.search) {
     return `/shop${params.search}`;
   }
@@ -317,6 +329,7 @@ export function formatStorefrontTitle(pageId, { language = 'ar', entityTitle = '
 
 export function getActiveNavId(pageId) {
   if (pageId === 'product' || pageId === 'category') return 'shop';
+  if (pageId === 'wholesale') return 'custom'; // PROTOTYPE ONLY (#244)
   if (['home', 'shop', 'scene-editor', 'custom', 'about', 'contact'].includes(pageId)) {
     return pageId;
   }

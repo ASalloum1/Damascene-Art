@@ -106,4 +106,5 @@
   .arrow { inline-size: 30px; block-size: 30px; }
   .toggle { padding: 6px 8px; }
   .stateField select { max-inline-size: 96px; }
+  .bar[data-clear-corner] { inset-block-end: 92px; } /* above the 56px chat button at 24px */
 }
