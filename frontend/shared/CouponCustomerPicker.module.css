@@ -1,4 +1,4 @@
-/* PROTOTYPE (#96): VIP customer field of coupon variants B and C.
+/* VIP customer field of the coupon form (#96, approved variant B).
    Tokens limited to those both apps define. */
 .picker {
   margin: 0;
@@ -132,16 +132,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.card {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--color-gold-alpha-40);
-  border-radius: var(--radius-md);
-  background: var(--color-gold-bg);
 }
 
 .note {

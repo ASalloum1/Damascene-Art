@@ -1,5 +1,5 @@
-// PROTOTYPE (#96): the coupons screen's state and API calls, lifted out of
-// CouponsWorkspace.jsx (variant A) so variants B and C share them unchanged.
+// The coupons screen's state and API calls (list, VIP customers, save,
+// status, delete), kept apart from its layout.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   EMPTY_COUPON_FORM,

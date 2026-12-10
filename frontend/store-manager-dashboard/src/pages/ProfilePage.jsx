@@ -14,28 +14,16 @@ import {
   passwordFormError,
   passwordPayload,
   passwordStrength,
-  profileDisplayName,
   profileFormErrors,
   profileFormFromProfile,
   profileInitials,
   profileJoinedMonth,
-  profileMemberSince,
   profilePayload,
   profileSaveErrors,
   staffProfileCopy,
 } from '../../../shared/staffProfile.mjs';
-import PrototypeVariantSwitcher from '../../../shared/PrototypeVariantSwitcher.jsx';
-import usePrototypeVariant from '../../../shared/usePrototypeVariant.js';
-import { ProfileHeaderFactsStrip, ProfileHeaderMasthead } from './ProfileHeaderVariants.jsx';
+import ProfileHeader from './ProfileHeader.jsx';
 import styles from './ProfilePage.module.css';
-
-// PROTOTYPE (#96): header variants; A is the header already built below.
-const HEADER_VARIANT_KEYS = ['A', 'B', 'C'];
-const HEADER_VARIANTS = [
-  { key: 'A', name: 'Header card (current)' },
-  { key: 'B', name: 'Facts strip' },
-  { key: 'C', name: 'Masthead, no card' },
-];
 
 function PasswordStrengthBar({ password, labels }) {
   const strength = passwordStrength(password);
@@ -82,7 +70,6 @@ export default function ProfilePage() {
   const { user } = useAuth();
   const { request } = useStoreManager();
   const { preferences } = useAuthPreferences();
-  const [headerVariant, setHeaderVariant] = usePrototypeVariant(HEADER_VARIANT_KEYS);
   const english = preferences.language === 'en';
   const copy = staffProfileCopy(english);
   const role = user?.role === 'online-manager' ? 'online-manager' : 'store-manager';
@@ -195,44 +182,11 @@ export default function ProfilePage() {
 
   const profile = loadState.profile;
   const initials = profileInitials(profile);
-  const since = profileMemberSince(profile?.registered_at, english);
   const joined = profileJoinedMonth(profile?.registered_at, english);
 
   return (
     <div className={styles.page}>
-      {/* Profile Header (PROTOTYPE #96: variants B and C) */}
-      {headerVariant === 'B' ? (
-        <ProfileHeaderFactsStrip profile={profile} role={role} copy={copy} initials={initials} joined={joined} />
-      ) : headerVariant === 'C' ? (
-        <ProfileHeaderMasthead profile={profile} role={role} copy={copy} initials={initials} joined={joined} />
-      ) : (
-        <div className={styles.profileHeader}>
-          <div className={styles.avatarCircle} aria-hidden="true">
-            <span className={styles.avatarInitials}>{initials}</span>
-          </div>
-          <div className={styles.profileInfo}>
-            <h2 className={styles.profileName}>{profileDisplayName(profile)}</h2>
-            <p className={styles.profileEmail} dir="ltr">{profile?.email}</p>
-            <dl className={styles.profileMeta}>
-              <div className={styles.profileFact}>
-                <dt className="visually-hidden">{copy.role}</dt>
-                <dd className={styles.profileRole}>{copy.roles[role]}</dd>
-              </div>
-              {profile?.store?.name ? (
-                <div className={styles.profileFact}>
-                  <dt className={styles.profileFactLabel}>{copy.store}</dt>
-                  <dd className={styles.profileFactValue}>{profile.store.name}</dd>
-                </div>
-              ) : null}
-              {since ? (
-                <div className={styles.profileFact}>
-                  <dd className={styles.profileSince}>{since}</dd>
-                </div>
-              ) : null}
-            </dl>
-          </div>
-        </div>
-      )}
+      <ProfileHeader profile={profile} role={role} copy={copy} initials={initials} joined={joined} />
 
       {/* Section 1: Personal Info */}
       <div className={styles.card}>
@@ -341,7 +295,6 @@ export default function ProfilePage() {
           </div>
         </div>
       </div>
-      <PrototypeVariantSwitcher variants={HEADER_VARIANTS} current={headerVariant} onChange={setHeaderVariant} />
     </div>
   );
 }
