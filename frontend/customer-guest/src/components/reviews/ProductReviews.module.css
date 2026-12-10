@@ -183,6 +183,26 @@
   color: var(--color-navy);
 }
 
+/* The list failed to load: centred like the empty state, without its frame. */
+.listError {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-8) var(--space-4);
+  text-align: center;
+  color: var(--color-stone-mid);
+  font-size: var(--font-size-sm);
+}
+
+.listError p {
+  margin: 0;
+}
+
+.listError > svg {
+  color: var(--color-error);
+}
+
 /* Summary figure (average + stars + count) */
 .figure {
   display: flex;
