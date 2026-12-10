@@ -4,7 +4,7 @@ This register is the shared input for the design-conformance batches #159 to #16
 
 - **Pinned start commit:** `sandbox` at [`39e9ad5f159806081b17bef438c9ebbaf43cdef0`](https://github.com/ASalloum1/Damascene-Art/commit/39e9ad5f159806081b17bef438c9ebbaf43cdef0) (2026-12-10, merge of PR #246).
 - **Conditional scope, settled by fact at that commit:**
-  - #96 is merged (PR #242, merge `c5d63aecd64acc1b6798067a87f3ba9c728f37ef`), so the account, profile, finance and coupon screens it wired are in scope now.
+  - #96 is merged (PR #242, merge `c5d63aecd64acc1b6798067a87f3ba9c728f37ef`), so the account, profile, finance and coupon screens it wired are in scope now. No batch names the coupons screen (GAP-04, Q2).
   - #230 is merged (PR #246, merge `39e9ad5f159806081b17bef438c9ebbaf43cdef0`).
   - The spec 127 approved-design repair is merged (PR #155, merge `7f9c2adf9339a84874ec6ab329e898aded3d1b89`).
   - #122 (review-analysis screens) is **open** and its PR #241 is unmerged; its prototype ticket #238 has no approval. #168 therefore **excludes** the review-analysis screens.
@@ -113,6 +113,8 @@ Text-only decisions that govern screens with no prototype: [#58](https://github.
 - «أصداء الرضا» as the home section name: now «آراء زبائننا» (ADR 0031).
 - The customer sign-in page's «نسيت كلمة المرور؟», Google and Facebook links ([#96](https://github.com/ASalloum1/Damascene-Art/issues/96#issuecomment-7594475341)).
 - Every prototype's `?variant=` switcher, role/language/theme switcher bars, `empty=1` toggles and stand-in data.
+- Arabic-Indic digits (٠–٩) wherever an older reference shows them (for example the notification count in `R-EXP`, and `R-A`, `R-INV`, `R-QR`): replaced by 0–9 everywhere ([#57](https://github.com/ASalloum1/Damascene-Art/issues/57#issuecomment-7189786741)).
+- Admin sidebars with 12 items in `R-HOME` and earlier references: 13 items since ADR 0019 (`R-192`).
 
 ## Screen register by batch
 
@@ -256,9 +258,9 @@ Sources: #128/#106/#107, [#60](https://github.com/ASalloum1/Damascene-Art/issues
 | --- | --- | --- | --- | --- | --- |
 | B166-01 | «تواصل معنا» `/contact` | customer, visitor | signed-in only start of a support conversation; text with optional photo ≤ 5 MB; visitor sees the sign-in path (chatbot stays for visitors); errors | No prototype. Text: #60 §2 | unverified |
 | B166-02 | Customer's support follow-up | customer | the reply shows as «فريق الدعم»; reopen on a new customer message; live delivery | No prototype. Text: #60 §2 | unverified |
-| B166-03 | «دعم الزبائن» tab `/admin/messages?tab=support` | admin | list grouped by claim («تنتظر الاستلام», «مستلمة منك», «مع زميل», «مغلقة»); start dialog with photo C (drop zone, «تغيير», «إزالة», photo-only first message); «إغلاق» alone in the thread header; claim / take over / release bar above the reply box; closed banner with «إعادة فتح» | `R-SUP` `/admin/messages?tab=support&variant=B` | partly `matches` (see matrix) |
-| B166-04 | «دعم الزبائن» tab `/store/messages?tab=support` | online | as B166-03; colleague-locked banner | `R-SUP` | partly `matches` (see matrix) |
-| B166-05 | «المحادثات الداخلية» tab `/admin/messages?tab=internal` | admin | private one-to-one list and thread; start a conversation with any active manager; fulfilment-task messages with tag and link; icon-only send; one-level reply row; unread counts per tab and thread | Text: #60 §3–§4; `R-SUP` for the send button and reply row | partly `matches` (see matrix) |
+| B166-03 | «دعم الزبائن» tab `/admin/messages?tab=support` | admin | list grouped by claim («تنتظر الاستلام», «مستلمة منك», «مع زميل», «مغلقة»); start dialog with photo C (drop zone, «تغيير», «إزالة», photo-only first message); «إغلاق» alone in the thread header; claim / take over / release bar above the reply box; closed banner with «إعادة فتح» | `R-SUP` `/admin/messages?tab=support&variant=B` | `AL-P` and `ED-P` list `matches`; rest unverified (see matrix) |
+| B166-04 | «دعم الزبائن» tab `/store/messages?tab=support` | online | as B166-03; colleague-locked banner | `R-SUP` | unverified (1280 evidence only, see matrix) |
+| B166-05 | «المحادثات الداخلية» tab `/admin/messages?tab=internal` | admin | private one-to-one list and thread; start a conversation with any active manager; fulfilment-task messages with tag and link; icon-only send; one-level reply row; unread counts per tab and thread | Text: #60 §3–§4; `R-SUP` for the send button and reply row | unverified (1280 evidence only, see matrix) |
 | B166-06 | «المحادثات الداخلية» `/store/messages?tab=internal` | online | as B166-05 | as B166-05 | unverified |
 | B166-07 | «الرسائل» `/store/messages` (internal only) | branch | as B166-05 without the support tab; fulfilment messages for its branch only | as B166-05 | unverified |
 | B166-08 | Image attachments | admin, online, branch, customer | preview, keyboard-accessible viewer, too-large error, loading | Text: #60 §4 | unverified |
@@ -358,12 +360,12 @@ Every app's E2E config starts its own stack on free ports with a seeded database
 
 ## Coverage matrix
 
-Every row and every cell is `unverified` except the cells below. Existing evidence counts only when its pair is committed in this repository, its cell is one of the eight base cells, and the rendering files did not change between the captured app commit and `39e9ad5f`.
+Every row and every cell is `unverified` except the cells below. Existing evidence counts only when its pair is committed in this repository, its cell is one of the eight base cells, and the page's own rendering files did not change between the captured app commit and `39e9ad5f`. Shared token or chrome changes since a capture are listed with its row; they are #179 material unless they change the concept.
 
 | Row | Cell or state | Status | Evidence |
 | --- | --- | --- | --- |
-| B159-12 | `AL-P` (original composition, one action row) | `matches` | [spec 127 pair](../spec-127-design-review/404-mobile.png), app `ffaa533dd55b83c0366032f037f25b85c4fddd34`; `NotFoundPage.jsx` and its CSS are unchanged up to `39e9ad5f` |
-| B166-03 | `AL` at 1280 and 1024 (unclaimed, colleague, closed, start dialog empty and too-large), `AL-P` list, `ED-P` list | concept match at 1280/1024 does not fill `AL-D`; `AL-P` and `ED-P` list `matches` | [#230 pairs](../issue-230-upload-gaps/comparison/), app tree `d98bfb76`, reviewed by a separate agent ([#230 report](../issue-230-upload-gaps/README.md#design-comparison-layout-b-and-photo-c)) |
+| B159-12 | `AL-P` (original composition, one action row), visitor | `matches` | [spec 127 pair](../spec-127-design-review/404-mobile.png), app `ffaa533dd55b83c0366032f037f25b85c4fddd34`; `NotFoundPage.jsx` and its CSS are unchanged up to `39e9ad5f`; since then `App.jsx` (+33 −2) and `Navbar.module.css` (+6 −1) changed around it |
+| B166-03 | `AL` at 1280 and 1024 (unclaimed, colleague, closed, start dialog empty and too-large), `AL-P` list, `ED-P` list | concept match at 1280/1024 does not fill `AL-D`; `AL-P` and `ED-P` list `matches` | [#230 pairs](../issue-230-upload-gaps/comparison/), app tree `d98bfb765a3efbd08564958b21c353b677e8f3c0`, reviewed by a separate agent ([#230 report](../issue-230-upload-gaps/README.md#design-comparison-layout-b-and-photo-c)); since then only the secondary-text token (`#6A625C`, owner-approved in #96) and the linked-record labels (`supportInboxText.js`) changed in the support and Messages files |
 | B166-04 | `AL` at 1280 (locked banner, colleague preview) | does not fill `AL-D`; recorded as prior concept evidence | [#230 pair](../issue-230-upload-gaps/comparison/online-manager-1280-ar-light-locked.jpg) |
 | B166-05 | reply row on the internal tab, `AL` at 1280 | does not fill `AL-D`; recorded as prior concept evidence | [#230 pair](../issue-230-upload-gaps/comparison/admin-1280-ar-light-internal-reply-row.jpg) |
 | B159-05, B165-01 | `ED-P` closed sidebar, branch home | `unverified` (stale) | [spec 127 pair](../spec-127-design-review/manager-home-mobile.png) at `d5faf2b27e5ea6817bcdd9d8ab854832f17237b1`; `DailyWorkbench.jsx` (+418 lines) and the sidebar CSS changed since |
@@ -425,4 +427,11 @@ Not opened for this register: `R-A`, `R-INV`, `R-QR` (its concepts are carried b
 
 ### Real-app start check
 
-Pending: one scratch E2E run per reference, queued behind the shared E2E lock.
+Each real-app reference was archived from its commit (`backend`, `frontend`, `tools` and `ai-services/scene-generation/app/themes.py`, which the stack reads for its scene stand-in) into a temporary folder, installed with `composer install` and the Admin panel's `npm ci`, and opened by one scratch E2E test run through that commit's own Admin E2E config (fresh `E2E_DATABASE_PATH`, shared lock, `--exclude-tag live-model`, no retries). The test signs in as the seeded admin, opens the page at 1440×900, waits for the prototype's variant toolbar and one label, and saves a screenshot. The test file stayed in the temporary folder.
+
+| Ref | Commit | Page | Result |
+| --- | --- | --- | --- |
+| `R-SUP` | `dda614cd` | `/messages?tab=support&variant=B` (served at the app root in the E2E stack) | Passed (1 test, 5.5 s). «الرسائل» with the «دعم الزبائن» tab selected, the empty support list, and the variant bar naming layout B («صندوق مرتّب حسب الاستلام») and photo C. Covers #166. |
+| `R-RM` | `b2d2aaef` | `/reviews?variant=B` | Pending at the time of this commit. |
+
+The store-dashboard side of these real-app references (the online manager's pages) and the customer side (`R-CR`, `R-PC`) were not started for this register; the store dashboard's install also applies its ZXing patch, which this check did not exercise.
