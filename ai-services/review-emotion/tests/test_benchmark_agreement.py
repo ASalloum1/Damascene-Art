@@ -127,10 +127,11 @@ def test_sample_ignores_the_primary_labellers_labels(test_folder):
     assert json.loads((test_folder / "sample.json").read_text())["ids"] == first
 
 
-def test_sample_is_refused_before_the_dev_freeze(tmp_path):
+def test_sample_is_refused_before_the_dev_freeze(tmp_path, capsys):
     with pytest.raises(SystemExit) as exc:
         agreement.main(["sample"])
     assert exc.value.code == 2
+    assert "dev split is not frozen" in capsys.readouterr().err
 
 
 # ---------- report and adjudication ----------

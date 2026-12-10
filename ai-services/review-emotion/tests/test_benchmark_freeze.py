@@ -139,10 +139,11 @@ def test_freeze_refuses_incomplete_inputs(dev, tmp_path, breakage):
     assert "dev" not in json.loads((tmp_path / "manifest.json").read_text() if (tmp_path / "manifest.json").exists() else "{}").get("splits", {})
 
 
-def test_test_split_is_refused_before_the_dev_freeze(tmp_path):
+def test_test_split_is_refused_before_the_dev_freeze(tmp_path, capsys):
     with pytest.raises(SystemExit) as exc:
         freeze.main(["--split", "test"])
     assert exc.value.code == 2
+    assert "dev split is not frozen" in capsys.readouterr().err
 
 
 def test_a_guideline_change_after_the_dev_freeze_needs_a_change_log_entry(dev):
