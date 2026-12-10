@@ -11,7 +11,9 @@ Apply the global `AGENTS.md` first. This file adds repository-specific guidance.
 | `frontend/Admin-panel/` | Admin panel (React + Vite) |
 | `frontend/store-manager-dashboard/` | Physical store-manager and online-manager dashboards (React + Vite); the role selects its own protected route group and navigation. |
 | `ai-services/` | Python 3.12 FastAPI services: `damascene-chatbot/`, `visual-search/`, `scene-generation/`, plus the `serve_all.py` gateway |
+| `ai-services/review-emotion/` | The #134 review emotion analysis experiment, not a service: corpus loaders, splits, metrics, the TF-IDF baseline and benchmark scoring. Corpora and benchmark items stay outside the repo in `REVIEW_EMOTION_DATA_DIR`. |
 | `docs/` | Requirements, API reference (`docs/api.md`), agent workflows (`docs/agents/`), approved design references, audits and QA evidence |
+| `docs/academic/` | English research write-ups for the AIU graduation report (`review-emotion/` for #134) |
 | `decisions/` | Architecture decision records |
 | `package.json`, `tools/dev/` | Root commands that run the whole application (`npm run dev`, `stop`, `doctor`, `secrets:sync`) |
 | `.github/workflows/ci.yml` | CI for pull requests to `sandbox` and `main` |
