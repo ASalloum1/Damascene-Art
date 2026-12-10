@@ -2652,6 +2652,8 @@ Update body for `PUT /admin/users/{user}`:
 }
 ```
 
+Every field is optional. A field left out keeps its value; `phone` and `address` sent as `null` or `""` are cleared. For a store manager, `store_id` moves the manager to that store and releases any store it managed before; `"store_id": null` («بدون متجر») leaves the manager without a store.
+
 Status body for `POST /admin/users/{user}/status`:
 
 ```json
@@ -2717,7 +2719,7 @@ Create body for `POST /admin/stores`:
 }
 ```
 
-Update body for `PUT /admin/stores/{store}` is the same, but all fields may be partial.
+Update body for `PUT /admin/stores/{store}` is the same, but all fields may be partial. A field left out keeps its value, and `description`, `email`, `phone`, and `address` sent as `null` or `""` are cleared. The status toggle changes only `status`.
 
 Status body for `POST /admin/stores/{store}/status`:
 
