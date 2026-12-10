@@ -11,6 +11,11 @@ const SOURCE = 'tests/fixtures/reference.png';
 const MAX_PHOTO_BYTES = laravelMaxBytes(10240);
 const SUPPORT_PHOTO_BYTES = laravelMaxBytes(5120);
 
+/** The sizes of the photos a message response says the server stored. */
+async function storedPhotoSizes(response) {
+  return (await response.json()).data.message.attachments.map((photo: { size_bytes: number }) => photo.size_bytes);
+}
+
 async function openCustomOrder({ app, screen }) {
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
@@ -106,6 +111,7 @@ test('a customer sends a support request and a reply, each with a photo at the s
     main.getByRole('button', 'إرسال المراسلة').tap(),
   ]);
   expect(request.status).toBe(201);
+  expect(await storedPhotoSizes(request)).toEqual([SUPPORT_PHOTO_BYTES]);
   await expect(main.getByText('صورة القطعة المتضررة مرفقة.').first()).toBeVisible({ timeout: 10_000 });
 
   await main.getByLabel('ملف صورة الرد').setInputFiles(realSizePhoto(SOURCE, 'support-reply-max.png', SUPPORT_PHOTO_BYTES));
@@ -115,5 +121,6 @@ test('a customer sends a support request and a reply, each with a photo at the s
     main.getByRole('button', 'إرسال', { exact: true }).tap(),
   ]);
   expect(reply.status).toBe(201);
+  expect(await storedPhotoSizes(reply)).toEqual([SUPPORT_PHOTO_BYTES]);
   await expect(main.getByText('وهذه صورة ثانية من زاوية أخرى.').first()).toBeVisible({ timeout: 10_000 });
 });

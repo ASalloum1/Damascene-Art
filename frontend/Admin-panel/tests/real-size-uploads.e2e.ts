@@ -16,6 +16,11 @@ const SOURCE = 'tests/fixtures/gallery-landscape.png';
 const MESSAGE_PHOTO_BYTES = laravelMaxBytes(5120);
 const SCENE_PHOTO_BYTES = laravelMaxBytes(10240);
 
+/** The sizes of the photos a message response says the server stored. */
+async function storedPhotoSizes(response) {
+  return (await response.json()).data.message.attachments.map((photo: { size_bytes: number }) => photo.size_bytes);
+}
+
 async function openArabic({ app, browser }) {
   await browser.setViewport({ width: 1280, height: 900 });
   await app.open('/?real-size-uploads=initial');
@@ -199,6 +204,7 @@ test('an admin sends a support reply with a photo at the size limit', { session:
     screen.getByRole('button', 'إرسال').tap(),
   ]);
   expect(reply.status).toBe(201);
+  expect(await storedPhotoSizes(reply)).toEqual([MESSAGE_PHOTO_BYTES]);
   await expect(screen.getByRole('button', /فتح معاينة الصورة/).first()).toBeVisible({ timeout: 10_000 });
 });
 
@@ -217,6 +223,7 @@ test('an admin sends an internal message with a photo at the size limit', { sess
     screen.getByRole('button', 'إرسال').tap(),
   ]);
   expect(sent.status).toBe(201);
+  expect(await storedPhotoSizes(sent)).toEqual([MESSAGE_PHOTO_BYTES]);
   await expect(screen.getByText(text).first()).toBeVisible({ timeout: 10_000 });
 });
 
