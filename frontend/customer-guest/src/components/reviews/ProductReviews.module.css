@@ -264,6 +264,12 @@
   gap: var(--space-5);
 }
 
+/* A jump to the section or to the own review stops below the fixed navbar. */
+.bSection,
+.bPanel {
+  scroll-margin-block-start: calc(var(--navbar-height) + var(--space-4));
+}
+
 .bGrid {
   display: grid;
   grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
