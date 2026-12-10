@@ -175,7 +175,8 @@ export default function StaffHeaderControls({
                   {english ? 'No notifications right now.' : 'لا توجد إشعارات حالياً.'}
                 </p>
               ) : (
-                notifications.slice(0, 12).map((notification) => {
+                // Every notification is listed; the list scrolls (#243).
+                notifications.map((notification) => {
                   const bodyText = notification.description || notification.message || notification.body || '';
                   return (
                     <button

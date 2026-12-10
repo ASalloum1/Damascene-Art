@@ -278,3 +278,21 @@ test('#243 failed reads of one or all branch notifications say so', { session: '
   await expect(screen.getByRole('alert').filter({ hasText: 'تعذّر تعليم الإشعار كمقروء، أعد المحاولة.' })).toBeVisible();
   await expect(unreadBell).toBeVisible();
 });
+
+test('#243 every unread branch notification is reachable from the bell, not only the latest 12', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await stubNotifications(browser, 'store-manager', Array.from({ length: 15 }, (_, index) => ({
+    id: 990301 + index,
+    type: 'alert',
+    title: `إشعار فرع متتابع ${index + 1}#`,
+    link: '/store/daily-log',
+  })));
+  await app.open('/store/');
+  await expect(screen.getByRole('button', 'الإشعارات (15 غير مقروءة)')).toBeVisible({ timeout: 15_000 });
+
+  await screen.getByRole('button', /^الإشعارات/).tap();
+  const popover = screen.getByRole('dialog', 'لوحة الإشعارات');
+  await expect(popover.getByRole('button').filter({ hasText: 'إشعار فرع متتابع' })).toHaveCount(15);
+  await popover.getByRole('button').filter({ hasText: 'إشعار فرع متتابع 15#' }).tap();
+  await expect(browser).toHaveURL(/\/store\/daily-log$/, { timeout: 10_000 });
+});
