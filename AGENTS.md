@@ -97,3 +97,7 @@ their readiness, read `docs/agents/triage-labels.md`.
 Single-context: root `GLOSSARY.md` and shared ADRs in `decisions/`.
 Before codebase exploration or domain and architecture work,
 read `docs/agents/domain.md`.
+When the owner settles a term, rule, or decision during a run, load
+`domain-modeling` and record it as that file's
+[Record decisions during a run](docs/agents/domain.md#record-decisions-during-a-run)
+describes, before opening the PR.
