@@ -112,6 +112,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/staff/scene/marketing` | Admin or online-manager marketing editor, and add-window scene drafts (admin, online manager, store manager); requires the staff session and an allowed actor type. |
 | `POST` | `/staff/scene/marketing/{draft}/save` | Approve and publish a marketing draft created by the same admin or online manager. |
 | `POST` | `/customers/scene/customer-edit` | Customer site scene editor (`src/api/sceneEditor.js`, `generateCustomerEdit`). Customer session, rate-limited. |
+| `GET` | `/customers/scene/customer-edits` | Scene editor «توليداتي السابقة» (`listRecentCustomerEdits`): the customer's last 3 saved edits whose image still exists. Customer session. |
 | `POST` | `/customers/scene/customer-edit/{id}/used-in-order` | Customer scene editor hand-off. Customer session and scene ownership required. |
 
 ### Admin
@@ -579,6 +580,7 @@ Configuration in `backend/.env`:
 | `SCENE_SERVICE_TIMEOUT` | Optional, seconds, default `180`. Keep it above the service's `GEMINI_TIMEOUT_SECONDS` (`170`), so a slow image ends in the service, not in Laravel after Gemini has billed it. The default model (Flash Lite at `high` thinking) took 14 to 18 s per image in the live round and 36 to 60 s, once over 120 s, on 2026-12-08. |
 | `SCENE_CUSTOMER_EDIT_PER_MINUTE` | Optional, default `5`: image edits per customer per minute. |
 | `SCENE_CUSTOMER_EDIT_PER_DAY` | Optional, default `30`: image edits per customer per day. Every edit is billed by Google. |
+| `SCENE_CUSTOMER_EDIT_LIST_PER_MINUTE` | Optional, default `30`: reads of `GET /customers/scene/customer-edits` per customer per minute, on a budget of their own. |
 | `SCENE_STAFF_PER_MINUTE` | Optional, default `5`: staff scene generations per user per minute, shared by `/staff/scene/marketing` and the branch `/store-manager/product-requests/{id}/scene`. |
 | `SCENE_STAFF_PER_DAY` | Optional, default `60`: staff scene generations per user per day, on the same shared budget. |
 
@@ -659,6 +661,32 @@ Success `200` (exactly these two fields):
 The stored file keeps the real image type of the returned bytes, and the service reports that type in `image_mime`. The service re-encodes a customer edit as JPEG until it fits 2 MB (ADR 0026's output cap; the custom-order form accepts up to 10 MB); Laravel refuses a larger one with `503` and stores nothing.
 
 Possible errors: `401`, `403`, `422`, `429`, `503`.
+
+### GET `/customers/scene/customer-edits`
+
+The customer's last 3 saved edits, newest first, for the scene editor's «توليداتي السابقة» strip. The editor reads it on open and after every generation, so an edit that finished after the customer left the page still shows. An edit whose image file is gone from the `public` disk is skipped, and the next older edit takes its place. Three is a display limit: older edits stay saved, since one may back a custom order.
+
+Auth: customer cookie session (only the customer's own edits)
+
+Rate limit: `SCENE_CUSTOMER_EDIT_LIST_PER_MINUTE` (default 30) per customer, separate from the 30 a minute that the themes and used-in-order routes share.
+
+Success `200` (each edit has exactly these three fields; the model name and token counts stay on the server):
+
+```json
+{
+  "edits": [
+    {
+      "id": 12,
+      "image_url": "http://127.0.0.1:8000/storage/scenes/customer-edits/35327596-95f9-4db8-9339-c2cc6c3da847.jpg",
+      "prompt": "ضع القطعة على طاولة رخامية في ضوء الصباح"
+    }
+  ]
+}
+```
+
+A customer with no edits gets `{ "edits": [] }`.
+
+Possible errors: `401`, `403`, `429`.
 
 ### POST `/customers/scene/customer-edit/{id}/used-in-order`
 

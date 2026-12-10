@@ -24,6 +24,22 @@ Write multiline bodies to a temporary file and pass `--body-file`.
 When a skill says "publish to the issue tracker", create a GitHub issue.
 When it says "fetch the relevant ticket", read the issue with its comments.
 
+## Blocking edges and findings
+
+These rules apply to every ticket, inside a Wayfinder map or not.
+
+- **Block only on a real gate.** Add a native blocked-by edge only when
+  the ticket cannot start without the blocker's output: its code, data,
+  decision, or approved design. Leave a shared file, a preferred order,
+  or "better after" unblocked; parallel runs settle those at merge time.
+- **Native edges are the only ordering.** A ticket body states scope and
+  acceptance criteria. Start gates and execution order live in native
+  edges, except for the `Blocked by:` fallback below.
+- **Fix in-scope findings in the run that found them.**
+- **Keep out-of-scope findings off the critical path.** Record each one as
+  a new issue (with the owner's approval) or as a line in the PR. It gets
+  no blocked-by edge to or from the core work and is scheduled after it.
+
 ## Pull requests as a triage surface
 
 **PRs as a request surface: no.**
@@ -55,9 +71,10 @@ skill catalog; its template is authoritative.
   `Part of #<map-number>` at the top of its body.
 - Ticket labels: `wayfinder:research`, `wayfinder:prototype`,
   `wayfinder:grilling`, or `wayfinder:task`.
-- Blocking: use native issue dependencies,
+- Blocking: follow [Blocking edges and findings](#blocking-edges-and-findings).
+  Use native issue dependencies,
   `gh issue edit <child-number> --add-blocked-by <blocker-number>`.
-  If unavailable, put `Blocked by: #<number>, #<number>` at the top
+  Only if they are unavailable, put `Blocked by: #<number>, #<number>` at the top
   of the child's body. All blockers must be closed before work starts.
 - Frontier: inspect the map's open children and their blockers.
   Choose the first unassigned, unblocked child in map order.

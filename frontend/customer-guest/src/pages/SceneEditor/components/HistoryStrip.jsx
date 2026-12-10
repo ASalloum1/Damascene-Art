@@ -1,14 +1,12 @@
-// HistoryStrip — session-only thumbnail strip below the ResultPanel.
+// HistoryStrip — «توليداتي السابقة», the thumbnail strip below the ResultPanel.
 //
-// Behavior (SCENE_GENERATION_BUILD_SPEC.md §11.2 lines 1192-1193, §11.3):
-//   - After every successful generation, the previously-current result is
-//     prepended to `history` (handled by the page).
-//   - History is capped at 6 items; oldest are dropped (handled by the
-//     page).
-//   - Clicking a thumbnail restores that item as `currentResult` — no
+// Behavior (owner decision on #231, 2026-12-09, replacing the session-only
+// history of SCENE_GENERATION_BUILD_SPEC.md §11.2 and §11.3):
+//   - The page reads the customer's last 3 saved generations from the
+//     server, newest first, on open and after every generation, so they
+//     survive leaving the page and refreshing it.
+//   - Clicking a thumbnail shows that item as `currentResult` — no
 //     re-fetch, the image_url is already present.
-//   - Wiped on refresh / unmount (history is page-state only, never
-//     persisted).
 //
 // This component is presentation-only: receives `items` and an
 // `onRestore(item)` callback.

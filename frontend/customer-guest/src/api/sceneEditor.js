@@ -11,6 +11,7 @@
 // Endpoints implemented here:
 //   POST {API_BASE}/api/scene/customer-edit
 //   POST {API_BASE}/api/scene/customer-edit/{id}/used-in-order
+//   GET  {API_BASE}/api/customers/scene/customer-edits   («توليداتي السابقة», docs/api.md)
 //
 // The 200 envelope on `/customer-edit` is two fields exactly: `id` and
 // `image_url`. Anything else the backend leaks through is allowlist-scrubbed
@@ -171,8 +172,32 @@ export async function markCustomerEditUsedInOrder(id) {
   return await res.json(); // { ok: true }
 }
 
+// ─── GET /api/customers/scene/customer-edits ────────────────────────────
+//
+// «توليداتي السابقة»: the customer's latest saved edits (the server sends at
+// most 3), newest first, as `{ edits: [{ id, image_url, prompt }] }`. An edit
+// the page left mid-generation is here once the server has saved it. The
+// caller scrubs each item to its allowlist, as for `/customer-edit`.
+
+/**
+ * @param {{ signal?: AbortSignal }} [args]
+ * @returns {Promise<object[]>} the `edits` array.
+ */
+export async function listRecentCustomerEdits({ signal } = {}) {
+  const url = `${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.sceneCustomerEdits}`;
+  const res = await customerFetch(url, { headers: buildAuthHeaders(), signal });
+  if (!res.ok) {
+    const err = new Error(`http_${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
+  const payload = await res.json();
+  return Array.isArray(payload?.edits) ? payload.edits : [];
+}
+
 export default {
   generateCustomerEdit,
+  listRecentCustomerEdits,
   markCustomerEditUsedInOrder,
   validateImage,
 };

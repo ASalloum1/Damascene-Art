@@ -1,7 +1,8 @@
 // SceneEditorPage — customer-side AI image edit shell.
 //
-// Orchestrates source selection, prompt entry, generation, history, and
-// the special-order handoff. Network calls live in `src/api/sceneEditor.js`;
+// Orchestrates source selection, prompt entry, generation, «توليداتي
+// السابقة» (the customer's last saved generations), and the special-order
+// handoff. Network calls live in `src/api/sceneEditor.js`;
 // rendering live in `./components/*`. State machine is intentionally flat
 // (no reducer) — the page has only ~7 booleans and the wiring is easier to
 // audit when each is its own useState.
@@ -9,6 +10,7 @@
 // Contract anchors (verbatim — do NOT drift):
 //   - POST  /api/scene/customer-edit                     (§2.1 of integration)
 //   - POST  /api/scene/customer-edit/{id}/used-in-order  (§2.2 of integration)
+//   - GET   /api/customers/scene/customer-edits          (docs/api.md)
 //   - sessionStorage keys: damascene.scene.referenceImageUrl
 //                          damascene.scene.referenceImageId
 //                          damascene.scene.referenceImagePrompt   (§5)
@@ -22,7 +24,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { SectionHeader } from '../../components/SectionHeader.jsx';
-import { generateCustomerEdit, validateImage } from '../../api/sceneEditor.js';
+import { generateCustomerEdit, listRecentCustomerEdits, validateImage } from '../../api/sceneEditor.js';
 import { customerKeepalive, primeCustomerCsrf } from '../../api/customerAuth.js';
 import { useGenerateThrottle } from '../../utils/throttle.js';
 import { API_CONFIG } from '../../config/api.config.js';
@@ -41,12 +43,14 @@ import styles from './SceneEditor.module.css';
 // allowlist is the contract: only these keys are allowed to reach state
 // or render. Anything else (cost_usd, tokens_*, model, provider, prompt
 // echo, budget_remaining, latency_ms, server-side paths, language,
-// status, etc.) is dropped silently.
-const ALLOWED = ['id', 'image_url'];
-function scrubResult(payload) {
+// status, etc.) is dropped silently. A saved generation also carries the
+// customer's own prompt, which the special-order handoff sends on.
+const GENERATION_FIELDS = ['id', 'image_url'];
+const SAVED_GENERATION_FIELDS = ['id', 'image_url', 'prompt'];
+function scrubResult(payload, allowed = GENERATION_FIELDS) {
   if (!payload || typeof payload !== 'object') return null;
   const scrubbed = Object.fromEntries(
-    Object.entries(payload).filter(([k]) => ALLOWED.includes(k)),
+    Object.entries(payload).filter(([k]) => allowed.includes(k)),
   );
   if (
     import.meta.env?.DEV &&
@@ -55,13 +59,11 @@ function scrubResult(payload) {
     // eslint-disable-next-line no-console
     console.warn(
       '[SceneEditor] response contained extra keys; scrubbed for privacy:',
-      Object.keys(payload).filter((k) => !ALLOWED.includes(k)),
+      Object.keys(payload).filter((k) => !allowed.includes(k)),
     );
   }
   return scrubbed;
 }
-
-const HISTORY_MAX = 6;
 
 export default function SceneEditorPage({ onNavigate, onReplaceUrl, params }) {
   const { preferences } = useAuthPreferences();
@@ -76,9 +78,10 @@ export default function SceneEditorPage({ onNavigate, onReplaceUrl, params }) {
   const [prompt, setPrompt] = useState('');
   const [generating, setGenerating] = useState(false);
   const [currentResult, setCurrentResult] = useState(null);
-  const [history, setHistory] = useState([]);
+  const [previousGenerations, setPreviousGenerations] = useState([]);
   const [error, setError] = useState(null);
   const generationOperationRef = useRef(null);
+  const previousGenerationsRequestRef = useRef(null);
 
   const { remaining: throttleRemaining, isThrottled, start: startThrottle } = useGenerateThrottle(5);
 
@@ -91,6 +94,40 @@ export default function SceneEditorPage({ onNavigate, onReplaceUrl, params }) {
     generationOperationRef.current = null;
     operation?.controller.abort();
   }, []);
+
+  // ─── «توليداتي السابقة» ──────────────────────────────────────────────
+  //
+  // Read from the server on open and after every generation, so a scene that
+  // finished after the customer left (or refreshed) is still here. The server
+  // sends at most 3 (SceneController::RECENT_CUSTOMER_EDITS). Each read
+  // aborts the one before it, so a slow first read never overwrites a newer
+  // list. A failed read leaves the strip as it was.
+  const loadPreviousGenerations = useCallback(async () => {
+    previousGenerationsRequestRef.current?.abort();
+    const controller = new AbortController();
+    previousGenerationsRequestRef.current = controller;
+    try {
+      const edits = await listRecentCustomerEdits({ signal: controller.signal });
+      if (controller.signal.aborted) return;
+      setPreviousGenerations(
+        edits
+          .map((edit) => scrubResult(edit, SAVED_GENERATION_FIELDS))
+          .filter((edit) => edit?.image_url),
+      );
+    } catch (err) {
+      if (controller.signal.aborted) return;
+      console.error('[SceneEditor] loadPreviousGenerations failed:', err);
+    } finally {
+      if (previousGenerationsRequestRef.current === controller) {
+        previousGenerationsRequestRef.current = null;
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    loadPreviousGenerations();
+    return () => previousGenerationsRequestRef.current?.abort();
+  }, [loadPreviousGenerations]);
 
   // Switching tabs also clears the other side's selection so source state
   // is never ambiguous when handleGenerate runs.
@@ -187,14 +224,9 @@ export default function SceneEditorPage({ onNavigate, onReplaceUrl, params }) {
         throw new Error('invalid_response');
       }
 
-      // Push the previous result into history (cap at HISTORY_MAX, drop
-      // oldest). Session-only — never persisted.
-      setHistory((prev) => {
-        if (!currentResult) return prev;
-        const next = [currentResult, ...prev];
-        return next.slice(0, HISTORY_MAX);
-      });
-      setCurrentResult(scrubbed);
+      // The result keeps the prompt that made it, for the special-order handoff.
+      setCurrentResult({ ...scrubbed, prompt });
+      loadPreviousGenerations();
     } catch (err) {
       if (!isCurrentOperation()) return;
       if (sourceType === 'catalog' && !generationStarted) {
@@ -216,7 +248,7 @@ export default function SceneEditorPage({ onNavigate, onReplaceUrl, params }) {
     uploadFile,
     catalogProductId,
     prompt,
-    currentResult,
+    loadPreviousGenerations,
     startThrottle,
     t,
     english,
@@ -245,7 +277,7 @@ export default function SceneEditorPage({ onNavigate, onReplaceUrl, params }) {
       );
       sessionStorage.setItem(
         'damascene.scene.referenceImagePrompt',
-        String(prompt ?? ''),
+        String(currentResult.prompt ?? ''),
       );
     } catch {
       // Storage quota or private-mode failure — proceed anyway; the custom
@@ -258,26 +290,17 @@ export default function SceneEditorPage({ onNavigate, onReplaceUrl, params }) {
 
     // 3. Navigate.
     onNavigate?.('custom');
-  }, [currentResult, prompt, onNavigate]);
+  }, [currentResult, onNavigate]);
 
-  // ─── History thumbnail click — restore as currentResult ───────────────
+  // ─── Previous generation click — show it as currentResult ─────────────
   //
-  // We do NOT re-fetch — the image_url is already there. Per §11.2 the
-  // restored item also moves the displaced currentResult into history so
-  // the user can flip between two states.
-  const handleRestoreHistory = useCallback(
-    (item) => {
-      if (!item?.image_url) return;
-      setHistory((prev) => {
-        const filtered = prev.filter((h) => h.id !== item.id);
-        if (currentResult) return [currentResult, ...filtered].slice(0, HISTORY_MAX);
-        return filtered;
-      });
-      setCurrentResult(item);
-      setError(null);
-    },
-    [currentResult],
-  );
+  // We do NOT re-fetch — the image_url is already there. The strip keeps the
+  // server's order, so the customer can flip between saved generations.
+  const handleRestoreHistory = useCallback((item) => {
+    if (!item?.image_url) return;
+    setCurrentResult(item);
+    setError(null);
+  }, []);
 
   return (
     <div className={styles.page} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}>
@@ -342,7 +365,7 @@ export default function SceneEditorPage({ onNavigate, onReplaceUrl, params }) {
               t={t}
               english={english}
             />
-            <HistoryStrip items={history} onRestore={handleRestoreHistory} t={t} />
+            <HistoryStrip items={previousGenerations} onRestore={handleRestoreHistory} t={t} />
           </section>
         </div>
       </div>
