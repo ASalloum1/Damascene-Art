@@ -53,7 +53,8 @@ test('admin uses shared customer support inbox proactively, switches fulfillment
   await startDialog.getByLabel('موضوع الدعم').fill('Proactive Order Check 2026');
   await startDialog.getByLabel('الرسالة الأولى للدعم').fill('Hello from Stores Director support.');
 
-  // A failed start shows the server's reason inside the dialog, above its backdrop, and keeps what was typed.
+  // A failed start explains itself in Arabic inside the dialog, above its backdrop, never in the
+  // server's text (#243), and keeps what was typed.
   const startRoute = /\/api\/staff\/support-conversations$/;
   await browser.route(startRoute, async (route) => {
     if (route.request.method === 'POST') {
@@ -63,7 +64,8 @@ test('admin uses shared customer support inbox proactively, switches fulfillment
     await route.continue();
   });
   await startDialog.getByRole('button', 'بدء المحادثة').tap();
-  await expect(startDialog.getByRole('alert')).toHaveText('Support is unavailable right now.', { timeout: 10_000 });
+  await expect(startDialog.getByRole('alert')).toHaveText('تعذّر بدء محادثة الدعم.', { timeout: 10_000 });
+  await expect(startDialog.getByText('Support is unavailable right now.')).toHaveCount(0);
   await expect(startDialog.getByLabel('موضوع الدعم')).toHaveValue('Proactive Order Check 2026');
   await browser.unroute(startRoute);
 

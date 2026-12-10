@@ -337,3 +337,26 @@ test('online manager claims shared support thread reflected to admin, while bran
   // Anchored: the «Closed» group's toggle also contains "Close".
   await expect(screen.getByRole('button', /^Close$/)).toHaveCount(0);
 });
+
+// #243: a failed support request shows Arabic copy, never the server's English text.
+test('the support inbox explains a failed load in Arabic, never in the server text', { session: 'online-manager' }, async ({ app, browser, screen }) => {
+  let failing = true;
+  const serverText = 'Unable to retrieve support conversations right now.';
+  const inboxRoute = /\/api\/staff\/support-conversations(\?|$)/;
+  await browser.route(inboxRoute, async (route) => {
+    if (route.request.method === 'GET' && failing) {
+      await route.fulfill({ status: 503, json: { message: serverText } });
+      return;
+    }
+    await route.continue();
+  });
+
+  await app.open('/store/messages?tab=support');
+  const banner = screen.getByRole('alert').filter({ hasText: 'إعادة المحاولة' });
+  await expect(banner).toContainText('تعذّر تحميل صندوق الدعم.', { timeout: 15_000 });
+  await expect(screen.getByText(serverText)).toHaveCount(0);
+  failing = false;
+  await banner.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(banner).toHaveCount(0);
+  await browser.unroute(inboxRoute);
+});
