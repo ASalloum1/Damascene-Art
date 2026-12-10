@@ -1,0 +1,250 @@
+/* ── Quick rating inside the prompt ───────────────────── */
+.quick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  flex: 1;
+}
+
+.quickHead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.question {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.6;
+  color: var(--color-navy);
+  text-wrap: balance;
+}
+
+.hint {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-stone-mid);
+}
+
+.reveal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-width: 520px;
+  animation: reveal 360ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.noteLabel {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-stone-mid);
+}
+
+.note {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1.5px solid var(--color-cream-deep);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  color: var(--color-navy);
+  font: inherit;
+  font-size: var(--font-size-base);
+  caret-color: var(--color-gold-dark);
+}
+
+.note::placeholder {
+  color: var(--color-stone-mid);
+}
+
+.note:focus-visible {
+  outline: none;
+  border-color: var(--color-gold);
+  box-shadow: var(--glow-gold);
+}
+
+.error {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-error);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.textButton {
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-stone-mid);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--color-stone-light);
+  cursor: pointer;
+}
+
+.textButton:hover:not(:disabled) {
+  color: var(--color-navy);
+}
+
+.textButton:focus-visible {
+  outline: none;
+  box-shadow: var(--glow-gold);
+}
+
+.textButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.thanks {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  flex: 1;
+  color: var(--color-success);
+  animation: reveal 360ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.thanks p {
+  margin: 0;
+  flex: 1;
+  min-width: 200px;
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-sm);
+  color: var(--color-navy);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .thanks {
+    animation: none;
+  }
+}
+
+/* ── Floating prompt ───────────────────────────────── */
+.toast {
+  position: fixed;
+  z-index: 1500;
+  inset-block-end: var(--space-6);
+  inset-inline-start: var(--space-6);
+  width: min(360px, calc(100vw - 32px));
+  padding: var(--space-4) var(--space-5);
+  padding-inline-end: var(--space-10);
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
+  box-shadow: var(--shadow-xl);
+  border: 1px solid var(--color-gold-alpha-25);
+  animation: rise 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}
+
+.toastClose {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-end: var(--space-2);
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--color-stone-mid);
+  cursor: pointer;
+}
+
+.toastClose:hover {
+  background: var(--color-cream-mid);
+}
+
+.toastClose:focus-visible {
+  outline: none;
+  box-shadow: var(--glow-gold);
+}
+
+@media (max-width: 640px) {
+  .toast {
+    inset-inline: var(--space-3);
+    width: auto;
+    /* Full width on a phone, so it sits above the chatbot button (48px at 20px). */
+    inset-block-end: calc(var(--space-3) + 72px);
+  }
+}
+
+/* ── Row slot in «طلباتي» ─────────────────────────────── */
+.rowSlot {
+  flex-basis: 100%;
+  padding-block-start: var(--space-3);
+  border-block-start: 1px dashed var(--color-cream-deep);
+  background: none;
+}
+
+.rowAction {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-gold-alpha-35);
+  border-radius: var(--radius-full);
+  background: var(--color-white);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-gold-dark);
+  cursor: pointer;
+}
+
+.rowAction:hover {
+  background: var(--color-gold-alpha-08);
+}
+
+.rowAction:focus-visible {
+  outline: none;
+  box-shadow: var(--glow-gold);
+}
+
+.rowRated {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+
+.rowLabel {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-stone-mid);
+}

@@ -1,42 +1,21 @@
 import { customerFetch } from '../api/customerAuth.js';
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { ImageIcon, Heart, ShoppingCart, Check, Star, AlertCircle } from 'lucide-react';
+import { ImageIcon, Heart, ShoppingCart, Check, AlertCircle } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { Breadcrumb } from '../components/Breadcrumb.jsx';
 import { Badge } from '../components/Badge.jsx';
-import { StarRating } from '../components/StarRating.jsx';
 import { QuantitySelector } from '../components/QuantitySelector.jsx';
 import { Button } from '../components/Button.jsx';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { ProductCard } from '../components/ProductCard.jsx';
-import { InputField } from '../components/InputField.jsx';
+import { ProductRatingSlot, ProductReviewsSlot } from '../components/reviews/ProductReviews.jsx';
+import { OWN_REVIEW_ID } from '../components/reviews/reviewCopy.js';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { fetchProductReviews, fetchSimilarProducts } from '../api/catalogApi.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import styles from './ProductPage.module.css';
-
-function toArabicNumerals(input) {
-  const map = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-  return String(input).replace(/\d/g, (d) => map[Number(d)]);
-}
-
-/** dd/mm/yyyy in Arabic-Indic digits, the date format the review cards use. */
-function formatReviewDate(iso) {
-  const date = iso ? new Date(iso) : null;
-  if (!date || Number.isNaN(date.getTime())) return '';
-  const pad = (value) => String(value).padStart(2, '0');
-  return toArabicNumerals(`${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`);
-}
-
-const REVIEW_ERRORS = {
-  401: 'انتهت صلاحية الجلسة، يرجى تسجيل الدخول مجدداً',
-  403: 'يمكنك تقييم المنتج بعد استلام طلب يحتويه',
-  404: 'هذا المنتج لم يعد متاحاً للتقييم',
-  422: 'تحقّق من التقييم والنص ثم أعد المحاولة',
-  429: 'محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة',
-};
 
 export function ProductPage({ onNavigate, onCartChange, onTitleChange, params }) {
   const { preferences } = useAuthPreferences();
@@ -52,12 +31,6 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
   const [addToCartMessage, setAddToCartMessage] = useState('');
   const [isAddingToWishlist, setIsAddingToWishlist] = useState(false);
   const [wishlistMessage, setWishlistMessage] = useState('');
-  const [reviewRating, setReviewRating] = useState(0);
-  const [reviewHoverRating, setReviewHoverRating] = useState(0);
-  const [reviewText, setReviewText] = useState('');
-  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
-  const [reviewSubmitMessage, setReviewSubmitMessage] = useState('');
-  const [reviewSubmitStatus, setReviewSubmitStatus] = useState('idle'); // 'idle' | 'success' | 'error'
   // Keyed by product so a list for the previous product never shows on the next one.
   const [similar, setSimilar] = useState({ productId: null, products: [] });
   const similarProducts = similar.productId === activeProductId ? similar.products : [];
@@ -66,12 +39,12 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
   const [reviewsLoad, setReviewsLoad] = useState({ productId: null, key: null, status: 'loading', summary: null, reviews: [] });
   const [reviewsKey, setReviewsKey] = useState(0);
   const reviewsCurrent = reviewsLoad.productId === activeProductId && reviewsLoad.key === reviewsKey;
-  const reviewsStatus = reviewsCurrent ? reviewsLoad.status : 'loading';
-  const reviewSummary = reviewsCurrent ? reviewsLoad.summary : null;
-  const productReviews = reviewsCurrent ? reviewsLoad.reviews : [];
+  // The header rating and the reviews section read this one load (ADR 0031).
+  const reviews = reviewsCurrent ? reviewsLoad : { status: 'loading', summary: null, reviews: [] };
   const thumbnailsRef = useRef(null);
 
   const isLoggedIn = Boolean(session.user);
+  const customerKey = session.user?.id ?? 'guest';
 
   const fetchProductDetails = useCallback(async (signal) => {
     if (!activeProductId) {
@@ -253,64 +226,6 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
     }
   };
 
-  const handleSubmitReview = async () => {
-    if (!activeProductId) {
-      setReviewSubmitStatus('error');
-      setReviewSubmitMessage('خطأ: لم يتم تحديد المنتج');
-      return;
-    }
-
-    setIsSubmittingReview(true);
-    setReviewSubmitMessage('');
-    setReviewSubmitStatus('idle');
-
-    try {
-      const url = `${baseUrl}/api/customers/products/${activeProductId}/reviews`;
-      const response = await customerFetch(
-        url,
-        buildRequestInit({
-          method: 'POST',
-
-          body: JSON.stringify({ rating: reviewRating, text: reviewText.trim() }),
-        }),
-      );
-
-      if (!response.ok) {
-        let backendMessage = '';
-        try {
-          const errorData = await response.json();
-          backendMessage = errorData?.message || '';
-        } catch {
-          // ignore JSON parse failures
-        }
-
-        if (!REVIEW_ERRORS[response.status]) {
-          console.error('ProductPage: review submit failed', { productId: activeProductId, status: response.status, message: backendMessage });
-        }
-        setReviewSubmitStatus('error');
-        setReviewSubmitMessage(REVIEW_ERRORS[response.status] || 'تعذّر إرسال التقييم، حاول لاحقاً');
-        return;
-      }
-
-      // 201 is a first review; 200 edits the customer's one review, which goes back to moderation.
-      setReviewSubmitStatus('success');
-      setReviewSubmitMessage(
-        response.status === 201
-          ? 'شكراً لك! سيتم نشر تقييمك بعد المراجعة'
-          : 'تم تحديث تقييمك، وسيظهر بعد المراجعة',
-      );
-      setReviewRating(0);
-      setReviewText('');
-      setTimeout(() => setReviewSubmitMessage(''), 4000);
-      reloadReviews();
-    } catch {
-      setReviewSubmitStatus('error');
-      setReviewSubmitMessage('تعذّر إرسال التقييم، حاول لاحقاً');
-    } finally {
-      setIsSubmittingReview(false);
-    }
-  };
-
   // Thumbnail keyboard navigation: ArrowLeft / ArrowRight (RTL-aware), Home, End
   const handleThumbnailsKeyDown = (e) => {
     if (!productData?.images?.length) return;
@@ -450,12 +365,7 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
           <h1 className={styles.productTitle}>{productData.name}</h1>
 
           <div className={styles.ratingWrap}>
-            {/* The same average and count as the reviews below (ADR 0031). */}
-            {reviewsStatus === 'ready' ? (
-              <StarRating rating={reviewSummary?.average ?? 0} reviewCount={reviewSummary?.count ?? 0} size="md" />
-            ) : reviewsStatus === 'loading' ? (
-              <Skeleton variant="row" width="140px" height="20px" />
-            ) : null}
+            <ProductRatingSlot reviews={reviews} />
           </div>
 
           <div className={styles.priceBlock}>
@@ -518,137 +428,17 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
         </div>
       </div>
 
-      {/* ── Add Review ── */}
-      <section className={styles.addReview} aria-labelledby="add-review-heading">
-        <SectionHeader title="أضف تقييمك" align="start" />
-
-        {!isLoggedIn ? (
-          <div className={styles.loginPrompt}>
-            <p>سجّل دخول لتترك تقييمك</p>
-            <Button variant="outline" onClick={() => onNavigate?.('login')}>
-              تسجيل الدخول
-            </Button>
-          </div>
-        ) : (
-          <form
-            className={styles.reviewForm}
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleSubmitReview();
-            }}
-          >
-            <div className={styles.ratingRow}>
-              <span className={styles.ratingLabel}>تقييمك:</span>
-              <div
-                className={styles.starInput}
-                role="radiogroup"
-                aria-label="اختر التقييم بالنجوم"
-                onMouseLeave={() => setReviewHoverRating(0)}
-              >
-                {[1, 2, 3, 4, 5].map((n) => {
-                  const filled = (reviewHoverRating || reviewRating) >= n;
-                  return (
-                    <button
-                      key={n}
-                      type="button"
-                      role="radio"
-                      aria-checked={reviewRating === n}
-                      aria-label={`${toArabicNumerals(n)} من ٥ نجوم`}
-                      className={styles.starBtn}
-                      onClick={() => setReviewRating(n)}
-                      onMouseEnter={() => setReviewHoverRating(n)}
-                      onFocus={() => setReviewHoverRating(n)}
-                      onBlur={() => setReviewHoverRating(0)}
-                      disabled={isSubmittingReview}
-                    >
-                      <Star
-                        size={28}
-                        fill={filled ? 'var(--color-gold)' : 'none'}
-                        stroke={filled ? 'var(--color-gold)' : 'var(--color-stone-light)'}
-                        strokeWidth={1.5}
-                      />
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <InputField
-              textarea
-              rows={4}
-              label="ملاحظاتك"
-              placeholder="شاركنا انطباعك عن المنتج..."
-              value={reviewText}
-              onChange={(e) => setReviewText(e.target.value.slice(0, 500))}
-              disabled={isSubmittingReview}
-            />
-            <div className={styles.charCounter}>
-              {toArabicNumerals(reviewText.length)} / {toArabicNumerals(500)}
-            </div>
-
-            <div className={styles.submitRow}>
-              <Button
-                type="submit"
-                variant="primary"
-                disabled={
-                  reviewRating === 0 ||
-                  reviewText.trim().length < 10 ||
-                  reviewText.length > 500 ||
-                  isSubmittingReview
-                }
-              >
-                {isSubmittingReview ? 'جاري الإرسال...' : 'إرسال التقييم'}
-              </Button>
-            </div>
-
-            {reviewSubmitMessage && (
-              <p
-                className={
-                  reviewSubmitStatus === 'success'
-                    ? styles.statusSuccess
-                    : styles.statusError
-                }
-                role="status"
-                aria-live="polite"
-              >
-                {reviewSubmitMessage}
-              </p>
-            )}
-          </form>
-        )}
-      </section>
-
-      {/* ── Reviews ── */}
-      {/* Published reviews, and those nobody hid within 7 days (GET products/{id}/reviews). */}
-      <section className={styles.reviews} aria-label="تقييمات العملاء" aria-busy={reviewsStatus === 'loading'}>
-        <SectionHeader title="تقييمات العملاء" align="start" />
-        {reviewsStatus === 'loading' ? (
-          <div className={styles.skeletonStack}>
-            <Skeleton variant="card" height="96px" count={2} />
-          </div>
-        ) : reviewsStatus === 'error' ? (
-          <EmptyState
-            title="تعذّر تحميل التقييمات"
-            actionLabel="إعادة المحاولة"
-            onAction={reloadReviews}
-          />
-        ) : productReviews.length === 0 ? (
-          <EmptyState title="لا توجد تقييمات لهذا المنتج بعد" />
-        ) : (
-          productReviews.map((review, index) => (
-            <article key={`${review.submittedAt}-${index}`} className={styles.reviewCard}>
-              <div className={styles.reviewHeader}>
-                <div>
-                  <p className={styles.reviewName}>{review.author ?? 'زبون'}</p>
-                  <StarRating rating={review.rating} size="sm" />
-                </div>
-                <span className={styles.reviewDate}>{formatReviewDate(review.submittedAt)}</span>
-              </div>
-              {review.text ? <p className={styles.reviewText}>{review.text}</p> : null}
-            </article>
-          ))
-        )}
-      </section>
+      {/* ── Reviews (#96, approved variant B) ── */}
+      <ProductReviewsSlot
+        key={`${activeProductId}:${customerKey}`}
+        productId={activeProductId}
+        reviews={reviews}
+        onReload={reloadReviews}
+        isLoggedIn={isLoggedIn}
+        onSignIn={() => onNavigate?.('login', null, {
+          returnTo: { pageId: 'product', params: { productId: String(activeProductId) }, hash: OWN_REVIEW_ID },
+        })}
+      />
 
       {/* ── Related Products ── */}
       {similarProducts.length > 0 ? (

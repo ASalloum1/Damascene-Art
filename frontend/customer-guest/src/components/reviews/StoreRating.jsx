@@ -1,0 +1,187 @@
+// The quick store rating after delivery (#96, element D, owner-approved variant C):
+// a small floating prompt in the page corner, mounted once in the app shell, and a
+// rating action on each received order in «طلباتي» that opens the same prompt.
+// It rates the store's service, not the products (owner's wording).
+import { useEffect, useId, useState } from 'react';
+import { CheckCircle2, Star, X } from 'lucide-react';
+import { useApi } from '../../context/apiContext.js';
+import { Button } from '../Button.jsx';
+import { StarPicker, Stars, StatusPill } from './ReviewParts.jsx';
+import { useReviewSurface } from './useReviewSurface.js';
+import { STORE_TEXT_MAX, fill, pick } from './reviewCopy.js';
+import {
+  acknowledgeRating,
+  closePrompt,
+  dismissOrder,
+  openPrompt,
+  promptOrder,
+  sendStoreFeedback,
+  syncCustomer,
+  useStoreFeedbackState,
+} from './storeFeedbackStore.js';
+import styles from './StoreRating.module.css';
+
+// A delivered order and a returned one both count as received (ADR 0031).
+const RECEIVED_STATUSES = new Set(['completed', 'returned']);
+
+const COPY = {
+  question: { ar: 'كيف كان تعاملك مع فن دمشقي في طلب {order}؟', en: 'How was dealing with Damascene Art on order {order}?' },
+  scope: { ar: 'تقييم لخدمتنا (التواصل والتغليف والتوصيل).', en: 'This rates our service (contact, packing, delivery).' },
+  scopeProducts: { ar: 'المنتجات تُقيَّم من صفحاتها.', en: 'Products are reviewed on their own pages.' },
+  noteLabel: { ar: 'كلمة سريعة (اختياري)', en: 'A quick note (optional)' },
+  notePlaceholder: { ar: 'ما الذي أعجبك، أو ما الذي نحسّنه؟', en: 'What did you like, or what should we improve?' },
+  send: { ar: 'إرسال', en: 'Send' },
+  sending: { ar: 'جارٍ الإرسال…', en: 'Sending…' },
+  notNow: { ar: 'ليس الآن', en: 'Not now' },
+  thanks: { ar: 'شكراً لك! وصلنا تقييمك وننشره بعد المراجعة.', en: 'Thank you! We received your rating and will publish it after review.' },
+  close: { ar: 'إغلاق', en: 'Close' },
+  error: { ar: 'تعذّر إرسال تقييمك. حاول مرة أخرى.', en: 'Your rating was not sent. Please try again.' },
+  notRateable: { ar: 'لا يمكن تقييم هذا الطلب، وربما قيّمته من قبل.', en: 'This order cannot be rated. You may have rated it already.' },
+  retry: { ar: 'إعادة المحاولة', en: 'Try again' },
+  rateAction: { ar: 'قيّم تعاملك مع المتجر', en: 'Rate the store' },
+  ratedLabel: { ar: 'تقييمك للمتجر', en: 'Your store rating' },
+  rateLabel: { ar: 'تقييم المتجر لهذا الطلب', en: 'Store rating for this order' },
+};
+
+/* ── The quick rating inside the prompt ── */
+function QuickRating({ order, rated, english, onDismiss }) {
+  const { baseUrl, buildRequestInit } = useApi();
+  const [phase, setPhase] = useState('idle');
+  const [error, setError] = useState(null);
+  const [rating, setRating] = useState(0);
+  const [text, setText] = useState('');
+  const baseId = useId();
+
+  if (rated) {
+    return (
+      <div className={styles.thanks} role="status">
+        <CheckCircle2 size={20} strokeWidth={1.8} aria-hidden="true" />
+        <p>{pick(english, COPY.thanks)}</p>
+        <button type="button" className={styles.textButton} onClick={() => acknowledgeRating(order.id)}>
+          {pick(english, COPY.close)}
+        </button>
+      </div>
+    );
+  }
+
+  const chosen = rating > 0;
+  const sending = phase === 'sending';
+
+  async function submit(event) {
+    event.preventDefault();
+    if (!rating || sending) return;
+    setPhase('sending');
+    try {
+      const result = await sendStoreFeedback(baseUrl, buildRequestInit, order.id, { rating, text: text.trim() });
+      if (result.ok) return; // The store now holds the rating, so the thank-you shows.
+      if (result.status !== 422 && result.status !== 401) {
+        console.error('QuickRating: store rating send failed', { orderId: order.id, status: result.status });
+      }
+      setError(result.status === 422 ? COPY.notRateable : COPY.error);
+    } catch (err) {
+      console.error('QuickRating: store rating send failed', { orderId: order.id, error: err?.message });
+      setError(COPY.error);
+    }
+    setPhase('error');
+  }
+
+  const [before, after] = fill(pick(english, COPY.question), { order: '\u0000' }).split('\u0000');
+
+  return (
+    <form className={styles.quick} onSubmit={submit} aria-labelledby={`${baseId}-q`}>
+      <div className={styles.quickHead}>
+        <p id={`${baseId}-q`} className={styles.question}>{before}<bdi>{order.order_number}</bdi>{after}</p>
+        <p className={styles.hint}>{pick(english, COPY.scope)}</p>
+        <p className={styles.hint}>{pick(english, COPY.scopeProducts)}</p>
+      </div>
+      <StarPicker value={rating} onChange={setRating} english={english} disabled={sending} size={26} labelId={`${baseId}-q`} />
+      {chosen ? (
+        <div className={styles.reveal}>
+          <label htmlFor={`${baseId}-note`} className={styles.noteLabel}>{pick(english, COPY.noteLabel)}</label>
+          <input
+            id={`${baseId}-note`}
+            className={styles.note}
+            dir="auto"
+            type="text"
+            maxLength={STORE_TEXT_MAX}
+            value={text}
+            placeholder={pick(english, COPY.notePlaceholder)}
+            onChange={(event) => setText(event.target.value)}
+            disabled={sending}
+          />
+        </div>
+      ) : null}
+      {phase === 'error' && error ? <p className={styles.error} role="alert">{pick(english, error)}</p> : null}
+      <div className={styles.actions}>
+        {chosen ? (
+          <Button type="submit" variant="primary" size="sm" loading={sending}>
+            {sending ? pick(english, COPY.sending) : phase === 'error' ? pick(english, COPY.retry) : pick(english, COPY.send)}
+          </Button>
+        ) : null}
+        <button type="button" className={styles.textButton} onClick={onDismiss} disabled={sending}>
+          {pick(english, COPY.notNow)}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/**
+ * The floating prompt. The app shell mounts it once and hides it where an order
+ * is in progress (cart, checkout, confirmation) or another layer covers the page.
+ * It shows only to a signed-in customer and takes no focus from the page.
+ */
+export function StoreFeedbackPrompt({ hidden = false }) {
+  const { baseUrl, buildRequestInit, session } = useApi();
+  const customerId = session.user?.id ?? null;
+  const { english, surfaceProps } = useReviewSurface();
+  const state = useStoreFeedbackState();
+
+  useEffect(() => {
+    syncCustomer(customerId, baseUrl, buildRequestInit);
+  }, [baseUrl, buildRequestInit, customerId]);
+
+  const current = customerId != null && state.owner === customerId ? promptOrder(state) : null;
+  if (hidden || !current) return null;
+  const { order, opened } = current;
+  const rated = state.rated[order.id] ?? null;
+  // Closing a prompt opened from «طلباتي» stores nothing; «ليس الآن» on the one
+  // that opened by itself keeps it closed for this order.
+  const dismiss = () => (opened ? closePrompt() : dismissOrder(order.id));
+
+  return (
+    <aside {...surfaceProps} className={`${surfaceProps.className} ${styles.toast}`} aria-label={pick(english, COPY.rateLabel)}>
+      <button type="button" className={styles.toastClose} onClick={dismiss} aria-label={pick(english, COPY.notNow)}>
+        <X size={16} aria-hidden="true" />
+      </button>
+      <QuickRating key={order.id} order={order} rated={rated} english={english} onDismiss={dismiss} />
+    </aside>
+  );
+}
+
+/* Per received order in «طلباتي»: its store rating, or the action that asks for one. */
+export function StoreFeedbackRowSlot({ order }) {
+  const { english, surfaceProps } = useReviewSurface();
+  const state = useStoreFeedbackState();
+  if (!RECEIVED_STATUSES.has(order.status)) return null;
+  const rated = state.rated[order.id] ?? order.store_review ?? null;
+
+  return (
+    // The order row belongs to the light-only host list, so the slot keeps its
+    // language and direction but not the dark remap.
+    <div className={`${surfaceProps.className} ${styles.rowSlot}`} lang={surfaceProps.lang} dir={surfaceProps.dir}>
+      {rated ? (
+        <div className={styles.rowRated}>
+          <span className={styles.rowLabel}>{pick(english, COPY.ratedLabel)}</span>
+          <Stars rating={rated.rating} size={14} english={english} />
+          <StatusPill status={rated.status} english={english} />
+        </div>
+      ) : (
+        <button type="button" className={styles.rowAction} onClick={() => openPrompt(order)}>
+          <Star size={15} strokeWidth={1.8} aria-hidden="true" />
+          {pick(english, COPY.rateAction)}
+        </button>
+      )}
+    </div>
+  );
+}

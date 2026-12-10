@@ -106,12 +106,13 @@ export async function fetchSimilarProducts(baseUrl, productId, signal) {
   return (Array.isArray(data.products) ? data.products : []).map(mapCatalogProduct);
 }
 
+// Keeps the API's field names, which the review components read.
 function mapPublicReview(review) {
   return {
     author: review.author ?? null,
     rating: Number(review.rating) || 0,
     text: review.text ?? '',
-    submittedAt: review.submitted_at ?? null,
+    submitted_at: review.submitted_at ?? null,
     reply: review.reply ?? null,
   };
 }

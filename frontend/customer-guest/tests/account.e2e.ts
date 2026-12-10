@@ -14,9 +14,10 @@ test('a signed-in customer changes their first name and it survives a reload', {
   await app.open('/');
   await header.getByRole('button', 'حسابي').tap();
 
-  // Login lands on the account page. The reviews count comes from
-  // GET carts/rate-feedbacks, the recent orders from GET orders/latest.
-  await expect(main.getByRole('button', /^تقييماتي\s*١$/)).toBeVisible({ timeout: 10_000 });
+  // Login lands on the account page. The reviews count is what «تقييماتي»
+  // lists (GET reviews/mine): one product review and one store rating. The
+  // recent orders come from GET orders/latest.
+  await expect(main.getByRole('button', /^تقييماتي\s*٢$/)).toBeVisible({ timeout: 10_000 });
   // tests/checkout.e2e.ts may have added a "new" order; the seeded one is delivered.
   await expect(
     main.getByRole('list', 'آخر الطلبات').getByRole('listitem').filter({ hasText: 'تم التسليم' }),

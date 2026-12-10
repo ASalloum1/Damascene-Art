@@ -7,6 +7,7 @@ import { Button } from '../components/Button.jsx';
 import { Badge } from '../components/Badge.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
+import { StoreFeedbackRowSlot } from '../components/reviews/StoreRating.jsx';
 import styles from './MyOrdersPage.module.css';
 
 const AR_LOCALE = 'ar-EG';
@@ -437,6 +438,7 @@ export function MyOrdersPage({ onNavigate, params }) {
                   >
                     عرض التفاصيل
                   </Button>
+                  <StoreFeedbackRowSlot order={order} />
                 </li>
               );
             })}

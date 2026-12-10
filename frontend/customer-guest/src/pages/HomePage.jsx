@@ -214,7 +214,7 @@ export function HomePage({ onNavigate }) {
             <div className={styles.testimonialGrid}>
               {testimonials.map((testimonial, index) => (
                 <TestimonialCard
-                  key={`${testimonial.submittedAt}-${index}`}
+                  key={`${testimonial.submitted_at}-${index}`}
                   name={testimonial.author ?? (english ? 'Customer' : 'زبون')}
                   text={testimonial.text}
                   rating={testimonial.rating}

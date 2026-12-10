@@ -17,6 +17,7 @@ const PAGE_LABEL = {
   addresses: 'لإدارة عناوينك',
   'my-orders': 'لعرض طلباتك',
   'my-reviews': 'لعرض تقييماتك',
+  product: 'لتقييم المنتج',
   custom: 'لطلب قطعة مخصّصة',
 };
 

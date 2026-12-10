@@ -4,41 +4,60 @@ import type { Screen } from 'e2e';
 
 // Seeded by backend/database/seeders/CustomerActivitySeeder.php: Rama Ali
 // received the Mosaic Mirror (on the shop's second page); her published review
-// of it and her published store rating are public. The catalog's sample
-// reviews have no customer, so they never show (ADR 0031). The edit test uses
-// its own customer and product from E2EReviewEditSeeder.php, so no test here
-// changes what the Mosaic Mirror page shows to tests that run later.
-const PRODUCT = { name: 'Mosaic Mirror', page: 'الصفحة ٢' };
+// of it, with the store's reply, and her published store rating are public. The
+// catalog's sample reviews have no customer, so they never show (ADR 0031).
+// The other customers here have their own orders and products, so no test
+// changes what another one reads:
+// - E2EReviewEditSeeder.php: Lina received a Wall Hanging and reviewed it;
+// - E2ECustomerReviewSeeder.php: Nour's Gift Basket review is hidden for personal
+//   data and her Ceramic Vase is not reviewed yet; Sami has not rated the store
+//   for his delivered order, so the store rating prompt asks him.
+const MIRROR = { name: 'Mosaic Mirror', page: 'الصفحة ٢' };
 const RAMA_REVIEW = 'المرآة أجمل من الصور، والتغليف محكم ووصلت سليمة.';
+const RAMA_REPLY = 'سعدنا بأن المرآة وصلتك سليمة، شكراً لثقتك بنا.';
 const RAMA_STORE_RATING = 'Excellent quality and packaging.';
 const EDITED_PRODUCT = { name: 'Wall Hanging' };
 const EDITED_REVIEW = 'ألوان المعلقة دافئة كما في الصور.';
+const HIDDEN_PRODUCT = { name: 'Gift Basket' };
+const HIDDEN_REVIEW = 'رقم هاتفي للتواصل معي: 0999777771';
+const UNREVIEWED_PRODUCT = { name: 'Ceramic Vase' };
+const PENDING_FEEDBACK = '**/api/customers/store-feedback/pending';
 
-async function signIn(screen: Screen, credential: 'stockCheckout' | 'reviewEdit') {
+type Customer = 'customer' | 'stockCheckout' | 'reviewEdit' | 'reviewStates' | 'storeFeedback';
+
+async function fillSignInForm(screen: Screen, credential: Customer) {
   const customer = credentials.user(credential);
-  const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
-  await header.getByRole('button', 'الدخول').tap();
   await main.getByLabel('البريد الإلكتروني').fill(customer.username);
   await main.getByLabel('كلمة المرور').fill(customer.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();
+}
+
+async function signIn(screen: Screen, credential: Customer) {
+  const header = screen.getByRole('banner');
+  await header.getByRole('button', 'الدخول').tap();
+  await fillSignInForm(screen, credential);
   await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
 }
 
 async function openProduct(screen: Screen, product: { name: string; page?: string }) {
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
-  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
-  if (product.page) await main.getByRole('button', product.page).tap();
-  await main.getByRole('list', 'المنتجات').getByRole('button', product.name).tap();
+  if (product.page) {
+    await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
+    await main.getByRole('button', product.page).tap();
+    await main.getByRole('list', 'المنتجات').getByRole('button', product.name).tap();
+  } else {
+    await header.getByRole('button', 'البحث').tap();
+    await main.getByLabel('ابحث عن منتج').fill(product.name);
+    await main.getByRole('button', 'بحث').tap();
+    await main.getByRole('button', product.name).tap();
+  }
   await expect(main.getByRole('heading', product.name, { level: 1 })).toBeVisible({ timeout: 10_000 });
 }
 
-async function sendReview(screen: Screen, stars: string, text: string) {
-  const main = screen.getByRole('main');
-  await main.getByRole('radio', stars).tap();
-  await main.getByLabel('ملاحظاتك').fill(text);
-  await main.getByRole('button', 'إرسال التقييم').tap();
+function reviewsSection(screen: Screen) {
+  return screen.getByRole('main').getByRole('region', /^تقييمات العملاء/);
 }
 
 test('the home page shows store ratings from customers instead of invented testimonials', async ({ app, screen }) => {
@@ -63,12 +82,12 @@ test('the home page names its store ratings section in English too', async ({ ap
   await expect(testimonials.getByText(RAMA_STORE_RATING, { exact: false })).toBeVisible();
 });
 
-test('a product page lists its published reviews and its header shows their count', async ({ app, screen }) => {
+test('a product page lists its published reviews, and its header and summary show the same average', async ({ app, screen }) => {
   const main = screen.getByRole('main');
-  const reviews = main.getByRole('region', 'تقييمات العملاء');
+  const reviews = reviewsSection(screen);
 
   await app.open('/');
-  await openProduct(screen, PRODUCT);
+  await openProduct(screen, MIRROR);
 
   const ramaReview = reviews.getByRole('article').filter({ hasText: RAMA_REVIEW });
   await expect(ramaReview).toBeVisible({ timeout: 10_000 });
@@ -76,37 +95,226 @@ test('a product page lists its published reviews and its header shows their coun
   await expect(reviews.getByRole('article')).toHaveCount(1);
   await expect(reviews.getByText('Beautiful craftsmanship and premium finish.')).toHaveCount(0);
   await expect(main.getByText('أحمد الشامي')).toHaveCount(0);
-  // The header counts the same visible reviews; it used to say (48).
-  await expect(main.getByText('(1)', { exact: true })).toBeVisible();
+
+  // The header and the summary read the same load: one review, average 5.0.
+  await expect(main.getByRole('link', 'تقييم واحد')).toBeVisible();
+  await expect(reviews.getByText('تقييم واحد', { exact: true })).toBeVisible();
+  await expect(main.getByText('٥٫٠', { exact: true })).toHaveCount(2);
   await expect(main.getByText('(48)', { exact: true })).toHaveCount(0);
+  await expect(reviews.getByText('التقييمات من زبائن استلموا طلباتهم فقط، ونراجع كل تقييم وننشر الإيجابي والسلبي على السواء')).toBeVisible();
+
+  // The store's reply stays folded until asked for.
+  await expect(ramaReview.getByText(RAMA_REPLY)).toHaveCount(0);
+  await ramaReview.getByRole('button', 'عرض ردّ المتجر').tap();
+  await expect(ramaReview.getByText(RAMA_REPLY)).toBeVisible();
+
+  // The distribution filters the list.
+  await expect(reviews.getByRole('button', 'نجمة واحدة: ٠')).toBeDisabled();
+  await reviews.getByRole('button', '٥ نجوم: ١').tap();
+  await expect(reviews.getByText(/تقييمات ٥ نجوم فقط/)).toBeVisible();
+  await expect(reviews.getByRole('article')).toHaveCount(1);
+  await reviews.getByRole('button', 'عرض الكل').tap();
+  await expect(reviews.getByText(/تقييمات ٥ نجوم فقط/)).toHaveCount(0);
 });
 
-test('a customer who has not received the product is told why their review was not sent', async ({ app, screen }) => {
+test('a visitor signs in from the review panel and comes back to their own review', async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+
+  await app.open('/');
+  await openProduct(screen, MIRROR);
+  const signedOut = main.getByRole('region', 'أضف تقييمك');
+  await expect(signedOut.getByText('سجّل دخولك لتقيّم هذا المنتج إن كنت استلمته.')).toBeVisible({ timeout: 10_000 });
+  await signedOut.getByRole('button', 'تسجيل الدخول').tap();
+
+  await fillSignInForm(screen, 'customer');
+  await expect(browser).toHaveURL(/\/products\/\d+#your-review$/, { timeout: 10_000 });
+  const own = main.getByRole('region', 'تقييمك');
+  await expect(own.getByText('منشور', { exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(own).toBeFocused();
+  await expect(own.getByText(RAMA_REVIEW)).toBeVisible();
+  await expect(own.getByText('تقييمك منشور ويراه الزوار. تعديله يعيده إلى المراجعة.')).toBeVisible();
+  await expect(own.getByText(RAMA_REPLY)).toBeVisible();
+});
+
+test('a customer who has not received the product is told when they can review it', async ({ app, screen }) => {
   const main = screen.getByRole('main');
 
   await app.open('/');
   await signIn(screen, 'stockCheckout');
-  await openProduct(screen, PRODUCT);
-  await sendReview(screen, '٥ من ٥ نجوم', 'أعجبتني المرآة كثيراً في المعرض.');
-  await expect(main.getByRole('status').filter({ hasText: 'يمكنك تقييم المنتج بعد استلام طلب يحتويه' })).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('region', 'تقييمات العملاء').getByRole('article')).toHaveCount(1);
+  await openProduct(screen, MIRROR);
+  const own = main.getByRole('region', 'أضف تقييمك');
+  await expect(own.getByText('التقييم بعد الاستلام')).toBeVisible({ timeout: 10_000 });
+  await expect(own.getByText('يمكنك تقييم هذا المنتج بعد استلام طلب يحتويه.')).toBeVisible();
+  await expect(own.getByRole('button', 'إرسال التقييم')).toHaveCount(0);
+  await expect(reviewsSection(screen).getByRole('article')).toHaveCount(1);
+});
+
+test('a customer who received the product sends a review, and it waits for moderation', async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+
+  await app.open('/');
+  await signIn(screen, 'reviewStates');
+  await openProduct(screen, UNREVIEWED_PRODUCT);
+  const form = main.getByRole('region', 'أضف تقييمك');
+  await expect(form.getByRole('button', 'إرسال التقييم')).toBeVisible({ timeout: 10_000 });
+
+  await form.getByRole('button', 'إرسال التقييم').tap();
+  await expect(form.getByRole('alert').filter({ hasText: 'اختر عدد النجوم قبل الإرسال.' })).toBeVisible();
+
+  await form.getByRole('radio', '٤ نجوم, جيد جداً').tap();
+  await form.getByLabel('رأيك في المنتج (اختياري)').fill('المزهرية أنيقة ولونها هادئ.');
+  await form.getByRole('button', 'إرسال التقييم').tap();
+
+  const own = main.getByRole('region', 'تقييمك');
+  await expect(own.getByText('وصلنا تقييمك، شكراً لك')).toBeVisible({ timeout: 10_000 });
+  await expect(own.getByText('بانتظار المراجعة', { exact: true })).toBeVisible();
+  await expect(own.getByText('المزهرية أنيقة ولونها هادئ.')).toBeVisible();
+  // A pending review is not public yet.
+  await expect(reviewsSection(screen).getByText('لا تقييمات لهذا المنتج بعد')).toBeVisible({ timeout: 10_000 });
+
+  await browser.reload();
+  await expect(main.getByRole('heading', UNREVIEWED_PRODUCT.name, { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(own.getByText('بانتظار المراجعة', { exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(own.getByText('وصلنا تقييمك، شكراً لك')).toHaveCount(0);
+});
+
+test('a customer sees why staff hid their review, with their text unchanged', async ({ app, screen }) => {
+  const main = screen.getByRole('main');
+
+  await app.open('/');
+  await signIn(screen, 'reviewStates');
+  await openProduct(screen, HIDDEN_PRODUCT);
+  const own = main.getByRole('region', 'تقييمك');
+  await expect(own.getByText('مخفي', { exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(own.getByText('أخفينا تقييمك لهذا السبب: «بيانات شخصية». لم نغيّر شيئاً من نصك، ويمكنك تعديله وإرساله من جديد.')).toBeVisible();
+  await expect(own.getByText(HIDDEN_REVIEW)).toBeVisible();
+  await expect(reviewsSection(screen).getByRole('article')).toHaveCount(0);
+
+  await own.getByRole('button', 'تعديل تقييمك').tap();
+  await expect(own.getByLabel('رأيك في المنتج (اختياري)')).toHaveValue(HIDDEN_REVIEW);
+  await own.getByRole('button', 'إلغاء').tap();
+  await expect(own.getByText('مخفي', { exact: true })).toBeVisible();
 });
 
 test('a customer who received the product edits her review and it goes back to moderation', async ({ app, screen }) => {
   const main = screen.getByRole('main');
-  const reviews = main.getByRole('region', 'تقييمات العملاء');
+  const reviews = reviewsSection(screen);
 
   await app.open('/');
   await signIn(screen, 'reviewEdit');
   await openProduct(screen, EDITED_PRODUCT);
   await expect(reviews.getByRole('article').filter({ hasText: EDITED_REVIEW })).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText('(1)', { exact: true })).toBeVisible();
+  await expect(main.getByRole('link', 'تقييم واحد')).toBeVisible();
 
-  await sendReview(screen, '٤ من ٥ نجوم', 'بعد أسبوع ظهر خدش صغير في الإطار.');
-  await expect(main.getByRole('status').filter({ hasText: 'تم تحديث تقييمك، وسيظهر بعد المراجعة' })).toBeVisible({ timeout: 10_000 });
+  const own = main.getByRole('region', 'تقييمك');
+  await expect(own.getByText('منشور', { exact: true })).toBeVisible({ timeout: 10_000 });
+  await own.getByRole('button', 'تعديل تقييمك').tap();
+  await expect(own.getByLabel('رأيك في المنتج (اختياري)')).toHaveValue(EDITED_REVIEW);
+  await own.getByRole('radio', '٤ نجوم, جيد جداً').tap();
+  await own.getByLabel('رأيك في المنتج (اختياري)').fill('بعد أسبوع ظهر خدش صغير في الإطار.');
+  await own.getByRole('button', 'إرسال التعديل').tap();
+  await expect(own.getByText('وصلنا تقييمك، شكراً لك')).toBeVisible({ timeout: 10_000 });
+  await expect(own.getByText('بانتظار المراجعة', { exact: true })).toBeVisible();
 
   // An edit is reviewed again, so neither the old text nor the new one is public.
-  await expect(reviews.getByText('لا توجد تقييمات لهذا المنتج بعد')).toBeVisible({ timeout: 10_000 });
+  await expect(reviews.getByText('لا تقييمات لهذا المنتج بعد')).toBeVisible({ timeout: 10_000 });
   await expect(reviews.getByRole('article')).toHaveCount(0);
-  await expect(main.getByText('(0)', { exact: true })).toBeVisible();
+  await expect(main.getByText('لم تُقيَّم بعد', { exact: true })).toHaveCount(2);
+});
+
+test('the store rating prompt asks on any page but the cart, «ليس الآن» outlasts a reload, and «طلباتي» still rates the order', async ({ app, browser, screen }) => {
+  const header = screen.getByRole('banner');
+  const main = screen.getByRole('main');
+  const prompt = screen.getByRole('complementary', 'تقييم المتجر لهذا الطلب');
+
+  await app.open('/');
+  await signIn(screen, 'storeFeedback');
+  await expect(prompt).toBeVisible({ timeout: 10_000 });
+  await expect(prompt).toContainText(/كيف كان تعاملك مع فن دمشقي في طلب ORD-\d{8}-\d{4}/);
+  await expect(prompt.getByText('تقييم لخدمتنا (التواصل والتغليف والتوصيل).')).toBeVisible();
+  await expect(prompt.getByText('المنتجات تُقيَّم من صفحاتها.')).toBeVisible();
+
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
+  await expect(main.getByRole('list', 'المنتجات')).toBeVisible({ timeout: 10_000 });
+  await expect(prompt).toBeVisible();
+
+  // The cart never shows it, though the pending order has loaded: leaving the
+  // cart shows it again.
+  let pending = browser.waitForResponse(PENDING_FEEDBACK);
+  await app.open('/cart');
+  await pending;
+  await expect(main.getByRole('heading', 'سلة المشتريات')).toBeVisible({ timeout: 10_000 });
+  await expect(prompt).toHaveCount(0);
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
+  await expect(prompt).toBeVisible({ timeout: 10_000 });
+
+  // «ليس الآن» closes it for this order, also after a full reload.
+  await prompt.getByRole('button', 'ليس الآن').last().tap();
+  await expect(prompt).toHaveCount(0);
+  pending = browser.waitForResponse(PENDING_FEEDBACK);
+  await app.open('/orders');
+  await pending;
+  const rateAction = main.getByRole('button', 'قيّم تعاملك مع المتجر');
+  await expect(rateAction).toBeVisible({ timeout: 10_000 });
+  await expect(prompt).toHaveCount(0);
+
+  // The order's row opens the same prompt.
+  await rateAction.tap();
+  await expect(prompt).toBeVisible();
+  await prompt.getByRole('radio', '٥ نجوم, ممتاز').tap();
+  await prompt.getByLabel('كلمة سريعة (اختياري)').fill('تغليف أنيق وتوصيل في موعده.');
+  await prompt.getByRole('button', 'إرسال').tap();
+  await expect(prompt.getByText('شكراً لك! وصلنا تقييمك وننشره بعد المراجعة.')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('تقييمك للمتجر')).toBeVisible();
+  await expect(main.getByText('بانتظار المراجعة', { exact: true })).toBeVisible();
+  await prompt.getByRole('button', 'إغلاق').tap();
+  await expect(prompt).toHaveCount(0);
+
+  await app.open('/orders');
+  await expect(main.getByText('تقييمك للمتجر')).toBeVisible({ timeout: 10_000 });
+  await expect(rateAction).toHaveCount(0);
+});
+
+test('«تقييماتي» lists product reviews and store ratings side by side, and opens a review to edit', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const productReviews = main.getByRole('region', /^تقييمات المنتجات/);
+  const storeRatings = main.getByRole('region', /^تقييماتي للمتجر/);
+
+  await app.open('/reviews');
+  const mirror = productReviews.getByRole('article').filter({ hasText: 'Mosaic Mirror' });
+  await expect(mirror).toBeVisible({ timeout: 10_000 });
+  await expect(mirror.getByText('منشور', { exact: true })).toBeVisible();
+  await expect(mirror.getByText(RAMA_REVIEW)).toBeVisible();
+  await expect(mirror.getByText(RAMA_REPLY)).toBeVisible();
+  const storeRating = storeRatings.getByRole('article');
+  await expect(storeRating).toHaveCount(1);
+  await expect(storeRating.getByRole('heading', /^الطلب ORD-\d{8}-\d{4}/)).toBeVisible();
+  await expect(storeRating.getByText(RAMA_STORE_RATING)).toBeVisible();
+
+  await mirror.getByRole('button', 'تعديل التقييم').tap();
+  await expect(browser).toHaveURL(/\/products\/\d+#your-review$/, { timeout: 10_000 });
+  await expect(main.getByRole('region', 'تقييمك')).toBeFocused({ timeout: 10_000 });
+});
+
+test('«تقييماتي» says so when a customer has no reviews yet', async ({ app, screen }) => {
+  const main = screen.getByRole('main');
+
+  await app.open('/');
+  await signIn(screen, 'stockCheckout');
+  await main.getByRole('button', /^تقييماتي\s*٠$/).tap();
+  await expect(main.getByText('لا تقييمات بعد', { exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('button', 'طلباتي')).toBeVisible();
+});
+
+test('«تقييماتي» offers a retry when the reviews fail to load', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+
+  await browser.route('**/api/customers/reviews/mine', (route) => route.fulfill({ status: 500, json: { message: 'Server Error' } }));
+  await app.open('/reviews');
+  const failure = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل تقييماتك' });
+  await expect(failure).toBeVisible({ timeout: 10_000 });
+
+  await browser.unroute('**/api/customers/reviews/mine');
+  await failure.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(main.getByRole('region', /^تقييمات المنتجات/).getByRole('article').filter({ hasText: 'Mosaic Mirror' })).toBeVisible({ timeout: 10_000 });
 });
