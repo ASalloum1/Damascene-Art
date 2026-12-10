@@ -219,6 +219,13 @@ def tables(ekman6: dict | None, semeval11: dict | None) -> str:
             "Tuned thresholds: " + ", ".join(f"{k} {v:.2f}" for k, v in ekman6["thresholds_tuned"].items()) + ".",
             "",
         ]
+        validation = {k: ekman6["results"][k]["validation"] for k in ("threshold_0.5", "tuned_on_validation")}
+        out += ["#### Ekman 6, Validation, Macro-F1 (the tuned column is fitted on these rows)", "",
+                "| Corpus | n | Threshold 0.5 | Tuned threshold |", "| --- | ---: | ---: | ---: |"]
+        for group, result in validation["threshold_0.5"].items():
+            out.append(f"| {group} | {result['n']} | {_f(result['macro_f1'])} | "
+                       f"{_f(validation['tuned_on_validation'][group]['macro_f1'])} |")
+        out.append("")
     if semeval11:
         out += ["#### Supplementary: 11 SemEval-2018 labels, SemEval-2018 test, threshold 0.5", "", header,
                 *_summary_rows(semeval11["results"]["threshold_0.5"]["semeval_test"]), ""]

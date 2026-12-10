@@ -102,4 +102,5 @@ def test_doc_tables_are_rendered_from_the_metric_json():
 
     assert "| Test set | n | Macro-F1 |" in markdown
     assert "| all | 2 | 1.000 |" in markdown
+    assert "#### Ekman 6, Validation, Macro-F1" in markdown
     assert "300" in markdown
