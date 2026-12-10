@@ -13,6 +13,7 @@ import EmptyState from '../components/ui/EmptyState.jsx';
 import SelectField from '../components/ui/SelectField.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { useReviewModerationPrototype } from '../../../shared/reviewModeration/useReviewModerationPrototype.js';
+import { matchesQueueFilter } from '../../../shared/reviewModeration/reviewModerationModel.js';
 import '../../../shared/reviewModeration/reviewModerationTheme.css';
 import styles from './ReviewsPage.module.css';
 
@@ -52,9 +53,10 @@ export function ReviewsPage() {
     });
   }, [reviews]);
 
+  // Prototype: the owner counts attention by the 72-hour decision deadline (overdue or still open).
   const attentionCount = useMemo(
-    () => reviews.filter(needsAttention).length,
-    [reviews]
+    () => reviews.filter(prototype ? (review) => matchesQueueFilter(review, 'decide') : needsAttention).length,
+    [reviews, prototype]
   );
 
   const averageRating = reviews.length
@@ -147,7 +149,9 @@ export function ReviewsPage() {
         {attentionCount > 0 ? (
           <Badge
             variant="danger"
-            text={t(`${toArabicNum(attentionCount)} بحاجة إلى رد`, `${localNum(attentionCount)} need a reply`)}
+            text={prototype
+              ? t(`${toArabicNum(attentionCount)} تنتظر قراراً`, `${localNum(attentionCount)} need a decision`)
+              : t(`${toArabicNum(attentionCount)} بحاجة إلى رد`, `${localNum(attentionCount)} need a reply`)}
           />
         ) : null}
       </header>

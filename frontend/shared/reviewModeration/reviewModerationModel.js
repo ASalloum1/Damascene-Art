@@ -63,6 +63,7 @@ const COPY = {
     publicReplyHint: 'يظهر للجميع تحت التقييم في صفحة المتجر. الرد بالبريد يبقى خاصاً بالعميل.',
     publicReplyPendingHint: 'التقييم لم يُنشر بعد، فيظهر الرد للزوار حين يُنشر.',
     publicReplyHiddenHint: 'التقييم مخفي، فلا يظهر ردّه للزوار.',
+    publicReplyHiddenNone: 'التقييم مخفي عن الزوار، فلا يُضاف له رد علني.',
     publicReplyPlaceholder: 'اكتب رداً مهذباً يراه كل الزوار',
     publicReplyEmpty: 'لا يوجد رد علني بعد.',
     publicReplyAdd: 'أضف رداً علنياً',
@@ -157,6 +158,7 @@ const COPY = {
     publicReplyHint: 'Shown to everyone under the review on the store. The email reply stays private to the customer.',
     publicReplyPendingHint: 'The review is not published yet, so visitors see the reply once it is.',
     publicReplyHiddenHint: 'The review is hidden, so visitors do not see its reply.',
+    publicReplyHiddenNone: 'The review is hidden from visitors, so it takes no public reply.',
     publicReplyPlaceholder: 'Write a courteous reply every visitor can read',
     publicReplyEmpty: 'No public reply yet.',
     publicReplyAdd: 'Add a public reply',
@@ -373,8 +375,12 @@ export function sortByUrgency(reviews, now = Date.now()) {
     .map((entry) => entry.review);
 }
 
-/** A hidden review takes no new public reply; an existing one stays editable. */
-export const canReplyPublicly = (review) => review.status !== 'rejected' || Boolean(review.public_reply);
+/**
+ * A hidden review takes no public reply: nobody sees it (owner, 2026-12-10).
+ * A reply written before the review was hidden stays read-only and can be removed;
+ * it shows again if the review is published again.
+ */
+export const canReplyPublicly = (review) => review.status !== 'rejected';
 
 export function replyVisibilityHint(review, english) {
   const copy = moderationCopy(english);

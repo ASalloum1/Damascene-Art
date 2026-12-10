@@ -21,6 +21,7 @@ import {
 import { formatDate, toArabicNum } from '../../utils/formatters.js';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { useReviewModerationPrototype } from '../../../../shared/reviewModeration/useReviewModerationPrototype.js';
+import { matchesQueueFilter } from '../../../../shared/reviewModeration/reviewModerationModel.js';
 import '../../../../shared/reviewModeration/reviewModerationTheme.css';
 import styles from './ReviewsManagement.module.css';
 
@@ -170,7 +171,8 @@ export default function ReviewsManagementPage() {
       sum += rating;
       if (counts[rating] !== undefined) counts[rating] += 1;
       if (review.status === 'pending') pending += 1;
-      if (needsAttention(review)) attention += 1;
+      // Prototype: the owner counts attention by the 72-hour decision deadline (overdue or still open).
+      if (prototypeActive ? matchesQueueFilter(review, 'decide') : needsAttention(review)) attention += 1;
     }
     const dist = [5, 4, 3, 2, 1].map((stars) => {
       const count = counts[stars];
@@ -184,7 +186,7 @@ export default function ReviewsManagementPage() {
       average: total > 0 ? toArabicNum((sum / total).toFixed(1)) : '٠',
       dist,
     };
-  }, [listedReviews]);
+  }, [listedReviews, prototypeActive]);
 
   async function changeStatus(review, status) {
     const key = reviewKey(review);
@@ -425,7 +427,9 @@ export default function ReviewsManagementPage() {
           <p className={styles.pageSubtitle}>{t('مراجعة تقييمات العملاء ونشرها أو إخفاؤها', 'Review customer feedback, then publish or hide it')}</p>
         </div>
         {stats.attention > 0 ? (
-          <Badge variant="danger" text={t(`${localNum(stats.attention)} بحاجة إلى مراجعة`, `${localNum(stats.attention)} need review`)} />
+          <Badge variant="danger" text={prototypeActive
+            ? t(`${localNum(stats.attention)} تنتظر قراراً`, `${localNum(stats.attention)} need a decision`)
+            : t(`${localNum(stats.attention)} بحاجة إلى مراجعة`, `${localNum(stats.attention)} need review`)} />
         ) : null}
       </div>
 

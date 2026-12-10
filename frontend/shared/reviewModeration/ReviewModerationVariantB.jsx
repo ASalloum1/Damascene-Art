@@ -252,7 +252,7 @@ function ReviewPanel({ review, now, english, ui, api, actions, open, onClose, on
             <span className={styles.cardIcon} aria-hidden="true"><MessageSquareReply size={15} /></span>
             <h3 id={ids.reply} className={styles.cardTitle}>{copy.publicReply}</h3>
           </header>
-          {composing ? (
+          {composing && canReplyPublicly(review) ? (
             <PublicReplyComposer
               review={review}
               english={english}
@@ -268,8 +268,11 @@ function ReviewPanel({ review, now, english, ui, api, actions, open, onClose, on
           ) : review.public_reply ? (
             <>
               <PublicReplyView reply={review.public_reply} english={english} clamp={3} />
+              {canReplyPublicly(review) ? null : <p className={styles.cardHint}>{copy.publicReplyHiddenHint}</p>}
               <div className={styles.cardActions}>
-                <Button variant="ghost" size="sm" icon={PencilLine} disabled={busy} onClick={() => setComposing(true)}>{copy.publicReplyEdit}</Button>
+                {canReplyPublicly(review) ? (
+                  <Button variant="ghost" size="sm" icon={PencilLine} disabled={busy} onClick={() => setComposing(true)}>{copy.publicReplyEdit}</Button>
+                ) : null}
                 <Button variant="ghost" size="sm" icon={Trash2} disabled={busy} onClick={() => onRemoveReply(review)}>{copy.publicReplyRemove}</Button>
               </div>
             </>
@@ -281,7 +284,7 @@ function ReviewPanel({ review, now, english, ui, api, actions, open, onClose, on
               </div>
             </>
           ) : (
-            <p className={styles.cardHint}>{copy.publicReplyHiddenHint}</p>
+            <p className={styles.cardHint}>{copy.publicReplyHiddenNone}</p>
           )}
         </section>
 
