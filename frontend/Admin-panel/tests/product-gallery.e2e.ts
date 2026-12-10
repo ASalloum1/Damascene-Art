@@ -4,7 +4,8 @@ import path from 'node:path';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { sceneTheme } from '../../tests/support/sceneTheme.mjs';
-import { signInStaff } from './support/staffSignIn';
+import { directAdd, openEditWindow } from './support/productWindows';
+import { signInStaff, staffXsrfToken } from './support/staffSignIn';
 
 // Spec #131: the approved #98 gallery (design A, `prototype/product-multi-images` @ e13c4f18) in the Admin
 // direct-add window and the «تعديل البطاقة» window. Staff order is kept as arranged and the primary is
@@ -255,6 +256,38 @@ test('an admin adds a card with an ordered gallery and manages its photos and sc
   await expect.poll(() => browser.evaluate(() => document.querySelectorAll('[aria-label="معرض صور الصنف"] button').length)).toBe(3);
   await browser.evaluate(() => new Promise((resolve) => { setTimeout(resolve, 450); }));
   await app.screenshot('details-ar-light-1280');
+});
+
+// #230: every message of the gallery routes reaches staff in their language, not as the server's English.
+test('the edit window says in Arabic that the last photo stays when another window deleted the others', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const productName = `E2E Last Photo ${Date.now()}`;
+  await browser.setViewport({ width: 1280, height: 900 });
+  await setPreferences(app, browser, 'ar', 'light', 'last-photo');
+  await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
+  await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  const productId = await directAdd({ browser, screen, main }, productName, [FIXTURE, FIXTURE]);
+  const gallery = await openEditWindow({ screen, main }, productName);
+  await expect(gallery.getByRole('article')).toHaveCount(2, { timeout: 10_000 });
+
+  // Another window deletes the second photo; this one still shows both, so the grid lets the first go.
+  const second = (await readGallery(browser, productId)).images.find((image) => !image.is_primary);
+  const otherWindow = await browser.evaluate(async ([id, imageId, token]: [number, number, string]) => (
+    await fetch(`/api/admin/products/${id}/images/${imageId}`, { method: 'DELETE', headers: { Accept: 'application/json', 'X-XSRF-TOKEN': token } })
+  ).status, [productId, second!.id, await staffXsrfToken(browser)]);
+  expect(otherWindow).toBe(200);
+
+  const [deletion] = await Promise.all([
+    browser.waitForResponse(`**/api/admin/products/${productId}/images/*`),
+    gallery.getByRole('button', 'حذف الصورة 1').tap(),
+  ]);
+  expect(deletion.status).toBe(422);
+  expect((await deletion.json()).errors.image).toEqual(['A product must keep at least one image.']);
+  await expect(gallery.getByRole('alert')).toContainText('لا يمكن حذف الصورة الوحيدة المتبقية: يجب أن يحتفظ كل منتج بصورة واحدة على الأقل.');
+  await expect(gallery.getByRole('alert')).not.toContainText('A product must keep');
+  // The window reloads the saved gallery: the one photo the server kept.
+  await expect(gallery.getByRole('article')).toHaveCount(1, { timeout: 10_000 });
+  expect((await readGallery(browser, productId)).images).toHaveLength(1);
 });
 
 test('the gallery windows work in English dark at 390×844', { session: 'admin' }, async ({ app, browser, screen }) => {
