@@ -84,7 +84,7 @@ A customer's stars and optional text about one **Product**, allowed only after t
 **Store rating**
 
 A customer's stars and optional line about the store's service for one received order. Public store ratings appear in the **Home testimonials**.
-_Avoid_: General review (staff screens call it تقييم عام)
+_Avoid_: General review, تقييم عام
 
 **Received order**
 
@@ -101,12 +101,12 @@ A review that nobody hid within 7 days of its submission, so it became public wi
 
 **Public reply**
 
-The store's answer to a review, public along with the review. A customer's later edit does not remove it. In Arabic: الرد العلني.
+The store's answer to a review, public along with the review. A customer's later edit does not remove it. A hidden review takes none. In Arabic: الرد العلني.
 _Avoid_: Reply, unqualified (staff can also email the customer a private reply, which is not public)
 
 **Moderation log**
 
-The history of what happened to one review: each hide, publish, return to moderation, customer edit and public reply added or removed, with who did it, when and why. In Arabic: سجل الإشراف.
+The history of what happened to one review: each hide, publish, automatic publication after 7 days, return to moderation, customer edit and public reply added, changed or removed, with who did it, when and why. In Arabic: سجل الإشراف.
 _Avoid_: Audit trail
 
 **Home testimonials**
