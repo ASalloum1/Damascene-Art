@@ -20,6 +20,9 @@ export function OrderSummary({
   isApplyingCoupon = false,
   couponMessage = '',
   couponMessageVariant = 'success',
+  appliedCoupon = '',
+  onRemoveCoupon,
+  isRemovingCoupon = false,
 }) {
   return (
     <aside className={styles.card}>
@@ -77,21 +80,36 @@ export function OrderSummary({
 
       {showCoupon ? (
         <div>
-          <div className={styles.couponRow}>
-            <InputField
-              placeholder="كوبون الخصم"
-              value={couponCode}
-              onChange={(e) => onCouponChange?.(e.target.value)}
-            />
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={onApplyCoupon}
-              disabled={isApplyingCoupon}
-            >
-              {isApplyingCoupon ? 'جاري...' : 'تطبيق'}
-            </Button>
-          </div>
+          {appliedCoupon ? (
+            <div className={styles.appliedCoupon}>
+              <span>كود الخصم المطبّق: <bdi>{appliedCoupon}</bdi></span>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={onRemoveCoupon}
+                loading={isRemovingCoupon}
+                ariaLabel={`إزالة كود الخصم ${appliedCoupon}`}
+              >
+                إزالة
+              </Button>
+            </div>
+          ) : (
+            <div className={styles.couponRow}>
+              <InputField
+                placeholder="كوبون الخصم"
+                value={couponCode}
+                onChange={(e) => onCouponChange?.(e.target.value)}
+              />
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={onApplyCoupon}
+                disabled={isApplyingCoupon}
+              >
+                {isApplyingCoupon ? 'جاري...' : 'تطبيق'}
+              </Button>
+            </div>
+          )}
           {couponMessage && (
             <p
               className={

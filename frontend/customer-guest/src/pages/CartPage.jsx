@@ -25,6 +25,11 @@ const CART_COPY = {
     byStatus: { 404: 'كود الخصم غير صالح أو غير متاح لحسابك.' },
     fallback: 'تعذّر تطبيق كود الخصم.',
   },
+  removeCoupon: {
+    lang: 'ar',
+    byStatus: { 404: 'لم نجد سلة مفتوحة لإزالة كود الخصم منها، حدّث الصفحة.' },
+    fallback: 'تعذّر إزالة كود الخصم.',
+  },
 };
 
 // The unit price the server quotes for a line now; the line and the order
@@ -43,6 +48,7 @@ export function CartPage({ onNavigate, onCartChange }) {
   const [quantityErrorVariant, setQuantityErrorVariant] = useState('error');
   const [couponCode, setCouponCode] = useState('');
   const [isApplyingCoupon, setIsApplyingCoupon] = useState(false);
+  const [isRemovingCoupon, setIsRemovingCoupon] = useState(false);
   const [couponMessage, setCouponMessage] = useState('');
   const [couponMessageVariant, setCouponMessageVariant] = useState('success');
   const [pendingDeleteId, setPendingDeleteId] = useState(null);
@@ -223,6 +229,27 @@ export function CartPage({ onNavigate, onCartChange }) {
       setCouponMessage(customerErrorMessage(err, CART_COPY.applyCoupon));
     } finally {
       setIsApplyingCoupon(false);
+    }
+  };
+
+  const handleRemoveCoupon = async () => {
+    setIsRemovingCoupon(true);
+    setCouponMessage('');
+    try {
+      const response = await customerFetch(`${baseUrl}/api/customers/carts/remove-coupon`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'ngrok-skip-browser-warning': 'true',
+        },
+      });
+      await readCustomerResponse(response, CART_COPY.removeCoupon);
+      await fetchCart();
+    } catch (err) {
+      setCouponMessageVariant('error');
+      setCouponMessage(customerErrorMessage(err, CART_COPY.removeCoupon));
+    } finally {
+      setIsRemovingCoupon(false);
     }
   };
 
@@ -463,6 +490,9 @@ export function CartPage({ onNavigate, onCartChange }) {
             isApplyingCoupon={isApplyingCoupon}
             couponMessage={couponMessage}
             couponMessageVariant={couponMessageVariant}
+            appliedCoupon={cartData?.cart?.coupon_name || ''}
+            onRemoveCoupon={handleRemoveCoupon}
+            isRemovingCoupon={isRemovingCoupon}
           />
         </div>
       )}
