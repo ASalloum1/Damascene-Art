@@ -39,3 +39,11 @@ were on the owner's Linux laptop on 2026-12-10, each E2E run on a fresh
   window kept showing two photos while it said the last one must stay.
 - Not read in a browser: how the new messages look in the window. The E2E
   steps check their text only.
+- No live agent step ran: every run used `--exclude-tag live-model`, so this
+  branch made 0 model calls. The two `live-model` tests in files it changed,
+  Admin's "photos uploaded at the size limit show in the edit window" and the
+  customer's "a custom order rejection tells the customer what to fix", keep
+  their own steps unchanged, but they did not run here.
+- The suites did not all run on one commit: customer and store-manager on
+  `5de4adc5`, and Admin on `c5487708`, which changes only an Admin test helper.
+  The commits after these are documentation.
