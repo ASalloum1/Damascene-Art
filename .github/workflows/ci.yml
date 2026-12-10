@@ -47,8 +47,34 @@ jobs:
         if: matrix.app == 'store-manager-dashboard'
         run: npm run test:unit
 
+      # The request tools' error copy (#243); in the Admin panel also its session and upload clients.
+      - name: Unit tests
+        if: matrix.app == 'Admin-panel'
+        run: node --test tests/*.test.mjs
+
+      - name: Request error unit tests
+        if: matrix.app == 'store-manager-dashboard'
+        run: node --test tests/api-errors.test.mjs
+
       - name: Lint
         run: npm run lint
+
+      # frontend/shared has no package of its own (#243): lint it with the Admin panel's ESLint
+      # and config, whose React hooks rules apply to its .js/.jsx files, and run its unit tests
+      # with the staff session tests. tests/e2e-reverb-lifecycle.test.mjs needs a running stack;
+      # the E2E jobs run it as `npm run test:reverb-lifecycle`.
+      - name: Lint shared code
+        if: ${{ matrix.app == 'Admin-panel' && !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: frontend
+        run: Admin-panel/node_modules/.bin/eslint --config Admin-panel/eslint.config.js shared
+
+      - name: Shared unit tests
+        if: ${{ matrix.app == 'Admin-panel' && !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: frontend
+        run: >-
+          node --test shared/*.test.mjs
+          tests/dev-gateway.test.mjs tests/legacy-browser-credentials.test.mjs tests/staff-auth.test.mjs
+          tests/staff-http.test.mjs tests/staff-navigation.test.mjs tests/staff-xhr.test.mjs
 
       # Build even when lint fails, so one run reports both results.
       - name: Build
