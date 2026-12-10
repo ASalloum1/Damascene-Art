@@ -158,6 +158,7 @@ export function ReviewsPage({ onNavigate }) {
         title={t('الرد على التقييم', 'Reply to the review')}
         closeLabel={t('إغلاق', 'Close')}
         dir={english ? 'ltr' : 'rtl'}
+        lang={english ? 'en' : 'ar'}
         size="md"
         variant="review-moderation"
         closeOnBackdrop={!sending}
