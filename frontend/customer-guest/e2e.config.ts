@@ -41,6 +41,7 @@ export default {
     // password is public seed data; E2E_USER_CUSTOMER_PASSWORD overrides it.
     customer: { username: 'customer1@example.com', password: 'password123' },
     stockCheckout: { username: 'checkout-stock@example.com', password: 'password123' },
+    reviewEdit: { username: 'review-edit@example.com', password: 'password123' },
     admin: { username: 'admin@example.com', password: 'password123' },
   },
 } satisfies E2EConfig;
