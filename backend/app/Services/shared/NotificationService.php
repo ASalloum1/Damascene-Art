@@ -28,7 +28,8 @@ class NotificationService
             number_format((float) ($cart->total_price_after_coupon ?? $cart->total_price_before_coupon ?? 0), 2, '.', ''),
         ));
 
-        $this->createNotification('admin', null, 'order', $title, $description, '/admin/orders/'.$cart->id);
+        // Links name a page the staff apps route, with the record in the query (staffRouter.mjs, #243).
+        $this->createNotification('admin', null, 'order', $title, $description, '/admin/orders?tab=all-orders&order='.$cart->id);
 
         $allocations = $cart->productCarts->flatMap->allocations;
         if ($allocations->isNotEmpty()) {
@@ -37,7 +38,7 @@ class NotificationService
                     continue;
                 }
                 $this->createNotification('store-manager', (int) $storeId, 'order', $title,
-                    'لديك مهمة تجهيز لهذا الطلب إلى المتجر الإلكتروني.', '/store/order-fulfillment-tasks');
+                    'لديك مهمة تجهيز لهذا الطلب إلى المتجر الإلكتروني.', '/store/fulfillment-tasks?allocation='.$tasks->first()->id);
             }
 
             return;
@@ -56,7 +57,8 @@ class NotificationService
                 'order',
                 $title,
                 $description,
-                '/store/orders/'.$cart->id,
+                // A branch manager has no orders page; its order work is the fulfillment tasks page.
+                '/store/fulfillment-tasks?order='.$cart->id,
             );
         }
     }
@@ -111,7 +113,7 @@ class NotificationService
             (int) $product->amount,
         );
 
-        $this->createNotification('admin', null, 'alert', 'تنبيه مخزون منخفض', $description, '/admin/products/'.$product->id);
+        $this->createNotification('admin', null, 'alert', 'تنبيه مخزون منخفض', $description, '/admin/products?tab=warehouse&product='.$product->id);
 
         if ($product->category?->store_id) {
             $this->createNotification(
@@ -120,7 +122,7 @@ class NotificationService
                 'alert',
                 'تنبيه مخزون منخفض',
                 $description,
-                '/store/products/'.$product->id,
+                '/store/products?tab=inventory&product='.$product->id,
             );
         }
     }

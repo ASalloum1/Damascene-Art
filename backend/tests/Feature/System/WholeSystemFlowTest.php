@@ -195,7 +195,7 @@ class WholeSystemFlowTest extends TestCase
         $this->assertDatabaseHas('system_notifications', [
             'audience' => 'admin',
             'type' => 'order',
-            'link' => '/admin/orders/'.$orderId,
+            'link' => '/admin/orders?tab=all-orders&order='.$orderId,
         ]);
 
         $this->assertDatabaseMissing('system_notifications', [
