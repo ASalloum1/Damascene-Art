@@ -4,7 +4,7 @@ import { credentials, expect } from 'e2e';
 import { MAX_GALLERY_IMAGE_BYTES as MAX_PHOTO_BYTES, MAX_GALLERY_IMAGES as MAX_IMAGES } from '../../shared/productGallery.mjs';
 import { laravelMaxBytes, realSizePhoto } from '../../tests/support/realSizePhoto.mjs';
 import { sceneTheme } from '../../tests/support/sceneTheme.mjs';
-import { signInStaff } from './support/staffSignIn';
+import { signInStaff, staffXsrfToken } from './support/staffSignIn';
 
 // #203, #230: every staff photo upload sends files at the largest size the
 // server rule accepts, through the real backend: product photos (`images.*`
@@ -140,12 +140,11 @@ test('the edit window says in Arabic that the last photo stays when another wind
   await expect(gallery.getByRole('article')).toHaveCount(2, { timeout: 10_000 });
 
   // Another window deletes the second photo; this one still shows both, so the grid lets the first go.
-  const otherWindow = await browser.evaluate(async (id: number) => {
-    const token = decodeURIComponent(document.cookie.split('; ').find((part) => part.startsWith('XSRF-STAFF='))?.slice('XSRF-STAFF='.length) ?? '');
+  const otherWindow = await browser.evaluate(async ([id, token]: [number, string]) => {
     const images = (await (await fetch(`/api/admin/products/${id}/images`, { headers: { Accept: 'application/json' } })).json()).data.images;
     const second = images.find((image: { is_primary: boolean }) => !image.is_primary);
     return (await fetch(`/api/admin/products/${id}/images/${second.id}`, { method: 'DELETE', headers: { Accept: 'application/json', 'X-XSRF-TOKEN': token } })).status;
-  }, productId);
+  }, [productId, await staffXsrfToken(browser)]);
   expect(otherWindow).toBe(200);
 
   const [deletion] = await Promise.all([
@@ -259,8 +258,7 @@ test('an admin adds a photo at the size limit to a branch gallery proposal and a
   await app.open('/api/staff/me');
   await signInStaff(browser, credentials.user('manager'));
   const smallPng = readFileSync('tests/fixtures/product-request.png').toString('base64');
-  const requestNumber = await browser.evaluate(async ([id, png]: [number, string]) => {
-    const token = decodeURIComponent(document.cookie.split('; ').find((part) => part.startsWith('XSRF-STAFF='))?.slice('XSRF-STAFF='.length) ?? '');
+  const requestNumber = await browser.evaluate(async ([id, png, token]: [number, string, string]) => {
     const snapshot = (await (await fetch(`/api/store-manager/products/${id}/images`, { headers: { Accept: 'application/json' } })).json()).data;
     const entries = snapshot.images.map((image: { id: number; is_primary: boolean }) => ({ product_image_id: image.id, is_primary: image.is_primary, removed: false }));
     entries.push({ new_image_index: 0, is_primary: false, removed: false });
@@ -271,7 +269,7 @@ test('an admin adds a photo at the size limit to a branch gallery proposal and a
     body.append('images[]', new Blob([Uint8Array.from(atob(png), (char) => char.charCodeAt(0))], { type: 'image/png' }), 'branch.png');
     const response = await fetch('/api/store-manager/product-requests', { method: 'POST', body, headers: { Accept: 'application/json', 'X-XSRF-TOKEN': token } });
     return (await response.json()).data.request.number as string;
-  }, [productId, smallPng]);
+  }, [productId, smallPng, await staffXsrfToken(browser)]);
   await signInStaff(browser, credentials.user('admin'));
 
   await app.open('/?real-size-uploads=review');
