@@ -253,3 +253,14 @@ def test_tfidf_command_refuses_to_write_predictions_inside_the_benchmark_folder(
     assert code == 2
     assert not (tmp_path / "data" / "benchmark" / "test" / "preds.jsonl").exists()
 
+
+def test_score_refuses_to_write_its_report_inside_the_benchmark_folder(tmp_path, capsys):
+    write_gold(tmp_path)
+    write_predictions(tmp_path, perfect())
+    target = tmp_path / "data" / "benchmark" / "test" / "report.json"
+
+    code, _, err = score(tmp_path, capsys, "--json", str(target))
+
+    assert code == 2
+    assert "benchmark folder" in err
+    assert not target.exists()

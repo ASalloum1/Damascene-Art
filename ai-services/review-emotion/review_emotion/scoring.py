@@ -174,6 +174,8 @@ def _inside(path: Path, folder: Path) -> bool:
 
 
 def _score_command(args) -> None:
+    if args.json and _inside(Path(args.json), benchmark_dir()):
+        raise ScoringError("_score_command: the report may not be written inside the benchmark folder")
     gold = load_gold(args.split)
     probs = _aligned(gold, load_predictions(args.predictions))
     report = score(gold, probs, load_thresholds(args.thresholds))
