@@ -41,18 +41,24 @@ const backendUrl = `http://127.0.0.1:${backendPort}`;
 const reverbUrl = `http://127.0.0.1:${reverbPort}`;
 const reverbAppKey = 'damascene-e2e-key';
 // A stand-in for the scene-generation service, so the scene editor (path C) runs through the
-// real backend route and storage. It answers every edit with a small JPEG fixture.
+// real backend route and storage. It answers every edit with a small JPEG fixture; a prompt
+// containing "[slow]" is answered after SLOW_SCENE_MS, so a test can leave mid-generation.
+const SLOW_SCENE_MS = 3_000;
 const sceneServicePort = await freePort();
 const sceneServiceUrl = `http://127.0.0.1:${sceneServicePort}`;
 const sceneImageBase64 = readFileSync(path.join(appDir, 'tests/fixtures/scene-result.jpg')).toString('base64');
 const sceneService = createHttpServer(async (request, response) => {
-  for await (const chunk of request) void chunk;
+  const chunks = [];
+  for await (const chunk of request) chunks.push(chunk);
   response.setHeader('content-type', 'application/json');
   if (request.headers['x-api-key'] !== 'e2e-scene-key') {
     response.writeHead(403).end(JSON.stringify({ error: 'invalid test key' }));
     return;
   }
   if (request.method === 'POST' && request.url === '/customer-edit') {
+    if (Buffer.concat(chunks).includes('[slow]')) {
+      await new Promise((resolve) => setTimeout(resolve, SLOW_SCENE_MS));
+    }
     response.writeHead(200).end(JSON.stringify({ image_base64: sceneImageBase64, image_mime: 'image/jpeg' }));
     return;
   }
@@ -103,6 +109,15 @@ const backendEnv = {
   REVERB_SERVER_PORT: String(reverbPort),
   SCENE_SERVICE_URL: sceneServiceUrl,
   SCENE_SERVICE_API_KEY: 'e2e-scene-key',
+  // The suite generates about ten scenes as the same customer within a few minutes;
+  // the production limit (5 a minute) would turn later generations into 429s.
+  SCENE_CUSTOMER_EDIT_PER_MINUTE: '30',
+  // The stack keeps its cache (and so the limiter's daily count) between runs, so a
+  // day of local runs would pass the production 30 a day.
+  SCENE_CUSTOMER_EDIT_PER_DAY: '1000',
+  // The editor reads «توليداتي السابقة» on every open, twice in development because
+  // src/main.jsx wraps the app in StrictMode.
+  SCENE_CUSTOMER_EDIT_LIST_PER_MINUTE: '120',
   VISUAL_SEARCH_SERVICE_URL: visualSearch.url,
   VISUAL_SEARCH_API_KEY: visualSearchApiKey,
   CHATBOT_URL: `http://127.0.0.1:${chatbotPort}`,

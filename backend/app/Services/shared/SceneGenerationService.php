@@ -194,6 +194,11 @@ class SceneGenerationService
         return Storage::disk('public')->url($sceneEdit->image_path);
     }
 
+    public function imageExists(CustomerSceneEdit $sceneEdit): bool
+    {
+        return Storage::disk('public')->exists($sceneEdit->image_path);
+    }
+
     public function createMarketingDraftImage(User $actor, string $bytes, string $sourceMime, string $themeId): ?string
     {
         if (! isset(self::IMAGE_EXTENSIONS[$sourceMime]) || $bytes === '') {

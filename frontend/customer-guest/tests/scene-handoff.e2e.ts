@@ -375,6 +375,7 @@ test('the scene editor and custom order page work in English at 390×844 with 0-
   await main.getByLabel('Scene description').fill('Put the piece on a marble table in morning light');
   await main.getByRole('button', 'Generate Scene').tap();
   await expect(main.getByRole('img', 'Generated scene')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('region', 'Generation history').getByRole('heading', 'My previous generations')).toBeVisible();
   const editorText = await main.textContent() ?? '';
   expect(/[٠-٩۰-۹]/.test(editorText)).toBe(false);
   expect(await browser.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
