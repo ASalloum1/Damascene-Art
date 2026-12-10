@@ -4,7 +4,7 @@
 export const DISCLOSURE = {
   // Verbatim owner wording (decision on #96).
   ar: 'التقييمات من زبائن استلموا طلباتهم فقط، ونراجع كل تقييم وننشر الإيجابي والسلبي على السواء',
-  // Proposed translation, for the owner to confirm.
+  // Owner-approved translation (2026-12-10).
   en: 'Reviews come only from customers who received their orders. We check every review and publish the positive and the negative alike.',
 };
 
