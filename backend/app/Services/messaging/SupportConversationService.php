@@ -13,6 +13,8 @@ use App\Models\ConversationMessageAttachment;
 use App\Models\ConversationParticipant;
 use App\Models\Customer;
 use App\Models\CustomerReturnRequest;
+use App\Models\RateFeedback;
+use App\Models\RateFeedbackProduct;
 use App\Models\SpecialOrder;
 use App\Models\SystemNotification;
 use App\Models\User;
@@ -38,7 +40,8 @@ class SupportConversationService
 
     private const SUPPORT_STAFF_TYPES = ['admin', 'online-manager'];
 
-    private const LINKED_TYPES = ['order', 'return_request', 'special_order'];
+    // A product review or store rating is linked only by staff, from the moderation screens (#96).
+    private const LINKED_TYPES = ['order', 'return_request', 'special_order', 'product_review', 'store_rating'];
 
     public function isActiveSupportStaff(User $user): bool
     {
@@ -1100,6 +1103,8 @@ class SupportConversationService
                 ->first(),
             'return_request' => CustomerReturnRequest::query()->whereKey($linkedId)->first(),
             'special_order' => SpecialOrder::query()->whereKey($linkedId)->first(),
+            'product_review' => RateFeedbackProduct::query()->whereKey($linkedId)->first(),
+            'store_rating' => RateFeedback::query()->whereKey($linkedId)->first(),
         };
 
         if (! $record) {
@@ -1285,6 +1290,7 @@ class SupportConversationService
             'order' => '#'.$conversation->linked_id,
             'return_request' => CustomerReturnRequest::query()->whereKey($conversation->linked_id)->value('reference_code') ?: 'RET-'.$conversation->linked_id,
             'special_order' => '#'.$conversation->linked_id,
+            'product_review' => RateFeedbackProduct::query()->with('product')->find($conversation->linked_id)?->product?->name ?: '#'.$conversation->linked_id,
             default => '#'.$conversation->linked_id,
         };
 

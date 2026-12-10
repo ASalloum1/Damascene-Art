@@ -51,7 +51,8 @@ class StaffSupportConversationController extends Controller
                 'subject' => ['required', 'string', 'max:255'],
                 'body' => ['nullable', 'string', 'max:5000'],
                 'image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
-                'linked_type' => ['nullable', 'string', 'in:order,return_request,special_order'],
+                // Staff may also link the review a conversation is about (#96); customers may not.
+                'linked_type' => ['nullable', 'string', 'in:order,return_request,special_order,product_review,store_rating'],
                 'linked_id' => ['nullable', 'integer', 'min:1'],
             ]);
 

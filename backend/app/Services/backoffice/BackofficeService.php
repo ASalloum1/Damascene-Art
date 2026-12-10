@@ -6,6 +6,7 @@ use App\Mail\ReviewReplyMail;
 use App\Models\Admin;
 use App\Models\Cart;
 use App\Models\ContactUs;
+use App\Models\Conversation;
 use App\Models\Coupon;
 use App\Models\Customer;
 use App\Models\Product;
@@ -26,6 +27,7 @@ use App\Services\shared\NotificationService;
 use App\Services\shared\ProductImageGalleryService;
 use App\Support\ApiPresenter;
 use App\Support\ReviewVisibility;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -887,14 +889,24 @@ class BackofficeService
         $text = $text === null ? null : trim($text);
         $hadReply = filled($review->public_reply);
 
+        // Nobody sees a hidden review, so it takes no new reply; an earlier one may still be removed (ADR 0031).
+        if ($text !== null && ReviewVisibility::effectiveStatus($review) === 'rejected') {
+            throw new HttpException(422, 'A hidden review takes no public reply.');
+        }
+
         if ($text !== null || $hadReply) {
-            DB::transaction(function () use ($review, $text, $actor): void {
+            DB::transaction(function () use ($review, $text, $actor, $hadReply): void {
                 $review->forceFill([
                     'public_reply' => $text,
                     'public_reply_at' => $text === null ? null : now(),
                     'public_reply_by' => $text === null ? null : $actor->id,
                 ])->save();
-                ReviewModerationEvent::record($review, $text === null ? 'reply_removed' : 'reply_added', $actor->id);
+                $action = match (true) {
+                    $text === null => 'reply_removed',
+                    $hadReply => 'reply_updated',
+                    default => 'reply_added',
+                };
+                ReviewModerationEvent::record($review, $action, $actor->id);
             });
         }
 
@@ -908,7 +920,7 @@ class BackofficeService
     {
         $review = $this->findReview($source, $reviewId);
 
-        return ReviewModerationEvent::query()
+        $events = ReviewModerationEvent::query()
             ->where('review_type', $review instanceof RateFeedbackProduct ? 'product' : 'store')
             ->where('review_id', $review->getKey())
             ->with('actor')
@@ -920,9 +932,19 @@ class BackofficeService
                 'reason' => $event->reason,
                 'actor' => $event->actor ? ApiPresenter::fullName($event->actor->first_name, $event->actor->last_name) : null,
                 'at' => $event->created_at?->toIso8601String(),
-            ])
-            ->values()
-            ->all();
+            ]);
+
+        // The 7-day rule writes no row; while its publication stands, the log shows it at the moment it took effect.
+        if (ReviewVisibility::autoPublished($review)) {
+            $events->push([
+                'action' => 'auto_published',
+                'reason' => null,
+                'actor' => 'system',
+                'at' => ReviewVisibility::submittedAt($review)?->copy()->addDays(ReviewVisibility::AUTO_PUBLISH_DAYS)->toIso8601String(),
+            ]);
+        }
+
+        return $events->sortBy('at')->values()->all();
     }
 
     /** @param array{subject:string,message:string} $data @return array{sent:bool} */
@@ -1618,8 +1640,9 @@ class BackofficeService
             ->with($this->reviewRelations('product'))
             ->when($store, fn ($query) => $query->whereHas('product.category', fn ($categoryQuery) => $categoryQuery->where('store_id', $store->id)))
             ->latest('id')
-            ->get()
-            ->map(fn (RateFeedbackProduct $review): array => $this->mapProductReview($review));
+            ->get();
+        $productLinks = $this->reviewLinks('product', $productReviews->modelKeys());
+        $productReviews = $productReviews->map(fn (RateFeedbackProduct $review): array => $this->mapProductReview($review, $productLinks));
 
         if ($store) {
             return $productReviews;
@@ -1628,8 +1651,9 @@ class BackofficeService
         $generalReviews = RateFeedback::query()
             ->with($this->reviewRelations('customer'))
             ->latest('id')
-            ->get()
-            ->map(fn (RateFeedback $review): array => $this->mapGeneralReview($review));
+            ->get();
+        $generalLinks = $this->reviewLinks('customer', $generalReviews->modelKeys());
+        $generalReviews = $generalReviews->map(fn (RateFeedback $review): array => $this->mapGeneralReview($review, $generalLinks));
 
         return $productReviews->concat($generalReviews)->sortByDesc('date')->values();
     }
@@ -1637,7 +1661,7 @@ class BackofficeService
     /**
      * @return array<string, mixed>
      */
-    private function mapProductReview(RateFeedbackProduct $review): array
+    private function mapProductReview(RateFeedbackProduct $review, ?array $links = null): array
     {
         $customerName = $review->customer?->user
             ? ApiPresenter::fullName($review->customer->user->first_name, $review->customer->user->last_name)
@@ -1653,27 +1677,65 @@ class BackofficeService
             'rating' => (int) ($review->rate ?? 0),
             'text' => $review->feedback,
             'date' => $review->created_at,
-            ...$this->reviewModerationFields($review),
+            ...$this->reviewModerationFields($review, $links ?? $this->reviewLinks('product', [$review->id])),
         ];
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function mapGeneralReview(RateFeedback $review): array
+    private function mapGeneralReview(RateFeedback $review, ?array $links = null): array
     {
         return [
             'id' => $review->id,
             'source' => 'customer',
             'customer' => ApiPresenter::fullName($review->customer?->user?->first_name, $review->customer?->user?->last_name) ?: 'عميل',
             'email' => $review->customer?->user?->email,
-            'product' => 'تقييم عام',
+            'product' => null,
             'store' => null,
             'rating' => (int) ($review->rate ?? 0),
             'text' => $review->feedback,
             'date' => $review->created_at,
-            ...$this->reviewModerationFields($review),
+            ...$this->reviewModerationFields($review, $links ?? $this->reviewLinks('customer', [$review->id])),
         ];
+    }
+
+    /**
+     * For each review: when its customer last edited it, and the newest support conversation staff linked to it.
+     *
+     * @param  list<int>  $reviewIds
+     * @return array{edited: array<int, string>, conversations: array<int, array{id: int, status: string, last_message_at: string|null}>}
+     */
+    private function reviewLinks(string $source, array $reviewIds): array
+    {
+        if ($reviewIds === []) {
+            return ['edited' => [], 'conversations' => []];
+        }
+
+        $edited = ReviewModerationEvent::query()
+            ->where('review_type', $source === 'product' ? 'product' : 'store')
+            ->whereIn('review_id', $reviewIds)
+            ->where('action', 'customer_edit')
+            ->groupBy('review_id')
+            ->selectRaw('review_id, MAX(created_at) as edited_at')
+            ->pluck('edited_at', 'review_id')
+            ->map(fn ($at): string => Carbon::parse($at)->toIso8601String())
+            ->all();
+
+        $conversations = Conversation::query()
+            ->where('linked_type', $source === 'product' ? 'product_review' : 'store_rating')
+            ->whereIn('linked_id', $reviewIds)
+            ->orderBy('id')
+            ->get(['id', 'linked_id', 'status', 'last_message_at'])
+            ->keyBy('linked_id')
+            ->map(fn (Conversation $conversation): array => [
+                'id' => (int) $conversation->id,
+                'status' => (string) $conversation->status,
+                'last_message_at' => $conversation->last_message_at?->toIso8601String(),
+            ])
+            ->all();
+
+        return ['edited' => $edited, 'conversations' => $conversations];
     }
 
     /**
@@ -1681,7 +1743,7 @@ class BackofficeService
      *
      * @return array<string, mixed>
      */
-    private function reviewModerationFields(RateFeedback|RateFeedbackProduct $review): array
+    private function reviewModerationFields(RateFeedback|RateFeedbackProduct $review, array $links): array
     {
         $status = ReviewVisibility::effectiveStatus($review);
         $storedStatus = ApiPresenter::normalizeReviewStatus($review->status);
@@ -1704,6 +1766,9 @@ class BackofficeService
                 'by' => $review->publicReplier ? ApiPresenter::fullName($review->publicReplier->first_name, $review->publicReplier->last_name) : null,
                 'at' => $review->public_reply_at?->toIso8601String(),
             ] : null,
+            'customer_user_id' => $review->customer?->user_id,
+            'edited_at' => $links['edited'][$review->getKey()] ?? null,
+            'support_conversation' => $links['conversations'][$review->getKey()] ?? null,
         ];
     }
 

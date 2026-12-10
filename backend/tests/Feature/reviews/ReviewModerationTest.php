@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\reviews;
 
+use App\Models\Conversation;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\RateFeedback;
@@ -154,6 +155,166 @@ class ReviewModerationTest extends TestCase
         $this->getJson("/api/online-manager/reviews/product/{$review->id}/events")
             ->assertJsonPath('data.events.0.action', 'customer_edit')
             ->assertJsonPath('data.events.0.actor', 'Lina Saad');
+    }
+
+    public function test_hiding_a_review_needs_one_of_the_listed_reasons(): void
+    {
+        [$product, $customer] = $this->productAndCustomer();
+        $review = $this->productReview($product, $customer, 'pending', now()->subHour());
+
+        $this->signInPortal($this->createOnlineManager());
+        $this->postJson("/api/online-manager/reviews/product/{$review->id}/status", ['status' => 'rejected'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('reason');
+        $this->assertSame('pending', $review->fresh()->status);
+        $this->postJson("/api/online-manager/reviews/product/{$review->id}/status", ['status' => 'published'])->assertOk();
+    }
+
+    public function test_a_hidden_review_takes_no_new_public_reply_but_an_earlier_one_can_still_be_removed(): void
+    {
+        [$product, $customer] = $this->productAndCustomer();
+        $review = $this->productReview($product, $customer, 'published', now()->subDay());
+        $neverReplied = $this->productReview($product, $customer, 'rejected', now()->subDay());
+
+        $this->signInPortal($this->createOnlineManager());
+        $this->postJson("/api/online-manager/reviews/product/{$review->id}/public-reply", ['text' => 'Thank you.'])->assertOk();
+        $this->postJson("/api/online-manager/reviews/product/{$review->id}/status", ['status' => 'rejected', 'reason' => 'abuse'])->assertOk();
+
+        // Nobody sees a hidden review, so a reply under it would answer no one (owner, 2026-12-10).
+        $this->postJson("/api/online-manager/reviews/product/{$review->id}/public-reply", ['text' => 'Edited.'])->assertUnprocessable();
+        $this->postJson("/api/online-manager/reviews/product/{$neverReplied->id}/public-reply", ['text' => 'Hello.'])->assertUnprocessable();
+        $this->assertSame('Thank you.', $review->fresh()->public_reply);
+        $this->assertNull($neverReplied->fresh()->public_reply);
+
+        $this->deleteJson("/api/online-manager/reviews/product/{$review->id}/public-reply")
+            ->assertOk()
+            ->assertJsonPath('data.review.public_reply', null);
+
+        $this->postJson("/api/online-manager/reviews/product/{$review->id}/status", ['status' => 'published'])->assertOk();
+        $this->postJson("/api/online-manager/reviews/product/{$review->id}/public-reply", ['text' => 'Welcome back.'])
+            ->assertOk()
+            ->assertJsonPath('data.review.public_reply.text', 'Welcome back.');
+    }
+
+    public function test_changing_a_public_reply_is_logged_as_an_update(): void
+    {
+        [$product, $customer] = $this->productAndCustomer();
+        $review = $this->productReview($product, $customer, 'published', now()->subDay());
+
+        $this->signInPortal($this->createOnlineManager());
+        $this->postJson("/api/online-manager/reviews/product/{$review->id}/public-reply", ['text' => 'First.'])->assertOk();
+        $this->postJson("/api/online-manager/reviews/product/{$review->id}/public-reply", ['text' => 'Second.'])->assertOk();
+
+        $this->assertSame(
+            ['reply_added', 'reply_updated'],
+            array_column($this->getJson("/api/online-manager/reviews/product/{$review->id}/events")->json('data.events'), 'action'),
+        );
+    }
+
+    public function test_the_log_shows_when_the_7_day_rule_published_a_review(): void
+    {
+        $this->freezeSecond();
+        [$product, $customer] = $this->productAndCustomer();
+        $submittedAt = now()->subDays(ReviewVisibility::AUTO_PUBLISH_DAYS + 2);
+        $autoPublished = $this->productReview($product, $customer, 'pending', $submittedAt);
+        $stillPending = $this->productReview($product, $customer, 'pending', now()->subDay());
+
+        $this->signInPortal($this->createOnlineManager());
+        $this->postJson("/api/online-manager/reviews/product/{$autoPublished->id}/public-reply", ['text' => 'Thanks.'])->assertOk();
+
+        $this->getJson("/api/online-manager/reviews/product/{$autoPublished->id}/events")
+            ->assertOk()
+            ->assertJsonPath('data.events.0', [
+                'action' => 'auto_published',
+                'reason' => null,
+                'actor' => 'system',
+                'at' => $submittedAt->copy()->addDays(ReviewVisibility::AUTO_PUBLISH_DAYS)->toIso8601String(),
+            ])
+            ->assertJsonPath('data.events.1.action', 'reply_added');
+        $this->getJson("/api/online-manager/reviews/product/{$stillPending->id}/events")->assertJsonPath('data.events', []);
+    }
+
+    public function test_each_review_names_its_customer_account_and_its_last_edit(): void
+    {
+        $this->freezeSecond();
+        [$product, $customer] = $this->productAndCustomer();
+        $review = $this->productReview($product, $customer, 'published', now()->subDays(3));
+        $anonymous = RateFeedbackProduct::query()->forceCreate([
+            'product_id' => $product->id, 'rate' => 5, 'feedback' => 'Seeded sample.', 'status' => 'pending', 'submitted_at' => now()->subDay(),
+        ]);
+        $onlineManager = $this->createOnlineManager();
+
+        $this->signInPortal($onlineManager);
+        $reviews = collect($this->getJson('/api/online-manager/reviews')->json('data.reviews'))
+            ->keyBy(fn (array $row): string => $row['source'].':'.$row['id']);
+        $this->assertSame([$customer->user_id, null], [$reviews["product:{$review->id}"]['customer_user_id'], $reviews["product:{$review->id}"]['edited_at']]);
+        $this->assertNull($reviews["product:{$anonymous->id}"]['customer_user_id']);
+
+        $this->travel(2)->hours();
+        $cart = $customer->carts()->create(['status' => 'completed']);
+        $cart->productCarts()->create(['product_id' => $product->id, 'count' => 1, 'sum_price' => 65]);
+        $this->signInPortal($customer->user);
+        $this->postJson("/api/customers/products/{$product->id}/reviews", ['rating' => 3, 'text' => 'Edited.'])->assertOk();
+
+        $this->signInPortal($onlineManager);
+        $reviews = collect($this->getJson('/api/online-manager/reviews')->json('data.reviews'))
+            ->keyBy(fn (array $row): string => $row['source'].':'.$row['id']);
+        $this->assertSame(now()->toIso8601String(), $reviews["product:{$review->id}"]['edited_at']);
+    }
+
+    public function test_staff_start_a_conversation_from_a_review_and_the_review_points_to_it(): void
+    {
+        [$product, $customer] = $this->productAndCustomer();
+        [, $otherCustomer] = $this->createCustomer('other-reviewer@example.com');
+        $review = $this->productReview($product, $customer, 'pending', now()->subHour());
+        $othersReview = $this->productReview($product, $otherCustomer, 'pending', now()->subHour());
+        $storeRating = RateFeedback::query()->forceCreate([
+            'customer_id' => $customer->id, 'rate' => 2, 'feedback' => 'Slow delivery.', 'status' => 'pending', 'submitted_at' => now()->subHour(),
+        ]);
+        $admin = $this->createAdmin('central@example.com');
+
+        $this->signInPortal($this->createOnlineManager());
+        $this->postJson('/api/staff/support-conversations', [
+            'customer_user_id' => $customer->user_id,
+            'subject' => 'بخصوص تقييمك: Copper Tray',
+            'body' => 'Could you tell us more about the scratch?',
+            'linked_type' => 'product_review',
+            'linked_id' => $review->id,
+        ])
+            ->assertCreated()
+            ->assertJsonPath('data.conversation.linked_record', ['type' => 'product_review', 'id' => $review->id, 'reference' => 'Copper Tray']);
+        $conversationId = Conversation::query()->latest('id')->value('id');
+
+        $this->postJson('/api/staff/support-conversations', [
+            'customer_user_id' => $customer->user_id, 'subject' => 'Not theirs', 'body' => 'Hello.',
+            'linked_type' => 'product_review', 'linked_id' => $othersReview->id,
+        ])->assertForbidden();
+
+        $listed = collect($this->getJson('/api/online-manager/reviews')->json('data.reviews'))
+            ->keyBy(fn (array $row): string => $row['source'].':'.$row['id']);
+        $this->assertSame($conversationId, $listed["product:{$review->id}"]['support_conversation']['id']);
+        $this->assertSame('open', $listed["product:{$review->id}"]['support_conversation']['status']);
+        $this->assertNull($listed["product:{$othersReview->id}"]['support_conversation']);
+        $this->assertNull($listed["customer:{$storeRating->id}"]['support_conversation']);
+        // A store rating names no product; each screen labels it in its own language.
+        $this->assertNull($listed["customer:{$storeRating->id}"]['product']);
+
+        $this->signInPortal($admin);
+        $this->postJson('/api/staff/support-conversations', [
+            'customer_user_id' => $customer->user_id, 'subject' => 'بخصوص تقييمك للمتجر', 'body' => 'Sorry about the delay.',
+            'linked_type' => 'store_rating', 'linked_id' => $storeRating->id,
+        ])
+            ->assertCreated()
+            ->assertJsonPath('data.conversation.linked_record.type', 'store_rating');
+        $storeRow = collect($this->getJson('/api/admin/reviews')->json('data.reviews'))
+            ->first(fn (array $row): bool => $row['source'] === 'customer' && $row['id'] === $storeRating->id);
+        $this->assertNotNull($storeRow['support_conversation']);
+
+        // Customers link their own orders and requests, not reviews.
+        $this->signInPortal($customer->user);
+        $this->postJson('/api/customers/support-conversations', [
+            'subject' => 'About my review', 'body' => 'Hello.', 'linked_type' => 'product_review', 'linked_id' => $review->id,
+        ])->assertUnprocessable()->assertJsonValidationErrors('linked_type');
     }
 
     /**

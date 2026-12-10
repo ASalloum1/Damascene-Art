@@ -3015,7 +3015,7 @@ Query params for `GET /admin/reviews`:
 
 Path notes:
 
-- `source` is `product` or `customer` (a store rating)
+- `source` is `product` or `customer` (a store rating, whose `product` is `null`)
 
 Update body for `POST /admin/reviews/{source}/{review}/status`:
 
@@ -3026,11 +3026,13 @@ Update body for `POST /admin/reviews/{source}/{review}/status`:
 }
 ```
 
-`reason` is one of `abuse`, `personal_data`, `off_topic`, `spam` or `fake`, and is kept only when hiding (`rejected`). It is optional until the moderation screens send one with every hide. Hiding never changes the customer's text.
+`reason` is one of `abuse`, `personal_data`, `off_topic`, `spam` or `fake`. Hiding (`rejected`) without one returns `422` on `reason`; other statuses ignore it. Hiding never changes the customer's text.
 
-Public reply body: `{ "text": "at most 1000 characters" }`. Both reply routes return the updated review.
+Public reply body: `{ "text": "at most 1000 characters" }`. Both reply routes return the updated review. A hidden review takes no new or changed public reply (`422`); its earlier reply can still be removed.
 
-`GET …/events` returns `{ "events": [ { "action", "reason", "actor", "at" } ] }`, oldest first. `action` is `hidden`, `published`, `returned_to_review`, `reply_added`, `reply_removed` or `customer_edit`.
+`GET …/events` returns `{ "events": [ { "action", "reason", "actor", "at" } ] }`, oldest first. `action` is `hidden`, `published`, `returned_to_review`, `auto_published`, `reply_added`, `reply_updated`, `reply_removed` or `customer_edit`. `auto_published` marks the moment the 7-day rule made a pending review public; its `actor` is `system`.
+
+To talk to the customer about a review, staff start a support conversation with `POST /staff/support-conversations`, sending `linked_type` `product_review` or `store_rating` and the review's id as `linked_id`. The review must belong to that customer (`403` otherwise). Customers cannot link their own conversations to a review.
 
 Success shape:
 
@@ -3054,7 +3056,10 @@ Success shape:
         "decision_due_at": "2026-12-09T10:00:00+00:00",
         "overdue": true,
         "moderation": null,
-        "public_reply": null
+        "public_reply": null,
+        "customer_user_id": 41,
+        "edited_at": null,
+        "support_conversation": null
       }
     ]
   }
@@ -3065,6 +3070,9 @@ Success shape:
 - `overdue` is true for a pending review past `decision_due_at`, 72 hours after `submitted_at`.
 - `moderation` is the last staff decision, `{ "action", "reason", "by", "at" }`, or `null`.
 - `public_reply` is `{ "text", "by", "at" }`, or `null`.
+- `customer_user_id` is the customer's account, for starting a support conversation; `null` when the review has no customer behind it.
+- `edited_at` is when the customer last edited the review, or `null`.
+- `support_conversation` is `{ "id", "status", "last_message_at" }` for the newest conversation staff opened about this review, or `null`.
 
 ### Admin notifications
 
