@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { sceneTheme } from '../../tests/support/sceneTheme.mjs';
 import { signInStaff } from './support/staffSignIn';
 
 // Spec #131: the approved #98 gallery (design A, `prototype/product-multi-images` @ e13c4f18) in the Admin
@@ -10,6 +11,8 @@ import { signInStaff } from './support/staffSignIn';
 // independent of position; deleting the primary promotes the first remaining photo; the upload card is last.
 const FIXTURE = 'tests/fixtures/gallery-landscape.png';
 const SCENE_PAGE_FIXTURE = 'tests/fixtures/product-request.png';
+// The theme the scene steps choose, by the names the scene service gives it.
+const THEME = sceneTheme('old_damascus_wall');
 const ARABIC_INDIC_DIGITS = /[٠-٩۰-۹]/;
 
 type GalleryRow = { id: number; is_primary: boolean; source: string; image_url: string; sort_order: number };
@@ -350,7 +353,7 @@ test('an admin explicitly adds a generated scene without promoting it to primary
   await main.getByLabel('ابحث عن منتج').fill('E2E Scene Gallery Product');
   await main.getByRole('option', /E2E Scene Gallery Product/).tap();
   await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles(SCENE_PAGE_FIXTURE);
-  const theme = main.getByRole('button', 'اختيار النمط: جدار دمشقي عتيق');
+  const theme = main.getByRole('button', `اختيار النمط: ${THEME.name_ar}`);
   await theme.tap();
   await expect(theme).toHaveAttribute('aria-pressed', 'true');
   await main.getByRole('button', 'توليد المشهد').tap();
@@ -405,7 +408,7 @@ test('the scene page names the category, generates through the service and retri
   await expect(main.getByRole('listbox')).not.toContainText('[object Object]');
   await option.tap();
   await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles(SCENE_PAGE_FIXTURE);
-  const theme = main.getByRole('button', 'اختيار النمط: جدار دمشقي عتيق');
+  const theme = main.getByRole('button', `اختيار النمط: ${THEME.name_ar}`);
   await theme.tap();
   // Path A through the backend and the scene-service stand-in (no browser stub).
   const [generated] = await Promise.all([
@@ -453,7 +456,7 @@ test('the scene page works in English dark at 390×844 with a pending publicatio
   await expect(option).toContainText('Traditional Gifts · #');
   await option.tap();
   await main.getByRole('button', 'Photo upload area').setInputFiles(SCENE_PAGE_FIXTURE);
-  await main.getByRole('button', 'Choose theme: Old Damascus Wall').tap();
+  await main.getByRole('button', `Choose theme: ${THEME.name_en}`).tap();
   await main.getByRole('button', 'Generate Scene').tap();
   await expect(main.getByRole('img', 'Generated marketing scene')).toBeVisible({ timeout: 15_000 });
   expect(await noHorizontalScroll(browser)).toBe(true);

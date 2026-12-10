@@ -3,6 +3,7 @@ import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { MAX_GALLERY_IMAGE_BYTES as MAX_PHOTO_BYTES, MAX_GALLERY_IMAGES as MAX_IMAGES } from '../../shared/productGallery.mjs';
 import { laravelMaxBytes, realSizePhoto } from '../../tests/support/realSizePhoto.mjs';
+import { sceneTheme } from '../../tests/support/sceneTheme.mjs';
 import { signInStaff } from './support/staffSignIn';
 
 // #203, #230: every staff photo upload sends files at the largest size the
@@ -15,6 +16,8 @@ import { signInStaff } from './support/staffSignIn';
 const SOURCE = 'tests/fixtures/gallery-landscape.png';
 const MESSAGE_PHOTO_BYTES = laravelMaxBytes(5120);
 const SCENE_PHOTO_BYTES = laravelMaxBytes(10240);
+// The theme the scene steps choose, by the names the scene service gives it.
+const THEME = sceneTheme('old_damascus_wall');
 
 /** The sizes of the photos a message response says the server stored. */
 async function storedPhotoSizes(response) {
@@ -236,7 +239,7 @@ test('an admin generates a marketing scene from a photo at the size limit', { se
   await main.getByRole('option', /Copper Tray/).tap();
   await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles(realSizePhoto(SOURCE, 'admin-scene-source.png', SCENE_PHOTO_BYTES));
   await expect(main.getByText('سيُنشأ المشهد من الصورة المرفوعة.')).toBeVisible();
-  await main.getByRole('button', 'اختيار النمط: جدار دمشقي عتيق').tap();
+  await main.getByRole('button', `اختيار النمط: ${THEME.name_ar}`).tap();
 
   // Through the backend and the scene-service stand-in, no browser stub.
   const [generated] = await Promise.all([

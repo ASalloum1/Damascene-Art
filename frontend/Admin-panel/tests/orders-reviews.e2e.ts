@@ -1,5 +1,9 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { sceneTheme } from '../../tests/support/sceneTheme.mjs';
+
+// The theme the scene steps choose, by the names the scene service gives it.
+const THEME = sceneTheme('old_damascus_wall');
 
 function deferred() {
   let resolve!: () => void;
@@ -142,12 +146,12 @@ test('an admin changes an order status, reviews content, and keeps scene results
   await changeProduct();
   await productSearch.fill('Wooden Box');
   await expect(keyboardOption).toBeVisible();
-  await main.getByRole('button', 'اختيار النمط: جدار دمشقي عتيق').focus();
+  await main.getByRole('button', `اختيار النمط: ${THEME.name_ar}`).focus();
   await expect(main.getByRole('listbox')).toHaveCount(0);
   await chooseProduct('Mosaic Mirror');
   // Choosing a product resets the source to its primary photo, so the upload comes after the last choice.
   await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles('tests/fixtures/product-request.png');
-  const theme = main.getByRole('button', 'اختيار النمط: جدار دمشقي عتيق');
+  const theme = main.getByRole('button', `اختيار النمط: ${THEME.name_ar}`);
   await expect(theme).toBeVisible();
   await theme.tap();
   await expect(theme).toHaveAttribute('aria-pressed', 'true');

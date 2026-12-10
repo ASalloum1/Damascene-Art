@@ -1,5 +1,9 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { sceneTheme } from '../../tests/support/sceneTheme.mjs';
+
+// The theme the scene steps choose, by the names the scene service gives it.
+const THEME = sceneTheme('old_damascus_wall');
 
 function deferred() {
   let resolve!: () => void;
@@ -137,13 +141,13 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
     if (sceneRequestCount === 2) staleSuccessHandled.resolve();
   });
 
-  await screen.getByRole('button', 'اختيار النمط: جدار دمشقي عتيق').tap();
+  await screen.getByRole('button', `اختيار النمط: ${THEME.name_ar}`).tap();
   await screen.getByRole('button', 'توليد المشهد وإرفاقه بالطلب').tap();
   await waitForDeferred(staleErrorStarted, 'branch scene request');
   await screen.getByLabel('طلب المنتج').selectOption({ value: String(secondRequest.data.request.id) });
   releaseStaleError.resolve();
   await waitForDeferred(staleErrorHandled, 'branch stale-error response release');
-  const requestTheme = screen.getByRole('button', 'اختيار النمط: جدار دمشقي عتيق');
+  const requestTheme = screen.getByRole('button', `اختيار النمط: ${THEME.name_ar}`);
   await requestTheme.tap();
   await expect(requestTheme).toHaveAttribute('aria-pressed', 'true');
   await expect(main.getByRole('alert')).toHaveCount(0);
@@ -303,7 +307,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   };
   // A chosen product replaces the search with its card; "Change product" clears it and brings the search back.
   const changeProduct = () => main.getByRole('button', 'تغيير المنتج').tap();
-  const chooseTheme = () => main.getByRole('button', 'اختيار النمط: جدار دمشقي عتيق').tap();
+  const chooseTheme = () => main.getByRole('button', `اختيار النمط: ${THEME.name_ar}`).tap();
   await chooseProduct('Mosaic Mirror');
   const productSearch = main.getByLabel('ابحث عن منتج');
   await expect(productSearch).toHaveCount(0);
@@ -336,7 +340,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await changeProduct();
   await productSearch.fill('Wooden Box');
   await expect(keyboardOption).toBeVisible();
-  await main.getByRole('button', 'اختيار النمط: جدار دمشقي عتيق').focus();
+  await main.getByRole('button', `اختيار النمط: ${THEME.name_ar}`).focus();
   await expect(main.getByRole('listbox')).toHaveCount(0);
   await chooseProduct('Mosaic Mirror');
   // Choosing a product resets the source to its primary photo, so the upload comes after the last choice.
@@ -351,7 +355,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   releaseDirectError.resolve();
   await waitForDeferred(directErrorHandled, 'manager direct stale-error response release');
   await expect(main.getByText('Wooden Box', { exact: true })).toBeVisible();
-  const directTheme = main.getByRole('button', 'اختيار النمط: جدار دمشقي عتيق');
+  const directTheme = main.getByRole('button', `اختيار النمط: ${THEME.name_ar}`);
   await directTheme.tap();
   await expect(directTheme).toHaveAttribute('aria-pressed', 'true');
   await expect(main.getByRole('alert')).toHaveCount(0);
@@ -462,7 +466,7 @@ test('the branch and direct scene pages work in English dark at 390×844 and ret
   await browser.setViewport({ width: 390, height: 844 });
   await main.getByLabel('Product request').selectOption({ value: String(requestId) });
   await expect(main.getByText('The scene is generated from the request\'s proposed primary photo.')).toBeVisible();
-  await main.getByRole('button', 'Choose theme: Old Damascus Wall').tap();
+  await main.getByRole('button', `Choose theme: ${THEME.name_en}`).tap();
   const [branchScene] = await Promise.all([
     browser.waitForResponse('**/api/store-manager/product-requests/*/scene'),
     main.getByRole('button', 'Generate Scene and Attach to Request').tap(),
@@ -495,7 +499,7 @@ test('the branch and direct scene pages work in English dark at 390×844 and ret
   await expect(option).toContainText(`Handmade Decor · #${before.id}`);
   await option.tap();
   await main.getByRole('button', 'Photo upload area').setInputFiles('tests/fixtures/product-request.png');
-  await main.getByRole('button', 'Choose theme: Old Damascus Wall').tap();
+  await main.getByRole('button', `Choose theme: ${THEME.name_en}`).tap();
   await main.getByRole('button', 'Generate Scene').tap();
   await expect(main.getByRole('img', 'Generated marketing scene')).toBeVisible({ timeout: 15_000 });
 
