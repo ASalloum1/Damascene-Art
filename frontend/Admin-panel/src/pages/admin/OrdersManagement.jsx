@@ -144,6 +144,9 @@ export default function OrdersManagementPage({ navigationOptions = {} }) {
     const requestedOrderId = Number(navigationOptions?.orderId);
     if (!requestedOrderId) return;
     setViewOrder((current) => (Number(current?.id) === requestedOrderId ? current : { id: requestedOrderId }));
+    // The status list starts at the order's real status once its details arrive (#243).
+    setNextStatus('');
+    setStatusError('');
     setDetailsKey((key) => key + 1);
   }, [navigationOptions?.orderId, navigationOptions?.navNonce]);
 
@@ -154,7 +157,10 @@ export default function OrdersManagementPage({ navigationOptions = {} }) {
     setDetailsError(null);
     fetchOrder(viewOrderId, { signal: controller.signal })
       .then((data) => {
-        if (data?.order) setViewOrder(data.order);
+        if (!data?.order) return;
+        setViewOrder(data.order);
+        // Keep a status the admin already picked; an order opened from a link has none yet.
+        setNextStatus((current) => current || data.order.status);
       })
       .catch((error) => {
         if (controller.signal.aborted) return;
