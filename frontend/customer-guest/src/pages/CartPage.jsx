@@ -9,6 +9,7 @@ import { Button } from '../components/Button.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import ConfirmModal from '../components/ConfirmModal.jsx';
+import { resolveImageUrl } from '../utils/imageUrl.js';
 import { customerErrorMessage, readCustomerResponse } from '../utils/customerApi.js';
 import styles from './CartPage.module.css';
 
@@ -385,12 +386,13 @@ export function CartPage({ onNavigate, onCartChange }) {
           <div>
             {cartData?.product_carts?.map((item) => {
               const productName = item.product?.name ?? 'منتج غير متوفر';
+              const imageUrl = resolveImageUrl(item.product?.image);
               return (
                 <div key={item.id} className={styles.cartItem}>
                   <div className={styles.itemImage}>
-                    {item.product?.image ? (
+                    {imageUrl ? (
                       <img
-                        src={item.product.image}
+                        src={imageUrl}
                         alt={productName}
                         loading="lazy"
                         decoding="async"
