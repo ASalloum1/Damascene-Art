@@ -1195,9 +1195,6 @@ Success `200` when orders exist:
         "id": 3,
         "order_number": "ORD-20260414-0003",
         "status": "processing",
-        "status_label": "قيد التجهيز",
-        "payment_method": "credit_card",
-        "payment_method_label": "بطاقة ائتمان",
         "coupon_name": "COAST5",
         "feedback": "Order in progress.",
         "rate": 4,
@@ -1205,25 +1202,18 @@ Success `200` when orders exist:
         "secondary_phone": "0999333333",
         "items_count": 1,
         "products_count": 1,
-        "subtotal": 94.99,
-        "discount": 5,
-        "shipping_cost": 35,
-        "wrapping_cost": 0,
         "total_price": 124.99,
         "total_price_before_coupon": "94.99",
         "total_price_after_coupon": "89.99",
         "shipping": {
           "id": 3,
-          "recipient_name": "Ahmad Ali",
-          "recipient_phone": "0999333333",
           "country": "Syria",
           "street": "Port Avenue",
           "city": "Tartus",
           "zip_code": "30031",
           "shipping_type": "standard",
-          "shipping_type_label": "شحن عادي",
-          "wrapping_type": "standard",
-          "wrapping_type_label": "تغليف عادي"
+          "created_at": "2026-04-14T20:44:39.000000Z",
+          "updated_at": "2026-04-14T20:44:39.000000Z"
         },
         "product_carts": [
           {
@@ -1232,6 +1222,8 @@ Success `200` when orders exist:
             "product_id": 5,
             "count": 1,
             "sum_price": "89.99",
+            "created_at": "2026-04-14T20:44:39.000000Z",
+            "updated_at": "2026-04-14T20:44:39.000000Z",
             "product": {
               "id": 5,
               "name": "Ceramic Vase",
@@ -1267,6 +1259,8 @@ Notes:
 - Orders are returned newest first
 - The response is scoped to the logged-in customer only
 - `order_number` uses the stored order number when available, otherwise it falls back to `ORD-YYYYMMDD-XXXX`
+- `total_price` is what the customer pays, as «طلباتي» shows it: the merchandise after the coupon, plus shipping and gift wrapping, rounded to the cent. `total_price_before_coupon` and `total_price_after_coupon` are the merchandise only
+- `status` and `shipping.shipping_type` are the stored values, without labels
 
 ### GET `/customers/carts/rate-feedbacks`
 
