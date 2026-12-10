@@ -563,8 +563,9 @@ export function sendOrderFulfillmentMessage(allocationId, body) {
 
 // ── Reviews ────────────────────────────────────────────────────────────
 //
-// A review is { id, source ('product' | 'customer'), customer, product
-// (name, or null for a store rating), store (name | null), rating (1-5), text,
+// A review is { id, source ('product' | 'customer'), customer (name, or null with
+// no customer account), product (name, or null for a store rating or a deleted
+// product), store (name | null), rating (1-5), text,
 // status ('published' | 'pending' | 'rejected'), status_label, date }, plus the
 // moderation fields in docs/api.md «Admin reviews». `id` is only unique within
 // its `source`.

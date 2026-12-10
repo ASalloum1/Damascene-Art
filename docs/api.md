@@ -3067,6 +3067,7 @@ Success shape:
 }
 ```
 
+- `customer` is the customer's name, or `null` when the review has no customer account. `product` is the product's name, or `null` for a store rating or a deleted product. Each screen names a missing one in its own language.
 - `status` is the one customers see: a pending review sent 7 or more days ago shows as `published`, with `auto_published: true`. The `status` filter uses it too.
 - `overdue` is true for a pending review past `decision_due_at`, 72 hours after `submitted_at`.
 - `auto_publish_at` is when a pending review publishes itself, 7 days after `submitted_at`. It is `null` for a decided review and for one that never publishes itself because no received order stands behind it (a product review with no customer, a store rating with no order).
