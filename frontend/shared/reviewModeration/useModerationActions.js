@@ -14,9 +14,19 @@ export function useNow(intervalMs = 60000) {
   return now;
 }
 
+// The card that shows each action's error: a failed publish stays in the decision
+// card and never shows in a reply composer opened afterwards.
+const ERROR_CARD = {
+  publish: 'decision',
+  hide: 'decision',
+  reply: 'reply',
+  removeReply: 'removeReply',
+  conversation: 'conversation',
+};
+
 /**
  * Publish, hide-with-reason, public-reply and conversation actions through the host
- * page's `api`, with one busy key and per-review errors.
+ * page's `api`, with one busy key and errors per review and card.
  */
 export function useModerationActions({ api, english, notify, onUpdated }) {
   const copy = moderationCopy(english);
@@ -25,8 +35,9 @@ export function useModerationActions({ api, english, notify, onUpdated }) {
 
   const run = useCallback(async (review, kind, call, success) => {
     const key = reviewKey(review);
+    const errorKey = `${key}:${ERROR_CARD[kind]}`;
     setBusy(`${key}:${kind}`);
-    setErrors((prev) => ({ ...prev, [key]: '' }));
+    setErrors((prev) => ({ ...prev, [errorKey]: '' }));
     try {
       const data = await call();
       if (data?.review) onUpdated(data.review);
@@ -34,7 +45,7 @@ export function useModerationActions({ api, english, notify, onUpdated }) {
       return true;
     } catch (error) {
       console.error(`useModerationActions.${kind}: ${review.source} review ${review.id} failed`, error?.message);
-      setErrors((prev) => ({ ...prev, [key]: copy.saveFailed }));
+      setErrors((prev) => ({ ...prev, [errorKey]: copy.saveFailed }));
       notify?.({ message: copy.saveFailed, type: 'error' });
       return false;
     } finally {
@@ -44,7 +55,8 @@ export function useModerationActions({ api, english, notify, onUpdated }) {
 
   return {
     busy,
-    errorFor: (review) => errors[reviewKey(review)] || '',
+    /** The error of the last failed action shown in `card`: decision, reply, removeReply or conversation. */
+    errorFor: (review, card) => errors[`${reviewKey(review)}:${card}`] || '',
     isBusy: (review, kind) => busy === `${reviewKey(review)}:${kind}`,
     publish: (review) => run(review, 'publish', () => api.updateStatus(review.source, review.id, { status: 'published' }), copy.published),
     hide: (review, reason) => run(review, 'hide', () => api.updateStatus(review.source, review.id, { status: 'rejected', reason }), copy.hidden),

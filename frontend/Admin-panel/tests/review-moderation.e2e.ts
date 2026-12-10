@@ -146,6 +146,23 @@ test('an overdue review leads the queue, and the header counts every review awai
   await expect(panel.getByText(/يُنشر تلقائياً بعد يومين/)).toBeVisible();
 });
 
+test('a failed decision shows its error in the decision card only', { session: 'admin' }, async ({ screen, app, browser }) => {
+  await browser.route('**/api/admin/reviews/*/*/status', (route) => route.fulfill({ status: 500, json: { message: 'Server Error' } }));
+  const { queue, panel } = await openReviews(app, screen);
+  await queue.getByRole('button').filter({ hasText: SEED.replyReview }).tap();
+  await expect(panel).toContainText(SEED.replyReview);
+  const decision = panel.getByRole('region', 'القرار');
+  const reply = panel.getByRole('region', 'رد علني');
+
+  await decision.getByRole('button', 'نشر').tap();
+  await expect(decision.getByRole('alert').filter({ hasText: 'تعذّر الحفظ. لم يتغير شيء، حاول مرة أخرى.' })).toBeVisible({ timeout: 10_000 });
+  await expect(panel.getByText('بانتظار القرار', { exact: true })).toBeVisible();
+
+  await reply.getByRole('button', 'أضف رداً علنياً').tap();
+  await expect(reply.getByLabel('أضف رداً علنياً')).toBeVisible();
+  await expect(reply.getByText(/تعذّر الحفظ/)).toHaveCount(0);
+});
+
 test('a reply written before a review was hidden stays for staff: removable, not editable, editable again once published', { session: 'admin' }, async ({ screen, app }) => {
   const { main, queue, panel } = await openReviews(app, screen);
   await main.getByRole('button', /^منشورة/).tap();

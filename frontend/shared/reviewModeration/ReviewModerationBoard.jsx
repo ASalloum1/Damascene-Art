@@ -141,7 +141,7 @@ function ReviewQueue({
             english={english}
             ui={ui}
             saving={actions.isBusy(removeTarget, 'removeReply')}
-            serverError={actions.errorFor(removeTarget)}
+            serverError={actions.errorFor(removeTarget, 'removeReply')}
             onClose={() => setRemoveTarget(null)}
             onConfirm={async () => {
               if (await actions.removeReply(removeTarget)) setRemoveTarget(null);
@@ -163,7 +163,7 @@ function ReviewPanel({ review, now, english, ui, api, actions, open, onClose, on
   const [messaging, setMessaging] = useState(false);
   const busy = Boolean(actions.busy);
   const hideBusy = actions.isBusy(review, 'hide');
-  const error = actions.errorFor(review);
+  const decisionError = actions.errorFor(review, 'decision');
   const BackIcon = english ? ArrowLeft : ArrowRight;
   const ids = {
     decision: `rm-b-decision-${review.id}`, reply: `rm-b-reply-${review.id}`, contact: `rm-b-contact-${review.id}`, log: `rm-b-log-${review.id}`,
@@ -254,7 +254,7 @@ function ReviewPanel({ review, now, english, ui, api, actions, open, onClose, on
               ) : null}
             </div>
           )}
-          {error && !composing && !messaging ? <p className={styles.error} role="alert">{error}</p> : null}
+          {decisionError ? <p className={styles.error} role="alert">{decisionError}</p> : null}
         </section>
 
         <section className={styles.card} data-wide={composing ? 'true' : undefined} aria-labelledby={ids.reply}>
@@ -269,7 +269,7 @@ function ReviewPanel({ review, now, english, ui, api, actions, open, onClose, on
               ui={ui}
               label={review.public_reply ? copy.publicReplyEdit : copy.publicReplyAdd}
               saving={actions.isBusy(review, 'reply')}
-              serverError={error}
+              serverError={actions.errorFor(review, 'reply')}
               onCancel={() => setComposing(false)}
               onSubmit={async (text) => {
                 if (await actions.saveReply(review, text)) setComposing(false);
@@ -309,7 +309,7 @@ function ReviewPanel({ review, now, english, ui, api, actions, open, onClose, on
               english={english}
               ui={ui}
               saving={actions.isBusy(review, 'conversation')}
-              serverError={error}
+              serverError={actions.errorFor(review, 'conversation')}
               onCancel={() => setMessaging(false)}
               onSubmit={async (message) => {
                 if (await actions.startConversation(review, message)) setMessaging(false);
