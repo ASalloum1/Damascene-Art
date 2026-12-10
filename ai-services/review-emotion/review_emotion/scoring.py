@@ -2,6 +2,7 @@
 
     python -m review_emotion.scoring score --split test --predictions preds.jsonl [--thresholds t.json] [--json out.json]
     python -m review_emotion.scoring tfidf --split test [--out preds.jsonl]
+    python -m review_emotion.scoring bigru|transformer --split test [--out preds.jsonl]
 
 The gold file is `$REVIEW_EMOTION_DATA_DIR/benchmark/<split>/gold.jsonl`. It is scored only when its
 sha256 equals `splits.<split>.gold_sha256` in the committed manifest written by the freeze step
@@ -208,6 +209,46 @@ def _tfidf_command(args) -> None:
     print(format_report(score(gold, probs, tuned), f"TF-IDF, {args.split} split, thresholds tuned on Validation"), end="")
 
 
+def _scratch_command(args) -> None:
+    """Predict a split with a from-scratch model's seed-134 checkpoint; score its primary, then secondary reading."""
+    from review_emotion.scratch import CHECKPOINT_SEED, OTHER_READING, PRIMARY_READING, TITLES, checkpoint_file
+
+    model = args.command
+    out = Path(args.out) if args.out else data_dir() / "predictions" / f"{model}-ekman6.{args.split}.jsonl"
+    if _inside(out, benchmark_dir()):
+        raise ScoringError("_scratch_command: predictions may not be written inside the benchmark folder")
+    if not checkpoint_file(model).is_file():
+        raise ScoringError(
+            f"_scratch_command: no seed-{CHECKPOINT_SEED} {model} checkpoint; run "
+            f"`python -m review_emotion.scratch train {model} --seed {CHECKPOINT_SEED}` first"
+        )
+    gold = load_gold(args.split)
+    import torch
+
+    from review_emotion.neural import load_checkpoint, predict_proba
+
+    trained = load_checkpoint(checkpoint_file(model))
+    texts = [row["text"] for row in gold]
+    probs = predict_proba(trained, texts, "cuda" if torch.cuda.is_available() else "cpu")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(
+        "".join(
+            json.dumps({"id": row["id"], "probs": {e: float(p) for e, p in zip(EMOTIONS, row_probs)}}) + "\n"
+            for row, row_probs in zip(gold, probs)
+        ),
+        encoding="utf-8",
+    )
+    max_len = trained.hyperparameters["shared"]["max_len"]
+    cut = sum(1 for ids in trained.tokenizer.encode(texts, max_len=10**9) if len(ids) > max_len)
+    title = f"{TITLES[model]} (seed-{CHECKPOINT_SEED} checkpoint), {args.split} split"
+    print(f"{title}: {cut} of {len(gold)} texts were longer than {max_len} pieces and were cut.\n")
+    thresholds = {"threshold_0.5": dict.fromkeys(EMOTIONS, 0.5), "tuned_on_validation": trained.thresholds_tuned}
+    names = {"threshold_0.5": "threshold 0.5", "tuned_on_validation": "thresholds tuned on Validation"}
+    primary = PRIMARY_READING[model]
+    for reading, role in ((primary, "primary"), (OTHER_READING[primary], "secondary")):
+        print(format_report(score(gold, probs, thresholds[reading]), f"{title}, {names[reading]} ({role})"))
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m review_emotion.scoring")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -219,9 +260,14 @@ def main(argv: list[str] | None = None) -> int:
     tfidf = commands.add_parser("tfidf", help="predict a split with the saved TF-IDF model and score it")
     tfidf.add_argument("--split", required=True, choices=["dev", "test"])
     tfidf.add_argument("--out", type=Path, help="predictions file (default <data>/predictions/tfidf-ekman6.<split>.jsonl)")
+    for model in ("bigru", "transformer"):
+        scratch = commands.add_parser(model, help=f"predict a split with the seed-134 {model} checkpoint and score it")
+        scratch.add_argument("--split", required=True, choices=["dev", "test"])
+        scratch.add_argument("--out", type=Path, help=f"predictions file (default <data>/predictions/{model}-ekman6.<split>.jsonl)")
     args = parser.parse_args(argv)
+    handlers = {"score": _score_command, "tfidf": _tfidf_command, "bigru": _scratch_command, "transformer": _scratch_command}
     try:
-        (_score_command if args.command == "score" else _tfidf_command)(args)
+        handlers[args.command](args)
     except ScoringError as error:
         print(f"refused: {error}", file=sys.stderr)
         return 2
