@@ -110,6 +110,11 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
     return () => controller.abort();
   }, [fetchProductDetails]);
 
+  // A visitor signs in first and comes back to this product, as the review button does.
+  const signInForProduct = () => onNavigate?.('login', null, {
+    returnTo: { pageId: 'product', params: { productId: String(activeProductId) } },
+  });
+
   useEffect(() => {
     if (!activeProductId) return undefined;
     const controller = new AbortController();
@@ -142,8 +147,9 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
   const reloadReviews = useCallback(() => setReviewsKey((key) => key + 1), []);
 
   const handleAddToCart = async () => {
-    if (!selectedProductId) {
-      setAddToCartMessage('خطأ: لم يتم تحديد المنتج');
+    if (!activeProductId) return;
+    if (!isLoggedIn) {
+      signInForProduct();
       return;
     }
 
@@ -158,16 +164,17 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
           method: 'POST',
 
           body: JSON.stringify({
-            product_id: selectedProductId,
+            product_id: activeProductId,
             count: quantity,
           }),
         }),
       );
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || `خطأ: ${response.status}`);
+      if (response.status === 401) {
+        signInForProduct();
+        return;
       }
+      if (!response.ok) throw new Error(`status ${response.status}`);
 
       await response.json();
       onCartChange?.();
@@ -179,7 +186,8 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
         setAddToCartMessage('');
       }, 2000);
     } catch (err) {
-      setAddToCartMessage(`خطأ: ${err.message}`);
+      console.error('ProductPage.handleAddToCart: cart add failed', { productId: activeProductId, quantity, message: err?.message });
+      setAddToCartMessage('خطأ: تعذّرت إضافة المنتج إلى السلة، حاول مرة أخرى.');
     } finally {
       setIsAddingToCart(false);
     }
