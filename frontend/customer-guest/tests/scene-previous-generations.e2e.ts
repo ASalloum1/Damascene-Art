@@ -169,5 +169,5 @@ test('a previous generation chosen after a reload continues to a custom order an
   await expect(main.getByText('تم استخدام الصورة من محرر المشاهد')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('button', `تم اختيار: ${older.path.split('/').pop()}`)).toBeVisible();
   // The description is the chosen generation's own prompt, not the editor's empty field.
-  await expect(main.getByLabel('وصف القطعة المطلوبة')).toHaveValue(older.prompt);
+  await expect(main.getByLabel('وصف المنتج المطلوب')).toHaveValue(older.prompt);
 });

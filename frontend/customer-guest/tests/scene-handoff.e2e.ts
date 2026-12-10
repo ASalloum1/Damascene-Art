@@ -142,7 +142,7 @@ test('scene handoff sends keepalive before navigation and survives a missing CSR
   await expect(main.getByRole('heading', 'طلب مخصص')).toBeVisible();
   await expect(main.getByText('تم استخدام الصورة من محرر المشاهد')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('button', 'تم اختيار: test-generated-scene-1.png')).toBeVisible();
-  await expect(main.getByLabel('وصف القطعة المطلوبة')).toHaveValue(PROMPTS[0]);
+  await expect(main.getByLabel('وصف المنتج المطلوب')).toHaveValue(PROMPTS[0]);
   expect(usedInOrderRequests).toBe(1);
 
   const firstDispatch = await browser.evaluate('window.__sceneKeepaliveCalls[0]');
@@ -171,7 +171,7 @@ test('scene handoff sends keepalive before navigation and survives a missing CSR
   await expect(main.getByRole('heading', 'طلب مخصص')).toBeVisible();
   await expect(main.getByText('تم استخدام الصورة من محرر المشاهد')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('button', 'تم اختيار: test-generated-scene-2.png')).toBeVisible();
-  await expect(main.getByLabel('وصف القطعة المطلوبة')).toHaveValue(PROMPTS[1]);
+  await expect(main.getByLabel('وصف المنتج المطلوب')).toHaveValue(PROMPTS[1]);
   expect(lateBootstrapRequests).toBe(0);
   expect(usedInOrderRequests).toBe(1);
   const dispatches = await browser.evaluate('window.__sceneKeepaliveCalls');

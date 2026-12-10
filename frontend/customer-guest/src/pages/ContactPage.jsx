@@ -33,6 +33,7 @@ import {
   submitContactUsSupport,
 } from '../api/customerSupportApi.js';
 import { ensureCustomerEcho } from '../utils/customerEcho.js';
+import { customerErrorMessage } from '../utils/customerApi.js';
 import styles from './ContactPage.module.css';
 
 function formatLatinTime(isoString, english) {
@@ -279,7 +280,7 @@ export function ContactPage({ onNavigate }) {
       setError('');
     } catch (err) {
       if (!signal?.aborted && identityTokenRef.current === identityAtStart) {
-        setError(err?.message || (english ? 'Unable to load support conversations.' : 'تعذّر تحميل محادثات الدعم.'));
+        setError(customerErrorMessage(err, { lang: english ? 'en' : 'ar', fallback: english ? 'Unable to load support conversations.' : 'تعذّر تحميل محادثات الدعم.' }));
       }
     } finally {
       if (!signal?.aborted && identityTokenRef.current === identityAtStart) setLoadingList(false);
@@ -316,7 +317,7 @@ export function ContactPage({ onNavigate }) {
       }
     } catch (err) {
       if (!signal?.aborted && identityTokenRef.current === identityAtStart) {
-        setError(err?.message || (english ? 'Unable to load conversation.' : 'تعذّر تحميل المحادثة.'));
+        setError(customerErrorMessage(err, { lang: english ? 'en' : 'ar', fallback: english ? 'Unable to load conversation.' : 'تعذّر تحميل المحادثة.' }));
       }
     } finally {
       if (!signal?.aborted && identityTokenRef.current === identityAtStart) setLoadingThread(false);
@@ -506,8 +507,8 @@ export function ContactPage({ onNavigate }) {
         setViewMode('inbox');
       }
     } catch (err) {
-      console.error('ContactPage.handleSubmitNew: submit failed', { status: err?.status, message: err?.message });
-      setError(err?.message || (english ? 'Failed to send your support request.' : 'فشل إرسال رسالتك. حاول مرة أخرى لاحقاً.'));
+      console.error('ContactPage.handleSubmitNew: submit failed', { status: err?.status, serverMessage: err?.serverMessage });
+      setError(customerErrorMessage(err, { lang: english ? 'en' : 'ar', fallback: english ? 'Failed to send your support request.' : 'فشل إرسال رسالتك. حاول مرة أخرى لاحقاً.' }));
     } finally {
       setIsSubmitting(false);
     }
@@ -541,7 +542,7 @@ export function ContactPage({ onNavigate }) {
       setReplyImage(null);
       if (replyFileRef.current) replyFileRef.current.value = '';
     } catch (err) {
-      setError(err?.message || (english ? 'Failed to send reply.' : 'تعذّر إرسال الرد.'));
+      setError(customerErrorMessage(err, { lang: english ? 'en' : 'ar', fallback: english ? 'Failed to send reply.' : 'تعذّر إرسال الرد.' }));
     } finally {
       setSendingReply(false);
     }

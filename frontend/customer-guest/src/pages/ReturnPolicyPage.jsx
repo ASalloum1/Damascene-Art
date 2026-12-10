@@ -27,7 +27,7 @@ const sections = [
   {
     icon: AlertTriangle,
     title: 'حالات خاصة',
-    description: 'القطع المصنوعة حسب الطلب (Custom Orders) غير قابلة للإرجاع إلا في حالة وجود عيب تصنيعي.',
+    description: 'المنتجات المصنوعة حسب الطلب (Custom Orders) غير قابلة للإرجاع إلا في حالة وجود عيب تصنيعي.',
   },
 ];
 

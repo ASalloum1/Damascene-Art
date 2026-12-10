@@ -234,6 +234,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/customers/store-feedback/pending` | The newest received order still waiting for a store rating. |
 | `POST` | `/customers/store-feedback` | Rate the store once for a received order. |
 | `POST` | `/customers/carts/apply-coupon` | Coupon field on the cart page or checkout step. |
+| `POST` | `/customers/carts/remove-coupon` | «إزالة» beside the applied coupon on the cart page. |
 | `GET` | `/customers/addresses` | Address book page and checkout saved-address selector. |
 | `POST` | `/customers/addresses` | Add-address modal or address book form. |
 | `POST` | `/customers/addresses/delete` | Delete-address action in account or checkout. |
@@ -1327,6 +1328,45 @@ Success `200`:
       "coupon_name": "SAVE10",
       "total_price_before_coupon": "95.00",
       "total_price_after_coupon": "85.50"
+    },
+    "product_carts": [
+      {
+        "id": 9,
+        "product_id": 1,
+        "count": 1,
+        "sum_price": "95.00"
+      }
+    ]
+  }
+}
+```
+
+### POST `/customers/carts/remove-coupon`
+
+Remove the coupon from the current in-progress cart. The cart is priced again
+without it, and a price review the customer approved with the coupon no longer
+holds (the cart's pricing revision advances).
+
+Auth: customer cookie session
+
+Body: none
+
+Notes:
+
+- Returns `404` (`No in progress cart found.`) if the customer has no in-progress cart
+- A cart without a coupon answers `200` too and stays as it is
+
+Success `200`:
+
+```json
+{
+  "message": "Coupon removed successfully.",
+  "data": {
+    "cart": {
+      "id": 5,
+      "coupon_name": null,
+      "total_price_before_coupon": "95.00",
+      "total_price_after_coupon": "95.00"
     },
     "product_carts": [
       {

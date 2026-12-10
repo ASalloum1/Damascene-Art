@@ -1,4 +1,6 @@
 import { customerFetch } from '../api/customerAuth.js';
+import { customerErrorMessage, readCustomerResponse } from '../utils/customerApi.js';
+import { ADDRESS_SAVE_COPY } from '../utils/addressCopy.js';
 import { lazy, Suspense, useState, useEffect, useMemo } from 'react';
 import { MapPin, Truck, CreditCard, Plus, Check, ShoppingBag } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
@@ -294,8 +296,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
           body: JSON.stringify({ street, city, zip_code, country }),
         }),
       );
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.message || `خطأ: ${res.status}`);
+      const data = await readCustomerResponse(res, ADDRESS_SAVE_COPY);
       const created = data?.data?.address;
       if (created) {
         setAddresses((prev) => [...prev, created]);
@@ -318,7 +319,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
       setShowAddForm(false);
       clearCheckoutError('address_id');
     } catch (err) {
-      setFormError(err.message || 'فشل إضافة العنوان');
+      setFormError(customerErrorMessage(err, ADDRESS_SAVE_COPY));
     } finally {
       setIsSubmittingAddress(false);
     }
@@ -648,7 +649,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                     setOrderNotes(e.target.value);
                     clearCheckoutError('note');
                   }}
-                  placeholder="مثلاً: قطعة هدية، يرجى تغليفها بعناية..."
+                  placeholder="مثلاً: هدية، يرجى تغليفها بعناية..."
                   error={checkoutErrors.note}
                 />
                 {checkoutErrors.general ? (
@@ -676,7 +677,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                 ) : null}
                 {priceReviewRequired ? (
                   <div className={styles.priceReview}>
-                    <p>راجع السعر الحالي لكل قطعة في الملخص قبل تأكيد الطلب.</p>
+                    <p>راجع السعر الحالي لكل منتج في الملخص قبل تأكيد الطلب.</p>
                     <label>
                       <input
                         type="checkbox"

@@ -169,3 +169,27 @@ test('a customer reviews an inventory shortage, adjusts the quantity, and confir
   await expect(main.getByRole('list', 'منتجات الطلب').getByText('Limited Quantity Bowl × 2')).toBeVisible();
   await expect(main.getByText(`${amount} $`, { exact: true })).toBeVisible();
 });
+
+// #243: the add-address form inside the checkout shows Arabic copy for the server's 422.
+test('the checkout address form shows Arabic copy when the server refuses the address', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  // One line in the cart, so the checkout shows its form; the address request stays real.
+  await browser.route('**/api/customers/cart-summary', (route) => route.fulfill({ status: 200, json: { data: {
+    cart: { id: 9200, coupon_name: null, total_price_before_coupon: 42, total_price_after_coupon: 42 },
+    items_count: 1, products_count: 1, subtotal: 42, discount: 0, price_review_required: false, shipping_cost: 0, wrapping_cost: 0, total: 42,
+    product_carts: [{ id: 9201, product_id: 1, count: 1, sum_price: 42, current_unit_price: 42, current_sum_price: 42, available_quantity: 5,
+      product: { id: 1, name: PRODUCT.name, image: '/storage/wooden-box.jpg', new_price: 42 } }],
+  } } }));
+
+  await app.open('/checkout');
+  await expect(main.getByLabel('عنوان التوصيل')).toHaveValue(SEEDED_ADDRESS, { timeout: 10_000 });
+  await main.getByLabel('عنوان التوصيل').selectOption('+ إضافة عنوان جديد');
+  await main.getByLabel('الشارع').fill('Straight Street');
+  await main.getByLabel('المدينة').fill('Damascus');
+  await main.getByLabel('الرمز البريدي').fill('1'.repeat(256));
+  await main.getByLabel('البلد').fill('Syria');
+  await main.getByRole('button', 'حفظ العنوان').tap();
+
+  await expect(main.getByText('الرمز البريدي طويل جداً، اختصره ثم أعد المحاولة.')).toBeVisible({ timeout: 10_000 });
+  await expect(main).not.toContainText('Validation failed');
+});
