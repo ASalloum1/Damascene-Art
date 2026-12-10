@@ -13,6 +13,13 @@ import { ADDRESS_SAVE_COPY } from '../utils/addressCopy.js';
 import styles from './AddressesPage.module.css';
 
 const ADDRESS_LOAD_COPY = { lang: 'ar', fallback: 'تعذّر تحميل العناوين.' };
+const ADDRESS_GONE = 'لم نجد هذا العنوان في حسابك، ربما حُذف من قبل. حدّث الصفحة.';
+const ADDRESS_DELETE_COPY = {
+  lang: 'ar',
+  byField: { address_id: ADDRESS_GONE },
+  byStatus: { 404: ADDRESS_GONE },
+  fallback: 'تعذّر حذف العنوان.',
+};
 
 const emptyForm = { country: '', street: '', city: '', zip_code: '' };
 
@@ -27,6 +34,7 @@ export function AddressesPage() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [deletingId, setDeletingId] = useState(null);
   const [pendingDeleteId, setPendingDeleteId] = useState(null);
+  const [deleteError, setDeleteError] = useState('');
   const addressesRequestRef = useRef(null);
   const hasLoadedAddressesRef = useRef(false);
 
@@ -123,18 +131,21 @@ export function AddressesPage() {
   };
 
   const requestDelete = (addressId) => {
+    setDeleteError('');
     setPendingDeleteId(addressId);
   };
 
   const cancelDelete = () => {
     if (deletingId !== null) return;
     setPendingDeleteId(null);
+    setDeleteError('');
   };
 
   const confirmDelete = async () => {
     if (pendingDeleteId == null) return;
     const addressId = pendingDeleteId;
     setDeletingId(addressId);
+    setDeleteError('');
     try {
       const response = await customerFetch(
         `${baseUrl}/api/customers/addresses/delete`,
@@ -144,14 +155,12 @@ export function AddressesPage() {
           body: JSON.stringify({ address_id: addressId }),
         }),
       );
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(data.message || `خطأ: ${response.status}`);
-      }
+      await readCustomerResponse(response, ADDRESS_DELETE_COPY);
       setAddresses((prev) => prev.filter((a) => a.id !== addressId));
       setPendingDeleteId(null);
     } catch (err) {
-      setError(err.message || 'فشل حذف العنوان');
+      // The list stays; the dialog says why until the customer closes it.
+      setDeleteError(customerErrorMessage(err, ADDRESS_DELETE_COPY));
     } finally {
       setDeletingId(null);
     }
@@ -287,6 +296,7 @@ export function AddressesPage() {
         confirmLabel="حذف"
         cancelLabel="إلغاء"
         loading={deletingId !== null}
+        error={deleteError}
       />
     </div>
   );
