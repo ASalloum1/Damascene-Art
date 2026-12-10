@@ -12,7 +12,8 @@ Those sentences come from a public corpus and are never committed. The command p
 and sha256 values only.
 
 ``record`` writes the run's generator record into ``<split>/generators.json``; the freeze
-copies it into the manifest. It keeps hashes and the citation, never the sentences.
+copies it into the manifest. It keeps hashes and the citation, never the sentences, and holds
+later runs to the thinking level, executed model and route version recorded at the pilot.
 """
 
 from __future__ import annotations
@@ -107,10 +108,10 @@ def record(split: str, generator: str, route: str, route_version: str, executed_
         raise BenchmarkError(f"the {split} prompt.md is stale; rebuild it before recording")
     if split != "pilot":
         pilot = _records("pilot").get(generator)
-        if pilot and pilot["thinking_level"] != thinking:
-            raise BenchmarkError(
-                f"{generator} ran the pilot with thinking level {pilot['thinking_level']!r}; every later run must use the same"
-            )
+        current = {"thinking_level": thinking, "route_version": route_version, "executed_model": executed_model}
+        for key, value in current.items():
+            if pilot and pilot[key] != value:
+                raise BenchmarkError(f"{generator} ran the pilot with {key} {pilot[key]!r}; every later run must use the same")
     records = _records(split)
     records[generator] = {
         "model_id": generator,

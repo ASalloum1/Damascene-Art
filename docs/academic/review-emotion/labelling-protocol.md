@@ -87,7 +87,7 @@ Design rules the tests check:
 1. `quota --split pilot` writes 10 Syrian slots per generator, the same 10 for each.
 2. `prompt build --split pilot` composes `pilot/prompt.md` and prints its sha256.
 3. The orchestrator sends the [generator brief](../../../ai-services/review-emotion/benchmark/prompts/generator-agent-brief.md) to each generator on its fixed route. Each replies with counts and a sha256.
-4. `prompt record --split pilot --generator <model> --route ... --route-version ... --executed-model ... --thinking ...` for each generator. The thinking level recorded here is the one every later run must use; `prompt record` refuses a different one.
+4. `prompt record --split pilot --generator <model> --route ... --route-version ... --executed-model ... --thinking ...` for each generator. The thinking level, executed model and route version recorded here are the ones every later run must use; `prompt record` refuses different values.
 5. `pilot blind` writes `pilot/sheet.jsonl` (20 drafts, shuffled, anonymous ids P01 to P20) and the hidden key.
 6. The owner opens `labeling/index.html`, chooses **pilot rating**, loads `sheet.jsonl`, rates each draft usable, usable after edits or unusable with a note, and saves the export as `pilot/ratings.jsonl`.
 7. `pilot reveal` prints the counts per generator once every draft is rated. **Decision rule (owner decision 6):** if the owner rates one model unusable, the other writes the whole Syrian stratum. `pilot reveal --record --syrian-writer both|<model>` stores the counts and the decision in the manifest.

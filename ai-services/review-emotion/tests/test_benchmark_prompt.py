@@ -31,10 +31,10 @@ def composed(tmp_path, split="dev"):
     return tmp_path / "data" / "benchmark" / split / "prompt.md"
 
 
-def record_args(split="dev", generator="claude-opus-5-5", thinking="high"):
+def record_args(split="dev", generator="claude-opus-5-5", thinking="high", route_version="test-1.0", executed=None):
     return [
         "record", "--split", split, "--generator", generator, "--route", "T3 delegate_task, claudeAgent provider",
-        "--route-version", "test-1.0", "--executed-model", generator, "--thinking", thinking, "--date", "2026-12-11",
+        "--route-version", route_version, "--executed-model", executed or generator, "--thinking", thinking, "--date", "2026-12-11",
     ]
 
 
@@ -109,14 +109,15 @@ def test_record_refuses_before_the_prompt_is_built():
     assert exc.value.code == 2
 
 
-def test_later_runs_must_keep_the_pilot_thinking_level():
+@pytest.mark.parametrize("change", [{"thinking": "low"}, {"route_version": "test-2.0"}, {"executed": "claude-opus-5-6"}])
+def test_later_runs_must_keep_the_pilot_values(change):
     prompt.main(["build", "--split", "pilot"])
-    prompt.main(record_args(split="pilot", thinking="high"))
+    prompt.main(record_args(split="pilot"))
     prompt.main(["build", "--split", "dev"])
     with pytest.raises(SystemExit) as exc:
-        prompt.main(record_args(split="dev", thinking="low"))
+        prompt.main(record_args(split="dev", **change))
     assert exc.value.code == 2
-    prompt.main(record_args(split="dev", thinking="high"))
+    prompt.main(record_args(split="dev"))
 
 
 def test_test_prompt_is_refused_before_the_dev_freeze(tmp_path):
