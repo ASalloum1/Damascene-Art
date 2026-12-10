@@ -16,9 +16,11 @@ const JSON_HEADERS = { Accept: 'application/json' };
 
 const listeners = new Set();
 let snapshot = EMPTY;
-// The list request on its way, if any. `changed` turns true when the customer saves or
-// removes a product before it answers, so its answer may already be out of date.
+// The list request on its way, if any.
 let request = null;
+// Counts the saves and removals made in this tab. A list read that started before one
+// of them finished may answer with a list that is already out of date.
+let changes = 0;
 
 function update(next) {
   snapshot = { ...snapshot, ...next };
@@ -42,7 +44,8 @@ function rowsByProduct(wishLists) {
 }
 
 function load(customerId, baseUrl) {
-  const current = { changed: false };
+  const current = {};
+  const changesAtStart = changes;
   request = current;
   update({ status: 'loading' });
   // A background read, like the cart count: it does not count as the customer's activity.
@@ -56,7 +59,7 @@ function load(customerId, baseUrl) {
     .then((rows) => {
       if (request !== current || snapshot.owner !== customerId) return;
       request = null;
-      if (current.changed) {
+      if (changes !== changesAtStart) {
         load(customerId, baseUrl);
         return;
       }
@@ -65,7 +68,7 @@ function load(customerId, baseUrl) {
     .catch((error) => {
       if (request !== current || snapshot.owner !== customerId) return;
       request = null;
-      console.error('loadWishlist: wishlist request failed', { customerId, message: error?.message });
+      console.error('useWishlist.load: wishlist request failed', { customerId, message: error?.message });
       // The hearts still save; the next screen that needs the list asks again.
       update({ status: 'error' });
     });
@@ -81,16 +84,29 @@ export function syncWishlistCustomer(customerId, baseUrl) {
   load(customerId, baseUrl);
 }
 
-/** The rows the wishlist page loaded are the customer's whole list. */
-export function replaceWishlist(customerId, wishLists) {
+/** The count of saves and removals so far, for a list read to hand back to `replaceWishlist`. */
+export function wishlistChanges() {
+  return changes;
+}
+
+/**
+ * The rows the wishlist page loaded are the customer's whole list, unless a save or
+ * removal finished while they were on their way (`changesAtStart` no longer matches).
+ * The state already holds that change then, and only a state without a list loads it again.
+ */
+export function replaceWishlist(customerId, wishLists, changesAtStart, baseUrl) {
   if (snapshot.owner !== customerId) update({ ...EMPTY, owner: customerId });
+  if (changes !== changesAtStart) {
+    if (customerId != null && snapshot.status !== 'ready' && snapshot.status !== 'loading') load(customerId, baseUrl);
+    return;
+  }
   request = null;
   update({ status: 'ready', rows: rowsByProduct(wishLists) });
 }
 
 function changeRow(owner, productId, rowId) {
   if (snapshot.owner !== owner) return;
-  if (request) request.changed = true;
+  changes += 1;
   const rows = { ...snapshot.rows };
   if (rowId == null) delete rows[productId];
   else rows[productId] = rowId;

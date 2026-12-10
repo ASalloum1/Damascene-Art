@@ -250,3 +250,67 @@ test('on the wishlist page a full card heart removes the product at once, and th
   await browser.reload();
   await expect(saved).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
 });
+
+// The wishlist page loads the list for itself. When a removal finishes while that
+// load is on its way, the load's answer still lists the product; the product stays removed.
+test('a product removed while the wishlist page loads stays removed', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const header = screen.getByRole('banner');
+  const main = screen.getByRole('main');
+  const lantern = main.getByRole('button', 'Damascus Lantern').getByRole('button', 'إضافة للمفضلة');
+  let hold = false;
+  let releaseRemoval = () => {};
+  const removalReleased = new Promise<void>((resolve) => { releaseRemoval = resolve; });
+  let releasePageList = () => {};
+  const pageListReleased = new Promise<void>((resolve) => { releasePageList = resolve; });
+  // The page's own reads, not the hearts' background one; StrictMode may send two.
+  let pageRequests = 0;
+  let pageReads = 0;
+
+  await browser.route(WISHLIST_ROW, async (route) => {
+    if (route.request.method === 'DELETE' && hold) await removalReleased;
+    return route.fallback();
+  });
+  await browser.route('**/api/customers/wish-lists', async (route) => {
+    const passive = Object.entries(route.request.headers)
+      .some(([name, value]) => name.toLowerCase() === 'x-portal-activity' && value === 'passive');
+    if (route.request.method !== 'GET' || passive || !hold) return route.fallback();
+    pageRequests += 1;
+    // Read before the removal reaches the server: the list still holds the Lantern.
+    const body = await (await route.fetch()).json();
+    pageReads += 1;
+    await pageListReleased;
+    try {
+      await route.fulfill({ status: 200, json: body });
+    } catch {
+      // StrictMode aborts its first request.
+    }
+  });
+
+  try {
+    await app.open('/');
+    await expect(lantern).toBeEnabled({ timeout: 10_000 });
+    await lantern.focus();
+    await lantern.tap();
+    await expect(lantern).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
+
+    hold = true;
+    await lantern.tap();
+    await header.getByRole('button', 'المفضلة').tap();
+    await expect.poll(() => pageRequests > 0 && pageReads === pageRequests, { timeout: 10_000 }).toBe(true);
+    releaseRemoval();
+    await expect(screen.getByRole('alert').filter({ hasText: 'أُزيل المنتج من المفضلة.' })).toBeVisible({ timeout: 10_000 });
+    releasePageList();
+
+    await expect(main.getByRole('button', 'إزالة Copper Tray من المفضلة')).toBeVisible({ timeout: 10_000 });
+    await expect(main.getByRole('button', 'Damascus Lantern')).toHaveCount(0);
+  } finally {
+    releaseRemoval();
+    releasePageList();
+  }
+
+  // The server removed it too, so Rama's list is as seeded.
+  hold = false;
+  await browser.reload();
+  await expect(main.getByRole('button', 'إزالة Copper Tray من المفضلة')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('button', 'Damascus Lantern')).toHaveCount(0);
+});

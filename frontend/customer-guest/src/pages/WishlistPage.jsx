@@ -8,7 +8,7 @@ import { Button } from '../components/Button.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { mapCatalogProduct } from '../api/catalogApi.js';
-import { replaceWishlist, setWishlisted, useWishlistState } from '../hooks/useWishlist.js';
+import { replaceWishlist, setWishlisted, useWishlistState, wishlistChanges } from '../hooks/useWishlist.js';
 import styles from './WishlistPage.module.css';
 
 export function WishlistPage({ onNavigate }) {
@@ -28,6 +28,8 @@ export function WishlistPage({ onNavigate }) {
     wishlistRequestRef.current = controller;
     setIsLoading(true);
     setError('');
+    // A removal that finishes before this answers is not undone by it.
+    const changesAtStart = wishlistChanges();
 
     try {
       const response = await customerFetch(`${baseUrl}/api/customers/wish-lists`, {
@@ -50,7 +52,7 @@ export function WishlistPage({ onNavigate }) {
       const wishLists = data?.data?.wish_lists;
       if (!Array.isArray(wishLists)) throw new Error('فشل تحميل قائمة المفضلة');
       // These rows are the customer's whole list: every heart reads them too.
-      replaceWishlist(customerId, wishLists);
+      replaceWishlist(customerId, wishLists, changesAtStart, baseUrl);
       setWishlistItems(wishLists.map((row) => mapCatalogProduct(row.product)));
     } catch (err) {
       if (controller.signal.aborted) return;
