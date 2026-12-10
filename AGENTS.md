@@ -49,6 +49,7 @@ The E2E stacks share an isolated file cache between PHP and Reverb under `<E2E_D
 ## Approved UI designs
 
 - Before starting or resuming UI implementation, review, or integration, read the spec and issue bodies, comments, attachments, and linked design decisions. Follow their approved prototypes and mockups; the most recent explicit approval supersedes earlier variants. Record each affected page's reference URL/path, variant, and commit when available.
+- A ticket that designs a new page or changes a page's design needs an approved prototype before implementation; follow [when a prototype is required](docs/agents/approved-ui.md#when-a-prototype-is-required).
 - Build from the approved design. Complete unspecified details using the existing page and component patterns. A different visual direction requires the owner's explicit approval.
 - Include the exact design references and this constraint in delegated implementation and review briefs. Apply the same checks when taking over previous work; an earlier completion report or passing tests does not establish design fidelity.
 - Before declaring UI work complete, compare the rendered result with its approved reference for the affected layout, content, interactions, and relevant viewport/language/theme states. Record the comparison evidence and any deviations alongside functional test results. Source inspection or passing E2E tests alone is insufficient to claim visual fidelity.
