@@ -80,9 +80,14 @@ export default function SupportInboxLayout({ inbox, endRef, replyFileInputRef, p
                             </span>
                             <span className={s.subject}>{conv.subject}</span>
                             <span className={s.rowBottom}>
-                              <span className={s.preview}>
-                                {group.key === 'others' ? <strong className={s.owner}>{conv.claimed_by.full_name}: </strong> : null}
-                                {previewText(conv, english)}
+                              {/* dir="auto": an English preview in the Arabic list keeps its punctuation and is cut at its end. */}
+                              <span className={s.preview} dir="auto">
+                                {group.key === 'others' ? (
+                                  <>
+                                    <strong className={s.owner}>{conv.claimed_by.full_name}: </strong>
+                                    <bdi>{previewText(conv, english)}</bdi>
+                                  </>
+                                ) : previewText(conv, english)}
                               </span>
                               {conv.unread_count > 0 ? <span className="im-badge">{conv.unread_count}</span> : null}
                             </span>

@@ -107,11 +107,12 @@ export function MessageList({ inbox, endRef }) {
                   </button>
                 ))}
               </div>
+              {/* <bdi> keeps a Latin name from pulling the date apart in the Arabic line. */}
               <span className="im-msg-meta">
-                {msg.sender?.full_name || ''}
+                <bdi>{msg.sender?.full_name || ''}</bdi>
                 {isStaffMsg ? (english ? ' (shown as Support Team)' : ' (يظهر كـ فريق الدعم)') : ''}
                 {' · '}
-                {formatSupportTime(msg.created_at, english)}
+                <bdi>{formatSupportTime(msg.created_at, english)}</bdi>
               </span>
             </div>
           );
