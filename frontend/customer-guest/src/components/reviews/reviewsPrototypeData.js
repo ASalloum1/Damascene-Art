@@ -7,7 +7,7 @@ export const PROTOTYPE_PRODUCT_REVIEWS = [
   {
     author: 'سلمى ح.',
     rating: 5,
-    text: 'وصلت مغلّفة بعناية، والنقش أدق مما توقعت. صارت القطعة الأبرز في صالوننا.',
+    text: 'وصلت مغلّفة بعناية، والنقش أدق مما توقعت. صارت المرآة الأبرز في صالوننا.',
     submitted_at: '2026-12-02T10:15:00Z',
     reply: null,
   },
@@ -21,10 +21,10 @@ export const PROTOTYPE_PRODUCT_REVIEWS = [
   {
     author: 'محمود ر.',
     rating: 1,
-    text: 'وصلت القطعة وعلى حافتها خدش واضح، وتأخر الشحن أسبوعاً كاملاً عن الموعد.',
+    text: 'وصل المنتج وعلى حافته خدش واضح، وتأخر الشحن أسبوعاً كاملاً عن الموعد.',
     submitted_at: '2026-11-20T08:05:00Z',
     reply: {
-      text: 'نعتذر منك يا محمود. تواصلنا معك واستبدلنا القطعة من فرع الشعلان، ونراجع تغليف الشحنات مع فريق المستودع حتى لا يتكرر ذلك.',
+      text: 'نعتذر منك يا محمود. تواصلنا معك واستبدلنا المنتج من فرع الشعلان، ونراجع تغليف الشحنات مع فريق المستودع حتى لا يتكرر ذلك.',
       replied_at: '2026-11-21T09:30:00Z',
     },
   },
@@ -34,7 +34,7 @@ export const PROTOTYPE_PRODUCT_REVIEWS = [
     text: 'جميلة جداً، لكن لونها أغمق قليلاً مما ظهر في الصورة.',
     submitted_at: '2026-11-15T13:20:00Z',
     reply: {
-      text: 'شكراً يا ليلى. يتغيّر لون النحاس المطروق مع الإضاءة، فأضفنا إلى صفحة القطعة صورة في ضوء النهار.',
+      text: 'شكراً يا ليلى. يتغيّر لون النحاس المطروق مع الإضاءة، فأضفنا إلى صفحة المنتج صورة في ضوء النهار.',
       replied_at: '2026-11-16T11:00:00Z',
     },
   },
@@ -55,7 +55,7 @@ export const PROTOTYPE_PRODUCT_REVIEWS = [
   {
     author: 'Yara T.',
     rating: 5,
-    text: 'My second piece from the store, and the same quality as the first.',
+    text: 'My second purchase from the store, and the same quality as the first.',
     submitted_at: '2026-10-12T19:10:00Z',
     reply: null,
   },
@@ -123,7 +123,7 @@ export const PROTOTYPE_MY_REVIEWS = {
     {
       order: { id: 1, order_number: 'ORD-20261201-0001' },
       rating: 5,
-      text: 'تواصل سريع وتغليف يليق بالقطع.',
+      text: 'تواصل سريع وتغليف يليق بالمنتجات.',
       status: 'published',
       hidden_reason: null,
       submitted_at: '2026-12-04T09:00:00Z',
