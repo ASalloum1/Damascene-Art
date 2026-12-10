@@ -49,6 +49,7 @@ export default function ReviewsManagementPage({ onNavigate }) {
   const localNum = (value) => (english ? String(value) : toArabicNum(value));
 
   const [reviews, setReviews]     = useState([]);
+  const [rules, setRules]         = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -63,7 +64,9 @@ export default function ReviewsManagementPage({ onNavigate }) {
     const controller = new AbortController();
     fetchReviews({ signal: controller.signal })
       .then((data) => {
-        setReviews(data?.reviews || []);
+        if (!data?.rules) throw new Error('The review list came back without its rules.');
+        setReviews(data.reviews || []);
+        setRules(data.rules);
         setLoadError(null);
       })
       .catch((error) => {
@@ -138,6 +141,7 @@ export default function ReviewsManagementPage({ onNavigate }) {
         status={listStatus}
         onRetry={reload}
         reviews={filtered}
+        rules={rules}
         api={MODERATION_API}
         ui={MODERATION_UI}
         english={english}
@@ -177,6 +181,7 @@ export default function ReviewsManagementPage({ onNavigate }) {
 
       <ReviewEmailReplyModal
         review={replyReview}
+        rules={rules}
         ui={MODERATION_UI}
         english={english}
         subjectFor={replySubjectFor}

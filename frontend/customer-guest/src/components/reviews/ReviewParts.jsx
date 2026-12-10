@@ -198,8 +198,18 @@ export function StatusPill({ status, english }) {
   );
 }
 
-export function StatusNote({ status, reason, english }) {
-  if (status === 'pending') return <p className={styles.statusNote}>{pick(english, COPY.pendingNote)}</p>;
+// `rules` holds the moderation periods the server sent with the review (decision_hours, auto_publish_days).
+export function StatusNote({ status, reason, rules, english }) {
+  if (status === 'pending') {
+    return (
+      <p className={styles.statusNote}>
+        {fill(pick(english, COPY.pendingNote), {
+          hours: formatNumber(english, rules.decision_hours),
+          days: formatNumber(english, rules.auto_publish_days),
+        })}
+      </p>
+    );
+  }
   if (status === 'hidden') {
     return (
       <p className={styles.statusNote} data-status="hidden">

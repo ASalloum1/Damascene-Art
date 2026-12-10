@@ -25,7 +25,6 @@ import { useReviewSurface } from './useReviewSurface.js';
 import {
   COPY,
   OWN_REVIEW_ID,
-  PRODUCT_TEXT_MAX,
   fill,
   formatAverage,
   formatDate,
@@ -253,7 +252,7 @@ function OwnReviewBody({ own, english, onSignIn }) {
     );
   }
   if (own.mine && (own.phase === 'idle' || own.phase === 'sent')) {
-    return <OwnReviewCard mine={own.mine} sent={own.phase === 'sent'} english={english} onEdit={own.startEdit} />;
+    return <OwnReviewCard mine={own.mine} sent={own.phase === 'sent'} rules={own.rules} english={english} onEdit={own.startEdit} />;
   }
   return (
     <ReviewDraftForm
@@ -265,13 +264,13 @@ function OwnReviewBody({ own, english, onSignIn }) {
       phase={own.phase}
       fieldError={own.fieldError}
       errorBody={own.errorCopy ? pick(english, own.errorCopy) : undefined}
-      max={PRODUCT_TEXT_MAX}
+      max={own.rules.product_text_max}
       submitLabel={pick(english, own.mine ? COPY.update : COPY.submit)}
     />
   );
 }
 
-function OwnReviewCard({ mine, sent, english, onEdit }) {
+function OwnReviewCard({ mine, sent, rules, english, onEdit }) {
   return (
     <div className={styles.own}>
       {sent ? (
@@ -286,7 +285,7 @@ function OwnReviewCard({ mine, sent, english, onEdit }) {
         <time className={styles.ownDate} dateTime={mine.submitted_at}>{formatDate(english, mine.submitted_at)}</time>
       </div>
       {mine.text ? <p className={styles.ownText} dir="auto">{mine.text}</p> : null}
-      <StatusNote status={mine.status} reason={mine.hidden_reason} english={english} />
+      <StatusNote status={mine.status} reason={mine.hidden_reason} rules={rules} english={english} />
       <StoreReply reply={mine.reply} english={english} />
       <div>
         <Button variant="outline" size="sm" className="reviews-outline" icon={PenLine} onClick={onEdit}>{pick(english, COPY.edit)}</Button>

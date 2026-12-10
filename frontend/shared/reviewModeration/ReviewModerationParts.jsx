@@ -11,7 +11,6 @@ import {
 import {
   CONVERSATION_BODY_MAX,
   CONVERSATION_SUBJECT_MAX,
-  PUBLIC_REPLY_MAX,
   queueFilterLabel,
   actorLabel,
   deadlineLabel,
@@ -28,6 +27,7 @@ import {
   timeAgo,
   validatePublicReply,
 } from './reviewModerationModel.js';
+import { useReviewRules } from './reviewRulesContext.js';
 import styles from './ReviewModeration.module.css';
 
 const STATUS_VARIANT = { published: 'success', pending: 'warning', rejected: 'danger' };
@@ -56,12 +56,13 @@ export function StatusBadge({ review, english, ui }) {
 /** The 72-hour clock, the overdue badge, or the auto-published marker. */
 export function DeadlineChip({ review, english, now, showAutoIn = false }) {
   const copy = moderationCopy(english);
+  const rules = useReviewRules();
   const state = deadlineState(review, now);
   if (state.kind === 'decided') return null;
   const Icon = state.kind === 'auto' ? Zap : state.kind === 'overdue' ? AlarmClock : Clock3;
   const autoIn = state.autoIn === null ? null : copy.autoIn(spanText(state.autoIn, english));
   const dueAt = formatDateTime(review.decision_due_at, english);
-  const title = state.kind === 'auto' ? copy.autoPublishedHint : autoIn ? `${autoIn} · ${dueAt}` : dueAt;
+  const title = state.kind === 'auto' ? copy.autoPublishedHint(rules.auto_publish_days) : autoIn ? `${autoIn} · ${dueAt}` : dueAt;
   return (
     <span className={styles.deadline} data-tone={state.tone} title={title}>
       <Icon size={13} strokeWidth={2.2} aria-hidden="true" />
@@ -144,6 +145,7 @@ export function PublicReplyView({ reply, english, clamp }) {
 export function PublicReplyComposer({ review, english, ui, saving, serverError, onSubmit, onCancel, label }) {
   const { Button, TextArea } = ui;
   const copy = moderationCopy(english);
+  const { public_reply_max: max } = useReviewRules();
   const [text, setText] = useState(review.public_reply?.text ?? '');
   const [error, setError] = useState('');
   const editing = Boolean(review.public_reply);
@@ -151,7 +153,7 @@ export function PublicReplyComposer({ review, english, ui, saving, serverError, 
 
   function submit(event) {
     event.preventDefault();
-    const problem = validatePublicReply(text, english);
+    const problem = validatePublicReply(text, english, max);
     if (problem) {
       setError(problem);
       return;
@@ -165,7 +167,7 @@ export function PublicReplyComposer({ review, english, ui, saving, serverError, 
         label={label ?? copy.publicReplyTitle}
         value={text}
         onChange={(event) => {
-          setText(event.target.value.slice(0, PUBLIC_REPLY_MAX));
+          setText(event.target.value.slice(0, max));
           if (error) setError('');
         }}
         rows={4}
@@ -175,8 +177,8 @@ export function PublicReplyComposer({ review, english, ui, saving, serverError, 
       />
       <div className={styles.composerFoot}>
         <p className={styles.hint}>{replyVisibilityHint(review, english)}</p>
-        <span className={styles.counter} data-full={length >= PUBLIC_REPLY_MAX ? 'true' : undefined}>
-          {localDigits(copy.counter(length, PUBLIC_REPLY_MAX), english)}
+        <span className={styles.counter} data-full={length >= max ? 'true' : undefined}>
+          {localDigits(copy.counter(length, max), english)}
         </span>
       </div>
       <div className={styles.composerActions}>

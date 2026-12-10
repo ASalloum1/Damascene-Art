@@ -247,3 +247,36 @@ test('the email reply names a deleted product, checks its fields, and keeps a fa
   await dialog.getByRole('button', 'إلغاء').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
 });
+
+test('the reply limits and the auto-publish period come from the review list', { session: 'admin' }, async ({ screen, app, browser }) => {
+  // Stand-in: the list carries other rules than the server's, so a board that kept
+  // its own copy of the numbers would show 1000 and 7.
+  await browser.route('**/api/admin/reviews', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.data.rules = { ...body.data.rules, public_reply_max: 20, email_reply_min: 40, auto_publish_days: 9 };
+    body.data.reviews = body.data.reviews.map((review) => (
+      review.text === SEED.replyReview ? { ...review, status: 'published', auto_published: true } : review
+    ));
+    await route.fulfill({ status: 200, json: body });
+  });
+  const { main, queue, panel } = await openReviews(app, screen);
+  await main.getByRole('button', /^منشورة/).tap();
+  await queue.getByRole('button').filter({ hasText: SEED.replyReview }).tap();
+  await expect(panel).toContainText(SEED.replyReview);
+  await expect(browser.locator('main article [title="لم يُتخذ قرار خلال 9 أيام فنُشر تلقائياً"]')).toBeVisible();
+
+  const reply = panel.getByRole('region', 'رد علني');
+  await reply.getByRole('button', 'أضف رداً علنياً').tap();
+  await reply.getByLabel('أضف رداً علنياً').fill('نشكرك على كلماتك الطيبة ونسعد بخدمتك دائماً.');
+  await expect(reply.getByLabel('أضف رداً علنياً')).toHaveValue('نشكرك على كلماتك الط');
+  await expect(reply.getByText('٢٠ / ٢٠')).toBeVisible();
+
+  // Nothing is sent: a form that kept the old minimum would try, and meet this stand-in.
+  await browser.route('**/api/admin/reviews/*/*/reply', (route) => route.fulfill({ status: 500, json: { message: 'Server Error' } }));
+  await panel.getByRole('region', 'تواصل خاص').getByRole('button', 'بريد').tap();
+  const dialog = screen.getByRole('dialog');
+  await dialog.getByLabel('نص الرد').fill('شكراً جزيلاً على تقييمك الكريم');
+  await dialog.getByRole('button', 'إرسال الرد').tap();
+  await expect(dialog.getByRole('alert').filter({ hasText: 'يجب أن يحتوي الرد على ٤٠ حرفاً على الأقل' })).toBeVisible();
+});

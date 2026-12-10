@@ -1,6 +1,6 @@
 // The signed-in customer's own review of one product: whether they may review it
-// (they received an order containing it, ADR 0031), their review if any, and the
-// form that sends or edits it. The caller remounts it per product and customer.
+// (they received an order containing it, ADR 0031), their review if any, the
+// review rules the server sent, and the form that sends or edits it. The caller remounts it per product and customer.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApi } from '../../context/apiContext.js';
 import { fetchMyProductReview, submitProductReview } from '../../api/reviewsApi.js';
@@ -17,7 +17,7 @@ const SEND_ERRORS = {
 
 export function useOwnProductReview(productId, signedIn, onSent) {
   const { baseUrl, buildRequestInit } = useApi();
-  const [load, setLoad] = useState({ status: 'loading', eligible: false, mine: null });
+  const [load, setLoad] = useState({ status: 'loading', eligible: false, mine: null, rules: null });
   const [attempt, setAttempt] = useState(0);
   const [phase, setPhase] = useState('idle');
   const [draft, setDraftState] = useState(EMPTY_DRAFT);
@@ -36,14 +36,14 @@ export function useOwnProductReview(productId, signedIn, onSent) {
     if (!signedIn || !productId) return undefined;
     const controller = new AbortController();
     fetchMyProductReview(baseUrl, buildRequestInit, productId, controller.signal)
-      .then(({ eligible, review }) => {
-        setLoad({ status: 'ready', eligible, mine: review });
+      .then(({ eligible, review, rules }) => {
+        setLoad({ status: 'ready', eligible, mine: review, rules });
         setPhase(review ? 'idle' : 'editing');
       })
       .catch((error) => {
         if (controller.signal.aborted) return;
         console.error('useOwnProductReview: own review request failed', { productId, status: error?.status });
-        setLoad({ status: 'error', eligible: false, mine: null });
+        setLoad({ status: 'error', eligible: false, mine: null, rules: null });
       });
     return () => controller.abort();
   }, [attempt, baseUrl, buildRequestInit, productId, signedIn]);
@@ -118,12 +118,13 @@ export function useOwnProductReview(productId, signedIn, onSent) {
     setAttempt((n) => n + 1);
   }, []);
 
-  if (!signedIn) return { signedIn: false, status: 'ready', eligible: false, mine: null };
+  if (!signedIn) return { signedIn: false, status: 'ready', eligible: false, mine: null, rules: null };
   return {
     signedIn: true,
     status: load.status,
     eligible: load.eligible,
     mine: load.mine,
+    rules: load.rules,
     phase,
     draft,
     fieldError,

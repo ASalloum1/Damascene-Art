@@ -33,9 +33,6 @@ export const RATING_WORDS = {
 // The product page's own-review panel; sign-in and «تعديل التقييم» come back to it.
 export const OWN_REVIEW_ID = 'your-review';
 
-export const PRODUCT_TEXT_MAX = 2000;
-export const STORE_TEXT_MAX = 500;
-
 export function pick(english, pair) {
   return english ? pair.en : pair.ar;
 }
@@ -92,8 +89,8 @@ export const COPY = {
   notEligibleTitle: { ar: 'التقييم بعد الاستلام', en: 'Reviews open after delivery' },
   notEligible: { ar: 'يمكنك تقييم هذا المنتج بعد استلام طلب يحتويه.', en: 'You can review this product once you receive an order that includes it.' },
   pendingNote: {
-    ar: 'نراجع تقييمك خلال ٧٢ ساعة، وإن لم نبتّ فيه خلال ٧ أيام يُنشر تلقائياً. تعديله يعيده إلى المراجعة من جديد.',
-    en: 'We check your review within 72 hours. If we have not decided within 7 days, it is published automatically. Editing it sends it back for review.',
+    ar: 'نراجع تقييمك خلال {hours} ساعة، وإن لم نبتّ فيه خلال {days} أيام يُنشر تلقائياً. تعديله يعيده إلى المراجعة من جديد.',
+    en: 'We check your review within {hours} hours. If we have not decided within {days} days, it is published automatically. Editing it sends it back for review.',
   },
   publishedNote: { ar: 'تقييمك منشور ويراه الزوار. تعديله يعيده إلى المراجعة.', en: 'Your review is published and visible to visitors. Editing it sends it back for review.' },
   hiddenNote: {

@@ -1,14 +1,12 @@
 // The private email reply to a review's author, shared by the Admin and online
 // manager review pages. Each host passes its kit components (`ui`), how it sends
-// the email, and the subject the draft starts with.
+// the email, the subject the draft starts with, and the review list's `rules`
+// (the email body's minimum length).
 
 import { useState } from 'react';
 import { Send } from 'lucide-react';
-import { customerName, reviewKey, reviewSubject } from './reviewModerationModel.js';
+import { customerName, localDigits, reviewKey, reviewSubject } from './reviewModerationModel.js';
 import styles from './ReviewEmailReplyModal.module.css';
-
-// The server's minimum for the email body.
-const MESSAGE_MIN = 10;
 
 const draftFor = (review, subjectFor) => ({
   key: review ? reviewKey(review) : null,
@@ -17,7 +15,7 @@ const draftFor = (review, subjectFor) => ({
   errors: {},
 });
 
-export default function ReviewEmailReplyModal({ review, ui, english, subjectFor, send, notify, onClose }) {
+export default function ReviewEmailReplyModal({ review, rules, ui, english, subjectFor, send, notify, onClose }) {
   const { Modal, Button, InputField, TextArea } = ui;
   const t = (ar, en) => (english ? en : ar);
   const [draft, setDraft] = useState(() => draftFor(review, subjectFor));
@@ -44,8 +42,11 @@ export default function ReviewEmailReplyModal({ review, ui, english, subjectFor,
       subject: subject ? '' : t('يرجى إدخال موضوع الرسالة', 'Enter a subject for the email'),
       message: !message
         ? t('يرجى كتابة نص الرد', 'Write the reply first')
-        : message.length < MESSAGE_MIN
-          ? t('يجب أن يحتوي الرد على ١٠ أحرف على الأقل', 'The reply needs at least 10 characters')
+        : message.length < rules.email_reply_min
+          ? t(
+            `يجب أن يحتوي الرد على ${localDigits(rules.email_reply_min, false)} ${rules.email_reply_min <= 10 ? 'أحرف' : 'حرفاً'} على الأقل`,
+            `The reply needs at least ${rules.email_reply_min} characters`,
+          )
           : '',
     };
     if (errors.subject || errors.message) {

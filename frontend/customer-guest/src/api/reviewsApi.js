@@ -1,10 +1,12 @@
 // The signed-in customer's reviews (backend/routes/Customers.php, docs/api.md
 // «Customer reviews», ADR 0031):
-//   GET  /api/customers/products/{product}/reviews/mine -> data.eligible, data.review
+//   GET  /api/customers/products/{product}/reviews/mine -> data.eligible, data.review, data.rules
 //   POST /api/customers/products/{product}/reviews      -> 201 first review, 200 an edit
-//   GET  /api/customers/store-feedback/pending          -> data.order | null
+//   GET  /api/customers/store-feedback/pending          -> data.order | null, data.rules
 //   POST /api/customers/store-feedback                  -> 201 data.review
-//   GET  /api/customers/reviews/mine                    -> data.product_reviews, data.store_reviews
+//   GET  /api/customers/reviews/mine                    -> data.product_reviews, data.store_reviews, data.rules
+// `rules` holds the text limits and the moderation periods (product_text_max,
+// store_text_max, decision_hours, auto_publish_days); the screens keep no copy.
 // The public product reviews and the home highlights are in catalogApi.js.
 import { customerFetch } from './customerAuth.js';
 import { readJson } from '../utils/customerApi.js';
@@ -18,6 +20,12 @@ async function getData(baseUrl, buildRequestInit, path, signal, label) {
     throw error;
   }
   return body?.data ?? {};
+}
+
+// The review screens read their limits from `rules` only, so a response without them fails.
+function requireRules(data, label) {
+  if (!data.rules) throw new Error(`${label}: the response came without its rules`);
+  return data.rules;
 }
 
 /**
@@ -46,7 +54,11 @@ export function fetchMyProductReview(baseUrl, buildRequestInit, productId, signa
     `/api/customers/products/${encodeURIComponent(productId)}/reviews/mine`,
     signal,
     'fetchMyProductReview',
-  ).then((data) => ({ eligible: Boolean(data.eligible), review: data.review ?? null }));
+  ).then((data) => ({
+    eligible: Boolean(data.eligible),
+    review: data.review ?? null,
+    rules: requireRules(data, 'fetchMyProductReview'),
+  }));
 }
 
 export function submitProductReview(baseUrl, buildRequestInit, productId, { rating, text }) {
@@ -55,7 +67,7 @@ export function submitProductReview(baseUrl, buildRequestInit, productId, { rati
 
 export function fetchPendingStoreFeedback(baseUrl, buildRequestInit, signal) {
   return getData(baseUrl, buildRequestInit, '/api/customers/store-feedback/pending', signal, 'fetchPendingStoreFeedback')
-    .then((data) => data.order ?? null);
+    .then((data) => ({ order: data.order ?? null, rules: requireRules(data, 'fetchPendingStoreFeedback') }));
 }
 
 export function submitStoreFeedback(baseUrl, buildRequestInit, { orderId, rating, text }) {
@@ -66,5 +78,6 @@ export function fetchMyReviews(baseUrl, buildRequestInit, signal) {
   return getData(baseUrl, buildRequestInit, '/api/customers/reviews/mine', signal, 'fetchMyReviews').then((data) => ({
     product_reviews: Array.isArray(data.product_reviews) ? data.product_reviews : [],
     store_reviews: Array.isArray(data.store_reviews) ? data.store_reviews : [],
+    rules: requireRules(data, 'fetchMyReviews'),
   }));
 }

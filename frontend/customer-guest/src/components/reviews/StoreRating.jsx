@@ -8,7 +8,7 @@ import { useApi } from '../../context/apiContext.js';
 import { Button } from '../Button.jsx';
 import { StarPicker, Stars, StatusPill } from './ReviewParts.jsx';
 import { useReviewSurface } from './useReviewSurface.js';
-import { STORE_TEXT_MAX, fill, pick } from './reviewCopy.js';
+import { COPY as REVIEW_COPY, fill, pick } from './reviewCopy.js';
 import {
   acknowledgeRating,
   closePrompt,
@@ -44,7 +44,8 @@ const COPY = {
 };
 
 /* ── The quick rating inside the prompt ── */
-function QuickRating({ order, rated, english, onDismiss }) {
+// `textMax` comes with the pending order's rules; without them the server still checks the length.
+function QuickRating({ order, rated, textMax, english, onDismiss }) {
   const { baseUrl, buildRequestInit } = useApi();
   const [phase, setPhase] = useState('idle');
   const [error, setError] = useState(null);
@@ -77,7 +78,8 @@ function QuickRating({ order, rated, english, onDismiss }) {
       if (result.status !== 422 && result.status !== 401) {
         console.error('QuickRating: store rating send failed', { orderId: order.id, status: result.status });
       }
-      setError(result.status === 422 ? COPY.notRateable : COPY.error);
+      if (result.status === 422) setError(result.fieldErrors.includes('text') ? REVIEW_COPY.checkFields : COPY.notRateable);
+      else setError(COPY.error);
     } catch (err) {
       console.error('QuickRating: store rating send failed', { orderId: order.id, error: err?.message });
       setError(COPY.error);
@@ -103,7 +105,7 @@ function QuickRating({ order, rated, english, onDismiss }) {
             className={styles.note}
             dir="auto"
             type="text"
-            maxLength={STORE_TEXT_MAX}
+            maxLength={textMax}
             value={text}
             placeholder={pick(english, COPY.notePlaceholder)}
             onChange={(event) => setText(event.target.value)}
@@ -155,7 +157,14 @@ export function StoreFeedbackPrompt({ hidden = false }) {
       <button type="button" className={styles.toastClose} onClick={dismiss} aria-label={pick(english, COPY.notNow)}>
         <X size={16} aria-hidden="true" />
       </button>
-      <QuickRating key={order.id} order={order} rated={rated} english={english} onDismiss={dismiss} />
+      <QuickRating
+        key={order.id}
+        order={order}
+        rated={rated}
+        textMax={state.pending.rules?.store_text_max}
+        english={english}
+        onDismiss={dismiss}
+      />
     </aside>
   );
 }

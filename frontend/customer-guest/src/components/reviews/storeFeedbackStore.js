@@ -2,7 +2,8 @@
 // variant C). One floating prompt in the app shell and the rating action on each
 // received order in «طلباتي» share it:
 // - `pending`: the order GET /customers/store-feedback/pending suggests, loaded
-//   once per signed-in customer (the newest received, unrated order of the last 30 days);
+//   once per signed-in customer (the newest received, unrated order of the last 30 days),
+//   with the rating rules that came with it;
 // - `prompt`: an order the customer opened from its row in «طلباتي»;
 // - `rated`: ratings sent on this page load, so the rows update without a reload;
 // - dismissals: «ليس الآن» on the prompt that opened by itself, per order, kept in
@@ -12,7 +13,7 @@ import { useSyncExternalStore } from 'react';
 import { fetchPendingStoreFeedback, submitStoreFeedback } from '../../api/reviewsApi.js';
 
 const DISMISS_PREFIX = 'damascene.storeFeedback.dismissed.v1.';
-const EMPTY = { owner: null, pending: { status: 'idle', order: null }, prompt: null, rated: {}, dismissed: {} };
+const EMPTY = { owner: null, pending: { status: 'idle', order: null, rules: null }, prompt: null, rated: {}, dismissed: {} };
 
 const listeners = new Set();
 let snapshot = EMPTY;
@@ -45,15 +46,15 @@ function storedDismissal(orderId) {
 export function syncCustomer(customerId, baseUrl, buildRequestInit) {
   if (snapshot.owner !== customerId) update({ ...EMPTY, owner: customerId });
   if (customerId == null || snapshot.pending.status !== 'idle') return;
-  update({ pending: { status: 'loading', order: null } });
+  update({ pending: { status: 'loading', order: null, rules: null } });
   fetchPendingStoreFeedback(baseUrl, buildRequestInit)
-    .then((order) => {
-      if (snapshot.owner === customerId) update({ pending: { status: 'ready', order } });
+    .then(({ order, rules }) => {
+      if (snapshot.owner === customerId) update({ pending: { status: 'ready', order, rules } });
     })
     .catch((error) => {
       // The prompt is an invitation: without it every page still works.
       console.error('syncCustomer: pending store feedback request failed', { status: error?.status });
-      if (snapshot.owner === customerId) update({ pending: { status: 'error', order: null } });
+      if (snapshot.owner === customerId) update({ pending: { status: 'error', order: null, rules: null } });
     });
 }
 

@@ -413,3 +413,49 @@ test('«تقييماتي» offers a retry when the reviews fail to load', { sess
   await failure.getByRole('button', 'إعادة المحاولة').tap();
   await expect(main.getByRole('region', /^تقييمات المنتجات/).getByRole('article').filter({ hasText: 'Mosaic Mirror' })).toBeVisible({ timeout: 10_000 });
 });
+
+test('the review screens take their text limits and moderation periods from the server', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const prompt = screen.getByRole('complementary', 'تقييم المتجر لهذا الطلب');
+  // Stand-ins unlike the real rules (2000 and 500 characters, 72 hours, 7 days).
+  const rules = { product_text_max: 20, store_text_max: 10, decision_hours: 48, auto_publish_days: 9 };
+  const pendingNote = 'نراجع تقييمك خلال ٤٨ ساعة، وإن لم نبتّ فيه خلال ٩ أيام يُنشر تلقائياً. تعديله يعيده إلى المراجعة من جديد.';
+  // Rama's mirror review is published, so the stand-ins mark it pending to show its note.
+  await browser.route('**/api/customers/reviews/mine', async (route) => {
+    const body = await (await route.fetch()).json();
+    body.data.rules = rules;
+    body.data.product_reviews = body.data.product_reviews.map((review) => ({ ...review, status: 'pending' }));
+    await route.fulfill({ status: 200, json: body });
+  });
+  await browser.route('**/api/customers/products/*/reviews/mine', async (route) => {
+    const body = await (await route.fetch()).json();
+    body.data.rules = rules;
+    body.data.review = { ...body.data.review, status: 'pending' };
+    await route.fulfill({ status: 200, json: body });
+  });
+  // Rama has rated her orders, so a stand-in order brings up the prompt; nothing is sent.
+  await browser.route(PENDING_FEEDBACK, (route) => route.fulfill({
+    status: 200,
+    json: { data: { order: { id: 990001, order_number: 'ORD-20261201-0001' }, rules } },
+  }));
+
+  await app.open('/reviews');
+  await expect(prompt).toBeVisible({ timeout: 10_000 });
+  await prompt.getByRole('radio', '٥ نجوم, ممتاز').tap();
+  const note = prompt.getByLabel('كلمة سريعة (اختياري)');
+  await note.fill('تغليف أنيق وتوصيل في موعده.');
+  await expect(note).toHaveValue('تغليف أنيق');
+  await prompt.getByRole('button', 'ليس الآن').last().tap();
+
+  const mirror = main.getByRole('region', /^تقييمات المنتجات/).getByRole('article').filter({ hasText: 'Mosaic Mirror' });
+  await expect(mirror.getByText(pendingNote)).toBeVisible({ timeout: 10_000 });
+
+  await mirror.getByRole('button', 'تعديل التقييم').tap();
+  const own = main.getByRole('region', 'تقييمك');
+  await expect(own.getByText(pendingNote)).toBeVisible({ timeout: 10_000 });
+  await own.getByRole('button', 'تعديل تقييمك').tap();
+  const text = own.getByLabel('رأيك في المنتج (اختياري)');
+  await text.fill(RAMA_REVIEW);
+  await expect(text).toHaveValue('المرآة أجمل من الصور');
+  await expect(own.getByText('٢٠ / ٢٠')).toBeVisible();
+});

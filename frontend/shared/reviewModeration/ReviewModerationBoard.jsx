@@ -21,6 +21,7 @@ import {
   ConversationComposer, DeadlineChip, DecisionLine, EditedMarker, ModerationLog, PublicReplyComposer, PublicReplyView,
   ListState, QueueFilter, RemoveReplyDialog, ReviewStars, ReviewText, SourceLabel, StatusBadge,
 } from './ReviewModerationParts.jsx';
+import { ReviewRulesContext } from './reviewRulesContext.js';
 import { useModerationActions, useNow } from './useModerationActions.js';
 import partStyles from './ReviewModeration.module.css';
 import styles from './ReviewModerationBoard.module.css';
@@ -29,13 +30,16 @@ import styles from './ReviewModerationBoard.module.css';
  * `status` is the host's list state: 'loading', 'error', 'empty' (no reviews at all) or
  * 'ready'. A search or filter that matches nothing keeps the toolbar and says so in the queue.
  * `api` holds updateStatus, savePublicReply, removePublicReply, startConversation and events.
+ * `rules` is the review list response's `rules` (the reply limit and the auto-publish days).
  */
-export default function ReviewModerationBoard({ status, onRetry, ui, english, ...props }) {
+export default function ReviewModerationBoard({ status, onRetry, ui, english, rules, ...props }) {
   return (
     <div className={partStyles.board} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}>
-      {status === 'ready'
-        ? <ReviewQueue ui={ui} english={english} {...props} />
-        : <ListState status={status} english={english} ui={ui} onRetry={onRetry} />}
+      {status === 'ready' ? (
+        <ReviewRulesContext.Provider value={rules}>
+          <ReviewQueue ui={ui} english={english} {...props} />
+        </ReviewRulesContext.Provider>
+      ) : <ListState status={status} english={english} ui={ui} onRetry={onRetry} />}
     </div>
   );
 }

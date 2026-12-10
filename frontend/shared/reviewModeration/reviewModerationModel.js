@@ -1,9 +1,8 @@
 // Review moderation policy (#96 owner decisions) shared by the admin and the
-// online-manager review screens: hide reasons, the 72-hour decision window, the
-// 7-day auto-publish, the public reply limit, and their copy in both languages.
+// online-manager review screens: hide reasons, the decision window, and their copy
+// in both languages. The reply limit and the auto-publish period come from the
+// server with the review list (reviewRulesContext.js).
 
-const AUTO_PUBLISH_DAYS = 7;
-export const PUBLIC_REPLY_MAX = 1000;
 const HOUR = 3600000;
 
 /** Hiding needs one of these reasons, the same for every rating. */
@@ -39,7 +38,7 @@ const COPY = {
   ar: {
     status: { published: 'منشور', pending: 'بانتظار القرار', rejected: 'مخفي' },
     autoPublished: 'نُشر تلقائياً',
-    autoPublishedHint: `لم يُتخذ قرار خلال ${AUTO_PUBLISH_DAYS} أيام فنُشر تلقائياً`,
+    autoPublishedHint: (days) => `لم يُتخذ قرار خلال ${days} أيام فنُشر تلقائياً`,
     overdue: (late) => `متأخر ${late}`,
     dueIn: (left) => `القرار خلال ${left}`,
     autoIn: (left) => `يُنشر تلقائياً بعد ${left}`,
@@ -75,7 +74,7 @@ const COPY = {
     publicReplyRemoveTitle: 'حذف الرد العلني',
     publicReplyRemoveMessage: 'سيختفي الرد من صفحة المتجر. يبقى أثر الحذف في سجل الإدارة.',
     publicReplyTooShort: 'اكتب الرد قبل نشره',
-    publicReplyTooLong: `الحد الأقصى ${PUBLIC_REPLY_MAX} حرف`,
+    publicReplyTooLong: (max) => `الحد الأقصى ${max} حرف`,
     publicReplyBy: (by, when) => `${by} · ${when}`,
     previewAsCustomer: 'كما يراه الزوار',
     counter: (n, max) => `${n} / ${max}`,
@@ -137,7 +136,7 @@ const COPY = {
   en: {
     status: { published: 'Published', pending: 'Awaiting decision', rejected: 'Hidden' },
     autoPublished: 'Auto-published',
-    autoPublishedHint: `No decision within ${AUTO_PUBLISH_DAYS} days, so it was published automatically`,
+    autoPublishedHint: (days) => `No decision within ${days} days, so it was published automatically`,
     overdue: (late) => `Overdue ${late}`,
     dueIn: (left) => `Decide within ${left}`,
     autoIn: (left) => `Auto-publishes in ${left}`,
@@ -173,7 +172,7 @@ const COPY = {
     publicReplyRemoveTitle: 'Remove public reply',
     publicReplyRemoveMessage: 'The reply disappears from the store. The removal stays in the moderation log.',
     publicReplyTooShort: 'Write the reply before posting it',
-    publicReplyTooLong: `${PUBLIC_REPLY_MAX} characters at most`,
+    publicReplyTooLong: (max) => `${max} characters at most`,
     publicReplyBy: (by, when) => `${by} · ${when}`,
     previewAsCustomer: 'As visitors see it',
     counter: (n, max) => `${n} / ${max}`,
@@ -405,11 +404,11 @@ export function replyVisibilityHint(review, english) {
   return copy.publicReplyHint;
 }
 
-export function validatePublicReply(text, english) {
+export function validatePublicReply(text, english, max) {
   const copy = moderationCopy(english);
   const trimmed = text.trim();
   if (!trimmed) return copy.publicReplyTooShort;
-  if (trimmed.length > PUBLIC_REPLY_MAX) return copy.publicReplyTooLong;
+  if (trimmed.length > max) return copy.publicReplyTooLong(max);
   return '';
 }
 

@@ -136,17 +136,17 @@ function GroupEmpty({ english, kind, actions }) {
   );
 }
 
-function ReviewBody({ review, english }) {
+function ReviewBody({ review, rules, english }) {
   return (
     <>
       {review.text ? <p className={styles.text} dir="auto">{review.text}</p> : <p className={styles.noText}>{pick(english, COPY.noText)}</p>}
-      {review.status !== 'published' ? <StatusNote status={review.status} reason={review.hidden_reason} english={english} /> : null}
+      {review.status !== 'published' ? <StatusNote status={review.status} reason={review.hidden_reason} rules={rules} english={english} /> : null}
       <StoreReply reply={review.reply} english={english} />
     </>
   );
 }
 
-function ProductReviewCard({ review, english, actions }) {
+function ProductReviewCard({ review, rules, english, actions }) {
   return (
     <article className={styles.card} data-status={review.status}>
       <div className={styles.cardHead}>
@@ -160,7 +160,7 @@ function ProductReviewCard({ review, english, actions }) {
         </div>
         <StatusPill status={review.status} english={english} />
       </div>
-      <ReviewBody review={review} english={english} />
+      <ReviewBody review={review} rules={rules} english={english} />
       {review.product ? (
         <div className={styles.cardActions}>
           <Button variant="outline" size="sm" className="reviews-outline" icon={PenLine} onClick={() => actions.editProduct(review)}>{pick(english, COPY.editProduct)}</Button>
@@ -170,7 +170,7 @@ function ProductReviewCard({ review, english, actions }) {
   );
 }
 
-function StoreReviewCard({ review, english, actions }) {
+function StoreReviewCard({ review, rules, english, actions }) {
   return (
     <article className={`${styles.card} ${styles.cardCompact}`} data-status={review.status}>
       <div className={styles.cardHead}>
@@ -186,7 +186,7 @@ function StoreReviewCard({ review, english, actions }) {
         </div>
       </div>
       <StatusPill status={review.status} english={english} />
-      <ReviewBody review={review} english={english} />
+      <ReviewBody review={review} rules={rules} english={english} />
       {review.order ? (
         <div className={styles.cardActions}>
           <button type="button" className={styles.textLink} onClick={() => actions.viewOrder(review)}>{pick(english, COPY.viewOrder)}</button>
@@ -211,7 +211,7 @@ function ReviewColumns({ data, english, actions }) {
           <ul className={styles.list}>
             {data.product_reviews.map((review, index) => (
               <li key={review.product?.id ?? `gone-${index}`}>
-                <ProductReviewCard review={review} english={english} actions={actions} />
+                <ProductReviewCard review={review} rules={data.rules} english={english} actions={actions} />
               </li>
             ))}
           </ul>
@@ -229,7 +229,7 @@ function ReviewColumns({ data, english, actions }) {
           <ul className={styles.list}>
             {data.store_reviews.map((review, index) => (
               <li key={review.order?.id ?? `no-order-${index}`}>
-                <StoreReviewCard review={review} english={english} actions={actions} />
+                <StoreReviewCard review={review} rules={data.rules} english={english} actions={actions} />
               </li>
             ))}
           </ul>

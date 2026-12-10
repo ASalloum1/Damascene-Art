@@ -29,6 +29,7 @@ export function ReviewsPage({ onNavigate }) {
   const t = (ar, en) => (english ? en : ar);
   const localNum = (value) => (english ? String(value) : toArabicNum(value));
   const serverReviews = reviewsResource.data?.reviews;
+  const rules = reviewsResource.data?.rules;
 
   // Saved changes replace their review until the next server load brings the list back.
   const [local, setLocal] = useState({ base: null, updates: {} });
@@ -58,7 +59,8 @@ export function ReviewsPage({ onNavigate }) {
   const summary = useMemo(() => reviewSummary(reviews), [reviews]);
   // Reviews awaiting a decision: overdue, or still inside the 72-hour window (owner, 2026-12-10).
   const attention = useMemo(() => reviews.filter((review) => matchesQueueFilter(review, 'decide')).length, [reviews]);
-  const listStatus = reviewsResource.error && !serverReviews
+  // A list without its rules (the reply limits, the auto-publish days) cannot be moderated.
+  const listStatus = (reviewsResource.error && !serverReviews) || (serverReviews && !rules)
     ? 'error'
     : !serverReviews ? 'loading' : reviews.length === 0 ? 'empty' : 'ready';
 
@@ -87,6 +89,7 @@ export function ReviewsPage({ onNavigate }) {
         status={listStatus}
         onRetry={reviewsResource.refresh}
         reviews={reviews}
+        rules={rules}
         api={api}
         ui={MODERATION_UI}
         english={english}
@@ -99,6 +102,7 @@ export function ReviewsPage({ onNavigate }) {
 
       <ReviewEmailReplyModal
         review={replyTarget}
+        rules={rules}
         ui={MODERATION_UI}
         english={english}
         subjectFor={replySubjectFor}
