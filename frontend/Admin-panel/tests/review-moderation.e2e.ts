@@ -55,6 +55,18 @@ test('an admin hides a review only for a listed reason, and a hidden review take
   await expect(queue.getByRole('button').filter({ hasText: SEED.messageReview })).toHaveCount(0);
 });
 
+test('the store and rating filters carry names, and the rating filter leaves out other ratings', { session: 'admin' }, async ({ app, screen }) => {
+  const { main, queue } = await openReviews(app, screen);
+  await expect(main.getByRole('combobox', 'تصفية حسب المتجر')).toBeVisible();
+
+  // Rama's published store rating has 5 stars; the support rating has 4.
+  await main.getByRole('button', /^الكل/).tap();
+  await expect(queue.getByRole('button').filter({ hasText: SEED.replyReview })).toBeVisible();
+  await main.getByRole('combobox', 'تصفية حسب التقييم').selectOption('٥ نجوم');
+  await expect(queue.getByRole('button').filter({ hasText: SEED.hiddenReplyReview })).toBeVisible();
+  await expect(queue.getByRole('button').filter({ hasText: SEED.replyReview })).toHaveCount(0);
+});
+
 test('an admin adds, edits and removes a public reply, and the log keeps each step', { session: 'admin' }, async ({ screen, app }) => {
   const { queue, panel } = await openReviews(app, screen);
   await queue.getByRole('button').filter({ hasText: SEED.replyReview }).tap();

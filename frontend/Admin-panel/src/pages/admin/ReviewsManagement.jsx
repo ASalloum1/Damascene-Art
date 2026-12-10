@@ -207,6 +207,7 @@ export default function ReviewsManagementPage({ onNavigate }) {
             />
             <SelectField
               label=""
+              ariaLabel={t('تصفية حسب المتجر', 'Filter by store')}
               options={storeOptions}
               value={storeFilter}
               onChange={(e) => setStoreFilter(e.target.value)}
@@ -214,6 +215,7 @@ export default function ReviewsManagementPage({ onNavigate }) {
             />
             <SelectField
               label=""
+              ariaLabel={t('تصفية حسب التقييم', 'Filter by rating')}
               options={ratingOptions}
               value={ratingFilter}
               onChange={(e) => setRatingFilter(e.target.value)}
