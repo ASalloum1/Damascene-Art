@@ -264,3 +264,86 @@ def test_score_refuses_to_write_its_report_inside_the_benchmark_folder(tmp_path,
     assert code == 2
     assert "benchmark folder" in err
     assert not target.exists()
+
+
+# --- The from-scratch models (#121): torch and sentencepiece only; skipped where they are missing ---
+
+SCRATCH_MODELS = ("bigru", "transformer")
+
+
+@pytest.fixture
+def scratch_checkpoint(tmp_path, request):
+    pytest.importorskip("torch")
+    pytest.importorskip("sentencepiece")
+    from review_emotion.neural import save_checkpoint, train
+    from review_emotion.scratch import checkpoint_file
+    from review_emotion.tokenizer import Tokenizer, train_tokenizer
+
+    texts, labels = [], []
+    for i in range(6):
+        for word, emotion in (("سعيدة", "joy"), ("حزين", "sadness"), ("غاضب", "anger"), ("خائف", "fear"),
+                              ("مقرف", "disgust"), ("wow", "surprise"), ("parcel", None)):
+            texts.append(f"{word} number {i} plain parcel today")
+            labels.append([int(e == emotion) for e in EMOTIONS])
+    train_tokenizer(texts * 4, tmp_path / "spm.model", vocab_size=300)
+    tiny = {"shared": {"max_len": 8, "batch_size": 8, "max_epochs": 2},
+            "bigru": {"embedding_dim": 8, "hidden_size": 8},
+            "transformer": {"d_model": 8, "num_layers": 1, "num_heads": 2, "ff_dim": 16, "warmup_epochs": 0}}
+    model = request.param
+    trained = train(model, texts, np.array(labels), texts, np.array(labels), Tokenizer.load(tmp_path / "spm.model"),
+                    seed=1, device="cpu", hyperparameters=tiny)
+    save_checkpoint(trained, checkpoint_file(model))
+    return model
+
+
+@pytest.mark.parametrize("scratch_checkpoint", SCRATCH_MODELS, indirect=True)
+def test_scratch_model_command_predicts_a_benchmark_split_and_scores_both_readings(tmp_path, capsys, scratch_checkpoint):
+    model = scratch_checkpoint
+    write_gold(tmp_path)
+
+    code = main([model, "--split", "test"])
+    out = capsys.readouterr().out
+
+    assert code == 0
+    path = tmp_path / "data" / "predictions" / f"{model}-ekman6.test.jsonl"
+    predictions = [json.loads(line) for line in path.read_text().splitlines()]
+    assert sorted(p["id"] for p in predictions) == ["t-en-1", "t-msa-1", "t-syr-1"]
+    assert all(set(p["probs"]) == set(EMOTIONS) for p in predictions)
+    primary, secondary = ("threshold 0.5", "thresholds tuned on Validation") if model == "bigru" else (
+        "thresholds tuned on Validation", "threshold 0.5")
+    assert f"{primary} (primary)" in out and f"{secondary} (secondary)" in out
+    assert out.index("(primary)") < out.index("(secondary)")
+    assert "seed-134 checkpoint" in out
+    assert "Per generator (descriptive only)" in out
+    assert SECRET not in out and "t-msa-1" not in out
+
+
+@pytest.mark.parametrize("scratch_checkpoint", SCRATCH_MODELS, indirect=True)
+def test_scratch_model_command_refuses_unverified_gold_before_predicting(tmp_path, capsys, scratch_checkpoint):
+    write_gold(tmp_path, recorded_sha="0" * 64)
+
+    code = main([scratch_checkpoint, "--split", "test"])
+
+    assert code == 2
+    assert not (tmp_path / "data" / "predictions").exists()
+
+
+@pytest.mark.parametrize("scratch_checkpoint", SCRATCH_MODELS, indirect=True)
+def test_scratch_model_command_refuses_to_write_predictions_inside_the_benchmark_folder(tmp_path, capsys, scratch_checkpoint):
+    write_gold(tmp_path)
+    target = tmp_path / "data" / "benchmark" / "test" / "preds.jsonl"
+
+    code = main([scratch_checkpoint, "--split", "test", "--out", str(target)])
+
+    assert code == 2
+    assert not target.exists()
+
+
+@pytest.mark.parametrize("model", SCRATCH_MODELS)
+def test_scratch_model_command_refuses_without_a_trained_checkpoint(tmp_path, capsys, model):
+    write_gold(tmp_path)
+
+    code = main([model, "--split", "test"])
+
+    assert code == 2
+    assert f"scratch train {model} --seed 134" in capsys.readouterr().err

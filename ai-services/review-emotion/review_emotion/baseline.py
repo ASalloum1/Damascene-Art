@@ -15,7 +15,8 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.multiclass import OneVsRestClassifier
 from sklearn.pipeline import FeatureUnion, Pipeline
 
-from review_emotion.text import normalize
+# `preprocess` stays importable from here: saved TF-IDF models pickle it by this module path.
+from review_emotion.text import preprocess
 
 SEED = 134
 HYPERPARAMETERS = {
@@ -25,12 +26,8 @@ HYPERPARAMETERS = {
 }
 
 
-def preprocess(text: str) -> str:
-    # A custom preprocessor replaces scikit-learn's own lowercasing, so lowercase here.
-    return normalize(text).lower()
-
-
 def build_model(seed: int = SEED) -> Pipeline:
+    # A custom preprocessor replaces scikit-learn's own lowercasing; `preprocess` lowercases.
     features = FeatureUnion([
         (name, TfidfVectorizer(preprocessor=preprocess, **HYPERPARAMETERS[name])) for name in ("word", "char")
     ])

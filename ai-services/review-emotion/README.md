@@ -31,7 +31,7 @@ Run these from this folder with the experiment venv, in order. Each step checks 
 | `review_emotion/corpora.py` | Pinned download URLs and sha256 values; loaders that keep the original labels |
 | `review_emotion/ekman.py` | The one rule from the original labels to Ekman's six |
 | `review_emotion/splits.py` | GoEmotions sample (at most 400 rows per stratum) and the pooled, stratified 85/15 split (seed 134) |
-| `review_emotion/text.py` | Arabic normalisation applied before every model |
+| `review_emotion/text.py` | Arabic normalisation and the shared preprocessing (normalise, then lowercase) applied before every model |
 | `review_emotion/metrics.py` | Shared metrics: Macro-F1, micro-F1, subset accuracy, Hamming loss, per-emotion P/R/F1, neutral accuracy and precision, Brier, ECE; per group; threshold tuning |
 | `review_emotion/baseline.py` | TF-IDF + One-vs-Rest Logistic Regression; `run` saves the model and tuned thresholds to `<data>/models/` |
 | `review_emotion/scoring.py` | Scores benchmark predictions (see below) |
@@ -51,6 +51,44 @@ Run these from this folder with the experiment venv, in order. Each step checks 
 - **TF-IDF predictions.** `tfidf` writes them to `<data>/predictions/`, never inside `<data>/benchmark/`.
 
 The tests use synthetic fixtures in temporary folders and never touch `<data>`. The write-up is in `docs/academic/review-emotion/` ([data and splits](../../docs/academic/review-emotion/data-and-splits.md), [TF-IDF baseline](../../docs/academic/review-emotion/baseline-tfidf.md)).
+
+## The from-scratch models (BiGRU and Transformer)
+
+Decision #94's two local models, trained from random weights on the laptop's GPU (#121). Run these from this folder with the experiment venv, after the corpus and split steps above. Each `train` is one seed in its own process; a seed that runs out of GPU memory is rerun alone with the same settings.
+
+```sh
+.venv/bin/python -m review_emotion.scratch tokenizer       # SentencePiece BPE (8,000 pieces) on Train -> <data>/models/
+for model in bigru transformer; do
+  for seed in 134 135 136; do .venv/bin/python -m review_emotion.scratch train "$model" --seed "$seed"; done
+  .venv/bin/python -m review_emotion.scratch report "$model"   # mean ± sd over the seeds, latency -> results/<model>-ekman6.json
+done
+.venv/bin/python -m review_emotion.scratch tables          # Markdown comparison with TF-IDF for the write-up
+```
+
+- **Where things go.** Per-seed runs go to `<data>/runs/<model>/seed-<seed>.json`. The seed-134 checkpoint (`<model>-ekman6.seed134.pt`, which carries its tokenizer) and its tuned thresholds go to `<data>/models/`. Only `results/*-ekman6.json`, with aggregate metrics, is committed.
+- **Seed 134** is the pre-declared checkpoint for every benchmark score.
+- **Refusals.** `train` refuses a seed that already has a run unless `--replace` is given, and `report` refuses runs whose settings or tokenizer differ.
+- **Determinism.** `train` sets `CUBLAS_WORKSPACE_CONFIG=:4096:8` and torch's deterministic mode.
+
+| Path | What it is |
+| --- | --- |
+| `review_emotion/tokenizer.py` | The bilingual SentencePiece BPE tokenizer; applies the shared preprocessing (`text.preprocess`) itself |
+| `review_emotion/neural.py` | Both architectures, the fixed hyperparameters, training with early stopping, checkpoints, latency |
+| `review_emotion/scratch.py` | The commands above: per-seed runs, the results files, machine load, the comparison tables |
+
+**Scoring the benchmark** with the seed-134 checkpoint, after the gold set is frozen. Predictions go to `<data>/predictions/`, and both readings are printed, primary first:
+
+```sh
+.venv/bin/python -m review_emotion.scoring bigru --split test
+.venv/bin/python -m review_emotion.scoring transformer --split test
+```
+
+- **Thresholds.** `<data>/models/<model>-ekman6.seed134.thresholds.json` holds the seed-134 thresholds tuned on Validation, in the shape `scoring score --thresholds` reads.
+  - For the Transformer they are the primary (gate) reading.
+  - For the BiGRU they are the secondary reading; its gate reading is threshold 0.5, which is `score` without `--thresholds`.
+  - To get a JSON report of a reading, run `score --predictions <data>/predictions/<model>-ekman6.<split>.jsonl [--thresholds ...] --json ...` on the predictions the command above wrote.
+
+The write-up is [`from-scratch-models.md`](../../docs/academic/review-emotion/from-scratch-models.md).
 
 ## Evaluation benchmark and labelling protocol
 
