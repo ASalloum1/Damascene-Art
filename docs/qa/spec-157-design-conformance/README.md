@@ -176,7 +176,7 @@ Sources: #129/#85 (`R-QR`), #131/#97/#98 (`R-IMG`), [#131 hand-over](https://git
 | B161-02 | Direct add | online | as B161-01, saved directly | `R-IMG` role online | unverified |
 | B161-03 | Direct add (`DirectAddStock`) | admin | as B161-02, with QR preview | `R-IMG` role stores | unverified |
 | B161-04 | «إضافة دفعة» on an existing product | branch (request), online, admin | quantity and site; no new card | `R-IMG` action «إضافة دفعة» | unverified |
-| B161-05 | Edit request («طلب تعديل») | branch | proposal fields; gallery with «مضافة», «مطلوب حذفها», «إبقاء الصورة»; scene; submit for review | `R-IMG` `scenario=marketing-edit` or row action «طلب تعديل» | unverified |
+| B161-05 | Edit request («طلب تعديل») | branch | proposal fields; gallery with «مضافة», «مطلوب حذفها», «إبقاء الصورة»; scene; submit for review | `R-IMG` with the role switched to branch, row action «طلب تعديل» (`scenario=marketing-edit` opens the stores manager's direct «تعديل المنتج وصوره» instead) | unverified |
 | B161-06 | «تعديل المنتج وصوره» (direct) | online | name, details, price, gallery editor, scene | `R-IMG` role online | unverified |
 | B161-07 | «تعديل المنتج وصوره» (direct) | admin | as B161-06 | `R-IMG` role stores | unverified |
 | B161-08 | Scene section inside add and edit | branch, online, admin | source picker defaulting to the primary image; full previews (`object-fit: contain`); «إضافة إلى المعرض» once; no automatic primary; scene counts in the five | `R-IMG` (#98); also rechecked in B167-05 | unverified |
@@ -332,7 +332,7 @@ npx vite --configLoader runner --host 127.0.0.1 --port <free port> --strictPort
 | --- | --- | --- |
 | `R-QR` | `/?prototype=product-management` | role, language and theme switchers; section products, inventory, POS |
 | `R-RS` | `/?prototype=product-management` (catalog) or `/?prototype=restock-review` (requests); `&section=inventory|transfers|requests|products` | role (stores, online, branch), language, theme |
-| `R-IMG` | `/?prototype=product-multi-images` (opens the add window); `/?prototype=product-management&scenario=marketing-edit` (edit) | as `R-RS` |
+| `R-IMG` | `/?prototype=product-multi-images` (opens «إضافة صنف جديد»); `/?prototype=product-management&scenario=marketing-edit` (opens «تعديل المنتج وصوره» as the stores manager) | as `R-RS`; the page starts as the stores manager |
 | `R-PH` | `/?prototype=qr-phone-pairing` (POS, branch); `/?prototype=qr-phone-scanner&lang=en&theme=dark` (phone, 390×844) | preview mode bar (prototype only) |
 | `R-HOME` | `/?prototype=manager-home&role=branch|online|admin&lang=ar|en&theme=light|dark`; `&empty=1` for the empty state | role switcher |
 | `R-TRS` | `/?prototype=treasury-withdrawal&role=admin&page=reports` («إدارة الخزائن»); `page=home` for the home with the treasury layer | role switcher |
@@ -410,4 +410,19 @@ The batches add a handoff here only through their own results files, when a comp
 
 ### Reference start check
 
-To be filled in by the verification step.
+On 2026-12-11 each reference below was archived from its commit into a temporary folder, installed with `npm ci`, served with Vite on a free port as shown in [Running the references](#running-the-references), and opened once with `playwright-cli` (desktop 1440×900 unless noted). "Starts" means the page rendered the named screen; no comparison was made.
+
+| Ref | Commit | Opened | What rendered | Batches it covers |
+| --- | --- | --- | --- | --- |
+| `R-HOME` | `fd5a5ef1` | `/?prototype=manager-home&role=branch&lang=ar&theme=light`; `role=online&lang=en&theme=dark` | Branch home in Arabic RTL («بانتظارك», «ملخّص الفرع اليوم»); online home in English LTR, dark | #159, #165 |
+| `R-TRS` | `a4e996fd` | `/?prototype=treasury-withdrawal&role=admin&page=reports` | «إدارة الخزائن (جميع المتاجر (4))» with the three tabs and the store rows | #164 |
+| `R-EXP` | `b139b3b1` + `expenses-C/` | `/?prototype=expenses-vendors` | «المصاريف وفواتير التجّار» split workspace | #164 |
+| `R-IMG` | `e13c4f18` | `/?prototype=product-management&section=products`; `/?prototype=product-multi-images`; `/?prototype=restock-review`; `&scenario=marketing-edit` | Catalog tab; «إضافة صنف جديد» with «صور المنتج» and «مشهد تسويقي»; «مراجعة الطلبات» tab; «تعديل المنتج وصوره» with «إدارة صور المنتج» and «مشهد تسويقي» | #160, #161, #163, #167 (scene inside add and edit) |
+| `R-RS` | `24c50983` | `&section=inventory`; `&section=transfers` | «المخزون والمستودع» («أرصدة المستودع والفروع»); «التحويلات» («تحويلات البضاعة») | #162 |
+| `R-PH` | `615793d2` | `/?prototype=qr-phone-pairing`; `/?prototype=qr-phone-scanner&lang=ar&theme=light` at 390×844 | POS «البيع الحضوري» with the invoice and branch products; phone scanner in its unpaired state («الهاتف غير مقترن حالياً») | GAP-01 to GAP-03 |
+
+Not opened for this register: `R-A`, `R-INV`, `R-QR` (its concepts are carried by `R-RS` and `R-IMG`, both opened), `R-PC`, `R-CR` and `R-MSP` (real-app references that need the backend stack). The real-app references `R-SUP` (#166) and `R-RM` (#168) are listed under [Real-app start check](#real-app-start-check).
+
+### Real-app start check
+
+Pending: one scratch E2E run per reference, queued behind the shared E2E lock.
