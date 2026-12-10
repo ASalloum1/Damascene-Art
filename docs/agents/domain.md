@@ -31,3 +31,18 @@ project's language or note the gap for domain-modeling.
 
 If a proposal contradicts an ADR, identify that ADR and explain
 why the decision should be reopened.
+
+## Record decisions during a run
+
+The owner's answers in a run are decisions. Record each one when it is
+made, through the domain-modeling skill:
+
+- A new or sharpened term goes into `GLOSSARY.md`.
+- A consequential rule or architecture choice goes into an ADR: amend
+  the ADR that owns the area, or add the next numbered one with its
+  context, decision, and rejected alternatives.
+- A routine choice goes into a comment on the ticket.
+
+Before opening the PR, sweep the run for every decision the owner made
+and confirm each one is recorded. The PR description ends with a
+table: decision, then where it is recorded.
