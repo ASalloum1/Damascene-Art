@@ -170,7 +170,17 @@ test('#243 stored and current order and low-stock notifications open their recor
 
   await openNotification(screen, 'طلب برابط الخادم الحالي');
   await expect(browser).toHaveURL(new RegExp(`/orders\\?(?=.*tab=all-orders)(?=.*order=${order.id}(?:&|$))`), { timeout: 10_000 });
-  await expect(screen.getByRole('dialog', `تفاصيل الطلب: ${order.order_number}`)).toBeVisible({ timeout: 15_000 });
+  const currentOrderDialog = screen.getByRole('dialog', `تفاصيل الطلب: ${order.order_number}`);
+  await expect(currentOrderDialog).toBeVisible({ timeout: 15_000 });
+  await currentOrderDialog.getByRole('button', 'إغلاق').first().tap();
+  await expect(currentOrderDialog).toHaveCount(0);
+
+  // A details action that moves to another tab drops the product too, so it does not reopen there.
+  await openNotification(screen, 'مخزون برابط محفوظ قديم');
+  const linkedAgain = screen.getByRole('dialog', product.name);
+  await expect(linkedAgain).toBeVisible({ timeout: 15_000 });
+  await linkedAgain.getByRole('button', 'نقل بضاعة').tap();
+  await expect(browser).toHaveURL(/\/products\?tab=transfers$/, { timeout: 10_000 });
 });
 
 test('#243 a notification whose page does not exist says so and stays put', { session: 'admin' }, async ({ app, browser, screen }) => {

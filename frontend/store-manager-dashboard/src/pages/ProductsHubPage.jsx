@@ -48,7 +48,10 @@ export default function ProductsHubPage({ onNavigate, navigationOptions = {}, on
   const runProductAction = (action, id) => {
     setRefillProductId(null);
     setProductAction({ action, id });
-    onTabChange?.(action === 'transfer' ? 'transfers' : 'catalog');
+    const tab = action === 'transfer' ? 'transfers' : 'catalog';
+    // The details window closes first and drops a linked product; the tab change keeps it dropped (#243).
+    if (onFilterChange) onFilterChange({ tab, product: undefined, productId: undefined });
+    else onTabChange?.(tab);
   };
 
   const subtitle = isOnlineManager

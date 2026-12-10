@@ -218,6 +218,24 @@ test('#243 stored and current branch order and low-stock notifications open thei
   await openNotification(screen, 'مهمة تجهيز برابط الخادم الحالي');
   await expect(browser).toHaveURL(new RegExp(`/store/fulfillment-tasks\\?allocation=${task!.id}$`), { timeout: 10_000 });
   await expect.poll(() => browser.evaluate(() => document.activeElement?.id ?? ''), { timeout: 10_000 }).toBe(`dashboard-allocation-${task!.id}`);
+
+  // Every way out of the details drops the product, so it does not reopen: the refill window ...
+  await openNotification(screen, 'مخزون فرع برابط محفوظ قديم');
+  let linkedAgain = screen.getByRole('dialog', product.name);
+  await expect(linkedAgain).toBeVisible({ timeout: 15_000 });
+  await linkedAgain.getByRole('button', 'طلب تعبئة').tap();
+  const restock = screen.getByRole('dialog', /^طلب تعبئة متعدد الأصناف/);
+  await expect(restock).toBeVisible();
+  await expect(browser).not.toHaveURL(/product=/);
+  await restock.getByRole('button', 'إغلاق').first().tap();
+  await expect(restock).toHaveCount(0);
+
+  // ... and an action that moves to another tab.
+  await openNotification(screen, 'مخزون فرع برابط محفوظ قديم');
+  linkedAgain = screen.getByRole('dialog', product.name);
+  await expect(linkedAgain).toBeVisible({ timeout: 15_000 });
+  await linkedAgain.getByRole('button', 'نقل بضاعة').tap();
+  await expect(browser).toHaveURL(/\/store\/products\?tab=transfers$/, { timeout: 10_000 });
 });
 
 test('#243 a branch notification whose page does not exist says so and stays put', { session: 'store-manager' }, async ({ app, browser, screen }) => {

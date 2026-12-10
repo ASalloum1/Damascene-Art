@@ -25,7 +25,10 @@ export default function AdminProductsHub({ onNavigate, navigationOptions = {}, o
   const [productAction, setProductAction] = useState(null);
   const runProductAction = (action, id) => {
     setProductAction({ action, id });
-    onTabChange?.(action === 'transfer' ? 'transfers' : 'catalog');
+    const tab = action === 'transfer' ? 'transfers' : 'catalog';
+    // The details window closes first and drops a linked product; the tab change keeps it dropped (#243).
+    if (onFilterChange) onFilterChange({ tab, product: undefined, productId: undefined });
+    else onTabChange?.(tab);
   };
 
   const subtitle = english ? 'Manage products, shared QR labels & stock across all stores' : 'عرض وتتبع منتجات كل المتاجر والمستودع وملصقات QR';
