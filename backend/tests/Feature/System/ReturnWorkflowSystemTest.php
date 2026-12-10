@@ -64,11 +64,13 @@ class ReturnWorkflowSystemTest extends TestCase
         ]);
 
         $order->update(['status' => 'shipped']);
-        $this->signInPortal($branchManager)->getJson('/api/store-manager/return-orders?order_number='.$order->order_number)->assertStatus(422);
+        // #243: `order_status` names this refusal; `order_number` 422s mean unsafe saved amounts.
+        $this->signInPortal($branchManager)->getJson('/api/store-manager/return-orders?order_number='.$order->order_number)
+            ->assertStatus(422)->assertJsonValidationErrors('order_status')->assertJsonMissingValidationErrors('order_number');
         $this->signInPortal($branchManager)->postJson('/api/store-manager/return-visits', [
             'order_number' => $order->order_number,
             'items' => [['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'accepted_sellable', 'reason' => 'customer_preference']],
-        ])->assertStatus(422);
+        ])->assertStatus(422)->assertJsonValidationErrors('order_status');
         $order->update(['status' => 'completed']);
         $response = $this->signInPortal($branchManager)->postJson('/api/store-manager/return-visits', [
             'order_number' => $order->order_number,
@@ -183,6 +185,7 @@ class ReturnWorkflowSystemTest extends TestCase
             ->assertJsonPath('data.order.items.0.units.0.refundable_amount', 75)
             ->assertJsonPath('data.order.items.0.units.1.refundable_amount', 75)
             ->assertJsonPath('data.order.shipping_fee', 25)
+            ->assertJsonPath('data.order.status_label', 'تم التسليم')
             ->assertJsonMissingPath('data.order.customer');
         $this->assertStringNotContainsString('lookup-customer@example.com', $response->getContent());
         $this->assertStringNotContainsString('Private Customer Name', $response->getContent());

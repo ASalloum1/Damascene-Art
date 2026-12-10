@@ -37,7 +37,7 @@ class CustomerReturnService
 
             if (ApiPresenter::normalizeOrderStatus($order->status) !== 'completed') {
                 throw ValidationException::withMessages([
-                    'order_number' => 'Only delivered orders can be returned.',
+                    'order_status' => 'Only delivered orders can be returned.',
                 ]);
             }
 
@@ -48,6 +48,7 @@ class CustomerReturnService
                 'id' => (int) $order->id,
                 'order_number' => $order->order_number,
                 'status' => $order->status,
+                'status_label' => ApiPresenter::orderStatusLabel($order->status),
                 'payment_method' => $order->payment_method,
                 'shipping_fee' => $order->shipping?->shipping_fee === null ? null : (float) $order->shipping->shipping_fee,
                 'return_request' => $this->mapBranchRequest(CustomerReturnRequest::query()
@@ -90,7 +91,7 @@ class CustomerReturnService
 
             if (ApiPresenter::normalizeOrderStatus($order->status) !== 'completed') {
                 throw ValidationException::withMessages([
-                    'order_number' => 'Only delivered orders can be returned.',
+                    'order_status' => 'Only delivered orders can be returned.',
                 ]);
             }
 
