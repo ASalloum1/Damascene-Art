@@ -225,11 +225,20 @@ test('an online manager edits a saved gallery and adds a marketing scene in Engl
   expect(persisted[0].is_primary).toBe(true);
   await app.screenshot('online-edit-scene-en-dark-1280');
 
+  // #243: once the scene's photo is deleted from the gallery, the scene no longer says «Added to gallery».
+  await card(count).getByRole('button', `Delete photo ${count}`).tap();
+  await gallery.getByRole('group', `Confirm deleting photo ${count}`).getByRole('button', 'Delete').tap();
+  await expect(gallery.getByRole('article')).toHaveCount(count - 1, { timeout: 10_000 });
+  expect((await savedGallery(browser, productId)).map((image) => image.source)).not.toContain('marketing_scene');
+  await expect(scene.getByRole('button', 'Added to gallery')).toHaveCount(0);
+  await expect(scene.getByRole('img', 'Proposed marketing scene preview')).toHaveCount(0);
+  await expect(scene.getByRole('button', 'Generate Scene')).toBeEnabled();
+
   // The read-only details gallery shows the saved photos, primary first.
   await dialog.getByRole('button', 'Close').tap();
   await expect(dialog).toHaveCount(0);
   await productRow.getByRole('button', 'Options').tap();
   await productRow.getByRole('menuitem', 'View Product').tap();
   const details = screen.getByRole('dialog', 'Mosaic Mirror');
-  await expect(details.getByLabel('Product photo gallery').getByRole('button')).toHaveCount(count);
+  await expect(details.getByLabel('Product photo gallery').getByRole('button')).toHaveCount(count - 1);
 });

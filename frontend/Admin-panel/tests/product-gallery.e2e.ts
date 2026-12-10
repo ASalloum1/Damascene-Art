@@ -423,6 +423,36 @@ test('an admin explicitly adds a generated scene without promoting it to primary
   expect(persisted.mirror).toBe(product.gallery[0].image_url);
 });
 
+// #243: once its photo is deleted from the gallery, the scene no longer says «مضافة إلى المعرض».
+// The approved draft cannot be published twice, so the section clears it for a new generation.
+test('#243 a scene photo deleted from the gallery stops showing as added', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const productName = `E2E Scene Removed ${Date.now()}`;
+  await browser.setViewport({ width: 1280, height: 900 });
+  await setPreferences(app, browser, 'ar', 'light', 'scene-removed');
+  await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
+  await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  const productId = await directAdd({ browser, screen, main }, productName, [FIXTURE]);
+  const gallery = await openEditWindow({ screen, main }, productName);
+  await expect(gallery.getByRole('article')).toHaveCount(1, { timeout: 10_000 });
+  const scene = screen.getByRole('dialog', `تعديل البطاقة: ${productName}`).getByRole('region', 'مشهد تسويقي');
+
+  await scene.getByRole('button', 'توليد المشهد').tap();
+  await expect(scene.getByRole('img', 'معاينة المشهد التسويقي المقترح')).toBeVisible({ timeout: 15_000 });
+  await scene.getByRole('button', 'إضافة إلى المعرض').tap();
+  await expect(scene.getByRole('button', 'مضافة إلى المعرض')).toBeDisabled({ timeout: 10_000 });
+  await expect(gallery.getByRole('article')).toHaveCount(2, { timeout: 10_000 });
+  await expect(gallery.getByRole('article', 'صورة المنتج رقم 2')).toContainText('مشهد تسويقي');
+
+  await gallery.getByRole('button', 'حذف الصورة 2').tap();
+  await gallery.getByRole('group', 'تأكيد حذف الصورة 2').getByRole('button', 'حذف').tap();
+  await expect(gallery.getByRole('article')).toHaveCount(1, { timeout: 10_000 });
+  expect((await readGallery(browser, productId)).images.map((image) => image.source)).toEqual(['uploaded']);
+  await expect(scene.getByRole('button', 'مضافة إلى المعرض')).toHaveCount(0);
+  await expect(scene.getByRole('img', 'معاينة المشهد التسويقي المقترح')).toHaveCount(0);
+  await expect(scene.getByRole('button', 'توليد المشهد')).toBeEnabled();
+});
+
 const PENDING_SAVE = {
   status: 503,
   json: { ok: false, publication_pending: true, error_code: 'scene.publication_pending', message: 'اعتُمد المشهد، لكن تعذّر نشره في معرض المنتج الآن. أعد محاولة النشر بعد قليل.' },
