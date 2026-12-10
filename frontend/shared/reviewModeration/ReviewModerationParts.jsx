@@ -234,39 +234,51 @@ export function ConversationComposer({ review, english, ui, saving, serverError,
 }
 
 /**
- * The page's figures in one short strip: average, awaiting decision, total, and the
- * star distribution as five thin bars. Replaces the tall stat cards and the
- * distribution card in variant B (owner's request, 2026-12-10).
+ * The page's figures: one card with the average, the reviews awaiting a decision and
+ * the total, and (admin) a smaller card with the star distribution as five thin bars.
+ * Replaces the tall stat cards and the distribution card (owner, 2026-12-10).
  */
 export function ReviewSummaryStrip({ summary, english, showDistribution = true }) {
   const copy = moderationCopy(english);
-  const average = localDigits(summary.average.toFixed(1), english);
+  const stats = [
+    { key: 'average', icon: Star, tone: 'gold', value: localDigits(summary.average.toFixed(1), english), of: localDigits(5, english), label: copy.summaryAverage },
+    { key: 'pending', icon: Clock3, tone: 'warning', value: localDigits(summary.pending, english), label: copy.summaryNew },
+    { key: 'total', icon: MessageSquareText, tone: 'info', value: localDigits(summary.total, english), label: copy.summaryTotal },
+  ];
   return (
-    <section className={styles.summary} data-wide={showDistribution ? 'true' : undefined} aria-label={english ? 'Review figures' : 'أرقام التقييمات'}>
-      <div className={styles.summaryStat}>
-        <span className={styles.summaryValue}>{average}<span className={styles.summaryOf}> / {localDigits(5, english)}</span></span>
-        <span className={styles.summaryLabel}><Star size={12} aria-hidden="true" className={styles.starOn} />{copy.summaryAverage}</span>
-      </div>
-      <div className={styles.summaryStat}>
-        <span className={styles.summaryValue}>{localDigits(summary.pending, english)}</span>
-        <span className={styles.summaryLabel}>{copy.summaryNew}</span>
-      </div>
-      <div className={styles.summaryStat}>
-        <span className={styles.summaryValue}>{localDigits(summary.total, english)}</span>
-        <span className={styles.summaryLabel}>{copy.summaryTotal}</span>
-      </div>
-      {showDistribution ? (
-        <dl className={styles.dist} aria-label={copy.summaryDistribution}>
-          {summary.dist.map((row) => (
-            <div key={row.stars} className={styles.distRow}>
-              <dt className={styles.distStars}>{localDigits(row.stars, english)}<Star size={10} aria-hidden="true" className={styles.starOn} /></dt>
-              <dd className={styles.distBar} data-stars={row.stars}><span style={{ inlineSize: `${row.pct}%` }} /></dd>
-              <dd className={styles.distPct}>{localDigits(`${row.pct}%`, english)}</dd>
+    <div className={styles.summaryPair} data-wide={showDistribution ? 'true' : undefined}>
+      <section className={styles.summary} aria-label={english ? 'Review figures' : 'أرقام التقييمات'}>
+        {stats.map((stat) => {
+          const Icon = stat.icon;
+          return (
+            <div key={stat.key} className={styles.summaryStat}>
+              <span className={styles.summaryIcon} data-tone={stat.tone}><Icon size={24} aria-hidden="true" /></span>
+              <span className={styles.summaryText}>
+                <span className={styles.summaryValue}>
+                  {stat.value}
+                  {stat.of ? <span className={styles.summaryOf}> / {stat.of}</span> : null}
+                </span>
+                <span className={styles.summaryLabel}>{stat.label}</span>
+              </span>
             </div>
-          ))}
-        </dl>
+          );
+        })}
+      </section>
+      {showDistribution ? (
+        <section className={styles.distCard} aria-labelledby="rm-dist-title">
+          <h2 id="rm-dist-title" className={styles.distTitle}>{copy.summaryDistribution}</h2>
+          <dl className={styles.dist}>
+            {summary.dist.map((row) => (
+              <div key={row.stars} className={styles.distRow}>
+                <dt className={styles.distStars}>{localDigits(row.stars, english)}<Star size={10} aria-hidden="true" className={styles.starOn} /></dt>
+                <dd className={styles.distBar} data-stars={row.stars}><span style={{ inlineSize: `${row.pct}%` }} /></dd>
+                <dd className={styles.distPct}>{localDigits(`${row.pct}%`, english)}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
       ) : null}
-    </section>
+    </div>
   );
 }
 

@@ -12,7 +12,9 @@
 // the decision.
 
 import { useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, EyeOff, Mail, MessageCircle, MessagesSquare, MessageSquareReply, PencilLine, Trash2, X } from 'lucide-react';
+import {
+  ArrowLeft, ArrowRight, Check, EyeOff, Gavel, Lock, Mail, MessageCircle, MessagesSquare, MessageSquareReply, PencilLine, Trash2, X,
+} from 'lucide-react';
 import {
   HIDE_REASONS, STATUS_QUEUE_FILTERS, canMessageCustomer, canReplyPublicly, matchesQueueFilter, moderationCopy, moderationLane,
   queueCounts, reasonHint, reasonLabel, reviewKey, sortByUrgency, timeAgo,
@@ -197,124 +199,135 @@ function ReviewPanel({ review, now, english, ui, api, actions, open, onClose, on
       <ReviewText text={review.text} english={english} clamp={12} />
       {/* #238: the analysis details go here, before the decision. */}
 
-      <section className={styles.block} aria-labelledby={ids.decision}>
-        <h3 id={ids.decision} className={styles.blockTitle}>{english ? 'Decision' : 'القرار'}</h3>
-        <DecisionLine review={review} english={english} />
+      <div className={styles.actions}>
+        <section className={styles.card} data-wide={hiding ? 'true' : undefined} aria-labelledby={ids.decision}>
+          <header className={styles.cardHead}>
+            <span className={styles.cardIcon} aria-hidden="true"><Gavel size={15} /></span>
+            <h3 id={ids.decision} className={styles.cardTitle}>{english ? 'Decision' : 'القرار'}</h3>
+          </header>
+          {review.status === 'pending' ? <p className={styles.cardHint}>{copy.decisionPending}</p> : <DecisionLine review={review} english={english} />}
 
-        {hiding ? (
-          <div className={styles.hideForm}>
-            <p className={styles.legend} id={`${ids.decision}-reason`}>{copy.hideReasonLegend}</p>
-            <div className={styles.chips} role="radiogroup" aria-labelledby={`${ids.decision}-reason`} aria-invalid={missing && !reason}>
-              {HIDE_REASONS.map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={reason === value}
-                  className={styles.chip}
-                  disabled={hideBusy}
-                  onClick={() => { setReason(value); setMissing(false); }}
-                >
-                  {reason === value ? <Check size={13} aria-hidden="true" /> : null}
-                  {reasonLabel(value, english)}
-                </button>
-              ))}
-            </div>
-            <p className={styles.reasonHint} data-missing={missing && !reason ? 'true' : undefined} aria-live="polite">
-              {reason ? reasonHint(reason, english) : missing ? copy.hideReasonRequired : copy.hideKeepsText}
-            </p>
-            <div className={styles.inlineActions}>
-              <Button variant="ghost" size="sm" icon={X} onClick={cancelHide} disabled={hideBusy}>{copy.cancel}</Button>
-              <Button variant="danger" size="sm" icon={EyeOff} loading={hideBusy} disabled={busy && !hideBusy} onClick={confirmHide}>{copy.hideConfirm}</Button>
-            </div>
-          </div>
-        ) : (
-          <div className={styles.choices}>
-            {review.status !== 'published' ? (
-              <Button variant="success" size="sm" icon={Check} loading={actions.isBusy(review, 'publish')} disabled={busy} onClick={() => actions.publish(review)}>{copy.publish}</Button>
-            ) : null}
-            {review.status !== 'rejected' ? (
-              <Button variant="outline" size="sm" icon={EyeOff} disabled={busy} onClick={() => setHiding(true)}>{copy.hide}</Button>
-            ) : null}
-          </div>
-        )}
-        {error && !composing && !messaging ? <p className={styles.error} role="alert">{error}</p> : null}
-      </section>
-
-      <section className={styles.block} aria-labelledby={ids.reply}>
-        <h3 id={ids.reply} className={styles.blockTitle}>{copy.publicReply}</h3>
-        {composing ? (
-          <PublicReplyComposer
-            review={review}
-            english={english}
-            ui={ui}
-            label={review.public_reply ? copy.publicReplyEdit : copy.publicReplyAdd}
-            saving={actions.isBusy(review, 'reply')}
-            serverError={error}
-            onCancel={() => setComposing(false)}
-            onSubmit={async (text) => {
-              if (await actions.saveReply(review, text)) setComposing(false);
-            }}
-          />
-        ) : review.public_reply ? (
-          <>
-            <PublicReplyView reply={review.public_reply} english={english} clamp={6} />
-            <div className={styles.inlineActions}>
-              <Button variant="ghost" size="sm" icon={PencilLine} disabled={busy} onClick={() => setComposing(true)}>{copy.publicReplyEdit}</Button>
-              <Button variant="ghost" size="sm" icon={Trash2} disabled={busy} onClick={() => onRemoveReply(review)}>{copy.publicReplyRemove}</Button>
-            </div>
-          </>
-        ) : canReplyPublicly(review) ? (
-          <button type="button" className={styles.addReply} disabled={busy} onClick={() => setComposing(true)}>
-            <MessageSquareReply size={16} aria-hidden="true" />
-            {copy.publicReplyAdd}
-          </button>
-        ) : (
-          <p className={styles.muted}>{copy.publicReplyHiddenHint}</p>
-        )}
-      </section>
-
-      <section className={styles.block} aria-labelledby={ids.contact}>
-        <div className={styles.blockHead}>
-          <h3 id={ids.contact} className={styles.blockTitle}>{copy.privateContact}</h3>
-          <span className={styles.muted}>{copy.privateContactHint}</span>
-        </div>
-        {messaging ? (
-          <ConversationComposer
-            review={review}
-            english={english}
-            ui={ui}
-            saving={actions.isBusy(review, 'conversation')}
-            serverError={error}
-            onCancel={() => setMessaging(false)}
-            onSubmit={async (message) => {
-              if (await actions.startConversation(review, message)) setMessaging(false);
-            }}
-          />
-        ) : (
-          <>
-            {review.support_conversation ? (
-              <div className={styles.thread}>
-                <MessagesSquare size={16} aria-hidden="true" />
-                <span className={styles.threadText}>{copy.conversationOpen(timeAgo(review.support_conversation.last_message_at, english))}</span>
+          {hiding ? (
+            <div className={styles.hideForm}>
+              <p className={styles.legend} id={`${ids.decision}-reason`}>{copy.hideReasonLegend}</p>
+              <div className={styles.chips} role="radiogroup" aria-labelledby={`${ids.decision}-reason`} aria-invalid={missing && !reason}>
+                {HIDE_REASONS.map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={reason === value}
+                    className={styles.chip}
+                    disabled={hideBusy}
+                    onClick={() => { setReason(value); setMissing(false); }}
+                  >
+                    {reason === value ? <Check size={13} aria-hidden="true" /> : null}
+                    {reasonLabel(value, english)}
+                  </button>
+                ))}
               </div>
-            ) : null}
-            {canMessageCustomer(review) || review.email ? (
-              <div className={styles.contactActions}>
-                {review.support_conversation ? (
-                  <Button variant="outline" size="sm" icon={MessagesSquare} onClick={() => onOpenConversation?.(review)}>{copy.openConversation}</Button>
-                ) : canMessageCustomer(review) ? (
-                  <Button variant="outline" size="sm" icon={MessageCircle} disabled={busy} onClick={() => setMessaging(true)}>{copy.messageCustomer}</Button>
-                ) : null}
-                {review.email ? (
-                  <Button variant="ghost" size="sm" icon={Mail} disabled={busy} onClick={() => onEmailReply?.(review)}>{copy.emailReply}</Button>
-                ) : null}
+              <p className={styles.reasonHint} data-missing={missing && !reason ? 'true' : undefined} aria-live="polite">
+                {reason ? reasonHint(reason, english) : missing ? copy.hideReasonRequired : copy.hideKeepsText}
+              </p>
+              <div className={styles.inlineActions}>
+                <Button variant="ghost" size="sm" icon={X} onClick={cancelHide} disabled={hideBusy}>{copy.cancel}</Button>
+                <Button variant="danger" size="sm" icon={EyeOff} loading={hideBusy} disabled={busy && !hideBusy} onClick={confirmHide}>{copy.hideConfirm}</Button>
               </div>
-            ) : null}
-            {!canMessageCustomer(review) ? <p className={styles.muted}>{copy.conversationNoAccount}</p> : null}
-          </>
-        )}
-      </section>
+            </div>
+          ) : (
+            <div className={styles.cardActions}>
+              {review.status !== 'published' ? (
+                <Button variant="success" size="sm" icon={Check} loading={actions.isBusy(review, 'publish')} disabled={busy} onClick={() => actions.publish(review)}>{copy.publish}</Button>
+              ) : null}
+              {review.status !== 'rejected' ? (
+                <Button variant="outline" size="sm" icon={EyeOff} disabled={busy} onClick={() => setHiding(true)}>{copy.hide}</Button>
+              ) : null}
+            </div>
+          )}
+          {error && !composing && !messaging ? <p className={styles.error} role="alert">{error}</p> : null}
+        </section>
+
+        <section className={styles.card} data-wide={composing ? 'true' : undefined} aria-labelledby={ids.reply}>
+          <header className={styles.cardHead}>
+            <span className={styles.cardIcon} aria-hidden="true"><MessageSquareReply size={15} /></span>
+            <h3 id={ids.reply} className={styles.cardTitle}>{copy.publicReply}</h3>
+          </header>
+          {composing ? (
+            <PublicReplyComposer
+              review={review}
+              english={english}
+              ui={ui}
+              label={review.public_reply ? copy.publicReplyEdit : copy.publicReplyAdd}
+              saving={actions.isBusy(review, 'reply')}
+              serverError={error}
+              onCancel={() => setComposing(false)}
+              onSubmit={async (text) => {
+                if (await actions.saveReply(review, text)) setComposing(false);
+              }}
+            />
+          ) : review.public_reply ? (
+            <>
+              <PublicReplyView reply={review.public_reply} english={english} clamp={3} />
+              <div className={styles.cardActions}>
+                <Button variant="ghost" size="sm" icon={PencilLine} disabled={busy} onClick={() => setComposing(true)}>{copy.publicReplyEdit}</Button>
+                <Button variant="ghost" size="sm" icon={Trash2} disabled={busy} onClick={() => onRemoveReply(review)}>{copy.publicReplyRemove}</Button>
+              </div>
+            </>
+          ) : canReplyPublicly(review) ? (
+            <>
+              <p className={styles.cardHint}>{copy.publicReplyCardHint}</p>
+              <div className={styles.cardActions}>
+                <Button variant="outline" size="sm" icon={MessageSquareReply} disabled={busy} onClick={() => setComposing(true)}>{copy.publicReplyAdd}</Button>
+              </div>
+            </>
+          ) : (
+            <p className={styles.cardHint}>{copy.publicReplyHiddenHint}</p>
+          )}
+        </section>
+
+        <section className={styles.card} data-wide={messaging ? 'true' : undefined} aria-labelledby={ids.contact}>
+          <header className={styles.cardHead}>
+            <span className={styles.cardIcon} aria-hidden="true"><Lock size={15} /></span>
+            <h3 id={ids.contact} className={styles.cardTitle}>{copy.privateContact}</h3>
+          </header>
+          {messaging ? (
+            <ConversationComposer
+              review={review}
+              english={english}
+              ui={ui}
+              saving={actions.isBusy(review, 'conversation')}
+              serverError={error}
+              onCancel={() => setMessaging(false)}
+              onSubmit={async (message) => {
+                if (await actions.startConversation(review, message)) setMessaging(false);
+              }}
+            />
+          ) : (
+            <>
+              {review.support_conversation ? (
+                <p className={styles.thread}>
+                  <MessagesSquare size={14} aria-hidden="true" />
+                  <span>{copy.conversationOpen(timeAgo(review.support_conversation.last_message_at, english))}</span>
+                </p>
+              ) : (
+                <p className={styles.cardHint}>{canMessageCustomer(review) ? copy.privateContactHint : copy.conversationNoAccount}</p>
+              )}
+              {canMessageCustomer(review) || review.email ? (
+                <div className={styles.cardActions}>
+                  {review.support_conversation ? (
+                    <Button variant="outline" size="sm" icon={MessagesSquare} onClick={() => onOpenConversation?.(review)}>{copy.openConversation}</Button>
+                  ) : canMessageCustomer(review) ? (
+                    <Button variant="outline" size="sm" icon={MessageCircle} disabled={busy} onClick={() => setMessaging(true)}>{copy.messageCustomer}</Button>
+                  ) : null}
+                  {review.email ? (
+                    <Button variant="outline" size="sm" icon={Mail} disabled={busy} onClick={() => onEmailReply?.(review)}>{copy.emailShort}</Button>
+                  ) : null}
+                </div>
+              ) : null}
+            </>
+          )}
+        </section>
+      </div>
 
       <section className={styles.block} aria-labelledby={ids.log}>
         <h3 id={ids.log} className={styles.blockTitle}>{copy.log}</h3>

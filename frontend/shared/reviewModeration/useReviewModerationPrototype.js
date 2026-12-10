@@ -1,13 +1,12 @@
-// PROTOTYPE ONLY (#96 review moderation). Reads `?variant=` and `?moderation-state=`
+// PROTOTYPE ONLY (#96 review moderation). Reads `?variant=B` and `?moderation-state=`
 // in development builds and hands the host page an in-memory stand-in list.
-// Without `?variant=` the host page renders exactly as before.
+// Without `?variant=B` the host page renders exactly as before. The owner chose B on
+// 2026-12-10; variants A and C live in the branch history (commit 0eeb5cbd).
 
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 
 export const PROTOTYPE_VARIANTS = [
-  { key: 'A', name: { ar: 'كل شيء على البطاقة', en: 'Everything on the card' } },
   { key: 'B', name: { ar: 'قائمة ولوحة مراجعة', en: 'Queue and review panel' } },
-  { key: 'C', name: { ar: 'مسارات المهلة ونافذة مراجعة', en: 'Deadline lanes and review dialog' } },
 ];
 
 const CHANGE_EVENT = 'review-moderation-prototype-change';
@@ -54,7 +53,7 @@ const readServerReviews = () => null;
 
 /**
  * @returns {null | {
- *   variant: 'A'|'B'|'C',
+ *   variant: 'B',
  *   state: string,
  *   reviews: object[],
  *   store: typeof prototypeStore,

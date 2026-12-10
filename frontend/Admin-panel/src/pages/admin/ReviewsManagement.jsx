@@ -85,7 +85,9 @@ export default function ReviewsManagementPage() {
   const prototype = useReviewModerationPrototype();
   const prototypeActive = Boolean(prototype);
   // PROTOTYPE ONLY: variant B brings its own summary strip and one toolbar for the filters.
-  const compactChrome = prototype?.variant === 'B';
+  const compactChrome = prototypeActive;
+  const t = (ar, en) => (english ? en : ar);
+  const localNum = (value) => (english ? String(value) : toArabicNum(value));
 
   const [reviews, setReviews]     = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -211,7 +213,9 @@ export default function ReviewsManagementPage() {
 
   function openReply(review) {
     setReplyReview(review);
-    setReplySubject(`رد من الفن الدمشقي على تقييمك: ${review.product ?? 'تجربة المتجر'}`);
+    setReplySubject(english
+      ? `Damascene Art's reply to your review: ${review.product ?? 'Store experience'}`
+      : `رد من الفن الدمشقي على تقييمك: ${review.product ?? 'تجربة المتجر'}`);
     setReplyMessage('');
     setReplyError('');
   }
@@ -229,11 +233,11 @@ export default function ReviewsManagementPage() {
     const subject = replySubject.trim();
     const message = replyMessage.trim();
     if (!subject) {
-      setReplyError('يرجى إدخال موضوع الرسالة');
+      setReplyError(t('يرجى إدخال موضوع الرسالة', 'Enter a subject for the email'));
       return;
     }
     if (message.length < 10) {
-      setReplyError('يجب أن يحتوي الرد على ١٠ أحرف على الأقل');
+      setReplyError(t('يجب أن يحتوي الرد على ١٠ أحرف على الأقل', 'The reply needs at least 10 characters'));
       return;
     }
 
@@ -243,7 +247,7 @@ export default function ReviewsManagementPage() {
       // PROTOTYPE ONLY: stand-in reviews have no server row, so the email is not sent.
       if (prototype) await new Promise((resolve) => { setTimeout(resolve, 500); });
       else await replyToReview(replyReview.source, replyReview.id, { subject, message });
-      showToast({ message: 'تم إرسال الرد إلى العميل', type: 'success' });
+      showToast({ message: t('تم إرسال الرد إلى العميل', 'Reply sent to the customer'), type: 'success' });
       setReplyReview(null);
       setReplySubject('');
       setReplyMessage('');
@@ -254,7 +258,7 @@ export default function ReviewsManagementPage() {
         source: replyReview.source,
         status: error?.status,
       });
-      setReplyError(describeApiError(error, 'تعذّر إرسال الرد، حاول مرة أخرى'));
+      setReplyError(describeApiError(error, t('تعذّر إرسال الرد، حاول مرة أخرى', 'Could not send the reply. Try again.')));
     } finally {
       setSendingReply(false);
     }
@@ -417,11 +421,11 @@ export default function ReviewsManagementPage() {
           <Star size={35} strokeWidth={2} />
         </div>
         <div>
-          <h1 className={styles.pageTitle}>إدارة التقييمات</h1>
-          <p className={styles.pageSubtitle}>مراجعة تقييمات العملاء ونشرها أو إخفاؤها</p>
+          <h1 className={styles.pageTitle}>{t('إدارة التقييمات', 'Review management')}</h1>
+          <p className={styles.pageSubtitle}>{t('مراجعة تقييمات العملاء ونشرها أو إخفاؤها', 'Review customer feedback, then publish or hide it')}</p>
         </div>
         {stats.attention > 0 ? (
-          <Badge variant="danger" text={`${toArabicNum(stats.attention)} بحاجة إلى مراجعة`} />
+          <Badge variant="danger" text={t(`${localNum(stats.attention)} بحاجة إلى مراجعة`, `${localNum(stats.attention)} need review`)} />
         ) : null}
       </div>
 
@@ -510,27 +514,33 @@ export default function ReviewsManagementPage() {
       <Modal
         isOpen={!!replyReview}
         onClose={closeReply}
-        title="الرد على التقييم بالبريد الإلكتروني"
+        title={t('الرد على التقييم بالبريد الإلكتروني', 'Reply to the review by email')}
+        closeLabel={t('إغلاق', 'Close')}
+        dir={english ? 'ltr' : 'rtl'}
+        lang={english ? 'en' : 'ar'}
         size="md"
         variant={prototype ? 'review-moderation' : undefined}
         closeOnBackdrop={!sendingReply}
         footer={(
           <>
-            <Button variant="ghost" onClick={closeReply} disabled={sendingReply}>إلغاء</Button>
-            <Button variant="primary" icon={Send} loading={sendingReply} onClick={sendReply}>إرسال الرد</Button>
+            <Button variant="ghost" onClick={closeReply} disabled={sendingReply}>{t('إلغاء', 'Cancel')}</Button>
+            <Button variant="primary" icon={Send} loading={sendingReply} onClick={sendReply}>{t('إرسال الرد', 'Send reply')}</Button>
           </>
         )}
       >
         {replyReview ? (
           <div className={styles.replyModalBody}>
             <div className={styles.replyModalSummary}>
-              <div className={styles.replyMetaRow}><span className={styles.replyMetaLabel}>العميل</span><span className={styles.replyMetaValue}>{replyReview.customer}</span></div>
-              <div className={styles.replyMetaRow}><span className={styles.replyMetaLabel}>البريد الإلكتروني</span><span className={styles.replyMetaValue}>{replyReview.email}</span></div>
-              <div className={styles.replyMetaRow}><span className={styles.replyMetaLabel}>المنتج</span><span className={styles.replyMetaValue}>{replyReview.product}</span></div>
-              <p className={styles.replyQuote}>{replyReview.text}</p>
+              <div className={styles.replyMetaRow}><span className={styles.replyMetaLabel}>{t('العميل', 'Customer')}</span><span className={styles.replyMetaValue}>{replyReview.customer}</span></div>
+              <div className={styles.replyMetaRow}><span className={styles.replyMetaLabel}>{t('البريد الإلكتروني', 'Email')}</span><span className={styles.replyMetaValue}>{replyReview.email}</span></div>
+              <div className={styles.replyMetaRow}>
+                <span className={styles.replyMetaLabel}>{replyReview.product ? t('المنتج', 'Product') : t('نوع التقييم', 'Review of')}</span>
+                <span className={styles.replyMetaValue}>{replyReview.product ?? t('تجربة المتجر', 'Store experience')}</span>
+              </div>
+              <p className={styles.replyQuote} dir="auto">{replyReview.text}</p>
             </div>
-            <InputField label="الموضوع" value={replySubject} onChange={(event) => setReplySubject(event.target.value)} required disabled={sendingReply} />
-            <TextArea label="نص الرد" value={replyMessage} onChange={(event) => setReplyMessage(event.target.value)} rows={5} required disabled={sendingReply} error={replyError || undefined} placeholder="اكتب ردّك للعميل" />
+            <InputField label={t('الموضوع', 'Subject')} value={replySubject} onChange={(event) => setReplySubject(event.target.value)} required disabled={sendingReply} />
+            <TextArea label={t('نص الرد', 'Reply')} value={replyMessage} onChange={(event) => setReplyMessage(event.target.value)} rows={5} required disabled={sendingReply} error={replyError || undefined} placeholder={t('اكتب ردّك للعميل', 'Write your reply to the customer')} />
           </div>
         ) : null}
       </Modal>

@@ -12,9 +12,7 @@ import { setPrototypeParam } from './useReviewModerationPrototype.js';
 import styles from './ReviewModeration.module.css';
 
 const VARIANTS = {
-  A: lazy(() => import('./ReviewModerationVariantA.jsx')),
   B: lazy(() => import('./ReviewModerationVariantB.jsx')),
-  C: lazy(() => import('./ReviewModerationVariantC.jsx')),
 };
 
 export default function ReviewModerationPrototype({ prototype, reviews, ui, english, notify, onEmailReply, actor, filters, summaryDistribution = false }) {

@@ -207,13 +207,6 @@
   border-block-start: 1px solid var(--rm-line);
 }
 
-.blockHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
 .blockTitle {
   margin: 0;
   font-size: var(--font-size-sm);
@@ -221,10 +214,78 @@
   color: var(--color-navy);
 }
 
-.choices {
+/* Decision, public reply and private contact sit side by side as three cards; a
+   card that opens a form (hide reasons, reply, conversation) takes the full row. */
+.actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--space-3);
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--rm-line);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border: 1px solid var(--rm-line);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+}
+
+.card[data-wide='true'] { grid-column: 1 / -1; }
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.cardIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: var(--radius-full);
+  background: var(--color-gold-bg);
+  color: var(--color-gold-dark);
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-navy);
+}
+
+.cardHint {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+.cardActions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+  margin-block-start: auto;
+  padding-block-start: var(--space-1);
+}
+
+.thread {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 6px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--rm-surface-sunk);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-primary);
 }
 
 .hideForm {
@@ -292,50 +353,6 @@
   justify-content: flex-end;
   flex-wrap: wrap;
   gap: var(--space-2);
-}
-
-.addReply {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border: 1px dashed var(--color-cream-deep);
-  border-radius: var(--radius-md);
-  background: none;
-  color: var(--color-gold-dark);
-  font: inherit;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  cursor: pointer;
-  align-self: flex-start;
-  padding-inline: var(--space-4);
-}
-
-.addReply:hover:not(:disabled) { border-color: var(--color-gold); background: var(--rm-selected); }
-
-.thread {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--rm-surface-sunk);
-  color: var(--color-text-primary);
-}
-
-.threadText { font-size: var(--font-size-xs); }
-
-.contactActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.muted {
-  margin: 0;
-  font-size: var(--font-size-xs);
-  color: var(--color-text-secondary);
 }
 
 .error {

@@ -115,7 +115,8 @@ body[data-auth-theme='dark'] :is([data-review-moderation], [role='dialog'][data-
 
 /* Typed text follows its own direction (an English message on the Arabic page, and
    the other way round), so punctuation stays at the end of the sentence. */
-[data-review-moderation] :is(input[type='text'], input:not([type]), input[type='search'], textarea) {
+:is([data-review-moderation], [role='dialog'][data-variant='review-moderation']) :is(input[type='text'], input:not([type]), input[type='search'], textarea) {
+  direction: inherit;
   unicode-bidi: plaintext;
   text-align: start;
 }
