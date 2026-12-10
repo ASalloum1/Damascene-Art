@@ -190,9 +190,29 @@ test('a customer who received the product sends a review, and it waits for moder
   await form.getByRole('button', 'إرسال التقييم').tap();
   await expect(form.getByRole('alert').filter({ hasText: 'اختر عدد النجوم قبل الإرسال.' })).toBeVisible();
 
-  await form.getByRole('radio', '٤ نجوم, جيد جداً').tap();
+  // The stars answer the arrow keys; in Arabic, left adds a star.
+  await form.getByRole('radio').first().focus();
+  for (let press = 0; press < 5; press += 1) await browser.keyboard.press('ArrowLeft');
+  await browser.keyboard.press('ArrowRight');
+  const fourStars = form.getByRole('radio', '٤ نجوم, جيد جداً');
+  await expect(fourStars).toBeChecked();
+  await expect(fourStars).toBeFocused();
   await form.getByLabel('رأيك في المنتج (اختياري)').fill('المزهرية أنيقة ولونها هادئ.');
+
+  // While the review is on its way, the form says so and takes no second send.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await browser.route('**/api/customers/products/*/reviews', async (route) => {
+    if (route.request.method !== 'POST') return route.fallback();
+    await held;
+    return route.continue();
+  });
   await form.getByRole('button', 'إرسال التقييم').tap();
+  const sending = form.getByRole('button', 'جارٍ الإرسال…');
+  await expect(sending).toBeVisible();
+  await expect(sending).toBeDisabled();
+  await expect(form.getByLabel('رأيك في المنتج (اختياري)')).toBeDisabled();
+  release();
 
   const own = main.getByRole('region', 'تقييمك');
   await expect(own.getByText('وصلنا تقييمك، شكراً لك')).toBeVisible({ timeout: 10_000 });
