@@ -1,5 +1,8 @@
 import { Heart, Eye, ImageIcon } from 'lucide-react';
 import { useState } from 'react';
+import { customerFetch } from '../api/customerAuth.js';
+import { useApi } from '../context/apiContext.js';
+import { useToast } from './toastContext.js';
 import { Badge } from './Badge.jsx';
 import { StarRating } from './StarRating.jsx';
 import { Skeleton } from './Skeleton.jsx';
@@ -12,12 +15,47 @@ function getBadgeVariant(badgeText) {
   return 'primary';
 }
 
+/** The heart's action: saves the product to a signed-in customer's wishlist. */
+function useAddToWishlist(productId) {
+  const { baseUrl, session } = useApi();
+  const { showToast } = useToast();
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  const add = async () => {
+    if (saving) return;
+    if (!session.user) {
+      showToast({ message: 'سجّل الدخول لتحفظ المنتجات في المفضلة.', type: 'info' });
+      return;
+    }
+    setSaving(true);
+    try {
+      const response = await customerFetch(`${baseUrl}/api/customers/wish-lists`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ product_id: productId }),
+      });
+      if (!response.ok) throw new Error(`status ${response.status}`);
+      setSaved(true);
+      showToast({ message: 'أُضيف المنتج إلى المفضلة.', type: 'success' });
+    } catch (err) {
+      console.error('useAddToWishlist: wishlist add failed', { productId, message: err?.message });
+      showToast({ message: 'تعذّرت إضافة المنتج إلى المفضلة، حاول مرة أخرى.', type: 'error' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return { add, saving, saved };
+}
+
 // TODO(routing): convert article[role="button"] to <a href> once a URL contract
 // for product detail pages exists. Tracks audit 2.4 row 4.
-export function ProductCard({ product, onNavigate, onQuickView, onWishlistToggle }) {
+export function ProductCard({ product, onNavigate, onQuickView }) {
   const { id, name, cat, category, price, oldPrice, originalPrice, rating, reviews, badge, image } = product;
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageError, setImageError] = useState(false);
+  const addToWishlist = useAddToWishlist(id);
 
   const handleNavigate = () => onNavigate?.(id);
 
@@ -74,12 +112,13 @@ export function ProductCard({ product, onNavigate, onQuickView, onWishlistToggle
             type="button"
             className={styles.quickBtn}
             aria-label="إضافة للمفضلة"
+            disabled={addToWishlist.saving}
             onClick={(e) => {
               stop(e);
-              onWishlistToggle?.(id);
+              void addToWishlist.add();
             }}
           >
-            <Heart size={16} strokeWidth={1.8} />
+            <Heart size={16} strokeWidth={1.8} fill={addToWishlist.saved ? 'currentColor' : 'none'} />
           </button>
           <button
             type="button"
