@@ -48,6 +48,15 @@ test('a field pattern matches indexed fields such as images.2', () => {
   assert.notEqual(apiErrorMessage({ status: 422, body: { errors: { images: ['bad'] } } }, { byField }), 'رُفضت إحدى الصور.');
 });
 
+test('a * stands for one numeric segment anywhere in a field pattern', () => {
+  const byField = { 'items.*.unit_ordinal': 'اختر وحدة صالحة.' };
+  assert.equal(apiErrorMessage({ status: 422, body: { errors: { 'items.0.unit_ordinal': ['bad'] } } }, { byField }), 'اختر وحدة صالحة.');
+  assert.equal(apiErrorMessage({ status: 422, body: { errors: { 'items.12.unit_ordinal': ['bad'] } } }, { byField }), 'اختر وحدة صالحة.');
+  for (const field of ['items.unit_ordinal', 'items.x.unit_ordinal', 'items.0.unit_ordinal.extra', 'items.0.reason']) {
+    assert.notEqual(apiErrorMessage({ status: 422, body: { errors: { [field]: ['bad'] } } }, { byField }), 'اختر وحدة صالحة.', field);
+  }
+});
+
 test('a 5xx without a caller message gets the server-error copy', () => {
   assert.equal(apiErrorMessage({ status: 502 }), apiErrorMessage({ status: 500 }));
   assert.notEqual(apiErrorMessage({ status: 500 }), apiErrorMessage({ status: 400 }));

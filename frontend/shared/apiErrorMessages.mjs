@@ -40,11 +40,14 @@ function pageLanguage() {
   return typeof lang === 'string' && lang.toLowerCase().startsWith('en') ? 'en' : 'ar';
 }
 
+// A `*` segment stands for one numeric index: `images.*` matches `images.2`,
+// `items.*.unit_ordinal` matches `items.0.unit_ordinal`.
 function fieldMatches(pattern, field) {
   if (pattern === field) return true;
-  if (!pattern.endsWith('.*')) return false;
-  const prefix = pattern.slice(0, -1);
-  return field.startsWith(prefix) && /^\d+$/.test(field.slice(prefix.length));
+  const want = pattern.split('.');
+  const have = field.split('.');
+  return want.length === have.length
+    && want.every((segment, index) => (segment === '*' ? /^\d+$/.test(have[index]) : segment === have[index]));
 }
 
 /**
@@ -54,7 +57,7 @@ function fieldMatches(pattern, field) {
  * @param {{
  *   lang?: 'ar' | 'en',
  *   byCode?: Record<string, string>,    // the server's `code` or `error_code`
- *   byField?: Record<string, string>,   // a 422 `errors` key; `images.*` matches `images.0`, `images.1`, …
+ *   byField?: Record<string, string>,   // a 422 `errors` key; a `*` segment is one index (`images.*`, `items.*.qty`)
  *   byStatus?: Record<number, string>,
  *   fallback?: string,                  // statuses with no generic copy (400, other 4xx)
  * }} [options]
