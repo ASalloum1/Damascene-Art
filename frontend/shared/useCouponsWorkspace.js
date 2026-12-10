@@ -125,20 +125,26 @@ export default function useCouponsWorkspace({ api, english, notify }) {
     }
   }
 
+  /** Deletes the coupon awaiting confirmation; resolves true when it is gone. */
   async function confirmDelete() {
     const coupon = pendingDelete;
-    if (!coupon) return;
+    if (!coupon) return false;
     setDeleting(true);
     try {
       await api.remove(coupon.audience, coupon.resourceId);
+      // Drop the card in the same render that closes its confirmation, so focus
+      // never lands on a trash button that the reload is about to remove.
       setPendingDelete(null);
+      setCoupons((current) => current.filter((item) => item.id !== coupon.id));
       if (editing?.id === coupon.id) setFormOpen(false);
       notify({ message: copy.deleted(coupon.code), type: 'success' });
       await loadCoupons();
+      return true;
     } catch (error) {
       console.error('useCouponsWorkspace.confirmDelete: failed', { couponId: coupon.id, status: error?.status });
       setPendingDelete(null);
       notify({ message: copy.deleteFailed, type: 'error' });
+      return false;
     } finally {
       setDeleting(false);
     }

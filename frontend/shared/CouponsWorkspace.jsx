@@ -135,7 +135,7 @@ export default function CouponsWorkspace({ api, ui, english, notify }) {
 
   // After a delete the card is gone; keep keyboard focus on the page, not on <body>.
   async function confirmDelete() {
-    await state.confirmDelete();
+    if (!(await state.confirmDelete())) return;
     const active = document.activeElement;
     if (!active || active === document.body) titleRef.current?.focus();
   }
@@ -198,7 +198,8 @@ export default function CouponsWorkspace({ api, ui, english, notify }) {
           />
         </div>
       ) : (
-        <ul className={styles.grid}>
+        // While a refresh runs the cards stay on screen; aria-busy tells assistive tech they may change.
+        <ul className={styles.grid} aria-busy={loading || undefined}>
           {shown.map((coupon) => (
             <TicketCard
               key={coupon.id}
