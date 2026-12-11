@@ -49,15 +49,15 @@ export async function createE2EStack({ appDir, databaseName }) {
     }
   }
 
-  // Ends the PHP processes first, then runs the cleanups newest first (Vite before
-  // the stand-ins the backend called), then exits.
+  // Ends the PHP processes first, so nothing calls the stand-ins any more, then
+  // closes the in-process servers together and exits.
   async function stop(code) {
     if (stopping) return;
     stopping = true;
     killChildren();
-    for (const cleanup of cleanups.toReversed()) {
-      await Promise.resolve().then(cleanup).catch(() => {});
-    }
+    await Promise.all(cleanups.map((cleanup) => Promise.resolve().then(cleanup).catch((error) => {
+      console.error(`[e2e-stack] stop: a cleanup failed: ${error.message}`);
+    })));
     process.exit(code);
   }
 
@@ -248,7 +248,7 @@ export async function createE2EStack({ appDir, databaseName }) {
     waitForHttp,
     startBackend,
     stop,
-    // Runs `cleanup` when the stack stops (newest first, after the PHP processes end).
+    // Runs `cleanup` when the stack stops, after the PHP processes end.
     onStop(cleanup) {
       cleanups.push(cleanup);
     },
