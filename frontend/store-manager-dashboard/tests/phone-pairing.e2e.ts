@@ -44,6 +44,8 @@ test('a paired phone scan reaches the ready POS and stops during review', { sess
   });
   expect(scanResponse.status).toBe(202);
   await expect(main.getByRole('list', 'Products in invoice').getByText('Mosaic Mirror')).toBeVisible();
+  // R-PH: the laptop names what the phone added.
+  await expect(main.getByRole('status').filter({ hasText: 'Scanned by phone: Mosaic Mirror (invoice qty: 1)' })).toBeVisible();
   const resultUrl = new URL(`/api/pos/phone/scans/${requestId}`, app.baseUrl);
   await expect.poll(async () => (await (await fetch(resultUrl, { headers: { authorization: `Bearer ${token}` } })).json()).status).toBe('completed');
   const result = await (await fetch(resultUrl, { headers: { authorization: `Bearer ${token}` } })).json();

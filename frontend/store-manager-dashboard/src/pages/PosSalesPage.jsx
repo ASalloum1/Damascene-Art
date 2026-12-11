@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { echo } from '@laravel/echo-react';
 import { staffSession } from '../../../shared/browserStaffSession.mjs';
-import { Camera, Check, Minus, Package, Plus, Printer, Search, Store, Trash2 } from 'lucide-react';
+import { Camera, Check, Minus, Package, Plus, Printer, Search, Smartphone, Store, Trash2 } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import Button from '../components/ui/Button.jsx';
 import Modal from '../components/ui/Modal.jsx';
@@ -12,6 +12,7 @@ import { formatDate, formatTime } from '../utils/formatters.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import PosCameraScannerModal from './PosCameraScannerModal.jsx';
 import PhonePairingControls from './PhonePairingControls.jsx';
+import pairStyles from './PhonePairing.module.css';
 import styles from './PosSalesPage.module.css';
 
 function confirmationKey() {
@@ -225,6 +226,11 @@ export default function PosSalesPage({ onNavigate }) {
   const { storeName, user } = useAuth();
   const { showToast } = useToast();
   const [search, setSearch] = useState('');
+  // R-PH (#90): a phone scan shows a short toast on the laptop and highlights the line it changed.
+  const [phoneToast, setPhoneToast] = useState(null);
+  const [highlightedId, setHighlightedId] = useState(null);
+  const phoneToastTimerRef = useRef(null);
+  const highlightTimerRef = useRef(null);
   const [products, setProducts] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
   const [catalogError, setCatalogError] = useState('');
@@ -314,6 +320,25 @@ export default function PosSalesPage({ onNavigate }) {
     };
   }, [enqueueDraft, request, syncDraft]);
 
+  const showPhoneScan = useCallback((result) => {
+    if (!result?.outcome) return;
+    const name = result.name ?? '';
+    const text = result.outcome === 'added'
+      ? (english ? `Scanned by phone: ${name} (invoice qty: ${result.quantity})` : `مسح من الهاتف: ${name} (الكمية في الفاتورة: ${result.quantity})`)
+      : result.outcome === 'stock_limit'
+        ? (english ? `Phone scan: ${name} reached the available stock (${result.quantity}).` : `مسح من الهاتف: بلغ «${name}» الحد المتاح بالمخزون (${result.quantity}).`)
+        : (english ? 'Phone scan: the code is not in the branch catalog.' : 'مسح من الهاتف: الرمز غير موجود في كتالوج الفرع.');
+    setPhoneToast({ kind: result.outcome === 'added' ? 'ok' : 'warn', text });
+    window.clearTimeout(phoneToastTimerRef.current);
+    phoneToastTimerRef.current = window.setTimeout(() => setPhoneToast(null), 4200);
+    if (result.outcome === 'added' && result.product_id) {
+      setHighlightedId(result.product_id);
+      window.clearTimeout(highlightTimerRef.current);
+      highlightTimerRef.current = window.setTimeout(() => setHighlightedId(null), 1400);
+    }
+  }, [english]);
+  useEffect(() => () => { window.clearTimeout(phoneToastTimerRef.current); window.clearTimeout(highlightTimerRef.current); }, []);
+
   useEffect(() => {
     if (!user?.id || !user?.broadcastChannelKey) return undefined;
     const instance = echo();
@@ -330,8 +355,9 @@ export default function PosSalesPage({ onNavigate }) {
     updateRealtime();
     const onScan = ({ scan_id: scanId }) => {
       enqueueDraft(async () => {
-        await request('posAcknowledge', scanId, { tab_id: tabIdRef.current });
+        const result = await request('posAcknowledge', scanId, { tab_id: tabIdRef.current });
         await syncDraft();
+        showPhoneScan(result);
       }).catch((error) => console.error('PosSalesPage.acknowledgePhoneScan: failed', { status: error?.status }));
     };
     channel.listen('.pos.phone.scan.requested', onScan);
@@ -342,7 +368,7 @@ export default function PosSalesPage({ onNavigate }) {
       document.removeEventListener('visibilitychange', updateRealtime);
       channel.stopListening('.pos.phone.scan.requested', onScan);
     };
-  }, [enqueueDraft, request, syncDraft, user?.id, user?.broadcastChannelKey]);
+  }, [enqueueDraft, request, showPhoneScan, syncDraft, user?.id, user?.broadcastChannelKey]);
 
   useEffect(() => {
     const media = window.matchMedia('(max-width: 760px)');
@@ -558,7 +584,7 @@ export default function PosSalesPage({ onNavigate }) {
 
   const cartList = <ul className={styles.cartLines} aria-label={english ? 'Products in invoice' : 'المنتجات المضافة للفاتورة'}>
     {cart.map((line) => (
-      <li className={styles.cartLine} key={line.product.id}>
+      <li className={`${styles.cartLine} ${highlightedId === line.product.id ? styles.lineHighlighted : ''}`} key={line.product.id}>
         <div className={styles.cartLineInfo}><strong>{line.product.name}</strong><span>{line.product.unavailable ? (english ? 'Remove this item to continue' : 'احذف هذا الصنف للمتابعة') : `${displayCurrency(line.product.price)} ${english ? 'each' : 'للوحدة'}`}</span></div>
         <div className={styles.cartLineActions}>
           <QuantityControl line={line} english={english} onChange={(quantity) => changeQuantity(line.product.id, quantity)} />
@@ -587,6 +613,12 @@ export default function PosSalesPage({ onNavigate }) {
           </div>
         </div>
       </header>
+
+      {phoneToast ? (
+        <div className={`${pairStyles.phoneScanToast} ${phoneToast.kind === 'warn' ? pairStyles.phoneScanToastWarn : ''}`} role="status">
+          <span className={pairStyles.phoneScanToastMain}><Smartphone size={16} aria-hidden="true" /><span>{phoneToast.text}</span></span>
+        </div>
+      ) : null}
 
       {sale ? (
         <SaleReceipt sale={sale} onNewSale={startNewSale} english={english} />
