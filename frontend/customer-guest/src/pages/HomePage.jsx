@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { Layers, Diamond, AlertCircle } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
@@ -10,7 +10,19 @@ import { TestimonialCard } from '../components/TestimonialCard.jsx';
 import { Ornament } from '../components/Ornament.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { fetchCategories, fetchStoreHighlights, formatCount, searchProducts } from '../api/catalogApi.js';
+import { PrototypeSwitcher } from '../prototype/PrototypeSwitcher.jsx';
+import { usePrototypeState, usePrototypeVariant } from '../prototype/prototypeParams.js';
 import styles from './HomePage.module.css';
+
+// PROTOTYPE ONLY (#251): ?variant=A|B|C picks the «آراء زبائننا» design; A is the current grid.
+const ReviewsB = lazy(() => import('./prototype-251/reviews/ReviewsB.jsx'));
+const ReviewsC = lazy(() => import('./prototype-251/reviews/ReviewsC.jsx'));
+const REVIEW_VARIANTS = [
+  { key: 'A', name: { ar: 'الشبكة الحالية', en: 'Current grid' } },
+  { key: 'B', name: { ar: 'رأي بارز وقائمة', en: 'Lead quote and list' } },
+  { key: 'C', name: { ar: 'شريط برأي واحد', en: 'One-at-a-time band' } },
+];
+const REVIEW_VARIANT_KEYS = REVIEW_VARIANTS.map((variant) => variant.key);
 
 const FEATURED_COUNT = 4;
 const EMPTY_PRODUCTS = [];
@@ -60,16 +72,26 @@ export function HomePage({ onNavigate }) {
   // Published store ratings with text (ADR 0031). The section is extra
   // reassurance, so it stays hidden until there is something real to show.
   const [testimonials, setTestimonials] = useState([]);
+  // PROTOTYPE ONLY (#251): B and C also show a loading state.
+  const [testimonialsStatus, setTestimonialsStatus] = useState('loading');
   useEffect(() => {
     const controller = new AbortController();
     fetchStoreHighlights(baseUrl, controller.signal)
-      .then(setTestimonials)
+      .then((reviews) => {
+        setTestimonials(reviews);
+        setTestimonialsStatus('ready');
+      })
       .catch((err) => {
         if (controller.signal.aborted) return;
         console.error('HomePage: store ratings request failed', { status: err?.status });
+        setTestimonialsStatus('error');
       });
     return () => controller.abort();
   }, [baseUrl]);
+  const reviewsVariant = usePrototypeVariant('home-reviews', REVIEW_VARIANT_KEYS);
+  const forcedReviewsState = usePrototypeState();
+  const shownReviewsStatus = forcedReviewsState ?? testimonialsStatus;
+  const shownReviews = forcedReviewsState ? [] : testimonials;
 
   const countFor = (categoryId) => formatCount(productCountsByCategory.get(categoryId) ?? 0);
 
@@ -207,7 +229,13 @@ export function HomePage({ onNavigate }) {
       </section>
 
       {/* ── 5. Testimonials ── */}
-      {testimonials.length > 0 ? (
+      {reviewsVariant === 'B' || reviewsVariant === 'C' ? (
+        <Suspense fallback={null}>
+          {reviewsVariant === 'B'
+            ? <ReviewsB status={shownReviewsStatus} reviews={shownReviews} />
+            : <ReviewsC status={shownReviewsStatus} reviews={shownReviews} />}
+        </Suspense>
+      ) : testimonials.length > 0 ? (
         <section className={styles.testimonials} aria-label={testimonialsTitle}>
           <div className={styles.container}>
             <SectionHeader title={testimonialsTitle} />
@@ -224,6 +252,7 @@ export function HomePage({ onNavigate }) {
           </div>
         </section>
       ) : null}
+      <PrototypeSwitcher screen="home-reviews" variants={REVIEW_VARIANTS} current={reviewsVariant} states />
     </div>
   );
 }

@@ -1,0 +1,156 @@
+/* PROTOTYPE ONLY (#251) «آراء زبائننا» variant B. Tokens remap for dark through
+   components/reviews/reviewsTheme.css ([data-auth-theme] on the section). */
+.section {
+  background: var(--color-cream-dark);
+  color: var(--color-navy);
+  padding-block: var(--space-16);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 560px;
+}
+
+.inner {
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-inline: var(--space-6);
+}
+
+.header {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 62ch;
+  margin-block-end: var(--space-10);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-bold, 700);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.lead {
+  margin: 0;
+  color: var(--color-stone-dark);
+  font-size: var(--font-size-md);
+  line-height: 1.7;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--space-12);
+  align-items: start;
+}
+
+.feature {
+  position: sticky;
+  top: var(--space-20);
+  margin: 0;
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-8);
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
+  box-shadow: var(--shadow-sm);
+}
+
+.quoteMark {
+  color: var(--color-gold);
+  transform: scaleX(-1);
+}
+
+.section:lang(en) .quoteMark {
+  transform: none;
+}
+
+.featureText {
+  margin: 0;
+}
+
+.featureText p {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+
+.ledger {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.entry {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-5);
+  border-block-end: 1px solid var(--color-cream-deep);
+}
+
+.entry:first-child {
+  padding-block-start: 0;
+}
+
+.entry:last-child {
+  border-block-end: 0;
+}
+
+.entryText {
+  margin: 0;
+  font-size: var(--font-size-base);
+  line-height: 1.75;
+  max-width: 68ch;
+  text-wrap: pretty;
+}
+
+.byline {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--font-size-sm);
+}
+
+.author {
+  font-weight: var(--font-weight-semibold, 600);
+}
+
+.date {
+  color: var(--color-stone);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 860px) {
+  .section {
+    padding-block: var(--space-12);
+  }
+
+  .inner {
+    padding-inline: var(--space-4);
+  }
+
+  .header {
+    margin-block-end: var(--space-6);
+  }
+
+  .title {
+    font-size: var(--font-size-2xl);
+  }
+
+  .layout {
+    grid-template-columns: 1fr;
+    gap: var(--space-8);
+  }
+
+  .feature {
+    position: static;
+    padding: var(--space-6);
+  }
+
+  .featureText p {
+    font-size: var(--font-size-lg);
+  }
+}
