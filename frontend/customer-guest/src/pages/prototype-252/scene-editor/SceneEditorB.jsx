@@ -50,7 +50,7 @@ export default function SceneEditorB(props) {
         </button>
         <header className={styles.header}>
           <h1 className={styles.title}>{t.title}</h1>
-          <p className={styles.subtitle}>{t.subtitle}</p>
+          <p className={styles.subtitle}>{extra.subtitle}</p>
         </header>
 
         <Step index={1} title={extra.steps[0]} done={hasSource} extra={extra}>

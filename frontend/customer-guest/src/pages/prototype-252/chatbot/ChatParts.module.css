@@ -22,10 +22,3 @@
   display: block;
 }
 
-.down {
-  background: color-mix(in srgb, var(--color-error) 10%, transparent);
-}
-
-.down svg {
-  color: var(--color-error);
-}

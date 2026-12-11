@@ -38,7 +38,7 @@ export default function SceneEditorC(props) {
             <span>{t.back}</span>
           </button>
           <h1 className={styles.title}>{t.title}</h1>
-          <p className={styles.subtitle}>{t.subtitle}</p>
+          <p className={styles.subtitle}>{extra.subtitle}</p>
         </div>
 
         <div className={styles.workspace}>

@@ -14,7 +14,7 @@ import { getVisualSearch252Copy } from './visualSearch252Copy.js';
 
 const VISUAL_SEARCH_STATES = ['loading', 'slow', 'empty', 'unavailable', 'limit', 'error'];
 const TOAST_DURATION_MS = 2500;
-// A search normally answers within a few seconds (NFR-P04); past this the page says so.
+// #93 §1 case 4 sets a search at 7 s or less on local hardware (NFR-P02); past this the page says so.
 const SLOW_SEARCH_MS = 6000;
 
 const FORCED = {
