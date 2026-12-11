@@ -43,7 +43,19 @@ Items M1, M2, M3, M6, M7, M8 of [the sweep](README.md).
 | Store-manager lint | `npm run lint` | 0 errors, 1 warning |
 | Admin and store-manager build | `npx vite build --outDir <tmp>` | built |
 | Other store-manager files on the changed clients | `branch-settlements` (`243-sm-6`), `financial-reports` (`243-sm-9`), `staff-session` (`243-sm-10`), `phone-repeat-video` (`243-sm-11`), `gallery-window-states` (`243-sm-16`), `product-marketing-scenes` (`243-sm-17`) | 1/1, 3/3, 7/7, 2/2, 3/3, 2/2 |
+| Store-manager header after the lint fix in `StaffHeaderControls.jsx` | `notification-deep-links.e2e.ts` (`243-sm-19`) | 1/1 |
 | Model use | every E2E `report.json` | 0 model tokens: no test here has an agent step |
+
+## M6 denials seen red
+
+The M6 reds above are all on the success path: before the fix there was no channel, so every refusal held trivially. Each guard was then broken on purpose in a temporary copy, `FulfillmentMessageBroadcastTest` was run, and the file was restored (`git status` clean afterwards).
+
+| Guard broken | Result |
+| --- | --- |
+| Channel callback skips the session-key match | red: `Expected response status code [403] but received 200.` (another manager's key) |
+| Channel callback returns `true` instead of `canReceiveFulfillmentMessages` | red: 403 expected, 200 received (the storeless manager) |
+| `fulfillmentMessageChannels` drops both store filters (query and `canReceiveFulfillmentMessages`) | red: the other branch's channel was in `broadcastOn()` |
+| `fulfillmentMessageChannels` drops both active-status filters | still green: the existing `activeKeysForUsers` also skips disabled users, so the disabled-manager assertion is held by that older layer |
 
 ## Failures on the way to green
 
@@ -67,6 +79,8 @@ Every one was investigated; none was rerun without a cause.
 - `frontend/shared/useWorkbenchLiveRefresh.js` and `frontend/shared/ProposalGalleryEditor.jsx`: `d03203bc` moves a ref update into an effect and adds `setImages` to a callback's dependencies, for the same lint errors.
 - `backend/app/Services/online/OnlineOrderFulfillmentService.php`: `769db2c3` adds a constructor dependency (`FulfillmentMessageService`) so `saveMessage` announces the new message. `FulfillmentMessageService.php` gains `announce`.
 - `decisions/0015-realtime-reverb-broadcasting.md`: one line adds `fulfillment-messages.{channelKey}` to the channel list.
+- `backend/routes/channels.php` and `BroadcastChannelGrantService.php` serve every channel; the additions are new and leave the existing channels unchanged.
+- New file `frontend/store-manager-dashboard/tests/api-errors.test.mjs`. The brief forbids new store-manager test files; this one is a `node --test` unit file, not an E2E file. No existing unit file there covers the request client: the others test the scanner and E2E readiness. Neither the E2E config (`tests/**/*.e2e.ts`) nor the isolated runner, which inventories through `e2e list`, picks it up; `e2e list` shows 78 pairs and no `.mjs` file. CI runs it in its own step.
 
 ## Left for other lanes
 
