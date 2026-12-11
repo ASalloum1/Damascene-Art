@@ -86,8 +86,11 @@ export const ADMIN_ROUTES = [
     defaultTab: 'internal',
     labels: { ar: 'الرسائل', en: 'Messages' },
   },
-  // PROTOTYPE ONLY (#244): the board (?variant=C) and the log (?variant=1|2|3).
-  { id: 'special-requests', slug: 'special-requests', roles: ['admin'], labels: { ar: 'الطلبات المخصصة والجملة', en: 'Custom & Wholesale Requests' } },
+  // PROTOTYPE ONLY (#244): the board (?variant=C) and the log (?variant=1|2|3), in dev
+  // builds only; a production build does not know the path. `?.` keeps Node tests working.
+  ...(import.meta.env?.DEV
+    ? [{ id: 'special-requests', slug: 'special-requests', roles: ['admin'], labels: { ar: 'الطلبات المخصصة والجملة', en: 'Custom & Wholesale Requests' } }]
+    : []),
   { id: 'profile', slug: 'profile', roles: ['admin'], labels: { ar: 'الملف الشخصي', en: 'Profile' } },
 ];
 
