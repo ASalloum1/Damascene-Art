@@ -57,10 +57,10 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await deliveredOrder.getByRole('button', /^عرض تفاصيل الطلب ORD-/).tap();
   await expect(main.getByRole('heading', /^تفاصيل الطلب ORD-/)).toBeVisible();
 
-  await main.getByRole('checkbox', 'طلب إرجاع القطعة 1 من Mosaic Mirror').tap();
-  await main.getByRole('checkbox', 'طلب إرجاع القطعة 2 من Mosaic Mirror').tap();
-  await main.getByLabel('سبب طلب الإرجاع للقطعة 2').selectOption({ label: 'تلف عند الوصول' });
-  await main.getByLabel('ملاحظة القطعة 2').fill('وصلت هذه القطعة وبها كسر صغير.');
+  await main.getByRole('checkbox', 'طلب إرجاع المنتج 1 من Mosaic Mirror').tap();
+  await main.getByRole('checkbox', 'طلب إرجاع المنتج 2 من Mosaic Mirror').tap();
+  await main.getByLabel('سبب طلب الإرجاع للمنتج 2').selectOption({ label: 'تلف عند الوصول' });
+  await main.getByLabel('ملاحظة المنتج 2').fill('وصلت هذه القطعة وبها كسر صغير.');
   await main.getByRole('button', 'إرسال طلب الإرجاع').tap();
   await expect(main.getByRole('status')).toContainText('طلبك قيد المتابعة', { timeout: 10_000 });
   await expect(main.getByText(/^المرجع: RET-/)).toBeVisible();
