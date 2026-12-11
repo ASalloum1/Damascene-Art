@@ -1121,7 +1121,7 @@
   justify-content: center;
 }
 
-.unpairedPhoneState h3 {
+.unpairedPhoneState h2 {
   margin: 0;
   font-size: var(--font-size-lg);
   color: var(--color-navy);
@@ -1801,8 +1801,13 @@
 :global(body[data-theme="dark"]) .scanPadHeading h3,
 :global(body[data-theme="dark"]) .scanItemName,
 :global(body[data-theme="dark"]) .recentScansHeader h4,
-:global(body[data-theme="dark"]) .unpairedPhoneState h3 {
+:global(body[data-theme="dark"]) .unpairedPhoneState h2 {
   color: #F3EDE2;
+}
+
+/* R-PH dark copy (`--color-text-secondary` on the prototype's dark body). */
+:global(body[data-theme="dark"]) .unpairedPhoneState p {
+  color: #B8B2A6;
 }
 
 :global(body[data-theme="dark"]) .countdownUrgent {
