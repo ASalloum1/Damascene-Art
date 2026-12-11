@@ -416,7 +416,7 @@ export function MoneySummary({ request, english, compact = false }) {
  * `handlers` holds the saves the server supports; an action without one is left out,
  * and its button renders disabled.
  * SEAM(#260): `setStatus(request, status)`, `accept(request, price)`, `reject(request, reason)`,
- * `advance(request, next)`, `recordPayment(request, amount)`.
+ * `close(request, note)`, `advance(request, next)`, `recordPayment(request, amount)`.
  * SEAM(#262): `openConversation(request)`, `startConversation(request)`.
  * `notify` is the host app's toast.
  */
@@ -441,7 +441,7 @@ export function useRequestActions({ handlers = {}, notify, english }) {
     }
   }, [notify, english]);
 
-  const { setStatus, accept, reject, advance, recordPayment, openConversation, startConversation } = handlers;
+  const { setStatus, accept, reject, close, advance, recordPayment, openConversation, startConversation } = handlers;
   const actions = { busyKey, errorKey };
 
   if (setStatus) {
@@ -466,6 +466,14 @@ export function useRequestActions({ handlers = {}, notify, english }) {
       request,
       () => reject(request, reason),
       pick(english, 'رُفض الطلب، وانتقل إلى السجلّ.', 'Rejected; the request moved to the log.'),
+    );
+  }
+  if (close) {
+    actions.close = (request, note) => run(
+      'decision',
+      request,
+      () => close(request, note),
+      pick(english, 'أُغلق الطلب، وانتقل إلى السجلّ.', 'Closed; the request moved to the log.'),
     );
   }
   if (advance) {

@@ -374,6 +374,7 @@
 .panelLead { margin: 0; color: var(--rq-muted); font-size: 13px; line-height: 1.7; }
 
 .decisionButtons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.decisionButtons > :first-child { grid-column: 1 / -1; }
 
 .decisionDone {
   display: flex;
@@ -390,6 +391,7 @@
 .decisionDone > svg { flex: none; margin-block-start: 3px; }
 .decisionDone[data-kind='accepted'] { background: var(--rq-success-bg); color: var(--rq-success-text); }
 .decisionDone[data-kind='rejected'] { background: var(--rq-danger-bg); color: var(--rq-danger-text); }
+.decisionDone[data-kind='closed'] { background: var(--rq-neutral-bg); color: var(--rq-neutral-text); }
 .decisionReason { display: block; color: var(--rq-text); font-weight: 500; }
 
 .track {

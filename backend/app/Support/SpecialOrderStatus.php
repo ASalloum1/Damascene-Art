@@ -15,22 +15,26 @@ final class SpecialOrderStatus
     /** After acceptance at the agreed price, in order. */
     public const EXECUTION = ['processing', 'shipped', 'completed'];
 
-    /** Ends other than delivery. */
-    public const ENDED = ['rejected', 'cancelled'];
+    /**
+     * Ends other than delivery. «مغلق» (closed): the inquiry ended, or the customer chose
+     * not to continue, before acceptance. «مرفوض» (rejected): the store declined the order.
+     * «ملغى» (cancelled): an accepted order stopped.
+     */
+    public const ENDED = ['closed', 'rejected', 'cancelled'];
 
     public static function all(): array
     {
         return [...self::OPEN, ...self::EXECUTION, ...self::ENDED];
     }
 
-    /** A stored value as a known stage: legacy «مغلق» reads as rejected, anything unknown as new. */
+    /** A stored value as a known stage: legacy «مغلق» reads as closed, anything unknown as new. */
     public static function normalize(?string $status): string
     {
         $status = strtolower(trim((string) $status));
 
         return match (true) {
             in_array($status, self::all(), true) => $status,
-            in_array($status, ['closed', 'مغلق'], true) => 'rejected',
+            $status === 'مغلق' => 'closed',
             default => 'new',
         };
     }

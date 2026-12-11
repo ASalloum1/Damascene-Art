@@ -1849,7 +1849,7 @@ Success `201`:
 
 The shape (`SpecialOrderPresenter`):
 
-- `status` is one stage of `SpecialOrderStatus`: before the decision `new`, `in_progress`, `replied`, `awaiting_quote`, `awaiting_customer`; after acceptance `processing`, `shipped`, `completed`; or `rejected`, `cancelled`. A row saved as `closed` (or `مغلق`) reads as `rejected`, an unknown or empty status as `new`
+- `status` is one stage of `SpecialOrderStatus`: before the decision `new`, `in_progress`, `replied`, `awaiting_quote`, `awaiting_customer`; after acceptance `processing`, `shipped`, `completed`; or the ends `closed` («مغلق»: the inquiry ended, or the customer chose not to go on, before acceptance), `rejected` («مرفوض»: the store declined the order) and `cancelled`. A legacy row saved as `مغلق` reads as `closed`, an unknown or empty status as `new`
 - `customer_status` is what the customer sees: `pending` for every stage before the decision, else the stage
 - `product` is `null` for «أخرى», and once the product is deleted; `product_name` keeps the name it had when the order was sent
 - A request sent with the single-field form before #258 has no lines: it reads as one «أخرى» line (its description, or its category) with quantity 1, and `legacy` keeps `{ category, variants }`
@@ -3077,7 +3077,7 @@ Routes (admin only; the online and branch managers get `403`):
 - `GET /admin/special-requests/{specialOrder}`
 - `PATCH /admin/special-requests/{specialOrder}/read` with `{ "read": true }` or `{ "read": false }`
 
-Integration note: the board of spec #245. The list holds every request, latest first; the board shows the stages before the decision and the accepted requests being executed. A notification opens one request through `?request={id}`. Stage changes, accept and reject arrive with #260.
+Integration note: the board of spec #245. The list holds every request, latest first; the board shows the stages before the decision and the accepted requests being executed. A notification opens one request through `?request={id}`. Stage changes, accept, reject and close arrive with #260.
 
 Each request is the customer shape of `POST /customers/special-orders` plus:
 
@@ -3090,7 +3090,7 @@ Each request is the customer shape of `POST /customers/special-orders` plus:
 }
 ```
 
-- `decision` is `null` until the request is accepted or rejected, then `{ "kind": "accepted" | "rejected", "at", "price", "reason", "by" }`. A legacy `closed` row reads as rejected with no date
+- `decision` is `null` until the request is accepted, rejected or closed, then `{ "kind": "accepted" | "rejected" | "closed", "at", "price", "reason", "by" }`; `reason` is the rejection reason or the closing note, both optional. A rejected or closed request from before #258 has `at: null`
 
 Success shapes: `{ "data": { "requests": [...] } }` for the list, `{ "data": { "request": {...} } }` for one request and for `read`.
 
