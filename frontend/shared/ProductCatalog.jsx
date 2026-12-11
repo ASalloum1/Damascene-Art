@@ -24,6 +24,10 @@ function CatalogImage({ product, className, resolveImage }) {
     : <span className={className} role="img" aria-label={product.name}><Package size={22} aria-hidden="true" /></span>;
 }
 
+/** `R-IMG` (#98): a card with more than one photo shows how many it has. */
+const photoCount = (product) => product.images?.length ?? 0;
+const photoLabel = (count, english) => (english ? `${count} photos` : `${count} صور`);
+
 function SiteChips({ product, english }) {
   return (
     <div className={catalog.siteList}>
@@ -119,7 +123,12 @@ export default function ProductCatalog({ english, products, view, selectedQrIds 
   );
 
   const headers = [
-    { key: 'image', label: english ? 'Photo' : 'الصورة', render: (_, product) => <CatalogImage product={product} className={catalog.thumb} resolveImage={resolveImage} /> },
+    { key: 'image', label: english ? 'Photo' : 'الصورة', render: (_, product) => (
+      <span className={catalog.thumbWrap}>
+        <CatalogImage product={product} className={catalog.thumb} resolveImage={resolveImage} />
+        {photoCount(product) > 1 ? <span className={catalog.thumbCountBadge} role="img" aria-label={photoLabel(photoCount(product), english)}>{photoCount(product)}</span> : null}
+      </span>
+    ) },
     {
       key: 'name',
       label: english ? 'Product' : 'اسم المنتج',
@@ -218,6 +227,7 @@ export default function ProductCatalog({ english, products, view, selectedQrIds 
                 <button type="button" className={catalog.cardPhoto} aria-label={product.name} onClick={() => onOpenDetails(product)}>
                   <CatalogImage product={product} resolveImage={resolveImage} />
                   {statusBadge(stockAt(product, location))}
+                  {photoCount(product) > 1 ? <span className={catalog.cardPhotoCount}>{photoLabel(photoCount(product), english)}</span> : null}
                 </button>
                 <div className={catalog.cardContent}>
                   <h3 className={catalog.cardName}>{product.name}</h3>
