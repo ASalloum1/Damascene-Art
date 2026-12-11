@@ -20,10 +20,10 @@ Cell codes are those of the register's view matrix (`AL-D` = Arabic, light, desk
 | --- | --- | --- | --- |
 | B165-01 | branch | Home in all 8 cells; first task expanded in all 8; header and header hover, filter, movements, inline action and stale count status in `AL-D` | **matches** |
 | B165-02 | online | Home in all 8 cells; task expanded in all 8; filter, movements and inline action in `AL-D`; «تفصيل مستحقات الفروع على الأونلاين» table and «تسديد مستحقات الفروع» popup in 4 desktop cells | **matches**. The «Action» column sits behind the table's horizontal scroll in English desktop (#179) |
-| B165-03 | admin | Home in all 8 cells; task expanded in all 8; site audit (online and branch) and withdraw in 4 desktop cells; filter and movements in `AL-D` | **matches** |
+| B165-03 | admin | Home in all 8 cells; task expanded in all 8; site audit (online and branch) in 4 desktop cells; filter and movements in `AL-D` | **matches**, except the header «سحب نقد من متجر» dialog: **open**, see [Owner question](#owner-question) |
 | B165-04 | all three | Statement, cash count, dues payment and site audit popups in 4 desktop cells, both sides; phone cells: see [Phone popups](#phone-popups). Focus, Escape, `×` and outside click in `AL-D` for all 6 popups, both sides | **matches** in the cells seen |
-| B165-05 | all three | Inline task action then refresh in `AL-D`: branch «تأكيد الاستلام», online «عدّ وتأكيد الاستلام», admin «فتح كشف الخزينة». Count save then status refresh, and a later movement turning the status to «تغيّر الرصيد» (branch, app) | **matches** |
-| B165-06 | all three | Empty in `AL-D`, both sides; error and loading in `AL-D`, app only (the reference has none) | **matches** (empty); error and loading have no reference |
+| B165-05 | all three | In `AL-D`: an inline task action with an in-page refresh, for branch («تأكيد الاستلام») and online («عدّ وتأكيد الاستلام»): the task leaves the list, a notice appears and the day column and chip counts update without a reload. Admin: «فتح كشف الخزينة» opens the statement popup and Escape returns to the home (open and return only; the admin's in-page act and refresh was not run). Count status: on a fresh load after a save and after a later movement, see [Checks](#checks-behind-the-verdict) | **matches** for what was run; the in-page status refresh straight after a count save is unverified |
+| B165-06 | all three | Empty in `AL-D`, both sides; error and loading in `AL-D`, app only (the reference has none). The app's empty state was produced in the capture browser by clearing the tasks in the dashboard response (the implementer's script); the stack itself was not emptied | **matches** (empty); error and loading have no reference |
 | B165-07 | all three | Home and expanded task in 4 phone cells per role; no horizontal page overflow in any of the 8 cells, either side | **matches** |
 
 ### Checks behind the verdict
@@ -33,10 +33,12 @@ Cell codes are those of the register's view matrix (`AL-D` = Arabic, light, desk
   - Branch and online have one «بانتظارك» list; the admin has «بحاجة لمتابعتك» with two groups («فروقات وحالات تدخل مفتوحة», then «مهام تشغيلية بانتظار إجراء الإدارة»), as in the reference.
   - The type-filter chips carry the same labels in the same order on both sides, and each chip filters the list to its count: branch «الكل / دفعات / تحويلات / تجهيز أونلاين»; online «الكل / قطع واردة / جاهز للشحن / مراجعة منتجات / تسديد فروع»; admin «الكل / فروقات وتدخل / مهام تشغيلية». Pairs: `<role>-AL-D-filter.jpg`.
   - Tasks expand inline with their actions on both sides: `<role>-<cell>-task.jpg`.
+  - **Task order.** The groups and the chip order match on both sides. Within a group, the seeded tasks of one fixture day do not show whether the order follows the reference (urgent first, then time), so within-group order is unverified.
 - **Ordered outline.** Headings and table headers were read from both pages' DOM in `AL-D` and `ED-D`. They are the same list on both sides, the admin comparison table's seven columns and the online dues table's six columns included. The data is in [`extra-checks.json`](165/review/extra-checks.json).
 - **Statements** (desktop, 4 cells).
   - The branch statement has three sections and a «صافي مبيعات الفرع» badge.
-  - The online statement has three sections, with one line per branch payment in section 2 («BS-0001», «BS-0002», oldest first), and its dues table is kept separate.
+  - The online statement has three sections, with one line per branch payment in section 2 («BS-0001», «BS-0002», oldest first; home day column, `online-AL-D-taskaction.jpg`), and its dues table is kept separate.
+  - **Ledger rows instead of sales rows (owner-clarified).** The online statement's section 1 shows «المقبوضات النقدية المسجّلة للأونلاين اليوم» where `R-HOME` shows «مبيعات الأونلاين اليوم (N طلباً)». The branch statement adds «مقبوضات نقدية أخرى مسجّلة للفرع» and, when non-zero, «مدفوعات نقدية أخرى مسجّلة» rows. This is the owner's clarification of the #87 equation on 2026-12-02 in [ADR 0013](../../../decisions/0013-daily-financial-reports-and-cash-counts.md): section 1 is opening cash plus recorded cash inflows minus recorded outflows, and online sales show separately as sales (the home's «صافي مبيعات الأونلاين المباشر»). Not a gap. It is also why the home's visible online rows (887.49, 0, 0) do not add up to the section-1 total of 1,000: the seed recorded no cash for the 887.49 of sales.
   - When the admin has moved cash that day, the admin's branch audit adds the conditional «حركات الإدارة على الخزينة اليوم» before section 3, as `R-TRS` does.
   - Pairs: `branch-<cell>-statement.jpg`, `online-<cell>-statement.jpg`, `admin-<cell>-audit.jpg`, `admin-<cell>-audit-branch.jpg`. These popups were shot unclipped: the reviewer's capture copy lifts the popup's `max-height` on both sides, so the whole statement, the count field and «حركات الخزينة النقدية اليوم» are in the image.
 - **«حركات الخزينة النقدية اليوم»** (in the statement and audit popups, `AL-D`, each role, both sides). It starts collapsed (`aria-expanded="false"`) on both sides, and its description separates it from «السجل اليومي». Its rows run oldest first on both sides. For example, the app's online list reads 17:00 opening, 17:00 «BS-0001», 17:01 «BS-0002». Pairs: `<role>-AL-D-movements.jpg`.
@@ -45,22 +47,33 @@ Cell codes are those of the register's view matrix (`AL-D` = Arabic, light, desk
   - All close on Escape, on `×` and on a click outside.
   - Focus returns to the opener in all popups except the app's withdraw dialog (#164's, see [#179](#179-polish-candidates)).
 - **Count status and refresh.**
-  - A branch count 10 $ short shows «فرق -10 $» on the home and in the popup on both sides (`branch-<cell>-home.jpg`).
-  - After the admin funded the branch later that day, the app's branch home showed «تغيّر الرصيد (-50 $)», matching the reference's stale state. Evidence: `branch-AL-D-taskaction.jpg` (both sides reach this state through their own flows) and `branch-AL-D-stale-app-only.jpg`.
+  - A branch count 10 $ short shows «فرق -10 $» on the home and in the popup on both sides (`branch-<cell>-home.jpg`, `branch-<cell>-cashcount.jpg`).
+  - Stale state, app side, supplementary run:
+    1. The branch recorded 490 $ while the calculated balance was 200 $. The script read the wrong "expected" figure, so this was not the intended "10 short".
+    2. The admin then funded the branch 300 $.
+    3. On a fresh load, the branch home showed «تغيّر الرصيد (-10 $)» (490 counted against 500 now): `branch-AL-D-stale-app-only.jpg`.
+    4. After the inline receipt of 40 $, it showed «تغيّر الرصيد (-50 $)» without a reload: `branch-AL-D-taskaction.jpg`.
+
+    The reference reaches its own stale state through its own flow (same pair, left).
 - **Admin scope.**
   - Only the sales sites appear in the comparison table and in the audit chips; the central warehouse is excluded, and the app's subtitle says so.
   - The management treasury card is separate from «نقد المتاجر (المتاح للسحب)», and the wording is «متجر» and «تغذية متجر».
-  - The home card and «إدارة الخزائن» agree on the same database: balance 2,550 $, opening plus incoming 3,000 $, out 450 $ ([`admin-crosscheck.json`](165/review/admin-crosscheck.json)).
+  - The home card, the API and «إدارة الخزائن» agree on the same database ([`admin-crosscheck.json`](165/review/admin-crosscheck.json), desktop run):
+    - Card balance 2,550 $; API `2550.00`.
+    - Opening plus incoming 3,000 $; out −450 $.
+    - «نقد المتاجر» 400 $ on the card and 400.00 $ on the page.
 - **Phone (390).** Columns stack on both sides: tasks, then the day column, then (online) the dues table and (admin) the management card. No cell has horizontal page overflow on either side. Digits are 0–9: no `٠–٩` in the home text of any of the 8 cells on either side, nor in the 6 popups checked in `AL-D`.
 
 ### Phone popups
 
-PENDING
+**Unverified.** The phone cells of the 7 popup states (branch statement and cash count; online statement and dues payment; admin audit, withdraw and branch audit) have no usable pairs. The first run's phone popups were cut at the popup's inner scroll, so they are not committed. The run with unclipped popups failed before capturing, on a page-load timeout in its preparation. A popup-only rerun was queued behind the shared E2E lock but had not run when this report was committed.
+
+Phone overflow (none) and digits were checked on the phone homes only.
 
 ## Method
 
 1. **References.** `git archive fd5a5ef1` and `git archive a4e996fd`, then `npm ci` in each tree, served by Vite on 47411 and 47412 (`--configLoader runner --strictPort`).
-2. **Pairs.** I used the implementer's [`capture-home.e2e.ts`](165/capture-home.e2e.ts) as tooling, in a scratch copy with three changes (not committed; the copy lives in the cache folder):
+2. **Pairs.** I used the implementer's [`capture-home.e2e.ts`](165/capture-home.e2e.ts) as tooling, in a copy with three changes:
    - Every preparation step starts from a freshly loaded home, because of the stale-balance race in [Notes for #243](#notes-for-243-functional-not-design).
    - Popups are shot as the dialog element with `max-height` lifted on both sides, so long statements are captured whole.
    - The cross-check's navigation waits for `domcontentloaded`.
@@ -69,20 +82,21 @@ PENDING
    - Desktop cells: one run, all 6 preparation steps ok, 52 pairs plus 3 empty pairs and the error and loading shots.
    - Phone home and task: an earlier run, all steps ok.
    - Phone popups: a run limited to the popup states.
-3. **Supplementary checks.** A second scratch test, `zz-165r-extra.e2e.ts`, prepares its own day:
+3. **Supplementary checks.** A second scratch test prepares its own day:
    - The admin deposits 3,000 $.
    - The online manager pays Downtown 60 $ and then 40 $.
-   - The branch counts 10 $ short.
+   - The branch records a count (meant to be 10 $ short; it recorded 490 $ against 200 $, see above).
    - The admin funds Downtown 300 $.
 
    Then, per role and side, it records the ordered outline, header hover, filter chips, the movements section, the popups' behaviour, one inline task action, overflow and digits in all 8 cells, and `dir`. 1 passed. Its JSON is committed as [`extra-checks.json`](165/review/extra-checks.json). It did not read the count-status text (its locator missed); the images above cover that.
 4. Pairs were composed with ImageMagick (reference left, app right, JPEG quality 60).
+5. **How every pair was viewed.** Pairs were opened one by one or as 2×2 (desktop) and 1×4 (phone) contact sheets per role and state; every committed pair was viewed at least on a contact sheet.
+6. **Scripts.** Both scratch scripts are committed beside the pairs, outside `tests/`, for a rerun: [`capture-home.review.e2e.ts`](165/review/capture-home.review.e2e.ts) (the implementer's script with the three changes) and [`extra-checks.e2e.ts`](165/review/extra-checks.e2e.ts). Copy them to `frontend/store-manager-dashboard/tests/zz-*.e2e.ts` to run.
 
 ## #179 polish candidates
 
 - **Online dues table, English desktop.** «Action» / «Send Payment» sit behind the table's horizontal scroll at 1440; the reference shows them. The admin comparison table cuts the trailing columns in both reference and app. Cause, as measured by the implementer: the home's own 24 px inline padding inside the shell's padding. Pair: `online-EL-D-home.jpg`.
 - **Phone hero.** The two actions stack full width in the app; the reference keeps them side by side (`branch-AL-P-home.jpg`).
-- **Branch statement row «مقبوضات نقدية أخرى مسجّلة للفرع»** (English «Other Recorded Branch Cash Inflows»). This section-1 row is not in the reference. It carries the recorded opening cash of the seeded day, so the statement keeps adding up. Pair: `branch-AL-D-statement.jpg`.
 - **«تسديد مستحقات الفروع» popup** preselects the first branch even when it has 0 available. The reference preselects a payable branch with its amount filled (`online-AL-D-receivables.jpg`).
 - **Admin variance task wording.** «فرق -10.00 $ في العدّ الفعلي …» / "Variance of -10.00 …" against the reference's «نقص 10 $ …» / "$10 shortage …"; the cash-count task's action reads «فتح كشف الخزينة» against «تدقيق كشف الخزينة» (`admin-ED-P-task.jpg`).
 - **«تسديد لـDamascene Art Downtown»** in the online movements has no space between «لـ» and a Latin name.
@@ -102,7 +116,9 @@ PENDING
   2. «تغذية متجر», opened right after, showed «خزينة الإدارة 0.00 $» and kept «تأكيد التغذية» disabled with «المبلغ يتجاوز رصيد خزينة الإدارة المتاح.».
   3. It still showed 0.00 30 s later, so the dialog did not pick up the refetched balance.
 
-  `AdminDashboardPage` refetches through `refresh()` after `posted()`, and the dialog takes `managementBalance` as a prop (`frontend/Admin-panel/src/pages/admin/Dashboard.jsx`, around lines 139 to 256), so a dialog opened before the refetch resolves can keep the old figure. The failed run's screenshot is kept outside the repo (`~/.cache/damascene-art/spec157/tmp/165-review/raw/prepare-fail-admin-funds-Downtown-300.png`). This explains the implementer's first popup try, where three admin steps timed out with "the cause … not found".
+  Screenshot: [`admin-funding-stale-balance-app-only.jpg`](165/review/admin-funding-stale-balance-app-only.jpg).
+
+  `AdminDashboardPage` refetches through `refresh()` after `posted()`, and the dialog takes `managementBalance` as a prop (`frontend/Admin-panel/src/pages/admin/Dashboard.jsx`, around lines 139 to 256), so a dialog opened before the refetch resolves can keep the old figure. This explains the implementer's first popup try, where three admin steps timed out with "the cause … not found".
 - **Arabic store names in English cells** («المتجر الإلكتروني: Home», "sent from المستودع المركزي"). This agrees with the implementer's note and owner question 1 in `165.md`.
 
 ## Notes for other batches
@@ -142,5 +158,5 @@ PR #192 listed "header withdraw preselection" as deferred to #179. That is a PR 
   - Popup closing and focus in the reference as well as the app.
 - **The implementer's unexplained first-try timeouts:** this review found the cause, the stale management balance in the funding dialog (#243 above).
 - **Withdraw preselection:** `165.md` files it under PR #192's deferral to #179. This review asks the owner instead, because the deferral is not in the register's approved exceptions and it touches #99's two-tap flow.
-- **«مقبوضات نقدية أخرى مسجّلة للفرع»:** an extra statement row that `165.md` does not mention. Listed for #179.
+- **Ledger rows in the statements** («المقبوضات النقدية المسجّلة للأونلاين اليوم» instead of the reference's online sales row, «مقبوضات نقدية أخرى مسجّلة للفرع»): `165.md` does not mention them. This review records them as covered by ADR 0013's owner clarification, not as gaps.
 - **The utility row (language, theme, date pill) in the home:** `165.md` calls it an unfixed concept gap handed to #159. This review does not judge it, per the open owner question.
