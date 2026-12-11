@@ -80,3 +80,37 @@ test('a guest is sent to sign in before the custom order form, then returns to i
   await expect(browser).toHaveURL('/custom-order');
   await expect(stepHeading(main, 'ماذا تريد أن تطلب؟')).toBeVisible({ timeout: 10_000 });
 });
+
+// «صِف ما تحتاجه» (owner, 11 Dec 2026): optional on a line with a catalog product,
+// required on a line with «أخرى»; the server holds the same rule (StoreSpecialOrderTest).
+test('a line description is optional for a catalog product and required for «أخرى», in Arabic and English', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/custom-order');
+  await chooseCustomOrder(main);
+
+  await pickProduct(screen, main, 1, 'Mosaic Mirror');
+  await main.getByRole('button', 'أضف سطراً').tap();
+  await pickProduct(screen, main, 2, 'أخرى');
+  await main.getByRole('button', 'التالي').tap();
+  await expect(requestLine(main, 2).getByText('صِف المنتج الذي تريده')).toBeVisible();
+  await expect(stepHeading(main, 'المنتج')).toBeVisible();
+  // Line 1, a catalog product with an empty description, has nothing to fix.
+  await expect(requestLine(main, 1).getByRole('alert')).toHaveCount(0);
+  await describeLine(main, 2, 'مزهرية نحاسية مطروقة بارتفاع 40 سم');
+  await next(main, 'الميزانية والصورة');
+
+  await browser.evaluate(() => localStorage.setItem('damascene.auth.customer.language.v1', 'en'));
+  try {
+    await app.open('/custom-order');
+    await main.getByRole('button', /^A product to your specifications/).tap();
+    await expect(main.getByRole('heading', /Product$/)).toBeVisible({ timeout: 10_000 });
+    const line = main.getByRole('listitem').filter({ hasText: 'Line 1' });
+    await line.getByRole('button', /^Product/).tap();
+    await screen.getByRole('dialog', 'Choose a product').getByRole('button', /^Other/).tap();
+    await main.getByRole('button', 'Next').tap();
+    await expect(line.getByText('Describe the product you want')).toBeVisible();
+    await expect(main.getByRole('heading', /Product$/)).toBeVisible();
+  } finally {
+    await browser.evaluate(() => localStorage.removeItem('damascene.auth.customer.language.v1'));
+  }
+});

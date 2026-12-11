@@ -1809,7 +1809,7 @@ photo=<file>
 Rules:
 
 - `type` is `custom`. `wholesale` arrives with #259 and gets `422` until then
-- `lines` holds 1 to 20 lines. A line without `product_id` is «أخرى»: its `description` is then required
+- `lines` holds 1 to 20 lines. A line without `product_id` is «أخرى»: its `description` is then required. On a line with a catalog product the description is optional
 - `product_id` must be a product customers can see online; `quantity` is a whole number from 1 to 99999; `description` is at most 2000 characters
 - `budget` is a number above zero
 - `photo` is optional and must be an uploaded image file: JPG, PNG or WEBP, at most 10 MB. Any other file, or a string such as a URL, gets `422`
@@ -1849,7 +1849,7 @@ Success `201`:
 
 The shape (`SpecialOrderPresenter`):
 
-- `status` is one stage of `SpecialOrderStatus`: before the decision `new`, `in_progress`, `replied`, `awaiting_quote`, `awaiting_customer`; after acceptance `processing`, `shipped`, `completed`; or `rejected`, `cancelled`. A row saved as `closed` (or `مغلق`) reads as `rejected`, an unknown or empty status as `new`
+- `status` is one stage of `SpecialOrderStatus`: before the decision `new`, `in_progress`, `replied`, `awaiting_quote`, `awaiting_customer`; after acceptance `processing`, `shipped`, `completed`; or the ends `closed` («مغلق»: the inquiry ended, or the customer chose not to go on, before acceptance), `rejected` («مرفوض»: the store declined the order) and `cancelled`. A legacy row saved as `مغلق` reads as `closed`, an unknown or empty status as `new`
 - `customer_status` is what the customer sees: `pending` for every stage before the decision, else the stage
 - `product` is `null` for «أخرى», and once the product is deleted; `product_name` keeps the name it had when the order was sent
 - A request sent with the single-field form before #258 has no lines: it reads as one «أخرى» line (its description, or its category) with quantity 1, and `legacy` keeps `{ category, variants }`
@@ -3077,7 +3077,7 @@ Routes (admin only; the online and branch managers get `403`):
 - `GET /admin/special-requests/{specialOrder}`
 - `PATCH /admin/special-requests/{specialOrder}/read` with `{ "read": true }` or `{ "read": false }`
 
-Integration note: the board of spec #245. The list holds every request, latest first; the board shows the stages before the decision and the accepted requests being executed. A notification opens one request through `?request={id}`. Stage changes, accept and reject arrive with #260.
+Integration note: the board of spec #245. The list holds every request, latest first; the board shows the stages before the decision and the accepted requests being executed. A notification opens one request through `?request={id}`. Stage changes, accept, reject and close arrive with #260.
 
 Each request is the customer shape of `POST /customers/special-orders` plus:
 
@@ -3093,8 +3093,7 @@ Each request is the customer shape of `POST /customers/special-orders` plus:
 
 - `support_conversation` is the site conversation about the request (#262): the newest open one linked to it, else the newest, with the admin's unread count; `null` when there is none. A customer can link several conversations to one request from the support page
 - `customer.user_id` is the account to message: `customer_user_id` in `POST /staff/support-conversations`
-
-- `decision` is `null` until the request is accepted or rejected, then `{ "kind": "accepted" | "rejected", "at", "price", "reason", "by" }`. A legacy `closed` row reads as rejected with no date
+- `decision` is `null` until the request is accepted, rejected or closed, then `{ "kind": "accepted" | "rejected" | "closed", "at", "price", "reason", "by" }`; `reason` is the rejection reason or the closing note, both optional. A rejected or closed request from before #258 has `at: null`
 
 To message the customer about a request, an admin starts a support conversation with `POST /staff/support-conversations`, sending `linked_type` `special_order` and the request's id as `linked_id`, plus `body` or `image`. `subject` may be left out: the server names the conversation `طلب مخصص #{id}` or `طلب جملة #{id}` by the request's type, and ignores a sent subject. The online manager gets `403` for that link, whatever the id. A conversation linked to a request, whoever started it, is the admin's alone ([ADR 0015](../decisions/0015-realtime-reverb-broadcasting.md)): the online manager does not list it, gets `404` on its show, read, attachment, message, claim, release and status routes, cannot authorize its channel, and gets no broadcast or notification about it. Its `linked_record` carries `order_type` (`custom` or `wholesale`).
 

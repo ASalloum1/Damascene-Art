@@ -41,8 +41,8 @@ return new class extends Migration
             $table->unique(['special_order_id', 'position']);
         });
 
-        // «مغلق» is folded into «مرفوض» (#244 round 2); a row without a status is new.
-        DB::table('special_orders')->whereIn('status', ['closed', 'مغلق'])->update(['status' => 'rejected']);
+        // «مغلق» stays its own end, apart from «مرفوض»; a row without a status is new.
+        DB::table('special_orders')->where('status', 'مغلق')->update(['status' => 'closed']);
         DB::table('special_orders')->whereNull('status')->update(['status' => 'new']);
     }
 

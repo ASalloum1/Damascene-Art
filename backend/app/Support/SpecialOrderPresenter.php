@@ -110,12 +110,15 @@ final class SpecialOrderPresenter
     private static function decision(SpecialOrder $order): ?array
     {
         $status = SpecialOrderStatus::normalize($order->status);
-        if (! $order->decided_at && $status !== 'rejected') {
+        // A request ends before acceptance as rejected («مرفوض») or closed («مغلق»); either
+        // may predate #258 and have no date. Any other decided request was accepted.
+        $ended = in_array($status, ['rejected', 'closed'], true);
+        if (! $order->decided_at && ! $ended) {
             return null;
         }
 
         return [
-            'kind' => $status === 'rejected' ? 'rejected' : 'accepted',
+            'kind' => $ended ? $status : 'accepted',
             'at' => $order->decided_at?->toISOString(),
             'price' => self::amount($order->agreed_price),
             'reason' => $order->decision_reason,
