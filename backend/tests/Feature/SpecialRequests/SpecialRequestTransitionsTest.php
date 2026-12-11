@@ -175,7 +175,7 @@ class SpecialRequestTransitionsTest extends TestCase
         $base = "/api/admin/special-requests/{$order->id}";
 
         // «قيد التجهيز» cannot jump to «تم التسليم».
-        $this->assertRefused($this->postJson("{$base}/advance", ['status' => 'completed']), 'stage_skipped');
+        $this->assertRefused($this->postJson("{$base}/advance", ['status' => 'completed', 'amount' => 450]), 'stage_skipped');
 
         $this->postJson("{$base}/advance", ['status' => 'shipped'])
             ->assertOk()
@@ -186,13 +186,13 @@ class SpecialRequestTransitionsTest extends TestCase
         // A second «تم الشحن» (a double click, another tab) is refused, not repeated.
         $this->assertRefused($this->postJson("{$base}/advance", ['status' => 'shipped']), 'stage_skipped');
 
-        $this->postJson("{$base}/advance", ['status' => 'completed'])
+        $this->postJson("{$base}/advance", ['status' => 'completed', 'amount' => 450])
             ->assertOk()
             ->assertJsonPath('data.request.status', 'completed')
             ->assertJsonPath('data.request.customer_status', 'completed');
 
         // Delivered is the end: no further step, no cancel, no return.
-        $this->assertRefused($this->postJson("{$base}/advance", ['status' => 'completed']), 'request_not_in_execution');
+        $this->assertRefused($this->postJson("{$base}/advance", ['status' => 'completed', 'amount' => 450]), 'request_not_in_execution');
         $this->assertRefused($this->postJson("{$base}/cancel"), 'request_not_in_execution');
         $this->postJson("{$base}/advance", ['status' => 'returned'])->assertStatus(422)->assertJsonValidationErrors('status');
         $this->assertSame('completed', $order->fresh()->status);
@@ -231,7 +231,7 @@ class SpecialRequestTransitionsTest extends TestCase
             $this->assertSame($this->admin->id, $stored->decided_by);
 
             $this->assertRefused($this->postJson("/api/admin/special-requests/{$order->id}/cancel"), 'request_not_in_execution');
-            $this->assertRefused($this->postJson("/api/admin/special-requests/{$order->id}/advance", ['status' => 'completed']), 'request_not_in_execution');
+            $this->assertRefused($this->postJson("/api/admin/special-requests/{$order->id}/advance", ['status' => 'completed', 'amount' => 450]), 'request_not_in_execution');
         }
 
         $this->getJson("/api/admin/special-requests/{$this->accepted()->id}")

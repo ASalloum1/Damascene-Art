@@ -40,6 +40,9 @@ class SpecialOrder extends Model
         'cancelled_at',
         'cancelled_by',
         'cancellation_reason',
+        'collected_amount',
+        'collected_at',
+        'collected_by',
     ];
 
     protected $attributes = [
@@ -50,6 +53,7 @@ class SpecialOrder extends Model
         'is_read' => 'boolean',
         'decided_at' => 'datetime',
         'cancelled_at' => 'datetime',
+        'collected_at' => 'datetime',
     ];
 
     public function customer(): BelongsTo
@@ -75,5 +79,11 @@ class SpecialOrder extends Model
     public function cancelledBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'cancelled_by');
+    }
+
+    /** The admin who recorded the collected amount at «تم التسليم» (#263). */
+    public function collectedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'collected_by');
     }
 }

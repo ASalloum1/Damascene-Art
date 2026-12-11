@@ -12,7 +12,7 @@ use App\Models\SpecialOrderLine;
  */
 final class SpecialOrderPresenter
 {
-    public const RELATIONS = ['customer.user', 'lines.product', 'decidedBy', 'cancelledBy'];
+    public const RELATIONS = ['customer.user', 'lines.product', 'decidedBy', 'cancelledBy', 'collectedBy'];
 
     /** @return array<string, mixed> */
     public static function forCustomer(SpecialOrder $order): array
@@ -37,6 +37,7 @@ final class SpecialOrderPresenter
             ],
             'decision' => self::decision($order),
             'cancellation' => self::cancellation($order),
+            'collection' => self::collection($order),
         ];
     }
 
@@ -136,6 +137,24 @@ final class SpecialOrderPresenter
             'at' => $order->cancelled_at?->toISOString(),
             'reason' => $order->cancellation_reason,
             'by' => $order->cancelledBy ? ApiPresenter::fullName($order->cancelledBy->first_name, $order->cancelledBy->last_name) : null,
+        ];
+    }
+
+    /**
+     * The amount actually collected, recorded at «تم التسليم» (#263). Null before delivery.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function collection(SpecialOrder $order): ?array
+    {
+        if ($order->collected_at === null) {
+            return null;
+        }
+
+        return [
+            'amount' => self::amount($order->collected_amount),
+            'at' => $order->collected_at->toISOString(),
+            'by' => $order->collectedBy ? ApiPresenter::fullName($order->collectedBy->first_name, $order->collectedBy->last_name) : null,
         ];
     }
 

@@ -22,6 +22,9 @@ class SpecialRequestController extends Controller
     /** The longest rejection reason, closing note or cancellation reason (the board's textarea limit). */
     private const NOTE_MAX = 300;
 
+    /** A USD amount: the agreed price or the collected amount. Fits decimal(12,2). */
+    private const MONEY = ['numeric', 'gt:0', 'decimal:0,2', 'max:9999999999.99'];
+
     public function __construct(private readonly SpecialRequestStageService $stages) {}
 
     public function index(): JsonResponse
@@ -70,7 +73,7 @@ class SpecialRequestController extends Controller
     /** `{price}`: the price agreed with the customer, in USD, above zero. */
     public function accept(Request $request, SpecialOrder $specialOrder): JsonResponse
     {
-        $data = $request->validate(['price' => ['required', 'numeric', 'gt:0', 'decimal:0,2', 'max:9999999999.99']]);
+        $data = $request->validate(['price' => ['required', ...self::MONEY]]);
 
         return $this->transition(fn (): SpecialOrder => $this->stages->accept($specialOrder, (float) $data['price'], $request->user()), 'Special request accept failed.');
     }
@@ -92,15 +95,18 @@ class SpecialRequestController extends Controller
     }
 
     /**
-     * `{status}`: the next execution step, «تم الشحن» or «تم التسليم».
-     * SEAM(#263): the collected amount joins this body for `completed`; validate it here
-     * and pass it as the service's `$details`.
+     * `{status, amount?}`: the next execution step, «تم الشحن» or «تم التسليم».
+     * «تم التسليم» needs `amount`, the USD actually collected (#263); «تم الشحن» drops it.
      */
     public function advance(Request $request, SpecialOrder $specialOrder): JsonResponse
     {
-        $data = $request->validate(['status' => ['required', 'string', Rule::in(['shipped', 'completed'])]]);
+        $data = $request->validate([
+            'status' => ['required', 'string', Rule::in(['shipped', 'completed'])],
+            'amount' => ['exclude_unless:status,completed', 'required', ...self::MONEY],
+        ]);
+        $amount = isset($data['amount']) ? (float) $data['amount'] : null;
 
-        return $this->transition(fn (): SpecialOrder => $this->stages->advance($specialOrder, $data['status'], $request->user()), 'Special request execution step failed.');
+        return $this->transition(fn (): SpecialOrder => $this->stages->advance($specialOrder, $data['status'], $request->user(), $amount), 'Special request execution step failed.');
     }
 
     /** `{reason?}`: stops an accepted request before delivery. */

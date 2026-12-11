@@ -1,7 +1,8 @@
 // The admin's custom and wholesale requests (spec #245): the shared board over the admin API.
 // `?request=<id>` opens one request; a notification link carries it.
 // `HANDLERS` saves the stage changes, the decision, the execution steps and cancel (#260).
-// SEAM(#263): `recordPayment` and the collected amount at «تم التسليم».
+// SEAM(#263): «تم التسليم» sends the agreed price as the collected amount until the board's
+// amount dialog lands (prefilled with the agreed price, editable); the server requires one.
 // SEAM(#262): the site messages pass `openConversation` / `startConversation`.
 import { useCallback } from 'react';
 import { useToast } from '../../components/ui/Toast.jsx';
@@ -17,7 +18,12 @@ const HANDLERS = {
   accept: (request, price) => acceptSpecialRequest(request.id, price),
   reject: (request, reason) => rejectSpecialRequest(request.id, reason),
   close: (request, note) => closeSpecialRequest(request.id, note),
-  advance: (request, next) => advanceSpecialRequest(request.id, next),
+  // SEAM(#263) stand-in: no amount field yet, so delivery records the agreed price.
+  advance: (request, next) => advanceSpecialRequest(
+    request.id,
+    next,
+    next === 'completed' ? { amount: request.agreed_price } : {},
+  ),
   cancel: (request, reason) => cancelSpecialRequest(request.id, reason),
 };
 
