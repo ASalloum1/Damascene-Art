@@ -3,6 +3,7 @@
 use App\Http\Controllers\admins\DatabaseTableController;
 use App\Http\Controllers\admins\ExpensesVendorsController;
 use App\Http\Controllers\admins\PortalController;
+use App\Http\Controllers\admins\SpecialRequestController;
 use App\Http\Controllers\admins\StoreManagerController;
 use App\Http\Controllers\FinancialReportsController;
 use App\Http\Controllers\shared\ProductImageGalleryController;
@@ -106,6 +107,10 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::delete('coupons/{audience}/{coupon}', [PortalController::class, 'destroyCoupon']);
     Route::get('messages', [PortalController::class, 'messages']);
     Route::post('messages/{kind}/{message}/status', [PortalController::class, 'updateMessageStatus']);
+    // Custom orders and wholesale requests (spec #245): the admin's board, admin only.
+    Route::get('special-requests', [SpecialRequestController::class, 'index']);
+    Route::get('special-requests/{specialOrder}', [SpecialRequestController::class, 'show'])->whereNumber('specialOrder');
+    Route::patch('special-requests/{specialOrder}/read', [SpecialRequestController::class, 'markRead'])->whereNumber('specialOrder');
     Route::get('reviews', [PortalController::class, 'reviews']);
     Route::post('reviews/{source}/{review}/status', [PortalController::class, 'updateReviewStatus']);
     Route::post('reviews/{source}/{review}/reply', [PortalController::class, 'replyToReview']);

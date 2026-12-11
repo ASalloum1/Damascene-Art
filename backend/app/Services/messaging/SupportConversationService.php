@@ -147,7 +147,7 @@ class SupportConversationService
             ->map(fn (SpecialOrder $order): array => [
                 'type' => 'special_order',
                 'id' => $order->id,
-                'reference' => '#'.$order->id.' - '.($order->category ?: 'Special Order'),
+                'reference' => '#'.$order->id,
                 'status' => (string) ($order->status ?: 'new'),
                 'created_at' => $order->created_at?->toISOString(),
             ])
