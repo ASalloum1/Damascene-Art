@@ -2,6 +2,7 @@
 // same hook variant A uses), plus the slow notice and the owner's forced ?state= views. Only
 // the forced views use stand-in data (a real catalog photo as the source and canned
 // outcomes), marked on screen by ForcedStateRibbon. No forced view calls the scene service.
+import { useMemo } from 'react';
 import { usePrototypeState } from '../../../prototype/prototypeParams.js';
 import { useSceneEditor } from '../../SceneEditor/useSceneEditor.js';
 import { describeSceneError } from '../../SceneEditor/sceneEditorCopy.js';
@@ -44,5 +45,7 @@ export function useSceneScreen(props) {
     view.errorCode = code ?? null;
   }
 
-  return { ...editor, theme: preferences.theme, extra, forcedState, view };
+  // The shared English placeholder says "piece"; B and C say "product".
+  const t = useMemo(() => ({ ...editor.t, promptPlaceholder: extra.promptPlaceholder }), [editor.t, extra.promptPlaceholder]);
+  return { ...editor, t, theme: preferences.theme, extra, forcedState, view };
 }

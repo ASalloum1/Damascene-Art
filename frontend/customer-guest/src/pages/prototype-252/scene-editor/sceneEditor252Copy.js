@@ -2,6 +2,7 @@
 // strings stay in pages/SceneEditor/sceneEditorCopy.js. «طلب مخصص», digits 0-9, no em dashes.
 
 const ar = {
+  promptPlaceholder: 'مثلاً: ضع المنتج على طاولة رخامية مع إضاءة الصباح',
   subtitle: 'اختر صورة المنتج، صِف المكان الذي تتخيله فيه، ودع الذكاء الاصطناعي يضعه في مشهد فني.',
   steps: ['اختر صورة المنتج', 'صِف المشهد', 'النتيجة'],
   stepDone: 'تم',
@@ -24,6 +25,7 @@ const ar = {
 };
 
 const en = {
+  promptPlaceholder: 'For example: put the product on a marble table in morning light',
   subtitle: 'Choose a photo of the product, describe where you picture it, and let AI place it in an artistic scene.',
   steps: ['Choose a product photo', 'Describe the scene', 'The result'],
   stepDone: 'Done',
