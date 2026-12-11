@@ -9,13 +9,16 @@ import {
   updateProductOnlineVisibility,
 } from '../../api/adminApi.js';
 
+/** The system locations' English names; their stored names are Arabic. Branches keep their own names. */
+const SYSTEM_NAMES_EN = { warehouse: 'Central Warehouse', online: 'Online Store' };
+
 export const sourceName = (source, english) => (source.kind === 'warehouse' ? (english ? 'Central Warehouse' : 'المستودع المركزي') : source.name);
 
 /** Catalog rows with every location's stock and the product's online-visibility state. */
 export function adminCatalogRows(products, stock, online) {
   const visibility = new Map((online?.products ?? []).map((product) => [product.id, product]));
   return products.map((product) => {
-    const allSites = adminLocationRows(stock ?? {}, product.id).map((site) => ({ key: site.id, name: site.name, nameEn: site.name, quantity: site.quantity }));
+    const allSites = adminLocationRows(stock ?? {}, product.id).map((site) => ({ key: site.id, name: site.name, nameEn: SYSTEM_NAMES_EN[site.kind] ?? site.name, quantity: site.quantity }));
     return {
       ...product,
       categoryName: product.category?.name ?? '',
