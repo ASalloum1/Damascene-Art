@@ -1,7 +1,9 @@
-// «طلباتي» variant C (#250 prototype): orders grouped into current and past, each
-// current order with its four-step progress; the order page is one column under a
-// status stepper. Real API (useOrders, useOrder); ?state= forces loading, empty or error.
-import { ArrowLeft, ArrowRight, Ban, Package, PackageSearch, Truck } from 'lucide-react';
+// «طلباتي» variant C (#250 prototype, round 2): orders grouped into current and past.
+// Each current order's card holds its tracking stages with dates, so there is no
+// separate tracking button; the order page is one column under a status stepper. A
+// reserved group shows where #261 adds custom orders and wholesale requests (examples
+// only). Real API (useOrders, useOrder, useStepDates); ?state= forces loading, empty or error.
+import { ArrowLeft, ArrowRight, Ban, Building2, Gem, Package, PackageSearch } from 'lucide-react';
 import { Badge } from '../../../components/Badge.jsx';
 import { Button } from '../../../components/Button.jsx';
 import { EmptyState } from '../../../components/EmptyState.jsx';
@@ -15,7 +17,7 @@ import {
 } from './orderCopy.js';
 import { ReturnRequest } from './ReturnRequest.jsx';
 import { StatusProgress } from './StatusProgress.jsx';
-import { orderDate, useOrder, useOrders } from './useOrders.js';
+import { orderDate, useOrder, useOrders, useStepDates } from './useOrders.js';
 import '../accountSurface.css';
 import styles from './OrdersC.module.css';
 
@@ -25,9 +27,50 @@ function Money({ value, lang }) {
   return <bdi className="tabular">{text}</bdi>;
 }
 
+// PROTOTYPE ONLY: two example cards that hold the place #261 fills with the customer's
+// real custom orders and wholesale requests (type and status as in the #244 prototype).
+const EXAMPLE_REQUESTS = [
+  { key: 'custom', type: 'special_order', number: 'SR-1042', status: 'pending', sentAt: '2026-12-08', products: 1, organization: null },
+  { key: 'wholesale', type: 'wholesale', number: 'WR-0317', status: 'processing', sentAt: '2026-11-27', products: 3, organization: 'Al Sham Hotel' },
+];
+
+function RequestsGroup({ lang }) {
+  const copy = ORDERS_COPY[lang];
+  return (
+    <section aria-labelledby="orders-c-requests" className={styles.requestsGroup}>
+      <div className={styles.requestsHead}>
+        <h2 id="orders-c-requests" className={styles.groupTitle}>{copy.requests}</h2>
+        <span className={styles.reservedTag}>{copy.requestsTag}</span>
+      </div>
+      <p className={styles.requestsHint}>{copy.requestsHint}</p>
+      <ul className={styles.requestList}>
+        {EXAMPLE_REQUESTS.map((request) => {
+          const Icon = request.type === 'wholesale' ? Building2 : Gem;
+          return (
+            <li key={request.key} className={styles.request}>
+              <span className={styles.requestIcon} aria-hidden="true"><Icon size={20} /></span>
+              <div className={styles.requestMain}>
+                <p className={styles.number}>
+                  {copy.requestTypes[request.type]} <bdi className="tabular">#{request.number}</bdi>
+                </p>
+                <p className={styles.meta}>
+                  {copy.sentOn} {formatDate(request.sentAt, lang)} · {productCount(request.products, lang)}
+                  {request.organization ? <> · <bdi>{request.organization}</bdi></> : null}
+                </p>
+              </div>
+              <Badge text={copy.requestStatuses[request.status]} variant={request.status === 'pending' ? 'warning' : 'neutral'} />
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 function CurrentOrder({ order, lang, onNavigate }) {
   const copy = ORDERS_COPY[lang];
   const status = statusOf(order, lang);
+  const dates = useStepDates(order.id);
   return (
     <li className={styles.current}>
       <div className={styles.currentTop}>
@@ -39,15 +82,19 @@ function CurrentOrder({ order, lang, onNavigate }) {
         </div>
         <p className={styles.amount}><Money value={order.total_price} lang={lang} /></p>
       </div>
-      <StatusProgress step={status.step} lang={lang} label={`${copy.status}: ${status.label}`} />
+      <div className={styles.tracking}>
+        <StatusProgress step={status.step} lang={lang} dates={dates} label={`${copy.stages}: ${status.label}`} />
+      </div>
       <div className={styles.actions}>
-        <Button variant="outline" size="sm" className="account-outline" onClick={() => onNavigate?.('my-orders', { orderId: order.id })}>
+        <Button
+          variant="outline"
+          size="sm"
+          className="account-outline"
+          aria-label={`${copy.viewOrder} ${order.order_number}`}
+          onClick={() => onNavigate?.('my-orders', { orderId: order.id })}
+        >
           {copy.viewOrder}
         </Button>
-        <button type="button" className={styles.textAction} onClick={() => onNavigate?.('tracking', { orderId: order.id })}>
-          <Truck size={16} aria-hidden="true" />
-          {copy.track}
-        </button>
       </div>
       <StoreFeedbackRowSlot order={order} />
     </li>
@@ -117,6 +164,7 @@ function OrdersGroups({ onNavigate, lang }) {
               </ul>
             ) : <p className={styles.none}>{copy.noCurrent}</p>}
           </section>
+          <RequestsGroup lang={lang} />
           {past.length ? (
             <section aria-labelledby="orders-c-past">
               <h2 id="orders-c-past" className={styles.groupTitle}>
@@ -139,6 +187,7 @@ function OrderPage({ orderId, onNavigate, lang }) {
   const live = useOrder(orderId);
   const status = forced === 'loading' ? 'loading' : forced === 'error' ? 'error' : forced === 'empty' ? 'missing' : live.status;
   const order = live.order;
+  const dates = useStepDates(status === 'ready' ? orderId : null);
   const Back = lang === 'en' ? ArrowLeft : ArrowRight;
 
   const backLink = (
@@ -186,11 +235,6 @@ function OrderPage({ orderId, onNavigate, lang }) {
               {formatDate(orderDate(order), lang)} · {productCount(order.items_count, lang)} · <Money value={order.total_price} lang={lang} />
             </p>
           </div>
-          {!stopped ? (
-            <Button variant="primary" size="sm" icon={<Truck size={16} aria-hidden="true" />} onClick={() => onNavigate?.('tracking', { orderId: order.id })}>
-              {copy.track}
-            </Button>
-          ) : null}
         </div>
         {stopped ? (
           <div className={styles.stopped} role="status">
@@ -201,7 +245,7 @@ function OrderPage({ orderId, onNavigate, lang }) {
             </div>
           </div>
         ) : (
-          <StatusProgress step={orderStatus.step} lang={lang} size="large" label={`${copy.status}: ${orderStatus.label}`} />
+          <StatusProgress step={orderStatus.step} lang={lang} size="large" dates={dates} label={`${copy.stages}: ${orderStatus.label}`} />
         )}
       </header>
 

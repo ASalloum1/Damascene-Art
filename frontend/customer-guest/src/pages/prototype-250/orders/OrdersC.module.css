@@ -119,11 +119,80 @@
   font-size: var(--font-size-md);
 }
 
+/* The tracking stages live in the card itself. */
+.tracking {
+  padding: var(--space-4) var(--space-3) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-cream);
+}
+
+/* Card actions sit at the reading end: the left in Arabic, the right in English. */
 .actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--space-2) var(--space-5);
+}
+
+/* ── Custom orders and wholesale requests (#261 fills this group) ── */
+.requestsHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.requestsHead .groupTitle {
+  margin-block-end: 0;
+}
+
+.reservedTag {
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+}
+
+.requestsHint {
+  margin-block: var(--space-2) var(--space-4);
+  color: var(--color-stone-mid);
+  font-size: var(--font-size-sm);
+}
+
+.requestList {
+  list-style: none;
+  display: grid;
+  border: 1px dashed var(--color-cream-deep);
+  border-radius: var(--radius-lg);
+}
+
+.request {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-4) var(--space-6);
+}
+
+.request + .request {
+  border-block-start: 1px dashed var(--color-cream-deep);
+}
+
+.requestIcon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+  background: var(--color-gold-alpha-12);
+  color: var(--color-gold-dark);
+}
+
+.requestMain {
+  min-width: 0;
 }
 
 .textAction {
@@ -331,11 +400,25 @@
     padding: var(--space-4);
   }
 
+  .tracking {
+    padding-inline: var(--space-1);
+  }
+
+  .request {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: var(--space-4);
+  }
+
+  .request > :global(span):last-child {
+    grid-column: 2;
+    justify-self: start;
+  }
+
   .past {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       'main badge'
-      'action amount'
+      'amount action'
       'slot slot';
     gap: var(--space-1) var(--space-3);
     padding: var(--space-4);
@@ -343,8 +426,8 @@
 
   .pastMain { grid-area: main; }
   .past > :global(span) { grid-area: badge; justify-self: end; }
-  .past .amount { grid-area: amount; justify-self: end; }
-  .past .textAction { grid-area: action; justify-self: start; }
+  .past .amount { grid-area: amount; justify-self: start; }
+  .past .textAction { grid-area: action; justify-self: end; }
   .pastSlot { grid-area: slot; }
 
   .hero {

@@ -78,3 +78,9 @@
 .step[data-state='done'] .label {
   color: var(--color-navy-light);
 }
+
+.date {
+  margin-block-start: calc(-1 * var(--space-1));
+  font-size: var(--font-size-xs);
+  color: var(--color-stone-mid);
+}

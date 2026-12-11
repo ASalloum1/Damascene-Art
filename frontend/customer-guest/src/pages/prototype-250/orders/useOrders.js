@@ -105,3 +105,39 @@ export function useOrder(orderId) {
 
   return { ...state, reload, submitReturn };
 }
+
+/**
+ * The dates of the steps an order has reached, from GET /orders/:id/tracking, keyed by
+ * step ('new', 'processing', 'shipped', 'completed'). Empty while loading or when the
+ * request fails: the steps still show, only without dates.
+ * Note for #253: the API dates the first step with the order date and every later step
+ * with the order's last update, so a reached step may show the latest change's date.
+ */
+export function useStepDates(orderId) {
+  const { baseUrl, buildRequestInit } = useApi();
+  const [dates, setDates] = useState({});
+
+  useEffect(() => {
+    if (!orderId) return undefined;
+    const controller = new AbortController();
+    (async () => {
+      try {
+        const response = await customerFetch(
+          `${baseUrl}/api/customers/orders/${orderId}/tracking`,
+          buildRequestInit({ method: 'GET', signal: controller.signal }),
+        );
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json().catch(() => ({}));
+        const steps = Array.isArray(data?.data?.order?.tracking_steps) ? data.data.order.tracking_steps : [];
+        const reached = steps.filter((step) => step.state !== 'upcoming' && step.date);
+        if (!controller.signal.aborted) setDates(Object.fromEntries(reached.map((step) => [step.key, step.date])));
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        console.error('useStepDates: tracking request failed', { orderId, message: err?.message });
+      }
+    })();
+    return () => controller.abort();
+  }, [baseUrl, buildRequestInit, orderId]);
+
+  return dates;
+}
