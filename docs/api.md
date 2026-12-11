@@ -2426,9 +2426,9 @@ Possible errors:
 
 ### GET `/customers/orders/{cart}/tracking`
 
-Return one order plus `tracking_steps`.
+Return one order with its `tracking_steps`. The order list (`GET /customers/orders`) and one order (`GET /customers/orders/{cart}`) carry the same `tracking_steps`, so «طلباتي» reads them from there; this route stays for older callers.
 
-Integration note: use on the dedicated tracking page and recent-order “track order” button.
+Each step's `date` is when the order reached that stage: `placed_at` for `new`, then the recorded `processing_at`, `shipped_at`, `completed_at`, `cancelled_at` or `returned_at`. An upcoming step, and a reached step the server holds no date for (a skipped stage, or an order placed before stage dates were recorded), has `date: null`.
 
 Auth: customer cookie session
 
@@ -2459,7 +2459,13 @@ Success `200`:
           "key": "processing",
           "label": "قيد التجهيز",
           "state": "current",
-          "date": "2026-05-05T12:00:00.000000Z"
+          "date": "2026-05-06T12:00:00.000000Z"
+        },
+        {
+          "key": "shipped",
+          "label": "تم الشحن",
+          "state": "upcoming",
+          "date": null
         }
       ]
     }
