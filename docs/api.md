@@ -254,6 +254,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/customers/addresses` | Address book page and checkout saved-address selector. |
 | `POST` | `/customers/addresses` | Add-address modal or address book form. |
 | `POST` | `/customers/addresses/delete` | Delete-address action in account or checkout. |
+| `PUT` | `/customers/addresses/{address}` | «حفظ التعديل» in an open address card in «عناويني». |
 | `GET` | `/customers/wish-lists` | Wishlist page load, and once per signed-in customer for the saved state of every product card heart and the product page button. |
 | `POST` | `/customers/wish-lists` | Heart on product cards and the product page button, when the product is not saved. |
 | `DELETE` | `/customers/wish-lists/{wishList}` | Remove button on the wishlist page, and the heart or product page button of a saved product. |
@@ -1494,6 +1495,18 @@ Success `201`:
   }
 }
 ```
+
+### PUT `/customers/addresses/{address}`
+
+Change one address owned by the logged-in customer. Every field is sent again, with the rules of `POST /customers/addresses`. Orders keep their own copy of the delivery address, so an edit does not change a placed order.
+
+Auth: customer cookie session
+
+Body: as `POST /customers/addresses`.
+
+Success `200`: `{"message": "Address updated successfully.", "data": {"address": {…}}}` with the saved address.
+
+Errors: `404` `Address not found for your account.` when the address does not exist or belongs to another customer; `422` `Validation failed.` with `errors` per field.
 
 ### POST `/customers/addresses/delete`
 

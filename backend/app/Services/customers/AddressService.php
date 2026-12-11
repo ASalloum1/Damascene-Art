@@ -33,6 +33,33 @@ class AddressService
         ]);
     }
 
+    /**
+     * Changes one of the customer's own addresses. Orders keep their own copy of
+     * the delivery address (shippings), so an edit never rewrites a past order.
+     *
+     * @param  array{country: string, street: string, city: string, zip_code: string}  $data
+     */
+    public function update(Customer $customer, int $addressId, array $data): ?Address
+    {
+        $address = Address::query()
+            ->whereKey($addressId)
+            ->where('customer_id', $customer->id)
+            ->first();
+
+        if (! $address) {
+            return null;
+        }
+
+        $address->update([
+            'country' => $data['country'],
+            'street' => $data['street'],
+            'city' => $data['city'],
+            'zip_code' => $data['zip_code'],
+        ]);
+
+        return $address;
+    }
+
     public function delete(Customer $customer, int $addressId): ?Address
     {
         $address = Address::query()

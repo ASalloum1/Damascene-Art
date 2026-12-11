@@ -5,6 +5,7 @@ namespace App\Http\Controllers\customers;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\customers\DeleteAddressRequest;
 use App\Http\Requests\customers\StoreAddressRequest;
+use App\Http\Requests\customers\UpdateAddressRequest;
 use App\Models\Customer;
 use App\Services\customers\AddressService;
 use Illuminate\Http\JsonResponse;
@@ -46,6 +47,30 @@ class AddressController extends Controller
                 ],
             ], 201);
         }, 'Unable to create address right now.', 'Address store failed.');
+    }
+
+    public function update(UpdateAddressRequest $request, int $address): JsonResponse
+    {
+        return $this->handleRequestFailure(function () use ($request, $address): JsonResponse {
+            $updated = $this->addressService->update(
+                $request->user()->customer,
+                $address,
+                $request->validated(),
+            );
+
+            if (! $updated) {
+                return response()->json([
+                    'message' => 'Address not found for your account.',
+                ], 404);
+            }
+
+            return response()->json([
+                'message' => 'Address updated successfully.',
+                'data' => [
+                    'address' => $updated,
+                ],
+            ]);
+        }, 'Unable to update address right now.', 'Address update failed.');
     }
 
     public function destroy(DeleteAddressRequest $request): JsonResponse
