@@ -57,6 +57,13 @@ test('a * stands for one numeric segment anywhere in a field pattern', () => {
   }
 });
 
+test('byStatus 5xx names every server error at once; an exact status still wins', () => {
+  const byStatus = { '5xx': 'تعذّر الإرسال، أعد المحاولة بعد قليل.', 503: 'الخدمة متوقفة مؤقتاً.' };
+  for (const status of [500, 502, 504]) assert.equal(apiErrorMessage({ status }, { byStatus }), byStatus['5xx'], `status ${status}`);
+  assert.equal(apiErrorMessage({ status: 503 }, { byStatus }), 'الخدمة متوقفة مؤقتاً.');
+  assert.equal(apiErrorMessage({ status: 404 }, { byStatus }), apiErrorMessage({ status: 404 }));
+});
+
 test('a 5xx without a caller message gets the server-error copy', () => {
   assert.equal(apiErrorMessage({ status: 502 }), apiErrorMessage({ status: 500 }));
   assert.notEqual(apiErrorMessage({ status: 500 }), apiErrorMessage({ status: 400 }));

@@ -58,7 +58,7 @@ function fieldMatches(pattern, field) {
  *   lang?: 'ar' | 'en',
  *   byCode?: Record<string, string>,    // the server's `code` or `error_code`
  *   byField?: Record<string, string>,   // a 422 `errors` key; a `*` segment is one index (`images.*`, `items.*.qty`)
- *   byStatus?: Record<number, string>,
+ *   byStatus?: Record<number | '5xx', string>,  // '5xx' names every server error an exact status does not
  *   fallback?: string,                  // statuses with no generic copy (400, other 4xx)
  * }} [options]
  */
@@ -77,9 +77,11 @@ export function apiErrorMessage({ status, body } = {}, options = {}) {
     }
   }
 
+  const serverError = typeof status === 'number' && status >= 500;
   if (byStatus[status]) return byStatus[status];
+  if (serverError && byStatus['5xx']) return byStatus['5xx'];
   if (copy[status]) return copy[status];
-  if (typeof status === 'number' && status >= 500) return copy.server;
+  if (serverError) return copy.server;
   return fallback || copy.fallback;
 }
 
