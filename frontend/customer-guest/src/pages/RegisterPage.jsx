@@ -171,7 +171,6 @@ function RegisterPageA({ onNavigate }) {
 const RegisterPageVariants = createVariantPage('register', [
   { key: 'A', name: { ar: 'البطاقة الحالية', en: 'Current card' }, Component: RegisterPageA },
   { key: 'B', name: { ar: 'لوحة مقسومة بمجموعات', en: 'Split panel, grouped' }, Component: lazy(() => import('./prototype-250/register/RegisterB.jsx')) },
-  { key: 'C', name: { ar: 'خطوتان بتبويبين', en: 'Two steps with tabs' }, Component: lazy(() => import('./prototype-250/register/RegisterC.jsx')) },
 ]);
 
 export function RegisterPage(props) {

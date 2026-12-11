@@ -1,4 +1,4 @@
-// Arabic and English copy of the #250 sign-in and register variants B and C.
+// Arabic and English copy of the #250 sign-in and register variant B.
 
 const REQUIRED_FOR = {
   ar: {

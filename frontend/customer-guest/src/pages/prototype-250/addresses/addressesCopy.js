@@ -1,4 +1,4 @@
-// «عناويني» wording for the #250 variants B and C, in Arabic and English.
+// «عناويني» wording for the #250 variant B, in Arabic and English.
 export const ADDRESSES_COPY = {
   ar: {
     title: 'عناويني',

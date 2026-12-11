@@ -301,7 +301,6 @@ function AddressesPageA() {
 const AddressesPageVariants = createVariantPage('addresses', [
   { key: 'A', name: { ar: 'القائمة الحالية', en: 'Current list' }, Component: AddressesPageA },
   { key: 'B', name: { ar: 'بطاقات وتحرير جانبي', en: 'Label tiles, side editor' }, Component: lazy(() => import('./prototype-250/addresses/AddressesB.jsx')) },
-  { key: 'C', name: { ar: 'قائمة مضغوطة', en: 'Compact list' }, Component: lazy(() => import('./prototype-250/addresses/AddressesC.jsx')) },
 ], { states: true });
 
 export function AddressesPage(props) {

@@ -1,4 +1,4 @@
-// Language, appearance and number formatting shared by the #250 variants B and C.
+// Language, appearance and number formatting shared by the #250 prototype variants.
 // Digits are always 0-9 (owner rule); Arabic uses ContactPage's locale with Latin digits.
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 

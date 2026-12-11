@@ -1,4 +1,4 @@
-// Customer registration for the #250 variants B and C: variant A's logic (RegisterPage.jsx),
+// Customer registration for the #250 variant B: variant A's logic (RegisterPage.jsx),
 // returning error codes so each variant words them in Arabic or English. The rules match
 // CustomerRegisterRequest: every field required, a valid email, a password of at least
 // 8 characters that the confirmation repeats. The server's 422 errors come back per field.

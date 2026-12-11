@@ -155,7 +155,6 @@ function LoginPageA({ onNavigate, onLoginSuccess, requiredFor }) {
 const LoginPageVariants = createVariantPage('login', [
   { key: 'A', name: { ar: 'البطاقة الحالية', en: 'Current card' }, Component: LoginPageA },
   { key: 'B', name: { ar: 'لوحة مقسومة', en: 'Split panel' }, Component: lazy(() => import('./prototype-250/login/LoginB.jsx')) },
-  { key: 'C', name: { ar: 'صفحة مفتوحة بتبويبين', en: 'Open page with tabs' }, Component: lazy(() => import('./prototype-250/login/LoginC.jsx')) },
 ]);
 
 export function LoginPage(props) {

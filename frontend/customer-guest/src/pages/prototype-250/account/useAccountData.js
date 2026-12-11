@@ -1,4 +1,4 @@
-// «حسابي» data for the #250 variants B and C: the same requests and rules as
+// «حسابي» data for the #250 variant B: the same requests and rules as
 // AccountPage.jsx (variant A), returned as state and codes so each variant words
 // them in Arabic or English.
 import { useCallback, useEffect, useState } from 'react';

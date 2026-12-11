@@ -567,7 +567,6 @@ function AccountPageA({ onNavigate, onLogout }) {
 const AccountPageVariants = createVariantPage('account', [
   { key: 'A', name: { ar: 'البطاقات الحالية', en: 'Current cards' }, Component: AccountPageA },
   { key: 'B', name: { ar: 'ملف وعمود جانبي', en: 'Profile with side column' }, Component: lazy(() => import('./prototype-250/account/AccountB.jsx')) },
-  { key: 'C', name: { ar: 'تبويبات', en: 'Tabs' }, Component: lazy(() => import('./prototype-250/account/AccountC.jsx')) },
 ], { states: true });
 
 export function AccountPage(props) {

@@ -1,4 +1,4 @@
-// The sign-in form of the #250 variants B and C (variant A's rules, useCustomerLogin).
+// The sign-in form of the #250 variant B (variant A's rules, useCustomerLogin).
 import { Button } from '../../../components/Button.jsx';
 import { InputField } from '../../../components/InputField.jsx';
 import { rememberVariant } from '../../../prototype/prototypeParams.js';

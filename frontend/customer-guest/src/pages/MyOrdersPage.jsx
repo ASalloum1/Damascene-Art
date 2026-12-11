@@ -455,7 +455,6 @@ function MyOrdersPageA({ onNavigate, params }) {
 // PROTOTYPE ONLY (#250): ?variant=A|B|C picks the design; the switcher shows in development.
 const MyOrdersPageVariants = createVariantPage('orders', [
   { key: 'A', name: { ar: 'القائمة الحالية', en: 'Current list' }, Component: MyOrdersPageA },
-  { key: 'B', name: { ar: 'جدول وتفاصيل بعمودين', en: 'Table, two-column detail' }, Component: lazy(() => import('./prototype-250/orders/OrdersB.jsx')) },
   { key: 'C', name: { ar: 'مجموعات وخط زمني', en: 'Groups and timeline' }, Component: lazy(() => import('./prototype-250/orders/OrdersC.jsx')) },
 ], { states: true });
 

@@ -1,4 +1,4 @@
-// Customer sign-in for the #250 variants B and C: variant A's logic (LoginPage.jsx),
+// Customer sign-in for the #250 variant B: variant A's logic (LoginPage.jsx),
 // returning error codes so each variant words them in Arabic or English.
 // #91 §1: a wrong email or password is one generic 401; a staff account at the customer
 // portal is 403 `wrong_portal` (the variant links to /staff/login); a disabled account

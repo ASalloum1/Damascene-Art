@@ -1,4 +1,4 @@
-// «عناويني» data for the #250 variants B and C: the requests AddressesPage.jsx
+// «عناويني» data for the #250 variant B: the requests AddressesPage.jsx
 // (variant A) makes, returned as state and codes so each variant words them.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { customerFetch } from '../../../api/customerAuth.js';

@@ -162,7 +162,6 @@ function WishlistPageA({ onNavigate }) {
 // PROTOTYPE ONLY (#250): ?variant=A|B|C picks the design; the switcher shows in development.
 const WishlistPageVariants = createVariantPage('wishlist', [
   { key: 'A', name: { ar: 'الشبكة الحالية', en: 'Current grid' }, Component: WishlistPageA },
-  { key: 'B', name: { ar: 'قائمة صفوف', en: 'Row list' }, Component: lazy(() => import('./prototype-250/wishlist/WishlistB.jsx')) },
   { key: 'C', name: { ar: 'معرض', en: 'Gallery' }, Component: lazy(() => import('./prototype-250/wishlist/WishlistC.jsx')) },
 ], { states: true });
 
