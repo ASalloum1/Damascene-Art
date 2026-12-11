@@ -105,16 +105,18 @@ a:hover {
     opacity: 0;
     transform: translateY(8px);
   }
-  /* Ends on `none`, not translateY(0): the kept end state of a transform makes the page a
-     containing block, which traps a `position: fixed` panel off-screen on phones (#122). */
   to {
     opacity: 1;
     transform: none;
   }
 }
 
+/* No forwards fill: while a transform animation stays applied, the page is a containing
+   block for `position: fixed`, which left the review panel's phone sheet off-screen after
+   scrolling (#122; Chrome did so even with the last keyframe at `transform: none`). The end
+   keyframe matches the page's own style, so nothing jumps when the animation lets go. */
 .page-enter {
-  animation: pageEnter var(--transition-base) forwards;
+  animation: pageEnter var(--transition-base) backwards;
 }
 
 /* ── Skeleton Pulse Animation ── */
