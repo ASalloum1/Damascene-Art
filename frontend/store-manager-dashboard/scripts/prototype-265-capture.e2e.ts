@@ -33,9 +33,9 @@ test('prototype 265: capture every report variant for the three roles', { tags: 
     await browser.setViewport({ width: 1440, height: 900 });
     await app.open('/staff/login');
     const account = credentials.user(role.credential);
-    await screen.getByLabel('البريد الإلكتروني').fill(account.username);
-    await screen.getByLabel('كلمة المرور').fill(account.password);
-    await screen.getByRole('button', 'تسجيل الدخول').tap();
+    await screen.getByLabel(/البريد الإلكتروني|Email/).fill(account.username);
+    await screen.getByLabel(/كلمة المرور|Password/).fill(account.password);
+    await screen.getByRole('button', /تسجيل الدخول|Sign in|Log in/).tap();
     await expect(browser).toHaveURL(role.landing, { timeout: 20_000 });
 
     for (const mode of MODES) {
