@@ -106,7 +106,7 @@ const COPY = {
     replyRemoved: 'حُذف الرد العلني',
     readMore: 'اقرأ الكل',
     readLess: 'عرض أقل',
-    rating: (n) => `تقييم ${n} من ٥`,
+    rating: (n) => `تقييم ${n} من 5`,
     listLoading: 'جارٍ تحميل التقييمات…',
     listEmpty: 'لا توجد تقييمات بعد',
     listEmptyHint: 'ستظهر هنا تقييمات العملاء للمنتجات ولتجربة المتجر فور وصولها.',
@@ -237,14 +237,13 @@ export const moderationCopy = (english) => COPY[english ? 'en' : 'ar'];
 
 export const reviewKey = (review) => `${review.source}-${review.id}`;
 
-const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
-export const localDigits = (value, english) => (english
-  ? String(value)
-  : String(value).replace(/[0-9]/g, (d) => ARABIC_DIGITS[d]));
+// The review screens write numbers with the digits 0–9 in both languages (#122), so the
+// emotion analysis and the board never show two digit styles on one screen.
+export const localDigits = (value) => String(value);
 
 const relativeFormatters = {};
 function relativeFormatter(english) {
-  const locale = english ? 'en' : 'ar-SY-u-nu-arab';
+  const locale = english ? 'en' : 'ar-SY-u-nu-latn';
   if (!relativeFormatters[locale]) relativeFormatters[locale] = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
   return relativeFormatters[locale];
 }
@@ -264,12 +263,12 @@ export function reviewSubject(review, english) {
 
 export function formatDateTime(iso, english) {
   if (!iso) return '';
-  const locale = english ? 'en-GB' : 'ar-SY-u-nu-arab';
+  const locale = english ? 'en-GB' : 'ar-SY-u-nu-latn';
   if (!dateFormatters[locale]) dateFormatters[locale] = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   return dateFormatters[locale].format(new Date(iso));
 }
 
-/** «منذ ٣ ساعات» / «3 hours ago». */
+/** «منذ 3 ساعات» / «3 hours ago». */
 export function timeAgo(iso, english, now = Date.now()) {
   if (!iso) return '';
   const hours = (new Date(iso).getTime() - now) / HOUR;
@@ -278,7 +277,7 @@ export function timeAgo(iso, english, now = Date.now()) {
   return relativeFormatter(english).format(Math.round(hours / 24), 'day');
 }
 
-/** A duration such as «١٢ ساعة» / «12 h» or «٤ أيام» / «4 days». */
+/** A duration such as «12 ساعة» / «12 h» or «4 أيام» / «4 days». */
 export function spanText(ms, english) {
   const hours = Math.max(1, Math.round(Math.abs(ms) / HOUR));
   if (hours < 48) {
