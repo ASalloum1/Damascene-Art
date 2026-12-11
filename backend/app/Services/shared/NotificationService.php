@@ -89,17 +89,16 @@ class NotificationService
             $specialOrder->customer?->user?->last_name,
         );
 
-        $description = sprintf(
-            'طلب مخصص جديد #%d من %s.',
-            $specialOrder->id,
-            $customerName ?: 'زبون',
-        );
+        $wholesale = $specialOrder->type === SpecialOrder::TYPE_WHOLESALE;
+        $title = $wholesale ? 'طلب جملة جديد' : 'طلب مخصص جديد';
+        $description = sprintf('%s #%d من %s', $title, $specialOrder->id, $customerName ?: 'زبون')
+            .($wholesale ? ': '.$specialOrder->organization_name.'.' : '.');
 
         $this->createNotification(
             'admin',
             null,
             'message',
-            'طلب مخصص جديد',
+            $title,
             $description,
             '/admin/special-requests?request='.$specialOrder->id,
         );

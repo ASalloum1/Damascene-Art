@@ -165,8 +165,8 @@ class StoreSpecialOrderTest extends TestCase
             ->assertStatus(422)
             ->assertJsonValidationErrors(['lines.0.product_id', 'lines.1.product_id']);
 
-        // The wholesale request is not sent from the site yet (#259).
-        $this->postJson('/api/customers/special-orders', $this->multipart(['type' => 'wholesale']))
+        // An unknown type (#259 adds «طلب جملة» as `wholesale`).
+        $this->postJson('/api/customers/special-orders', $this->multipart(['type' => 'gift']))
             ->assertStatus(422)
             ->assertJsonValidationErrors(['type']);
 
