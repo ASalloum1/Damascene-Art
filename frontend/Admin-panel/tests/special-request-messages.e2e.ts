@@ -50,15 +50,21 @@ test('an admin messages a customer about a custom order from the board and sees 
 
   const opening = `We can make the lantern in aged brass for order ${id}.`;
   await startDialog.getByLabel('الرسالة الأولى للدعم').fill(opening);
-  const started = browser.waitForResponse(/\/api\/staff\/support-conversations$/);
+  // The list endpoint shares the start's URL and refetches on its own, so the new id comes from the page URL.
   await startDialog.getByRole('button', 'بدء المحادثة').tap();
-  const startResponse = await started;
-  expect(startResponse.status).toBe(201);
-  const conversationId = (await startResponse.json()).data.conversation.id as number;
-  await expect(startDialog).toBeHidden();
+  await expect(startDialog).toBeHidden({ timeout: 15_000 });
 
   // The start keys leave the URL, so a reload opens the thread rather than a second form.
-  await expect(browser).toHaveURL(new RegExp(`/messages\\?(?!.*startOrder).*conversationId=${conversationId}`), { timeout: 10_000 });
+  await expect(browser).toHaveURL(/\/messages\?(?!.*startOrder).*conversationId=\d+/, { timeout: 10_000 });
+  const conversationId = Number(new URL(await browser.evaluate(() => window.location.href)).searchParams.get('conversationId'));
+  const started = await browser.evaluate(async (conversation: number) => {
+    const response = await fetch(`/api/staff/support-conversations/${conversation}`, { headers: { Accept: 'application/json' } });
+    const data = (await response.json()).data;
+    return { status: response.status, subject: data?.conversation?.subject, linked: data?.conversation?.linked_record };
+  }, conversationId);
+  expect(started.status).toBe(200);
+  expect(started.subject).toBe(`طلب مخصص #${id}`);
+  expect(started.linked).toMatchObject({ type: 'special_order', id, order_type: 'custom' });
   await expect(main.getByText(opening).first()).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText(`طلب مخصص #${id}`).first()).toBeVisible();
 
