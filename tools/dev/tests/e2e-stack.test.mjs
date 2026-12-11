@@ -23,7 +23,7 @@ test('a stack refuses to replace an explicit test database before it starts anyt
     '--input-type=module',
     '-e',
     `import { createE2EStack } from ${JSON.stringify(stackModule)};
-     await createE2EStack({ appDir: ${JSON.stringify(dir)}, databaseName: 'unused.sqlite' });
+     await createE2EStack({ databaseName: 'unused.sqlite' });
      console.log('stack created');`,
   ], {
     env: { ...process.env, PORT: '5999', E2E_DATABASE_PATH: database },

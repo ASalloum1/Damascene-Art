@@ -31,7 +31,7 @@ const standalone = process.env.E2E_STANDALONE === 'true';
 const crossPanelTreasury = process.env.E2E_TREASURY_CROSS_PANEL === 'true';
 const APP_BASE = standalone ? '/' : '/store/';
 
-const stack = await createE2EStack({ appDir, databaseName: 'e2e-store.sqlite' });
+const stack = await createE2EStack({ databaseName: 'e2e-store.sqlite' });
 const { appPort, fail } = stack;
 if (!existsSync(path.join(customerDir, 'node_modules', 'vite'))) {
   fail('main', `the customer site serves the login page; run "npm ci" in ${customerDir}`);

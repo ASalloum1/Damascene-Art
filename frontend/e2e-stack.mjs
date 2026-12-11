@@ -24,13 +24,14 @@ import { sceneThemes } from '../tools/dev/scene-themes.mjs';
 
 const READY_TIMEOUT_MS = 60_000;
 const REVERB_APP_KEY = 'damascene-e2e-key';
-const SCENE_SERVICE_API_KEY = 'e2e-scene-key';
+// The key every scene-generation stand-in checks and the backend sends.
+export const SCENE_SERVICE_API_KEY = 'e2e-scene-key';
 
 // Checks what a run needs, picks the backend and Reverb ports, and installs the
 // shutdown: SIGINT and SIGTERM stop the stack, and so does any uncaught error, so
 // a startup failure (such as a Vite port already in use) never leaves the PHP
 // servers answering on their ports after the stack is gone.
-export async function createE2EStack({ appDir, databaseName }) {
+export async function createE2EStack({ databaseName }) {
   const backendDir = BACKEND_DIR;
   const children = new Set();
   const cleanups = [];
@@ -238,7 +239,6 @@ export async function createE2EStack({ appDir, databaseName }) {
   }
 
   return {
-    appDir,
     appPort,
     backendDir,
     backendUrl,

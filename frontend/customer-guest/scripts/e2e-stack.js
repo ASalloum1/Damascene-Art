@@ -16,10 +16,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startVisualSearchStandIn } from './visual-search-stand-in.js';
 import { CHATBOT_STAND_IN_KEY, startChatbotStandIn } from './chatbot-stand-in.js';
-import { createE2EStack } from '../../e2e-stack.mjs';
+import { SCENE_SERVICE_API_KEY, createE2EStack } from '../../e2e-stack.mjs';
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const stack = await createE2EStack({ appDir, databaseName: 'e2e.sqlite' });
+const stack = await createE2EStack({ databaseName: 'e2e.sqlite' });
 const { appPort, fail } = stack;
 
 // A stand-in for the scene-generation service, so the scene editor (path C) runs through the
@@ -33,7 +33,7 @@ const sceneService = createHttpServer(async (request, response) => {
   const chunks = [];
   for await (const chunk of request) chunks.push(chunk);
   response.setHeader('content-type', 'application/json');
-  if (request.headers['x-api-key'] !== 'e2e-scene-key') {
+  if (request.headers['x-api-key'] !== SCENE_SERVICE_API_KEY) {
     response.writeHead(403).end(JSON.stringify({ error: 'invalid test key' }));
     return;
   }
@@ -71,7 +71,7 @@ await stack.startBackend({
     // limit (10 a minute) would turn later logins into 429s.
     PORTAL_LOGIN_PER_MINUTE: '60',
     SCENE_SERVICE_URL: sceneServiceUrl,
-    SCENE_SERVICE_API_KEY: 'e2e-scene-key',
+    SCENE_SERVICE_API_KEY,
     // The suite generates about ten scenes as the same customer within a few minutes;
     // the production limit (5 a minute) would turn later generations into 429s.
     SCENE_CUSTOMER_EDIT_PER_MINUTE: '30',

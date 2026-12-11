@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { createE2EStack, startStaffSceneStandIn } from '../../e2e-stack.mjs';
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const stack = await createE2EStack({ appDir, databaseName: 'e2e-admin.sqlite' });
+const stack = await createE2EStack({ databaseName: 'e2e-admin.sqlite' });
 
 // The card edit window's «مشهد تسويقي» runs against the scene-generation stand-in.
 const sceneServiceEnv = await startStaffSceneStandIn(stack, {
