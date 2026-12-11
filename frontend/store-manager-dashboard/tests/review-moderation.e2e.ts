@@ -101,14 +101,14 @@ test('an online manager sees each review\'s emotion analysis while no model is w
   await expect(angry).toContainText('غضب');
   await expect(angry).toContainText('تحتاج متابعة');
   await expect(queue.getByRole('button').filter({ hasText: SEED.pendingProduct })).toContainText('بانتظار التحليل');
-  await main.getByRole('combobox', 'تصفية حسب الشعور').selectOption('anger');
+  await main.getByRole('combobox', 'تصفية حسب الشعور').selectOption({ value: 'anger' });
   await expect(queue.getByRole('button').filter({ hasText: SEED.pendingProduct })).toHaveCount(0);
   await angry.tap();
   await expect(panel.getByRole('region', 'تحليل المشاعر')).toContainText('91%');
   await expect(panel.getByText('بانتظار القرار', { exact: true })).toBeVisible();
 
   await showStoreRatings(main);
-  await main.getByRole('combobox', 'تصفية حسب الشعور').selectOption('');
+  await main.getByRole('combobox', 'تصفية حسب الشعور').selectOption({ value: '' });
   await main.getByRole('button', /^الكل/).tap();
   await expect(queue.getByRole('button').filter({ hasText: SEED.starsOnly })).toContainText('تقييم بلا نص');
   expect(await hasArabicDigits(browser)).toBe(false);

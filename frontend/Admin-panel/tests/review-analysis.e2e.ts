@@ -76,7 +76,7 @@ test('the review status and the emotion filter are independent, and follow-up ga
   await expect(row(queue, SEED.joyful)).toBeVisible();
 
   // Status and anger: only the reviews matching both.
-  await emotionFilter.selectOption('anger');
+  await emotionFilter.selectOption({ value: 'anger' });
   await expect(row(queue, SEED.angry)).toBeVisible();
   await expect(row(queue, SEED.pending)).toHaveCount(0);
   await expect(row(queue, SEED.sad)).toHaveCount(0);
@@ -93,16 +93,16 @@ test('the review status and the emotion filter are independent, and follow-up ga
   await followUp.tap();
 
   // «بانتظار التحليل» is an analysis state, not a review status.
-  await emotionFilter.selectOption('pending');
+  await emotionFilter.selectOption({ value: 'pending' });
   await expect(row(queue, SEED.pending)).toBeVisible();
   await expect(row(queue, SEED.angry)).toHaveCount(0);
 
   // Published and joy: Rama's review; a joyful review still awaiting a decision stays out.
   await main.getByRole('button', /^منشورة/).tap();
-  await emotionFilter.selectOption('joy');
+  await emotionFilter.selectOption({ value: 'joy' });
   await expect(row(queue, SEED.publishedJoy)).toBeVisible();
   await expect(row(queue, SEED.joyful)).toHaveCount(0);
-  await emotionFilter.selectOption('');
+  await emotionFilter.selectOption({ value: '' });
   await expect(row(queue, SEED.pending)).toHaveCount(0);
 });
 
@@ -142,7 +142,7 @@ test('with a model answering there is no notice, and an emotion the screen does 
   await expect(main.getByRole('status').filter({ hasText: 'التحليل غير متاح' })).toHaveCount(0);
   await expect(row(queue, SEED.joyful)).toContainText('Contempt');
   await expect(row(queue, SEED.joyful)).toContainText('تحتاج متابعة');
-  await main.getByRole('combobox', 'تصفية حسب الشعور').selectOption('contempt');
+  await main.getByRole('combobox', 'تصفية حسب الشعور').selectOption({ value: 'contempt' });
   await expect(row(queue, SEED.joyful)).toBeVisible();
   await expect(row(queue, SEED.angry)).toHaveCount(0);
 });
