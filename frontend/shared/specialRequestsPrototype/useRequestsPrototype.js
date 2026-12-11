@@ -5,13 +5,18 @@ import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import { buildStandInRequests, nextExecutionStatus, stamp } from './requestsModel.js';
 import { appHref, readVariant, setPrototypeParams, useLocationSearch } from './prototypeUrl.js';
 
-// Round 2 (owner, 11 Dec 2026): the board (C) was approved and stays as the inbox.
+// Round 2 (owner, 11 Dec 2026): the board (C) was approved and stays as the inbox; the
+// log page («السجلّ») has three variants for the owner to choose from. One switcher
+// lists all four, and the page shows the board or the log by the variant.
 export const BOARD_VARIANT = 'C';
-export const LOG_VARIANT_KEYS = [];
+export const LOG_VARIANT_KEYS = ['1', '2', '3'];
 export const STAFF_VARIANT_KEYS = [BOARD_VARIANT, ...LOG_VARIANT_KEYS];
 
 export const STAFF_VARIANT_NAMES = {
   C: { ar: 'لوحة الطلبات (معتمدة)', en: 'Request board (approved)' },
+  1: { ar: 'السجلّ 1: جدول الفترة', en: 'Log 1: period table' },
+  2: { ar: 'السجلّ 2: مخطط الفترات', en: 'Log 2: period chart' },
+  3: { ar: 'السجلّ 3: دفتر الفترات', en: 'Log 3: period ledger' },
 };
 
 export const isLogVariant = (key) => LOG_VARIANT_KEYS.includes(key);
@@ -59,11 +64,11 @@ function rememberedVariant() {
 /** Forgets the remembered variant and drops the prototype params from the URL. */
 export function exitPrototype() {
   try { window.sessionStorage.removeItem(SESSION_KEY); } catch { /* nothing remembered */ }
-  setPrototypeParams({ variant: null, request: null, 'requests-state': null });
+  setPrototypeParams({ variant: null, request: null, 'requests-state': null, 'log-period': null });
 }
 
 /**
- * @returns {null | { variant: 'C', state: string, requestKey: string | null, fromUrl: boolean }}
+ * @returns {null | { variant: 'C'|'1'|'2'|'3', state: string, requestKey: string | null, logPeriod: string | null, fromUrl: boolean }}
  */
 export function useStaffRequestsPrototype() {
   const search = useLocationSearch();
@@ -77,12 +82,16 @@ export function useStaffRequestsPrototype() {
       variant,
       state: params.get('requests-state') || 'ok',
       requestKey: params.get('request'),
+      logPeriod: params.get('log-period'),
       fromUrl: Boolean(fromUrl),
     };
   }, [search]);
 }
 
 export const setRequestsState = (value) => setPrototypeParams({ 'requests-state': value === 'ok' ? null : value });
+
+/** The log's period stays in the URL, so it survives switching between the log variants. */
+export const setLogPeriod = (key) => setPrototypeParams({ 'log-period': key });
 
 /** Opens one request through the URL, the way a notification link would. */
 export const openRequestParam = (key) => setPrototypeParams({ request: key });
