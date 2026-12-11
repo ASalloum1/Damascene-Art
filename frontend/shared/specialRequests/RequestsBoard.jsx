@@ -10,7 +10,7 @@
 //
 // Seams: a button whose action has no handler renders disabled (see useRequestActions).
 // SEAM(#260) the stage step, accept, reject, the execution steps and collected amounts.
-// SEAM(#262) «الرسائل». SEAM(#259) the type filter counts wholesale requests once they exist.
+// SEAM(#262) «الرسائل». The type chips filter and count custom and wholesale requests (#259).
 
 import { useMemo, useState } from 'react';
 import {
