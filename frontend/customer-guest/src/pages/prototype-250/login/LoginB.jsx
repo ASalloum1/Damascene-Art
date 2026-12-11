@@ -1,4 +1,14 @@
-// Placeholder until the variant is built.
-export default function LoginB() {
-  return <p style={{ padding: 48, textAlign: 'center' }}>LoginB</p>;
+// #250 sign-in, variant B «لوحة مقسومة / Split panel».
+import { useAccountLanguage } from '../format.js';
+import { AUTH_COPY } from './authCopy.js';
+import { AuthSplitFrame } from './AuthSplitFrame.jsx';
+import { LoginForm } from './LoginForm.jsx';
+
+export default function LoginB(props) {
+  const { lang } = useAccountLanguage();
+  return (
+    <AuthSplitFrame line={AUTH_COPY[lang].loginLine}>
+      <LoginForm {...props} variant="B" />
+    </AuthSplitFrame>
+  );
 }

@@ -1,0 +1,190 @@
+/* Form internals shared by the #250 sign-in and register variants B and C. */
+
+.heading {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-black);
+  line-height: 1.25;
+  color: var(--color-navy);
+  margin: 0;
+  text-wrap: balance;
+}
+
+.lede {
+  margin-block: var(--space-2) 0;
+  font-size: var(--font-size-base);
+  line-height: 1.7;
+  color: var(--color-stone-mid);
+  max-width: 46ch;
+}
+
+.form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.fields {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.twoCol {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.fieldset {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.fieldset + .fieldset {
+  padding-block-start: var(--space-5);
+  border-block-start: 1px solid var(--color-cream-mid);
+}
+
+/* Floated, the legend leaves the fieldset's border and becomes an ordinary grid item. */
+.legend {
+  float: inline-start;
+  inline-size: 100%;
+  padding: 0;
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-navy);
+}
+
+/* English email and password text reads left to right in either page direction. */
+.form input[type="email"],
+.form input[type="password"],
+.form input[type="tel"] {
+  direction: ltr;
+  text-align: start;
+}
+
+.form:lang(ar) input[type="email"],
+.form:lang(ar) input[type="password"],
+.form:lang(ar) input[type="tel"] {
+  text-align: end;
+}
+
+.remember {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding-block: var(--space-1);
+  cursor: pointer;
+  color: var(--color-navy);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.remember input {
+  inline-size: 18px;
+  block-size: 18px;
+  margin-block-start: 2px;
+  accent-color: var(--color-gold);
+  cursor: pointer;
+  flex: none;
+}
+
+.rememberHint {
+  display: block;
+  margin-block-start: 2px;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  color: var(--color-stone-mid);
+}
+
+.submit {
+  min-height: 48px;
+}
+
+.links {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-stone-mid);
+}
+
+.linkButton {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-gold-dark);
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.linkButton:hover {
+  color: var(--color-navy);
+}
+
+.linkButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+}
+
+.noticeError {
+  composes: notice;
+  border: 1px solid color-mix(in srgb, var(--color-error), transparent 55%);
+  background: color-mix(in srgb, var(--color-error), transparent 92%);
+  color: var(--color-error);
+}
+
+.noticeInfo {
+  composes: notice;
+  border: 1px solid var(--color-cream-mid);
+  background: var(--color-cream-dark);
+  color: var(--color-navy);
+}
+
+.noticeIcon {
+  flex: none;
+  margin-block-start: 2px;
+}
+
+.noticeError a {
+  color: inherit;
+  font-weight: var(--font-weight-bold);
+  text-underline-offset: 3px;
+}
+
+.preferences {
+  margin: 0;
+}
+
+.preferences :global(.auth-preferences) {
+  margin: 0;
+}
+
+@media (max-width: 480px) {
+  .twoCol {
+    grid-template-columns: 1fr;
+  }
+
+  .heading {
+    font-size: var(--font-size-xl);
+  }
+}

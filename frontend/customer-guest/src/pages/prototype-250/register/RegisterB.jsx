@@ -1,4 +1,75 @@
-// Placeholder until the variant is built.
-export default function RegisterB() {
-  return <p style={{ padding: 48, textAlign: 'center' }}>RegisterB</p>;
+// #250 register, variant B «لوحة مقسومة بمجموعات / Split panel, grouped».
+import { Button } from '../../../components/Button.jsx';
+import { InputField } from '../../../components/InputField.jsx';
+import { rememberVariant } from '../../../prototype/prototypeParams.js';
+import { useAccountLanguage } from '../format.js';
+import { AUTH_COPY } from '../login/authCopy.js';
+import { AuthNotice } from '../login/AuthNotice.jsx';
+import { AuthSplitFrame } from '../login/AuthSplitFrame.jsx';
+import { focusFirstInvalid, registerFieldProps } from './registerFields.js';
+import { useCustomerRegister } from './useCustomerRegister.js';
+import styles from '../login/authForm.module.css';
+
+export default function RegisterB({ onNavigate }) {
+  const { lang } = useAccountLanguage();
+  const copy = AUTH_COPY[lang].register;
+  const goLogin = () => {
+    rememberVariant('login', 'B');
+    onNavigate?.('login');
+  };
+  const form = useCustomerRegister(goLogin);
+  const field = (name) => registerFieldProps(form, copy, name);
+
+  const handleSubmit = async (event) => {
+    const formElement = event.currentTarget;
+    const refused = await form.submit(event);
+    if (refused && Object.keys(refused).length > 0) focusFirstInvalid(formElement);
+  };
+
+  return (
+    <AuthSplitFrame line={AUTH_COPY[lang].registerLine}>
+      <form className={styles.form} onSubmit={handleSubmit} noValidate>
+        <header>
+          <h1 className={styles.heading}>{copy.title}</h1>
+          <p className={styles.lede}>{copy.line}</p>
+        </header>
+        {form.formError ? <AuthNotice>{copy.errors[form.formError]}</AuthNotice> : null}
+
+        <fieldset className={styles.fieldset}>
+          <legend className={styles.legend}>{copy.groups.you}</legend>
+          <div className={styles.twoCol}>
+            <InputField {...field('first_name')} />
+            <InputField {...field('last_name')} />
+          </div>
+          <InputField {...field('email')} />
+          <InputField {...field('phone')} />
+        </fieldset>
+
+        <fieldset className={styles.fieldset}>
+          <legend className={styles.legend}>{copy.groups.address}</legend>
+          <InputField {...field('address')} />
+        </fieldset>
+
+        <fieldset className={styles.fieldset}>
+          <legend className={styles.legend}>{copy.groups.password}</legend>
+          <div className={styles.twoCol}>
+            <InputField {...field('password')} />
+            <InputField {...field('password_confirmation')} />
+          </div>
+        </fieldset>
+
+        <Button type="submit" variant="primary" full loading={form.submitting} className={styles.submit}>
+          {form.submitting ? copy.submitting : copy.submit}
+        </Button>
+        <p className={styles.links}>
+          <span>
+            {copy.haveAccount}{' '}
+            <button type="button" className={styles.linkButton} onClick={goLogin} disabled={form.submitting}>
+              {copy.login}
+            </button>
+          </span>
+        </p>
+      </form>
+    </AuthSplitFrame>
+  );
 }

@@ -1,0 +1,68 @@
+.progress {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.stepHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-navy);
+}
+
+.stepHeading:focus {
+  outline: none;
+}
+
+.stepHeading:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
+}
+
+.stepCount {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-gold-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.bars {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bar,
+.barDone {
+  block-size: 4px;
+  border-radius: var(--radius-full);
+  background: var(--color-cream-mid);
+  transition: background-color var(--transition-base);
+}
+
+.barDone {
+  background: var(--color-gold);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.next {
+  flex: 1;
+  min-height: 48px;
+}
+
+.actions .back {
+  min-height: 48px;
+  color: var(--color-gold-dark);
+}
