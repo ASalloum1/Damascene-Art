@@ -60,13 +60,13 @@ jobs:
         run: npm run lint
 
       # frontend/shared has no package of its own (#243): lint it with the Admin panel's ESLint
-      # and config, whose React hooks rules apply to its .js/.jsx files, and run its unit tests
-      # with the staff session tests. tests/e2e-reverb-lifecycle.test.mjs needs a running stack;
+      # and its own config (Admin-panel/eslint.shared.config.js: recommended and React hooks rules
+      # on .js, .jsx and .mjs), and run its unit tests with the staff session tests. tests/e2e-reverb-lifecycle.test.mjs needs a running stack;
       # the E2E jobs run it as `npm run test:reverb-lifecycle`.
       - name: Lint shared code
         if: ${{ matrix.app == 'Admin-panel' && !cancelled() && steps.install.outcome == 'success' }}
         working-directory: frontend
-        run: Admin-panel/node_modules/.bin/eslint --config Admin-panel/eslint.config.js shared
+        run: Admin-panel/node_modules/.bin/eslint --config Admin-panel/eslint.shared.config.js shared
 
       - name: Shared unit tests
         if: ${{ matrix.app == 'Admin-panel' && !cancelled() && steps.install.outcome == 'success' }}
