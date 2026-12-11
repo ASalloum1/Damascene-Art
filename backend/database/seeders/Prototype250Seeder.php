@@ -43,6 +43,8 @@ class Prototype250Seeder extends Seeder
             ['status' => 'processing', 'days_ago' => 9, 'lines' => [[7, 1]], 'shipping_type' => 'standard'],
             ['status' => 'pending', 'days_ago' => 1, 'lines' => [[8, 1], [9, 1], [10, 1]], 'shipping_type' => 'standard'],
             ['status' => 'cancelled', 'days_ago' => 40, 'lines' => [[11, 1]], 'shipping_type' => 'economy'],
+            // Delivered with no store rating, so «طلباتي» shows the approved rating action (#96, D-C).
+            ['status' => 'completed', 'days_ago' => 20, 'lines' => [[3, 1]], 'shipping_type' => 'standard'],
         ];
 
         foreach ($orders as $index => $order) {
@@ -59,7 +61,7 @@ class Prototype250Seeder extends Seeder
                 'placed_at' => $placedAt,
                 'total_price_before_coupon' => $total,
                 'total_price_after_coupon' => $total,
-                'shipped_at' => $order['status'] === 'shipped' ? $placedAt->copy()->addDay() : null,
+                'shipped_at' => in_array($order['status'], ['shipped', 'completed'], true) ? $placedAt->copy()->addDay() : null,
                 'cancelled_at' => $order['status'] === 'cancelled' ? $placedAt->copy()->addDay() : null,
             ]);
 
