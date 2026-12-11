@@ -1,0 +1,34 @@
+{
+  "card": {
+    "balance": "2,550 $",
+    "openingPlusIn": "3,000 $",
+    "out": "-450 $",
+    "storesCash": "400 $"
+  },
+  "storesCashOnPage": "400.00 $",
+  "management": {
+    "id": 1,
+    "name": "خزينة الإدارة",
+    "balance": "2550.00",
+    "today": {
+      "business_date": "2026-12-11",
+      "opening_balance": "0.00",
+      "incoming_amount": "3000.00",
+      "outgoing_amount": "450.00"
+    }
+  },
+  "sites": [
+    {
+      "store": "المتجر الإلكتروني",
+      "balance": "-100.00"
+    },
+    {
+      "store": "Damascene Art Downtown",
+      "balance": "500.00"
+    },
+    {
+      "store": "Damascene Art Coast",
+      "balance": "0.00"
+    }
+  ]
+}

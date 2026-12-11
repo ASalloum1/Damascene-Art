@@ -1,0 +1,1471 @@
+{
+  "branchStatusBeforeCount": "",
+  "branchPopupStatusAfterSave": "",
+  "branchStatusAfterCount": "",
+  "branchStatusAfterLaterMovement": "",
+  "prepare": [
+    "ok   admin: deposit 3000",
+    "ok   online: pays Downtown 60",
+    "ok   online: pays Downtown 40",
+    "ok   branch: count cash with a 10 shortfall",
+    "ok   admin: funds Downtown 300 after the count",
+    "ok   branch: status after a later movement"
+  ],
+  "branch-ref": {
+    "cells": {
+      "AL-D": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "rtl",
+        "outline": [
+          "a: انتقل إلى المحتوى",
+          "h1: الرئيسية · فرع الميدان",
+          "button: كشف خزينة الفرع",
+          "button: تسجيل العدّ الفعلي",
+          "h2: بانتظارك",
+          "button: الكل 4",
+          "button: دفعات 1",
+          "button: تحويلات 2",
+          "button: تجهيز أونلاين 1",
+          "button: ST-0041 دفعة بانتظار الاستلام 12:45 عدّ واستلام دفعة تسديد من الأونلاين مرسلة بقيمة 200 $ ",
+          "button: TR-0208 تحويل بانتظار الإرسال 13:15 صندوق موزاييك يدوي (DA-518) الكمية: 2 قطعة · الوجهة: ف",
+          "button: ORD-2026-419 تجهيز للأونلاين 13:50 مزهرية زجاج منفوخ (DA-412) الكمية: 1 قطعة محجوزة من مخز",
+          "button: TR-0205 تحويل وارد للعدّ 11:45 إبريق نحاس منقوش (DA-318) الكمية المرسلة: 4 قطع من المستودع"
+        ]
+      },
+      "AD-D": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "rtl"
+      },
+      "EL-D": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "ltr"
+      },
+      "ED-D": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "ltr",
+        "outline": [
+          "a: انتقل إلى المحتوى",
+          "h1: Al-Midan Branch: Home",
+          "button: Branch Treasury Statement",
+          "button: Record Cash Count",
+          "h2: Waiting for You",
+          "button: All 4",
+          "button: Settlements 1",
+          "button: Transfers 2",
+          "button: Online Handoff 1",
+          "button: ST-0041 Settlement Awaiting Receipt 12:45 Count & confirm settlement from Online $200 disp",
+          "button: TR-0208 Transfer Awaiting Dispatch 13:15 Handmade Mosaic Box (DA-518) Qty: 2 units · Desti",
+          "button: ORD-2026-419 Online Allocation Handoff 13:50 Blown Glass Vase (DA-412) Qty: 1 unit reserve",
+          "button: TR-0205 Incoming Transfer to Count 11:45 Engraved Brass Pitcher (DA-318) Sent: 4 units fro"
+        ]
+      },
+      "AL-P": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "rtl"
+      },
+      "AD-P": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "rtl"
+      },
+      "EL-P": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "ltr"
+      },
+      "ED-P": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "ltr"
+      }
+    },
+    "header": {
+      "goldBarBefore": "55px",
+      "goldBarAfterHover": "155px",
+      "style": {
+        "bg": "rgb(26, 31, 58)",
+        "radius": "14px",
+        "borderTop": "3px rgb(200, 164, 90)"
+      },
+      "reducedMotionRule": true
+    },
+    "taskSections": [],
+    "taskTitles": [
+      "عدّ واستلام دفعة تسديد من الأونلاين",
+      "صندوق موزاييك يدوي (DA-518)",
+      "مزهرية زجاج منفوخ (DA-412)",
+      "إبريق نحاس منقوش (DA-318)"
+    ],
+    "chips": [
+      "الكل\n4",
+      "دفعات\n1",
+      "تحويلات\n2",
+      "تجهيز أونلاين\n1"
+    ],
+    "chipCounts": [
+      {
+        "chip": "الكل 4",
+        "pressed": "true",
+        "visibleTasks": 4
+      },
+      {
+        "chip": "دفعات 1",
+        "pressed": "true",
+        "visibleTasks": 1
+      },
+      {
+        "chip": "تحويلات 2",
+        "pressed": "true",
+        "visibleTasks": 2
+      },
+      {
+        "chip": "تجهيز أونلاين 1",
+        "pressed": "true",
+        "visibleTasks": 1
+      }
+    ],
+    "movementsDefaultExpanded": "false",
+    "movementsToggleText": "حركات الخزينة النقدية اليوم 6 حركة النقد الداخلة والخارجة من الأقدم إلى الأحدث لتفسير رصيد الخزينة وفروقات العدّ (مستقلة عن «السجل اليومي» للمخزون)",
+    "movementItems": [
+      "8 فواتير بيع حضوري صباحية POS-876..883 · 10:15 +920 $",
+      "استلام دفعة تسديد من المتجر الإلكتروني (تُضاف لداخل الخزينة) ST-0038 · 10:40 +100 $",
+      "دفعة فاتورة مورّد نحاسيات ومصاريف تشغيل VND-044 · 11:30 -215 $",
+      "مرتجع بيع حضوري للفرع RET-308 · 12:05 -45 $",
+      "مرتجع طلب أونلاين مدفوع من خزينة الفرع (يثبت مستحقاً على الأونلاين) RET-310 · 13:20 -120 $",
+      "فاتورة بيع حضوري (بعد المفاصلة) POS-884 · 14:10 +260 $"
+    ],
+    "firstTaskActions": [
+      "تأكيد الاستلام"
+    ],
+    "taskRoundTrip": {
+      "label": "تأكيد الاستلام",
+      "navigatedTo": null,
+      "openedDialog": false,
+      "backOnHome": true
+    },
+    "popups": {
+      "statement": {
+        "geometry": {
+          "modal": "true",
+          "x": 380,
+          "y": 54,
+          "w": 680,
+          "h": 792,
+          "vw": 1440,
+          "vh": 900
+        },
+        "focusInsideOnOpen": true,
+        "tabEscapes": 0,
+        "outline": [
+          "h2: تدقيق وكشف خزينة: فرع الميدان",
+          "button: إغلاق النافذة المنبثقة",
+          "h3: 1. الحسابات اليومية للفرع نفسه",
+          "h3: 2. حركات الأونلاين مع الفرع اليوم",
+          "button: حفظ العدّ الفعلي",
+          "button: حركات الخزينة النقدية اليوم 6 حركة النقد الداخلة والخارجة من الأقدم إلى الأحدث لتفسير رصيد"
+        ],
+        "digitsArabicIndic": false,
+        "escapeCloses": true,
+        "focusReturnsToOpener": true,
+        "closeButtonLabel": "إغلاق النافذة المنبثقة",
+        "closeButtonCloses": true,
+        "outsideClickCloses": true
+      },
+      "cashcount": {
+        "geometry": {
+          "modal": "true",
+          "x": 440,
+          "y": 233,
+          "w": 560,
+          "h": 434,
+          "vw": 1440,
+          "vh": 900
+        },
+        "focusInsideOnOpen": true,
+        "tabEscapes": 0,
+        "outline": [
+          "h2: تسجيل العدّ الفعلي للخزينة",
+          "button: إغلاق النافذة المنبثقة",
+          "button: حفظ العدّ الفعلي"
+        ],
+        "digitsArabicIndic": false,
+        "escapeCloses": true,
+        "focusReturnsToOpener": true,
+        "closeButtonLabel": "إغلاق النافذة المنبثقة",
+        "closeButtonCloses": true,
+        "outsideClickCloses": true
+      }
+    }
+  },
+  "branch-app": {
+    "cells": {
+      "AL-D": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "rtl",
+        "outline": [
+          "a: انتقل إلى المحتوى",
+          "h1: الرئيسية",
+          "button: 9",
+          "button: S Store Manager One مدير الفرع",
+          "h1: الرئيسية · Damascene Art Downtown",
+          "button: كشف خزينة الفرع",
+          "button: تسجيل العدّ الفعلي",
+          "h2: بانتظارك",
+          "button: الكل 3",
+          "button: دفعات 2",
+          "button: تحويلات 0",
+          "button: تجهيز أونلاين 1",
+          "button: BS-0002 دفعة بانتظار الاستلام 17:01 عدّ واستلام دفعة تسديد من الأونلاين مرسلة بقيمة 40.00 ",
+          "button: BS-0001 دفعة بانتظار الاستلام 17:00 عدّ واستلام دفعة تسديد من الأونلاين مرسلة بقيمة 60.00 ",
+          "button: DA-E2E-70-001 تجهيز للأونلاين 17:00 Fulfillment Test Bowl الكمية: 1 قطعة محجوزة من مخزون ا"
+        ]
+      },
+      "AD-D": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "rtl"
+      },
+      "EL-D": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "ltr"
+      },
+      "ED-D": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "ltr",
+        "outline": [
+          "a: انتقل إلى المحتوى",
+          "h1: Home",
+          "button: 9",
+          "button: S Store Manager One Branch Manager",
+          "h1: Damascene Art Downtown: Home",
+          "button: Branch Treasury Statement",
+          "button: Record Cash Count",
+          "h2: Waiting for You",
+          "button: All 3",
+          "button: Settlements 2",
+          "button: Transfers 0",
+          "button: Online Handoff 1",
+          "button: BS-0002 Settlement Awaiting Receipt 17:01 Count & confirm settlement from Online Dispatche",
+          "button: BS-0001 Settlement Awaiting Receipt 17:00 Count & confirm settlement from Online Dispatche",
+          "button: DA-E2E-70-001 Online Allocation Handoff 17:00 Fulfillment Test Bowl Qty: 1 unit(s) reserve"
+        ]
+      },
+      "AL-P": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "rtl"
+      },
+      "AD-P": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "rtl"
+      },
+      "EL-P": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "ltr"
+      },
+      "ED-P": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "ltr"
+      }
+    },
+    "header": {
+      "goldBarBefore": "55px",
+      "goldBarAfterHover": "155px",
+      "style": {
+        "bg": "rgb(26, 31, 58)",
+        "radius": "14px",
+        "borderTop": "3px rgb(200, 164, 90)"
+      },
+      "reducedMotionRule": true
+    },
+    "taskSections": [],
+    "taskTitles": [
+      "عدّ واستلام دفعة تسديد من الأونلاين",
+      "عدّ واستلام دفعة تسديد من الأونلاين",
+      "Fulfillment Test Bowl"
+    ],
+    "chips": [
+      "الكل\n3",
+      "دفعات\n2",
+      "تحويلات\n0",
+      "تجهيز أونلاين\n1"
+    ],
+    "chipCounts": [
+      {
+        "chip": "الكل 3",
+        "pressed": "true",
+        "visibleTasks": 3
+      },
+      {
+        "chip": "دفعات 2",
+        "pressed": "true",
+        "visibleTasks": 2
+      },
+      {
+        "chip": "تحويلات 0",
+        "pressed": "true",
+        "visibleTasks": 0
+      },
+      {
+        "chip": "تجهيز أونلاين 1",
+        "pressed": "true",
+        "visibleTasks": 1
+      }
+    ],
+    "movementsDefaultExpanded": "false",
+    "movementsToggleText": "حركات الخزينة النقدية اليوم 3 حركة النقد الداخلة والخارجة من الأقدم إلى الأحدث لتفسير رصيد الخزينة وفروقات العدّ (مستقلة عن «السجل اليومي» للمخزون)",
+    "movementItems": [
+      "رصيد نقدي افتتاحي مسجّل OPENING_CASH-3 · 17:00 +500 $",
+      "دفع مرتجع طلب أونلاين RET-1 · 17:00 -300 $",
+      "تغذية من خزينة الإدارة تغذية من خزينة الإدارة SF-00000001 · 17:02 · Admin User +300 $"
+    ],
+    "firstTaskActions": [
+      "تأكيد الاستلام",
+      "فتح السجل"
+    ],
+    "taskRoundTrip": {
+      "label": "تأكيد الاستلام",
+      "navigatedTo": null,
+      "openedDialog": false,
+      "backOnHome": true
+    },
+    "popups": {
+      "statement": {
+        "geometry": {
+          "modal": "true",
+          "x": 380,
+          "y": 54,
+          "w": 680,
+          "h": 792,
+          "vw": 1440,
+          "vh": 900
+        },
+        "focusInsideOnOpen": true,
+        "tabEscapes": 0,
+        "outline": [
+          "h2: تدقيق وكشف خزينة: Damascene Art Downtown",
+          "button: إغلاق النافذة المنبثقة",
+          "h3: 1. الحسابات اليومية للفرع نفسه",
+          "h3: 2. حركات الأونلاين مع الفرع اليوم",
+          "h3: حركات الإدارة على الخزينة اليوم",
+          "button: حفظ العدّ الفعلي",
+          "button: حركات الخزينة النقدية اليوم 4 حركة النقد الداخلة والخارجة من الأقدم إلى الأحدث لتفسير رصيد"
+        ],
+        "digitsArabicIndic": false,
+        "escapeCloses": true,
+        "focusReturnsToOpener": true,
+        "closeButtonLabel": "إغلاق النافذة المنبثقة",
+        "closeButtonCloses": true,
+        "outsideClickCloses": true
+      },
+      "cashcount": {
+        "geometry": {
+          "modal": "true",
+          "x": 440,
+          "y": 211,
+          "w": 560,
+          "h": 478,
+          "vw": 1440,
+          "vh": 900
+        },
+        "focusInsideOnOpen": true,
+        "tabEscapes": 0,
+        "outline": [
+          "h2: تسجيل العدّ الفعلي للخزينة",
+          "button: إغلاق النافذة المنبثقة",
+          "button: حفظ العدّ الفعلي"
+        ],
+        "digitsArabicIndic": false,
+        "escapeCloses": true,
+        "focusReturnsToOpener": true,
+        "closeButtonLabel": "إغلاق النافذة المنبثقة",
+        "closeButtonCloses": true,
+        "outsideClickCloses": true
+      }
+    }
+  },
+  "online-ref": {
+    "cells": {
+      "AL-D": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "rtl",
+        "outline": [
+          "a: انتقل إلى المحتوى",
+          "h1: الرئيسية · المتجر الإلكتروني",
+          "button: فتح كشف الخزينة والعدّ الفعلي",
+          "button: تسديد مستحقات الفروع",
+          "h2: بانتظارك",
+          "button: الكل 5",
+          "button: قطع واردة 1",
+          "button: جاهز للشحن 2",
+          "button: مراجعة منتجات 1",
+          "button: تسديد فروع 1",
+          "button: ORD-2026-417 قطع واردة للعدّ 13:40 صينية نحاس دمشقي (DA-211) الكمية: 2 قطعة مرسلة من فرع ا",
+          "button: ORD-2026-412 جاهز للشحن 14:05 طلب زبون مكتمل التجميع · دمشق (المالكي) 3 أصناف مستلمة بالكا",
+          "button: ORD-2026-415 جاهز للشحن 12:55 طلب زبون مكتمل التجميع · حلب 1 صنف من مخزون الأونلاين · قيمة",
+          "button: REQ-1042 مراجعة طلب منتج 11:20 طلب تعديل بطاقة منتج · صندوق موزاييك يدوي مقترح تحديث السعر",
+          "button: SET-BAB تسديد مستحق فرع 10:40 مستحق متاح للتسديد لفرع باب توما المتاح للتسديد 240 $ (يُستث",
+          "h2: تفصيل مستحقات الفروع على الأونلاين",
+          "th: الفرع",
+          "th: إجمالي المستحق",
+          "th: متاح للتسديد",
+          "th: بالطريق",
+          "th: قيد التحقق",
+          "th: إجراء",
+          "button: إرسال دفعة",
+          "button: إرسال دفعة",
+          "button: إرسال دفعة"
+        ]
+      },
+      "AD-D": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "rtl"
+      },
+      "EL-D": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "ltr"
+      },
+      "ED-D": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "ltr",
+        "outline": [
+          "a: انتقل إلى المحتوى",
+          "h1: Online Store: Home",
+          "button: Treasury & Cash Count",
+          "button: Settle Branch Receivables",
+          "h2: Waiting for You",
+          "button: All 5",
+          "button: Incoming 1",
+          "button: Ready to Ship 2",
+          "button: Product Reviews 1",
+          "button: Settlements 1",
+          "button: ORD-2026-417 Incoming Items to Count 13:40 Damascene Brass Tray (DA-211) Qty: 2 units sent",
+          "button: ORD-2026-412 Ready to Ship 14:05 Assembled Customer Order · Damascus (Al-Malki) 3 items fu",
+          "button: ORD-2026-415 Ready to Ship 12:55 Assembled Customer Order · Aleppo 1 item from Online stoc",
+          "button: REQ-1042 Product Request Review 11:20 Product Edit Request · Handmade Mosaic Box Proposed ",
+          "button: SET-BAB Branch Settlement Due 10:40 Available receivable for Bab Touma Branch $240 availab",
+          "h2: Branch Receivables Breakdown",
+          "th: Branch",
+          "th: Total Receivable",
+          "th: Available to Settle",
+          "th: In Transit",
+          "th: Under Verification",
+          "th: Action",
+          "button: Send Payment",
+          "button: Send Payment",
+          "button: Send Payment"
+        ]
+      },
+      "AL-P": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "rtl"
+      },
+      "AD-P": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "rtl"
+      },
+      "EL-P": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "ltr"
+      },
+      "ED-P": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "ltr"
+      }
+    },
+    "header": {
+      "goldBarBefore": "55px",
+      "goldBarAfterHover": "155px",
+      "style": {
+        "bg": "rgb(26, 31, 58)",
+        "radius": "14px",
+        "borderTop": "3px rgb(200, 164, 90)"
+      },
+      "reducedMotionRule": true
+    },
+    "taskSections": [],
+    "taskTitles": [
+      "صينية نحاس دمشقي (DA-211)",
+      "طلب زبون مكتمل التجميع · دمشق (المالكي)",
+      "طلب زبون مكتمل التجميع · حلب",
+      "طلب تعديل بطاقة منتج · صندوق موزاييك يدوي",
+      "مستحق متاح للتسديد لفرع باب توما"
+    ],
+    "chips": [
+      "الكل\n5",
+      "قطع واردة\n1",
+      "جاهز للشحن\n2",
+      "مراجعة منتجات\n1",
+      "تسديد فروع\n1"
+    ],
+    "chipCounts": [
+      {
+        "chip": "الكل 5",
+        "pressed": "true",
+        "visibleTasks": 5
+      },
+      {
+        "chip": "قطع واردة 1",
+        "pressed": "true",
+        "visibleTasks": 1
+      },
+      {
+        "chip": "جاهز للشحن 2",
+        "pressed": "true",
+        "visibleTasks": 2
+      },
+      {
+        "chip": "مراجعة منتجات 1",
+        "pressed": "true",
+        "visibleTasks": 1
+      },
+      {
+        "chip": "تسديد فروع 1",
+        "pressed": "true",
+        "visibleTasks": 1
+      }
+    ],
+    "movementsDefaultExpanded": "false",
+    "movementsToggleText": "حركات الخزينة النقدية اليوم 5 حركة النقد الداخلة والخارجة من الأقدم إلى الأحدث لتفسير رصيد الخزينة وفروقات العدّ (مستقلة عن «السجل اليومي» للمخزون)",
+    "movementItems": [
+      "مصاريف الأونلاين اليوم (شركة الشحن والتغليف) EXP-118 · 10:30 -200 $",
+      "تحصيل 13 طلب أونلاين (بعد الكوبونات) ORD-2026-399..411 · 11:15 +2,110 $",
+      "تسديد لفرع الميدان (ST-0041 · بالطريق) ST-0041 · 12:45 -200 $",
+      "إرجاع طلب أونلاين مباشر عبر الشحن RET-312 · 13:00 -90 $",
+      "تحصيل طلب أونلاين مؤكد (3 أصناف) ORD-2026-412 · 14:20 +340 $"
+    ],
+    "firstTaskActions": [
+      "تأكيد العدّ والاستلام"
+    ],
+    "taskRoundTrip": {
+      "label": "تأكيد العدّ والاستلام",
+      "navigatedTo": null,
+      "openedDialog": false,
+      "backOnHome": true
+    },
+    "popups": {
+      "statement": {
+        "geometry": {
+          "modal": "true",
+          "x": 380,
+          "y": 54,
+          "w": 680,
+          "h": 792,
+          "vw": 1440,
+          "vh": 900
+        },
+        "focusInsideOnOpen": true,
+        "tabEscapes": 0,
+        "outline": [
+          "h2: تدقيق وكشف خزينة: المتجر الإلكتروني",
+          "button: إغلاق النافذة المنبثقة",
+          "h3: 1. الحسابات اليومية الخاصة بمدير الأونلاين",
+          "h3: 2. تسديدات الأونلاين المدفوعة للفروع اليوم",
+          "button: حفظ العدّ الفعلي",
+          "button: حركات الخزينة النقدية اليوم 5 حركة النقد الداخلة والخارجة من الأقدم إلى الأحدث لتفسير رصيد"
+        ],
+        "digitsArabicIndic": false,
+        "escapeCloses": true,
+        "focusReturnsToOpener": true,
+        "closeButtonLabel": "إغلاق النافذة المنبثقة",
+        "closeButtonCloses": true,
+        "outsideClickCloses": true
+      },
+      "receivables": {
+        "geometry": {
+          "modal": "true",
+          "x": 440,
+          "y": 182,
+          "w": 560,
+          "h": 536,
+          "vw": 1440,
+          "vh": 900
+        },
+        "focusInsideOnOpen": true,
+        "tabEscapes": 0,
+        "outline": [
+          "h2: مستحقات الفروع ودفعات التسديد",
+          "button: إغلاق النافذة المنبثقة",
+          "h3: دفع وإرسال دفعة تسديد جديدة",
+          "button: تأكيد الدفع والإرسال"
+        ],
+        "digitsArabicIndic": false,
+        "escapeCloses": true,
+        "focusReturnsToOpener": true,
+        "closeButtonLabel": "إغلاق النافذة المنبثقة",
+        "closeButtonCloses": true,
+        "outsideClickCloses": true
+      }
+    }
+  },
+  "online-app": {
+    "cells": {
+      "AL-D": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "rtl",
+        "outline": [
+          "a: انتقل إلى المحتوى",
+          "h1: الرئيسية",
+          "button: 1",
+          "button: O Online Manager مدير الأونلاين",
+          "h1: الرئيسية · المتجر الإلكتروني",
+          "button: فتح كشف الخزينة والعدّ الفعلي",
+          "button: تسديد مستحقات الفروع",
+          "h2: بانتظارك",
+          "button: الكل 5",
+          "button: قطع واردة 1",
+          "button: جاهز للشحن 0",
+          "button: مراجعة منتجات 3",
+          "button: تسديد فروع 1",
+          "button: DA-E2E-70-001 قطع واردة للعدّ 17:00 Fulfillment Test Bowl الكمية: 1 قطعة مرسلة من المستودع",
+          "button: REQ-3 مراجعة طلب منتج 17:00 E2E Pending Online Brass Tray طلب مراجعة من Damascene Art Down",
+          "button: REQ-2 مراجعة طلب منتج 17:00 Mosaic Mirror طلب مراجعة من المتجر الإلكتروني",
+          "button: REQ-1 مراجعة طلب منتج 17:00 Mosaic Mirror طلب مراجعة من Damascene Art Downtown",
+          "button: SET-3 تسديد مستحق فرع 17:08 مستحق متاح للتسديد لـDamascene Art Downtown المتاح للتسديد 200",
+          "h2: تفصيل مستحقات الفروع على الأونلاين",
+          "th: الفرع",
+          "th: إجمالي المستحق",
+          "th: متاح للتسديد",
+          "th: بالطريق",
+          "th: قيد التحقق",
+          "th: إجراء",
+          "button: إرسال دفعة",
+          "button: إرسال دفعة"
+        ]
+      },
+      "AD-D": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "rtl"
+      },
+      "EL-D": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "ltr"
+      },
+      "ED-D": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "ltr",
+        "outline": [
+          "a: انتقل إلى المحتوى",
+          "h1: Home",
+          "button: 1",
+          "button: O Online Manager Online Manager",
+          "h1: المتجر الإلكتروني: Home",
+          "button: Treasury & Cash Count",
+          "button: Settle Branch Receivables",
+          "h2: Waiting for You",
+          "button: All 5",
+          "button: Incoming 1",
+          "button: Ready to Ship 0",
+          "button: Product Reviews 3",
+          "button: Settlements 1",
+          "button: DA-E2E-70-001 Incoming Items to Count 17:00 Fulfillment Test Bowl Qty: 1 unit(s) sent from",
+          "button: REQ-3 Product Request Review 17:00 E2E Pending Online Brass Tray Pending catalog review fr",
+          "button: REQ-2 Product Request Review 17:00 Mosaic Mirror Pending catalog review from المتجر الإلكت",
+          "button: REQ-1 Product Request Review 17:00 Mosaic Mirror Pending catalog review from Damascene Art",
+          "button: SET-3 Branch Settlement Due 17:09 Available receivable for Damascene Art Downtown $200.00 ",
+          "h2: Branch Receivables Breakdown",
+          "th: Branch",
+          "th: Total Receivable",
+          "th: Available to Settle",
+          "th: In Transit",
+          "th: Under Verification",
+          "th: Action",
+          "button: Send Payment",
+          "button: Send Payment"
+        ]
+      },
+      "AL-P": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "rtl"
+      },
+      "AD-P": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "rtl"
+      },
+      "EL-P": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "ltr"
+      },
+      "ED-P": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "ltr"
+      }
+    },
+    "header": {
+      "goldBarBefore": "55px",
+      "goldBarAfterHover": "155px",
+      "style": {
+        "bg": "rgb(26, 31, 58)",
+        "radius": "14px",
+        "borderTop": "3px rgb(200, 164, 90)"
+      },
+      "reducedMotionRule": true
+    },
+    "taskSections": [],
+    "taskTitles": [
+      "Fulfillment Test Bowl",
+      "E2E Pending Online Brass Tray",
+      "Mosaic Mirror",
+      "Mosaic Mirror",
+      "مستحق متاح للتسديد لـDamascene Art Downtown"
+    ],
+    "chips": [
+      "الكل\n5",
+      "قطع واردة\n1",
+      "جاهز للشحن\n0",
+      "مراجعة منتجات\n3",
+      "تسديد فروع\n1"
+    ],
+    "chipCounts": [
+      {
+        "chip": "الكل 5",
+        "pressed": "true",
+        "visibleTasks": 5
+      },
+      {
+        "chip": "قطع واردة 1",
+        "pressed": "true",
+        "visibleTasks": 1
+      },
+      {
+        "chip": "جاهز للشحن 0",
+        "pressed": "true",
+        "visibleTasks": 0
+      },
+      {
+        "chip": "مراجعة منتجات 3",
+        "pressed": "true",
+        "visibleTasks": 3
+      },
+      {
+        "chip": "تسديد فروع 1",
+        "pressed": "true",
+        "visibleTasks": 1
+      }
+    ],
+    "movementsDefaultExpanded": "false",
+    "movementsToggleText": "حركات الخزينة النقدية اليوم 3 حركة النقد الداخلة والخارجة من الأقدم إلى الأحدث لتفسير رصيد الخزينة وفروقات العدّ (مستقلة عن «السجل اليومي» للمخزون)",
+    "movementItems": [
+      "رصيد نقدي افتتاحي مسجّل OPENING_CASH-2 · 17:00 +1,000 $",
+      "تسديد لـDamascene Art Downtown (BS-0001) BS-0001 · 17:00 -60 $",
+      "تسديد لـDamascene Art Downtown (BS-0002) BS-0002 · 17:01 -40 $"
+    ],
+    "firstTaskActions": [
+      "عدّ وتأكيد الاستلام",
+      "فتح السجل"
+    ],
+    "taskRoundTrip": {
+      "label": "عدّ وتأكيد الاستلام",
+      "navigatedTo": null,
+      "openedDialog": false,
+      "backOnHome": true
+    },
+    "popups": {
+      "statement": {
+        "geometry": {
+          "modal": "true",
+          "x": 380,
+          "y": 54,
+          "w": 680,
+          "h": 792,
+          "vw": 1440,
+          "vh": 900
+        },
+        "focusInsideOnOpen": true,
+        "tabEscapes": 0,
+        "outline": [
+          "h2: تدقيق وكشف خزينة: المتجر الإلكتروني",
+          "button: إغلاق النافذة المنبثقة",
+          "h3: 1. الحسابات اليومية الخاصة بمدير الأونلاين",
+          "h3: 2. تسديدات الأونلاين المدفوعة للفروع اليوم",
+          "button: حفظ العدّ الفعلي",
+          "button: حركات الخزينة النقدية اليوم 3 حركة النقد الداخلة والخارجة من الأقدم إلى الأحدث لتفسير رصيد"
+        ],
+        "digitsArabicIndic": false,
+        "escapeCloses": true,
+        "focusReturnsToOpener": true,
+        "closeButtonLabel": "إغلاق النافذة المنبثقة",
+        "closeButtonCloses": true,
+        "outsideClickCloses": true
+      },
+      "receivables": {
+        "geometry": {
+          "modal": "true",
+          "x": 440,
+          "y": 214,
+          "w": 560,
+          "h": 471,
+          "vw": 1440,
+          "vh": 900
+        },
+        "focusInsideOnOpen": true,
+        "tabEscapes": 0,
+        "outline": [
+          "h2: مستحقات الفروع ودفعات التسديد",
+          "button: إغلاق النافذة المنبثقة",
+          "h3: دفع وإرسال دفعة تسديد جديدة",
+          "button: تأكيد الدفع والإرسال"
+        ],
+        "digitsArabicIndic": false,
+        "escapeCloses": true,
+        "focusReturnsToOpener": true,
+        "closeButtonLabel": "إغلاق النافذة المنبثقة",
+        "closeButtonCloses": true,
+        "outsideClickCloses": true
+      }
+    }
+  },
+  "admin-ref": {
+    "cells": {
+      "AL-D": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "rtl",
+        "outline": [
+          "a: انتقل إلى المحتوى",
+          "h1: الرئيسية · جميع المتاجر (4)",
+          "button: تدقيق حركة متجر",
+          "button: سحب نقد من متجر",
+          "h2: بحاجة لمتابعتك",
+          "button: الكل 5",
+          "button: فروقات وتدخل 3",
+          "button: مهام تشغيلية 2",
+          "button: TR-0198 فرق تحويل مفتوح 13:55 نقص قطعة في تحويل صينية نحاس دمشقي (DA-211) الميدان ← باب تو",
+          "button: ST-0039 نقص دفعة تسديد 13:05 فرق 20 $ قيد التحقق في دفعة فرع باب توما أرسل الأونلاين 200 $",
+          "button: CC-0114 فرق عدّ خزينة 13:45 نقص 10 $ في العدّ الفعلي لخزينة فرع الميدان الرصيد المحسوب 1,4",
+          "button: RST-0088 طلب تعبئة مخزون 12:10 طلب تعبئة 3 أصناف لفرع الحمراء يتضمن صنفاً نافداً (مصباح نح",
+          "button: WH-0052 حصة مستودع للتجهيز 11:30 تجهيز حصة المستودع لطلب أونلاين ORD-2026-421 2 قطعة من حص",
+          "h2: مقارنة المتاجر والأفرع وتدقيق حركتها (4)",
+          "th: المتجر / الفرع",
+          "th: مبيعات اليوم",
+          "th: الإرجاعات المباشرة",
+          "th: الخزينة المحسوبة",
+          "th: العدّ الفعلي",
+          "th: المستحق",
+          "th: الإجراءات",
+          "button: 2,450 $",
+          "button: 90 $",
+          "button: 5,060 $",
+          "button: سحب نقد",
+          "button: تدقيق",
+          "button: 1,180 $",
+          "button: 165 $",
+          "button: 1,420 $",
+          "button: سحب نقد",
+          "button: تدقيق",
+          "button: 890 $",
+          "button: 60 $",
+          "button: 1,400 $",
+          "button: سحب نقد",
+          "button: تدقيق",
+          "button: 640 $",
+          "button: 0 $",
+          "button: 910 $",
+          "button: سحب نقد",
+          "button: تدقيق"
+        ]
+      },
+      "AD-D": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "rtl"
+      },
+      "EL-D": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "ltr"
+      },
+      "ED-D": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "ltr",
+        "outline": [
+          "a: انتقل إلى المحتوى",
+          "h1: All Stores (4): Home",
+          "button: Audit a Store",
+          "button: Withdraw Cash from Store",
+          "h2: Needs Your Attention",
+          "button: All 5",
+          "button: Discrepancies 3",
+          "button: Operations 2",
+          "button: TR-0198 Open Transfer Shortage 13:55 1-unit shortage on Damascene Brass Tray (DA-211) Al-M",
+          "button: ST-0039 Settlement Shortfall 13:05 $20 under verification on Bab Touma settlement Online s",
+          "button: CC-0114 Cash Count Discrepancy 13:45 $10 shortage in Al-Midan physical cash count Calculat",
+          "button: RST-0088 Restock Request 12:10 3-item restock request from Al-Hamra Branch Includes 1 out-",
+          "button: WH-0052 Warehouse Fulfillment 11:30 Prepare warehouse share for online order ORD-2026-421 ",
+          "h2: Stores Comparison & Audit (4)",
+          "th: Store / Branch",
+          "th: Today Sales",
+          "th: Direct Refunds",
+          "th: Treasury",
+          "th: Cash Count",
+          "th: Receivable",
+          "th: Actions",
+          "button: $2,450",
+          "button: $90",
+          "button: $5,060",
+          "button: Withdraw",
+          "button: Audit",
+          "button: $1,180",
+          "button: $165",
+          "button: $1,420",
+          "button: Withdraw",
+          "button: Audit",
+          "button: $890",
+          "button: $60",
+          "button: $1,400",
+          "button: Withdraw",
+          "button: Audit",
+          "button: $640",
+          "button: $0",
+          "button: $910",
+          "button: Withdraw",
+          "button: Audit"
+        ]
+      },
+      "AL-P": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "rtl"
+      },
+      "AD-P": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "rtl"
+      },
+      "EL-P": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "ltr"
+      },
+      "ED-P": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "ltr"
+      }
+    },
+    "header": {
+      "goldBarBefore": "55px",
+      "goldBarAfterHover": "155px",
+      "style": {
+        "bg": "rgb(26, 31, 58)",
+        "radius": "14px",
+        "borderTop": "3px rgb(200, 164, 90)"
+      },
+      "reducedMotionRule": true
+    },
+    "taskSections": [
+      "فروقات وحالات تدخل مفتوحة\n3",
+      "مهام تشغيلية بانتظار إجراء الإدارة\n2"
+    ],
+    "taskTitles": [
+      "نقص قطعة في تحويل صينية نحاس دمشقي (DA-211)",
+      "فرق 20 $ قيد التحقق في دفعة فرع باب توما",
+      "نقص 10 $ في العدّ الفعلي لخزينة فرع الميدان",
+      "طلب تعبئة 3 أصناف لفرع الحمراء",
+      "تجهيز حصة المستودع لطلب أونلاين ORD-2026-421"
+    ],
+    "chips": [
+      "الكل\n5",
+      "فروقات وتدخل\n3",
+      "مهام تشغيلية\n2"
+    ],
+    "chipCounts": [
+      {
+        "chip": "الكل 5",
+        "pressed": "true",
+        "visibleTasks": 5
+      },
+      {
+        "chip": "فروقات وتدخل 3",
+        "pressed": "true",
+        "visibleTasks": 3
+      },
+      {
+        "chip": "مهام تشغيلية 2",
+        "pressed": "true",
+        "visibleTasks": 2
+      }
+    ],
+    "movementsDefaultExpanded": "false",
+    "movementsToggleText": "حركات الخزينة النقدية اليوم 5 حركة النقد الداخلة والخارجة من الأقدم إلى الأحدث لتفسير رصيد الخزينة وفروقات العدّ (مستقلة عن «السجل اليومي» للمخزون)",
+    "movementItems": [
+      "مصاريف الأونلاين اليوم (شركة الشحن والتغليف) EXP-118 · 10:30 -200 $",
+      "تحصيل 13 طلب أونلاين (بعد الكوبونات) ORD-2026-399..411 · 11:15 +2,110 $",
+      "تسديد لفرع الميدان (ST-0041 · بالطريق) ST-0041 · 12:45 -200 $",
+      "إرجاع طلب أونلاين مباشر عبر الشحن RET-312 · 13:00 -90 $",
+      "تحصيل طلب أونلاين مؤكد (3 أصناف) ORD-2026-412 · 14:20 +340 $"
+    ],
+    "firstTaskActions": [
+      "مراجعة الفرق"
+    ],
+    "taskRoundTrip": {
+      "label": "مراجعة الفرق",
+      "navigatedTo": null,
+      "openedDialog": false,
+      "backOnHome": true
+    },
+    "popups": {
+      "audit": {
+        "geometry": {
+          "modal": "true",
+          "x": 380,
+          "y": 54,
+          "w": 680,
+          "h": 792,
+          "vw": 1440,
+          "vh": 900
+        },
+        "focusInsideOnOpen": true,
+        "tabEscapes": 0,
+        "outline": [
+          "h2: تدقيق وكشف خزينة: المتجر الإلكتروني",
+          "button: إغلاق النافذة المنبثقة",
+          "button: المتجر الإلكتروني",
+          "button: فرع الميدان",
+          "button: فرع باب توما",
+          "button: فرع الحمراء",
+          "button: سحب نقد من متجر",
+          "h3: 1. الحسابات اليومية الخاصة بمدير الأونلاين",
+          "h3: 2. تسديدات الأونلاين المدفوعة للفروع اليوم",
+          "button: حركات الخزينة النقدية اليوم 5 حركة النقد الداخلة والخارجة من الأقدم إلى الأحدث لتفسير رصيد"
+        ],
+        "digitsArabicIndic": false,
+        "escapeCloses": true,
+        "focusReturnsToOpener": true,
+        "closeButtonLabel": "إغلاق النافذة المنبثقة",
+        "closeButtonCloses": true,
+        "outsideClickCloses": true
+      },
+      "withdraw": {
+        "geometry": {
+          "modal": "true",
+          "x": 440,
+          "y": 160,
+          "w": 560,
+          "h": 580,
+          "vw": 1440,
+          "vh": 900
+        },
+        "focusInsideOnOpen": true,
+        "tabEscapes": 0,
+        "outline": [
+          "h2: سحب نقد من متجر",
+          "button: إغلاق النافذة المنبثقة",
+          "button: تصفير كامل سحب الكامل (1,420 $)",
+          "button: سحب جزئي (مع عهدة) إبقاء فكة في الصندوق",
+          "button: + تسجيل عدّ فعلي أو فرق جرد",
+          "button: تأكيد سحب 1,420 $"
+        ],
+        "digitsArabicIndic": false,
+        "escapeCloses": true,
+        "focusReturnsToOpener": true,
+        "closeButtonLabel": "إغلاق النافذة المنبثقة",
+        "closeButtonCloses": true,
+        "outsideClickCloses": true
+      }
+    }
+  },
+  "admin-app": {
+    "cells": {
+      "AL-D": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "rtl",
+        "outline": [
+          "h1: الرئيسية · جميع المتاجر (3)",
+          "button: تدقيق حركة متجر",
+          "button: سحب نقد من متجر",
+          "h2: بحاجة لمتابعتك",
+          "button: الكل 4",
+          "button: فروقات وتدخل 1",
+          "button: مهام تشغيلية 3",
+          "button: CC-0001 تغيّر رصيد بعد العدّ 17:01 تغيّر الرصيد بعد العدّ في Damascene Art Downtown (فرق ح",
+          "button: REQ-3 طلب منتج / تعبئة 17:00 E2E Pending Online Brass Tray طلب مفتوح من Damascene Art Down",
+          "button: REQ-2 طلب منتج / تعبئة 17:00 Mosaic Mirror طلب مفتوح من المتجر الإلكتروني",
+          "button: REQ-1 طلب منتج / تعبئة 17:00 Mosaic Mirror طلب مفتوح من Damascene Art Downtown",
+          "h2: مقارنة المتاجر والأفرع وتدقيق حركتها (3)",
+          "th: المتجر / الفرع",
+          "th: مبيعات اليوم",
+          "th: الإرجاعات المباشرة",
+          "th: الخزينة المحسوبة",
+          "th: العدّ الفعلي",
+          "th: المستحق",
+          "th: الإجراءات",
+          "button: 887.49 $",
+          "button: 0 $",
+          "button: 900 $",
+          "button: سحب نقد",
+          "button: تدقيق",
+          "button: 0 $",
+          "button: 0 $",
+          "button: 0 $",
+          "button: سحب نقد",
+          "button: تدقيق",
+          "button: 0 $",
+          "button: 300 $",
+          "button: 540 $",
+          "button: سحب نقد",
+          "button: تدقيق"
+        ]
+      },
+      "AD-D": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "rtl"
+      },
+      "EL-D": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "ltr"
+      },
+      "ED-D": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "ltr",
+        "outline": [
+          "h1: All Stores (3): Home",
+          "button: Audit a Store",
+          "button: Withdraw Cash from Store",
+          "h2: Needs Your Attention",
+          "button: All 4",
+          "button: Discrepancies 1",
+          "button: Operations 3",
+          "button: CC-0001 Balance Changed After Count 17:01 Balance changed after count at Damascene Art Dow",
+          "button: REQ-3 Product / Restock Request 17:00 E2E Pending Online Brass Tray Open request from Dama",
+          "button: REQ-2 Product / Restock Request 17:00 Mosaic Mirror Open request from المتجر الإلكتروني",
+          "button: REQ-1 Product / Restock Request 17:00 Mosaic Mirror Open request from Damascene Art Downto",
+          "h2: Stores Comparison & Audit (3)",
+          "th: Store / Branch",
+          "th: Today Sales",
+          "th: Direct Refunds",
+          "th: Treasury",
+          "th: Cash Count",
+          "th: Receivable",
+          "th: Actions",
+          "button: $887.49",
+          "button: $0",
+          "button: $900",
+          "button: Withdraw",
+          "button: Audit",
+          "button: $0",
+          "button: $0",
+          "button: $0",
+          "button: Withdraw",
+          "button: Audit",
+          "button: $0",
+          "button: $300",
+          "button: $540",
+          "button: Withdraw",
+          "button: Audit"
+        ]
+      },
+      "AL-P": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "rtl"
+      },
+      "AD-P": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "rtl"
+      },
+      "EL-P": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "ltr"
+      },
+      "ED-P": {
+        "hOverflow": {
+          "docScroll": false,
+          "offenders": []
+        },
+        "arabicIndic": false,
+        "dir": "ltr"
+      }
+    },
+    "header": {
+      "goldBarBefore": "55px",
+      "goldBarAfterHover": "155px",
+      "style": {
+        "bg": "rgb(26, 31, 58)",
+        "radius": "14px",
+        "borderTop": "3px rgb(200, 164, 90)"
+      },
+      "reducedMotionRule": true
+    },
+    "taskSections": [
+      "فروقات وحالات تدخل مفتوحة\n1",
+      "مهام تشغيلية بانتظار إجراء الإدارة\n3"
+    ],
+    "taskTitles": [
+      "تغيّر الرصيد بعد العدّ في Damascene Art Downtown (فرق حالي -50.00 $)",
+      "E2E Pending Online Brass Tray",
+      "Mosaic Mirror",
+      "Mosaic Mirror"
+    ],
+    "chips": [
+      "الكل\n4",
+      "فروقات وتدخل\n1",
+      "مهام تشغيلية\n3"
+    ],
+    "chipCounts": [
+      {
+        "chip": "الكل 4",
+        "pressed": "true",
+        "visibleTasks": 4
+      },
+      {
+        "chip": "فروقات وتدخل 1",
+        "pressed": "true",
+        "visibleTasks": 1
+      },
+      {
+        "chip": "مهام تشغيلية 3",
+        "pressed": "true",
+        "visibleTasks": 3
+      }
+    ],
+    "movementsDefaultExpanded": "false",
+    "movementsToggleText": "حركات الخزينة النقدية اليوم 3 حركة النقد الداخلة والخارجة من الأقدم إلى الأحدث لتفسير رصيد الخزينة وفروقات العدّ (مستقلة عن «السجل اليومي» للمخزون)",
+    "movementItems": [
+      "رصيد نقدي افتتاحي مسجّل OPENING_CASH-2 · 17:00 +1,000 $",
+      "تسديد لـDamascene Art Downtown (BS-0001) BS-0001 · 17:00 -60 $",
+      "تسديد لـDamascene Art Downtown (BS-0002) BS-0002 · 17:01 -40 $"
+    ],
+    "firstTaskActions": [
+      "فتح كشف الخزينة",
+      "فتح التقارير المالية"
+    ],
+    "taskRoundTrip": {
+      "label": "فتح كشف الخزينة",
+      "navigatedTo": null,
+      "openedDialog": true,
+      "backOnHome": true
+    },
+    "popups": {
+      "audit": {
+        "geometry": {
+          "modal": "true",
+          "x": 380,
+          "y": 54,
+          "w": 680,
+          "h": 792,
+          "vw": 1440,
+          "vh": 900
+        },
+        "focusInsideOnOpen": true,
+        "tabEscapes": 0,
+        "outline": [
+          "h2: تدقيق وكشف خزينة: المتجر الإلكتروني",
+          "button: إغلاق النافذة المنبثقة",
+          "button: المتجر الإلكتروني",
+          "button: Damascene Art Coast",
+          "button: Damascene Art Downtown",
+          "button: سحب نقد من متجر",
+          "h3: 1. الحسابات اليومية الخاصة بمدير الأونلاين",
+          "h3: 2. تسديدات الأونلاين المدفوعة للفروع اليوم",
+          "button: حركات الخزينة النقدية اليوم 3 حركة النقد الداخلة والخارجة من الأقدم إلى الأحدث لتفسير رصيد"
+        ],
+        "digitsArabicIndic": false,
+        "escapeCloses": true,
+        "focusReturnsToOpener": true,
+        "closeButtonLabel": "إغلاق النافذة المنبثقة",
+        "closeButtonCloses": true,
+        "outsideClickCloses": true
+      },
+      "withdraw": {
+        "geometry": {
+          "modal": "true",
+          "x": 440,
+          "y": 322,
+          "w": 560,
+          "h": 257,
+          "vw": 1440,
+          "vh": 900
+        },
+        "focusInsideOnOpen": true,
+        "tabEscapes": 0,
+        "outline": [
+          "h2: سحب نقد من متجر",
+          "button: إغلاق",
+          "button: إلغاء"
+        ],
+        "digitsArabicIndic": false,
+        "escapeCloses": true,
+        "focusReturnsToOpener": false,
+        "closeButtonLabel": "إغلاق",
+        "closeButtonCloses": true,
+        "outsideClickCloses": true
+      }
+    }
+  }
+}
