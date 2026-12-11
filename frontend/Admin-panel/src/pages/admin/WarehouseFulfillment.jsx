@@ -12,13 +12,17 @@ import {
 import { toArabicNum } from '../../utils/formatters.js';
 import styles from './WarehouseFulfillment.module.css';
 
-function statusName(status) {
-  return {
-    reserved: 'محجوز في المستودع',
-    in_transit: 'بالطريق إلى الأونلاين',
-    shortage: 'نقص قيد التحقق',
-    cancelled_at_source: 'أُعيد إلى رصيد المستودع',
-  }[status] ?? status;
+// The warehouse's own wording for the statuses it acts on; any later status (received, cancelled_*) shows
+// the server's Arabic `status_label`, never the raw key (#243).
+const WAREHOUSE_STATUS_NAMES = {
+  reserved: 'محجوز في المستودع',
+  in_transit: 'بالطريق إلى الأونلاين',
+  shortage: 'نقص قيد التحقق',
+  cancelled_at_source: 'أُعيد إلى رصيد المستودع',
+};
+
+function statusName(task) {
+  return WAREHOUSE_STATUS_NAMES[task.status] ?? task.status_label ?? 'حالة غير معروفة';
 }
 
 export default function WarehouseFulfillmentPage({ navigationOptions = {} }) {
@@ -128,7 +132,7 @@ export default function WarehouseFulfillmentPage({ navigationOptions = {} }) {
                   <p>الطلب {task.order_number}</p>
                   <h2>{task.product_name}</h2>
                 </div>
-                <span className={styles.status} data-status={task.status}>{statusName(task.status)}</span>
+                <span className={styles.status} data-status={task.status}>{statusName(task)}</span>
               </div>
               <dl className={styles.facts}>
                 <div><dt>الكمية</dt><dd>{toArabicNum(task.quantity)} قطعة</dd></div>

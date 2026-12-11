@@ -27,6 +27,7 @@ import {
   updateProduct,
   updateProductStatus,
 } from '../../api/adminApi.js';
+import { apiErrorMessage } from '../../../../shared/apiErrorMessages.mjs';
 import { resolveImageUrl } from '../../utils/imageUrl.js';
 import { QrBatchDialog, QrSelectionBar } from './AdminQrLabels.jsx';
 import qrStyles from './AdminQrLabels.module.css';
@@ -39,6 +40,29 @@ import styles from './ProductRequestsManagement.module.css';
 
 const QR_CLASSES = { cluster: qrStyles.qrRowActions, button: qrStyles.quickQrIconBtn, active: qrStyles.quickQrIconBtnActive };
 const UI = { ActionMenu, Badge, DataTable, FilterBar };
+
+/**
+ * Why the server kept a card (#243): `BackofficeService::deleteProduct` answers 422 on `product` while a stock
+ * transfer of the card is open, and 409 while photos from a product request are still being published to it.
+ */
+function deleteFailureMessage(error, english) {
+  const failed = english ? 'The card could not be deleted.' : 'تعذّر حذف البطاقة.';
+  return apiErrorMessage(error, {
+    lang: english ? 'en' : 'ar',
+    byField: {
+      product: english
+        ? 'This card has a stock transfer that is not finished. Finish the transfer in the Transfers tab, then try again.'
+        : 'لا يمكن حذف البطاقة ما دام لها تحويل مخزون لم يكتمل. أنهِ التحويل من تبويب «التحويلات» ثم أعد المحاولة.',
+    },
+    byStatus: {
+      409: english
+        ? 'Photos from a product request are still being published to this card, so it cannot be deleted yet. Try again once they are published.'
+        : 'صور هذه البطاقة من طلب منتج لم يكتمل نشرها بعد، فلا يمكن حذفها الآن. أعد المحاولة بعد اكتمال النشر.',
+      422: failed,
+    },
+    fallback: failed,
+  });
+}
 
 /**
  * The approved edit window: the #98 photo gallery and «مشهد تسويقي» (saved at once), then name, specifications
@@ -118,7 +142,7 @@ function EditCardDialog({ product, stores, categories, english, onClose, onSaved
   );
 }
 
-export default function AdminCatalog({ onTabChange, productAction = null }) {
+export default function AdminCatalog({ onProductAction, productAction = null }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const { showToast } = useToast();
@@ -131,6 +155,7 @@ export default function AdminCatalog({ onTabChange, productAction = null }) {
   // An edit chosen in the inventory tab's details window opens here.
   const [editId, setEditId] = useState(() => (productAction?.action === 'edit' ? productAction.id : null));
   const [deleteId, setDeleteId] = useState(null);
+  const [deleteState, setDeleteState] = useState({ busy: false, error: '' });
   const [selectedQrIds, setSelectedQrIds] = useState([]);
   const [qrReviewOpen, setQrReviewOpen] = useState(false);
   const reload = useCallback(() => setReloadKey((key) => key + 1), []);
@@ -161,7 +186,7 @@ export default function AdminCatalog({ onTabChange, productAction = null }) {
     { label: english ? 'View Product' : 'عرض الصنف', icon: Eye, onClick: () => setDetailsId(product.id) },
     { label: english ? 'Add Batch' : 'إضافة دفعة', icon: Plus, onClick: () => setAddFor(product) },
     { label: english ? 'Edit Card' : 'تعديل البطاقة', icon: Pencil, onClick: () => setEditId(product.id) },
-    { label: english ? 'Transfer Stock' : 'نقل بضاعة', icon: Truck, onClick: () => onTabChange?.('transfers') },
+    { label: english ? 'Transfer Stock' : 'نقل بضاعة', icon: Truck, onClick: () => onProductAction?.('transfer', product.id) },
     {
       label: product.status === 'hidden' ? (english ? 'Enable Card' : 'تفعيل البطاقة') : (english ? 'Disable Card' : 'تعطيل البطاقة'),
       icon: Ban,
@@ -184,11 +209,28 @@ export default function AdminCatalog({ onTabChange, productAction = null }) {
   const editing = rows.find((product) => product.id === editId) ?? null;
   const deleting = rows.find((product) => product.id === deleteId) ?? null;
 
+  function closeDelete() {
+    if (deleteState.busy) return;
+    setDeleteId(null);
+    setDeleteState({ busy: false, error: '' });
+  }
+
+  // «حُذف» only after the server deleted the card; a refusal stays in the window with its reason (#243).
   async function confirmDelete() {
     const product = deleting;
-    await run(`delete-${product.id}`, () => deleteProduct(product.id), english ? 'The card could not be deleted.' : 'تعذّر حذف البطاقة.');
-    showToast({ message: english ? `${product.name} was deleted.` : `حُذف ${product.name}`, type: 'success' });
+    if (!product) return;
+    setDeleteState({ busy: true, error: '' });
+    try {
+      await deleteProduct(product.id);
+    } catch (error) {
+      console.error('AdminCatalog.confirmDelete: product delete refused', { productId: product.id, status: error?.status });
+      setDeleteState({ busy: false, error: deleteFailureMessage(error, english) });
+      return;
+    }
+    setDeleteState({ busy: false, error: '' });
     setDeleteId(null);
+    showToast({ message: english ? `${product.name} was deleted.` : `حُذف ${product.name}`, type: 'success' });
+    reload();
   }
 
   return (
@@ -202,7 +244,8 @@ export default function AdminCatalog({ onTabChange, productAction = null }) {
       </HubActions>
 
       {loadError ? <p className={styles.error} role="alert">{describeApiError(loadError, english ? 'Products could not be loaded.' : 'تعذّر تحميل المنتجات')}</p> : null}
-      {visibility.error ? <p className={styles.error} role="alert">{visibility.error}</p> : null}
+      {/* While the details window is open, its switches' errors show inside it. */}
+      {visibility.error && !details ? <p className={styles.error} role="alert">{visibility.error}</p> : null}
       {!data && !loadError ? <div className={styles.loading} role="status">{english ? 'Loading products...' : 'جاري تحميل المنتجات...'}</div> : null}
       {data ? (
         <ProductCatalog
@@ -231,13 +274,14 @@ export default function AdminCatalog({ onTabChange, productAction = null }) {
       {editing ? <EditCardDialog key={editing.id} product={editing} stores={data.stores} categories={data.categories} english={english} onClose={() => setEditId(null)} onSaved={reload} /> : null}
       <ConfirmModal
         isOpen={Boolean(deleting)}
-        onClose={() => setDeleteId(null)}
+        onClose={closeDelete}
         onConfirm={confirmDelete}
         title={english ? 'Delete card' : 'حذف البطاقة'}
         message={deleting ? (english ? `Delete ${deleting.name}? This cannot be undone.` : `حذف ${deleting.name}؟ لا يمكن التراجع.`) : ''}
         confirmLabel={english ? 'Delete' : 'حذف'}
         cancelLabel={english ? 'Cancel' : 'إلغاء'}
-        loading={busyKey.startsWith('delete-')}
+        loading={deleteState.busy}
+        error={deleteState.error}
       />
     </div>
   );

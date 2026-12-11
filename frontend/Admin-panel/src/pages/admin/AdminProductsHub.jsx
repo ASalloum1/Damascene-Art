@@ -21,12 +21,18 @@ export default function AdminProductsHub({ onNavigate, navigationOptions = {}, o
     ? navigationOptions.tab
     : 'catalog';
 
-  // Details actions chosen in the inventory tab continue in the catalog (edit) or the transfers tab.
+  // A product's «تعديل البطاقة» or «نقل بضاعة» continues in the catalog or the transfers tab, which open their
+  // window for it when they mount. Choosing a tab yourself drops the action, so a later visit opens nothing (#243).
   const [productAction, setProductAction] = useState(null);
   const runProductAction = (action, id) => {
     setProductAction({ action, id });
     onTabChange?.(action === 'transfer' ? 'transfers' : 'catalog');
   };
+  const selectTab = (tabId) => {
+    setProductAction(null);
+    onTabChange?.(tabId);
+  };
+  const actionFor = (action) => (productAction?.action === action ? productAction : null);
 
   const subtitle = english ? 'Manage products, shared QR labels & stock across all stores' : 'عرض وتتبع منتجات كل المتاجر والمستودع وملصقات QR';
 
@@ -35,16 +41,16 @@ export default function AdminProductsHub({ onNavigate, navigationOptions = {}, o
   );
 
   return (
-    <ProductsHubChrome english={english} subtitle={subtitle} tabs={TABS} activeTab={activeTab} onSelect={(tabId) => onTabChange?.(tabId)}>
+    <ProductsHubChrome english={english} subtitle={subtitle} tabs={TABS} activeTab={activeTab} onSelect={selectTab}>
       <Suspense fallback={fallback}>
         {activeTab === 'warehouse' ? (
           <WarehouseInventory onProductAction={runProductAction} />
         ) : activeTab === 'transfers' ? (
-          <StockTransfersPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
+          <StockTransfersPage onNavigate={onNavigate} navigationOptions={navigationOptions} transferProductId={actionFor('transfer')?.id ?? null} />
         ) : activeTab === 'requests' ? (
           <ProductRequestsManagementPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
         ) : (
-          <AdminCatalog onTabChange={onTabChange} productAction={productAction} />
+          <AdminCatalog onProductAction={runProductAction} productAction={actionFor('edit')} />
         )}
       </Suspense>
     </ProductsHubChrome>

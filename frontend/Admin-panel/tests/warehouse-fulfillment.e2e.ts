@@ -49,3 +49,33 @@ test('an admin hands off only the warehouse allocation for an online order', { s
     return Boolean(focused && focused.id.startsWith('dashboard-allocation-') && focused.textContent?.includes('DA-E2E-70-001'));
   }), { message: 'the task card opened from Messages was not marked as focused' }).toBe(true);
 });
+
+// #243: allocations the online store received, or that were cancelled after it, show the server's
+// Arabic `status_label`, never the raw status key.
+test('warehouse fulfillment shows the server status label instead of a raw status key', { session: 'admin', tags: ['issue-243'] }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const task = (id: number, orderNumber: string, status: string, statusLabel: string) => ({
+    id, order_number: orderNumber, order_status: status === 'received' ? 'shipped' : 'cancelled', order_cancelled: status !== 'received',
+    product_name: 'Fulfillment Label Bowl', quantity: 1, source_name: 'المستودع المركزي', destination: { name: 'المتجر الإلكتروني' },
+    status, status_label: statusLabel, shortage_note: null, messages: [],
+  });
+  await browser.route('**/api/admin/order-fulfillment-tasks', async (route) => {
+    if (route.request.method !== 'GET') {
+      await route.continue();
+      return;
+    }
+    await route.fulfill({ status: 200, json: { message: 'Tasks', data: { tasks: [
+      task(990001, 'DA-E2E-243-RCV', 'received', 'مستلم لدى الأونلاين'),
+      task(990002, 'DA-E2E-243-CRV', 'cancelled_received', 'أُلغي وأعيد إلى رصيد الأونلاين'),
+      task(990003, 'DA-E2E-243-CSH', 'cancelled_shortage', 'أُلغي بعد الإبلاغ عن النقص'),
+    ] } } });
+  });
+
+  await app.open('/orders');
+  await expect(main.getByRole('heading', 'تجهيز حصص المستودع', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  const card = (orderNumber: string) => main.getByRole('article').filter({ hasText: orderNumber });
+  await expect(card('DA-E2E-243-RCV')).toContainText('مستلم لدى الأونلاين');
+  await expect(card('DA-E2E-243-CRV')).toContainText('أُلغي وأعيد إلى رصيد الأونلاين');
+  await expect(card('DA-E2E-243-CSH')).toContainText('أُلغي بعد الإبلاغ عن النقص');
+  await expect(main.getByRole('region', 'حصص تجهيز المستودع')).not.toContainText(/received|cancelled_/);
+});

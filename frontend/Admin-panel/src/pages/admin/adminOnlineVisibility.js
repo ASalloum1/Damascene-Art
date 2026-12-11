@@ -49,6 +49,7 @@ export function useAdminOnlineVisibility({ english, reload }) {
   return {
     busyKey,
     error,
+    clearError: () => setError(''),
     run,
     toggleStore: (source) => run(`source-${source.store_id}`, () => updateOnlineSourceStatus(source.store_id, !source.enabled), english ? 'The store could not be updated.' : 'تعذّر تحديث المتجر.'),
     toggleProduct: (product) => run(`product-${product.id}`, () => updateProductOnlineVisibility(product.id, !product.onlineVisible), english ? 'The product could not be updated.' : 'تعذّر تحديث ظهور المنتج.'),

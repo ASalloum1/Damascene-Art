@@ -29,6 +29,7 @@ import {
   X,
 } from 'lucide-react';
 import DailyWorkbench from '../../../../shared/DailyWorkbench.jsx';
+import { apiErrorMessage } from '../../../../shared/apiErrorMessages.mjs';
 import { generateIdempotencyKey } from '../../../../shared/dailyWorkbenchHelpers.mjs';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { useWorkbenchLiveRefresh } from '../../../../shared/useWorkbenchLiveRefresh.js';
@@ -84,7 +85,8 @@ export default function DashboardPage({ onNavigate = () => {} }) {
   const [revision, setRevision] = useState(0);
   // Admin-only management treasury (#95 section 6): the rail card and the withdraw, spend, fund,
   // deposit and reverse dialogs the approved prototype opens from the home page.
-  const [treasury, setTreasury] = useState({ scopeKey: adminScopeKey, data: null });
+  const [treasury, setTreasury] = useState({ scopeKey: adminScopeKey, data: null, error: null });
+  const [treasuryRevision, setTreasuryRevision] = useState(0);
   const [withdrawRequest, setWithdrawRequest] = useState(null);
   const [operationRequest, setOperationRequest] = useState(null);
   const [reverseTarget, setReverseTarget] = useState(null);
@@ -124,7 +126,7 @@ export default function DashboardPage({ onNavigate = () => {} }) {
     const controller = new AbortController();
     fetchManagementTreasury({ signal: controller.signal })
       .then((result) => {
-        if (!controller.signal.aborted) setTreasury({ scopeKey: adminScopeKey, data: result });
+        if (!controller.signal.aborted) setTreasury({ scopeKey: adminScopeKey, data: result, error: null });
       })
       .catch((loadError) => {
         if (controller.signal.aborted) return;
@@ -132,18 +134,26 @@ export default function DashboardPage({ onNavigate = () => {} }) {
           status: loadError?.status,
           message: loadError?.message,
         });
+        // Keep the last good balances; without any, the card's place says why and offers a retry (#243).
+        setTreasury((prev) => ({
+          scopeKey: adminScopeKey,
+          data: prev.scopeKey === adminScopeKey ? prev.data : null,
+          error: loadError,
+        }));
       });
     return () => controller.abort();
-  }, [adminScopeKey, revision]);
+  }, [adminScopeKey, revision, treasuryRevision]);
 
   const refresh = useCallback(() => {
     setRevision((current) => current + 1);
   }, []);
 
   const treasuryData = treasury.scopeKey === adminScopeKey ? treasury.data : null;
+  const treasuryError = treasury.scopeKey === adminScopeKey ? treasury.error : null;
   const treasurySites = treasuryData?.sites;
   const managementBalance = treasuryData?.management?.balance ?? '0.00';
-  const setTreasuryData = useCallback((next) => setTreasury({ scopeKey: adminScopeKey, data: next }), [adminScopeKey]);
+  const setTreasuryData = useCallback((next) => setTreasury({ scopeKey: adminScopeKey, data: next, error: null }), [adminScopeKey]);
+  const retryTreasury = useCallback(() => setTreasuryRevision((current) => current + 1), []);
 
   const treasuryActions = useMemo(() => {
     if (!treasurySites) return null;
@@ -216,6 +226,8 @@ export default function DashboardPage({ onNavigate = () => {} }) {
         onNavigate={onNavigate}
         actions={actions}
         managementTreasury={treasuryData?.management ?? null}
+        managementTreasuryError={treasuryError && !treasuryData ? apiErrorMessage(treasuryError, { lang: english ? 'en' : 'ar' }) : ''}
+        onRetryManagementTreasury={retryTreasury}
         treasuryActions={treasuryActions}
         notice={notice}
         onDismissNotice={() => setNotice('')}

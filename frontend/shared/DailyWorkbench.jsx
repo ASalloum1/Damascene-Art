@@ -1401,6 +1401,38 @@ function ManagementTreasuryRailCard({ icons, treasury, lang, isEn, actions }) {
   );
 }
 
+// The rail card's place when the management treasury could not be loaded (#243): the reason and a retry, so
+// the card and its withdrawal actions come back without reloading the page.
+function ManagementTreasuryRailError({ icons, isEn, message, onRetry }) {
+  const { Landmark, RefreshCw } = icons;
+  return (
+    <section
+      className={`${styles.panel} ${styles.mgmtRailCard}`}
+      aria-labelledby="mgmt-treasury-rail-heading"
+      data-testid="management-treasury-rail-card"
+    >
+      <div className={`${styles.panelHead} ${styles.mgmtRailHead}`}>
+        <div className={styles.panelTitleRow}>
+          <Landmark size={17} className={styles.goldIcon} aria-hidden="true" />
+          <h2 id="mgmt-treasury-rail-heading" className={styles.panelTitle}>
+            {isEn ? 'Management Treasury' : 'خزينة الإدارة'}
+          </h2>
+        </div>
+      </div>
+      <div className={styles.railSection} role="alert">
+        <span className={styles.textBold}>{isEn ? 'The management treasury could not be loaded.' : 'تعذّر تحميل خزينة الإدارة.'}</span>
+        <p className={styles.railSubNote}>{message}</p>
+        {onRetry ? (
+          <button type="button" className={`${styles.secondaryBtn} ${styles.smallBtn}`} onClick={onRetry}>
+            <RefreshCw size={13} aria-hidden="true" />
+            <span>{isEn ? 'Try Again' : 'إعادة المحاولة'}</span>
+          </button>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
 /**
  * The Admin site audit popup ("تدقيق وكشف خزينة") outside the home workbench, for the Treasury
  * Management page's statement action. It renders the same popup with the workbench theme tokens.
@@ -1459,6 +1491,8 @@ export default function DailyWorkbench({
   onNavigate = () => {},
   actions = {},
   managementTreasury = null,
+  managementTreasuryError = '',
+  onRetryManagementTreasury,
   treasuryActions = null,
   notice = null,
   onDismissNotice,
@@ -2292,6 +2326,14 @@ export default function DailyWorkbench({
                 lang={lang}
                 isEn={isEn}
                 actions={treasuryActions}
+              />
+            ) : null}
+            {role === 'admin' && !managementTreasury && managementTreasuryError ? (
+              <ManagementTreasuryRailError
+                icons={icons}
+                isEn={isEn}
+                message={managementTreasuryError}
+                onRetry={onRetryManagementTreasury}
               />
             ) : null}
           </aside>
