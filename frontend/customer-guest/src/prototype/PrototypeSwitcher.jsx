@@ -1,7 +1,7 @@
 // PROTOTYPE ONLY (#250, branch prototype/250-customer-account). Remove with the prototype.
 //
 // The floating bar the owner uses to compare designs: previous / next variant
-// (also the ← and → keys outside form fields), the page language and appearance,
+// (also the ← and → keys while no page control has focus), the page language and appearance,
 // and a forced loading, empty or error state for the variants that support it.
 // Development builds only.
 import { useEffect } from 'react';
@@ -16,9 +16,13 @@ const STATE_LABELS = {
   en: { live: 'Live data', loading: 'Loading', empty: 'Empty', error: 'Error' },
 };
 
-function isTyping(target) {
-  return target instanceof HTMLElement
-    && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
+// The arrow keys belong to the page whenever one of its controls has focus (tabs and
+// rating stars use them too); they switch variants only from the page itself or the bar.
+function pageControlFocused(target) {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target === document.body || target === document.documentElement) return false;
+  if (target.closest('[data-prototype-switcher]')) return target.tagName === 'SELECT';
+  return true;
 }
 
 /**
@@ -42,7 +46,7 @@ export function PrototypeSwitcher({ screen, variants, current, states = false })
 
   useEffect(() => {
     const onKey = (event) => {
-      if (event.altKey || event.ctrlKey || event.metaKey || isTyping(event.target)) return;
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || pageControlFocused(event.target)) return;
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
       const step = event.key === 'ArrowRight' ? 1 : -1;
       const next = variants[(index + step + variants.length) % variants.length];
