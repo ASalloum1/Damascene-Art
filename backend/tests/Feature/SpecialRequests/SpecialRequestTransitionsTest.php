@@ -37,13 +37,13 @@ class SpecialRequestTransitionsTest extends TestCase
     {
         $this->customerId ??= $this->createCustomer('stages-customer@example.com')[1]->id;
 
-        return SpecialOrder::query()->create([
+        return SpecialOrder::query()->create($fields + [
             'customer_id' => $this->customerId,
             'pudget' => 300,
             'description' => 'Inlaid box',
             'status' => $status,
             'is_read' => true,
-        ] + $fields);
+        ]);
     }
 
     private function accepted(string $status = 'processing'): SpecialOrder
@@ -239,10 +239,35 @@ class SpecialRequestTransitionsTest extends TestCase
             ->assertJsonPath('data.request.cancellation', null);
     }
 
-    public function test_a_missing_request_is_404(): void
+    /** Moving a request reads it, as in the prototype: the card loses its unread dot. */
+    public function test_a_follow_up_move_or_decision_marks_the_request_read(): void
     {
-        $this->patchJson('/api/admin/special-requests/999999/status', ['status' => 'replied'])->assertNotFound();
-        $this->postJson('/api/admin/special-requests/999999/accept', ['price' => 10])->assertNotFound();
+        $moves = [
+            ['patch', 'status', ['status' => 'replied']],
+            ['post', 'accept', ['price' => 80]],
+            ['post', 'reject', []],
+            ['post', 'close', []],
+        ];
+        foreach ($moves as [$method, $action, $body]) {
+            $order = $this->order('new', ['is_read' => false]);
+            $this->json($method, "/api/admin/special-requests/{$order->id}/{$action}", $body)
+                ->assertOk()
+                ->assertJsonPath('data.request.unread', false);
+        }
+    }
+
+    public function test_a_visitor_gets_401_on_every_move(): void
+    {
+        $order = $this->order();
+        $this->defaultCookies = [];
+        $this->unencryptedCookies = [];
+        auth()->forgetGuards();
+
+        foreach ([['patch', 'status', ['status' => 'replied']], ['post', 'accept', ['price' => 100]], ['post', 'reject', []],
+            ['post', 'close', []], ['post', 'advance', ['status' => 'shipped']], ['post', 'cancel', []]] as [$method, $action, $body]) {
+            $this->json($method, "/api/admin/special-requests/{$order->id}/{$action}", $body)->assertUnauthorized();
+        }
+        $this->assertSame('new', $order->fresh()->status);
     }
 
     public function test_only_the_admin_moves_a_request(): void

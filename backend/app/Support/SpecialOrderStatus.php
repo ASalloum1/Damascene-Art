@@ -18,7 +18,7 @@ final class SpecialOrderStatus
     /**
      * Ends other than delivery. «مغلق» (closed): the inquiry ended, or the customer chose
      * not to continue, before acceptance. «مرفوض» (rejected): the store declined the order.
-     * «ملغى» (cancelled): an accepted order stopped.
+     * «ملغي» (cancelled): an accepted order stopped.
      */
     public const ENDED = ['closed', 'rejected', 'cancelled'];
 

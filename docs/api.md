@@ -3097,7 +3097,7 @@ Stage moves (#260):
 | `shipped` | `advance` `completed` | `completed` (the end: nothing moves after delivery, and there are no returns) |
 | `processing`, `shipped` | `cancel` | `cancelled`; the acceptance record stays |
 
-`accept`, `reject` and `close` store the decision time and the admin; `reason` and `note` are optional, at most 300 characters. `cancel` stores its own time, admin and reason. A move the current stage does not allow answers `409` `{ "message", "code" }`, and the board shows its own text for each code:
+`status`, `accept`, `reject` and `close` also mark the request read (`unread: false`); `advance` and `cancel` leave it. `accept`, `reject` and `close` store the decision time and the admin; `reason` and `note` are optional, at most 300 characters. `cancel` stores its own time, admin and reason. A move the current stage does not allow answers `409` `{ "message", "code" }`, and the board shows its own text for each code:
 
 - `request_decided`: `status`, `accept`, `reject` or `close` on a request no longer in a follow-up stage
 - `request_not_in_execution`: `advance` or `cancel` on a request not at `processing` or `shipped`

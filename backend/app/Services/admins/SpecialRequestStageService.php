@@ -17,6 +17,9 @@ use Illuminate\Support\Facades\DB;
  * - After acceptance: «قيد التجهيز» → «تم الشحن» → «تم التسليم», one step at a time, or
  *   cancel («ملغي») before delivery. Delivery is the end: no return.
  *
+ * A follow-up move or a decision also reads the request (its unread dot goes), as in the
+ * prototype; an execution step leaves it as it is.
+ *
  * The accepted request stays a special order handled by the admin; it never becomes a
  * Cart and no branch takes part (ADR 0033). A refused move throws
  * SpecialOrderTransitionRefused (409 with a code). Each move locks the row, so two tabs
@@ -28,7 +31,7 @@ class SpecialRequestStageService
     {
         return $this->locked($order, function (SpecialOrder $order) use ($status): void {
             $this->assertOpen($order);
-            $order->forceFill(['status' => $status])->save();
+            $order->forceFill(['status' => $status, 'is_read' => true])->save();
         });
     }
 
@@ -38,6 +41,7 @@ class SpecialRequestStageService
             $this->assertOpen($order);
             $order->forceFill([
                 'status' => 'processing',
+                'is_read' => true,
                 'agreed_price' => $price,
                 'decided_at' => now(),
                 'decided_by' => $admin->id,
@@ -102,6 +106,7 @@ class SpecialRequestStageService
             $this->assertOpen($order);
             $order->forceFill([
                 'status' => $status,
+                'is_read' => true,
                 'decided_at' => now(),
                 'decided_by' => $admin->id,
                 'decision_reason' => $reason,
