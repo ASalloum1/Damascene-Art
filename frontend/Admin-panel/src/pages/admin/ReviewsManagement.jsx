@@ -16,14 +16,13 @@ import {
   saveReviewPublicReply,
   updateReviewStatus,
 } from '../../api/adminApi.js';
-import { toArabicNum } from '../../utils/formatters.js';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { matchesQueueFilter, reviewKey, reviewSubject, reviewSummary } from '../../../../shared/reviewModeration/reviewModerationModel.js';
 import { createReviewModerationApi } from '../../../../shared/reviewModeration/reviewModerationApi.js';
-import ReviewModerationBoard from '../../../../shared/reviewModeration/ReviewModerationBoard.jsx';
 import ReviewEmailReplyModal from '../../../../shared/reviewModeration/ReviewEmailReplyModal.jsx';
 import { ReviewSummaryStrip } from '../../../../shared/reviewModeration/ReviewModerationParts.jsx';
 import ReviewsPageHeader from '../../../../shared/reviewModeration/ReviewsPageHeader.jsx';
+import InlineAnalysis from '../../../../shared/reviewAnalysis/InlineAnalysis.jsx';
 import '../../../../shared/reviewModeration/reviewModerationTheme.css';
 import styles from './ReviewsManagement.module.css';
 
@@ -39,17 +38,17 @@ const MODERATION_API = createReviewModerationApi({
 const sendEmailReply = (review, body) => replyToReview(review.source, review.id, body);
 
 const RATING_VALUES = ['5', '4', '3', '2', '1'];
-const ARABIC_RATING_LABELS = { 5: '٥ نجوم', 4: '٤ نجوم', 3: '٣ نجوم', 2: '٢ نجوم', 1: '١ نجمة' };
+const ARABIC_RATING_LABELS = { 5: '5 نجوم', 4: '4 نجوم', 3: '3 نجوم', 2: '2 نجوم', 1: '1 نجمة' };
 
 export default function ReviewsManagementPage({ onNavigate }) {
   const { showToast } = useToast();
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const t = (ar, en) => (english ? en : ar);
-  const localNum = (value) => (english ? String(value) : toArabicNum(value));
 
   const [reviews, setReviews]     = useState([]);
   const [rules, setRules]         = useState(null);
+  const [analysisCatalog, setAnalysisCatalog] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -67,6 +66,7 @@ export default function ReviewsManagementPage({ onNavigate }) {
         if (!data?.rules) throw new Error('The review list came back without its rules.');
         setReviews(data.reviews || []);
         setRules(data.rules);
+        setAnalysisCatalog(data.analysis ?? null);
         setLoadError(null);
       })
       .catch((error) => {
@@ -104,24 +104,55 @@ export default function ReviewsManagementPage({ onNavigate }) {
     [english],
   );
 
-  const filtered = useMemo(() => {
+  const matchesFilters = useCallback((r) => {
     const q = search.trim().toLowerCase();
-    return reviews.filter((r) => {
-      const matchSearch = !q
-        || (r.customer || '').toLowerCase().includes(q)
-        || (r.product || '').toLowerCase().includes(q)
-        || (r.text || '').toLowerCase().includes(q);
-      const matchStore = !storeFilter || r.store === storeFilter;
-      const matchRating = !ratingFilter || String(r.rating) === ratingFilter;
-      return matchSearch && matchStore && matchRating;
-    });
-  }, [reviews, search, storeFilter, ratingFilter]);
+    const matchSearch = !q
+      || (r.customer || '').toLowerCase().includes(q)
+      || (r.product || '').toLowerCase().includes(q)
+      || (r.text || '').toLowerCase().includes(q);
+    const matchStore = !storeFilter || r.store === storeFilter;
+    const matchRating = !ratingFilter || String(r.rating) === ratingFilter;
+    return matchSearch && matchStore && matchRating;
+  }, [search, storeFilter, ratingFilter]);
+  const filtered = useMemo(() => reviews.filter(matchesFilters), [reviews, matchesFilters]);
 
-  const summary = useMemo(() => reviewSummary(reviews), [reviews]);
   // Reviews awaiting a decision: overdue, or still inside the 72-hour window (owner, 2026-12-10).
   const attention = useMemo(() => reviews.filter((review) => matchesQueueFilter(review, 'decide')).length, [reviews]);
 
   const listStatus = loadError ? 'error' : isLoading ? 'loading' : reviews.length === 0 ? 'empty' : 'ready';
+
+  const filters = (
+    <>
+      <SearchInput
+        placeholder={t('بحث في التقييمات...', 'Search reviews…')}
+        onSearch={setSearch}
+        value={search}
+        onChange={setSearch}
+        lang={english ? 'en' : 'ar'}
+      />
+      <SelectField
+        label=""
+        ariaLabel={t('تصفية حسب المتجر', 'Filter by store')}
+        options={storeOptions}
+        value={storeFilter}
+        onChange={(e) => setStoreFilter(e.target.value)}
+        placeholder={t('كل المتاجر', 'All stores')}
+      />
+      <SelectField
+        label=""
+        ariaLabel={t('تصفية حسب التقييم', 'Filter by rating')}
+        options={ratingOptions}
+        value={ratingFilter}
+        onChange={(e) => setRatingFilter(e.target.value)}
+        placeholder={t('كل التقييمات', 'All ratings')}
+      />
+    </>
+  );
+  // Each kind of review gets its own figures (design A).
+  const renderSummary = useCallback(
+    (list) => <ReviewSummaryStrip summary={reviewSummary(list)} english={english} showDistribution />,
+    [english],
+  );
 
   const replySubjectFor = (review) => (english
     ? `Damascene Art's reply to your review: ${reviewSubject(review, true)}`
@@ -133,14 +164,15 @@ export default function ReviewsManagementPage({ onNavigate }) {
         title={t('إدارة التقييمات', 'Review management')}
         subtitle={t('مراجعة تقييمات العملاء ونشرها أو إخفاؤها', 'Review customer feedback, then publish or hide it')}
         attention={attention > 0
-          ? t(`${localNum(attention)} تنتظر قراراً`, `${localNum(attention)} need a decision`)
+          ? t(`${attention} تنتظر قراراً`, `${attention} need a decision`)
           : ''}
       />
 
-      <ReviewModerationBoard
+      <InlineAnalysis
         status={listStatus}
         onRetry={reload}
         reviews={filtered}
+        catalog={analysisCatalog}
         rules={rules}
         api={MODERATION_API}
         ui={MODERATION_UI}
@@ -149,34 +181,8 @@ export default function ReviewsManagementPage({ onNavigate }) {
         onUpdated={onUpdated}
         onEmailReply={setReplyReview}
         onOpenConversation={onOpenConversation}
-        summary={<ReviewSummaryStrip summary={summary} english={english} showDistribution />}
-        filters={(
-          <>
-            <SearchInput
-              placeholder={t('بحث في التقييمات...', 'Search reviews…')}
-              onSearch={setSearch}
-              value={search}
-              onChange={setSearch}
-              lang={english ? 'en' : 'ar'}
-            />
-            <SelectField
-              label=""
-              ariaLabel={t('تصفية حسب المتجر', 'Filter by store')}
-              options={storeOptions}
-              value={storeFilter}
-              onChange={(e) => setStoreFilter(e.target.value)}
-              placeholder={t('كل المتاجر', 'All stores')}
-            />
-            <SelectField
-              label=""
-              ariaLabel={t('تصفية حسب التقييم', 'Filter by rating')}
-              options={ratingOptions}
-              value={ratingFilter}
-              onChange={(e) => setRatingFilter(e.target.value)}
-              placeholder={t('كل التقييمات', 'All ratings')}
-            />
-          </>
-        )}
+        renderSummary={renderSummary}
+        filters={filters}
       />
 
       <ReviewEmailReplyModal

@@ -316,6 +316,15 @@ function resetDatabase(env) {
   if (managerFixture.error) fail('resetDatabase', `could not seed online manager fixture: ${managerFixture.error.message}`);
   if (managerFixture.status !== 0) fail('resetDatabase', `online manager E2E seeder exited with code ${managerFixture.status}`);
 
+  // Stored emotion analysis for the review screens (#122): no model is wired, so only this fixture holds results.
+  const reviewAnalysisFixtures = spawnSync('php', ['artisan', 'db:seed', '--class=E2EReviewAnalysisSeeder', '--force', '--no-interaction'], {
+    cwd: backendDir,
+    env,
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  if (reviewAnalysisFixtures.error) fail('resetDatabase', `could not seed review analysis E2E fixtures: ${reviewAnalysisFixtures.error.message}`);
+  if (reviewAnalysisFixtures.status !== 0) fail('resetDatabase', `review analysis E2E seeder exited with code ${reviewAnalysisFixtures.status}`);
+
   const settlementFixtures = spawnSync('php', ['artisan', 'db:seed', '--class=E2EBranchSettlementSeeder', '--force', '--no-interaction'], {
     cwd: backendDir,
     env,
