@@ -48,6 +48,13 @@ import { ChatbotFab } from './components/ChatbotFab.jsx';
 const ChatbotDrawer = lazy(() => import('./components/chatbot/ChatbotDrawer.jsx').then(({ ChatbotDrawer }) => ({ default: ChatbotDrawer })));
 import styles from './App.module.css';
 
+// PROTOTYPE ONLY (#244): a `?variant=` link keeps its variant through sign-in, in a dev
+// build only, so the owner can open a prototype link while signed out.
+const prototypeVariantParam = () => (import.meta.env.DEV ? new URLSearchParams(window.location.search).get('variant') : null);
+const withPrototypeVariant = (url, variant) => (
+  variant ? `${url}${url.includes('?') ? '&' : '?'}variant=${encodeURIComponent(variant)}` : url
+);
+
 const pages = {
   home: HomePage,
   shop: ShopPage,
@@ -224,7 +231,7 @@ function AppContent() {
     if (session.user && GUEST_ONLY_PAGES.has(activePage)) {
       const destPage = loginRedirectInfo?.intendedPage ?? 'account';
       const destParams = loginRedirectInfo?.intendedParams ?? null;
-      const targetUrl = buildStorefrontUrl(destPage, destParams);
+      const targetUrl = withPrototypeVariant(buildStorefrontUrl(destPage, destParams), loginRedirectInfo?.prototypeVariant);
       if (currentBrowserUrl() !== targetUrl) {
         window.history.replaceState(null, '', targetUrl);
       }
@@ -235,7 +242,7 @@ function AppContent() {
       return;
     }
     if (!session.user && AUTH_REQUIRED_PAGES.has(activePage)) {
-      setLoginRedirectInfo({ intendedPage: activePage, intendedParams: pageParams });
+      setLoginRedirectInfo({ intendedPage: activePage, intendedParams: pageParams, prototypeVariant: prototypeVariantParam() });
       const loginUrl = buildStorefrontUrl('login');
       if (currentBrowserUrl() !== loginUrl) {
         window.history.replaceState(null, '', loginUrl);
@@ -332,7 +339,7 @@ function AppContent() {
       ?? (AUTH_REQUIRED_PAGES.has(activePage) ? activePage : 'account');
     const destParams = loginRedirectInfo?.intendedParams
       ?? (AUTH_REQUIRED_PAGES.has(activePage) ? pageParams : null);
-    const targetUrl = buildStorefrontUrl(destPage, destParams);
+    const targetUrl = withPrototypeVariant(buildStorefrontUrl(destPage, destParams), loginRedirectInfo?.prototypeVariant);
     window.history.replaceState(null, '', targetUrl);
     const parsed = new URL(targetUrl, window.location.origin);
     setLoginRedirectInfo(null);
