@@ -43,13 +43,13 @@ were on the owner's Linux laptop on 2026-12-11. Each E2E run had its own fresh
 | States: loading, empty, pending analysis, service down, no text | Admin `tests/review-analysis.e2e.ts` ("loading and no reviews yet", "no model wired", "stars without text", "a model answering": no notice, and an unknown emotion key still shows through the fallback). |
 | Digits 0–9 in Arabic and English | `hasArabicDigits` checks in both apps' review E2E. |
 | Rule 6: after scrolling, a lower review's phone sheet fills the screen | Admin `tests/review-analysis.e2e.ts` checks the sheet's box equals the 390×844 viewport. Red before the fix (`top -1177`, then `top -1144` with the first fix, which only ended the keyframes on `transform: none`); green after the animation stopped filling forwards (`5de195d5`). The store-manager test runs the same check; it was red (`top -320`) with that app's page animation made valid on purpose (below). |
-| Full suites pass | Admin: 76/77 with `--exclude-tag live-model`. The one failure was `staff-session.e2e.ts`, which looked for a store rating while the list now opens on product reviews. After the fix (`2e12c772`) that file passed 5/5. Store manager: 74/74 business tests in its isolated runner, and its standalone run 3/3. The first store-manager attempt stopped at group 25 because `/tmp` (a 16 GB RAM disk) was full. The rerun put its temporary files under `/home` with `TMPDIR`. |
+| Full suites pass | Round 1 (on `200d5d03`): Admin 76/77 with `--exclude-tag live-model`. The one failure was `staff-session.e2e.ts`, which looked for a store rating while the list now opens on product reviews (fixed in `2e12c772`). Store manager: 74/74 business tests through `npm run test:e2e:ci`, and its standalone run 3/3 with `--strict-cache`. Its first attempt stopped at group 25 because `/tmp` (a 16 GB RAM disk) was full; the rerun put its temporary files under `/home` with `TMPDIR`. Final round (on `3a1302b2`; merging `origin/feat/implement-134` at `116394b1` brought nothing new): backend 703 passed and `composer lint` clean, both apps' lint without errors, both builds pass, Admin 77/77 and customer-guest 96/96, both with `--exclude-tag live-model`. The full backend run first failed once in `ReviewEmotionAnalysisTest`: the in-test `queue:work` stopped at its default 128 MB memory limit (exit code 12). Fixed in `3a1302b2`. Store manager was not rerun: nothing it runs changed after round 1. |
 | No model calls | No new or changed test has an agent step or the `live-model` tag; every report shows `modelTokens: 0`. |
 
 ## Design self-check against design A
 
 **Comparison not done yet:** this is the implementer's own concept-level check.
-The independent comparison the brief asks for is still open.
+A separate reviewer is running the independent comparison.
 
 - **Scenario:** prototype worktree at `d6b7cbe9` with `?variant=a` and its
   stand-in reviews, against this branch's E2E fixture (seeded analysis rows). Both
@@ -106,5 +106,3 @@ The independent comparison the brief asks for is still open.
 
 - The independent design comparison (above).
 - A real model: #235.
-- The customer-guest suite was not run. The customer review submission now
-  queues analysis, which `ReviewEmotionAnalysisTest` covers on the server.
