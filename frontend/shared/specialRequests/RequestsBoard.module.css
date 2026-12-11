@@ -1,6 +1,6 @@
 /* Ported from the approved prototype, variant C (#244, 59788eac): the stage board and the request's own page. */
 
-.wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; container-type: inline-size; }
+.wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 
 .toolbar {
   display: flex;
@@ -73,17 +73,14 @@
 }
 
 /* Board */
-/* Six columns in one row where they fit; otherwise two rows of three, read like text:
-   the three first stages, then pricing, the customer's answer and execution. */
+/* Six columns in one row. The owner rejected two rows of three on narrow screens
+   (11 Dec 2026); no other narrow arrangement is approved yet. Phones show one column
+   at a time (the 760px rule below). */
 .board {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 12px;
   align-items: start;
-}
-
-@container (min-width: 1460px) {
-  .board { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 
 .column {

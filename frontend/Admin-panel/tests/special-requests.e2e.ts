@@ -207,3 +207,37 @@ test('«مغلق» and «مرفوض» are separate ends, off the board, in Arabi
   await expect(decision.getByText('Rejected.')).toBeVisible();
 });
 
+/** The board's stage columns as laid out: how many, their row tops, widths, and sideways scroll. */
+async function boardLayout(browser) {
+  return browser.evaluate(() => {
+    const columns = Array.from(document.querySelectorAll('main section[data-status]'))
+      .filter((column) => getComputedStyle(column).display !== 'none')
+      .map((column) => column.getBoundingClientRect());
+    return {
+      visible: columns.length,
+      rows: new Set(columns.map((rect) => Math.round(rect.top))).size,
+      widths: columns.map((rect) => Math.round(rect.width)),
+      pageScrollsSideways: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    };
+  });
+}
+
+// The owner rejected two rows of three on narrow screens (11 Dec 2026). Until a narrow
+// arrangement is approved, the six stages stay in one row; a phone shows one stage at a time.
+test('the six stage columns share one row at 1280 px, and a phone shows one stage at a time', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await openArabic({ app, browser }, '/special-requests', { width: 1280, height: 900 });
+  const main = screen.getByRole('main');
+  await expect(main.getByRole('region', 'جديد')).toBeVisible({ timeout: 15_000 });
+  const wide = await boardLayout(browser);
+  expect(wide.visible).toBe(6);
+  expect(wide.rows).toBe(1);
+  console.log('special-requests board at 1280:', JSON.stringify(wide));
+  await app.screenshot('special-requests-board-ar-1280');
+
+  await openArabic({ app, browser }, '/special-requests', { width: 390, height: 844 });
+  await expect(main.getByRole('tablist', 'المرحلة')).toBeVisible({ timeout: 15_000 });
+  const phone = await boardLayout(browser);
+  expect(phone.visible).toBe(1);
+  console.log('special-requests board at 390:', JSON.stringify(phone));
+  await app.screenshot('special-requests-board-ar-390');
+});
