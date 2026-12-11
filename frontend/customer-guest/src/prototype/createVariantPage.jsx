@@ -3,7 +3,7 @@
 // same props the storefront passes, plus the floating switcher in development.
 import { Suspense } from 'react';
 import { PrototypeSwitcher } from './PrototypeSwitcher.jsx';
-import { usePrototypeVariant } from './prototypeParams.js';
+import { usePrototypeVariant, useRegisterPageSwitcher } from './prototypeParams.js';
 
 /**
  * @param {string} screen  key the tab remembers the choice under
@@ -16,6 +16,7 @@ export function createVariantPage(screen, variants, { states = false } = {}) {
 
   function VariantPage(props) {
     const current = usePrototypeVariant(screen, keys);
+    useRegisterPageSwitcher();
     const { Component } = variants.find((variant) => variant.key === current) ?? variants[0];
     return (
       <>

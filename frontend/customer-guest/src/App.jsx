@@ -7,7 +7,8 @@ import { checkCustomerSession, clearCustomer, confirmCustomer, customerFetch, cu
 import { disconnectCustomerEcho } from './utils/customerEcho.js';
 import { AuthPreferenceControls, AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../shared/authPreferencesContext.js';
-import { Navbar } from './components/Navbar.jsx';
+// PROTOTYPE ONLY (#250 round 2): `?header=` picks the store header; A is Navbar.
+import { PrototypeHeader } from './prototype/header/PrototypeHeader.jsx';
 import { Footer } from './components/Footer.jsx';
 import {
   AUTH_REQUIRED_PAGES,
@@ -416,7 +417,8 @@ function AppContent() {
         {isPending ? (
           <div className="top-progress" aria-hidden="true" />
         ) : null}
-        <Navbar
+        <PrototypeHeader
+          user={session.user}
           activePage={activeNavId}
           onNavigate={handleNavigate}
           cartCount={isLoggedIn ? cartCount : 0}

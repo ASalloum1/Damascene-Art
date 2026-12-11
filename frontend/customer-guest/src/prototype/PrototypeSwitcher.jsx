@@ -1,14 +1,17 @@
 // PROTOTYPE ONLY (#250, branch prototype/250-customer-account). Remove with the prototype.
 //
-// The floating bar the owner uses to compare designs: previous / next variant
-// (also the ← and → keys while no page control has focus), the page language and appearance,
-// and a forced loading, empty or error state for the variants that support it.
+// The floating bar the owner uses to compare designs: previous / next page variant
+// (also the ← and → keys while no page control has focus), previous / next store header
+// (`?header=`, independent of the page), the language and appearance, and a forced
+// loading, empty or error state for the variants that support it. Without `screen` it
+// shows the header control only (pages with no variants of their own).
 // Development builds only.
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, Moon, Sun } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
-import { PROTOTYPE_STATES, rememberVariant, setPrototypeParam, usePrototypeState } from './prototypeParams.js';
+import { HEADER_KEYS, HEADER_VARIANTS } from './header/headerCopy.js';
+import { PROTOTYPE_STATES, rememberVariant, setPrototypeParam, usePrototypeState, usePrototypeVariant } from './prototypeParams.js';
 import styles from './PrototypeSwitcher.module.css';
 
 const STATE_LABELS = {
@@ -26,15 +29,22 @@ function pageControlFocused(target) {
 }
 
 /**
- * @param {{ screen: string, variants: { key: string, name: { ar: string, en: string } }[],
- *   current: string, states?: boolean }} props
+ * @param {{ screen?: string, variants?: { key: string, name: { ar: string, en: string } }[],
+ *   current?: string, states?: boolean }} props
  */
-export function PrototypeSwitcher({ screen, variants, current, states = false }) {
+export function PrototypeSwitcher({ screen, variants = [], current, states = false }) {
   const { preferences, setPreference } = useAuthPreferences();
   const lang = preferences.language === 'en' ? 'en' : 'ar';
   const forcedState = usePrototypeState();
   const index = Math.max(0, variants.findIndex((variant) => variant.key === current));
   const active = variants[index];
+  const header = usePrototypeVariant('header', HEADER_KEYS, 'header');
+  const headerIndex = Math.max(0, HEADER_KEYS.indexOf(header));
+  const goHeader = (step) => {
+    const next = HEADER_VARIANTS[(headerIndex + step + HEADER_VARIANTS.length) % HEADER_VARIANTS.length];
+    rememberVariant('header', next.key);
+    setPrototypeParam('header', next.key);
+  };
   const dark = preferences.theme === 'dark'
     || (preferences.theme === 'system' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
 
@@ -45,6 +55,7 @@ export function PrototypeSwitcher({ screen, variants, current, states = false })
   };
 
   useEffect(() => {
+    if (!variants.length) return undefined;
     const onKey = (event) => {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || pageControlFocused(event.target)) return;
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
@@ -62,13 +73,29 @@ export function PrototypeSwitcher({ screen, variants, current, states = false })
   return createPortal(
     <div className={styles.bar} data-prototype-switcher dir="ltr" lang={lang} role="region" aria-label="Prototype switcher">
       <span className={styles.tag}>{lang === 'en' ? 'Prototype' : 'نموذج أولي'}</span>
-      <button type="button" className={styles.icon} onClick={() => go(-1)} aria-label="Previous variant">
+      {active ? (
+        <>
+          <button type="button" className={styles.icon} onClick={() => go(-1)} aria-label="Previous variant">
+            <ChevronLeft size={18} aria-hidden="true" />
+          </button>
+          <span className={styles.label} dir={lang === 'en' ? 'ltr' : 'rtl'}>
+            <strong>{active.key}</strong> <span className={styles.name}>{active.name[lang]}</span>
+          </span>
+          <button type="button" className={styles.icon} onClick={() => go(1)} aria-label="Next variant">
+            <ChevronRight size={18} aria-hidden="true" />
+          </button>
+          <span className={styles.divider} aria-hidden="true" />
+        </>
+      ) : null}
+      <button type="button" className={styles.icon} onClick={() => goHeader(-1)} aria-label="Previous header">
         <ChevronLeft size={18} aria-hidden="true" />
       </button>
-      <span className={styles.label} dir={lang === 'en' ? 'ltr' : 'rtl'}>
-        <strong>{active.key}</strong> <span className={styles.name}>{active.name[lang]}</span>
+      <span className={styles.label} dir={lang === 'en' ? 'ltr' : 'rtl'} title={HEADER_VARIANTS[headerIndex].name[lang]}>
+        <span className={styles.headerTag}>{lang === 'en' ? 'Header' : 'الترويسة'}</span>
+        {' '}<strong>{header}</strong>{' '}
+        <span className={`${styles.name} ${active ? styles.headerName : ''}`}>{HEADER_VARIANTS[headerIndex].name[lang]}</span>
       </span>
-      <button type="button" className={styles.icon} onClick={() => go(1)} aria-label="Next variant">
+      <button type="button" className={styles.icon} onClick={() => goHeader(1)} aria-label="Next header">
         <ChevronRight size={18} aria-hidden="true" />
       </button>
       <span className={styles.divider} aria-hidden="true" />
