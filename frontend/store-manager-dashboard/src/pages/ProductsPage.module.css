@@ -714,8 +714,8 @@
 .singleQrPreviewCard {
   display: grid;
   direction: inherit;
-  grid-template-columns: minmax(0, 1fr) 86px;
-  grid-template-areas: 'meta qr';
+  grid-template-columns: 86px minmax(0, 1fr);
+  grid-template-areas: 'qr meta';
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3);
@@ -724,22 +724,12 @@
   background: var(--color-cream);
 }
 
-.singleQrPreviewCard[dir='rtl'] {
-  grid-template-columns: 86px minmax(0, 1fr);
-  grid-template-areas: 'qr meta';
-}
-
 .singleQrMeta {
   grid-area: meta;
   display: grid;
   justify-items: start;
   gap: var(--space-2);
   min-width: 0;
-}
-
-.singleQrMeta[dir='ltr'] {
-  justify-items: end;
-  text-align: right;
 }
 
 .singleQrPreview {
@@ -781,27 +771,18 @@
 .qrSheetToolbar {
   display: grid;
   direction: inherit;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: 'format quantity';
-}
-
-.qrSheetToolbar[dir='rtl'] {
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-areas: 'quantity format';
 }
 
-.qrSheetToolbar[dir='rtl'] > .qrFormatPills {
-  justify-self: end;
-}
-
 .qrSheetToolbar > .qrFormatPills {
   grid-area: format;
-  justify-self: start;
+  justify-self: end;
 }
 
 .qrQuantityBlock {
   grid-area: quantity;
-  justify-self: end;
+  justify-self: start;
   width: max-content;
   direction: inherit;
 }
@@ -892,19 +873,14 @@
 .qrLabelRow {
   display: grid;
   direction: inherit;
-  grid-template-columns: auto minmax(0, 1fr) 48px;
-  grid-template-areas: 'stepper meta qr';
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  grid-template-areas: 'qr meta stepper';
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-cream-deep);
   border-radius: var(--radius-sm);
   background: var(--color-cream);
-}
-
-.qrLabelRow[dir='rtl'] {
-  grid-template-columns: 48px minmax(0, 1fr) auto;
-  grid-template-areas: 'qr meta stepper';
 }
 
 .qrLabelPreview {
@@ -916,15 +892,6 @@
   display: grid;
   gap: var(--space-1);
   min-width: 0;
-}
-
-.qrLabelInfo[dir='ltr'] {
-  justify-items: end;
-  text-align: right;
-}
-
-.qrLabelInfo[dir='ltr'] .qrLabelTitleRow {
-  justify-content: flex-end;
 }
 
 .qrLabelRow > .qrStepper {
@@ -941,13 +908,9 @@
 .qrModalFooter {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: flex-end;
   gap: var(--space-3);
   width: 100%;
-}
-
-.qrModalFooter[dir='rtl']:not(.qrBatchModalFooter) {
-  justify-content: flex-end;
 }
 
 .qrBatchModalFooter {
@@ -992,24 +955,9 @@
     gap: var(--space-1);
   }
 
-  .qrSheetToolbar,
-  .qrQuantityBlock {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'quantity' 'format';
-  }
-
-  .qrSheetToolbar[dir='rtl'] {
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas: 'quantity format';
-  }
-
   .qrQuantityBlock {
     flex-direction: row;
     align-items: center;
-    justify-self: end;
-  }
-
-  .qrSheetToolbar[dir='rtl'] .qrQuantityBlock {
     justify-self: start;
   }
 
@@ -1018,14 +966,8 @@
   }
 
   .qrLabelRow {
-    grid-template-columns: auto minmax(0, 1fr) 48px;
     gap: var(--space-2);
     padding: var(--space-2);
-  }
-
-  .qrLabelRow[dir='rtl'] {
-    grid-template-columns: 48px minmax(0, 1fr) auto;
-    grid-template-areas: 'qr meta stepper';
   }
 
   .qrBatchModalFooter {
@@ -1037,20 +979,12 @@
 
   .qrBatchModalFooter > .qrFormatPills {
     grid-area: format;
-    justify-self: end;
-  }
-
-  .qrBatchModalFooter[dir='rtl'] > .qrFormatPills {
     justify-self: start;
   }
 
   .qrModalFooterActions {
     flex: 0 0 auto;
     grid-area: actions;
-    justify-self: end;
-  }
-
-  .qrBatchModalFooter[dir='rtl'] .qrModalFooterActions {
     justify-self: start;
   }
 }

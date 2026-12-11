@@ -66,36 +66,23 @@ function ProductImage({ image, name, className, english }) {
     : <div className={className} aria-label={`${english ? 'No image for' : 'لا توجد صورة لـ'} ${name}`}><Package size={22} aria-hidden="true" /></div>;
 }
 
+// One DOM order (decrease, count, increase) in both languages: `dir` mirrors it, as in the prototype.
 function LabelQuantityStepper({ value, onChange, label, english, max = 1000 }) {
   return (
     <div className={styles.qrStepper} role="group" aria-label={label} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
-      {english ? (
-        <>
-          <button type="button" aria-label="Increase label count" disabled={value >= max} onClick={() => onChange(Math.min(max, value + 1))}>
-            <Plus size={14} aria-hidden="true" />
-          </button>
-          <span aria-live="polite"><bdi>{displayNumber(value, english)}</bdi></span>
-          <button type="button" aria-label="Decrease label count" disabled={value <= 1} onClick={() => onChange(Math.max(1, value - 1))}>
-            <Minus size={14} aria-hidden="true" />
-          </button>
-        </>
-      ) : (
-        <>
-          <button type="button" aria-label="تقليل عدد الملصقات" disabled={value <= 1} onClick={() => onChange(Math.max(1, value - 1))}>
-            <Minus size={14} aria-hidden="true" />
-          </button>
-          <span aria-live="polite"><bdi>{displayNumber(value, english)}</bdi></span>
-          <button type="button" aria-label="زيادة عدد الملصقات" disabled={value >= max} onClick={() => onChange(Math.min(max, value + 1))}>
-            <Plus size={14} aria-hidden="true" />
-          </button>
-        </>
-      )}
+      <button type="button" aria-label={english ? 'Decrease label count' : 'تقليل عدد الملصقات'} disabled={value <= 1} onClick={() => onChange(Math.max(1, value - 1))}>
+        <Minus size={14} aria-hidden="true" />
+      </button>
+      <span aria-live="polite"><bdi>{displayNumber(value, english)}</bdi></span>
+      <button type="button" aria-label={english ? 'Increase label count' : 'زيادة عدد الملصقات'} disabled={value >= max} onClick={() => onChange(Math.min(max, value + 1))}>
+        <Plus size={14} aria-hidden="true" />
+      </button>
     </div>
   );
 }
 
 function QrFormatPills({ format, onChange, english, showDimensions = false }) {
-  const formats = english ? ['thermal', 'a4'] : ['a4', 'thermal'];
+  const formats = ['a4', 'thermal'];
   const labels = {
     a4: 'A4',
     thermal: english ? (showDimensions ? 'Thermal 50×30' : 'Thermal') : (showDimensions ? 'حراري 50×30' : 'حراري'),
@@ -495,7 +482,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
   const selectedLabelCount = selectedQrProducts.reduce((count, product) => count + Math.max(1, Math.min(1000, Number(labelQuantities[product.id]) || 1)), 0);
 
   return (
-    <div className={styles.page} lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
+    <div className={styles.page} lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme} data-approved-theme="">
       <HubActions>
         {tab === 'catalog' ? (
           <>
@@ -710,17 +697,8 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
         closeOnBackdrop={!creatingLabels}
         footer={singleQrProduct ? (
           <div className={styles.qrModalFooter} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
-            {english ? (
-              <>
-                <Button icon={FileDown} iconPosition="end" onClick={() => exportLabels('download', [singleQrProduct], { [singleQrProduct.id]: singleLabelQuantity })} loading={creatingLabels}>Download PDF</Button>
-                <Button variant="outline" icon={Printer} iconPosition="end" onClick={() => exportLabels('print', [singleQrProduct], { [singleQrProduct.id]: singleLabelQuantity })} loading={creatingLabels}>Print</Button>
-              </>
-            ) : (
-              <>
-                <Button variant="outline" icon={Printer} onClick={() => exportLabels('print', [singleQrProduct], { [singleQrProduct.id]: singleLabelQuantity })} loading={creatingLabels}>طباعة</Button>
-                <Button icon={FileDown} onClick={() => exportLabels('download', [singleQrProduct], { [singleQrProduct.id]: singleLabelQuantity })} loading={creatingLabels}>تنزيل PDF للمطبعة</Button>
-              </>
-            )}
+            <Button variant="outline" icon={Printer} onClick={() => exportLabels('print', [singleQrProduct], { [singleQrProduct.id]: singleLabelQuantity })} loading={creatingLabels}>{english ? 'Print' : 'طباعة'}</Button>
+            <Button icon={FileDown} onClick={() => exportLabels('download', [singleQrProduct], { [singleQrProduct.id]: singleLabelQuantity })} loading={creatingLabels}>{english ? 'Download PDF' : 'تنزيل PDF للمطبعة'}</Button>
           </div>
         ) : null}
       >
@@ -729,7 +707,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
             <div className={styles.singleQrPreviewCard} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
               <div className={styles.singleQrMeta} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
                 <div className={styles.qrLabelTitleRow}>
-                  {english ? <><bdi className={styles.qrCodeBadgeLarge}>{singleQrProduct.qr_code}</bdi><strong>{singleQrProduct.name}</strong></> : <><strong>{singleQrProduct.name}</strong><bdi className={styles.qrCodeBadgeLarge}>{singleQrProduct.qr_code}</bdi></>}
+                  <strong>{singleQrProduct.name}</strong><bdi className={styles.qrCodeBadgeLarge}>{singleQrProduct.qr_code}</bdi>
                 </div>
                 <strong className={styles.singleQrPrice}>{displayQrCurrency(singleQrProduct.price, english)}</strong>
                 <small>{english ? 'Shared QR across all units of this product.' : 'رمز QR واحد مشترك لكل وحدات هذا الصنف.'}</small>
@@ -737,23 +715,11 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
               <QrCodePreview value={singleQrProduct.qr_code} size={86} className={styles.singleQrPreview} label={english ? `QR code for ${singleQrProduct.name}` : `رمز QR للصنف ${singleQrProduct.name}`} />
             </div>
             <div className={styles.qrSheetToolbar} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
-              {english ? (
-                <>
-                  <QrFormatPills format={qrFormat} onChange={setQrFormat} english={english} />
-                  <div className={styles.qrQuantityBlock} lang="en" dir="ltr">
-                    <LabelQuantityStepper value={singleLabelQuantity} onChange={setSingleLabelQuantity} label="Label quantity" english={english} />
-                    <span>Number of labels</span>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className={styles.qrQuantityBlock} lang="ar" dir="rtl">
-                    <span>عدد الملصقات:</span>
-                    <LabelQuantityStepper value={singleLabelQuantity} onChange={setSingleLabelQuantity} label="عدد الملصقات" english={english} />
-                  </div>
-                  <QrFormatPills format={qrFormat} onChange={setQrFormat} english={english} />
-                </>
-              )}
+              <div className={styles.qrQuantityBlock} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
+                <span>{english ? 'Number of labels:' : 'عدد الملصقات:'}</span>
+                <LabelQuantityStepper value={singleLabelQuantity} onChange={setSingleLabelQuantity} label={english ? 'Label quantity' : 'عدد الملصقات'} english={english} />
+              </div>
+              <QrFormatPills format={qrFormat} onChange={setQrFormat} english={english} />
             </div>
           </div>
         ) : null}
@@ -770,23 +736,11 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
         closeLabel={english ? 'Close' : 'إغلاق'}
         footer={(
           <div className={`${styles.qrModalFooter} ${styles.qrBatchModalFooter}`} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
-            {english ? (
-              <>
-                <div className={styles.qrModalFooterActions} lang="en" dir="ltr">
-                  <Button icon={FileDown} iconPosition="end" onClick={() => exportLabels('download')} loading={creatingLabels}>Download print PDF</Button>
-                  <Button variant="outline" icon={Printer} iconPosition="end" onClick={() => exportLabels('print')} loading={creatingLabels}>Print</Button>
-                </div>
-                <QrFormatPills format={qrFormat} onChange={setQrFormat} english={english} showDimensions />
-              </>
-            ) : (
-              <>
-                <QrFormatPills format={qrFormat} onChange={setQrFormat} english={english} showDimensions />
-                <div className={styles.qrModalFooterActions} lang="ar" dir="rtl">
-                  <Button variant="outline" icon={Printer} onClick={() => exportLabels('print')} loading={creatingLabels}>طباعة</Button>
-                  <Button icon={FileDown} onClick={() => exportLabels('download')} loading={creatingLabels}>تنزيل PDF للمطبعة</Button>
-                </div>
-              </>
-            )}
+            <QrFormatPills format={qrFormat} onChange={setQrFormat} english={english} showDimensions />
+            <div className={styles.qrModalFooterActions} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
+              <Button variant="outline" icon={Printer} onClick={() => exportLabels('print')} loading={creatingLabels}>{english ? 'Print' : 'طباعة'}</Button>
+              <Button icon={FileDown} onClick={() => exportLabels('download')} loading={creatingLabels}>{english ? 'Download print PDF' : 'تنزيل PDF للمطبعة'}</Button>
+            </div>
           </div>
         )}
       >
@@ -794,19 +748,14 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
           <ul className={styles.qrLabelList} aria-label={english ? 'Selected products' : 'الأصناف المحددة'}>
             {selectedQrProducts.map((product) => (
               <li className={styles.qrLabelRow} key={product.id} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
-                {english ? (
-                  <LabelQuantityStepper value={Math.max(1, Math.min(1000, Number(labelQuantities[product.id]) || 1))} onChange={(value) => setLabelQuantities((current) => ({ ...current, [product.id]: value }))} label={`Labels for ${product.name}`} english={english} />
-                ) : null}
                 <span className={styles.qrLabelInfo} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
                   <span className={styles.qrLabelTitleRow}>
-                    {english ? <><bdi className={styles.qrCodeBadge}>{product.qr_code}</bdi><strong>{product.name}</strong></> : <><strong>{product.name}</strong><bdi className={styles.qrCodeBadge}>{product.qr_code}</bdi></>}
+                    <strong>{product.name}</strong><bdi className={styles.qrCodeBadge}>{product.qr_code}</bdi>
                   </span>
                   <small>{displayQrCurrency(product.price, english)}</small>
                 </span>
                 <QrCodePreview value={product.qr_code} size={48} className={styles.qrLabelPreview} label={english ? `QR code for ${product.name}` : `رمز QR للصنف ${product.name}`} />
-                {!english ? (
-                  <LabelQuantityStepper value={Math.max(1, Math.min(1000, Number(labelQuantities[product.id]) || 1))} onChange={(value) => setLabelQuantities((current) => ({ ...current, [product.id]: value }))} label={`ملصقات ${product.name}`} english={english} />
-                ) : null}
+                <LabelQuantityStepper value={Math.max(1, Math.min(1000, Number(labelQuantities[product.id]) || 1))} onChange={(value) => setLabelQuantities((current) => ({ ...current, [product.id]: value }))} label={english ? `Labels for ${product.name}` : `ملصقات ${product.name}`} english={english} />
               </li>
             ))}
           </ul>
