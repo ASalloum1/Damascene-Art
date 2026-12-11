@@ -119,21 +119,32 @@ test('an online manager sees each review\'s emotion analysis while no model is w
   await screen.getByLabel('اللغة').selectOption({ value: 'en' });
   await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
   await screen.getByRole('button', 'Account menu').tap();
+  // Reopen at phone width so no sheet is left open from the desktop steps.
   await browser.setViewport({ width: 390, height: 844 });
-  await expect(main.getByRole('status').filter({ hasText: 'Analysis unavailable.' })).toBeVisible();
-  await expect(main.getByRole('group', 'Kind of review').getByRole('button', /^Store ratings/)).toBeVisible();
+  await app.open('/store/reviews');
+  await expect(main.getByRole('status').filter({ hasText: 'Analysis unavailable.' })).toBeVisible({ timeout: 10_000 });
+  await main.getByRole('group', 'Kind of review').getByRole('button', /^Store ratings/).tap();
+  await main.getByRole('button', /^All/).tap();
   const layout = await browser.evaluate(() => ({ width: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth }));
   expect(layout.scrollWidth).toBeLessThanOrEqual(layout.width);
   await app.screenshot('review-analysis-online-en-dark-phone');
-  await browser.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+  // The layout scrolls inside <main>, not the window.
+  const scrolled = await browser.evaluate(() => {
+    const scroller = document.querySelector('main');
+    scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'instant' });
+    return scroller.scrollTop;
+  });
+  expect(scrolled).toBeGreaterThan(0);
   await main.getByRole('region', 'Review queue').getByRole('button').filter({ hasText: SEED.contactReview }).tap();
   await expect(main.getByRole('article').getByRole('region', 'Emotion analysis')).toContainText('Joy');
   await expect.poll(() => browser.evaluate(() => {
     const box = document.querySelector('main article')?.getBoundingClientRect();
     if (!box) return 'no panel';
-    const inside = box.top >= -1 && box.left >= -1 && box.right <= window.innerWidth + 1 && box.top < window.innerHeight;
-    return inside ? 'inside' : `outside: top ${Math.round(box.top)}, left ${Math.round(box.left)}, right ${Math.round(box.right)}`;
-  }), { message: 'the review panel should open inside the phone screen' }).toBe('inside');
+    // The phone sheet is position: fixed with inset 0, so it fills the screen exactly.
+    const near = (a, b) => Math.abs(a - b) <= 1;
+    const fills = near(box.top, 0) && near(box.left, 0) && near(box.right, window.innerWidth) && near(box.bottom, window.innerHeight);
+    return fills ? 'fills the screen' : `top ${Math.round(box.top)}, left ${Math.round(box.left)}, right ${Math.round(box.right)}, bottom ${Math.round(box.bottom)} in ${window.innerWidth}×${window.innerHeight}`;
+  }), { message: 'the review panel should open over the whole phone screen' }).toBe('fills the screen');
 
   await browser.setViewport({ width: 1280, height: 800 });
   await screen.getByRole('button', 'Account menu').tap();

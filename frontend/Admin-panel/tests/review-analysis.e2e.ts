@@ -198,9 +198,11 @@ test('in English, dark, on a phone: the analysis reads in English with 0-9, and 
   await expect.poll(() => browser.evaluate(() => {
     const box = document.querySelector('main article')?.getBoundingClientRect();
     if (!box) return 'no panel';
-    const inside = box.top >= -1 && box.left >= -1 && box.right <= window.innerWidth + 1 && box.top < window.innerHeight;
-    return inside ? 'inside' : `outside: top ${Math.round(box.top)}, left ${Math.round(box.left)}, right ${Math.round(box.right)}`;
-  }), { message: 'the review panel should open inside the phone screen' }).toBe('inside');
+    // The phone sheet is position: fixed with inset 0, so it fills the screen exactly.
+    const near = (a, b) => Math.abs(a - b) <= 1;
+    const fills = near(box.top, 0) && near(box.left, 0) && near(box.right, window.innerWidth) && near(box.bottom, window.innerHeight);
+    return fills ? 'fills the screen' : `top ${Math.round(box.top)}, left ${Math.round(box.left)}, right ${Math.round(box.right)}, bottom ${Math.round(box.bottom)} in ${window.innerWidth}×${window.innerHeight}`;
+  }), { message: 'the review panel should open over the whole phone screen' }).toBe('fills the screen');
   await app.screenshot('review-analysis-en-dark-phone-panel');
 
   await browser.evaluate(() => {
