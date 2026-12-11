@@ -1,0 +1,34 @@
+"""Join #160 capture pairs side by side (reference left, app right) into comparison/*.jpg.
+
+Usage: python3 -I compose.py <run-output-dir> [<run-output-dir> ...]
+Finds `<pair>--ref.png` and `<pair>--app.png` anywhere under the given folders.
+"""
+import pathlib
+import sys
+
+from PIL import Image, ImageDraw
+
+OUT = pathlib.Path(__file__).resolve().parent / 'comparison'
+OUT.mkdir(exist_ok=True)
+shots = {}
+for root in sys.argv[1:]:
+    for path in pathlib.Path(root).rglob('*--*.png'):
+        pair, side = path.stem.rsplit('--', 1)
+        shots.setdefault(pair, {})[side] = path
+
+made = 0
+for pair, sides in sorted(shots.items()):
+    if {'ref', 'app'} - sides.keys():
+        print(f'incomplete pair {pair}: {sorted(sides)}')
+        continue
+    ref, app = (Image.open(sides[key]).convert('RGB') for key in ('ref', 'app'))
+    label = 28
+    canvas = Image.new('RGB', (ref.width + app.width + 16, max(ref.height, app.height) + label), 'white')
+    canvas.paste(ref, (0, label))
+    canvas.paste(app, (ref.width + 16, label))
+    draw = ImageDraw.Draw(canvas)
+    draw.text((8, 8), f'reference: {pair}', fill='black')
+    draw.text((ref.width + 24, 8), 'app', fill='black')
+    canvas.save(OUT / f'{pair}.jpg', quality=70, optimize=True)
+    made += 1
+print(f'{made} pairs written to {OUT}')
