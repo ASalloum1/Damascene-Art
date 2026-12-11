@@ -43,7 +43,7 @@ export default function SceneEditorC(props) {
 
         <div className={styles.workspace}>
           <section className={styles.stageColumn} aria-label={t.preview}>
-            <div className={styles.canvas} aria-busy={view.generating || undefined}>
+            <div className={`${styles.canvas} ${styles.orderCanvas}`} aria-busy={view.generating || undefined}>
               {canvasImage ? (
                 <img
                   className={`${styles.canvasImage} ${view.generating ? styles.canvasDim : ''}`}
@@ -90,7 +90,7 @@ export default function SceneEditorC(props) {
               ) : null}
             </div>
 
-            <div className={styles.composer}>
+            <div className={`${styles.composer} ${styles.orderComposer}`}>
               <PromptInput value={screen.prompt} onChange={screen.setPrompt} disabled={view.generating} t={t} />
               <div className={styles.composerFoot}>
                 <IdeaChips extra={extra} onPick={screen.setPrompt} disabled={view.generating} />
@@ -112,7 +112,7 @@ export default function SceneEditorC(props) {
           </section>
 
           <aside className={styles.rail} aria-label={t.controls}>
-            <section className={styles.railSection} aria-labelledby="scene-c-source">
+            <section className={`${styles.railSection} ${styles.orderSource}`} aria-labelledby="scene-c-source">
               <h2 id="scene-c-source" className={styles.railTitle}>{extra.sourcePanel}</h2>
               <SourceImagePicker
                 sourceType={screen.sourceType}
@@ -125,7 +125,7 @@ export default function SceneEditorC(props) {
                 t={t}
               />
             </section>
-            <div className={styles.railSection}>
+            <div className={`${styles.railSection} ${styles.orderHistory}`}>
               {view.history.length ? (
                 <HistoryStrip
                   items={view.history}

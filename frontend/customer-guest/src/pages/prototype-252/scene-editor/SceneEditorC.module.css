@@ -257,14 +257,25 @@
   line-height: 1.7;
 }
 
+/* Below desktop the canvas, the photo source, the description and the strip stack in
+   the order the customer uses them. */
 @media (max-width: 1023px) {
   .workspace {
-    grid-template-columns: 1fr;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-5);
   }
 
+  .stageColumn,
   .rail {
-    position: static;
+    display: contents;
   }
+
+  .orderCanvas { order: 1; }
+  .orderSource { order: 2; }
+  .orderComposer { order: 3; }
+  .orderHistory { order: 4; }
 }
 
 @media (max-width: 767px) {
