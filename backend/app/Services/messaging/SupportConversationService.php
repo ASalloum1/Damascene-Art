@@ -20,6 +20,7 @@ use App\Models\SystemNotification;
 use App\Models\User;
 use App\Notifications\SupportMessageReceivedNotification;
 use App\Support\ApiPresenter;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -42,6 +43,18 @@ class SupportConversationService
 
     // A product review or store rating is linked only by staff, from the moderation screens (#96).
     private const LINKED_TYPES = ['order', 'return_request', 'special_order', 'product_review', 'store_rating'];
+
+    /**
+     * A conversation about a custom order or a wholesale request (one `special_order`
+     * table) is the admin's alone (#262): the online manager never lists, opens,
+     * answers, claims or hears it. Every other conversation stays shared (#60).
+     */
+    public const ADMIN_ONLY_LINKED_TYPES = ['special_order'];
+
+    public static function isAdminOnly(?string $linkedType): bool
+    {
+        return $linkedType !== null && in_array($linkedType, self::ADMIN_ONLY_LINKED_TYPES, true);
+    }
 
     public function isActiveSupportStaff(User $user): bool
     {
@@ -93,7 +106,7 @@ class SupportConversationService
         }
 
         if ($this->isActiveSupportStaff($user)) {
-            return true;
+            return $user->type === 'admin' || ! self::isAdminOnly($conversation->linked_type);
         }
 
         return $this->isActiveCustomer($user)
@@ -511,6 +524,7 @@ class SupportConversationService
 
         $conversations = Conversation::query()
             ->where('kind', self::KIND)
+            ->tap(fn ($query) => $this->onlyVisibleTo($query, $staffUser))
             ->with([
                 'customerUser',
                 'claimedBy',
@@ -538,12 +552,64 @@ class SupportConversationService
     }
 
     /**
+     * The conversation that stands for each record of one linked type, as this staff
+     * member sees it: the newest open one, else the newest (#262). A customer can start
+     * several about one record; the board shows one. Keyed by record id; a record
+     * without a conversation is absent.
+     *
+     * @param  array<int, int>  $linkedIds
+     * @return array<int, array{id: int, status: string, unread: int, last_message_at: string|null}>
+     */
+    public function conversationsLinkedTo(User $staffUser, string $linkedType, array $linkedIds): array
+    {
+        $this->requireSupportStaff($staffUser);
+        if ($linkedIds === []) {
+            return [];
+        }
+
+        $conversations = Conversation::query()
+            ->where('kind', self::KIND)
+            ->tap(fn ($query) => $this->onlyVisibleTo($query, $staffUser))
+            ->where('linked_type', $linkedType)
+            ->whereIn('linked_id', $linkedIds)
+            ->with(['participants' => fn ($q) => $q->where('user_id', $staffUser->id)])
+            ->get()
+            ->sortBy([
+                fn (Conversation $a, Conversation $b): int => ($b->status === 'open') <=> ($a->status === 'open'),
+                fn (Conversation $a, Conversation $b): int => $b->last_message_at <=> $a->last_message_at,
+                fn (Conversation $a, Conversation $b): int => $b->id <=> $a->id,
+            ]);
+
+        $linked = [];
+        foreach ($conversations as $conversation) {
+            $recordId = (int) $conversation->linked_id;
+            if (isset($linked[$recordId])) {
+                continue;
+            }
+            $lastReadId = $conversation->participants->first()?->last_read_message_id;
+            $linked[$recordId] = [
+                'id' => $conversation->id,
+                'status' => $conversation->status,
+                'unread' => $this->unreadCountForUser($conversation->id, $staffUser->id, $lastReadId),
+                'last_message_at' => $conversation->last_message_at?->toISOString(),
+            ];
+        }
+
+        return $linked;
+    }
+
+    /**
      * @param  array{customer_user_id: int, subject: string, body?: string|null, linked_type?: string|null, linked_id?: int|null}  $data
      * @return array{conversation: array<string, mixed>, message: array<string, mixed>}
      */
     public function startByStaff(User $staffUser, array $data, ?UploadedFile $image = null): array
     {
         $this->requireSupportStaff($staffUser);
+
+        // Checked before the record lookup, so a 403/404 difference reveals no order ids.
+        if (self::isAdminOnly($data['linked_type'] ?? null) && $staffUser->type !== 'admin') {
+            throw new HttpException(403, 'Only an admin can message a customer about this request.');
+        }
 
         $customerUser = User::query()->with('customer')->find((int) $data['customer_user_id']);
         if (! $customerUser || ! $this->isActiveCustomer($customerUser)) {
@@ -556,7 +622,10 @@ class SupportConversationService
             isset($data['linked_id']) ? (int) $data['linked_id'] : null,
         );
 
-        $subject = trim((string) ($data['subject'] ?? ''));
+        // A conversation about a custom order or a wholesale request is named after it (spec #245).
+        $subject = $linkedType === 'special_order'
+            ? $this->specialOrderSubject((int) $linkedId)
+            : trim((string) ($data['subject'] ?? ''));
         if ($subject === '') {
             throw new HttpException(422, 'Subject is required.');
         }
@@ -706,6 +775,7 @@ class SupportConversationService
                 $locked = Conversation::query()
                     ->whereKey($conversationId)
                     ->where('kind', self::KIND)
+                    ->tap(fn ($query) => $this->onlyVisibleTo($query, $staffUser))
                     ->lockForUpdate()
                     ->first();
 
@@ -807,6 +877,7 @@ class SupportConversationService
             $locked = Conversation::query()
                 ->whereKey($conversationId)
                 ->where('kind', self::KIND)
+                ->tap(fn ($query) => $this->onlyVisibleTo($query, $staffUser))
                 ->lockForUpdate()
                 ->first();
 
@@ -867,6 +938,7 @@ class SupportConversationService
             $locked = Conversation::query()
                 ->whereKey($conversationId)
                 ->where('kind', self::KIND)
+                ->tap(fn ($query) => $this->onlyVisibleTo($query, $staffUser))
                 ->lockForUpdate()
                 ->first();
 
@@ -924,6 +996,7 @@ class SupportConversationService
             $locked = Conversation::query()
                 ->whereKey($conversationId)
                 ->where('kind', self::KIND)
+                ->tap(fn ($query) => $this->onlyVisibleTo($query, $staffUser))
                 ->lockForUpdate()
                 ->first();
 
@@ -1030,6 +1103,23 @@ class SupportConversationService
         }
     }
 
+    /**
+     * Leaves out the admin-only conversations for a staff member who is not an admin.
+     * A hidden conversation then reads as missing (404), like one that does not exist.
+     *
+     * @param  Builder<Conversation>  $query
+     */
+    private function onlyVisibleTo($query, User $staffUser): void
+    {
+        if ($staffUser->type === 'admin') {
+            return;
+        }
+
+        $query->where(fn ($visible) => $visible
+            ->whereNull('linked_type')
+            ->orWhereNotIn('linked_type', self::ADMIN_ONLY_LINKED_TYPES));
+    }
+
     private function findCustomerConversation(User $customerUser, int $conversationId): Conversation
     {
         $this->requireCustomer($customerUser);
@@ -1051,6 +1141,7 @@ class SupportConversationService
 
         $conversation = Conversation::query()
             ->where('kind', self::KIND)
+            ->tap(fn ($query) => $this->onlyVisibleTo($query, $staffUser))
             ->find($conversationId);
 
         if (! $conversation) {
@@ -1191,7 +1282,8 @@ class SupportConversationService
             default => 'رد جديد في دعم الزبائن من '.$customerName,
         };
 
-        $staffUsers = $this->activeSupportStaffUsers();
+        $staffUsers = $this->activeSupportStaffUsers()
+            ->filter(fn (User $staff): bool => $staff->type === 'admin' || ! self::isAdminOnly($conversation->linked_type));
         $created = [];
 
         foreach ($staffUsers as $staff) {
@@ -1277,6 +1369,14 @@ class SupportConversationService
             ->count();
     }
 
+    /** «طلب مخصص #12» or «طلب جملة #12»: the subject of a conversation about that request. */
+    private function specialOrderSubject(int $specialOrderId): string
+    {
+        $type = SpecialOrder::query()->whereKey($specialOrderId)->value('type');
+
+        return ($type === SpecialOrder::TYPE_WHOLESALE ? 'طلب جملة' : 'طلب مخصص').' #'.$specialOrderId;
+    }
+
     /**
      * @return array<string, mixed>|null
      */
@@ -1294,11 +1394,18 @@ class SupportConversationService
             default => '#'.$conversation->linked_id,
         };
 
-        return [
+        $record = [
             'type' => $conversation->linked_type,
             'id' => (int) $conversation->linked_id,
             'reference' => $reference,
         ];
+
+        // A custom order and a wholesale request share the table; the label tells them apart.
+        if ($conversation->linked_type === 'special_order') {
+            $record['order_type'] = SpecialOrder::query()->whereKey($conversation->linked_id)->value('type') ?: SpecialOrder::TYPE_CUSTOM;
+        }
+
+        return $record;
     }
 
     /**
