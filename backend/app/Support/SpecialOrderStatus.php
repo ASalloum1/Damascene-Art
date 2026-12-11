@@ -39,6 +39,24 @@ final class SpecialOrderStatus
         };
     }
 
+    public static function isOpen(?string $status): bool
+    {
+        return in_array(self::normalize($status), self::OPEN, true);
+    }
+
+    /**
+     * The one execution step after this stage: «قيد التجهيز» → «تم الشحن» → «تم التسليم».
+     * Null when the request is not being executed (open, delivered, or ended).
+     */
+    public static function nextExecutionStep(?string $status): ?string
+    {
+        return match (self::normalize($status)) {
+            'processing' => 'shipped',
+            'shipped' => 'completed',
+            default => null,
+        };
+    }
+
     /**
      * What the customer sees: «بانتظار الموافقة» (pending) through every stage
      * before the decision, then the stage itself.

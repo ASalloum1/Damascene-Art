@@ -12,7 +12,7 @@ use App\Models\SpecialOrderLine;
  */
 final class SpecialOrderPresenter
 {
-    public const RELATIONS = ['customer.user', 'lines.product', 'decidedBy'];
+    public const RELATIONS = ['customer.user', 'lines.product', 'decidedBy', 'cancelledBy'];
 
     /** @return array<string, mixed> */
     public static function forCustomer(SpecialOrder $order): array
@@ -36,6 +36,7 @@ final class SpecialOrderPresenter
                 'phone' => $user?->phone,
             ],
             'decision' => self::decision($order),
+            'cancellation' => self::cancellation($order),
         ];
     }
 
@@ -117,6 +118,24 @@ final class SpecialOrderPresenter
             'price' => self::amount($order->agreed_price),
             'reason' => $order->decision_reason,
             'by' => $order->decidedBy ? ApiPresenter::fullName($order->decidedBy->first_name, $order->decidedBy->last_name) : null,
+        ];
+    }
+
+    /**
+     * An accepted request stopped before delivery («ملغي», #260). Its decision stays accepted.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function cancellation(SpecialOrder $order): ?array
+    {
+        if (SpecialOrderStatus::normalize($order->status) !== 'cancelled') {
+            return null;
+        }
+
+        return [
+            'at' => $order->cancelled_at?->toISOString(),
+            'reason' => $order->cancellation_reason,
+            'by' => $order->cancelledBy ? ApiPresenter::fullName($order->cancelledBy->first_name, $order->cancelledBy->last_name) : null,
         ];
     }
 
