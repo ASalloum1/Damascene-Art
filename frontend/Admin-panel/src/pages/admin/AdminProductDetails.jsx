@@ -16,7 +16,7 @@ const loadGallery = (productId, signal) => listProductImages(productId, { signal
 /**
  * @param product `{ id, name, details, image, price, categoryName, qr_code, allSites, sources, onlineVisible }`
  * @param visibility from `useAdminOnlineVisibility`
- * @param actions `{ label, icon, onClick }[]`
+ * @param actions `{ label, icon, onClick, disabled? }[]`
  */
 export default function AdminProductDetails({ product, english, visibility, actions, onClose }) {
   // The viewer falls back to the card's mirrored primary photo until (or unless) the gallery loads.
@@ -57,7 +57,7 @@ export default function AdminProductDetails({ product, english, visibility, acti
         />
       )}
       actions={actions.map((action) => (
-        <Button key={action.label} variant="outline" icon={action.icon} onClick={() => { onClose(); action.onClick(); }}>{action.label}</Button>
+        <Button key={action.label} variant="outline" icon={action.icon} disabled={action.disabled} onClick={() => { onClose(); action.onClick(); }}>{action.label}</Button>
       ))}
       onClose={onClose}
     />

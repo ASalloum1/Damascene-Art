@@ -3,7 +3,7 @@
 // (#59 comment 7133954258), the row menu, the details window and the store visibility section. Deleting and
 // disabling a card, which the prototype menu does not show, stay in the row menu so no working action is lost.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Ban, Boxes, Eye, Grid2X2, List, Pencil, Plus, Trash2, Truck } from 'lucide-react';
+import { Ban, Boxes, Eye, Grid2X2, List, Pencil, Plus, QrCode, Trash2, Truck } from 'lucide-react';
 import ProductCatalog from '../../../../shared/ProductCatalog.jsx';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { HubActions } from '../../../../shared/ProductsHubChrome.jsx';
@@ -28,7 +28,7 @@ import {
   updateProductStatus,
 } from '../../api/adminApi.js';
 import { resolveImageUrl } from '../../utils/imageUrl.js';
-import { QrBatchDialog, QrSelectionBar } from './AdminQrLabels.jsx';
+import { QrBatchDialog, QrSelectionBar, QrSingleDialog } from './AdminQrLabels.jsx';
 import qrStyles from './AdminQrLabels.module.css';
 import '../../../../shared/approvedRestockTheme.css';
 import AdminCardGallery from './AdminCardGallery.jsx';
@@ -133,6 +133,7 @@ export default function AdminCatalog({ onTabChange, productAction = null }) {
   const [deleteId, setDeleteId] = useState(null);
   const [selectedQrIds, setSelectedQrIds] = useState([]);
   const [qrReviewOpen, setQrReviewOpen] = useState(false);
+  const [singleQrId, setSingleQrId] = useState(null);
   const reload = useCallback(() => setReloadKey((key) => key + 1), []);
 
   useEffect(() => {
@@ -159,6 +160,7 @@ export default function AdminCatalog({ onTabChange, productAction = null }) {
 
   const actions = (product) => [
     { label: english ? 'View Product' : 'عرض الصنف', icon: Eye, onClick: () => setDetailsId(product.id) },
+    { label: english ? 'Print QR Labels' : 'طباعة ملصقات QR', icon: QrCode, disabled: !product.qr_code, onClick: () => setSingleQrId(product.id) },
     { label: english ? 'Add Batch' : 'إضافة دفعة', icon: Plus, onClick: () => setAddFor(product) },
     { label: english ? 'Edit Card' : 'تعديل البطاقة', icon: Pencil, onClick: () => setEditId(product.id) },
     { label: english ? 'Transfer Stock' : 'نقل بضاعة', icon: Truck, onClick: () => onTabChange?.('transfers') },
@@ -183,6 +185,7 @@ export default function AdminCatalog({ onTabChange, productAction = null }) {
   const details = rows.find((product) => product.id === detailsId) ?? null;
   const editing = rows.find((product) => product.id === editId) ?? null;
   const deleting = rows.find((product) => product.id === deleteId) ?? null;
+  const singleQrProduct = rows.find((product) => product.id === singleQrId && product.qr_code) ?? null;
 
   async function confirmDelete() {
     const product = deleting;
@@ -192,7 +195,7 @@ export default function AdminCatalog({ onTabChange, productAction = null }) {
   }
 
   return (
-    <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
+    <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-approved-theme="">
       <HubActions>
         <div role="group" aria-label={english ? 'Product view' : 'طريقة عرض المنتجات'}>
           <button type="button" aria-label={english ? 'Table view' : 'عرض الجدول'} aria-pressed={view === 'table'} onClick={() => setView('table')}><List size={18} /></button>
@@ -223,9 +226,10 @@ export default function AdminCatalog({ onTabChange, productAction = null }) {
       ) : null}
 
       {details ? (
-        <AdminProductDetails product={details} english={english} visibility={visibility} actions={actions(details).slice(1, 4)} onClose={() => setDetailsId(null)} />
+        <AdminProductDetails product={details} english={english} visibility={visibility} actions={actions(details).slice(1, 5)} onClose={() => setDetailsId(null)} />
       ) : null}
 
+      {singleQrProduct ? <QrSingleDialog key={singleQrProduct.id} product={singleQrProduct} english={english} onClose={() => setSingleQrId(null)} /> : null}
       {qrReviewOpen && selectedQrProducts.length ? <QrBatchDialog products={selectedQrProducts} english={english} onClose={() => setQrReviewOpen(false)} /> : null}
       {addFor !== undefined ? <DirectAddStock key={addFor?.id ?? 'new'} product={addFor} onClose={() => setAddFor(undefined)} onAdded={reload} /> : null}
       {editing ? <EditCardDialog key={editing.id} product={editing} stores={data.stores} categories={data.categories} english={english} onClose={() => setEditId(null)} onSaved={reload} /> : null}
