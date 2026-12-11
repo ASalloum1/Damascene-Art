@@ -63,18 +63,22 @@ export async function createE2EStack({ appDir, databaseName }) {
 
   const appPort = Number(process.env.PORT);
   if (!Number.isInteger(appPort) || appPort <= 0) {
-    fail('main', 'PORT must name the port for the app (e2e.config.ts passes it)');
+    fail('createE2EStack', 'PORT must name the port for the app (e2e.config.ts passes it)');
   }
   if (!existsSync(path.join(backendDir, 'vendor', 'autoload.php'))) {
-    fail('main', `backend dependencies are missing; run "composer install" in ${backendDir}`);
+    fail('createE2EStack', `backend dependencies are missing; run "composer install" in ${backendDir}`);
   }
   const databasePath = process.env.E2E_DATABASE_PATH || path.join(backendDir, 'database', databaseName);
   // Checked again just before the database is replaced; this one stops the run before anything starts.
-  refuseExplicitDatabase(databasePath, fail);
+  refuseExplicitDatabase(databasePath, fail, 'createE2EStack');
   // PHP and Reverb share this file cache, so Reverb's restart polling never waits on the business database.
   const cachePath = path.resolve(`${databasePath}.cache`);
-  mkdirSync(cachePath, { recursive: true });
-  accessSync(cachePath, constants.W_OK);
+  try {
+    mkdirSync(cachePath, { recursive: true });
+    accessSync(cachePath, constants.W_OK);
+  } catch (error) {
+    fail('createE2EStack', `cannot write the cache folder ${cachePath}: ${error.message}`);
+  }
 
   // The kernel can return a just-closed port again before its server has taken it.
   const handedOut = new Set([appPort]);
@@ -122,7 +126,7 @@ export async function createE2EStack({ appDir, databaseName }) {
 
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => stop(0));
   process.on('uncaughtException', (error) => {
-    console.error(`[e2e-stack] main: ${error.stack ?? error}`);
+    console.error(`[e2e-stack] uncaughtException: ${error.stack ?? error}`);
     stop(1);
   });
 
@@ -190,7 +194,7 @@ export async function createE2EStack({ appDir, databaseName }) {
     for (const [name, child] of [['backend', backend], ['reverb', reverb]]) {
       child.on('exit', (code, signal) => {
         if (stopping) return;
-        console.error(`[e2e-stack] main: ${name} exited (${signal ?? `code ${code}`})`);
+        console.error(`[e2e-stack] startBackend: ${name} exited (${signal ?? `code ${code}`})`);
         stop(1);
       });
     }
@@ -212,7 +216,7 @@ export async function createE2EStack({ appDir, databaseName }) {
   // so every run starts from the same data. Each app adds its E2E seeders, in
   // order, as class names or { seeder, env } for one with its own settings.
   function resetDatabase(env, seeders) {
-    refuseExplicitDatabase(databasePath, fail);
+    refuseExplicitDatabase(databasePath, fail, 'resetDatabase');
     rmSync(databasePath, { force: true });
     writeFileSync(databasePath, '');
     runArtisan(env, ['migrate:fresh', '--seed']);
@@ -308,8 +312,8 @@ export async function startStaffSceneStandIn(stack, { image }) {
   };
 }
 
-function refuseExplicitDatabase(databasePath, fail) {
+function refuseExplicitDatabase(databasePath, fail, caller) {
   if (process.env.E2E_DATABASE_PATH && existsSync(databasePath)) {
-    fail('resetDatabase', `refusing to replace existing test database ${databasePath}`);
+    fail(caller, `refusing to replace existing test database ${databasePath}`);
   }
 }
