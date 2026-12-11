@@ -16,8 +16,8 @@ export const CONTACT_COPY = {
   register: { ar: 'إنشاء حساب', en: 'Create an account' },
   assistantTitle: { ar: 'تتصفح زائراً؟', en: 'Browsing as a visitor?' },
   assistantBody: {
-    ar: 'المساعد الذكي يجيب عن أسئلة المنتجات والشحن والإرجاع دون تسجيل.',
-    en: 'The assistant answers questions about products, shipping and returns without an account.',
+    ar: 'المساعد الآلي متاح للزوار في أي وقت، دون تسجيل.',
+    en: 'The storefront assistant is open to visitors anytime, without an account.',
   },
   askAssistant: { ar: 'اسأل المساعد', en: 'Ask the assistant' },
   // Inbox
@@ -70,6 +70,7 @@ export const CONTACT_COPY = {
   photo: { ar: 'صورة (اختياري)', en: 'Photo (optional)' },
   photoHint: { ar: 'JPG أو PNG أو WebP، حتى 5 ميغابايت', en: 'JPG, PNG or WebP, up to 5 MB' },
   addPhoto: { ar: 'إرفاق صورة', en: 'Attach a photo' },
+  photoFile: { ar: 'ملف الصورة', en: 'Photo file' },
   removePhoto: { ar: 'إزالة الصورة', en: 'Remove the photo' },
   imageTooLarge: { ar: 'الصورة أكبر من 5 ميغابايت. اختر صورة أصغر.', en: 'The photo is larger than 5 MB. Choose a smaller one.' },
   imageType: { ar: 'يُقبل JPG أو PNG أو WebP فقط.', en: 'Only JPG, PNG or WebP photos are accepted.' },

@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { formatDayLabel, formatMessageStamp, formatShortStamp } from '../format.js';
 import { CONTACT_COPY, CONTACT_FACTS, linkedLabel, previewText, t } from './contactCopy.js';
-import { IMAGE_TYPES, useImagePreview } from './useCustomerSupport.js';
+import { IMAGE_TYPES } from './useCustomerSupport.js';
 import styles from './SupportParts.module.css';
 
 const FACT_ICONS = { mail: Mail, phone: Phone, whatsapp: MessageCircle, place: MapPin, hours: Clock };
@@ -194,11 +194,19 @@ export function MessageList({ messages, english, loading }) {
 }
 
 export function PhotoChip({ file, english, onRemove }) {
-  const preview = useImagePreview(file);
+  const imageRef = useRef(null);
+  // The object URL lives only as long as this effect run, so StrictMode's extra
+  // cleanup revokes nothing the image still shows.
+  useEffect(() => {
+    if (!file || !imageRef.current) return undefined;
+    const url = URL.createObjectURL(file);
+    imageRef.current.src = url;
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
   if (!file) return null;
   return (
     <span className={styles.photoChip}>
-      {preview ? <img src={preview} alt="" /> : null}
+      <img ref={imageRef} alt="" />
       <span className={styles.photoName} dir="ltr">{file.name}</span>
       <button type="button" className={styles.iconButton} onClick={onRemove} aria-label={t(CONTACT_COPY.removePhoto, english)}>
         <X size={14} aria-hidden="true" />
@@ -208,7 +216,7 @@ export function PhotoChip({ file, english, onRemove }) {
 }
 
 /** A hidden file input with a visible trigger. `children` renders the trigger's content. */
-export function PhotoInput({ onPick, label, className, children }) {
+export function PhotoInput({ onPick, label, fileLabel, className, children }) {
   const inputRef = useRef(null);
   return (
     <>
@@ -217,7 +225,7 @@ export function PhotoInput({ onPick, label, className, children }) {
         type="file"
         accept={IMAGE_TYPES.join(',')}
         className={styles.hiddenFile}
-        aria-label={label}
+        aria-label={fileLabel}
         tabIndex={-1}
         onChange={(event) => {
           onPick(event.target.files?.[0] ?? null);
@@ -242,7 +250,7 @@ export function ReplyComposer({ support, english, className = '' }) {
       {replyError ? <p className={styles.fieldError} role="alert">{replyError}</p> : null}
       {replyImage ? <PhotoChip file={replyImage} english={english} onRemove={() => pickReplyImage(null)} /> : null}
       <div className={styles.composerRow}>
-        <PhotoInput onPick={pickReplyImage} label={t(CONTACT_COPY.addPhoto, english)} className={styles.iconButtonLarge}>
+        <PhotoInput onPick={pickReplyImage} label={t(CONTACT_COPY.addPhoto, english)} fileLabel={t(CONTACT_COPY.photoFile, english)} className={styles.iconButtonLarge}>
           <ImagePlus size={20} aria-hidden="true" />
         </PhotoInput>
         <textarea

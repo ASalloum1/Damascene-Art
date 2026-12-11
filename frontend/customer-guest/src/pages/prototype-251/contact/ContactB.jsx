@@ -82,7 +82,7 @@ function NewMessageB({ support, english, onBack }) {
         {newImageFile ? (
           <PhotoChip file={newImageFile} english={english} onRemove={() => pickNewImage(null)} />
         ) : (
-          <PhotoInput onPick={pickNewImage} label={t(CONTACT_COPY.addPhoto, english)} className={styles.photoDrop}>
+          <PhotoInput onPick={pickNewImage} fileLabel={t(CONTACT_COPY.photoFile, english)} label={t(CONTACT_COPY.addPhoto, english)} className={styles.photoDrop}>
             <ImagePlus size={20} aria-hidden="true" />
             <span>
               <strong>{t(CONTACT_COPY.addPhoto, english)}</strong>
@@ -92,8 +92,7 @@ function NewMessageB({ support, english, onBack }) {
         )}
         {fieldErrors.image ? <p className={styles.fieldError} role="alert">{fieldErrors.image}</p> : null}
       </div>
-      {/* A failed list shows its own error beside the list. */}
-      {error && !support.listFailed ? <p className={styles.formError} role="alert">{error}</p> : null}
+      {error ? <p className={styles.formError} role="alert">{error}</p> : null}
       <div className={styles.formFooter}>
         <Button variant="primary" type="submit" loading={isSubmitting}>
           {t(isSubmitting ? CONTACT_COPY.sending : CONTACT_COPY.submit, english)}
@@ -121,6 +120,7 @@ function ThreadB({ support, english, onBack }) {
         </div>
       </header>
       {success ? <p className={styles.success} role="status">{success}</p> : null}
+      {support.error ? <p className={styles.formError} role="alert">{support.error}</p> : null}
       <div className={styles.threadBody}>
         <MessageList messages={messages} english={english} loading={loadingThread} />
       </div>

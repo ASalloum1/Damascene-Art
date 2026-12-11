@@ -66,29 +66,30 @@ function NewConversationC({ support, english }) {
           <div className={styles.step}>
             <TopicPicker support={support} english={english} look="tiles" idPrefix="contact-c" />
           </div>
-          <label className={styles.step}>
-            <span className={styles.stepLabel}>{t(CONTACT_COPY.subject, english)}</span>
+          <div className={styles.step}>
+            <label htmlFor="contact-c-subject" className={styles.stepLabel}>{t(CONTACT_COPY.subject, english)}</label>
             <input
+              id="contact-c-subject"
               className={styles.subjectInput}
               value={draft.subject}
               onChange={(event) => updateDraft('subject', event.target.value)}
               placeholder={t(CONTACT_COPY.subjectPlaceholder, english)}
               aria-invalid={fieldErrors.subject ? 'true' : undefined}
+              aria-describedby={fieldErrors.subject ? 'contact-c-subject-error' : undefined}
               dir="auto"
               required
             />
-            {fieldErrors.subject ? <span className={styles.fieldError}>{fieldErrors.subject}</span> : null}
-          </label>
+            {fieldErrors.subject ? <span id="contact-c-subject-error" className={styles.fieldError}>{fieldErrors.subject}</span> : null}
+          </div>
         </div>
       </div>
 
       <div className={styles.dock}>
-        {/* A failed list shows its own error in the rail. */}
-        {error && !support.listFailed ? <p className={styles.dockError} role="alert">{error}</p> : null}
+        {error ? <p className={styles.dockError} role="alert">{error}</p> : null}
         {fieldErrors.image ? <p className={styles.dockError} role="alert">{fieldErrors.image}</p> : null}
         {newImageFile ? <PhotoChip file={newImageFile} english={english} onRemove={() => pickNewImage(null)} /> : null}
         <div className={styles.dockRow} data-invalid={fieldErrors.message ? 'true' : 'false'}>
-          <PhotoInput onPick={pickNewImage} label={`${t(CONTACT_COPY.addPhoto, english)}: ${t(CONTACT_COPY.photoHint, english)}`} className={styles.dockIcon}>
+          <PhotoInput onPick={pickNewImage} fileLabel={t(CONTACT_COPY.photoFile, english)} label={`${t(CONTACT_COPY.addPhoto, english)}: ${t(CONTACT_COPY.photoHint, english)}`} className={styles.dockIcon}>
             <ImagePlus size={20} aria-hidden="true" />
           </PhotoInput>
           <textarea
@@ -101,7 +102,7 @@ function NewConversationC({ support, english }) {
             aria-invalid={fieldErrors.message ? 'true' : undefined}
             dir="auto"
           />
-          <button type="submit" className={styles.dockSend} disabled={isSubmitting}>
+          <button type="submit" className={styles.dockSend} disabled={isSubmitting} aria-label={t(isSubmitting ? CONTACT_COPY.sending : CONTACT_COPY.send, english)}>
             <Send size={16} aria-hidden="true" className={styles.sendIcon} />
             <span>{t(isSubmitting ? CONTACT_COPY.sending : CONTACT_COPY.send, english)}</span>
           </button>
@@ -258,6 +259,7 @@ export default function ContactC({ onNavigate, onOpenChatbot }) {
             <>
               <div className={styles.threadScroll}>
                 {success ? <p className={styles.success} role="status">{success}</p> : null}
+                {support.error ? <p className={styles.threadError} role="alert">{support.error}</p> : null}
                 <MessageList messages={messages} english={english} loading={loadingThread} />
               </div>
               <div className={styles.dock}>

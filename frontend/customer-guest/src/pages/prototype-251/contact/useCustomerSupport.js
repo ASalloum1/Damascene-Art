@@ -47,15 +47,6 @@ export function checkImage(file, english) {
   return { file, error: '' };
 }
 
-/** An object URL for a picked image, revoked when it changes. */
-export function useImagePreview(file) {
-  const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
-  useEffect(() => () => {
-    if (preview) URL.revokeObjectURL(preview);
-  }, [preview]);
-  return preview;
-}
-
 export function useCustomerSupport({ english }) {
   const { session } = useApi();
   const forcedState = usePrototypeState();
@@ -71,6 +62,8 @@ export function useCustomerSupport({ english }) {
   const [newImageFile, setNewImageFile] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
+  // The list's own failure, apart from form and thread errors.
+  const [listError, setListError] = useState('');
   const [success, setSuccess] = useState('');
   const [fieldErrors, setFieldErrors] = useState(NO_FIELD_ERRORS);
 
@@ -121,10 +114,10 @@ export function useCustomerSupport({ english }) {
       if (signal?.aborted || identityTokenRef.current !== identityAtStart) return;
       setConversations(data.conversations ?? []);
       setTotalUnread(Number(data.total_unread_count ?? 0));
-      setError('');
+      setListError('');
     } catch (err) {
       if (!signal?.aborted && identityTokenRef.current === identityAtStart) {
-        setError(err?.message || t(CONTACT_COPY.listError, english));
+        setListError(err?.message || t(CONTACT_COPY.listError, english));
       }
     } finally {
       if (!signal?.aborted && identityTokenRef.current === identityAtStart) setLoadingList(false);
@@ -407,7 +400,7 @@ export function useCustomerSupport({ english }) {
     isSubmitting,
     handleSubmitNew,
     fieldErrors,
-    error: forced === 'error' ? t(CONTACT_COPY.listError, english) : error,
+    error: forced ? '' : error,
     dismissError: () => setError(''),
     success: forced ? '' : success,
     dismissSuccess: () => setSuccess(''),
@@ -418,9 +411,9 @@ export function useCustomerSupport({ english }) {
     activeConversation: forced ? null : activeConversation,
     messages,
     loadingList: forced === 'loading' || (loadingList && conversations.length === 0),
-    listFailed: forced === 'error' || (Boolean(error) && conversations.length === 0 && !loadingList),
+    listFailed: forced === 'error' || (!forced && Boolean(listError) && conversations.length === 0 && !loadingList),
     retryList: () => {
-      setError('');
+      setListError('');
       void loadConversations();
     },
     loadingThread,
