@@ -1,0 +1,327 @@
+// Scratch capture for #165 (spec #157): reference | app pairs of the manager homes.
+//
+// Run from frontend/store-manager-dashboard, with the R-HOME prototype (fd5a5ef1) and
+// the R-TRS prototype (a4e996fd) served as in the register's "Running the references":
+//
+//   cp ../../docs/qa/spec-157-design-conformance/165/capture-home.e2e.ts tests/zz-165-capture.e2e.ts
+//   REF_HOME=http://127.0.0.1:47311 REF_TRS=http://127.0.0.1:47312 CAPTURE_DIR=/abs/raw \
+//   CAPTURE_ROLES=branch,online,admin \
+//   E2E_DATABASE_PATH=/tmp/<fresh>.sqlite flock ~/.cache/damascene-art/e2e.lock timeout 45m \
+//     npx e2e run tests/zz-165-capture.e2e.ts --retries 0 --exclude-tag live-model --output .e2e/runs/zz-165
+//   rm tests/zz-165-capture.e2e.ts
+//
+// It signs in once per role through the real staff login, then drives its own Chromium
+// (playwright-core) so it can take full-page shots at any viewport. Each shot is
+// <role>-<cell>-<state>-{ref,app}.png in CAPTURE_DIR; compose.sh pairs them.
+import { test } from '@e2e-dev/web';
+import { credentials, expect } from 'e2e';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { chromium, type Browser, type Page } from 'playwright-core';
+
+const OUT = process.env.CAPTURE_DIR || '';
+const REF_HOME = process.env.REF_HOME || 'http://127.0.0.1:47311';
+const REF_TRS = process.env.REF_TRS || 'http://127.0.0.1:47312';
+const ROLES = (process.env.CAPTURE_ROLES || 'branch,online,admin').split(',');
+const CELLS = (process.env.CAPTURE_CELLS || 'AL-D,AD-D,EL-D,ED-D,AL-P,AD-P,EL-P,ED-P').split(',');
+
+type Role = 'branch' | 'online' | 'admin';
+const ACCOUNTS: Record<Role, { credential: string; home: string }> = {
+  branch: { credential: 'manager', home: '/store/' },
+  online: { credential: 'online', home: '/store/' },
+  admin: { credential: 'admin', home: '/admin/' },
+};
+
+// Each state opens one popup from the home header; the label is the same on both sides.
+const TASK = { name: 'task', expand: true };
+const STATES: Record<Role, Array<{ name: string; button?: RegExp; expand?: boolean }>> = {
+  branch: [
+    { name: 'home' },
+    TASK,
+    { name: 'statement', button: /^(كشف خزينة الفرع|Branch Treasury Statement)$/ },
+    { name: 'cashcount', button: /^(تسجيل العدّ الفعلي|Record Cash Count)$/ },
+  ],
+  online: [
+    { name: 'home' },
+    TASK,
+    { name: 'statement', button: /^(فتح كشف الخزينة والعدّ الفعلي|Treasury & Cash Count)$/ },
+    { name: 'receivables', button: /^(تسديد مستحقات الفروع|Settle Branch Receivables)$/ },
+  ],
+  admin: [
+    { name: 'home' },
+    TASK,
+    { name: 'audit', button: /^(تدقيق حركة (موقع|متجر)|Audit a (Location|Store))$/ },
+    { name: 'withdraw', button: /^(سحب نقد من (موقع|متجر)|Withdraw Cash from (Location|Store)|Withdraw from)/ },
+  ],
+};
+
+function cellSpec(cell: string) {
+  const [code, size] = cell.split('-');
+  return {
+    lang: code[0] === 'A' ? 'ar' : 'en',
+    theme: code[1] === 'L' ? 'light' : 'dark',
+    viewport: size === 'D' ? { width: 1440, height: 900 } : { width: 390, height: 844 },
+    isMobile: size === 'P',
+  } as const;
+}
+
+async function settle(page: Page) {
+  await page.waitForLoadState('networkidle').catch(() => {});
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}' });
+  await page.waitForTimeout(400);
+}
+
+async function shoot(page: Page, file: string, popup: boolean) {
+  await settle(page);
+  // The app and the popups scroll inside inner containers, which a full-page shot misses:
+  // grow the viewport by the largest hidden scroll height (the popup's own when one is open).
+  const extra = await page.evaluate((onlyDialog) => {
+    const scope = onlyDialog ? document.querySelector('[role="dialog"]') : document.body;
+    if (!scope) return 0;
+    let most = document.documentElement.scrollHeight - window.innerHeight;
+    for (const el of [scope, ...scope.querySelectorAll('*')] as HTMLElement[]) {
+      const style = getComputedStyle(el);
+      if (!/(auto|scroll)/.test(style.overflowY)) continue;
+      most = Math.max(most, el.scrollHeight - el.clientHeight);
+    }
+    return Math.max(0, most);
+  }, popup);
+  const vp = page.viewportSize()!;
+  if (extra > 0) await page.setViewportSize({ width: vp.width, height: Math.min(vp.height + extra, 12000) });
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: file });
+  await page.setViewportSize(vp);
+}
+
+async function openState(page: Page, button: RegExp | undefined, expand = false) {
+  if (expand) {
+    // The first task row's inline expansion (same class name on both sides).
+    const row = page.locator('button[class*="expandTrigger"][aria-expanded="false"]').first();
+    if (!(await row.count())) return false;
+    await row.click();
+    return true;
+  }
+  if (!button) return true;
+  const target = page.getByRole('button', { name: button }).first();
+  if (!(await target.count())) return false;
+  await target.scrollIntoViewIfNeeded();
+  await target.click();
+  await page.getByRole('dialog').first().waitFor({ state: 'visible', timeout: 10_000 });
+  return true;
+}
+
+function refUrl(role: Role, cell: ReturnType<typeof cellSpec>, empty: boolean) {
+  const params = new URLSearchParams({ lang: cell.lang, theme: cell.theme });
+  if (empty) params.set('empty', '1');
+  // The admin home is R-HOME layered by R-TRS: the R-TRS home carries the treasury layer.
+  if (role === 'admin') return `${REF_TRS}/?prototype=treasury-withdrawal&role=admin&page=home&${params}`;
+  return `${REF_HOME}/?prototype=manager-home&role=${role}&${params}`;
+}
+
+
+// Puts each home into a state with today's money movements, through the homes' own dialogs:
+// admin deposit, store funding and a full withdrawal; online pays a branch; branch counts cash
+// with a difference. Each step is logged to prepare.log; a failed step leaves the rest running.
+const prepLog: string[] = [];
+async function step(name: string, fn: () => Promise<void>) {
+  try { await fn(); prepLog.push(`ok   ${name}`); } catch (error) { prepLog.push(`FAIL ${name}: ${String(error).split('\n')[0]}`); }
+}
+
+async function prepare(chrome: Browser, origin: string, storage: string, role: Role) {
+  const ctx = await chrome.newContext({ viewport: { width: 1440, height: 900 }, storageState: JSON.parse(storage) });
+  await ctx.addInitScript(() => localStorage.setItem('damascene.auth.staff.language.v1', 'ar'));
+  const page = await ctx.newPage();
+  await page.goto(`${origin}${ACCOUNTS[role].home}`);
+  await page.locator('[data-testid="daily-workbench"]').waitFor({ timeout: 20_000 });
+  await settle(page);
+  const dialog = () => page.getByRole('dialog').last();
+  const closed = () => page.getByRole('dialog').waitFor({ state: 'detached', timeout: 15_000 });
+  if (role === 'admin') {
+    await step('admin deposit 2000', async () => {
+      await page.getByRole('button', { name: 'إيداع مباشر' }).click();
+      await dialog().getByLabel('المبلغ', { exact: true }).fill('2000');
+      await dialog().getByLabel(/ملاحظة الإيداع/).fill('#165 capture opening cash');
+      await dialog().getByRole('button', { name: 'تأكيد الإيداع' }).click();
+      await closed();
+    });
+    await step('admin funds Downtown 300', async () => {
+      await page.getByRole('button', { name: 'تغذية متجر' }).first().click();
+      const select = dialog().getByRole('combobox').first();
+      const value = await select.locator('option', { hasText: 'Damascene Art Downtown' }).getAttribute('value');
+      await select.selectOption(value!);
+      await dialog().getByLabel('المبلغ', { exact: true }).fill('300');
+      await dialog().getByRole('button', { name: 'تأكيد التغذية' }).click();
+      await closed();
+    });
+    await step('admin spends 150', async () => {
+      await page.getByRole('button', { name: 'صرف' }).first().click();
+      await dialog().getByLabel('المبلغ', { exact: true }).fill('150');
+      const note = dialog().locator('textarea').first();
+      if (await note.count()) await note.fill('#165 capture spending');
+      await dialog().getByRole('button', { name: /^تأكيد/ }).click();
+      await closed();
+    });
+    await step('admin withdraws the online store in full', async () => {
+      await page.getByRole('button', { name: /^سحب نقد من متجر$/ }).click();
+      const select = dialog().getByRole('combobox').first();
+      const value = await select.locator('option', { hasText: /الإلكتروني|Online/ }).first().getAttribute('value');
+      await select.selectOption(value!);
+      await dialog().getByRole('button', { name: 'أقر باستلام المبلغ المعروض' }).click();
+      await closed();
+    });
+  }
+  if (role === 'admin') {
+    // #164 cross-check: the home card and «إدارة الخزائن» read the same management treasury.
+    await step('admin cross-check home card against the treasury page', async () => {
+      await page.reload();
+      await page.locator('[data-testid="management-treasury-rail-card"]').waitFor();
+      await settle(page);
+      const card = {
+        balance: await page.getByTestId('mgmt-treasury-balance').textContent(),
+        openingPlusIn: await page.getByTestId('mgmt-treasury-opening-in').textContent(),
+        out: await page.getByTestId('mgmt-treasury-out').textContent(),
+      };
+      const api = await page.evaluate(async () => (await (await fetch('/api/admin/treasury/management', { headers: { accept: 'application/json' } })).json()).data);
+      await page.goto(`${origin}/admin/treasury-management`);
+      await page.getByRole('heading', { name: 'إدارة الخزائن', level: 1 }).waitFor({ timeout: 20_000 });
+      await settle(page);
+      await page.screenshot({ path: `${OUT}/admin-AL-D-treasury-page-app.png` });
+      const pageText = (await page.locator('main').textContent()) || '';
+      writeFileSync(`${OUT}/admin-crosscheck.json`, JSON.stringify({
+        card,
+        balanceOnTreasuryPage: pageText.includes((card.balance || '').trim()),
+        management: api?.management,
+        sites: (api?.sites || []).map((site: any) => ({ store: site.store?.name, balance: site.balance })),
+      }, null, 2));
+    });
+  }
+  if (role === 'online') {
+    await step('online pays Downtown 100', async () => {
+      await page.getByRole('button', { name: 'تسديد مستحقات الفروع' }).first().click();
+      const select = page.locator('#settle-branch-select');
+      const value = await select.locator('option', { hasText: 'Downtown' }).first().getAttribute('value');
+      await select.selectOption(value!);
+      await page.locator('#settle-amount-input').fill('100');
+      await dialog().getByRole('button', { name: /تأكيد الدفع/ }).click();
+      await page.waitForTimeout(1500);
+      await page.keyboard.press('Escape');
+    });
+  }
+  if (role === 'branch') {
+    await step('branch counts cash with a 10 shortfall', async () => {
+      await page.getByRole('button', { name: 'تسجيل العدّ الفعلي' }).first().click();
+      const input = dialog().locator('input[data-testid^="cash-count-input-"]');
+      const expected = Number((await dialog().locator('[data-testid="popup-cash-count-status"], strong').allTextContents())
+        .map((text) => text.match(/([\d,]+(?:\.\d+)?)\s*\$/)?.[1]).find(Boolean)?.replace(/,/g, '') || '0');
+      await input.fill(String(expected >= 10 ? expected - 10 : expected + 40));
+      await dialog().locator('[data-testid^="cash-count-submit-"]').click();
+      await page.waitForTimeout(1500);
+      await page.keyboard.press('Escape');
+    });
+  }
+  await ctx.close();
+}
+
+async function captureRole(chrome: Browser, origin: string, storage: string, role: Role) {
+  if (process.env.CAPTURE_STATES_ONLY) return captureStates(chrome, origin, storage, role);
+  for (const cellName of CELLS) {
+    const cell = cellSpec(cellName);
+    for (const state of STATES[role]) {
+      const base = `${OUT}/${role}-${cellName}-${state.name}`;
+      // Reference side.
+      const refCtx = await chrome.newContext({ viewport: cell.viewport, isMobile: cell.isMobile, hasTouch: cell.isMobile, colorScheme: cell.theme });
+      const ref = await refCtx.newPage();
+      await ref.goto(refUrl(role, cell, false));
+      await settle(ref);
+      if (await openState(ref, state.button, state.expand)) await shoot(ref, `${base}-ref.png`, Boolean(state.button));
+      await refCtx.close();
+
+      // App side, same language and theme through the staff preferences.
+      const appCtx = await chrome.newContext({ viewport: cell.viewport, isMobile: cell.isMobile, hasTouch: cell.isMobile, colorScheme: cell.theme, storageState: JSON.parse(storage) });
+      await appCtx.addInitScript(([lang, theme]) => {
+        localStorage.setItem('damascene.auth.staff.language.v1', lang);
+        localStorage.setItem('damascene.auth.staff.theme.v1', theme);
+      }, [cell.lang, cell.theme]);
+      const app = await appCtx.newPage();
+      await app.goto(`${origin}${ACCOUNTS[role].home}`);
+      await app.locator('[data-testid="daily-workbench"]').waitFor({ timeout: 20_000 });
+      await settle(app);
+      if (await openState(app, state.button, state.expand)) await shoot(app, `${base}-app.png`, Boolean(state.button));
+      await appCtx.close();
+    }
+  }
+  await captureStates(chrome, origin, storage, role);
+}
+
+// Empty state from the prototype's own toggle; empty, error and loading on the app side.
+async function captureStates(chrome: Browser, origin: string, storage: string, role: Role) {
+  const cell = cellSpec('AL-D');
+  const ctx = await chrome.newContext({ viewport: cell.viewport, colorScheme: 'light' });
+  const page = await ctx.newPage();
+  await page.goto(refUrl(role, cell, true));
+  await shoot(page, `${OUT}/${role}-AL-D-empty-ref.png`, false);
+  await ctx.close();
+
+  // App-side empty, error and loading: the dashboard response is altered in this capture
+  // browser only (the prototype has no error or loading state to compare with).
+  const variants: Array<[string, (route: any) => Promise<void>]> = [
+    ['empty', async (route) => {
+      const res = await route.fetch();
+      const body = await res.json();
+      const clear = (node: any) => {
+        if (!node || typeof node !== 'object') return;
+        if (node.workbench && Array.isArray(node.workbench.tasks)) node.workbench.tasks = [];
+        Object.values(node).forEach(clear);
+      };
+      clear(body);
+      await route.fulfill({ response: res, json: body });
+    }],
+    ['error', (route) => route.fulfill({ status: 500, json: { message: 'Server Error' } })],
+    ['loading', () => new Promise(() => {})],
+  ];
+  for (const [name, handler] of variants) {
+    const appCtx = await chrome.newContext({ viewport: cell.viewport, colorScheme: 'light', storageState: JSON.parse(storage) });
+    await appCtx.addInitScript(() => {
+      localStorage.setItem('damascene.auth.staff.language.v1', 'ar');
+      localStorage.setItem('damascene.auth.staff.theme.v1', 'light');
+    });
+    const appPage = await appCtx.newPage();
+    await appPage.route(/\/api\/.*dashboard(\?|$)/, handler);
+    await appPage.goto(`${origin}${ACCOUNTS[role].home}`);
+    await appPage.locator('[data-testid="daily-workbench"]').waitFor({ timeout: 20_000 }).catch(() => {});
+    await appPage.waitForTimeout(name === 'loading' ? 1500 : 800);
+    await appPage.screenshot({ path: `${OUT}/${role}-AL-D-${name}-app.png` });
+    await appCtx.close();
+  }
+}
+
+test('capture #165 home pairs', { timeout: 1_800_000 }, async ({ app, browser, screen }) => {
+  expect(OUT, 'set CAPTURE_DIR').not.toBe('');
+  mkdirSync(OUT, { recursive: true });
+  await app.open('/staff/login');
+  const origin = await browser.evaluate(() => location.origin);
+  const chrome = await chromium.launch();
+  const sessions = new Map<Role, string>();
+  try {
+    for (const role of ROLES as Role[]) {
+      // Sign in through the e2e browser (the password stays a Secret), then hand its
+      // session cookies to the capture browser.
+      const account = credentials.user(ACCOUNTS[role].credential);
+      await browser.clearCookies();
+      await browser.goto(role === 'admin' ? `${origin}/admin/` : `${origin}/staff/login`);
+      await screen.getByLabel('البريد الإلكتروني').fill(account.username);
+      await screen.getByLabel('كلمة المرور').fill(account.password);
+      await screen.getByRole('button', 'تسجيل الدخول').tap();
+      await expect(screen.getByTestId('daily-workbench')).toBeVisible({ timeout: 30_000 });
+      const storage = JSON.stringify({ cookies: await browser.cookies(), origins: [] });
+      sessions.set(role, storage);
+    }
+    if (!process.env.CAPTURE_SKIP_PREPARE) {
+      for (const role of ['admin', 'online', 'branch'] as Role[]) if (sessions.has(role)) await prepare(chrome, origin, sessions.get(role)!, role);
+      writeFileSync(`${OUT}/prepare.log`, prepLog.join('\n') + '\n');
+    }
+    for (const role of ROLES as Role[]) await captureRole(chrome, origin, sessions.get(role)!, role);
+  } finally {
+    await chrome.close();
+  }
+});
