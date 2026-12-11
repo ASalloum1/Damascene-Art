@@ -64,8 +64,6 @@ const CouponsPage = lazy(() => import('./pages/CouponsPage.jsx'));
 const MessagesPage = lazy(() => import('./pages/MessagesPage.jsx'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage.jsx'));
 const OnlineManagerProfilePage = lazy(() => import('./pages/OnlineManagerProfilePage.jsx'));
-// PROTOTYPE ONLY (#244 variants B and C).
-const SpecialRequestsPrototypePage = lazy(() => import('./pages/SpecialRequestsPrototypePage.jsx'));
 
 const PAGES = {
   dashboard: DashboardPage,
@@ -82,7 +80,6 @@ const PAGES = {
   coupons: CouponsPage,
   messages: MessagesPage,
   profile: ProfilePage,
-  'special-requests': SpecialRequestsPrototypePage,
 };
 
 function resolveCurrentLocation(basePath, role, isOnlineManager) {

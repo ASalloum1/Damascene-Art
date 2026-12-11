@@ -17,10 +17,10 @@ export default function Sidebar({
   const english = preferences.language === 'en';
   const brandName = english ? 'Damascene Art' : 'الفن الدمشقي';
   const subtitle = english ? 'Stores Manager' : 'لوحة مدير المتاجر';
-  // PROTOTYPE ONLY (#244): variants B and C add the requests page after «طلبات الزبائن».
+  // PROTOTYPE ONLY (#244): the requests page, after «طلبات الزبائن», while the prototype is open.
   const prototype = useStaffRequestsPrototype();
   const requestsBadge = useAttentionCount();
-  const navItems = prototype && prototype.variant !== 'A'
+  const navItems = prototype
     ? NAV_ITEMS.flatMap((item) => (item.id === 'orders' ? [item, { ...PROTOTYPE_REQUESTS_NAV_ITEM, prototypeBadge: requestsBadge }] : [item]))
     : NAV_ITEMS;
 

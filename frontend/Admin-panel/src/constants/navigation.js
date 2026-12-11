@@ -34,13 +34,13 @@ export const NAV_ITEMS = [
   { id: 'messages', slug: 'messages', label: 'الرسائل', labelEn: 'Messages', icon: MessageSquare, badge: 'messages' },
 ];
 
-// PROTOTYPE ONLY (#244 variants B and C): the requests page's sidebar item. The Sidebar
-// shows it, after «طلبات الزبائن», only while one of those variants is open.
+// PROTOTYPE ONLY (#244): the requests page's sidebar item (admin only). The Sidebar shows
+// it, after «طلبات الزبائن», only while the prototype is open in this browser tab.
 export const PROTOTYPE_REQUESTS_NAV_ITEM = {
   id: 'special-requests',
   slug: 'special-requests',
-  label: 'الطلبات الخاصة والجملة',
-  labelEn: 'Special & Wholesale',
+  label: 'الطلبات المخصصة والجملة',
+  labelEn: 'Custom & Wholesale',
   icon: PackagePlus,
 };
 
@@ -82,13 +82,12 @@ export const ADMIN_ROUTES = [
     id: 'messages',
     slug: 'messages',
     roles: ['admin'],
-    // PROTOTYPE ONLY (#244): 'requests' is variant A's tab.
-    tabs: ['internal', 'support', 'requests'],
+    tabs: ['internal', 'support'],
     defaultTab: 'internal',
     labels: { ar: 'الرسائل', en: 'Messages' },
   },
-  // PROTOTYPE ONLY (#244 variants B and C).
-  { id: 'special-requests', slug: 'special-requests', roles: ['admin'], labels: { ar: 'الطلبات الخاصة والجملة', en: 'Special & Wholesale Requests' } },
+  // PROTOTYPE ONLY (#244): the board (?variant=C) and the log (?variant=1|2|3).
+  { id: 'special-requests', slug: 'special-requests', roles: ['admin'], labels: { ar: 'الطلبات المخصصة والجملة', en: 'Custom & Wholesale Requests' } },
   { id: 'profile', slug: 'profile', roles: ['admin'], labels: { ar: 'الملف الشخصي', en: 'Profile' } },
 ];
 
