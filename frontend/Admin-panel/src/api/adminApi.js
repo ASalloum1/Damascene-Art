@@ -58,6 +58,8 @@ export const ENDPOINTS = {
   notifications: '/api/admin/notifications',
   notificationRead: (notificationId) => `/api/admin/notifications/${notificationId}/read`,
   notificationsReadAll: '/api/admin/notifications/read-all',
+  specialRequests: '/api/admin/special-requests',
+  specialRequestRead: (requestId) => `/api/admin/special-requests/${requestId}/read`,
   products: '/api/admin/products',
   productRequests: '/api/admin/product-requests',
   productRequestLocations: '/api/admin/product-requests/locations',
@@ -495,6 +497,16 @@ export function receiveBranchSettlement(settlementId, fields) {
 /** POST /api/admin/branch-settlements/{id}/shortfall-release → { settlement, resolution } */
 export function releaseBranchSettlementShortfall(settlementId, fields) {
   return request(`${ENDPOINTS.branchSettlement(settlementId)}/shortfall-release`, { method: 'POST', body: fields });
+}
+
+/** GET /api/admin/special-requests → { requests }: custom orders and wholesale requests (spec #245). */
+export function fetchSpecialRequests(options) {
+  return request(ENDPOINTS.specialRequests, options);
+}
+
+/** PATCH /api/admin/special-requests/{id}/read { read } → { request } */
+export function setSpecialRequestRead(requestId, read) {
+  return request(ENDPOINTS.specialRequestRead(requestId), { method: 'PATCH', body: { read } });
 }
 
 /** GET /api/admin/notifications → { notifications } */

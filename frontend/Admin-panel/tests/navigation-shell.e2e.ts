@@ -7,6 +7,7 @@ const EXPECTED_ADMIN_SIDEBAR = [
   'إدارة المتاجر',
   'إدارة المنتجات',
   'طلبات الزبائن',
+  'الطلبات المخصصة والجملة',
   'السجل اليومي',
   'المصاريف والدفعات',
   'التقارير والإحصائيات',
@@ -17,17 +18,18 @@ const EXPECTED_ADMIN_SIDEBAR = [
   'الرسائل',
 ];
 
-test('admin sidebar (13 items), header controls, history sync, 403/404, and matrix', { session: 'admin' }, async ({ app, browser, screen }) => {
+test('admin sidebar (14 items), header controls, history sync, 403/404, and matrix', { session: 'admin' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/');
   const nav = screen.getByRole('navigation', 'القائمة الرئيسية');
   await expect(nav).toBeVisible({ timeout: 15_000 });
 
-  // Verify exact 13 sidebar items (12 approved hub items plus the #99 treasury item) and absence of Notifications / Profile in sidebar.
+  // Verify exact 14 sidebar items (12 approved hub items, the #99 treasury item and the #245 requests board) and absence of Notifications / Profile in sidebar.
+  // Each item's name is its aria-label: a badge count after it is not part of the label.
   const navLabels = await browser.evaluate(() =>
     Array.from(document.querySelectorAll('nav[aria-label="القائمة الرئيسية"] button[aria-label]'))
       .filter((btn) => !btn.getAttribute('aria-label')?.includes('القائمة'))
-      .map((btn) => btn.textContent?.trim()),
+      .map((btn) => btn.getAttribute('aria-label')?.trim()),
   );
   expect(navLabels).toEqual(EXPECTED_ADMIN_SIDEBAR);
 

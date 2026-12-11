@@ -38,6 +38,7 @@ const ReviewsManagementPage = lazy(() => import('./pages/admin/ReviewsManagement
 const CouponsManagementPage = lazy(() => import('./pages/admin/CouponsManagement.jsx'));
 const MessagesPage = lazy(() => import('./pages/admin/Messages.jsx'));
 const AdminProfilePage = lazy(() => import('./pages/admin/AdminProfile.jsx'));
+const SpecialRequestsPage = lazy(() => import('./pages/admin/SpecialRequests.jsx'));
 
 const PAGES = {
   dashboard: DashboardPage,
@@ -54,6 +55,7 @@ const PAGES = {
   coupons: CouponsManagementPage,
   messages: MessagesPage,
   profile: AdminProfilePage,
+  'special-requests': SpecialRequestsPage,
 };
 
 function resolveAdminLocation(pathname, search, basePath) {
