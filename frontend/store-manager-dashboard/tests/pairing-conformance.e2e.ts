@@ -67,3 +67,27 @@ test('a branch with five paired phones sees the limit on the pair button', { ses
   const manage = screen.getByRole('dialog', 'Paired Employee Phones');
   await expect(manage.getByRole('button', 'Limit Reached (5/5)')).toBeDisabled();
 });
+
+test('an unpaired phone reads the not-paired panel in the dark theme', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 390, height: 844 });
+  await app.open('/store/');
+  await browser.evaluate(() => {
+    localStorage.removeItem('damascene-phone-scanner-token');
+    localStorage.setItem('damascene.auth.staff.language.v1', 'en');
+    localStorage.setItem('damascene.auth.staff.theme.v1', 'dark');
+  });
+  await app.open('/store/phone-scanner');
+  await expect(screen.getByRole('heading', 'Phone not paired yet')).toBeVisible({ timeout: 15_000 });
+  // R-PH dark: a light heading and light grey copy on the navy screen.
+  const colours = await browser.evaluate(() => {
+    const heading = [...document.querySelectorAll('h1, h2, h3')].find((node) => node.textContent?.trim() === 'Phone not paired yet');
+    const copy = heading?.parentElement?.querySelector('p');
+    const light = (node) => {
+      if (!node) return false;
+      const [r, g, b] = getComputedStyle(node).color.match(/\d+(\.\d+)?/g)!.map(Number);
+      return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.55;
+    };
+    return [light(heading), light(copy)];
+  });
+  expect(colours).toEqual([true, true]);
+});
