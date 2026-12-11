@@ -7,7 +7,7 @@ This register is the shared input for the design-conformance batches #159 to #16
   - #96 is merged (PR #242, merge `c5d63aecd64acc1b6798067a87f3ba9c728f37ef`), so the account, profile, finance and coupon screens it wired are in scope now. No batch names the coupons screen (GAP-04, Q2).
   - #230 is merged (PR #246, merge `39e9ad5f159806081b17bef438c9ebbaf43cdef0`).
   - The spec 127 approved-design repair is merged (PR #155, merge `7f9c2adf9339a84874ec6ab329e898aded3d1b89`).
-  - #122 (review-analysis screens) is **open** and its PR #241 is unmerged; its prototype ticket #238 has no approval. #168 therefore **excludes** the review-analysis screens.
+  - #122 (review-analysis screens) is **open** and its PR #241 is unmerged; its prototype ticket #238 was approved on 2026-12-11 (design A at [`d6b7cbe95bd9e9b9fe0b2fc925a6b1ee291dcfb1`](https://github.com/ASalloum1/Damascene-Art/commit/d6b7cbe95bd9e9b9fe0b2fc925a6b1ee291dcfb1), [approval](https://github.com/ASalloum1/Damascene-Art/issues/238#issuecomment-7607900646)); the screens are compared inside #122, not #168. #168 therefore **excludes** the review-analysis screens.
 - **Sources read:** #100, #157 (body and both comments), #158 to #169, specs #126 to #134 with every child ticket (#101 to #122, #146, #173, #235, #238) and their comments, the decision tickets #49, #57 to #63, #85 to #99, the follow-ups #179, #230, #231, #233, #243, the merged PR bodies #137, #150, #154 to #156, #180, #191, #192, #204, #206, #240, #242, #246, `docs/design-references/approved/`, `docs/qa/spec-127-design-review/`, `docs/qa/issue-230-upload-gaps/` and `decisions/`.
 
 ## How to read this register
@@ -126,8 +126,8 @@ Sources: #126, #127, #96, #58, #59, #61, #62, #91; [#159 comment](https://github
 
 | ID | Screen and route | Role | Scenario and states | Reference | Status |
 | --- | --- | --- | --- | --- | --- |
-| B159-01 | Customer sign-in `/login` | visitor | empty form; wrong credentials (401, generic message); staff account at the customer portal (403 `wrong_portal`, link to `/staff/login`); disabled account (403); «تذكرني»; signed-in visit redirects away | No prototype. Text: #58, #91 §1 and §4, #62 §2; [#96](https://github.com/ASalloum1/Damascene-Art/issues/96#issuecomment-7594475341) hides «نسيت كلمة المرور؟», Google, Facebook and «أو». Unspecified: layout beyond the current page | unverified |
-| B159-02 | Customer register `/register` | visitor | validation errors; success; signed-in redirect | No prototype. Text: #58, #91. Current look is the fallback | unverified |
+| B159-01 | Customer sign-in `/login` | visitor | empty form; wrong credentials (401, generic message); staff account at the customer portal (403 `wrong_portal`, link to `/staff/login`); disabled account (403); «تذكرني»; signed-in visit redirects away | No prototype. Text: #58, #91 §1 and §4, #62 §2; [#96](https://github.com/ASalloum1/Damascene-Art/issues/96#issuecomment-7594475341) hides «نسيت كلمة المرور؟», Google, Facebook and «أو». Unspecified: layout beyond the current page | waits for #250 → #253 |
+| B159-02 | Customer register `/register` | visitor | validation errors; success; signed-in redirect | No prototype. Text: #58, #91. Current look is the fallback | waits for #250 → #253 |
 | B159-03 | Staff sign-in `/staff/login` | visitor | empty; wrong credentials; customer account (403 `wrong_portal`, link to the customer portal); disabled account; `next` return; signed-in redirect | No prototype. Text: #58, #91 §1 and §3, #61 | unverified |
 | B159-04 | Role routing and session states | admin, branch, online | one redirect to `/admin/` or `/store/`; F5 keeps the page; 401 clears the scope and redirects once; back after sign-out does not show protected content; customer and staff sessions side by side | Text: #61, #62 §2, #91 §4 (behaviour, no visual reference) | unverified |
 | B159-05 | Branch sidebar (9 items) and header, `/store/` | branch | items and order per [#59 matrix](https://github.com/ASalloum1/Damascene-Art/issues/59#issuecomment-7134998564); active item; collapsed; phone drawer with `×`; 1024 width (active item covered, [#159](https://github.com/ASalloum1/Damascene-Art/issues/159#issuecomment-7595574450)) | `R-HOME` shell (`?prototype=manager-home&role=branch`) + #59 matrix | unverified |
@@ -139,12 +139,12 @@ Sources: #126, #127, #96, #58, #59, #61, #62, #91; [#159 comment](https://github
 | B159-11 | Staff 404 | admin, branch, online | unknown slug; back to home | Text: #62 §3. No prototype | unverified |
 | B159-12 | Customer 404 | visitor, customer | unknown path; actions row | Original `NotFoundPage.jsx` at `8e540c16254767ec98f7e60a687da67ad82dc626` (spec 127 fallback) | `AL-P` matches (see matrix) |
 | B159-13 | Customer header, account menu and history | visitor, customer | sign-in link vs account menu with «تسجيل الخروج»; home → shop → product, back twice, forward twice (URL, title, content); no back into checkout after confirmation | Text: #59 7134902743, #62 §1–§4. No prototype | unverified |
-| B159-14 | «حسابي» `/account` | customer | profile data, latest orders total in `$`, edit, password, errors | No prototype (#96 wiring of type (a): look unchanged, [#96](https://github.com/ASalloum1/Damascene-Art/issues/96#issuecomment-7575411272)) | unverified |
-| B159-15 | «عناويني» `/addresses` | customer | list, add, edit, delete, empty | No prototype; current look | unverified |
-| B159-16 | «المفضلة» `/wishlist` | customer | list, remove («أُزيل المنتج من المفضلة.»), empty; card heart state | No prototype; text [#96](https://github.com/ASalloum1/Damascene-Art/issues/96#issuecomment-7594475341) | unverified |
-| B159-17 | «طلباتي» `/orders` (list and detail `/orders/:id`) | customer | rows, amounts in `$`, detail; the store-rating action belongs to B168-06 | No prototype; current look | unverified |
+| B159-14 | «حسابي» `/account` | customer | profile data, latest orders total in `$`, edit, password, errors | No prototype (#96 wiring of type (a): look unchanged, [#96](https://github.com/ASalloum1/Damascene-Art/issues/96#issuecomment-7575411272)) | waits for #250 → #253 |
+| B159-15 | «عناويني» `/addresses` | customer | list, add, edit, delete, empty | No prototype; current look | waits for #250 → #253 |
+| B159-16 | «المفضلة» `/wishlist` | customer | list, remove («أُزيل المنتج من المفضلة.»), empty; card heart state | No prototype; text [#96](https://github.com/ASalloum1/Damascene-Art/issues/96#issuecomment-7594475341) | waits for #250 → #253 |
+| B159-17 | «طلباتي» `/orders` (list and detail `/orders/:id`) | customer | rows, amounts in `$`, detail; the store-rating action belongs to B168-06 | No prototype; current look | waits for #250 → #253 |
 | B159-18 | Staff profile, branch and online, `/store/profile` | branch, online | header B facts strip (name, email; role, store, join date), stacks on phone; data form; password card without «بعد التحديث تُغلق جميع جلساتك…»; avatar disabled with a note; after a password change, back to sign-in | `R-PC` header B (`/store/profile`) | unverified |
-| B159-19 | Admin profile `/admin/profile` | admin | data, password, avatar disabled | No prototype; header B was approved for branch and online only (Q4) | blocked (Q4) |
+| B159-19 | Admin profile `/admin/profile` | admin | data, password, avatar disabled | `R-PC` header B facts strip with the admin's own account details (owner answer Q4). The admin has no store: role and join date only, store field dropped, a reversible default until the owner names a replacement | unverified |
 | B159-20 | Staff history scenario | branch, online, admin | branch: home → products `?tab=transfers` → daily log; online: home → customer orders → coupons; admin: home → users → daily log; back twice, forward twice | Text: [#62 §4](https://github.com/ASalloum1/Damascene-Art/issues/62#issuecomment-7162628630) | unverified |
 
 ### #160: product catalog, details and QR labels
@@ -162,7 +162,7 @@ Sources: #129/#108, `R-QR` (#85), `R-RS` (#86), `R-IMG` (#98) for display, #59, 
 | B160-07 | QR multi-select | branch | QR icon button next to options (no checkbox column); selected item turns gold; second press removes; one-line top bar: count, «مراجعة وطباعة (N)», `×` | `R-QR` concept, port `R-IMG` | unverified |
 | B160-08 | QR multi-select | online | as B160-07 | as B160-07 | unverified |
 | B160-09 | QR multi-select and label page | admin | as B160-07, in `/admin/products` | as B160-07 | unverified |
-| B160-10 | Batch label dialog | branch, online, admin | per-item count; size A4 or thermal 50×30; «طباعة»; «تنزيل PDF للمطبعة»; empty selection | `R-QR` §2 | unverified |
+| B160-10 | Batch label dialog | branch, online, admin | per-item count; size A4 or thermal 50×30; «طباعة»; «تنزيل PDF للمطبعة»; empty selection | `R-RS` #86 at `24c50983` (owner answer Q8), digits 0–9; template or unshown-dialog differences go to the owner | unverified |
 | B160-11 | Single-product label dialog (action menu «طباعة ملصقات QR») | branch, online, admin | QR, code, price, count, size, print, PDF | `R-QR` §2 | unverified |
 | B160-12 | Label template (PDF output) | branch, online, admin | white, «Damascene Art», no gold line, navy price badge, 300 DPI QR with quiet zone, `QR-DA-XXX`; A4 3×7 with light cut lines; thermal 50×30 mm | `R-QR` §2 | unverified |
 | B160-13 | Products hub on a phone | branch, online, admin | admin tabs: three on the first line, «مراجعة الطلبات» centred below (`R-130` §4); stacked cards; no horizontal scroll | `R-IMG` phone; `R-130` §4 | unverified |
@@ -231,9 +231,9 @@ Sources: #132, `R-TRS` (#99 on #95), `R-192`, `R-EXP` via #59, #96 for wired fin
 | B164-05 | Reversal and the store row's extra actions | admin | reversal with reason from the management log; the store row's actions «سحب»، «تغذية متجر»، «جرد»، «تسوية الفرق»، «عكس التسوية»، «كشف» (PR #192), where the prototype row shows «سحب نقد» and «كشف»; «عكس التسوية» reverses the latest active adjustment | `R-TRS` for the reversal dialog; the added row actions come from ADR 0013 and ADR 0021 with no prototype (`R-192`) | unverified |
 | B164-06 | Store row «كشف» audit popup | admin | the prototype's full audit popup; total «نقد المتاجر (المتاح للسحب)» | `R-TRS`; `R-192` | unverified |
 | B164-07 | Site manager notification after an admin action | branch, online | bell entry and its target | [#95](https://github.com/ASalloum1/Damascene-Art/issues/95#issuecomment-7229837951); bell per B159-08 | unverified |
-| B164-08 | «التقارير والإحصائيات» → «الخزينة» | branch, online, admin | own treasury movements and cash counts; admin: every site with filter and variance review | No prototype. Text: [#59 6866878010](https://github.com/ASalloum1/Damascene-Art/issues/59#issuecomment-6866878010), [7132889135](https://github.com/ASalloum1/Damascene-Art/issues/59#issuecomment-7132889135), [7134650614](https://github.com/ASalloum1/Damascene-Art/issues/59#issuecomment-7134650614); ADR 0013 | unverified |
-| B164-09 | «التقارير والإحصائيات» → «المبيعات» | branch, online, admin | own sales; admin filter by site or «الكل» | No prototype; text as B164-08 | unverified |
-| B164-10 | «مستحقّات الأونلاين» / «مستحقّات الفروع» | branch, online, admin | branch: amounts owed by online; online: send a settlement payment, follow and confirm; admin: settle or close shortages | No prototype; text as B164-08; ADR 0012 | unverified |
+| B164-08 | «التقارير والإحصائيات» → «الخزينة» | branch, online, admin | own treasury movements and cash counts; admin: every site with filter and variance review | No prototype. Text: [#59 6866878010](https://github.com/ASalloum1/Damascene-Art/issues/59#issuecomment-6866878010), [7132889135](https://github.com/ASalloum1/Damascene-Art/issues/59#issuecomment-7132889135), [7134650614](https://github.com/ASalloum1/Damascene-Art/issues/59#issuecomment-7134650614); ADR 0013 | waits: branch and online, the owner first sees `R-TRS` `TreasuryReportsView` (`/?prototype=treasury-withdrawal&role=branch&page=reports`, or `role=online`); admin, its design waits for #256 and the tab keeps working as it is |
+| B164-09 | «التقارير والإحصائيات» → «المبيعات» | branch, online, admin | own sales; admin filter by site or «الكل» | No prototype; text as B164-08 | waits for #265 → #266 |
+| B164-10 | «مستحقّات الأونلاين» / «مستحقّات الفروع» | branch, online, admin | branch: amounts owed by online; online: send a settlement payment, follow and confirm; admin: settle or close shortages | No prototype; text as B164-08; ADR 0012 | waits for #265 → #266 |
 | B164-11 | «المصاريف والدفعات» `/store/expenses-vendors`, `/admin/expenses-vendors` | branch, online, admin | expenses, vendor invoices and payments; online limited to its own treasury; admin: all sites, filter, corrections | `R-EXP` (`/?prototype=expenses-vendors`, its run guide); #59 naming | unverified |
 
 ### #165: home and daily workbenches, design B
@@ -256,8 +256,8 @@ Sources: #128/#106/#107, [#60](https://github.com/ASalloum1/Damascene-Art/issues
 
 | ID | Screen and route | Role | Scenario and states | Reference | Status |
 | --- | --- | --- | --- | --- | --- |
-| B166-01 | «تواصل معنا» `/contact` | customer, visitor | signed-in only start of a support conversation; text with optional photo ≤ 5 MB; visitor sees the sign-in path (chatbot stays for visitors); errors | No prototype. Text: #60 §2 | unverified |
-| B166-02 | Customer's support follow-up | customer | the reply shows as «فريق الدعم»; reopen on a new customer message; live delivery | No prototype. Text: #60 §2 | unverified |
+| B166-01 | «تواصل معنا» `/contact` | customer, visitor | signed-in only start of a support conversation; text with optional photo ≤ 5 MB; visitor sees the sign-in path (chatbot stays for visitors); errors | No prototype. Text: #60 §2 | waits for #251 → #254 |
+| B166-02 | Customer's support follow-up | customer | the reply shows as «فريق الدعم»; reopen on a new customer message; live delivery | No prototype. Text: #60 §2 | waits for #251 → #254 |
 | B166-03 | «دعم الزبائن» tab `/admin/messages?tab=support` | admin | list grouped by claim («تنتظر الاستلام», «مستلمة منك», «مع زميل», «مغلقة»); start dialog with photo C (drop zone, «تغيير», «إزالة», photo-only first message); «إغلاق» alone in the thread header; claim / take over / release bar above the reply box; closed banner with «إعادة فتح» | `R-SUP` `/admin/messages?tab=support&variant=B` | `AL-P` and `ED-P` list `matches`; rest unverified (see matrix) |
 | B166-04 | «دعم الزبائن» tab `/store/messages?tab=support` | online | as B166-03; colleague-locked banner | `R-SUP` | unverified (1280 evidence only, see matrix) |
 | B166-05 | «المحادثات الداخلية» tab `/admin/messages?tab=internal` | admin | private one-to-one list and thread; start a conversation with any active manager; fulfilment-task messages with tag and link; icon-only send; one-level reply row; unread counts per tab and thread | Text: #60 §3–§4; `R-SUP` for the send button and reply row | unverified (1280 evidence only, see matrix) |
@@ -273,17 +273,17 @@ Sources: #133/#93, #59 scene decisions, `R-IMG` (#97/#98), `R-MSP` (PR #206), #2
 
 | ID | Screen and route | Role | Scenario and states | Reference | Status |
 | --- | --- | --- | --- | --- | --- |
-| B167-01 | Visual search `/visual-search` | visitor, customer | upload; loading; results (one card per product); details; no match «لم نجد منتجات مطابقة» with a button to text search; service unavailable (503) | No prototype. Text: [#93 §1](https://github.com/ASalloum1/Damascene-Art/issues/93#issuecomment-7223474795), ADR 0024 | unverified |
-| B167-02 | Chatbot drawer | visitor, customer | messages; Markdown rendered (no raw `**` or `#`); error bubble with retry; «الخدمة غير متاحة» bar after three failures; 429 as a usage limit | No prototype. Text: #93 §2, ADR 0025 | unverified |
-| B167-03 | Scene editor `/scene-editor` | customer | upload and catalog tabs; generate; «توليداتي السابقة» (last 3 from the server; refresh keeps them); continue to custom order; managers get 401 | No prototype; existing strip design kept by [#231](https://github.com/ASalloum1/Damascene-Art/issues/231#issuecomment-7576723639) | unverified |
+| B167-01 | Visual search `/visual-search` | visitor, customer | upload; loading; results (one card per product); details; no match «لم نجد منتجات مطابقة» with a button to text search; service unavailable (503) | No prototype. Text: [#93 §1](https://github.com/ASalloum1/Damascene-Art/issues/93#issuecomment-7223474795), ADR 0024 | waits for #252 → #255 |
+| B167-02 | Chatbot drawer | visitor, customer | messages; Markdown rendered (no raw `**` or `#`); error bubble with retry; «الخدمة غير متاحة» bar after three failures; 429 as a usage limit | No prototype. Text: #93 §2, ADR 0025 | waits for #252 → #255 |
+| B167-03 | Scene editor `/scene-editor` | customer | upload and catalog tabs; generate; «توليداتي السابقة» (last 3 from the server; refresh keeps them); continue to custom order; managers get 401 | No prototype; existing strip design kept by [#231](https://github.com/ASalloum1/Damascene-Art/issues/231#issuecomment-7576723639) | waits for #252 → #255 |
 | B167-04 | «توليد المشهد التسويقي» `/admin/marketing-scene`, `/store/marketing-scene` | admin, online, branch | one-column setup (selected product card with «تغيير المنتج», source picker and upload row, theme grid, Generate with missing-step hint) beside the result panel (source above scene, Save / Discard); admin and online publish directly; branch «استخدام المشهد» goes to a new product or edit request for review | `R-MSP`; text [#59 6869078762](https://github.com/ASalloum1/Damascene-Art/issues/59#issuecomment-6869078762), [6869099959](https://github.com/ASalloum1/Damascene-Art/issues/59#issuecomment-6869099959), [7133012258](https://github.com/ASalloum1/Damascene-Art/issues/59#issuecomment-7133012258); ADR 0011 | unverified |
 | B167-05 | Scene inside add and edit | branch, online, admin | as B161-08, end to end with a generated scene | `R-IMG` | unverified |
 | B167-06 | Publication states | admin, online, branch | published after approval; «publication pending» (503) with retry; branch scene waits for review | Text: #93 §3, ADR 0011 | unverified |
-| B167-07 | Custom order with a scene `/custom-order` | customer | the chosen generation's prompt and image arrive; `used_in_order` | Text: #231 decisions | unverified |
+| B167-07 | Custom order with a scene `/custom-order` | customer | the chosen generation's prompt and image arrive; `used_in_order` | #167 checks only the photo handoff from the scene to the order. The page's look follows #244 design C at [`712570b0`](https://github.com/ASalloum1/Damascene-Art/commit/712570b079ce01d9e5fa26e95f04dacc202eaa6b) with the owner's six changes ([approval](https://github.com/ASalloum1/Damascene-Art/issues/244#issuecomment-7608287453)), implemented by spec #245 (#258, #259) | unverified |
 
 ### #168: reviews (review analysis excluded)
 
-Sources: #134/#94 for permissions, `R-RM`, `R-CR`, ADR 0031. The analysis screens wait for #122 and the #238 prototype.
+Sources: #134/#94 for permissions, `R-RM`, `R-CR`, ADR 0031. The analysis screens are compared inside #122, which ports the approved #238 design A (`d6b7cbe9`).
 
 | ID | Screen and route | Role | Scenario and states | Reference | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -294,19 +294,19 @@ Sources: #134/#94 for permissions, `R-RM`, `R-CR`, ADR 0031. The analysis screen
 | B168-05 | Product page reviews `/products/:id` | customer, visitor | sticky side column (average, count, 5-to-1 distribution, disclosure line, form, own review) beside the list; not eligible; edit; list error | `R-CR` C-B `/products/:id?variant=B` | unverified |
 | B168-06 | Store-rating prompt and «قيّم تعاملك مع المتجر» | customer | floating prompt on every page after sign-in except cart, checkout, confirmation and product pages; wording of the question and the two-line note; «ليس الآن»; action on a delivered order in «طلباتي» | `R-CR` D-C `/?variant=C`, `/orders?variant=C`; [#96 7591998204](https://github.com/ASalloum1/Damascene-Art/issues/96#issuecomment-7591998204) | unverified |
 | B168-07 | «تقييماتي» `/reviews` | customer | two columns: product reviews and store reviews; empty; error | `R-CR` E-C `/reviews?variant=C` | unverified |
-| B168-08 | Home «آراء زبائننا» | visitor, customer | every published store rating with text, no star filter | No prototype. Text: ADR 0031, [#96](https://github.com/ASalloum1/Damascene-Art/issues/96#issuecomment-7575411272) | unverified |
+| B168-08 | Home «آراء زبائننا» | visitor, customer | every published store rating with text, no star filter | No prototype. Text: ADR 0031, [#96](https://github.com/ASalloum1/Damascene-Art/issues/96#issuecomment-7575411272) | waits for #251 → #254 |
 
 ### In scope but named by no batch
 
-These screens fall under specs of #100 or their approved references, but no batch body #159 to #168 names them. They are not assigned here (#158: a split change goes to the owner). See Q1 to Q3.
+These screens fall under specs of #100 or their approved references, but no batch body #159 to #168 named them. The owner assigned them on 2026-12-11 (see [Owner answers](#owner-answers-2026-12-11)): GAP-01 to GAP-03 to #160, GAP-04 to #159, GAP-05 to the new batch #249.
 
 | ID | Screen and route | Role | Scenario and states | Reference | Status |
 | --- | --- | --- | --- | --- | --- |
-| GAP-01 | «بيع حضوري A» `/store/pos` | branch | manual sale and catalog search (no Enter); silent background scanner listener; `+` on the invoice line; phone-only «مسح بالكاميرا» with a sequential scan window, running total and «إنهاء المسح والعودة للفاتورة» | `R-QR` §3 (POS concept), port `R-PH` `PosPrototypePage.jsx`; base POS A of #63 | blocked (Q1) |
-| GAP-02 | Phone pairing on the POS laptop | branch | «ربط الهاتف كقارئ» next to the branch badge, then a green «N هاتف متصل» badge; pairing QR popup (120 s countdown, progress, regenerate, five-phone guard); paired-phones popup (rename, last scan, count, days left, «فصل», «فصل الكل» with inline confirmation, «ربط هاتف آخر») | `R-PH` `?prototype=qr-phone-pairing` (`PhonePairingModals.jsx`) | blocked (Q1) |
-| GAP-03 | Employee phone scanner `/store/phone-scanner` | paired phone (`pos:scan`) | 390×844 only; compact header (phone name, branch; «متصل» / «متوقف» / «بانتظار اللابتوب»; mute); live camera fills the screen; alerts (added with quantity, not found, stock limit in red, POS not ready); bottom bar «إيقاف الكاميرا مؤقتاً / استئناف المسح» and «إنهاء الربط» | `R-PH` `?prototype=qr-phone-scanner`, refined by #109 | blocked (Q1) |
-| GAP-04 | Coupons B `/admin/coupons`, `/store/coupons` | admin, online | ticket cards; All / Public / VIP filter with per-filter empty messages; on-card status switch (busy while saving); delete confirmed in the card (Escape, focus return); audience-first form with a searchable VIP customer list; code rule hint | `R-PC` coupons B | blocked (Q2) |
-| GAP-05 | Customer orders and fulfilment pages | online, admin, branch | online «طلبات الزبائن» («الطلبات», «المرتجعات»); admin «طلبات الزبائن» («طلبات التجهيز», «كل الطلبات»); branch «طلبات التجهيز»; branch «الإرجاعات والتالف» `/store/returns` (a route outside the nine-item matrix) | Only #63 designs (online order B, in-store return, refund A) and #59 naming; no #100-chain prototype | blocked (Q3) |
+| GAP-01 | «بيع حضوري A» `/store/pos` | branch | manual sale and catalog search (no Enter); silent background scanner listener; `+` on the invoice line; phone-only «مسح بالكاميرا» with a sequential scan window, running total and «إنهاء المسح والعودة للفاتورة» | `R-QR` §3 (POS concept), port `R-PH` `PosPrototypePage.jsx`; base POS A of #63 | unverified (#160, Q1) |
+| GAP-02 | Phone pairing on the POS laptop | branch | «ربط الهاتف كقارئ» next to the branch badge, then a green «N هاتف متصل» badge; pairing QR popup (120 s countdown, progress, regenerate, five-phone guard); paired-phones popup (rename, last scan, count, days left, «فصل», «فصل الكل» with inline confirmation, «ربط هاتف آخر») | `R-PH` `?prototype=qr-phone-pairing` (`PhonePairingModals.jsx`) | unverified (#160, Q1) |
+| GAP-03 | Employee phone scanner `/store/phone-scanner` | paired phone (`pos:scan`) | 390×844 only; compact header (phone name, branch; «متصل» / «متوقف» / «بانتظار اللابتوب»; mute); live camera fills the screen; alerts (added with quantity, not found, stock limit in red, POS not ready); bottom bar «إيقاف الكاميرا مؤقتاً / استئناف المسح» and «إنهاء الربط» | `R-PH` `?prototype=qr-phone-scanner`, refined by #109 | unverified (#160, Q1) |
+| GAP-04 | Coupons B `/admin/coupons`, `/store/coupons` | admin, online | ticket cards; All / Public / VIP filter with per-filter empty messages; on-card status switch (busy while saving); delete confirmed in the card (Escape, focus return); audience-first form with a searchable VIP customer list; code rule hint | `R-PC` coupons B | unverified (#159, Q2) |
+| GAP-05 | Customer orders and fulfilment pages | online, admin, branch | online «طلبات الزبائن» («الطلبات», «المرتجعات»); admin «طلبات الزبائن» («طلبات التجهيز», «كل الطلبات»); branch «طلبات التجهيز»; branch «الإرجاعات والتالف» `/store/returns` (a route outside the nine-item matrix) | Only #63 designs (online order B, in-store return, refund A) and #59 naming; no #100-chain prototype | unverified (#249, Q3) |
 
 ### Out of scope, with reason
 
@@ -397,7 +397,7 @@ Prior comparisons that are **not** committed here, and so do not fill cells (bat
 
 ## Open questions for the owner
 
-Each question names what is missing or conflicting and the decision needed. Until answered, the rows it names stay `blocked` or follow the stated fallback; nothing here is decided on the owner's behalf.
+Each question names what is missing or conflicting and the decision needed. All eight were answered on 2026-12-11 (see [Owner answers](#owner-answers-2026-12-11)). Until answered, the rows it names stay `blocked` or follow the stated fallback; nothing here is decided on the owner's behalf.
 
 - **Q1. Point of sale and phone scanner have no batch.** «بيع حضوري A» (GAP-01), phone pairing on the laptop (GAP-02) and the employee phone scanner (GAP-03) come from spec #129 with approved designs #85 and #90 (refined in #109), but #160 names only the labels and no other batch names the POS. **Decision:** add these three rows to #160, give them their own batch, or leave them to the final audit #135.
 - **Q2. Coupons B has no batch.** The coupons screen for the admin and the online manager (GAP-04) was approved as variant B in #96 and ported by PR #242, but no batch #159 to #168 names it. **Decision:** which batch compares it (for example #159 with the shared staff pages, or #168).
@@ -408,14 +408,52 @@ Each question names what is missing or conflicting and the decision needed. Unti
 - **Q7. Treasury reports, dues and sales tabs.** «الخزينة», «المبيعات» and «مستحقّات» (B164-08 to B164-10) have no prototype; #59 fixes only their tabs and contents. **Decision:** confirm the current look as the reference for #164.
 - **Q8. QR label dialogs between #85 and #86.** `R-RS` (#86) rewrote the QR label stylesheet (+215 −50 lines) of `R-QR` (#85), but #86's approval does not mention the label dialogs. **Decision (only if #160 finds a concept-level difference between `fc183b12` and `24c50983` in the dialogs or the template):** which commit governs the QR label dialogs.
 
+## Owner answers (2026-12-11)
+
+The owner answered Q1 to Q8 on 2026-12-11; the coordinator thread of this run relayed the answers, and Q5's evidence. They replace the fallbacks above.
+
+| Question | Answer | Effect |
+| --- | --- | --- |
+| Q1 | Add GAP-01 to GAP-03 to #160, beside the QR labels: the in-store sale screen, linking a staff phone to the cashier, and the phone scan screen, each against its approved design. | GAP-01 to GAP-03 move to #160 (`R-PH` `615793d2` on the `R-QR` POS concept, #109 refinements). |
+| Q2 | GAP-04, the coupons screen for the admin and the online manager, goes to #159 with approved design B. | GAP-04 moves to #159 (`R-PC`). |
+| Q3 | A new independent batch under #157 compares customer orders, fulfilment and returns per role with the #63 references (online order B, in-store return, refund A). In #159, review how the user-management and store-management entries are named and placed and who can reach them; the full visual match of those two pages stays unverified until an approved reference exists. | GAP-05 moves to [#249](https://github.com/ASalloum1/Damascene-Art/issues/249). `/admin/users` and `/admin/stores`: navigation and access in #159, look unverified. |
+| Q4 | The admin account page header uses design B, in #159: the branch and online managers' approved facts strip, with the admin's own account details. | B159-19 follows `R-PC` header B. |
+| Q5 | Pin #167's reference for the marketing scene page to PR #206's merge `63413221`. The PR body records the owner's approval ("The owner asked for the redesign and approved the result") and names this layout the latest approved design for the page. | `R-MSP` is the reference for B167-04: [PR #206](https://github.com/ASalloum1/Damascene-Art/pull/206), merge [`63413221e64497294e34137e5f445bb8df122b86`](https://github.com/ASalloum1/Damascene-Art/commit/63413221e64497294e34137e5f445bb8df122b86), branch `claude/marketing-scene-redesign` (head `fd03c46d`). The only later commit on the page files, `bbb205ca`, changes a code comment. |
+| Q6 | The customer screens without a prototype get prototypes first; the owner picks a design before implementation and comparison. Each prototype ticket blocks only its implementation ticket; only those rows wait. | B159-01, B159-02, B159-14 to B159-17: prototype [#250](https://github.com/ASalloum1/Damascene-Art/issues/250), then [#253](https://github.com/ASalloum1/Damascene-Art/issues/253). B166-01, B166-02, B168-08: prototype [#251](https://github.com/ASalloum1/Damascene-Art/issues/251), then [#254](https://github.com/ASalloum1/Damascene-Art/issues/254). B167-01 to B167-03: prototype [#252](https://github.com/ASalloum1/Damascene-Art/issues/252), then [#255](https://github.com/ASalloum1/Damascene-Art/issues/255). Shared chrome, routing and history on those screens stay with #159. |
+| Q7 | The owner rejected the current look of «المبيعات», «الخزينة» and «مستحقّات» and is first checking whether each tab is needed. | B164-08 to B164-10 are on hold: no comparison, restyle or removal until the owner's result arrives. |
+| Q8 | The multi-product «طباعة ملصقات QR» dialog uses #86 at `24c50983` as its reference, in #160, with digits 0–9. A substantive difference in the print template itself, or in a dialog the owner was not shown, goes to the owner when found. | #160 compares that dialog against `R-RS`; other label differences become new owner questions. |
+
+Related decision from #244: conversations linked to a custom or wholesale order are admin-only; #166 keeps that consistent if it touches them.
+
+### Follow-up after the owner's reviewer (2026-12-11)
+
+The owner's reviewer checked the eight answers against the spec; the coordinator relayed the result.
+
+- **Q7, three report tabs.** «المبيعات» and «المستحقّات» stay for all three roles and have no earlier prototype: prototype [#265](https://github.com/ASalloum1/Damascene-Art/issues/265), then implementation [#266](https://github.com/ASalloum1/Damascene-Art/issues/266) (B164-09, B164-10). The admin's «تحليلات» in «المبيعات» is undefined and is shown as variants; #265 also settles the duplicate receivables view in `FinancialReportsPage.jsx` (about lines 338 to 362). «الخزينة» stays: for the branch and online manager the owner first sees `R-TRS`'s `TreasuryReportsView` at `a4e996fd`; the admin view waits for #256 (B164-08). Most text on both report pages is Arabic-only: an English gap whatever design wins.
+- **Edges #160 → #161 → #163 kept.** #161's add and edit dialogs open from the catalog hub that #160 ports from the same prototype file, and #163's review gallery uses #161's gallery editor. Porting them in parallel would rewrite the same components twice, so the edges stay as real gates.
+- **Kept approvals named in the prototype tickets:** #250 keeps the D-C store-rating button in «طلباتي» and the hidden «نسيت كلمة المرور؟», Google and Facebook links; #251 keeps «آراء زبائننا» without a star filter (ADR 0031) and the «طلب مخصص» naming (#244); #252 keeps «توليداتي السابقة» with the last 3 generations (#231).
+- **#249** names a reference per surface: order details and fulfilment task (online order B), branch return receipt (in-store return and refund A). The order lists, the admin's «كل الطلبات» and the online manager's «المرتجعات» have none and wait for the owner. Digits stay 0–9 although online order B shows ٠–٩.
+
+### Queued for the owner (nothing blocks on them)
+
+- Whether `/admin/users` and `/admin/stores` stay `unverified` as an approved exception when #157 closes.
+- The #249 surfaces with no reference: current look as the reference, or a prototype first.
+- The field that replaces «المتجر» in the admin header B (B159-19).
+- The remaining text-only rows, and whether their current look is the reference: B159-03, B159-10, B159-11, B159-13, B160-14, B166-05 to B166-07.
+- Whether closing #157 and #100 waits for #253 to #255 (and #266).
+
 ## Pages needing a new design
 
 No approved reference exists and the owner already said a change is needed. They go to a separate `/prototype` session; nothing is invented here.
 
 | Page | Why | Current state | Ticket |
 | --- | --- | --- | --- |
-| Admin special orders screen (`GET /api/admin/messages` has no caller) | [#96](https://github.com/ASalloum1/Damascene-Art/issues/96#issuecomment-7594475341): "a new screen that needs a prototype" | Not built | none yet |
-| Review-analysis screens (Admin, online manager) | #122 must port the #238 prototype | Prototype not approved | [#238](https://github.com/ASalloum1/Damascene-Art/issues/238) exists |
+| Admin special orders screen (`GET /api/admin/messages` has no caller) | [#96](https://github.com/ASalloum1/Damascene-Art/issues/96#issuecomment-7594475341): "a new screen that needs a prototype" | Prototype approved: #244 design C at `712570b0` | spec #245 |
+| Review-analysis screens (Admin, online manager) | #122 must port the #238 prototype | Prototype approved: design A at `d6b7cbe9` | [#238](https://github.com/ASalloum1/Damascene-Art/issues/238) → #122 |
+| Customer sign-in, register, account, addresses, wishlist, orders | Owner answer Q6 | Current look, not approved | [#250](https://github.com/ASalloum1/Damascene-Art/issues/250) → [#253](https://github.com/ASalloum1/Damascene-Art/issues/253) |
+| «تواصل معنا» and the home «آراء زبائننا» | Owner answer Q6 | Current look, not approved | [#251](https://github.com/ASalloum1/Damascene-Art/issues/251) → [#254](https://github.com/ASalloum1/Damascene-Art/issues/254) |
+| Visual search, chatbot, customer scene editor | Owner answer Q6 | Current look, not approved | [#252](https://github.com/ASalloum1/Damascene-Art/issues/252) → [#255](https://github.com/ASalloum1/Damascene-Art/issues/255) |
+| «المبيعات» and «المستحقّات» report tabs, three roles | Owner answer Q7 and the follow-up review: both stay, no earlier prototype | Current look rejected | [#265](https://github.com/ASalloum1/Damascene-Art/issues/265) → [#266](https://github.com/ASalloum1/Damascene-Art/issues/266) |
 
 The batches add a handoff here only through their own results files, when a comparison shows that a page without a reference must change.
 
