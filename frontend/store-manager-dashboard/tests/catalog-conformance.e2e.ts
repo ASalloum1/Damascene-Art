@@ -3,7 +3,7 @@ import { expect } from 'e2e';
 
 // #160 (spec #157): the branch «المنتجات» tab against design A for product images
 // (`prototype/product-multi-images` @ e13c4f18), which carries the #85 QR decision (fc183b12) and the
-// #86 hub (24c50983) forward. Register rows B160-01, B160-02, B160-07, B160-10, B160-11.
+// #86 hub (24c50983) forward. Register rows B160-01, B160-02, B160-03, B160-07, B160-10, B160-11.
 
 const findProduct = (main, name: string, english = false) => main.getByLabel(english ? 'Search name or QR...' : 'بحث عن منتج أو رمز QR...').fill(name);
 
@@ -121,4 +121,17 @@ test('a multi-photo product shows its photo count in the branch table and grid',
   await main.getByRole('button', 'عرض الشبكة').tap();
   const card = main.getByRole('article').filter({ hasText: 'Copper Tray' });
   await expect(card.getByText(`${count} صور`, { exact: true })).toBeVisible();
+});
+
+test('a multi-photo product shows its photo count in the online manager\'s table', { session: 'online-manager' }, async ({ app, browser, screen }) => {
+  const main = await openCatalog({ app, browser, screen }, 'en', 'light');
+  const count = await browser.evaluate(async () => {
+    const products = (await (await fetch('/api/online-manager/products', { headers: { Accept: 'application/json' } })).json()).data.products;
+    const id = products.find((product) => product.name === 'Copper Tray').id;
+    return (await (await fetch(`/api/online-manager/products/${id}/images`, { headers: { Accept: 'application/json' } })).json()).data.images.length;
+  });
+  expect(count).toBeGreaterThan(1);
+
+  await findProduct(main, 'Copper Tray', true);
+  await expect(main.getByRole('row').filter({ hasText: 'Copper Tray' }).getByLabel(`${count} photos`)).toBeVisible();
 });
