@@ -80,6 +80,16 @@
     "translate": false
   },
   {
+    "action": "App\\Http\\Controllers\\customers\\AddressController@update",
+    "service": "App\\Services\\customers\\AddressService",
+    "method": "update",
+    "verb": "PUT",
+    "uri": "api/customers/addresses/{address}",
+    "fallback": "Unable to update address right now.",
+    "label": "Address update failed.",
+    "translate": false
+  },
+  {
     "action": "App\\Http\\Controllers\\customers\\AddressController@destroy",
     "service": "App\\Services\\customers\\AddressService",
     "method": "delete",
