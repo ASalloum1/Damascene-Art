@@ -321,6 +321,15 @@
   .welcome {
     padding: var(--space-6);
   }
+
+  /* PROTOTYPE ONLY: on phones the variant switcher sits at the top; keep the header clear of it. */
+  :global(body:has([data-prototype-switcher])) {
+    --prototype-switcher-space: 60px;
+  }
+
+  .window {
+    padding-block-start: var(--prototype-switcher-space, 0px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -2,7 +2,7 @@
 // beside its closest product, large, and the other close products follow as a ranked list
 // with a match meter. Before a search, the photo panel sits beside how the search works.
 // Real wiring: useVisualSearchScreen; the cards are new, the click and logging are the same.
-import { memo, useCallback, useRef } from 'react';
+import { memo, useCallback, useRef, useState } from 'react';
 import {
   ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, CloudOff, ImageIcon, ImagePlus, ImageUp, RotateCcw, Search, SearchX, Timer,
   TriangleAlert, X,
@@ -66,9 +66,9 @@ const RankedRow = memo(function RankedRow({ result, position, copy, extra, engli
   );
 });
 
-function BestMatch({ screen }) {
+function BestMatch({ screen, best }) {
   const { copy, extra, english, view, handleProductClick, handleRetry, handleTextSearch, reset } = screen;
-  const { status, results, errorKind, slow } = view;
+  const { status, errorKind, slow } = view;
 
   if (status === 'searching') {
     return (
@@ -82,7 +82,6 @@ function BestMatch({ screen }) {
     );
   }
 
-  const best = status === 'results' ? results[0] : null;
   if (best) {
     const src = productImage(best);
     const { product } = best;
@@ -154,7 +153,17 @@ export default function VisualSearchC({ onNavigate }) {
   const anotherRef = useRef(null);
   const idle = view.status === 'idle';
   const searching = view.status === 'searching';
-  const others = view.status === 'results' ? view.results.slice(1) : [];
+  // The frame keeps the search's top match (rank 1, from page 1) while the list pages on.
+  const page = view.pagination?.page ?? 1;
+  const firstPage = page === 1;
+  const [topMatch, setTopMatch] = useState({ preview: null, result: null });
+  if (view.status === 'results' && firstPage && (topMatch.preview !== view.previewUrl || topMatch.result !== (view.results[0] ?? null))) {
+    setTopMatch({ preview: view.previewUrl, result: view.results[0] ?? null });
+  }
+  const keptTop = !firstPage && topMatch.preview === view.previewUrl ? topMatch.result : null;
+  const best = view.status === 'results' ? (firstPage ? view.results[0] ?? null : keptTop ?? view.results[0] ?? null) : null;
+  const others = view.status === 'results' ? view.results.filter((result) => result !== best) : [];
+  const firstListRank = firstPage || !keptTop ? 2 : 1;
   const pageOffset = view.pagination ? (view.pagination.page - 1) * (view.pagination.per_page ?? view.results.length) : 0;
 
   return (
@@ -229,7 +238,7 @@ export default function VisualSearchC({ onNavigate }) {
               </figure>
               <section className={styles.frame} aria-label={copy.resultsRegion} aria-live="polite">
                 <h2 className={styles.frameLabel}>{extra.bestMatch}</h2>
-                <BestMatch screen={screen} />
+                <BestMatch screen={screen} best={best} />
               </section>
             </div>
 
@@ -252,7 +261,7 @@ export default function VisualSearchC({ onNavigate }) {
                     <RankedRow
                       key={`${result.product.id}-${result.product_image_id}`}
                       result={result}
-                      position={pageOffset + index + 2}
+                      position={pageOffset + index + firstListRank}
                       copy={copy}
                       extra={extra}
                       english={english}
