@@ -4,7 +4,7 @@
 // analytics in this variant is a per-site comparison under the equation.
 import { useMemo } from 'react';
 import { ArrowLeftRight, ReceiptText, Store } from 'lucide-react';
-import { deriveSales, EMPTY_REPORT } from './salesModel.js';
+import { deriveSales, emptyReportFor } from './salesModel.js';
 import { formatDay, formatMoneyCents, formatTime, toCents } from './reportFormat.js';
 import { EmptyBlock, ErrorBlock, LoadingBlock, PeriodControl, RefreshButton, SiteFilter, tr } from './ReportParts.jsx';
 import { useReportLoad } from './useReportLoad.js';
@@ -134,7 +134,7 @@ function Ledger({ model, english }) {
 export default function SalesB({ role, english, api, filters, onFilterChange, onOpenReceivables }) {
   const t = tr(english);
   const { from, to, storeId, stores, setPeriod, setStore, revision, refresh } = useSalesScope({ role, api, filters, onFilterChange, defaultPreset: 'today' });
-  const load = useReportLoad((signal) => api.report({ from, to, storeId, signal }), `${from}:${to}:${storeId}:${revision}`, EMPTY_REPORT, 'Prototype265.SalesB');
+  const load = useReportLoad((signal) => api.report({ from, to, storeId, signal }), `${from}:${to}:${storeId}:${revision}`, emptyReportFor(role), 'Prototype265.SalesB');
   const model = useMemo(() => (load.data ? deriveSales(load.data, from, to) : null), [load.data, from, to]);
   const scope = role === 'branch'
     ? t('مبيعات فرعك الحضورية', 'Your branch\'s in-store sales')

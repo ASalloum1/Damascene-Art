@@ -26,6 +26,14 @@ function channelTotals(totals) {
   };
 }
 
+/** The forced empty state keeps each role's out-of-scope channel as null, as the API does. */
+export function emptyReportFor(role) {
+  const outOfScope = { sales_amount: null, refunds_amount: '0.00', net_amount: null };
+  if (role === 'branch') return { ...EMPTY_REPORT, sales_by_channel: { ...EMPTY_REPORT.sales_by_channel, online: outOfScope } };
+  if (role === 'online') return { ...EMPTY_REPORT, sales_by_channel: { ...EMPTY_REPORT.sales_by_channel, in_store: outOfScope } };
+  return EMPTY_REPORT;
+}
+
 export function deriveSales(report, from, to) {
   const timeZone = report?.period?.timezone;
   const online = channelTotals(report?.sales_by_channel?.online);

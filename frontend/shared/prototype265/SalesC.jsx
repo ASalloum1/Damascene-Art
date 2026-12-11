@@ -4,7 +4,7 @@
 // view, «التحليلات», built only from the same period's rows.
 import { useMemo, useState } from 'react';
 import { ReceiptText } from 'lucide-react';
-import { deriveSales, EMPTY_REPORT } from './salesModel.js';
+import { deriveSales, emptyReportFor } from './salesModel.js';
 import { formatDateTime, formatMoneyCents, formatShortDay, toCents } from './reportFormat.js';
 import { EmptyBlock, ErrorBlock, LoadingBlock, PeriodControl, RefreshButton, SiteFilter, tr } from './ReportParts.jsx';
 import { useReportLoad } from './useReportLoad.js';
@@ -162,7 +162,7 @@ export default function SalesC({ role, english, api, filters, onFilterChange }) 
   const t = tr(english);
   const [view, setView] = useState('report');
   const { from, to, storeId, stores, setPeriod, setStore, revision, refresh } = useSalesScope({ role, api, filters, onFilterChange, defaultPreset: 'week' });
-  const load = useReportLoad((signal) => api.report({ from, to, storeId, signal }), `${from}:${to}:${storeId}:${revision}`, EMPTY_REPORT, 'Prototype265.SalesC');
+  const load = useReportLoad((signal) => api.report({ from, to, storeId, signal }), `${from}:${to}:${storeId}:${revision}`, emptyReportFor(role), 'Prototype265.SalesC');
   const model = useMemo(() => (load.data ? deriveSales(load.data, from, to) : null), [load.data, from, to]);
   const money = (cents) => formatMoneyCents(cents, english);
   const empty = model && !model.sales.length && !model.refunds.length;

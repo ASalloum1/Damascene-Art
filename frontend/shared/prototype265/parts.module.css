@@ -29,6 +29,9 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Grid and flex children may shrink, so wide tables scroll inside their own box at 390 px. */
+.surface :where(div, section, aside, details, figure) { min-inline-size: 0; }
+
 .surface ::selection { background: var(--color-gold-light); color: var(--color-navy); }
 
 :global([data-staff-theme="dark"]) .surface {
