@@ -122,22 +122,48 @@
   border: 1px solid var(--wp-tile-border);
   border-radius: var(--radius-lg);
   background: var(--color-cream);
+  color: inherit;
+  font: inherit;
+  text-align: start;
   cursor: pointer;
   transition: border-color var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .choice:hover {
-  border-color: var(--color-gold-alpha-35);
+  border-color: var(--color-gold);
 }
 
-.choice:has(input:checked) {
+.choice[aria-pressed='true'] {
   border-color: var(--color-gold);
   box-shadow: 0 0 0 1px var(--color-gold);
   background: var(--color-gold-alpha-08);
 }
 
-.choice:has(input:focus-visible) {
+.choice:focus-visible {
+  outline: none;
   box-shadow: var(--glow-gold);
+}
+
+/* The card moves on when pressed: an arrow says so, and nudges forward on hover. */
+.choiceGo {
+  position: absolute;
+  inset-block-end: var(--space-4);
+  inset-inline-end: var(--space-4);
+  display: grid;
+  color: var(--wp-accent-text);
+  opacity: 0.55;
+  transition: opacity var(--transition-fast), translate 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.choice:hover .choiceGo,
+.choice:focus-visible .choiceGo {
+  opacity: 1;
+  translate: -4px 0;
+}
+
+[dir='ltr'] .choice:hover .choiceGo,
+[dir='ltr'] .choice:focus-visible .choiceGo {
+  translate: 4px 0;
 }
 
 .choiceIcon {
@@ -179,7 +205,7 @@
   transition: opacity var(--transition-fast), transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.choice:has(input:checked) .choiceCheck {
+.choice[aria-pressed='true'] .choiceCheck {
   opacity: 1;
   transform: scale(1);
 }
@@ -386,13 +412,69 @@
 }
 
 /* ── Back / next ──────────────────────────────────────────────────────── */
+.navBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--color-cream-mid);
+}
+
 .nav {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+}
+
+/* Sending needs a signed-in customer: said once on the type step, once by the send button. */
+.account {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.8;
+  color: var(--color-navy-light);
+}
+
+.wizard > .account {
   padding-block-start: var(--space-4);
   border-block-start: 1px solid var(--color-cream-mid);
+}
+
+.account svg {
+  flex-shrink: 0;
+  margin-block-start: 0.3em;
+  color: var(--color-gold-dark);
+}
+
+/* ── Sent ─────────────────────────────────────────────────────────────── */
+.sentFacts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-md);
+  background: var(--color-cream);
+  font-size: var(--font-size-sm);
+}
+
+.sentFacts > div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sentFacts dt { color: var(--color-stone); }
+
+.sentFacts dd {
+  margin: 0;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-navy);
+  font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 520px) {
@@ -408,5 +490,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .choiceCheck { transition: none; }
+  .choiceCheck,
+  .choiceGo { transition: none; }
 }

@@ -10,9 +10,9 @@ import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { readVariant, useLocationSearch } from '../../../shared/specialRequestsPrototype/prototypeUrl.js';
 import styles from './CustomOrderPage.module.css';
 
-// PROTOTYPE ONLY (#244): `?variant=A|B|C` swaps in a wholesale-request prototype in a
-// dev build. Without the param the page below renders exactly as before.
-const PROTOTYPE_VARIANTS = ['A', 'B', 'C'];
+// PROTOTYPE ONLY (#244): `?variant=C` swaps in the approved request prototype in a
+// dev build. Without the param (or with round 1's A or B) the page below renders as before.
+const PROTOTYPE_VARIANTS = ['C'];
 const CustomOrderPrototype = import.meta.env.DEV
   ? lazy(() => import('./wholesalePrototype/CustomOrderPrototype.jsx'))
   : null;

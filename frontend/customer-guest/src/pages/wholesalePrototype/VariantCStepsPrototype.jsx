@@ -1,44 +1,43 @@
-// PROTOTYPE ONLY (#244), variant C: `/custom-order?variant=C` as a short stepper that
-// starts with the request type. Wholesale: what you need (item lines), organization and
-// delivery, then review. Custom: the existing fields over two steps, then review.
-// Sending is stubbed: nothing reaches the server.
+// PROTOTYPE ONLY (#244), variant C as the owner approved it at 712570b0, with the
+// round-2 changes of 11 Dec: `/custom-order?variant=C` is a short stepper that starts
+// with the request type (a card moves straight on). Both types then fill the same
+// product-lines form, each line picking from a product list or «أخرى». Custom order:
+// budget and photo, then review. Wholesale request: organization and delivery, then
+// review. Sending is stubbed: nothing reaches the server; the request is kept in this
+// tab so `/orders?variant=C` can list it.
 
-import { useId, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Building2, Check, Gem, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, Building2, Check, CheckCircle, Gem, Pencil, UserRound } from 'lucide-react';
 import { SectionHeader } from '../../components/SectionHeader.jsx';
 import { Button } from '../../components/Button.jsx';
-import { InputField } from '../../components/InputField.jsx';
+import { Badge } from '../../components/Badge.jsx';
+import buttonStyles from '../../components/Button.module.css';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
+import { appHref } from '../../../../shared/specialRequestsPrototype/prototypeUrl.js';
 import {
-  CATEGORIES,
-  STAND_IN_PRODUCTS,
-  WHOLESALE_MIN_QUANTITY,
-  categoryLabel,
   customizationLabel,
   organizationTypeLabel,
-  standInProduct,
-  totalQuantity,
 } from '../../../../shared/specialRequestsPrototype/wholesaleFields.js';
-import { copyFor } from './prototypeCopy.js';
+import { requestCopyFor } from './requestCopy.js';
+import { focusFirstInvalid, usePrototypeForm } from './prototypeForm.js';
 import {
-  checkFields,
-  emptyCustom,
-  emptyWholesale,
-  exampleCustom,
-  exampleWholesale,
-  focusFirstInvalid,
-  newLine,
-  usePrototypeForm,
-  useStubSubmit,
-} from './prototypeForm.js';
-import { FormAlert, PrototypeNotice, PrototypeSurface, QuantityStepper, RequestSent, SendFailed } from './PrototypeParts.jsx';
+  checkRequestStep,
+  emptyCustomRequest,
+  emptyWholesaleRequest,
+  exampleCustomRequest,
+  exampleWholesaleRequest,
+  toContractLine,
+  useRequestSubmit,
+} from './requestLines.js';
+import { FormAlert, PrototypeNotice, PrototypeSurface, SendFailed } from './PrototypeParts.jsx';
 import { CustomFields, WholesaleField } from './PrototypeFields.jsx';
+import { RequestLinesEditor, ReviewLines } from './RequestLines.jsx';
 import { WholesalePrototypeBar } from './WholesalePrototypeBar.jsx';
 import styles from './prototype.module.css';
 import own from './VariantCStepsPrototype.module.css';
 
 const STEP_CHECKS = {
-  custom: [[], ['category', 'description'], ['budget', 'photo'], []],
+  custom: [[], ['lines'], ['budget', 'photo'], []],
   wholesale: [[], ['lines'], ['orgName', 'orgType', 'phone', 'city', 'date', 'optionalBudget', 'photo'], []],
 };
 
@@ -46,18 +45,17 @@ const stepLabels = (t, type) => (type === 'wholesale'
   ? [t.stepType, t.stepWholesaleItems, t.stepWholesaleDetails, t.stepReview]
   : [t.stepType, t.stepCustomProduct, t.stepCustomBudget, t.stepReview]);
 
-const emptyWholesaleWithLine = () => ({ ...emptyWholesale(), lines: [newLine()] });
+// A click this soon after a step opens is the second half of a double click.
+const SETTLE_MS = 400;
 
-/** A line's select value: `product:<id>` for a store product, `category:<value>` otherwise. */
-const lineSource = (line) => (line.productId ? `product:${line.productId}` : line.category ? `category:${line.category}` : '');
-const sourceFields = (value) => {
-  if (value.startsWith('product:')) return { productId: Number(value.slice(8)), category: '' };
-  if (value.startsWith('category:')) return { productId: null, category: value.slice(9) };
-  return { productId: null, category: '' };
-};
-const lineTitle = (line, english) => {
-  const product = line.productId ? standInProduct(line.productId) : null;
-  return product ? product.name : categoryLabel(line.category, english);
+/** `/orders?variant=C`, opened in place: the storefront router listens to popstate. */
+const ORDERS_HREF = appHref(import.meta.env.BASE_URL, 'orders', { variant: 'C' });
+const openOrders = (event) => {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  window.history.pushState(null, '', ORDERS_HREF);
+  window.dispatchEvent(new PopStateEvent('popstate', { state: null }));
+  window.scrollTo(0, 0);
 };
 
 function StepIndicator({ t, labels, step }) {
@@ -80,107 +78,52 @@ function StepIndicator({ t, labels, step }) {
   );
 }
 
-function TypeChoices({ t, value, error, onChange }) {
+/**
+ * The two types as buttons: a press moves on, so no «التالي» here. Buttons rather than
+ * radios, because arrow keys would change (and so submit) a radio group, and pressing
+ * the already-chosen radio after «السابق» would fire nothing.
+ */
+function TypeChoices({ t, value, onChoose, goIcon }) {
+  const GoIcon = goIcon;
   const choices = [
     { value: 'custom', icon: Gem, title: t.choiceCustomTitle, body: t.choiceCustomBody },
     { value: 'wholesale', icon: Building2, title: t.choiceWholesaleTitle, body: t.choiceWholesaleBody },
   ];
   return (
-    <fieldset className={styles.fieldset}>
-      <legend className={styles.srOnly}>{t.typeQuestion}</legend>
-      <div className={own.choices}>
-        {choices.map(({ value: choice, icon, title, body }) => {
-          const Icon = icon;
-          return (
-          <label key={choice} className={own.choice}>
-            <input
-              type="radio"
-              name="request-type"
-              className={styles.srOnly}
-              value={choice}
-              checked={value === choice}
-              onChange={() => onChange(choice)}
-              aria-invalid={error ? true : undefined}
-            />
-            <span className={own.choiceIcon}><Icon size={26} aria-hidden="true" /></span>
-            <strong className={own.choiceTitle}>{title}</strong>
-            <span className={own.choiceBody}>{body}</span>
-            <span className={own.choiceCheck} aria-hidden="true"><Check size={14} /></span>
-          </label>
-          );
-        })}
-      </div>
-      {error ? <span className={styles.fieldError} role="alert">{error}</span> : null}
-    </fieldset>
-  );
-}
-
-function LineEditor({ t, english, line, index, canRemove, errors, onChange, onRemove }) {
-  const sourceId = useId();
-  const quantityId = useId();
-  const sourceError = errors[`${line.key}.source`];
-  const quantityError = errors[`${line.key}.quantity`];
-  return (
-    <li className={own.line}>
-      <div className={own.lineHead}>
-        <strong>{t.lineLabel(index)}</strong>
-        {canRemove ? (
-          <Button variant="ghost" size="sm" icon={Trash2} onClick={onRemove} ariaLabel={t.removeLineLabel(index)}>
-            {t.removeLine}
-          </Button>
-        ) : null}
-      </div>
-      <div className={own.lineGrid}>
-        <div className={own.field}>
-          <label htmlFor={sourceId} className={own.label}>
-            {t.lineSource}
-            <span className={own.required} aria-hidden="true"> *</span>
-          </label>
-          <select
-            id={sourceId}
-            className={`${own.select} ${sourceError ? own.selectInvalid : ''}`}
-            value={lineSource(line)}
-            onChange={(event) => onChange(sourceFields(event.target.value), 'source')}
-            aria-invalid={sourceError ? true : undefined}
-            required
-          >
-            <option value="" disabled>{t.lineSourcePlaceholder}</option>
-            <optgroup label={t.lineGroupProducts}>
-              {STAND_IN_PRODUCTS.map((product) => (
-                <option key={product.id} value={`product:${product.id}`}>{`${product.name} (${product.price} $)`}</option>
-              ))}
-            </optgroup>
-            <optgroup label={t.lineGroupCategories}>
-              {CATEGORIES.map((category) => (
-                <option key={category.value} value={`category:${category.value}`}>{english ? category.en : category.ar}</option>
-              ))}
-            </optgroup>
-          </select>
-          {sourceError ? <span className={styles.fieldError} role="alert">{sourceError}</span> : null}
-        </div>
-        <div className={own.field}>
-          <label htmlFor={quantityId} className={own.label}>
-            {t.lineQuantity}
-            <span className={own.required} aria-hidden="true"> *</span>
-          </label>
-          <QuantityStepper
-            id={quantityId}
-            t={t}
-            min={1}
-            value={line.quantity}
-            onChange={(quantity) => onChange({ quantity }, 'quantity')}
-            invalid={Boolean(quantityError)}
-          />
-          {quantityError ? <span className={styles.fieldError} role="alert">{quantityError}</span> : null}
-        </div>
-      </div>
-      <InputField
-        label={t.lineNote}
-        placeholder={t.lineNotePlaceholder}
-        value={line.note}
-        onChange={(event) => onChange({ note: event.target.value }, 'note')}
-      />
-    </li>
+    <div
+      className={own.choices}
+      role="group"
+      aria-label={t.typeQuestion}
+      onKeyDown={(event) => {
+        // Arrow keys move between the two cards. Stopping them here also keeps the
+        // prototype bar's arrow shortcut (switch variant) from firing on a focused card.
+        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const cards = [...event.currentTarget.querySelectorAll('button')];
+        const other = cards.find((card) => card !== document.activeElement);
+        other?.focus();
+      }}
+    >
+      {choices.map(({ value: choice, icon, title, body }) => {
+        const Icon = icon;
+        return (
+        <button
+          key={choice}
+          type="button"
+          className={own.choice}
+          aria-pressed={value === choice}
+          onClick={() => onChoose(choice)}
+        >
+          <span className={own.choiceIcon}><Icon size={26} aria-hidden="true" /></span>
+          <strong className={own.choiceTitle}>{title}</strong>
+          <span className={own.choiceBody}>{body}</span>
+          <span className={own.choiceCheck} aria-hidden="true"><Check size={14} /></span>
+          <span className={own.choiceGo} aria-hidden="true"><GoIcon size={18} /></span>
+        </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -207,20 +150,58 @@ function ReviewRow({ label, value }) {
   );
 }
 
+/** After the stubbed send: the number, the «بانتظار الموافقة» status and the way to «طلباتي». */
+function RequestSent({ t, request, onReset, onNavigate }) {
+  const headingRef = useRef(null);
+  const wholesale = request.type === 'wholesale';
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, []);
+  return (
+    <div className={styles.sent} role="status">
+      <span className={styles.sentIcon}>
+        <CheckCircle size={32} aria-hidden="true" />
+      </span>
+      <h3 ref={headingRef} tabIndex={-1} className={styles.sentTitle}>
+        {wholesale ? t.sentWholesaleTitle : t.sentCustomTitle}
+      </h3>
+      <dl className={own.sentFacts}>
+        <div>
+          <dt>{t.requestNumber}</dt>
+          <dd>{`${wholesale ? t.wholesaleType : t.customType} #${request.number}`}</dd>
+        </div>
+        <div>
+          <dt>{t.sentStatusLabel}</dt>
+          <dd><Badge text={t.statusPending} variant="warning" /></dd>
+        </div>
+      </dl>
+      <p className={styles.sentNext}>{t.sentInOrders}</p>
+      <div className={styles.sentActions}>
+        <a href={ORDERS_HREF} onClick={openOrders} className={`${buttonStyles.btn} ${buttonStyles.primary} ${buttonStyles.md}`}>
+          <span className={buttonStyles.label}>{t.goToOrders}</span>
+        </a>
+        <Button variant="outline" className={styles.readableOutline} onClick={onReset}>{t.newRequest}</Button>
+        <Button variant="ghost" onClick={() => onNavigate?.('shop')}>{t.keepShopping}</Button>
+      </div>
+    </div>
+  );
+}
+
 export default function VariantCStepsPrototype({ onNavigate }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
-  const t = copyFor(english);
+  const t = requestCopyFor(english);
   const [type, setType] = useState('');
-  const [typeError, setTypeError] = useState('');
   const [step, setStep] = useState(0);
-  const custom = usePrototypeForm(emptyCustom);
-  const wholesale = usePrototypeForm(emptyWholesaleWithLine);
-  const send = useStubSubmit();
+  const custom = usePrototypeForm(emptyCustomRequest);
+  const wholesale = usePrototypeForm(emptyWholesaleRequest);
+  const send = useRequestSubmit();
   const formRef = useRef(null);
   const headingRef = useRef(null);
-  // The send button takes the next button's place: ignore a double click's second press.
+  // The send button takes the next button's place, and step 2's product button sits
+  // under the type cards: ignore a double click's second press on either.
   const arrivedAt = useRef(0);
+  const settled = () => performance.now() - arrivedAt.current > SETTLE_MS;
 
   const isWholesale = type === 'wholesale';
   const form = isWholesale ? wholesale : custom;
@@ -239,48 +220,33 @@ export default function VariantCStepsPrototype({ onNavigate }) {
 
   const chooseType = (next) => {
     setType(next);
-    setTypeError('');
+    goTo(1);
   };
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    if (step === 0) {
-      if (!type) {
-        setTypeError(t.chooseType);
-        focusFirstInvalid(formRef.current);
-        return;
-      }
-      goTo(1);
-      return;
-    }
+    if (step === 0) return;
     if (step < lastStep) {
-      const errors = checkFields(form.values, STEP_CHECKS[type][step], t, { linesMode: 'source' });
+      const errors = checkRequestStep(form.values, STEP_CHECKS[type][step], type, t);
       form.setErrors(errors);
       if (errors.form) focusFirstInvalid(formRef.current);
       else goTo(step + 1);
       return;
     }
-    if (performance.now() - arrivedAt.current < 500) return;
-    send.submit(type);
+    if (settled()) sendRequest();
   };
 
-  const lines = wholesale.values.lines;
-  const addLine = () => {
-    const line = newLine();
-    wholesale.setField('lines', (current) => [...current, line]);
-  };
-  const updateLine = (key, fields, name) => {
-    wholesale.setField('lines', (current) => current.map((line) => (line.key === key ? { ...line, ...fields } : line)));
-    wholesale.clearErrors([`${key}.${name}`]);
-  };
-  const removeLine = (key) => {
-    wholesale.setField('lines', (current) => current.filter((line) => line.key !== key));
-    wholesale.clearErrors([`${key}.source`, `${key}.quantity`]);
+  const sendRequest = () => {
+    send.submit({
+      type,
+      lines: form.values.lines.map(toContractLine),
+      ...(isWholesale ? { organization: form.values.orgName } : {}),
+    });
   };
 
   const startOver = () => {
-    custom.setValues(emptyCustom());
-    wholesale.setValues(emptyWholesaleWithLine());
+    custom.setValues(emptyCustomRequest());
+    wholesale.setValues(emptyWholesaleRequest());
     custom.setErrors({});
     wholesale.setErrors({});
     setType('');
@@ -289,12 +255,14 @@ export default function VariantCStepsPrototype({ onNavigate }) {
   };
 
   const fillExample = () => {
-    custom.setValues(exampleCustom(english));
-    wholesale.setValues(exampleWholesale(english));
+    custom.setValues(exampleCustomRequest(english));
+    wholesale.setValues(exampleWholesaleRequest(english));
     custom.setErrors({});
     wholesale.setErrors({});
-    setType((current) => current || 'wholesale');
-    setTypeError('');
+    if (!type) {
+      setType('wholesale');
+      goTo(1);
+    }
     send.reset();
   };
 
@@ -313,7 +281,7 @@ export default function VariantCStepsPrototype({ onNavigate }) {
         <PrototypeNotice t={t} />
         <div className={styles.card}>
           {send.status === 'sent' ? (
-            <RequestSent t={t} kind={type} number={send.requestNumber} onReset={startOver} onNavigate={onNavigate} />
+            <RequestSent t={t} request={send.sent} onReset={startOver} onNavigate={onNavigate} />
           ) : (
             <form ref={formRef} className={own.wizard} onSubmit={handleSubmit} noValidate>
               <StepIndicator t={t} labels={labels} step={step} />
@@ -327,39 +295,24 @@ export default function VariantCStepsPrototype({ onNavigate }) {
 
               {form.errors.form ? <FormAlert>{form.errors.form}</FormAlert> : null}
 
-              {step === 0 ? <TypeChoices t={t} value={type} error={typeError} onChange={chooseType} /> : null}
+              {step === 0 ? <TypeChoices t={t} value={type} onChoose={chooseType} goIcon={NextIcon} /> : null}
 
-              {step === 1 && !isWholesale ? <CustomFields {...fieldProps} part="product" /> : null}
-              {step === 2 && !isWholesale ? <CustomFields {...fieldProps} part="budget" /> : null}
-
-              {step === 1 && isWholesale ? (
-                <div className={own.linesBlock}>
-                  <ol className={own.lines}>
-                    {lines.map((line, index) => (
-                      <LineEditor
-                        key={line.key}
-                        t={t}
-                        english={english}
-                        line={line}
-                        index={index + 1}
-                        canRemove={lines.length > 1}
-                        errors={wholesale.errors}
-                        onChange={(fields, name) => updateLine(line.key, fields, name)}
-                        onRemove={() => removeLine(line.key)}
-                      />
-                    ))}
-                  </ol>
-                  <div className={own.linesFoot}>
-                    <Button variant="outline" size="sm" icon={Plus} className={styles.readableOutline} onClick={addLine}>
-                      {t.addLine}
-                    </Button>
-                    <span className={own.linesTotal}>{t.linesTotal(totalQuantity(lines), WHOLESALE_MIN_QUANTITY)}</span>
-                  </div>
-                  {wholesale.errors.lines ? (
-                    <p className={styles.fieldError} role="alert" tabIndex={-1} data-invalid-anchor>{wholesale.errors.lines}</p>
-                  ) : null}
-                </div>
+              {step === 1 ? (
+                <RequestLinesEditor
+                  key={type}
+                  t={t}
+                  english={english}
+                  type={type}
+                  lines={form.values.lines}
+                  errors={form.errors}
+                  disabled={send.sending}
+                  setLines={(update) => form.setField('lines', update)}
+                  clearErrors={form.clearErrors}
+                  ready={settled}
+                />
               ) : null}
+
+              {step === 2 && !isWholesale ? <CustomFields {...fieldProps} part="budget" /> : null}
 
               {step === 2 && isWholesale ? (
                 <>
@@ -380,80 +333,77 @@ export default function VariantCStepsPrototype({ onNavigate }) {
                 </>
               ) : null}
 
-              {step === lastStep && isWholesale ? (
+              {step === lastStep ? (
                 <div className={own.review}>
-                  <ReviewSection title={t.stepWholesaleItems} t={t} editLabel={t.editStep(t.stepWholesaleItems)} onEdit={() => goTo(1)}>
-                    <ul className={own.reviewLines}>
-                      {w.lines.map((line) => (
-                        <li key={line.key}>
-                          <span className={own.reviewLineName}>
-                            {lineTitle(line, english)}
-                            {line.note ? <small>{line.note}</small> : null}
-                          </span>
-                          <span className={own.reviewLineQty}>{`× ${line.quantity}`}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    <p className={own.reviewTotal}>{`${t.summaryQuantity}: ${totalQuantity(w.lines)}`}</p>
+                  <ReviewSection
+                    title={labels[1]}
+                    t={t}
+                    editLabel={t.editStep(labels[1])}
+                    onEdit={() => goTo(1)}
+                  >
+                    <ReviewLines t={t} english={english} lines={form.values.lines} />
                   </ReviewSection>
-                  <ReviewSection title={t.stepWholesaleDetails} t={t} editLabel={t.editStep(t.stepWholesaleDetails)} onEdit={() => goTo(2)}>
-                    <dl className={own.reviewList}>
-                      <ReviewRow label={t.orgName} value={w.orgName} />
-                      <ReviewRow label={t.orgType} value={organizationTypeLabel(w.orgType, english)} />
-                      <ReviewRow label={t.phone} value={<bdi dir="ltr">{w.phone}</bdi>} />
-                      <ReviewRow label={t.deliveryCity} value={w.city} />
-                      <ReviewRow label={t.deliveryDate} value={w.date ? <bdi dir="ltr">{w.date}</bdi> : notProvided} />
-                      <ReviewRow
-                        label={t.wholesaleBudget}
-                        value={w.budget ? `${w.budget} $ ${w.basis === 'unit' ? t.basisSuffixUnit : t.basisSuffixTotal}` : notProvided}
-                      />
-                      <ReviewRow
-                        label={t.customizations}
-                        value={w.customizations.length ? w.customizations.map((value) => customizationLabel(value, english)).join(english ? ', ' : '، ') : t.none}
-                      />
-                      <ReviewRow label={t.photoLabel} value={w.photo ? w.photo.name : notProvided} />
-                    </dl>
-                  </ReviewSection>
+                  {isWholesale ? (
+                    <ReviewSection title={t.stepWholesaleDetails} t={t} editLabel={t.editStep(t.stepWholesaleDetails)} onEdit={() => goTo(2)}>
+                      <dl className={own.reviewList}>
+                        <ReviewRow label={t.orgName} value={w.orgName} />
+                        <ReviewRow label={t.orgType} value={organizationTypeLabel(w.orgType, english)} />
+                        <ReviewRow label={t.phone} value={<bdi dir="ltr">{w.phone}</bdi>} />
+                        <ReviewRow label={t.deliveryCity} value={w.city} />
+                        <ReviewRow label={t.deliveryDate} value={w.date ? <bdi dir="ltr">{w.date}</bdi> : notProvided} />
+                        <ReviewRow
+                          label={t.wholesaleBudget}
+                          value={w.budget ? `${w.budget} $ ${w.basis === 'unit' ? t.basisSuffixUnit : t.basisSuffixTotal}` : notProvided}
+                        />
+                        <ReviewRow
+                          label={t.customizations}
+                          value={w.customizations.length ? w.customizations.map((value) => customizationLabel(value, english)).join(english ? ', ' : '، ') : t.none}
+                        />
+                        <ReviewRow label={t.photoLabel} value={w.photo ? w.photo.name : notProvided} />
+                      </dl>
+                    </ReviewSection>
+                  ) : (
+                    <ReviewSection title={t.stepCustomBudget} t={t} editLabel={t.editStep(t.stepCustomBudget)} onEdit={() => goTo(2)}>
+                      <dl className={own.reviewList}>
+                        <ReviewRow label={t.budget} value={`${c.budget} $`} />
+                        <ReviewRow label={t.photoLabel} value={c.photo ? c.photo.name : notProvided} />
+                      </dl>
+                    </ReviewSection>
+                  )}
                 </div>
               ) : null}
 
-              {step === lastStep && !isWholesale ? (
-                <div className={own.review}>
-                  <ReviewSection title={t.stepCustomProduct} t={t} editLabel={t.editStep(t.stepCustomProduct)} onEdit={() => goTo(1)}>
-                    <dl className={own.reviewList}>
-                      <ReviewRow label={t.category} value={categoryLabel(c.category, english)} />
-                      <ReviewRow label={t.dimensions} value={c.dimensions || notProvided} />
-                      <ReviewRow label={t.variants} value={c.variants || notProvided} />
-                      <ReviewRow label={t.description} value={c.description} />
-                    </dl>
-                  </ReviewSection>
-                  <ReviewSection title={t.stepCustomBudget} t={t} editLabel={t.editStep(t.stepCustomBudget)} onEdit={() => goTo(2)}>
-                    <dl className={own.reviewList}>
-                      <ReviewRow label={t.budget} value={`${c.budget} $`} />
-                      <ReviewRow label={t.photoLabel} value={c.photo ? c.photo.name : notProvided} />
-                    </dl>
-                  </ReviewSection>
+              {send.status === 'error' ? <SendFailed t={t} onRetry={sendRequest} /> : null}
+
+              {step === 0 ? (
+                <p className={own.account}>
+                  <UserRound size={16} aria-hidden="true" />
+                  <span>{t.typeSignedIn}</span>
+                </p>
+              ) : (
+                <div className={own.navBlock}>
+                  {step === lastStep ? (
+                    <p className={own.account}>
+                      <UserRound size={16} aria-hidden="true" />
+                      <span>{t.sendAsAccount}</span>
+                    </p>
+                  ) : null}
+                  <div className={own.nav}>
+                    <Button variant="ghost" icon={BackIcon} onClick={() => goTo(step - 1)} disabled={send.sending}>
+                      {t.back}
+                    </Button>
+                    {step < lastStep ? (
+                      <Button variant="primary" type="submit" icon={NextIcon} iconPosition="end">
+                        {t.next}
+                      </Button>
+                    ) : (
+                      <Button variant="primary" type="submit" loading={send.sending}>
+                        {send.sending ? t.sending : isWholesale ? t.sendWholesale : t.sendCustom}
+                      </Button>
+                    )}
+                  </div>
                 </div>
-              ) : null}
-
-              {send.status === 'error' ? <SendFailed t={t} onRetry={() => send.submit(type)} /> : null}
-
-              <div className={own.nav}>
-                {step > 0 ? (
-                  <Button variant="ghost" icon={BackIcon} onClick={() => goTo(step - 1)} disabled={send.sending}>
-                    {t.back}
-                  </Button>
-                ) : <span />}
-                {step < lastStep ? (
-                  <Button variant="primary" type="submit" icon={NextIcon} iconPosition="end">
-                    {t.next}
-                  </Button>
-                ) : (
-                  <Button variant="primary" type="submit" loading={send.sending}>
-                    {send.sending ? t.sending : isWholesale ? t.sendWholesale : t.sendCustom}
-                  </Button>
-                )}
-              </div>
+              )}
             </form>
           )}
         </div>

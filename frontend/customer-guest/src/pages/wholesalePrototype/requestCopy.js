@@ -1,0 +1,121 @@
+// PROTOTYPE ONLY (#244), round 2. Copy for the approved variant C with the owner's
+// 11 Dec changes: one product-lines form for both request types, a product list with
+// «أخرى», 2 of each product for a wholesale request, and the follow-up in «طلباتي».
+// Layered over prototypeCopy.js, whose round-1 strings the unlisted A/B variants keep.
+// Customer copy: «المنتج/المنتجات», never «القطعة/القطع»; no em dashes; 0-9 digits.
+
+import { COPY } from './prototypeCopy.js';
+
+const ROUND_2 = {
+  ar: {
+    typeSignedIn: 'يُرسل الطلب من حسابك، لذلك يحتاج إلى تسجيل الدخول. تجده بعد الإرسال في «طلباتي».',
+    typeCardHint: 'اختر نوعاً للمتابعة',
+
+    lineProduct: 'المنتج',
+    lineProductChoose: 'اختر منتجاً',
+    lineProductChange: 'تغيير',
+    lineProductChanged: (name) => `المنتج المختار: ${name}`,
+    lineOtherBody: 'منتج غير موجود في القائمة',
+    lineDescribeCustom: 'صِف ما تحتاجه',
+    lineDescribeCustomPlaceholder: 'مثلاً: المقاس، الألوان، النقشة، أين ستستخدمه',
+    lineNoteWholesale: 'ملاحظة على هذا السطر',
+    lineNoteWholesalePlaceholder: 'مثلاً: بلون نحاسي داكن',
+    lineDescribeOtherPlaceholder: 'صِف المنتج الذي تريده: نوعه، مقاسه، ألوانه',
+    lineChooseProduct: 'اختر منتجاً، أو اختر «أخرى» وصِف ما تريده',
+    lineDescribeOther: 'صِف المنتج الذي تريده',
+    lineWholesaleMin: (min) => `الحد الأدنى ${min} من هذا المنتج`,
+    linesTotal: (total) => `مجموع الكميات: ${total}`,
+    wholesaleMinNote: (min) => `اطلب ${min} على الأقل من كل منتج تختاره. يختلف الحد الأدنى للكمية حسب المنتج، وسيتواصل معك الفريق في أقرب وقت للاتفاق على التفاصيل.`,
+
+    pickerTitle: 'اختر منتجاً',
+    pickerClose: 'إغلاق',
+    pickerSearch: 'ابحث في المنتجات',
+    pickerEmpty: 'لا منتجات تطابق بحثك. اختر «أخرى» وصِف ما تريده.',
+    pickerOtherHint: 'منتج غير موجود في القائمة، تصفه لنا بنفسك',
+    pickerOnLine: (n) => `في السطر ${n}`,
+    pickerSelected: 'المختار',
+    price: (amount) => `${amount} $`,
+
+    reviewLinesEmpty: 'لا منتجات',
+    sendAsAccount: 'يُرسل الطلب من حسابك، ويظهر بعد الإرسال في «طلباتي» بحالة «بانتظار الموافقة».',
+
+    sentStatusLabel: 'الحالة',
+    statusPending: 'بانتظار الموافقة',
+    sentInOrders: 'يظهر طلبك الآن في «طلباتي» بحالة «بانتظار الموافقة». يتواصل معك الفريق عبر رسائل الموقع أو على رقم هاتفك للاتفاق على التفاصيل، ثم يقبل الطلب أو يعتذر عنه.',
+    goToOrders: 'عرض طلباتي',
+
+    ordersBlockTag: 'نموذج أولي',
+    ordersBlockTitle: 'الطلبات المخصصة وطلبات الجملة',
+    ordersBlockHint: 'تظهر هنا الطلبات المرسلة من هذه النافذة فقط، ولا يصل شيء إلى الخادم.',
+    ordersBlockEmpty: 'لم ترسل طلباً مخصصاً أو طلب جملة من هذه النافذة بعد.',
+    ordersBlockAction: 'إرسال طلب',
+    ordersSentOn: 'أُرسل في',
+    ordersProducts: (count) => (count === 1 ? 'منتج واحد' : count === 2 ? 'منتجان' : `${count} منتجات`),
+
+    variantCForm: 'النموذج المتدرّج',
+    variantCOrders: 'طلباتي بعد الإرسال',
+  },
+  en: {
+    typeSignedIn: 'The request is sent from your account, so you need to be signed in. After sending, you will find it in My Orders.',
+    typeCardHint: 'Choose a type to continue',
+
+    lineProduct: 'Product',
+    lineProductChoose: 'Choose a product',
+    lineProductChange: 'Change',
+    lineProductChanged: (name) => `Chosen product: ${name}`,
+    lineOtherBody: 'A product not in the list',
+    lineDescribeCustom: 'Describe what you need',
+    lineDescribeCustomPlaceholder: 'For example: size, colors, pattern, where you will use it',
+    lineNoteWholesale: 'Note on this line',
+    lineNoteWholesalePlaceholder: 'For example: dark copper finish',
+    lineDescribeOtherPlaceholder: 'Describe the product you want: type, size, colors',
+    lineChooseProduct: 'Choose a product, or choose Other and describe what you want',
+    lineDescribeOther: 'Describe the product you want',
+    lineWholesaleMin: (min) => `At least ${min} of this product`,
+    linesTotal: (total) => `Total quantity: ${total}`,
+    wholesaleMinNote: (min) => `Order at least ${min} of each product you choose. The minimum quantity depends on the product, and the team will contact you soon to agree the details.`,
+
+    pickerTitle: 'Choose a product',
+    pickerClose: 'Close',
+    pickerSearch: 'Search products',
+    pickerEmpty: 'No products match your search. Choose Other and describe what you want.',
+    pickerOtherHint: 'A product not in the list, which you describe',
+    pickerOnLine: (n) => `On line ${n}`,
+    pickerSelected: 'Chosen',
+    price: (amount) => `${amount} $`,
+
+    reviewLinesEmpty: 'No products',
+    sendAsAccount: 'The request is sent from your account and appears in My Orders as Awaiting approval.',
+
+    sentStatusLabel: 'Status',
+    statusPending: 'Awaiting approval',
+    sentInOrders: 'Your request now appears in My Orders as Awaiting approval. The team will contact you through site messages or by phone to agree the details, then accept or decline the request.',
+    goToOrders: 'View my orders',
+
+    ordersBlockTag: 'Prototype',
+    ordersBlockTitle: 'Custom orders and wholesale requests',
+    ordersBlockHint: 'Only requests sent from this browser tab appear here. Nothing reaches the server.',
+    ordersBlockEmpty: 'You have not sent a custom order or wholesale request from this tab yet.',
+    ordersBlockAction: 'Send a request',
+    ordersSentOn: 'Sent on',
+    ordersProducts: (count) => (count === 1 ? '1 product' : `${count} products`),
+
+    variantCForm: 'Stepped form',
+    variantCOrders: 'My orders after sending',
+  },
+};
+
+const MERGED = {
+  ar: { ...COPY.ar, ...ROUND_2.ar, customType: 'طلب مخصص', wholesaleType: 'طلب جملة' },
+  en: {
+    ...COPY.en,
+    ...ROUND_2.en,
+    customType: 'Custom order',
+    wholesaleType: 'Wholesale request',
+    customTitle: 'Custom order',
+    wholesaleTitle: 'Wholesale request',
+    sendCustom: 'Send custom order',
+  },
+};
+
+export const requestCopyFor = (english) => (english ? MERGED.en : MERGED.ar);
