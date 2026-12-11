@@ -13,17 +13,25 @@ const SEED = {
   hiddenReplyReview: 'Excellent quality and packaging.',
 };
 
-async function openReviews(app, screen) {
+// Design A (#122) lists product reviews and store ratings apart; the screen opens on product reviews.
+const KIND = { product: /^تقييمات المنتجات/, store: /^تقييمات خدمة المتجر/ };
+
+async function showKind(main, kind) {
+  await main.getByRole('group', 'نوع التقييم').getByRole('button', KIND[kind]).tap();
+}
+
+async function openReviews(app, screen, kind = 'product') {
   await app.open('/reviews');
   const main = screen.getByRole('main');
   await expect(main.getByRole('heading', 'إدارة التقييمات', { level: 1 })).toBeVisible();
   const queue = main.getByRole('region', 'قائمة المراجعة');
   await expect(queue).toBeVisible({ timeout: 10_000 });
+  if (kind !== 'product') await showKind(main, kind);
   return { main, queue, panel: main.getByRole('article') };
 }
 
 test('an admin hides a review only for a listed reason, and a hidden review takes no public reply', { session: 'admin' }, async ({ app, screen }) => {
-  const { main, queue, panel } = await openReviews(app, screen);
+  const { main, queue, panel } = await openReviews(app, screen, 'store');
 
   await queue.getByRole('button').filter({ hasText: SEED.hideReview }).tap();
   await expect(panel).toContainText(SEED.hideReview);
@@ -49,26 +57,27 @@ test('an admin hides a review only for a listed reason, and a hidden review take
 
   // The hide is saved: after a reload the review is under «مخفية» with its reason.
   await app.open('/reviews');
+  await showKind(main, 'store');
   await main.getByRole('button', /^مخفية/).tap();
   await expect(queue.getByRole('button').filter({ hasText: SEED.hideReview })).toContainText('مخفي: خارج الموضوع', { timeout: 10_000 });
-  // Rama's review is published, so «مخفية» leaves it out.
+  // Rama's published product review is neither hidden nor a store rating.
   await expect(queue.getByRole('button').filter({ hasText: SEED.messageReview })).toHaveCount(0);
 });
 
 test('the store and rating filters carry names, and the rating filter leaves out other ratings', { session: 'admin' }, async ({ app, screen }) => {
-  const { main, queue } = await openReviews(app, screen);
+  const { main, queue } = await openReviews(app, screen, 'store');
   await expect(main.getByRole('combobox', 'تصفية حسب المتجر')).toBeVisible();
 
   // Rama's published store rating has 5 stars; the support rating has 4.
   await main.getByRole('button', /^الكل/).tap();
   await expect(queue.getByRole('button').filter({ hasText: SEED.replyReview })).toBeVisible();
-  await main.getByRole('combobox', 'تصفية حسب التقييم').selectOption('٥ نجوم');
+  await main.getByRole('combobox', 'تصفية حسب التقييم').selectOption('5 نجوم');
   await expect(queue.getByRole('button').filter({ hasText: SEED.hiddenReplyReview })).toBeVisible();
   await expect(queue.getByRole('button').filter({ hasText: SEED.replyReview })).toHaveCount(0);
 });
 
 test('an admin adds, edits and removes a public reply, and the log keeps each step', { session: 'admin' }, async ({ screen, app }) => {
-  const { queue, panel } = await openReviews(app, screen);
+  const { queue, panel } = await openReviews(app, screen, 'store');
   await queue.getByRole('button').filter({ hasText: SEED.replyReview }).tap();
   await expect(panel).toContainText(SEED.replyReview);
   const reply = panel.getByRole('region', 'رد علني');
@@ -137,15 +146,22 @@ test('an overdue review leads the queue, and the header counts every review awai
 
   const overdueRow = queue.getByRole('button').filter({ hasText: SEED.noAccountReview });
   await expect(queue.getByRole('button').first()).toContainText(SEED.noAccountReview);
-  await expect(overdueRow).toContainText('متأخر ٥ ساعات');
+  await expect(overdueRow).toContainText('متأخر 5 ساعات');
   await main.getByRole('button', /^متأخرة/).tap();
-  await expect(queue.getByRole('button')).toHaveCount(2);
+  await expect(queue.getByRole('button')).toHaveCount(1);
 
-  const decideText = await main.getByRole('button', /^تحتاج قراراً/).textContent();
-  const decideCount = decideText?.match(/[٠-٩]+/)?.[0];
-  expect(decideCount).toBeTruthy();
-  await expect(main.getByText(`${decideCount} تنتظر قراراً`, { exact: true })).toBeVisible();
+  // The header counts what awaits a decision in both kinds of review; each kind's chip counts its own.
+  const decideCount = async () => Number((await main.getByRole('button', /^تحتاج قراراً/).textContent())?.match(/[0-9]+/)?.[0]);
+  const productDecide = await decideCount();
+  await showKind(main, 'store');
+  await main.getByRole('button', /^متأخرة/).tap();
+  await expect(queue.getByRole('button')).toHaveCount(1);
+  const storeDecide = await decideCount();
+  expect(productDecide).toBeGreaterThan(0);
+  expect(storeDecide).toBeGreaterThan(0);
+  await expect(main.getByText(`${productDecide + storeDecide} تنتظر قراراً`, { exact: true })).toBeVisible();
   // «تحتاج قراراً» holds the overdue review and leaves out a published one.
+  await showKind(main, 'product');
   await main.getByRole('button', /^تحتاج قراراً/).tap();
   await expect(overdueRow).toBeVisible();
   await expect(queue.getByRole('button').filter({ hasText: SEED.messageReview })).toHaveCount(0);
@@ -156,9 +172,10 @@ test('an overdue review leads the queue, and the header counts every review awai
   const contact = panel.getByRole('region', 'تواصل خاص');
   await expect(contact.getByText('هذا التقييم غير مرتبط بحساب زبون، فلا يمكن مراسلته.')).toBeVisible();
   await expect(contact.getByRole('button')).toHaveCount(0);
-  await expect(panel.getByText('متأخر ٥ ساعات')).toBeVisible();
+  await expect(panel.getByText('متأخر 5 ساعات')).toBeVisible();
   await expect(panel.getByText(/يُنشر تلقائياً/)).toHaveCount(0);
 
+  await showKind(main, 'store');
   await queue.getByRole('button').filter({ hasText: SEED.replyReview }).tap();
   await expect(panel).toContainText(SEED.replyReview);
   await expect(panel.getByText(/يُنشر تلقائياً بعد يومين/)).toBeVisible();
@@ -166,7 +183,7 @@ test('an overdue review leads the queue, and the header counts every review awai
 
 test('a failed decision shows its error in the decision card only', { session: 'admin' }, async ({ screen, app, browser }) => {
   await browser.route('**/api/admin/reviews/*/*/status', (route) => route.fulfill({ status: 500, json: { message: 'Server Error' } }));
-  const { queue, panel } = await openReviews(app, screen);
+  const { queue, panel } = await openReviews(app, screen, 'store');
   await queue.getByRole('button').filter({ hasText: SEED.replyReview }).tap();
   await expect(panel).toContainText(SEED.replyReview);
   const decision = panel.getByRole('region', 'القرار');
@@ -182,7 +199,7 @@ test('a failed decision shows its error in the decision card only', { session: '
 });
 
 test('a reply written before a review was hidden stays for staff: removable, not editable, editable again once published', { session: 'admin' }, async ({ screen, app }) => {
-  const { main, queue, panel } = await openReviews(app, screen);
+  const { main, queue, panel } = await openReviews(app, screen, 'store');
   await main.getByRole('button', /^منشورة/).tap();
   await queue.getByRole('button').filter({ hasText: SEED.hiddenReplyReview }).tap();
   await expect(panel).toContainText(SEED.hiddenReplyReview);
@@ -260,7 +277,7 @@ test('the reply limits and the auto-publish period come from the review list', {
     ));
     await route.fulfill({ status: 200, json: body });
   });
-  const { main, queue, panel } = await openReviews(app, screen);
+  const { main, queue, panel } = await openReviews(app, screen, 'store');
   await main.getByRole('button', /^منشورة/).tap();
   await queue.getByRole('button').filter({ hasText: SEED.replyReview }).tap();
   await expect(panel).toContainText(SEED.replyReview);
@@ -270,7 +287,7 @@ test('the reply limits and the auto-publish period come from the review list', {
   await reply.getByRole('button', 'أضف رداً علنياً').tap();
   await reply.getByLabel('أضف رداً علنياً').fill('نشكرك على كلماتك الطيبة ونسعد بخدمتك دائماً.');
   await expect(reply.getByLabel('أضف رداً علنياً')).toHaveValue('نشكرك على كلماتك الط');
-  await expect(reply.getByText('٢٠ / ٢٠')).toBeVisible();
+  await expect(reply.getByText('20 / 20')).toBeVisible();
 
   // Nothing is sent: a form that kept the old minimum would try, and meet this stand-in.
   await browser.route('**/api/admin/reviews/*/*/reply', (route) => route.fulfill({ status: 500, json: { message: 'Server Error' } }));
@@ -278,7 +295,7 @@ test('the reply limits and the auto-publish period come from the review list', {
   const dialog = screen.getByRole('dialog');
   await dialog.getByLabel('نص الرد').fill('شكراً جزيلاً على تقييمك الكريم');
   await dialog.getByRole('button', 'إرسال الرد').tap();
-  await expect(dialog.getByRole('alert').filter({ hasText: 'يجب أن يحتوي الرد على ٤٠ حرفاً على الأقل' })).toBeVisible();
+  await expect(dialog.getByRole('alert').filter({ hasText: 'يجب أن يحتوي الرد على 40 حرفاً على الأقل' })).toBeVisible();
   await dialog.getByRole('button', 'إلغاء').tap();
 
   const contact = panel.getByRole('region', 'تواصل خاص');
