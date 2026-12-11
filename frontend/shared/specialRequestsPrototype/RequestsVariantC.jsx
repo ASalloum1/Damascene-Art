@@ -1,27 +1,42 @@
-// PROTOTYPE variant C (#244): its own sidebar page as a board with one column per
-// server status. Each card moves to the next stage with one button; opening a card
-// replaces the board with the request's own page (main details, and an aside with the
-// photo, the stage track and the contact block). Phones show one column at a time.
+// PROTOTYPE variant C (#244), approved 11 Dec 2026: the admin's board, one column per
+// stage before the decision and one for accepted requests being executed. Each card
+// moves to its next stage with one button and carries the request's actions: the site
+// messages with the customer, accept (with the agreed price) and reject; an accepted
+// card steps through the online-order statuses and records the amounts collected.
+// Delivered and rejected requests leave the board for the log («السجلّ»).
+// Opening a card replaces the board with the request's own page. Phones show one
+// column at a time.
 
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, CheckCircle2, Circle, Mail, RotateCcw } from 'lucide-react';
 import {
-  ContactBlock, DeliveryFlag, ListState, NoMatches, ReplyNote, RequestFacts, RequestPhoto, StatusPicker, StatusPill,
-  TypeTag, UnreadDot, WholesaleItems, budgetText, listStatus, scopeClass, useRequestActions, whatLine,
+  ArrowLeft, ArrowRight, Ban, Check, CheckCircle2, Circle, Mail, MessagesSquare, Wallet,
+} from 'lucide-react';
+import {
+  ContactBlock, CustomerSees, DeliveryFlag, ListState, MoneySummary, NoMatches, ReplyNote, RequestFacts, RequestItems,
+  RequestPhoto, StatusPicker, StatusPill, TypeTag, UnreadDot, budgetText, listStatus, scopeClass, useRequestActions, whatLine,
 } from './RequestParts.jsx';
+import RequestDialog from './RequestDialogs.jsx';
 import {
-  STATUSES, STATUS_META, countRequests, filterRequests, formatAge, formatDate, formatNumber, requestReference,
+  BOARD_COLUMNS, EXECUTION_STATUSES, STATUSES, collectedAmount, columnOf, countRequests, filterRequests, formatAge,
+  formatDate, formatMoney, formatNumber, isExecuting, isOpen, nextExecutionStatus, onBoard, requestReference,
+  shortStatusLabel, statusLabel,
 } from './requestsModel.js';
 import { totalQuantity } from './wholesaleFields.js';
 import { openRequestParam, setRequestsState, useRequestsStore } from './useRequestsPrototype.js';
+import p from './RequestParts.module.css';
 import s from './RequestsVariantC.module.css';
 
-// The one forward action on each card.
+// The one forward step on each card before the decision.
 const NEXT_STEP = {
   new: { to: 'in_progress', ar: 'بدء المعالجة', en: 'Start working on it' },
   in_progress: { to: 'replied', ar: 'تم الرد على الزبون', en: 'Mark as replied' },
-  replied: { to: 'closed', ar: 'إغلاق الطلب', en: 'Close the request' },
-  closed: { to: 'in_progress', ar: 'إعادة فتح', en: 'Reopen', back: true },
+  replied: { to: 'awaiting_quote', ar: 'تحويل إلى التسعير', en: 'Move to pricing' },
+  awaiting_quote: { to: 'awaiting_customer', ar: 'أُرسل السعر للزبون', en: 'Price sent to the customer' },
+};
+
+const EXECUTION_STEP = {
+  shipped: { ar: 'تم الشحن', en: 'Mark as shipped' },
+  completed: { ar: 'تم التسليم', en: 'Mark as delivered' },
 };
 
 export default function RequestsVariantC({ prototype, english, notify }) {
@@ -30,33 +45,46 @@ export default function RequestsVariantC({ prototype, english, notify }) {
   const [type, setType] = useState('all');
   const [search, setSearch] = useState('');
   const [phoneColumn, setPhoneColumn] = useState('new');
+  const [dialog, setDialog] = useState(null);
   const selectedKey = prototype.requestKey;
   const { markRead } = store;
   const t = (ar, en) => (english ? en : ar);
 
-  const visible = useMemo(() => filterRequests(store.list, { type, search }), [store.list, type, search]);
-  const counts = useMemo(() => countRequests(store.list), [store.list]);
+  const board = useMemo(() => store.list.filter(onBoard), [store.list]);
+  const visible = useMemo(() => filterRequests(board, { type, search }), [board, type, search]);
+  const counts = useMemo(() => countRequests(board), [board]);
   const columns = useMemo(
-    () => STATUSES.map((status) => ({ status, items: visible.filter((r) => r.status === status) })),
+    () => BOARD_COLUMNS.map((column) => ({ column, items: visible.filter((r) => columnOf(r) === column) })),
     [visible],
   );
   const active = store.list.find((r) => r.key === selectedKey) ?? null;
-  const state = listStatus(prototype.state, store.list);
+  const state = listStatus(prototype.state, board);
+  const openDialog = (kind, request) => setDialog({ kind, key: request.key });
+  const dialogRequest = dialog ? store.list.find((r) => r.key === dialog.key) : null;
 
   useEffect(() => {
     if (selectedKey) markRead(selectedKey);
   }, [selectedKey, markRead]);
 
+  const dialogs = (
+    <RequestDialog kind={dialog?.kind} request={dialogRequest} english={english} actions={actions} onClose={() => setDialog(null)} />
+  );
+
   if (active && state === 'ready') {
     return (
-      <RequestPage
-        request={active}
-        english={english}
-        actions={actions}
-        forcePhotoError={prototype.state === 'photo-error'}
-        onBack={() => openRequestParam(null)}
-        onMarkUnread={() => { store.markUnread(active.key); openRequestParam(null); }}
-      />
+      <>
+        <RequestPage
+          request={active}
+          english={english}
+          actions={actions}
+          onDialog={openDialog}
+          forcePhotoError={prototype.state === 'photo-error'}
+          onBack={() => openRequestParam(null)}
+          backLabel={t('العودة إلى اللوحة', 'Back to the board')}
+          onMarkUnread={() => { store.markUnread(active.key); openRequestParam(null); }}
+        />
+        {dialogs}
+      </>
     );
   }
 
@@ -66,7 +94,7 @@ export default function RequestsVariantC({ prototype, english, notify }) {
         <div className={s.typeSwitch} role="group" aria-label={t('نوع الطلب', 'Request type')}>
           {[
             ['all', t('كل الطلبات', 'All requests'), counts.all],
-            ['special_order', t('الخاصة', 'Special'), counts.special_order],
+            ['special_order', t('المخصصة', 'Custom'), counts.special_order],
             ['wholesale', t('الجملة', 'Wholesale'), counts.wholesale],
           ].map(([key, label, count]) => (
             <button key={key} type="button" aria-pressed={type === key} onClick={() => setType(key)}>
@@ -80,7 +108,7 @@ export default function RequestsVariantC({ prototype, english, notify }) {
           className={s.search}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder={t('زبون أو جهة أو رقم', 'Customer, organization or number')}
+          placeholder={t('زبون أو جهة أو منتج أو رقم', 'Customer, organization, product or number')}
           aria-label={t('بحث في الطلبات', 'Search requests')}
         />
       </div>
@@ -92,32 +120,35 @@ export default function RequestsVariantC({ prototype, english, notify }) {
       ) : (
         <>
           <div className={s.phoneColumns} role="tablist" aria-label={t('المرحلة', 'Stage')}>
-            {columns.map((column) => (
-              <button key={column.status} type="button" role="tab" aria-selected={phoneColumn === column.status} data-status={column.status} onClick={() => setPhoneColumn(column.status)}>
-                {STATUS_META[column.status][english ? 'en' : 'ar']}
-                <span className={s.count}>{formatNumber(column.items.length, english)}</span>
+            {columns.map(({ column, items }) => (
+              <button key={column} type="button" role="tab" aria-selected={phoneColumn === column} data-status={column} onClick={() => setPhoneColumn(column)}>
+                {shortStatusLabel(column, english)}
+                <span className={s.count}>{formatNumber(items.length, english)}</span>
               </button>
             ))}
           </div>
           <div className={s.board}>
-            {columns.map((column) => (
+            {columns.map(({ column, items }) => (
               <section
-                key={column.status}
+                key={column}
                 className={s.column}
-                data-status={column.status}
-                data-phone-visible={phoneColumn === column.status ? '' : undefined}
-                aria-label={STATUS_META[column.status][english ? 'en' : 'ar']}
+                data-status={column}
+                data-phone-visible={phoneColumn === column ? '' : undefined}
+                aria-label={statusLabel(column, english)}
               >
                 <h3 className={s.columnHead}>
                   <span className={s.columnDot} aria-hidden="true" />
-                  {STATUS_META[column.status][english ? 'en' : 'ar']}
-                  <span className={s.count}>{formatNumber(column.items.length, english)}</span>
+                  <span className={s.columnName}>{statusLabel(column, english)}</span>
+                  <span className={s.count}>{formatNumber(items.length, english)}</span>
                 </h3>
+                {column === 'execution' ? (
+                  <p className={s.columnNote}>{t('بعد القبول: قيد التجهيز، ثم تم الشحن، ثم تم التسليم.', 'After acceptance: Preparing, Shipped, then Delivered.')}</p>
+                ) : null}
                 <div className={s.cards}>
-                  {column.items.length === 0 ? (
+                  {items.length === 0 ? (
                     <p className={s.columnEmpty}>{t('لا طلبات في هذه المرحلة.', 'No requests at this stage.')}</p>
-                  ) : column.items.map((request) => (
-                    <RequestCard key={request.key} request={request} english={english} actions={actions} />
+                  ) : items.map((request) => (
+                    <RequestCard key={request.key} request={request} english={english} actions={actions} onDialog={openDialog} />
                   ))}
                 </div>
               </section>
@@ -125,16 +156,38 @@ export default function RequestsVariantC({ prototype, english, notify }) {
           </div>
         </>
       )}
+      {dialogs}
     </div>
   );
 }
 
-function RequestCard({ request, english, actions }) {
-  const next = NEXT_STEP[request.status];
+function MessagesButton({ request, english, actions }) {
+  const busy = actions.busyKey === `contact:${request.key}`;
+  const unread = request.support_conversation?.unread;
+  return (
+    <button type="button" className={s.actionBtn} disabled={busy} onClick={() => actions.messages(request)}>
+      <MessagesSquare size={14} aria-hidden="true" />
+      {busy ? (english ? 'Starting...' : 'جارٍ البدء...') : (english ? 'Messages' : 'الرسائل')}
+      {unread ? <span className={s.actionCount}>{formatNumber(unread, english)}</span> : null}
+    </button>
+  );
+}
+
+function RequestCard({ request, english, actions, onDialog }) {
+  const executing = isExecuting(request);
+  const nextExecution = executing ? nextExecutionStatus(request.status) : null;
+  const next = executing ? { to: nextExecution, ...EXECUTION_STEP[nextExecution] } : NEXT_STEP[request.status];
   const pending = actions.busyKey === `status:${request.key}`;
   const failed = actions.errorKey === request.key;
-  const NextIcon = next.back ? RotateCcw : english ? ArrowRight : ArrowLeft;
-  const quantity = request.type_key === 'wholesale' ? totalQuantity(request.items) : null;
+  const NextIcon = english ? ArrowRight : ArrowLeft;
+  const quantity = totalQuantity(request.items);
+  const paidInFull = executing && collectedAmount(request) >= request.decision.price;
+  const t = (ar, en) => (english ? en : ar);
+
+  function move() {
+    if (executing) actions.advance(request, next.to);
+    else actions.changeStatus(request, next.to);
+  }
 
   return (
     <article className={s.card} data-unread={request.unread ? '' : undefined}>
@@ -152,42 +205,90 @@ function RequestCard({ request, english, actions }) {
           </span>
           {request.photo ? <img src={request.photo} alt="" className={s.cardThumb} loading="lazy" onError={(event) => { event.currentTarget.hidden = true; }} /> : null}
         </span>
-        <span className={s.cardFacts}>
-          {quantity ? <span>{english ? `${formatNumber(quantity, true)} items` : `الكمية ${formatNumber(quantity, false)}`}</span> : null}
-          {budgetText(request, english) ? <span>{budgetText(request, english)}</span> : null}
-          {request.support_conversation?.unread ? (
-            <span className={s.cardChat}>{english ? `${request.support_conversation.unread} new messages` : `رسائل جديدة: ${request.support_conversation.unread}`}</span>
-          ) : null}
-        </span>
+        {executing ? (
+          <span className={s.cardFacts}>
+            <StatusPill status={request.status} english={english} />
+            <span>
+              {t(
+                `المحصّل ${formatMoney(collectedAmount(request), false)} من ${formatMoney(request.decision.price, false)}`,
+                `${formatMoney(collectedAmount(request), true)} of ${formatMoney(request.decision.price, true)} collected`,
+              )}
+            </span>
+          </span>
+        ) : (
+          <span className={s.cardFacts}>
+            <span>{english ? `${formatNumber(quantity, true)} item${quantity === 1 ? '' : 's'}` : `الكمية ${formatNumber(quantity, false)}`}</span>
+            {budgetText(request, english) ? <span>{t(`الميزانية ${budgetText(request, false)}`, `Budget ${budgetText(request, true)}`)}</span> : null}
+          </span>
+        )}
         {request.type_key === 'wholesale' ? <span className={s.flagRow}><DeliveryFlag request={request} english={english} /></span> : null}
       </button>
       <div className={s.cardFooter}>
-        <button type="button" className={s.moveBtn} data-back={next.back ? '' : undefined} disabled={pending} onClick={() => actions.changeStatus(request, next.to)}>
-          {pending ? (english ? 'Saving...' : 'جارٍ الحفظ...') : (
+        {next ? (
+          <button type="button" className={s.moveBtn} disabled={pending} onClick={move}>
+            {pending ? t('جارٍ الحفظ...', 'Saving...') : (
+              <>
+                {next[english ? 'en' : 'ar']}
+                <NextIcon size={14} aria-hidden="true" />
+              </>
+            )}
+          </button>
+        ) : (
+          <button type="button" className={s.moveBtn} onClick={() => onDialog('accept', request)}>
+            <Check size={14} aria-hidden="true" />
+            {t('قبول بالسعر المتفق عليه', 'Accept at the agreed price')}
+          </button>
+        )}
+        <div className={s.cardActions}>
+          <MessagesButton request={request} english={english} actions={actions} />
+          {executing ? (
+            <button type="button" className={s.actionBtn} onClick={() => onDialog('payment', request)} disabled={paidInFull}>
+              <Wallet size={14} aria-hidden="true" />
+              {paidInFull ? t('حُصّل كاملاً', 'Paid in full') : t('تسجيل مبلغ', 'Record amount')}
+            </button>
+          ) : (
             <>
-              {next[english ? 'en' : 'ar']}
-              <NextIcon size={14} aria-hidden="true" />
+              {next ? (
+                <button type="button" className={s.actionBtn} data-tone="success" onClick={() => onDialog('accept', request)}>
+                  <Check size={14} aria-hidden="true" />
+                  {t('قبول', 'Accept')}
+                </button>
+              ) : null}
+              <button type="button" className={s.actionBtn} data-tone="danger" onClick={() => onDialog('reject', request)}>
+                <Ban size={14} aria-hidden="true" />
+                {t('رفض', 'Reject')}
+              </button>
             </>
           )}
-        </button>
+        </div>
       </div>
-      {failed ? <p className={s.cardError} role="alert">{english ? 'Not saved. Try again.' : 'لم يُحفظ. أعد المحاولة.'}</p> : null}
+      {failed ? <p className={s.cardError} role="alert">{t('لم يُحفظ. أعد المحاولة.', 'Not saved. Try again.')}</p> : null}
     </article>
   );
 }
 
+/** The stages before the decision, or, once accepted, the online-order steps. */
 function StageTrack({ request, english }) {
-  const reached = STATUSES.indexOf(request.status);
+  const accepted = request.decision?.kind === 'accepted';
+  const steps = accepted ? EXECUTION_STATUSES : STATUSES;
+  const reached = steps.indexOf(request.status);
   return (
     <ol className={s.track} aria-label={english ? 'Stages' : 'المراحل'}>
-      {STATUSES.map((status, index) => {
+      {accepted ? (
+        <li data-done="">
+          <CheckCircle2 size={16} aria-hidden="true" />
+          <span>{english ? 'Accepted' : 'مقبول'}</span>
+          <span className={s.trackDate}>{formatDate(request.decision.at, english, true)}</span>
+        </li>
+      ) : null}
+      {steps.map((status, index) => {
         const done = index <= reached;
         const Icon = done ? CheckCircle2 : Circle;
         return (
           <li key={status} data-done={done ? '' : undefined} aria-current={index === reached ? 'step' : undefined}>
             <Icon size={16} aria-hidden="true" />
-            <span>{STATUS_META[status][english ? 'en' : 'ar']}</span>
-            {index === 0 ? <span className={s.trackDate}>{formatDate(request.date, english, true)}</span> : null}
+            <span>{statusLabel(status, english)}</span>
+            {!accepted && index === 0 ? <span className={s.trackDate}>{formatDate(request.date, english, true)}</span> : null}
           </li>
         );
       })}
@@ -195,15 +296,75 @@ function StageTrack({ request, english }) {
   );
 }
 
-function RequestPage({ request, english, actions, forcePhotoError, onBack, onMarkUnread }) {
+/** The decision: accept or reject while open; what was decided, when, and why, after. */
+function DecisionPanel({ request, english, onDialog }) {
+  const t = (ar, en) => (english ? en : ar);
+  const { decision } = request;
+  let body;
+  if (!decision) {
+    body = (
+      <>
+        <p className={s.panelLead}>{t('بعد الاتفاق مع الزبون على السعر اقبل الطلب، أو ارفضه.', 'Once you agree a price with the customer, accept the request; or reject it.')}</p>
+        <div className={s.decisionButtons}>
+          <button type="button" className={p.btn} data-tone="primary" onClick={() => onDialog('accept', request)}>
+            <Check size={15} aria-hidden="true" />
+            {t('قبول الطلب', 'Accept')}
+          </button>
+          <button type="button" className={p.btn} data-tone="danger-soft" onClick={() => onDialog('reject', request)}>
+            <Ban size={15} aria-hidden="true" />
+            {t('رفض الطلب', 'Reject')}
+          </button>
+        </div>
+      </>
+    );
+  } else if (decision.kind === 'accepted') {
+    body = (
+      <p className={s.decisionDone} data-kind="accepted">
+        <CheckCircle2 size={16} aria-hidden="true" />
+        {t(
+          `قُبل في ${formatDate(decision.at, false, true)} بسعر ${formatMoney(decision.price, false)}.`,
+          `Accepted on ${formatDate(decision.at, true, true)} at ${formatMoney(decision.price, true)}.`,
+        )}
+      </p>
+    );
+  } else {
+    body = (
+      <div className={s.decisionDone} data-kind="rejected">
+        <Ban size={16} aria-hidden="true" />
+        <span>
+          {t(`رُفض في ${formatDate(decision.at, false, true)}.`, `Rejected on ${formatDate(decision.at, true, true)}.`)}
+          {decision.reason ? <span className={s.decisionReason}>{t('السبب: ', 'Reason: ')}<bdi>{decision.reason}</bdi></span> : null}
+        </span>
+      </div>
+    );
+  }
+  return (
+    <section className={s.panel} aria-labelledby="c-decision">
+      <h3 id="c-decision" className={s.panelTitle}>{t('القرار', 'Decision')}</h3>
+      {body}
+      <CustomerSees request={request} english={english} />
+    </section>
+  );
+}
+
+/**
+ * One request on its own page. The board and the log both open it.
+ * @param onDialog `(kind, request)` opens the accept, reject or payment dialog
+ * @param onMarkUnread omitted where unread does not apply (the log)
+ */
+export function RequestPage({ request, english, actions, onDialog, forcePhotoError, onBack, backLabel, onMarkUnread }) {
   const BackIcon = english ? ArrowLeft : ArrowRight;
   const t = (ar, en) => (english ? en : ar);
+  const nextExecution = isExecuting(request) ? nextExecutionStatus(request.status) : null;
+  const pending = actions.busyKey === `status:${request.key}`;
+  const accepted = request.decision?.kind === 'accepted';
+  const paidInFull = accepted && collectedAmount(request) >= request.decision.price;
   return (
     <div className={`${scopeClass} ${s.page}`}>
       <nav className={s.crumbs} aria-label={t('مسار الصفحة', 'Breadcrumb')}>
         <button type="button" className={s.backBtn} onClick={onBack}>
           <BackIcon size={16} aria-hidden="true" />
-          {t('العودة إلى اللوحة', 'Back to the board')}
+          {backLabel}
         </button>
         <span aria-hidden="true">/</span>
         <span>{requestReference(request, english)}</span>
@@ -219,32 +380,55 @@ function RequestPage({ request, english, actions, forcePhotoError, onBack, onMar
           <h2 className={s.pageTitle}>{request.organization?.name ?? request.customer.name}</h2>
           <p className={s.pageWhat}>{whatLine(request, english)}</p>
         </div>
-        <button type="button" className={s.unreadBtn} onClick={onMarkUnread}>
-          <Mail size={14} aria-hidden="true" />
-          {t('تحديد كغير مقروء', 'Mark unread')}
-        </button>
+        {onMarkUnread ? (
+          <button type="button" className={s.unreadBtn} onClick={onMarkUnread}>
+            <Mail size={14} aria-hidden="true" />
+            {t('تحديد كغير مقروء', 'Mark unread')}
+          </button>
+        ) : null}
       </header>
 
       <div className={s.pageGrid}>
         <div className={s.main}>
+          <section className={s.panel} aria-labelledby="c-items">
+            <h3 id="c-items" className={s.panelTitle}>{t('المنتجات المطلوبة', 'Requested products')}</h3>
+            <RequestItems request={request} english={english} />
+          </section>
           <section className={s.panel} aria-labelledby="c-details">
             <h3 id="c-details" className={s.panelTitle}>{t('تفاصيل الطلب', 'Request details')}</h3>
             <RequestFacts request={request} english={english} />
           </section>
-          {request.type_key === 'wholesale' ? (
-            <section className={s.panel} aria-labelledby="c-items">
-              <h3 id="c-items" className={s.panelTitle}>{t('المنتجات المطلوبة', 'Requested products')}</h3>
-              <WholesaleItems request={request} english={english} />
-            </section>
-          ) : null}
           <ReplyNote request={request} english={english} />
         </div>
         <aside className={s.aside}>
           <section className={s.panel} aria-labelledby="c-stage">
             <h3 id="c-stage" className={s.panelTitle}>{t('المرحلة', 'Stage')}</h3>
-            <StageTrack request={request} english={english} />
-            <StatusPicker request={request} english={english} actions={actions} label={false} />
+            {request.status === 'rejected' ? (
+              <p className={s.pageRef}><StatusPill status="rejected" english={english} /></p>
+            ) : (
+              <StageTrack request={request} english={english} />
+            )}
+            {isOpen(request) ? <StatusPicker request={request} english={english} actions={actions} label={false} /> : null}
+            {nextExecution ? (
+              <button type="button" className={p.btn} data-tone="primary" disabled={pending} onClick={() => actions.advance(request, nextExecution)}>
+                {pending ? t('جارٍ الحفظ...', 'Saving...') : EXECUTION_STEP[nextExecution][english ? 'en' : 'ar']}
+              </button>
+            ) : null}
+            {nextExecution && actions.errorKey === request.key ? (
+              <p className={s.cardError} role="alert">{t('لم يُحفظ. أعد المحاولة.', 'Not saved. Try again.')}</p>
+            ) : null}
           </section>
+          <DecisionPanel request={request} english={english} onDialog={onDialog} />
+          {accepted ? (
+            <section className={s.panel} aria-labelledby="c-money">
+              <h3 id="c-money" className={s.panelTitle}>{t('المبالغ المحصّلة', 'Amounts collected')}</h3>
+              <MoneySummary request={request} english={english} />
+              <button type="button" className={p.btn} data-tone="secondary" disabled={paidInFull} onClick={() => onDialog('payment', request)}>
+                <Wallet size={15} aria-hidden="true" />
+                {paidInFull ? t('حُصّل المبلغ كاملاً', 'Collected in full') : t('تسجيل مبلغ محصّل', 'Record a collected amount')}
+              </button>
+            </section>
+          ) : null}
           <section className={s.panel} aria-labelledby="c-photo">
             <h3 id="c-photo" className={s.panelTitle}>{t('الصورة المرجعية', 'Reference photo')}</h3>
             <RequestPhoto request={request} english={english} forceError={forcePhotoError} />

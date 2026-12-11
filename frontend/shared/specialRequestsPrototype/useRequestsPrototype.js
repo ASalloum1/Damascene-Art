@@ -2,22 +2,23 @@
 // request a notification link points at, and the in-memory list every variant edits.
 
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
-import { buildStandInRequests } from './requestsModel.js';
+import { buildStandInRequests, nextExecutionStatus, stamp } from './requestsModel.js';
 import { appHref, readVariant, setPrototypeParams, useLocationSearch } from './prototypeUrl.js';
 
-export const STAFF_VARIANT_KEYS = ['A', 'B', 'C'];
+// Round 2 (owner, 11 Dec 2026): the board (C) was approved and stays as the inbox.
+export const BOARD_VARIANT = 'C';
+export const LOG_VARIANT_KEYS = [];
+export const STAFF_VARIANT_KEYS = [BOARD_VARIANT, ...LOG_VARIANT_KEYS];
 
 export const STAFF_VARIANT_NAMES = {
-  A: { ar: 'تبويب في الرسائل', en: 'Tab in Messages' },
-  B: { ar: 'صفحة مستقلة: جدول ولوحة جانبية', en: 'Own page: table and side panel' },
-  C: { ar: 'صفحة مستقلة: لوحة مراحل', en: 'Own page: stage board' },
+  C: { ar: 'لوحة الطلبات (معتمدة)', en: 'Request board (approved)' },
 };
 
-/** Where each variant lives in a staff app (Vite base `/admin/` or `/store/`). */
+export const isLogVariant = (key) => LOG_VARIANT_KEYS.includes(key);
+
+/** Every variant lives on the admin's requests page (Vite base `/admin/`). */
 export function staffVariantHref(base, key, extra = {}) {
-  return key === 'A'
-    ? appHref(base, 'messages', { tab: 'requests', variant: 'A', ...extra })
-    : appHref(base, 'special-requests', { variant: key, ...extra });
+  return appHref(base, 'special-requests', { variant: key, ...extra });
 }
 
 export const staffVariants = (base) => STAFF_VARIANT_KEYS.map((key) => ({
@@ -31,14 +32,14 @@ export const REQUEST_STATES = [
   { value: 'list-loading', ar: 'القائمة: تحميل', en: 'List: loading' },
   { value: 'list-empty', ar: 'القائمة: فارغة', en: 'List: empty' },
   { value: 'list-error', ar: 'القائمة: خطأ', en: 'List: error' },
-  { value: 'save-error', ar: 'تغيير الحالة: يفشل', en: 'Status change: fails' },
+  { value: 'save-error', ar: 'الحفظ: يفشل', en: 'Saving: fails' },
   { value: 'photo-error', ar: 'الصور: لا تُحمَّل', en: 'Photos: fail to load' },
 ];
 
 // Once a `?variant=` link is opened, the variant stays for this browser tab, so the
-// owner can leave the page and come back through the sidebar or Messages as staff
-// would. «إنهاء النموذج» in the bar forgets it. A tab that never opened a variant
-// link sees the app unchanged.
+// owner can leave the page and come back through the sidebar as staff would.
+// «إنهاء النموذج» in the bar forgets it. A tab that never opened a variant link sees
+// the app unchanged.
 const SESSION_KEY = 'damascene.prototype.special-requests.variant';
 
 function rememberVariant(variant) {
@@ -58,11 +59,11 @@ function rememberedVariant() {
 /** Forgets the remembered variant and drops the prototype params from the URL. */
 export function exitPrototype() {
   try { window.sessionStorage.removeItem(SESSION_KEY); } catch { /* nothing remembered */ }
-  setPrototypeParams({ variant: null, request: null, 'requests-state': null, tab: null });
+  setPrototypeParams({ variant: null, request: null, 'requests-state': null });
 }
 
 /**
- * @returns {null | { variant: 'A'|'B'|'C', state: string, requestKey: string | null, fromUrl: boolean }}
+ * @returns {null | { variant: 'C', state: string, requestKey: string | null, fromUrl: boolean }}
  */
 export function useStaffRequestsPrototype() {
   const search = useLocationSearch();
@@ -86,8 +87,8 @@ export const setRequestsState = (value) => setPrototypeParams({ 'requests-state'
 /** Opens one request through the URL, the way a notification link would. */
 export const openRequestParam = (key) => setPrototypeParams({ request: key });
 
-// In-memory list shared by every variant on the page (survives switching between
-// B and C, resets on a full page load).
+// In-memory list shared by every variant on the page (survives switching between the
+// board and the log, resets on a full page load).
 let requests = buildStandInRequests();
 const listeners = new Set();
 
@@ -103,12 +104,12 @@ function subscribe(listener) {
 
 const readRequests = () => requests;
 
+const find = (key) => requests.find((r) => r.key === key);
 const patch = (key, changes) => update((list) => list.map((r) => (r.key === key ? { ...r, ...changes } : r)));
 const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
-/** The stand-in list and its actions. `failSaves` makes status changes fail (save-error state). */
-// A forced loading, empty or failed list has no requests, so every count (type tabs,
-// sidebar and Messages badges) reads zero with it.
+// A forced loading, empty or failed list has no requests, so every count (the type
+// tabs and the sidebar badge) reads zero with it.
 const NO_REQUESTS = [];
 const LIST_WITHOUT_REQUESTS = new Set(['list-loading', 'list-empty', 'list-error']);
 
@@ -118,20 +119,52 @@ function useVisibleRequests() {
   return LIST_WITHOUT_REQUESTS.has(forced) ? NO_REQUESTS : list;
 }
 
+/**
+ * The stand-in list and its actions. `failSaves` makes every save fail (save-error state).
+ * Every change is stamped with the prototype's clock (`stamp()`), so a request decided now
+ * lands in the log's current week and month.
+ */
 export function useRequestsStore({ failSaves = false } = {}) {
   const list = useVisibleRequests();
 
+  const save = useCallback(async (key, changes, ms = 650) => {
+    await wait(ms);
+    if (failSaves) throw new Error('save-failed');
+    patch(key, typeof changes === 'function' ? changes(find(key)) : changes);
+  }, [failSaves]);
+
   const markRead = useCallback((key) => {
-    if (requests.find((r) => r.key === key)?.unread) patch(key, { unread: false });
+    if (find(key)?.unread) patch(key, { unread: false });
   }, []);
 
   const markUnread = useCallback((key) => patch(key, { unread: true }), []);
 
-  const setStatus = useCallback(async (key, status) => {
-    await wait(650);
-    if (failSaves) throw new Error('save-failed');
-    patch(key, { status, unread: false, updated_at: new Date().toISOString() });
-  }, [failSaves]);
+  /** One of the stages before the decision. */
+  const setStatus = useCallback((key, status) => save(key, { status, unread: false, updated_at: stamp() }), [save]);
+
+  /** Accepted at the price agreed with the customer: the request starts «قيد التجهيز». */
+  const accept = useCallback((key, price) => save(key, {
+    status: 'processing',
+    unread: false,
+    decision: { kind: 'accepted', at: stamp(), price },
+  }), [save]);
+
+  const reject = useCallback((key, reason) => save(key, {
+    status: 'rejected',
+    unread: false,
+    decision: { kind: 'rejected', at: stamp(), reason: reason || null },
+  }), [save]);
+
+  /** The next step on the online-order path (قيد التجهيز، تم الشحن، تم التسليم). */
+  const advance = useCallback((key) => save(key, (request) => ({
+    status: nextExecutionStatus(request.status) ?? request.status,
+    updated_at: stamp(),
+  })), [save]);
+
+  /** An amount actually collected from the customer for this request. */
+  const recordPayment = useCallback((key, amount) => save(key, (request) => ({
+    payments: [...(request.payments ?? []), { amount, at: stamp() }],
+  })), [save]);
 
   const startConversation = useCallback(async (key) => {
     await wait(500);
@@ -140,10 +173,10 @@ export function useRequestsStore({ failSaves = false } = {}) {
     return id;
   }, []);
 
-  return { list, markRead, markUnread, setStatus, startConversation };
+  return { list, markRead, markUnread, setStatus, accept, reject, advance, recordPayment, startConversation };
 }
 
-/** Badge count for the sidebar item and the Messages tab: new or unread requests. */
+/** Badge count for the sidebar item: new or unread requests. */
 export function useAttentionCount() {
   const list = useVisibleRequests();
   return useMemo(() => list.filter((r) => r.unread || r.status === 'new').length, [list]);

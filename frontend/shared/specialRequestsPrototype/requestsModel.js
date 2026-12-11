@@ -1,64 +1,117 @@
-// PROTOTYPE ONLY (#244). Stand-in special and wholesale requests for the staff
-// variants, shaped like `BackofficeService::mapMessage` plus the fields the server
-// does not return yet (budget, options, photo) and the proposed wholesale fields
-// (wholesaleFields.js). Nothing here is read from or written to the server.
+// PROTOTYPE ONLY (#244). Stand-in custom («طلب مخصص») and wholesale («طلب جملة») requests
+// for the admin board and log, shaped like `BackofficeService::mapMessage` plus fields the
+// server does not have yet (lines, budget, photo, decision, collected amounts). Nothing here
+// is read from or written to the server.
+//
+// ROUND 2 (owner, 11 Dec 2026):
+// - Admin only. Statuses before the decision: جديد، قيد المعالجة، تم الرد، and the two new
+//   ones بانتظار التسعير and بانتظار موافقة الزبون على السعر.
+// - The admin then accepts (entering the price agreed with the customer) or rejects. An
+//   accepted request follows the online-order path: قيد التجهيز، تم الشحن، تم التسليم.
+// - Round 1's «مغلق» is folded into «مرفوض»: every request now ends accepted or rejected.
+// - The customer sees «بانتظار الموافقة» until the decision.
+// - Each request records the amounts actually collected; the log sums them per period.
 
-export const STATUSES = ['new', 'in_progress', 'replied', 'closed'];
+import { STAND_IN_PRODUCTS, productName } from './wholesaleFields.js';
+
+/** Stages before the decision, in board order. */
+export const STATUSES = ['new', 'in_progress', 'replied', 'awaiting_quote', 'awaiting_customer'];
+/** The online-order path an accepted request follows. */
+export const EXECUTION_STATUSES = ['processing', 'shipped', 'completed'];
+/** Board columns: the open stages, then accepted requests still being executed. */
+export const BOARD_COLUMNS = [...STATUSES, 'execution'];
 
 export const STATUS_META = {
-  new: { ar: 'جديد', en: 'New', badge: 'info' },
-  in_progress: { ar: 'قيد المعالجة', en: 'In progress', badge: 'warning' },
-  replied: { ar: 'تم الرد', en: 'Replied', badge: 'success' },
-  closed: { ar: 'مغلق', en: 'Closed', badge: 'default' },
+  new: { ar: 'جديد', en: 'New' },
+  in_progress: { ar: 'قيد المعالجة', en: 'In progress' },
+  replied: { ar: 'تم الرد', en: 'Replied' },
+  awaiting_quote: { ar: 'بانتظار التسعير', en: 'Awaiting a quote' },
+  awaiting_customer: {
+    ar: 'بانتظار موافقة الزبون على السعر',
+    en: 'Awaiting the customer’s approval of the price',
+    short: { ar: 'بانتظار موافقة الزبون', en: 'Awaiting the customer' },
+  },
+  processing: { ar: 'قيد التجهيز', en: 'Preparing' },
+  shipped: { ar: 'تم الشحن', en: 'Shipped' },
+  completed: { ar: 'تم التسليم', en: 'Delivered' },
+  rejected: { ar: 'مرفوض', en: 'Rejected' },
+  execution: { ar: 'قيد التنفيذ', en: 'Being executed' },
 };
 
 export const TYPE_META = {
-  special_order: { ar: 'طلب خاص', en: 'Special order', short: { ar: 'خاص', en: 'Special' } },
-  wholesale: { ar: 'طلب جملة', en: 'Wholesale', short: { ar: 'جملة', en: 'Wholesale' } },
+  special_order: { ar: 'طلب مخصص', en: 'Custom order', short: { ar: 'مخصص', en: 'Custom' } },
+  wholesale: { ar: 'طلب جملة', en: 'Wholesale request', short: { ar: 'جملة', en: 'Wholesale' } },
 };
 
 export const statusLabel = (status, english) => STATUS_META[status]?.[english ? 'en' : 'ar'] ?? status;
+export const shortStatusLabel = (status, english) => (STATUS_META[status]?.short ?? STATUS_META[status])?.[english ? 'en' : 'ar'] ?? status;
 export const typeLabel = (type, english) => TYPE_META[type]?.[english ? 'en' : 'ar'] ?? type;
 
-/** «طلب جملة #12», "Wholesale #12": the two kinds live in separate tables, so ids repeat. */
+export const isOpen = (request) => STATUSES.includes(request.status);
+export const isExecuting = (request) => request.status === 'processing' || request.status === 'shipped';
+export const onBoard = (request) => isOpen(request) || isExecuting(request);
+export const columnOf = (request) => (isExecuting(request) ? 'execution' : request.status);
+
+/** What the customer sees in «طلباتي». */
+export function customerStatusLabel(request, english) {
+  if (isOpen(request)) return english ? 'Awaiting approval' : 'بانتظار الموافقة';
+  return statusLabel(request.status, english);
+}
+
+/** The next step on the online-order path, or null once delivered. */
+export function nextExecutionStatus(status) {
+  const index = EXECUTION_STATUSES.indexOf(status);
+  return index >= 0 && index < EXECUTION_STATUSES.length - 1 ? EXECUTION_STATUSES[index + 1] : null;
+}
+
+export const collectedAmount = (request) => (request.payments ?? []).reduce((sum, payment) => sum + payment.amount, 0);
+
+/** «طلب جملة #12», "Wholesale request #12": the two kinds live in separate tables, so ids repeat. */
 export const requestReference = (request, english) => `${typeLabel(request.type_key, english)} #${request.id}`;
 
-// The prototype's "now", so relative dates and the deadline flag stay stable.
+// The prototype's clock. Relative dates, the delivery flag, the log's current period and
+// every in-session change use it, so the demo reads the same on any review day.
 export const PROTOTYPE_NOW = new Date('2026-12-10T18:00:00+03:00');
+let clockTicks = 0;
+/** A timestamp for an in-session change: the prototype's "now", a minute later each time. */
+export function stamp() {
+  clockTicks += 1;
+  return new Date(PROTOTYPE_NOW.getTime() + clockTicks * 60000).toISOString();
+}
 
-const special = (fields) => ({
-  kind: 'special-order',
-  type_key: 'special_order',
-  key: `special_order-${fields.id}`,
+const base = (type) => (fields) => ({
+  kind: type === 'wholesale' ? 'wholesale' : 'special-order',
+  type_key: type,
+  key: `${type}-${fields.id}`,
   store_id: null,
   store: null,
   support_conversation: null,
   reply: null,
+  decision: null,
+  payments: [],
+  unread: false,
+  photo: null,
   ...fields,
 });
-
-const wholesale = (fields) => ({
-  kind: 'wholesale',
-  type_key: 'wholesale',
-  key: `wholesale-${fields.id}`,
-  store_id: null,
-  store: null,
-  support_conversation: null,
-  reply: null,
-  ...fields,
-});
+const custom = base('special_order');
+const wholesale = base('wholesale');
 
 /** Fresh copy on every call: the in-memory store mutates its own list. */
 export function buildStandInRequests() {
+  return [...currentRequests(), ...historyRequests()];
+}
+
+/** The requests on the board today, one or two per stage. */
+function currentRequests() {
   return [
     wholesale({
       id: 12,
-      customer: { name: 'سامر خوري', email: 'samer.khoury@example.com' },
+      customer: { name: 'سامر خوري', email: 'samer.khoury@example.com', phone: '+963 944 123 456' },
       organization: { name: 'فندق الياسمين', type: 'hotel' },
       contact: { name: 'سامر خوري', phone: '+963 944 123 456' },
       items: [
-        { product_id: 4, quantity: 40, note: 'للممرات والردهة' },
-        { product_id: 3, quantity: 25, note: '' },
+        { product_id: 4, quantity: 40, description: 'للممرات والردهة' },
+        { product_id: 3, quantity: 25, description: '' },
       ],
       budget: { amount: 6000, basis: 'total' },
       delivery: { date: '2027-01-20', city: 'دمشق' },
@@ -69,148 +122,270 @@ export function buildStandInRequests() {
       unread: true,
       date: '2026-12-10T16:42:00+03:00',
     }),
-    special({
+    custom({
       id: 41,
-      customer: { name: 'رنا الحلبي', email: 'rana.halabi@example.com' },
-      category: 'فسيفساء / موزاييك',
-      variants: 'أزرق وذهبي، نقشة هندسية',
-      dimensions: '60×40 سم',
+      customer: { name: 'رنا الحلبي', email: 'rana.halabi@example.com', phone: '+963 955 210 744' },
+      items: [
+        { product_id: 1, quantity: 1, description: 'بإطار عريض، 60×40 سم، أزرق وذهبي بنقشة هندسية مثل الصورة لكن بألوان أهدأ، وتعليق أفقي.' },
+      ],
       budget: 450,
-      description: 'مرآة فسيفساء لمدخل البيت بإطار عريض. أريد النقشة مثل الصورة لكن بألوان أهدأ، وتعليقاً أفقياً.',
       photo: '/storage/mosaic-mirror.jpg',
       status: 'new',
       unread: true,
       date: '2026-12-10T11:05:00+03:00',
     }),
+    custom({
+      id: 39,
+      customer: { name: 'Sara Haddad', email: 'sara.haddad@example.com', phone: '+44 7700 900 214' },
+      items: [
+        { product_id: 6, quantity: 3, description: 'Two cushion covers and a table runner in burgundy and gold silk brocade, damask rose pattern, to match an old family piece.' },
+      ],
+      budget: 300,
+      photo: '/storage/wall-hanging.jpg',
+      status: 'new',
+      unread: true,
+      date: '2026-12-09T08:44:00+03:00',
+    }),
+    custom({
+      id: 40,
+      customer: { name: 'أحمد الشامي', email: 'ahmad.shami@example.com', phone: '+963 933 402 118' },
+      items: [
+        { product_id: null, quantity: 1, description: 'طاولة جانبية من خشب الجوز مطعّمة بالصدف الأبيض، 120×45 سم، بأرجل قابلة للفك من أجل الشحن.' },
+      ],
+      budget: 900,
+      photo: '/storage/wooden-box.jpg',
+      status: 'in_progress',
+      support_conversation: { id: 18, status: 'open', unread: 0 },
+      date: '2026-12-07T14:12:00+03:00',
+    }),
+    wholesale({
+      id: 9,
+      customer: { name: 'هبة منصور', email: 'heba@arabesque.example.com', phone: '+962 79 640 3381' },
+      organization: { name: 'متجر أرابيسك', type: 'retailer' },
+      contact: { name: 'هبة منصور', phone: '+962 79 640 3381' },
+      items: [
+        { product_id: 1, quantity: 30, description: '' },
+        { product_id: 5, quantity: 50, description: 'ألوان متنوعة' },
+      ],
+      budget: { amount: 3500, basis: 'total' },
+      delivery: { date: '2027-01-10', city: 'عمّان' },
+      customizations: [],
+      notes: 'طلب أولي لمتجرنا، ونرغب في اتفاق توريد دوري إن ناسبتنا الأسعار.',
+      status: 'replied',
+      support_conversation: { id: 24, status: 'open', unread: 0 },
+      reply: 'أرسلنا مدة التصنيع لكل منتج، وننتظر أن تؤكد الكميات.',
+      date: '2026-12-05T12:00:00+03:00',
+    }),
+    wholesale({
+      id: 10,
+      customer: { name: 'مازن العطار', email: 'mazen@beitjeddi.example.com', phone: '+963 933 870 004' },
+      organization: { name: 'مطعم بيت جدي', type: 'restaurant' },
+      contact: { name: 'مازن العطار', phone: '+963 933 870 004' },
+      items: [
+        { product_id: 3, quantity: 60, description: 'صواني تقديم بأحجام مختلفة' },
+        { product_id: null, quantity: 12, description: 'سطوح طاولات دائرية من الفسيفساء بقطر 70 سم' },
+      ],
+      budget: null,
+      delivery: { date: '2026-12-28', city: 'حلب' },
+      customizations: [],
+      notes: 'الافتتاح آخر الشهر، نحتاج معرفة ما يمكن تسليمه قبل الموعد.',
+      status: 'awaiting_quote',
+      support_conversation: { id: 26, status: 'open', unread: 1 },
+      date: '2026-12-09T19:20:00+03:00',
+    }),
     wholesale({
       id: 11,
-      customer: { name: 'ليلى نسيم', email: 'layla@naseem-gifts.example.com' },
+      customer: { name: 'ليلى نسيم', email: 'layla@naseem-gifts.example.com', phone: '+961 70 555 210' },
       organization: { name: 'شركة نسيم للهدايا', type: 'company' },
       contact: { name: 'ليلى نسيم', phone: '+961 70 555 210' },
       items: [
-        { product_id: 2, quantity: 120, note: 'حفر شعار الشركة على الغطاء' },
-        { product_id: 7, quantity: 120, note: '' },
+        { product_id: 2, quantity: 120, description: 'حفر شعار الشركة على الغطاء' },
+        { product_id: 7, quantity: 120, description: '' },
       ],
       budget: { amount: 35, basis: 'unit' },
       delivery: { date: '2027-02-05', city: 'بيروت' },
       customizations: ['logo', 'gift_wrap', 'card'],
       notes: 'هدايا رمضان لعملاء الشركة. نحتاج عينة واحدة قبل التصنيع الكامل.',
       photo: '/storage/wooden-box.jpg',
-      status: 'in_progress',
-      unread: false,
+      status: 'awaiting_customer',
       support_conversation: { id: 21, status: 'open', unread: 2 },
+      reply: 'أرسلنا عرض السعر: 32 $ للطقم الواحد مع الحفر والتغليف، أي 7,680 $ للكمية كلها.',
       date: '2026-12-08T09:30:00+03:00',
     }),
-    special({
-      id: 40,
-      customer: { name: 'أحمد الشامي', email: 'ahmad.shami@example.com' },
-      category: 'خشب مطعّم بالصدف',
-      variants: 'خشب جوز، صدف أبيض',
-      dimensions: '120×45 سم',
-      budget: 900,
-      description: 'طاولة جانبية مطعّمة بالصدف، بأرجل قابلة للفك من أجل الشحن.',
-      photo: '/storage/wooden-box.jpg',
-      status: 'in_progress',
-      unread: false,
-      support_conversation: { id: 18, status: 'open', unread: 0 },
-      date: '2026-12-07T14:12:00+03:00',
-    }),
-    wholesale({
-      id: 10,
-      customer: { name: 'مازن العطار', email: 'mazen@beitjeddi.example.com' },
-      organization: { name: 'مطعم بيت جدي', type: 'restaurant' },
-      contact: { name: 'مازن العطار', phone: '+963 933 870 004' },
-      items: [
-        { category: 'نحاسيات', quantity: 60, note: 'صواني تقديم وأباريق بأحجام مختلفة' },
-        { category: 'فسيفساء / موزاييك', quantity: 12, note: 'سطوح طاولات دائرية بقطر 70 سم' },
-      ],
-      budget: null,
-      delivery: { date: '2026-12-28', city: 'حلب' },
-      customizations: [],
-      notes: 'الافتتاح آخر الشهر، نحتاج معرفة ما يمكن تسليمه قبل الموعد.',
-      photo: null,
-      status: 'new',
-      unread: false,
-      date: '2026-12-09T19:20:00+03:00',
-    }),
-    special({
-      id: 39,
-      customer: { name: 'Sara Haddad', email: 'sara.haddad@example.com' },
-      category: 'بروكار حريري',
-      variants: 'Burgundy and gold, damask rose pattern',
-      dimensions: '',
-      budget: 300,
-      description: 'Two cushion covers and a table runner in silk brocade to match an old family piece. Photo of the original attached.',
-      photo: '/storage/wall-hanging.jpg',
-      status: 'new',
-      unread: true,
-      date: '2026-12-09T08:44:00+03:00',
-    }),
-    wholesale({
-      id: 9,
-      customer: { name: 'هبة منصور', email: 'heba@arabesque.example.com' },
-      organization: { name: 'متجر أرابيسك', type: 'retailer' },
-      contact: { name: 'هبة منصور', phone: '+962 79 640 3381' },
-      items: [
-        { product_id: 1, quantity: 30, note: '' },
-        { product_id: 5, quantity: 50, note: 'ألوان متنوعة' },
-      ],
-      budget: { amount: 3500, basis: 'total' },
-      delivery: { date: '2027-01-10', city: 'عمّان' },
-      customizations: [],
-      notes: 'طلب أولي لمتجرنا، ونرغب في اتفاق توريد دوري إن ناسبتنا الأسعار.',
-      photo: null,
-      status: 'replied',
-      unread: false,
-      reply: 'أرسلنا عرض الأسعار بالبريد، مع مدة التصنيع لكل منتج.',
-      date: '2026-12-05T12:00:00+03:00',
-    }),
-    special({
+    custom({
       id: 38,
-      customer: { name: 'نور قباني', email: 'nour.qabbani@example.com' },
-      category: 'نحاسيات',
-      variants: 'نحاس أحمر، نقش يدوي',
-      dimensions: 'قطر 50 سم',
+      customer: { name: 'نور قباني', email: 'nour.qabbani@example.com', phone: '+963 944 771 305' },
+      items: [
+        { product_id: 3, quantity: 1, description: 'صينية من النحاس الأحمر بقطر 50 سم، منقوش عليها اسم العائلة بالخط الثلث، هدية زواج.' },
+      ],
       budget: 250,
-      description: 'صينية نحاسية منقوش عليها اسم العائلة بالخط الثلث، هدية زواج.',
-      photo: null,
-      status: 'replied',
-      unread: false,
-      reply: 'التصميم ممكن، والتسليم خلال 3 أسابيع من تأكيد الطلب.',
+      status: 'processing',
+      support_conversation: { id: 15, status: 'open', unread: 0 },
+      decision: { kind: 'accepted', at: '2026-12-06T13:10:00+03:00', price: 260 },
+      payments: [{ amount: 100, at: '2026-12-06T13:15:00+03:00' }],
       date: '2026-12-03T17:25:00+03:00',
     }),
     wholesale({
       id: 7,
-      customer: { name: 'وسيم داود', email: 'w.dawood@culture.example.com' },
+      customer: { name: 'وسيم داود', email: 'w.dawood@culture.example.com', phone: '+963 11 221 9087' },
       organization: { name: 'مديرية الثقافة', type: 'public' },
       contact: { name: 'وسيم داود', phone: '+963 11 221 9087' },
-      items: [{ product_id: 8, quantity: 200, note: 'هدايا ضيوف المهرجان' }],
+      items: [{ product_id: 8, quantity: 200, description: 'هدايا ضيوف المهرجان' }],
       budget: { amount: 18000, basis: 'total' },
-      delivery: { date: '2026-11-25', city: 'دمشق' },
+      delivery: { date: '2026-12-15', city: 'دمشق' },
       customizations: ['card'],
       notes: '',
       photo: '/storage/gift-basket.jpg',
-      status: 'closed',
-      unread: false,
-      reply: 'تم الاتفاق وتحويله إلى طلب.',
+      status: 'shipped',
+      decision: { kind: 'accepted', at: '2026-11-04T10:00:00+03:00', price: 17500 },
+      payments: [{ amount: 8000, at: '2026-11-04T10:20:00+03:00' }],
       date: '2026-11-02T10:10:00+03:00',
     }),
-    special({
+    custom({
       id: 35,
-      customer: { name: 'كريم يوسف', email: 'karim.youssef@example.com' },
-      category: 'زجاج منفوخ',
-      variants: 'أخضر زيتوني',
-      dimensions: 'ارتفاع 30 سم',
+      customer: { name: 'كريم يوسف', email: 'karim.youssef@example.com', phone: '+963 988 115 620' },
+      items: [{ product_id: 5, quantity: 1, description: 'مزهرية زجاج منفوخ بفوهة واسعة، أخضر زيتوني، ارتفاع 30 سم.' }],
       budget: 120,
-      description: 'مزهرية زجاج منفوخ بفوهة واسعة.',
       photo: '/storage/missing-photo.jpg',
-      status: 'closed',
-      unread: false,
-      reply: 'اعتذر الزبون بعد معرفة مدة التصنيع.',
+      status: 'rejected',
+      decision: { kind: 'rejected', at: '2026-10-30T12:00:00+03:00', reason: 'لا نصنع الزجاج المنفوخ بهذا الحجم حالياً.' },
       date: '2026-10-28T13:40:00+03:00',
     }),
   ];
 }
+
+// ---------------------------------------------------------------------------
+// History for the log: decided requests from June 2026, generated the same way on every
+// load. The week of Saturday 12 Sep 2026 is left without decisions on purpose, so the log's
+// empty period can be reviewed.
+
+const PEOPLE = ['مها العلي', 'يوسف حداد', 'رامي الخطيب', 'دانة السيد', 'عمر قطان', 'لينا مراد', 'باسل الحمصي', 'سلمى زين الدين', 'Omar Kassem', 'جود العظمة', 'فراس النوري', 'Rita Saade'];
+const ORGANIZATIONS = [
+  ['فندق الشام', 'hotel'], ['مقهى النوفرة', 'restaurant'], ['شركة سنا للاستشارات', 'company'],
+  ['متجر بيت التراث', 'retailer'], ['جمعية أصدقاء دمشق', 'public'], ['مطعم ليالي الشرق', 'restaurant'], ['فندق بيت الوالي', 'hotel'],
+];
+const CITIES = ['دمشق', 'حلب', 'حمص', 'اللاذقية', 'بيروت', 'عمّان'];
+const REJECT_REASONS = [
+  'الكمية المطلوبة أكبر من قدرة الورشة في الموعد المطلوب.',
+  'لم يوافق الزبون على السعر المعروض.',
+  'المواد المطلوبة غير متوفرة حالياً.',
+  'لم يردّ الزبون على عرض السعر.',
+  'التصميم المطلوب خارج ما تصنعه الورشة.',
+];
+const CUSTOM_WISHES = [
+  'بنقش اسم العائلة',
+  'بألوان أهدأ من الصورة',
+  'بمقاس أكبر من المعروض في المتجر',
+  'بإطار من خشب الجوز',
+  'هدية تخرّج مع بطاقة باسم الخريجة',
+];
+
+// Ids the board's requests already use; the two kinds have separate tables, so they repeat across kinds only.
+const CURRENT_IDS = { wholesale: [7, 9, 10, 11, 12], special_order: [35, 38, 39, 40, 41] };
+
+const DAY = 24 * 60 * 60 * 1000;
+const EMPTY_WEEK = { from: Date.parse('2026-09-12T00:00:00+03:00'), to: Date.parse('2026-09-19T00:00:00+03:00') };
+
+function seeded(seed) {
+  let state = seed;
+  return () => {
+    state = (state * 1103515245 + 12345) % 2147483648;
+    return state / 2147483648;
+  };
+}
+
+const roundTo = (value, step) => Math.max(step, Math.round(value / step) * step);
+const isoAt = (ms) => new Date(ms).toISOString().replace('.000Z', 'Z');
+
+function historyRequests() {
+  const rand = seeded(244);
+  const pickFrom = (list) => list[Math.floor(rand() * list.length)];
+  const first = Date.parse('2026-06-02T11:00:00+03:00');
+  const last = Date.parse('2026-12-08T15:00:00+03:00');
+  const count = 37;
+  const list = [];
+  let customId = 4;
+  let wholesaleId = 0;
+
+  for (let index = 0; index < count; index += 1) {
+    let decidedAt = first + Math.round(((last - first) * index) / (count - 1)) + Math.round(rand() * 6) * 3600000;
+    if (decidedAt >= EMPTY_WEEK.from && decidedAt < EMPTY_WEEK.to) decidedAt = EMPTY_WEEK.to + 2 * DAY;
+    const isWholesale = index % 4 === 1 || index % 7 === 3;
+    const accepted = rand() < 0.72;
+    const product = pickFrom(STAND_IN_PRODUCTS);
+    const second = pickFrom(STAND_IN_PRODUCTS);
+    const daysAgo = (PROTOTYPE_NOW.getTime() - decidedAt) / DAY;
+    const receivedAt = decidedAt - (2 + Math.floor(rand() * 8)) * DAY;
+    const person = pickFrom(PEOPLE);
+
+    const fields = {
+      customer: { name: person, email: `customer${index + 100}@example.com`, phone: `+963 9${Math.floor(10 + rand() * 89)} ${Math.floor(100 + rand() * 899)} ${Math.floor(100 + rand() * 899)}` },
+      date: isoAt(receivedAt),
+      photo: rand() < 0.4 ? product.image : null,
+    };
+
+    let price = 0;
+    if (isWholesale) {
+      const [organization, type] = pickFrom(ORGANIZATIONS);
+      const quantityA = 10 + Math.floor(rand() * 60);
+      const quantityB = rand() < 0.5 ? 6 + Math.floor(rand() * 30) : 0;
+      const items = [{ product_id: product.id, quantity: quantityA, description: '' }];
+      if (quantityB && second.id !== product.id) items.push({ product_id: second.id, quantity: quantityB, description: '' });
+      price = roundTo(items.reduce((sum, item) => sum + STAND_IN_PRODUCTS[item.product_id - 1].price * item.quantity, 0) * 0.85, 50);
+      wholesaleId += 1;
+      while (CURRENT_IDS.wholesale.includes(wholesaleId)) wholesaleId += 1;
+      Object.assign(fields, {
+        id: wholesaleId,
+        organization: { name: organization, type },
+        contact: { name: person, phone: fields.customer.phone },
+        items,
+        budget: rand() < 0.6 ? { amount: roundTo(price * (0.8 + rand() * 0.3), 100), basis: 'total' } : null,
+        delivery: { date: isoAt(decidedAt + (20 + Math.floor(rand() * 30)) * DAY).slice(0, 10), city: pickFrom(CITIES) },
+        customizations: rand() < 0.5 ? ['logo'] : [],
+        notes: '',
+      });
+    } else {
+      const other = rand() < 0.25;
+      price = roundTo((other ? 150 + rand() * 600 : product.price * (1.6 + rand() * 2)), 10);
+      customId += 1;
+      while (CURRENT_IDS.special_order.includes(customId)) customId += 1;
+      Object.assign(fields, {
+        id: customId,
+        items: [{
+          product_id: other ? null : product.id,
+          quantity: 1,
+          description: other ? 'قطعة أثاث صغيرة مطعّمة بالصدف حسب المقاسات المرسلة.' : `${productName(product, false)} ${pickFrom(CUSTOM_WISHES)}.`,
+        }],
+        budget: roundTo(price * (0.8 + rand() * 0.4), 10),
+      });
+    }
+
+    if (accepted) {
+      const delivered = daysAgo > 21;
+      const deposit = roundTo(price * 0.4, 10);
+      // Most delivered requests were paid in full; one in five settled for less.
+      const settled = rand() < 0.8 ? price : roundTo(price * 0.9, 10);
+      const payments = delivered
+        ? [{ amount: deposit, at: isoAt(decidedAt + 3600000) }, { amount: settled - deposit, at: isoAt(decidedAt + 18 * DAY) }]
+        : (rand() < 0.7 ? [{ amount: deposit, at: isoAt(decidedAt + 3600000) }] : []);
+      Object.assign(fields, {
+        status: delivered ? 'completed' : (daysAgo > 7 ? 'shipped' : 'processing'),
+        decision: { kind: 'accepted', at: isoAt(decidedAt), price },
+        payments,
+      });
+    } else {
+      Object.assign(fields, {
+        status: 'rejected',
+        decision: { kind: 'rejected', at: isoAt(decidedAt), reason: pickFrom(REJECT_REASONS) },
+      });
+    }
+
+    list.push(isWholesale ? wholesale(fields) : custom(fields));
+  }
+  return list;
+}
+
+// ---------------------------------------------------------------------------
 
 /** Text the list search looks in. */
 export function searchText(request) {
@@ -218,53 +393,36 @@ export function searchText(request) {
     request.customer?.name,
     request.customer?.email,
     request.organization?.name,
-    request.category,
-    request.description,
     request.notes,
+    ...(request.items ?? []).flatMap((item) => [item.description, productName(item.product_id, false), productName(item.product_id, true)]),
     `#${request.id}`,
   ].filter(Boolean).join(' ').toLowerCase();
 }
 
 /**
- * @param filters `{ type: 'all'|'special_order'|'wholesale', status: 'all'|'open'|status, search, unreadOnly }`
+ * @param filters `{ type: 'all'|'special_order'|'wholesale', search }`
  */
 export function filterRequests(requests, filters) {
   const query = filters.search?.trim().toLowerCase() ?? '';
   return requests.filter((request) => {
     if (filters.type && filters.type !== 'all' && request.type_key !== filters.type) return false;
-    if (filters.status === 'open' && request.status === 'closed') return false;
-    if (filters.status && !['all', 'open'].includes(filters.status) && request.status !== filters.status) return false;
-    if (filters.unreadOnly && !request.unread) return false;
     if (query && !searchText(request).includes(query)) return false;
     return true;
   });
 }
 
-/** Counts in one pass: per type, per status, unread, and new-or-unread («تحتاج انتباهاً»). */
+/** Counts in one pass: per type and per column, unread, and new-or-unread («تحتاج انتباهاً»). */
 export function countRequests(requests) {
-  const counts = {
-    all: requests.length,
-    special_order: 0,
-    wholesale: 0,
-    unread: 0,
-    attention: 0,
-    open: 0,
-    new: 0,
-    in_progress: 0,
-    replied: 0,
-    closed: 0,
-  };
+  const counts = { all: requests.length, special_order: 0, wholesale: 0, unread: 0, attention: 0 };
+  for (const column of BOARD_COLUMNS) counts[column] = 0;
   for (const request of requests) {
     counts[request.type_key] += 1;
-    counts[request.status] += 1;
+    counts[columnOf(request)] = (counts[columnOf(request)] ?? 0) + 1;
     if (request.unread) counts.unread += 1;
     if (request.unread || request.status === 'new') counts.attention += 1;
-    if (request.status !== 'closed') counts.open += 1;
   }
   return counts;
 }
-
-const DAY = 24 * 60 * 60 * 1000;
 
 /** Days from the prototype's "now" to the requested delivery date (negative when past). */
 export function daysUntil(dateString) {
@@ -273,9 +431,9 @@ export function daysUntil(dateString) {
   return Math.round((target - PROTOTYPE_NOW) / DAY);
 }
 
-/** An open wholesale request whose delivery date is within three weeks. */
+/** A wholesale request on the board whose delivery date is within three weeks. */
 export const deliverySoon = (request) => request.type_key === 'wholesale'
-  && request.status !== 'closed'
+  && onBoard(request)
   && (daysUntil(request.delivery?.date) ?? Infinity) <= 21;
 
 export function formatDate(iso, english, withTime = false) {
@@ -284,6 +442,7 @@ export function formatDate(iso, english, withTime = false) {
   return new Intl.DateTimeFormat(english ? 'en-GB' : 'ar-SY-u-nu-latn', {
     day: 'numeric',
     month: 'short',
+    timeZone: 'Asia/Damascus',
     ...(withTime ? { hour: '2-digit', minute: '2-digit' } : {}),
     ...(date.getFullYear() !== PROTOTYPE_NOW.getFullYear() ? { year: 'numeric' } : {}),
   }).format(date);

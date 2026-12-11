@@ -1,0 +1,181 @@
+// PROTOTYPE ONLY (#244, round 2). The three dialogs on a request: accept (the price
+// agreed with the customer is required), reject (an optional reason), and record an
+// amount actually collected. A native modal <dialog>, like the review dialogs in the
+// staff apps; it stays open with the error when the save fails.
+
+import { useEffect, useId, useRef, useState } from 'react';
+import { AlertTriangle, Ban, CheckCircle2, Wallet, X } from 'lucide-react';
+import { collectedAmount, formatMoney, requestReference } from './requestsModel.js';
+import { budgetText } from './RequestParts.jsx';
+import p from './RequestParts.module.css';
+import s from './RequestDialogs.module.css';
+
+const COPY = {
+  accept: {
+    icon: CheckCircle2,
+    title: ['قبول الطلب', 'Accept the request'],
+    lead: [
+      'أدخل السعر الذي اتفقت عليه مع الزبون. بعد القبول يصبح الطلب «قيد التجهيز» ويتابع مراحل الطلبات الإلكترونية.',
+      'Enter the price you agreed with the customer. Once accepted, the request is Preparing and follows the online-order stages.',
+    ],
+    field: ['السعر المتفق عليه مع الزبون ($)', 'Price agreed with the customer ($)'],
+    submit: ['قبول الطلب', 'Accept'],
+    tone: 'primary',
+  },
+  reject: {
+    icon: Ban,
+    title: ['رفض الطلب', 'Reject the request'],
+    lead: [
+      'يخرج الطلب من اللوحة إلى السجلّ، ويراه الزبون «مرفوض» في «طلباتي».',
+      'The request leaves the board for the log, and the customer sees it as Rejected in My orders.',
+    ],
+    field: ['سبب الرفض (اختياري)', 'Reason (optional)'],
+    submit: ['رفض الطلب', 'Reject'],
+    tone: 'danger',
+  },
+  payment: {
+    icon: Wallet,
+    title: ['تسجيل مبلغ محصّل', 'Record a collected amount'],
+    lead: [
+      'سجّل ما استلمته فعلاً من الزبون لهذا الطلب، دفعة أو المبلغ كله. يدخل في مجموع الفترة في السجلّ.',
+      'Record what you actually received from the customer for this request, a part or all of it. It counts in the log’s period total.',
+    ],
+    field: ['المبلغ المحصّل ($)', 'Amount collected ($)'],
+    submit: ['تسجيل المبلغ', 'Record'],
+    tone: 'primary',
+  },
+};
+
+const parseAmount = (value) => {
+  const number = Number(String(value).replace(/[,\s$]/g, ''));
+  return Number.isFinite(number) ? number : NaN;
+};
+
+/**
+ * @param kind 'accept' | 'reject' | 'payment', or null when closed
+ * @param actions from useRequestActions
+ */
+export default function RequestDialog({ kind, request, english, actions, onClose }) {
+  const ref = useRef(null);
+  const open = Boolean(kind && request);
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+
+  return (
+    <dialog
+      ref={ref}
+      className={s.dialog}
+      onCancel={(event) => { event.preventDefault(); onClose(); }}
+      onClick={(event) => { if (event.target === ref.current) onClose(); }}
+    >
+      {open ? <DialogBody key={`${kind}:${request.key}`} kind={kind} request={request} english={english} actions={actions} onClose={onClose} /> : null}
+    </dialog>
+  );
+}
+
+function DialogBody({ kind, request, english, actions, onClose }) {
+  const copy = COPY[kind];
+  const t = ([ar, en]) => (english ? en : ar);
+  const id = useId();
+  const [value, setValue] = useState('');
+  const [error, setError] = useState(null);
+  const busy = actions.busyKey === `${kind === 'payment' ? 'payment' : 'decision'}:${request.key}`;
+  const saveFailed = actions.errorKey === request.key;
+  const left = kind === 'payment' ? Math.max(0, (request.decision?.price ?? 0) - collectedAmount(request)) : null;
+  const Icon = copy.icon;
+
+  async function submit(event) {
+    event.preventDefault();
+    let saved;
+    if (kind === 'reject') {
+      saved = await actions.reject(request, value.trim());
+    } else {
+      const amount = parseAmount(value);
+      if (!value.trim() || !(amount > 0)) {
+        setError(kind === 'accept'
+          ? t(['أدخل السعر المتفق عليه، رقماً أكبر من صفر.', 'Enter the agreed price, a number above zero.'])
+          : t(['أدخل المبلغ المحصّل، رقماً أكبر من صفر.', 'Enter the amount collected, a number above zero.']));
+        return;
+      }
+      if (kind === 'payment' && amount > left) {
+        setError(t([
+          `المبلغ أكبر من المتبقي على الزبون (${formatMoney(left, false)}).`,
+          `That is more than the customer still owes (${formatMoney(left, true)}).`,
+        ]));
+        return;
+      }
+      setError(null);
+      saved = kind === 'accept' ? await actions.accept(request, amount) : await actions.recordPayment(request, amount);
+    }
+    if (saved) onClose();
+  }
+
+  const hint = kind === 'accept'
+    ? (budgetText(request, english)
+      ? t([`ميزانية الزبون: ${budgetText(request, false)}`, `Customer’s budget: ${budgetText(request, true)}`])
+      : t(['لم يحدد الزبون ميزانية.', 'The customer gave no budget.']))
+    : kind === 'payment'
+      ? t([
+        `المتفق عليه ${formatMoney(request.decision.price, false)}، والمتبقي ${formatMoney(left, false)}.`,
+        `Agreed ${formatMoney(request.decision.price, true)}, ${formatMoney(left, true)} left to collect.`,
+      ])
+      : t(['يُحفظ السبب في السجلّ مع الطلب.', 'The reason is kept with the request in the log.']);
+
+  return (
+    <form className={s.body} onSubmit={submit} noValidate aria-labelledby={`${id}-title`}>
+      <header className={s.head}>
+        <span className={s.headIcon} data-tone={copy.tone}><Icon size={18} aria-hidden="true" /></span>
+        <div>
+          <h2 id={`${id}-title`} className={s.title}>{t(copy.title)}</h2>
+          <p className={s.ref}>{requestReference(request, english)} · <bdi>{request.organization?.name ?? request.customer.name}</bdi></p>
+        </div>
+        <button type="button" className={s.close} onClick={onClose} aria-label={english ? 'Close' : 'إغلاق'}>
+          <X size={18} aria-hidden="true" />
+        </button>
+      </header>
+
+      <p className={s.lead}>{t(copy.lead)}</p>
+
+      <label className={s.field} htmlFor={`${id}-value`}>
+        <span>{t(copy.field)}</span>
+        {kind === 'reject' ? (
+          <textarea id={`${id}-value`} rows={3} value={value} onChange={(event) => setValue(event.target.value)} maxLength={300} />
+        ) : (
+          <input
+            id={`${id}-value`}
+            inputMode="decimal"
+            autoComplete="off"
+            dir="ltr"
+            value={value}
+            onChange={(event) => { setValue(event.target.value); setError(null); }}
+            aria-invalid={error ? 'true' : undefined}
+            aria-describedby={`${id}-hint${error ? ` ${id}-error` : ''}`}
+            placeholder="0"
+            autoFocus
+          />
+        )}
+        <span id={`${id}-hint`} className={s.hint}>{hint}</span>
+        {error ? <span id={`${id}-error`} className={s.error} role="alert"><AlertTriangle size={14} aria-hidden="true" />{error}</span> : null}
+      </label>
+
+      {saveFailed && !busy ? (
+        <p className={s.error} role="alert">
+          <AlertTriangle size={14} aria-hidden="true" />
+          {t(['لم يُحفظ. تحقق من الاتصال ثم أعد المحاولة.', 'Not saved. Check the connection and try again.'])}
+        </p>
+      ) : null}
+
+      <footer className={s.foot}>
+        <button type="button" className={p.btn} data-tone="ghost" onClick={onClose}>{english ? 'Cancel' : 'إلغاء'}</button>
+        <button type="submit" className={p.btn} data-tone={copy.tone} disabled={busy}>
+          {busy ? (english ? 'Saving...' : 'جارٍ الحفظ...') : t(copy.submit)}
+        </button>
+      </footer>
+    </form>
+  );
+}

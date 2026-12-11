@@ -150,7 +150,25 @@
 .statusPill[data-status='new'] { background: var(--rq-info-bg); color: var(--rq-info-text); }
 .statusPill[data-status='in_progress'] { background: var(--rq-warning-bg); color: var(--rq-warning-text); }
 .statusPill[data-status='replied'] { background: var(--rq-success-bg); color: var(--rq-success-text); }
-.statusPill[data-status='closed'] { background: var(--rq-neutral-bg); color: var(--rq-neutral-text); }
+.statusPill[data-status='closed'],
+.statusPill[data-status='awaiting_customer'] { background: var(--rq-neutral-bg); color: var(--rq-neutral-text); }
+.statusPill[data-status='awaiting_quote'] { background: var(--rq-special-bg); color: var(--rq-special-text); }
+.statusPill[data-status='processing'] { background: var(--rq-warning-bg); color: var(--rq-warning-text); }
+.statusPill[data-status='shipped'] { background: var(--rq-info-bg); color: var(--rq-info-text); }
+.statusPill[data-status='completed'] { background: var(--rq-success-bg); color: var(--rq-success-text); }
+.statusPill[data-status='rejected'] { background: var(--rq-danger-bg); color: var(--rq-danger-text); }
+
+.customerSees {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  color: var(--rq-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.customerSees strong { color: var(--rq-text); font-weight: 700; }
 
 .unreadDot {
   display: inline-block;
@@ -318,6 +336,70 @@
   font-size: 12px;
 }
 
+.itemNote {
+  display: block;
+  max-inline-size: 60ch;
+  margin-block-start: 3px;
+  color: var(--rq-text);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* Money: agreed price, collected, left */
+
+.money { display: grid; gap: 10px; }
+
+.moneyFigures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.moneyFigures > div {
+  min-inline-size: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--rq-subtle);
+}
+
+.moneyFigures dt { color: var(--rq-muted); font-size: 11px; font-weight: 700; }
+
+.moneyFigures dd {
+  margin: 2px 0 0;
+  color: var(--rq-heading);
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.moneyFigures dd[data-tone='success'] { color: var(--rq-success-text); }
+.moneyFigures dd[data-tone='warning'] { color: var(--rq-warning-text); }
+
+.money[data-compact] .moneyFigures > div { padding: 4px 8px; }
+.money[data-compact] .moneyFigures dd { font-size: 13px; }
+
+.payments {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.payments li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 4px;
+  border-block-end: 1px dashed var(--rq-border);
+  color: var(--rq-muted);
+}
+
+.payments strong { color: var(--rq-text); font-variant-numeric: tabular-nums; }
+
 /* Photo */
 
 .photo {
@@ -442,6 +524,20 @@
 
 .btn[data-tone='ghost'] { border-color: transparent; background: transparent; }
 
+.btn[data-tone='danger'] {
+  border-color: var(--rq-danger-text);
+  background: var(--rq-danger-text);
+  color: var(--rq-surface);
+}
+
+.btn[data-tone='danger']:hover:not(:disabled) { border-color: var(--rq-danger-text); background: var(--rq-danger-text); filter: brightness(1.08); }
+
+.btn[data-tone='danger-soft'] { border-color: transparent; background: var(--rq-danger-bg); color: var(--rq-danger-text); }
+.btn[data-tone='danger-soft']:hover:not(:disabled) { border-color: var(--rq-danger-text); background: var(--rq-danger-bg); }
+
+.btn[data-tone='success'] { border-color: transparent; background: var(--rq-success-bg); color: var(--rq-success-text); }
+.btn[data-tone='success']:hover:not(:disabled) { border-color: var(--rq-success-text); background: var(--rq-success-bg); }
+
 .countBadge {
   min-inline-size: 20px;
   padding: 0 6px;
@@ -502,7 +598,8 @@
 .segments button[aria-checked='true'][data-status='new'] { background: var(--rq-info-bg); color: var(--rq-info-text); }
 .segments button[aria-checked='true'][data-status='in_progress'] { background: var(--rq-warning-bg); color: var(--rq-warning-text); }
 .segments button[aria-checked='true'][data-status='replied'] { background: var(--rq-success-bg); color: var(--rq-success-text); }
-.segments button[aria-checked='true'][data-status='closed'] { background: var(--rq-neutral-bg); color: var(--rq-neutral-text); }
+.segments button[aria-checked='true'][data-status='awaiting_quote'] { background: var(--rq-special-bg); color: var(--rq-special-text); }
+.segments button[aria-checked='true'][data-status='awaiting_customer'] { background: var(--rq-neutral-bg); color: var(--rq-neutral-text); }
 
 .saving { color: var(--rq-muted); font-size: 12px; }
 

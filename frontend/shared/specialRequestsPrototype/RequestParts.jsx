@@ -1,7 +1,8 @@
-// PROTOTYPE ONLY (#244). Pieces every staff variant shares: the type and status
-// tags, the request's facts (custom or wholesale), its photo, the contact block,
-// the status picker, the list states, and the status-change and contact actions.
-// Each variant arranges them in its own layout.
+// PROTOTYPE ONLY (#244). Pieces the board and the log share: the type and status
+// tags, the request's facts (custom or wholesale), its product lines, photo, contact
+// block, status picker, money summary, the list states, and the actions (stage change,
+// accept, reject, execution step, collected amount, contact) with their busy and error
+// state. Each variant arranges them in its own layout.
 
 import { useCallback, useState } from 'react';
 import {
@@ -10,10 +11,11 @@ import {
 } from 'lucide-react';
 import ImageLightbox from '../ImageLightbox.jsx';
 import {
-  STATUSES, STATUS_META, TYPE_META, daysUntil, deliverySoon, formatDate, formatMoney, formatNumber, statusLabel,
+  STATUSES, TYPE_META, collectedAmount, customerStatusLabel, daysUntil, deliverySoon, formatDate, formatMoney,
+  formatNumber, isOpen, shortStatusLabel, statusLabel,
 } from './requestsModel.js';
 import {
-  categoryLabel, customizationLabel, organizationTypeLabel, standInProduct, totalQuantity,
+  customizationLabel, organizationTypeLabel, productName, standInProduct, totalQuantity,
 } from './wholesaleFields.js';
 import s from './RequestParts.module.css';
 
@@ -32,8 +34,19 @@ export function TypeTag({ type, english, compact = false }) {
   );
 }
 
-export function StatusPill({ status, english }) {
-  return <span className={s.statusPill} data-status={status}>{statusLabel(status, english)}</span>;
+export function StatusPill({ status, english, short = false }) {
+  return <span className={s.statusPill} data-status={status}>{short ? shortStatusLabel(status, english) : statusLabel(status, english)}</span>;
+}
+
+/** What the customer's «طلباتي» shows for this request, so the admin knows what they see. */
+export function CustomerSees({ request, english }) {
+  return (
+    <span className={s.customerSees}>
+      {pick(english, 'يراه الزبون في «طلباتي»:', 'The customer sees in My orders:')}
+      {' '}
+      <strong>{customerStatusLabel(request, english)}</strong>
+    </span>
+  );
 }
 
 export function UnreadDot({ english }) {
@@ -62,30 +75,28 @@ export function DeliveryFlag({ request, english }) {
 /** Isolates customer-entered text so an Arabic name does not reorder an English line, or the reverse. */
 const isolate = (text) => `\u2068${text}\u2069`;
 
-/** One-line summary for list rows and cards. */
-export function requestSummary(request, english) {
-  if (request.type_key === 'wholesale') {
-    const quantity = formatNumber(totalQuantity(request.items), english);
-    const lines = request.items.length;
-    const arabicLines = lines === 1 ? 'بند واحد' : lines === 2 ? 'بندان' : `${lines} بنود`;
-    const organization = isolate(request.organization.name);
-    return pick(
-      english,
-      `${organization} · الكمية ${quantity} · ${arabicLines}`,
-      `${organization} · ${quantity} items · ${lines} line${lines === 1 ? '' : 's'}`,
-    );
-  }
-  return `${categoryLabel(request.category, english)}${request.variants ? ` · ${isolate(request.variants)}` : ''}`;
+/** One line's product: a catalog product in the interface language, or what the customer described under «أخرى». */
+export function lineName(item, english) {
+  return item.product_id ? productName(item.product_id, english) : `${productName(null, english)}: ${item.description}`;
 }
 
-/** What is asked for: the wholesale lines' products or categories, or the custom category and details. */
+/** What is asked for, in one line: the products of every line. */
 export function whatLine(request, english) {
-  if (request.type_key === 'wholesale') {
-    return request.items
-      .map((item) => isolate(item.product_id ? standInProduct(item.product_id)?.name : categoryLabel(item.category, english)))
-      .join(english ? ', ' : '، ');
-  }
-  return `${categoryLabel(request.category, english)}${request.variants ? ` · ${isolate(request.variants)}` : ''}`;
+  return request.items.map((item) => isolate(lineName(item, english))).join(english ? ', ' : '، ');
+}
+
+/** One-line summary (round 1's list rows; the unreferenced variant A still uses it). */
+export function requestSummary(request, english) {
+  if (request.type_key !== 'wholesale') return whatLine(request, english);
+  const quantity = formatNumber(totalQuantity(request.items), english);
+  const lines = request.items.length;
+  const arabicLines = lines === 1 ? 'بند واحد' : lines === 2 ? 'بندان' : `${lines} بنود`;
+  const organization = isolate(request.organization.name);
+  return pick(
+    english,
+    `${organization} · الكمية ${quantity} · ${arabicLines}`,
+    `${organization} · ${quantity} items · ${lines} line${lines === 1 ? '' : 's'}`,
+  );
 }
 
 /** The headline amount: the custom budget, or the wholesale budget with its basis. */
@@ -142,21 +153,21 @@ export function RequestFacts({ request, english }) {
       </dl>
     );
   }
+  // The custom order form (round 2) sends product lines like wholesale, a budget and a photo.
   return (
     <dl className={s.facts}>
-      <Fact label={pick(english, 'نوع المنتج', 'Product type')}>{categoryLabel(request.category, english)}</Fact>
-      <Fact label={pick(english, 'الميزانية التقريبية', 'Approximate budget')}>{budgetText(request, english) ?? none}</Fact>
-      <Fact label={pick(english, 'الأبعاد التقريبية', 'Approximate dimensions')}>{request.dimensions ? <bdi>{request.dimensions}</bdi> : none}</Fact>
-      <Fact label={pick(english, 'الألوان والتفاصيل', 'Colors and details')}>{request.variants ? <bdi>{request.variants}</bdi> : none}</Fact>
-      <Fact label={pick(english, 'الوصف', 'Description')} wide>
-        <p className={s.prose}><bdi>{request.description}</bdi></p>
+      <Fact label={pick(english, 'الميزانية', 'Budget')}>{budgetText(request, english) ?? none}</Fact>
+      <Fact label={pick(english, 'هاتف الحساب', 'Account phone')}>
+        {request.customer.phone ? (
+          <a className={s.factLink} href={`tel:${request.customer.phone.replace(/\s/g, '')}`} dir="ltr">{request.customer.phone}</a>
+        ) : none}
       </Fact>
     </dl>
   );
 }
 
-/** The wholesale lines: catalog products or described categories, with quantities. */
-export function WholesaleItems({ request, english }) {
+/** The product lines of either type: a catalog product or «أخرى», what the customer wrote, and the quantity. */
+export function RequestItems({ request, english }) {
   const total = totalQuantity(request.items);
   return (
     <div className={s.itemsWrap}>
@@ -173,19 +184,16 @@ export function WholesaleItems({ request, english }) {
             const product = item.product_id ? standInProduct(item.product_id) : null;
             return (
               // Lines have no id of their own in the proposal; their order is stable.
-              // eslint-disable-next-line react/no-array-index-key
               <tr key={index}>
                 <td>
                   <span className={s.itemName}>
                     {product ? <img src={product.image} alt="" className={s.itemThumb} loading="lazy" /> : <span className={s.itemThumb} data-empty="" aria-hidden="true"><Boxes size={14} /></span>}
                     <span>
-                      <strong>{product ? product.name : categoryLabel(item.category, english)}</strong>
+                      <strong>{productName(product, english)}</strong>
                       <span className={s.itemMeta}>
-                        {product
-                          ? pick(english, 'من المتجر', 'From the catalog')
-                          : pick(english, 'فئة وصفها الزبون', 'Category described by the customer')}
-                        {item.note ? ` · ${item.note}` : ''}
+                        {product ? pick(english, 'من المتجر', 'From the catalog') : pick(english, 'غير موجود في المتجر', 'Not in the catalog')}
                       </span>
+                      {item.description ? <span className={s.itemNote}><bdi>{item.description}</bdi></span> : null}
                     </span>
                   </span>
                 </td>
@@ -194,16 +202,21 @@ export function WholesaleItems({ request, english }) {
             );
           })}
         </tbody>
-        <tfoot>
-          <tr>
-            <th scope="row">{pick(english, 'المجموع', 'Total')}</th>
-            <td className={s.num}>{formatNumber(total, english)}</td>
-          </tr>
-        </tfoot>
+        {request.items.length > 1 ? (
+          <tfoot>
+            <tr>
+              <th scope="row">{pick(english, 'المجموع', 'Total')}</th>
+              <td className={s.num}>{formatNumber(total, english)}</td>
+            </tr>
+          </tfoot>
+        ) : null}
       </table>
     </div>
   );
 }
+
+/** Round 1's name, still used by the unreferenced variants A and B. */
+export const WholesaleItems = RequestItems;
 
 /** Reference photo with a zoom button; a broken or missing photo says so. */
 export function RequestPhoto({ request, english, forceError = false, size = 'md' }) {
@@ -243,6 +256,7 @@ export function RequestPhoto({ request, english, forceError = false, size = 'md'
 export function ContactBlock({ request, english, actions, layout = 'stack' }) {
   const conversation = request.support_conversation;
   const busy = actions.busyKey === `contact:${request.key}`;
+  const phone = request.contact?.phone ?? request.customer.phone;
   return (
     <div className={s.contact} data-layout={layout}>
       <div className={s.contactWho}>
@@ -251,31 +265,32 @@ export function ContactBlock({ request, english, actions, layout = 'stack' }) {
           <Mail size={13} aria-hidden="true" />
           {request.customer.email}
         </a>
-        {request.contact?.phone ? (
-          <a href={`tel:${request.contact.phone.replace(/\s/g, '')}`} dir="ltr" className={s.factLink}>
+        {phone ? (
+          <a href={`tel:${phone.replace(/\s/g, '')}`} dir="ltr" className={s.factLink}>
             <Phone size={13} aria-hidden="true" />
-            {request.contact.phone}
+            {phone}
           </a>
         ) : null}
       </div>
       {conversation ? (
         <button type="button" className={s.btn} data-tone="secondary" onClick={() => actions.openConversation(request)}>
           <MessagesSquare size={15} aria-hidden="true" />
-          {pick(english, `فتح محادثة الدعم #${conversation.id}`, `Open support thread #${conversation.id}`)}
+          {pick(english, `فتح الرسائل مع الزبون (#${conversation.id})`, `Open messages with the customer (#${conversation.id})`)}
           {conversation.unread ? <span className={s.countBadge}>{conversation.unread}</span> : null}
         </button>
       ) : (
         <button type="button" className={s.btn} data-tone="secondary" disabled={busy} onClick={() => actions.startConversation(request)}>
           <MessageSquareText size={15} aria-hidden="true" />
-          {busy ? pick(english, 'جارٍ البدء...', 'Starting...') : pick(english, 'مراسلة الزبون عن هذا الطلب', 'Message the customer about it')}
+          {busy ? pick(english, 'جارٍ البدء...', 'Starting...') : pick(english, 'مراسلة الزبون من رسائل الموقع', 'Message the customer on the site')}
         </button>
       )}
     </div>
   );
 }
 
-/** The four server statuses as one radio group; the change saves at once. */
+/** The stages before the decision as one radio group; the change saves at once. Decided requests have none. */
 export function StatusPicker({ request, english, actions, label = true }) {
+  if (!isOpen(request)) return null;
   const pending = actions.busyKey === `status:${request.key}`;
   const error = actions.errorKey === request.key;
   return (
@@ -293,7 +308,7 @@ export function StatusPicker({ request, english, actions, label = true }) {
             onClick={() => (request.status === status ? null : actions.changeStatus(request, status))}
           >
             {request.status === status ? <Check size={13} aria-hidden="true" /> : null}
-            {STATUS_META[status][english ? 'en' : 'ar']}
+            {shortStatusLabel(status, english)}
           </button>
         ))}
       </div>
@@ -344,7 +359,7 @@ export function ListState({ status, english, onRetry, rows = 5 }) {
   return (
     <div className={s.stateBox}>
       <Boxes size={28} aria-hidden="true" className={s.stateIcon} />
-      <h3>{pick(english, 'لا توجد طلبات خاصة أو طلبات جملة بعد', 'No special or wholesale requests yet')}</h3>
+      <h3>{pick(english, 'لا توجد طلبات مخصصة أو طلبات جملة بعد', 'No custom or wholesale requests yet')}</h3>
       <p>
         {pick(
           english,
@@ -379,30 +394,100 @@ export function PrototypeNote({ english }) {
   );
 }
 
+/** The agreed price, what was collected so far and what is left, with every collected amount. */
+export function MoneySummary({ request, english, compact = false }) {
+  const price = request.decision?.price ?? 0;
+  const collected = collectedAmount(request);
+  const left = Math.max(0, price - collected);
+  const payments = request.payments ?? [];
+  return (
+    <div className={s.money} data-compact={compact ? '' : undefined}>
+      <dl className={s.moneyFigures}>
+        <div><dt>{pick(english, 'السعر المتفق عليه', 'Agreed price')}</dt><dd>{formatMoney(price, english)}</dd></div>
+        <div><dt>{pick(english, 'المحصّل', 'Collected')}</dt><dd data-tone="success">{formatMoney(collected, english)}</dd></div>
+        <div><dt>{pick(english, 'المتبقي', 'Left to collect')}</dt><dd data-tone={left ? 'warning' : undefined}>{formatMoney(left, english)}</dd></div>
+      </dl>
+      {!compact && payments.length ? (
+        <ul className={s.payments}>
+          {payments.map((payment) => (
+            <li key={payment.at}>
+              <span>{formatDate(payment.at, english, true)}</span>
+              <strong>{formatMoney(payment.amount, english)}</strong>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {!compact && !payments.length ? <p className={s.none}>{pick(english, 'لم يُسجَّل أي مبلغ بعد.', 'No amount recorded yet.')}</p> : null}
+    </div>
+  );
+}
+
 /**
- * Status change and contact actions with their busy and error state, shared by
- * every variant. `notify` is the host app's toast.
+ * Every action on a request, with its busy and error state: `busyKey` is
+ * `<kind>:<request key>` while saving, `errorKey` the request whose last save failed.
+ * The save actions resolve to true on success, so a dialog knows when to close.
+ * `notify` is the host app's toast.
  */
 export function useRequestActions({ store, notify, english }) {
   const [busyKey, setBusyKey] = useState(null);
   const [errorKey, setErrorKey] = useState(null);
 
-  const changeStatus = useCallback(async (request, status) => {
-    setBusyKey(`status:${request.key}`);
+  const run = useCallback(async (kind, request, save, success) => {
+    setBusyKey(`${kind}:${request.key}`);
     setErrorKey(null);
     try {
-      await store.setStatus(request.key, status);
-      notify?.({
-        type: 'success',
-        message: pick(english, `أصبحت حالة الطلب: ${statusLabel(status, false)}`, `Status changed to ${statusLabel(status, true)}`),
-      });
+      await save();
+      notify?.({ type: 'success', message: success });
+      return true;
     } catch {
       setErrorKey(request.key);
-      notify?.({ type: 'error', message: pick(english, 'لم تُحفظ الحالة.', 'The status was not saved.') });
+      notify?.({ type: 'error', message: pick(english, 'لم يُحفظ التغيير. تحقق من الاتصال ثم أعد المحاولة.', 'The change was not saved. Check the connection and try again.') });
+      return false;
     } finally {
       setBusyKey(null);
     }
-  }, [store, notify, english]);
+  }, [notify, english]);
+
+  const changeStatus = useCallback((request, status) => run(
+    'status',
+    request,
+    () => store.setStatus(request.key, status),
+    pick(english, `أصبحت حالة الطلب: ${statusLabel(status, false)}`, `Status changed to ${statusLabel(status, true)}`),
+  ), [run, store, english]);
+
+  const accept = useCallback((request, price) => run(
+    'decision',
+    request,
+    () => store.accept(request.key, price),
+    pick(
+      english,
+      `قُبل الطلب بسعر ${formatMoney(price, false)}، وأصبح «قيد التجهيز».`,
+      `Accepted at ${formatMoney(price, true)}; the request is now Preparing.`,
+    ),
+  ), [run, store, english]);
+
+  const reject = useCallback((request, reason) => run(
+    'decision',
+    request,
+    () => store.reject(request.key, reason),
+    pick(english, 'رُفض الطلب، وانتقل إلى السجلّ.', 'Rejected; the request moved to the log.'),
+  ), [run, store, english]);
+
+  const advance = useCallback((request, next) => run(
+    'status',
+    request,
+    () => store.advance(request.key),
+    next === 'completed'
+      ? pick(english, 'سُلّم الطلب، وانتقل إلى السجلّ.', 'Delivered; the request moved to the log.')
+      : pick(english, `أصبحت حالة الطلب: ${statusLabel(next, false)}`, `Status changed to ${statusLabel(next, true)}`),
+  ), [run, store, english]);
+
+  const recordPayment = useCallback((request, amount) => run(
+    'payment',
+    request,
+    () => store.recordPayment(request.key, amount),
+    pick(english, `سُجّل مبلغ محصّل: ${formatMoney(amount, false)}`, `Collected amount recorded: ${formatMoney(amount, true)}`),
+  ), [run, store, english]);
 
   // The real page opens Messages on the support tab: onNavigate('messages', { tab: 'support', conversationId }).
   const openConversation = useCallback((request) => {
@@ -410,8 +495,8 @@ export function useRequestActions({ store, notify, english }) {
       type: 'info',
       message: pick(
         english,
-        `نموذج أولي: هنا تُفتح صفحة الرسائل على محادثة الدعم #${request.support_conversation.id} المرتبطة بالطلب.`,
-        `Prototype: Messages would open on support thread #${request.support_conversation.id}, linked to this request.`,
+        `نموذج أولي: هنا تُفتح صفحة الرسائل على محادثة الموقع #${request.support_conversation.id} مع الزبون.`,
+        `Prototype: Messages would open on the site conversation #${request.support_conversation.id} with the customer.`,
       ),
     });
   }, [notify, english]);
@@ -425,8 +510,8 @@ export function useRequestActions({ store, notify, english }) {
         type: 'success',
         message: pick(
           english,
-          `نموذج أولي: بدأت محادثة دعم #${id} مرتبطة بالطلب، ويراها الزبون في حسابه.`,
-          `Prototype: support thread #${id} started, linked to the request; the customer sees it in their account.`,
+          `نموذج أولي: بدأت محادثة #${id} مع الزبون عن هذا الطلب، ويراها في رسائل حسابه.`,
+          `Prototype: conversation #${id} started with the customer about this request; they see it in their account messages.`,
         ),
       });
     } finally {
@@ -434,7 +519,14 @@ export function useRequestActions({ store, notify, english }) {
     }
   }, [store, notify, english]);
 
-  return { busyKey, errorKey, changeStatus, openConversation, startConversation };
+  /** «الرسائل»: opens the linked conversation, or starts one. */
+  const messages = useCallback((request) => (
+    request.support_conversation ? openConversation(request) : startConversation(request)
+  ), [openConversation, startConversation]);
+
+  return {
+    busyKey, errorKey, changeStatus, accept, reject, advance, recordPayment, openConversation, startConversation, messages,
+  };
 }
 
 /** The data state a variant shows: forced from the bar, else ready (or no requests at all). */

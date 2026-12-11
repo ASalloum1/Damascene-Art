@@ -1,4 +1,4 @@
-/* PROTOTYPE ONLY (#244). Page frame for variants B and C; the header repeats #86's navy header. */
+/* PROTOTYPE ONLY (#244). Page frame for the board; the header repeats #86's navy header. */
 .page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
