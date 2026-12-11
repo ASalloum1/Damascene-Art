@@ -1,0 +1,417 @@
+/* PROTOTYPE ONLY (#251) «تواصل معنا» variant B, support desk. */
+.page {
+  min-block-size: 70vh;
+  background: var(--color-cream);
+  color: var(--color-navy);
+}
+
+.inner {
+  max-inline-size: 1200px;
+  margin-inline: auto;
+  padding: var(--space-12) var(--space-6) var(--space-16);
+}
+
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-8);
+  margin-block-end: var(--space-8);
+}
+
+.heroText {
+  display: grid;
+  gap: var(--space-2);
+  max-inline-size: 60ch;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-bold, 700);
+  line-height: 1.2;
+}
+
+.lead {
+  margin: 0;
+  color: var(--color-stone-dark);
+  line-height: 1.7;
+}
+
+.heroTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.muted {
+  margin: 0;
+  color: var(--color-stone-dark);
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+}
+
+/* ── Desk: side column + main column ───────────────── */
+.desk {
+  display: grid;
+  grid-template-columns: minmax(18rem, 22rem) minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.side {
+  position: sticky;
+  top: var(--space-20);
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
+  box-shadow: var(--shadow-sm);
+}
+
+.sideHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-inline: var(--space-2);
+}
+
+.sideTitle {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold, 700);
+}
+
+.smallTitle {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold, 600);
+  color: var(--color-stone-dark);
+}
+
+.count {
+  min-inline-size: 22px;
+  block-size: 22px;
+  padding-inline: 6px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--radius-full);
+  background: var(--color-gold);
+  color: var(--color-text-on-gold, var(--color-navy));
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.list {
+  max-block-size: 26rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-cream-deep) transparent;
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.emptyList {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-2);
+  color: var(--color-gold-dark);
+}
+
+.emptyList p {
+  margin: 0;
+  color: var(--color-navy);
+}
+
+.emptyList .muted {
+  color: var(--color-stone-dark);
+}
+
+.otherWays {
+  padding: var(--space-4) var(--space-2) var(--space-1);
+  border-block-start: 1px solid var(--color-cream-mid);
+}
+
+.main {
+  min-inline-size: 0;
+  padding: var(--space-8);
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
+  box-shadow: var(--shadow-sm);
+}
+
+.mainHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mainTitle {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold, 700);
+  line-height: 1.35;
+}
+
+.back {
+  display: none;
+  flex: none;
+  inline-size: 40px;
+  block-size: 40px;
+  place-items: center;
+  border: 1px solid var(--color-cream-deep);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.back:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+/* ── New message form ──────────────────────────────── */
+.form {
+  display: grid;
+  gap: var(--space-5);
+  max-inline-size: 44rem;
+}
+
+.fieldLabel {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold, 600);
+}
+
+.photoField {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.photoDrop {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  inline-size: 100%;
+  padding: var(--space-4);
+  border: 1px dashed var(--color-cream-deep);
+  border-radius: var(--radius-md);
+  background: var(--color-cream);
+  color: var(--color-gold-dark);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 140ms ease-out, background-color 140ms ease-out;
+}
+
+.photoDrop span {
+  display: grid;
+  gap: 2px;
+  color: var(--color-navy);
+}
+
+.photoDrop small {
+  color: var(--color-stone-dark);
+  font-size: var(--font-size-xs);
+}
+
+.photoDrop:hover {
+  border-color: var(--color-gold);
+  background: var(--color-gold-alpha-08, var(--color-cream-dark));
+}
+
+.photoDrop:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+.fieldError,
+.formError {
+  margin: 0;
+  color: var(--color-error);
+  font-size: var(--font-size-sm);
+}
+
+.formError {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-error), transparent 90%);
+}
+
+.formFooter {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ── Thread ────────────────────────────────────────── */
+.thread {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.threadHead {
+  display: grid;
+  gap: var(--space-2);
+  padding-block-end: var(--space-4);
+  border-block-end: 1px solid var(--color-cream-mid);
+}
+
+.threadMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.threadBody {
+  max-block-size: 30rem;
+  overflow-y: auto;
+  padding-inline: var(--space-1);
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-cream-deep) transparent;
+}
+
+.teamNote {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-stone-dark);
+}
+
+.success {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-success), transparent 88%);
+  color: var(--color-success);
+  font-size: var(--font-size-sm);
+}
+
+/* ── Visitor ───────────────────────────────────────── */
+.visitor {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(16rem, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.visitorMain {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  padding: var(--space-10);
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
+  box-shadow: var(--shadow-sm);
+}
+
+.visitorTitle {
+  margin: 0;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-bold, 700);
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.visitorBody {
+  margin: 0;
+  max-inline-size: 52ch;
+  color: var(--color-stone-dark);
+  line-height: 1.8;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-block-start: var(--space-2);
+}
+
+.visitorSide {
+  display: grid;
+  gap: var(--space-6);
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-cream-deep);
+}
+
+.assistant {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  padding-block-end: var(--space-6);
+  border-block-end: 1px solid var(--color-cream-deep);
+}
+
+.assistantIcon {
+  color: var(--color-gold-dark);
+}
+
+.visitorSide .sideTitle {
+  font-size: var(--font-size-md);
+  margin-block-end: var(--space-1);
+}
+
+/* ── Phone ─────────────────────────────────────────── */
+@media (max-width: 860px) {
+  .inner {
+    padding: var(--space-6) var(--space-4) var(--space-12);
+  }
+
+  .title {
+    font-size: var(--font-size-2xl);
+  }
+
+  .hero {
+    margin-block-end: var(--space-6);
+  }
+
+  .desk,
+  .visitor {
+    grid-template-columns: 1fr;
+  }
+
+  .side {
+    position: static;
+  }
+
+  .desk[data-mobile-view='main'] .side,
+  .desk[data-mobile-view='list'] .main {
+    display: none;
+  }
+
+  .back {
+    display: inline-grid;
+  }
+
+  .main,
+  .visitorMain {
+    padding: var(--space-5);
+  }
+
+  .list {
+    max-block-size: none;
+  }
+
+  .threadBody {
+    max-block-size: none;
+  }
+
+  .formFooter > * {
+    inline-size: 100%;
+  }
+}

@@ -74,6 +74,25 @@ class Prototype251Seeder extends Seeder
         }
     }
 
+    /** A plain wood-toned stand-in photo with a light diagonal mark; null without GD. */
+    private function standInPhoto(): ?UploadedFile
+    {
+        if (! function_exists('imagecreatetruecolor')) {
+            return null;
+        }
+        $image = imagecreatetruecolor(900, 675);
+        for ($y = 0; $y < 675; $y++) {
+            $shade = 92 + (int) (18 * sin($y / 23));
+            imageline($image, 0, $y, 899, $y, imagecolorallocate($image, $shade + 40, $shade, $shade - 40));
+        }
+        imagesetthickness($image, 5);
+        imageline($image, 260, 420, 640, 250, imagecolorallocate($image, 236, 222, 196));
+        $path = tempnam(sys_get_temp_dir(), 'proto251').'.jpg';
+        imagejpeg($image, $path, 85);
+
+        return new UploadedFile($path, 'scratch.jpg', 'image/jpeg', null, true);
+    }
+
     private function seedSupportConversations(SupportConversationService $support): void
     {
         $customerUser = User::query()->where('email', 'customer1@example.com')->firstOrFail();
@@ -99,12 +118,7 @@ class Prototype251Seeder extends Seeder
         $support->updateStatus($admin, $closedId, 'closed');
 
         // 2. Open, linked to an order, with a photo from the customer and an unread reply.
-        $photo = null;
-        try {
-            $photo = UploadedFile::fake()->image('scratch.jpg', 900, 675);
-        } catch (\Throwable) {
-            // GD missing: the conversation still seeds, without the photo.
-        }
+        $photo = $this->standInPhoto();
         $linked = $support->createFromCustomer($customerUser, [
             'subject' => 'خدش على حافة الصندوق',
             'message' => 'وصل الصندوق اليوم وعلى حافته خدش صغير، أرفقت صورة له.',
