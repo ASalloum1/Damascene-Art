@@ -3076,8 +3076,32 @@ Routes (admin only; the online and branch managers get `403`):
 - `GET /admin/special-requests`
 - `GET /admin/special-requests/{specialOrder}`
 - `PATCH /admin/special-requests/{specialOrder}/read` with `{ "read": true }` or `{ "read": false }`
+- `PATCH /admin/special-requests/{specialOrder}/status` with `{ "status" }`: a follow-up stage
+- `POST /admin/special-requests/{specialOrder}/accept` with `{ "price" }`
+- `POST /admin/special-requests/{specialOrder}/reject` with `{ "reason"? }`
+- `POST /admin/special-requests/{specialOrder}/close` with `{ "note"? }`
+- `POST /admin/special-requests/{specialOrder}/advance` with `{ "status": "shipped" | "completed" }`
+- `POST /admin/special-requests/{specialOrder}/cancel` with `{ "reason"? }`
 
-Integration note: the board of spec #245. The list holds every request, latest first; the board shows the stages before the decision and the accepted requests being executed. A notification opens one request through `?request={id}`. Stage changes, accept, reject and close arrive with #260.
+Integration note: the board of spec #245. The list holds every request, latest first; the board shows the stages before the decision and the accepted requests being executed. A notification opens one request through `?request={id}`. An accepted request stays a special order that the admin takes to the end without a branch ([ADR 0033](../decisions/0033-accepted-special-requests-stay-with-the-admin.md)).
+
+Stage moves (#260):
+
+| From | Route | To |
+| --- | --- | --- |
+| `new`, `in_progress`, `replied`, `awaiting_quote`, `awaiting_customer` | `status` | any of those five (`422` on `status` for any other value) |
+| any of the five | `accept` | `processing`; `price` is required, in USD, above 0, at most two decimals (`422` on `price`) |
+| any of the five | `reject` | `rejected` (the store declined the order) |
+| any of the five | `close` | `closed` (the inquiry ended, or the customer chose not to go on) |
+| `processing` | `advance` `shipped` | `shipped` |
+| `shipped` | `advance` `completed` | `completed` (the end: nothing moves after delivery, and there are no returns) |
+| `processing`, `shipped` | `cancel` | `cancelled`; the acceptance record stays |
+
+`accept`, `reject` and `close` store the decision time and the admin; `reason` and `note` are optional, at most 300 characters. `cancel` stores its own time, admin and reason. A move the current stage does not allow answers `409` `{ "message", "code" }`, and the board shows its own text for each code:
+
+- `request_decided`: `status`, `accept`, `reject` or `close` on a request no longer in a follow-up stage
+- `request_not_in_execution`: `advance` or `cancel` on a request not at `processing` or `shipped`
+- `stage_skipped`: `advance` to anything but the next step, including a step already made
 
 Each request is the customer shape of `POST /customers/special-orders` plus:
 
@@ -3086,13 +3110,15 @@ Each request is the customer shape of `POST /customers/special-orders` plus:
   "unread": true,
   "reply": null,
   "customer": { "id": 4, "name": "Rama Ali", "email": "customer1@example.com", "phone": "0999000004" },
-  "decision": null
+  "decision": null,
+  "cancellation": null
 }
 ```
 
-- `decision` is `null` until the request is accepted, rejected or closed, then `{ "kind": "accepted" | "rejected" | "closed", "at", "price", "reason", "by" }`; `reason` is the rejection reason or the closing note, both optional. A rejected or closed request from before #258 has `at: null`
+- `decision` is `null` until the request is accepted, rejected or closed, then `{ "kind": "accepted" | "rejected" | "closed", "at", "price", "reason", "by" }`; `reason` is the rejection reason or the closing note, both optional. A rejected or closed request from before #258 has `at: null`. A cancelled request keeps its `accepted` decision
+- `cancellation` is `null` unless the status is `cancelled`, then `{ "at", "reason", "by" }`
 
-Success shapes: `{ "data": { "requests": [...] } }` for the list, `{ "data": { "request": {...} } }` for one request and for `read`.
+Success shapes: `{ "data": { "requests": [...] } }` for the list, `{ "data": { "request": {...} } }` for one request, for `read` and for every stage move.
 
 ### Admin reviews
 
