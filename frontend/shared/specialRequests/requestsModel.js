@@ -7,7 +7,9 @@
 // - Stages before the decision: جديد، قيد المعالجة، تم الرد، بانتظار التسعير، بانتظار موافقة الزبون على السعر.
 // - The admin then accepts (with the price agreed with the customer) or rejects. An accepted
 //   request follows the online-order path: قيد التجهيز، تم الشحن، تم التسليم.
-// - Round 1's «مغلق» is folded into «مرفوض».
+// - A request that is not accepted ends one of two ways (owner, 11 Dec 2026): «مرفوض» when
+//   the store declines it, «مغلق» when the inquiry ended or the customer chose not to go on.
+//   Both leave the board for the log, so the board keeps its six columns.
 // - The customer sees «بانتظار الموافقة» until the decision.
 
 /** Stages before the decision, in board order. */
@@ -31,6 +33,7 @@ export const STATUS_META = {
   shipped: { ar: 'تم الشحن', en: 'Shipped' },
   completed: { ar: 'تم التسليم', en: 'Delivered' },
   rejected: { ar: 'مرفوض', en: 'Rejected' },
+  closed: { ar: 'مغلق', en: 'Closed' },
   cancelled: { ar: 'ملغى', en: 'Cancelled' },
   execution: { ar: 'قيد التنفيذ', en: 'Being executed' },
 };

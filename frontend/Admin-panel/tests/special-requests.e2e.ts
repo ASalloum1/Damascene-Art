@@ -18,15 +18,17 @@ const PHOTO_BYTES = laravelMaxBytes(10240);
 const CUSTOMER_NAME = 'Rama Ali';
 const CUSTOMER_PHONE = '0999000004';
 
-async function openArabic({ app, browser }, path = '/') {
-  await browser.setViewport({ width: 1440, height: 900 });
-  await app.open('/?special-requests=initial');
-  await browser.evaluate(() => {
-    localStorage.setItem('damascene.auth.staff.language.v1', 'ar');
+async function openIn(language: 'ar' | 'en', { app, browser }, path = '/', viewport = { width: 1440, height: 900 }) {
+  await browser.setViewport(viewport);
+  await app.open(`/?special-requests=${language}`);
+  await browser.evaluate((chosen: string) => {
+    localStorage.setItem('damascene.auth.staff.language.v1', chosen);
     localStorage.setItem('damascene.auth.staff.theme.v1', 'light');
-  });
+  }, language);
   await app.open(path);
 }
+
+const openArabic = (fixtures, path = '/', viewport = undefined) => openIn('ar', fixtures, path, viewport);
 
 /** Waits up to 15 s for the image with this alt text to finish loading with real pixels. */
 async function photoLoaded(browser, alt: string) {
@@ -120,4 +122,122 @@ test('the board is in the admin navigation and closed to a branch manager', { se
   await signInStaff(browser, credentials.user('manager'));
   const status = await browser.evaluate(async () => (await fetch('/api/admin/special-requests', { headers: { Accept: 'application/json' } })).status);
   expect(status).toBe(403);
+});
+
+// Nothing closes or rejects a request before #260, so the API's answers for two custom
+// orders seeded before #258 are rewritten here to one of each end, as the backend
+// presents them (AdminSpecialRequestsTest covers the stored values).
+const ENDS = {
+  'Custom engraved tray': {
+    status: 'closed',
+    customer_status: 'closed',
+    decision: { kind: 'closed', at: '2026-12-08T15:30:00+03:00', price: null, reason: 'قررت الزبونة عدم المتابعة', by: null },
+  },
+  'Holiday gift basket with custom note': {
+    status: 'rejected',
+    customer_status: 'rejected',
+    decision: { kind: 'rejected', at: null, price: null, reason: null, by: null },
+  },
+};
+
+async function endTwoRequests(browser) {
+  const ids: Record<string, number> = {};
+  const rewrite = (request) => {
+    const description = Object.keys(ENDS).find((text) => request.items.some((item) => item.description === text));
+    if (!description) return request;
+    ids[ENDS[description].status] = request.id;
+    return { ...request, ...ENDS[description] };
+  };
+  await browser.route(/\/api\/admin\/special-requests(\/\d+(\/read)?)?(\?.*)?$/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    if (body.data?.requests) body.data.requests = body.data.requests.map(rewrite);
+    if (body.data?.request) body.data.request = rewrite(body.data.request);
+    await route.fulfill({ status: response.status, json: body });
+  });
+  return ids;
+}
+
+test('«مغلق» and «مرفوض» are separate ends, off the board, in Arabic and English', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const ids = await endTwoRequests(browser);
+  await openArabic({ app, browser }, '/special-requests');
+  const main = screen.getByRole('main');
+  await expect(main.getByRole('region', 'جديد').getByRole('button', /Custom handcrafted mirror frame/)).toBeVisible({ timeout: 15_000 });
+  // Both ended: neither sits in a stage column.
+  await expect(main.getByRole('button', /Custom engraved tray/)).toHaveCount(0);
+  await expect(main.getByRole('button', /Holiday gift basket/)).toHaveCount(0);
+  expect(ids.closed).toBeTruthy();
+  expect(ids.rejected).toBeTruthy();
+
+  // An open request offers the three ends as #260's seams: قبول، رفض، إغلاق, disabled for now.
+  await main.getByRole('region', 'جديد').getByRole('button', /Custom handcrafted mirror frame/).tap();
+  let decision = main.getByRole('region', 'القرار');
+  for (const name of ['قبول الطلب', 'رفض الطلب', 'إغلاق الطلب']) {
+    await expect(decision.getByRole('button', name)).toBeDisabled({ timeout: 15_000 });
+  }
+
+  // «مغلق»: ended before acceptance, in neutral grey, with its date and note; no stage track.
+  await app.open(`/special-requests?request=${ids.closed}`);
+  let stage = main.getByRole('region', 'المرحلة');
+  decision = main.getByRole('region', 'القرار');
+  await expect(stage).toContainText('مغلق', { timeout: 15_000 });
+  await expect(stage.getByRole('list', 'المراحل')).toHaveCount(0);
+  await expect(decision.getByText(/^أُغلق في /)).toBeVisible();
+  await expect(decision).toContainText('ملاحظة: قررت الزبونة عدم المتابعة');
+  await expect(decision.getByRole('button', 'قبول الطلب')).toHaveCount(0);
+  await expect(decision).toContainText('يراه الزبون في «طلباتي»: مغلق');
+  await expect(decision).not.toContainText('رُفض');
+
+  // «مرفوض»: the store declined it.
+  await app.open(`/special-requests?request=${ids.rejected}`);
+  await expect(stage).toContainText('مرفوض', { timeout: 15_000 });
+  await expect(decision.getByText('رُفض.')).toBeVisible();
+  await expect(decision).toContainText('يراه الزبون في «طلباتي»: مرفوض');
+  await expect(decision).not.toContainText('أُغلق');
+
+  await openIn('en', { app, browser }, `/special-requests?request=${ids.closed}`);
+  stage = main.getByRole('region', 'Stage');
+  decision = main.getByRole('region', 'Decision');
+  await expect(stage).toContainText('Closed', { timeout: 15_000 });
+  await expect(decision.getByText(/^Closed on /)).toBeVisible();
+  await expect(decision).toContainText('Note: قررت الزبونة عدم المتابعة');
+  await expect(decision).toContainText('The customer sees in My orders: Closed');
+  await app.open(`/special-requests?request=${ids.rejected}`);
+  await expect(stage).toContainText('Rejected', { timeout: 15_000 });
+  await expect(decision.getByText('Rejected.')).toBeVisible();
+});
+
+/** The board's stage columns as laid out: how many, their row tops, widths, and sideways scroll. */
+async function boardLayout(browser) {
+  return browser.evaluate(() => {
+    const columns = Array.from(document.querySelectorAll('main section[data-status]'))
+      .filter((column) => getComputedStyle(column).display !== 'none')
+      .map((column) => column.getBoundingClientRect());
+    return {
+      visible: columns.length,
+      rows: new Set(columns.map((rect) => Math.round(rect.top))).size,
+      widths: columns.map((rect) => Math.round(rect.width)),
+      pageScrollsSideways: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    };
+  });
+}
+
+// The owner rejected two rows of three on narrow screens (11 Dec 2026). Until a narrow
+// arrangement is approved, the six stages stay in one row; a phone shows one stage at a time.
+test('the six stage columns share one row at 1280 px, and a phone shows one stage at a time', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await openArabic({ app, browser }, '/special-requests', { width: 1280, height: 900 });
+  const main = screen.getByRole('main');
+  await expect(main.getByRole('region', 'جديد')).toBeVisible({ timeout: 15_000 });
+  const wide = await boardLayout(browser);
+  expect(wide.visible).toBe(6);
+  expect(wide.rows).toBe(1);
+  console.log('special-requests board at 1280:', JSON.stringify(wide));
+  await app.screenshot('special-requests-board-ar-1280');
+
+  await openArabic({ app, browser }, '/special-requests', { width: 390, height: 844 });
+  await expect(main.getByRole('tablist', 'المرحلة')).toBeVisible({ timeout: 15_000 });
+  const phone = await boardLayout(browser);
+  expect(phone.visible).toBe(1);
+  console.log('special-requests board at 390:', JSON.stringify(phone));
+  await app.screenshot('special-requests-board-ar-390');
 });

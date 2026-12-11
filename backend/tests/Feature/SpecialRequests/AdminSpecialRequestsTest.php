@@ -82,8 +82,12 @@ class AdminSpecialRequestsTest extends TestCase
         $this->getJson("/api/admin/special-requests/{$legacy->id}")
             ->assertOk()
             ->assertJsonPath('data.request.type', 'custom')
-            // «مغلق» is folded into «مرفوض» (#244 round 2).
-            ->assertJsonPath('data.request.status', 'rejected')
+            // «مغلق» stays its own end, apart from «مرفوض» (owner, 11 Dec 2026).
+            ->assertJsonPath('data.request.status', 'closed')
+            ->assertJsonPath('data.request.customer_status', 'closed')
+            ->assertJsonPath('data.request.decision.kind', 'closed')
+            // Closed before #258: no date.
+            ->assertJsonPath('data.request.decision.at', null)
             ->assertJsonPath('data.request.unread', false)
             ->assertJsonPath('data.request.budget', 250)
             ->assertJsonPath('data.request.photo_url', '/storage/special-orders/old.jpg')
@@ -94,6 +98,50 @@ class AdminSpecialRequestsTest extends TestCase
             ->assertJsonPath('data.request.items.0.description', 'Custom handcrafted mirror frame')
             ->assertJsonPath('data.request.legacy.category', 'نحاسيات')
             ->assertJsonPath('data.request.legacy.variants', 'Blue, Gold');
+    }
+
+    /**
+     * «مغلق»: the inquiry ended, or the customer chose not to continue, before acceptance.
+     * «مرفوض»: the store declined the order. Neither reads as the other.
+     */
+    public function test_closed_and_rejected_are_separate_ends(): void
+    {
+        [, $customer] = $this->createCustomer('ends-customer@example.com');
+        $admin = $this->createAdmin();
+        $order = fn (array $fields) => SpecialOrder::query()->create([
+            'customer_id' => $customer->id,
+            'pudget' => 100,
+            'description' => 'Box',
+            'is_read' => true,
+        ] + $fields)->id;
+
+        $arabicClosed = $order(['status' => 'مغلق']);
+        $closedWithNote = $order(['status' => 'closed', 'decided_at' => now(), 'decided_by' => $admin->id, 'decision_reason' => 'The customer chose not to go on']);
+        $rejected = $order(['status' => 'rejected', 'decided_at' => now(), 'decided_by' => $admin->id, 'decision_reason' => 'Not in our range']);
+
+        $this->signInPortal($admin);
+
+        $this->getJson("/api/admin/special-requests/{$arabicClosed}")
+            ->assertOk()
+            ->assertJsonPath('data.request.status', 'closed')
+            ->assertJsonPath('data.request.customer_status', 'closed')
+            ->assertJsonPath('data.request.decision.kind', 'closed')
+            ->assertJsonPath('data.request.decision.at', null);
+
+        $closed = $this->getJson("/api/admin/special-requests/{$closedWithNote}")
+            ->assertOk()
+            ->assertJsonPath('data.request.status', 'closed')
+            ->assertJsonPath('data.request.decision.kind', 'closed')
+            ->assertJsonPath('data.request.decision.reason', 'The customer chose not to go on')
+            ->assertJsonPath('data.request.decision.price', null);
+        $this->assertNotNull($closed->json('data.request.decision.at'));
+
+        $this->getJson("/api/admin/special-requests/{$rejected}")
+            ->assertOk()
+            ->assertJsonPath('data.request.status', 'rejected')
+            ->assertJsonPath('data.request.customer_status', 'rejected')
+            ->assertJsonPath('data.request.decision.kind', 'rejected')
+            ->assertJsonPath('data.request.decision.reason', 'Not in our range');
     }
 
     public function test_admin_marks_a_request_read_and_unread(): void

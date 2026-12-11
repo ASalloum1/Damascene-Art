@@ -129,6 +129,42 @@ class StoreSpecialOrderTest extends TestCase
         $this->assertSame([], Storage::disk('public')->allFiles());
     }
 
+    /** «صِف ما تحتاجه»: optional on a catalog line, required on an «أخرى» line (owner, 11 Dec 2026). */
+    public function test_a_line_description_is_optional_for_a_catalog_product_and_required_for_other(): void
+    {
+        [$user] = $this->createCustomer('custom-describe@example.com');
+        $product = $this->catalogProduct();
+        $this->signInPortal($user);
+
+        // «أخرى» without a description, given empty or left out, is refused line by line.
+        $this->postJson('/api/customers/special-orders', [
+            'type' => 'custom',
+            'lines' => [
+                ['product_id' => $product->id, 'quantity' => 1],
+                ['product_id' => null, 'quantity' => 1, 'description' => '   '],
+                ['product_id' => null, 'quantity' => 1],
+            ],
+            'budget' => 100,
+        ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['lines.1.description', 'lines.2.description'])
+            ->assertJsonMissingValidationErrors(['lines.0.description']);
+        $this->assertDatabaseCount('special_orders', 0);
+
+        // A catalog line goes without one, given empty or left out.
+        $this->postJson('/api/customers/special-orders', [
+            'type' => 'custom',
+            'lines' => [
+                ['product_id' => $product->id, 'quantity' => 1],
+                ['product_id' => $product->id, 'quantity' => 2, 'description' => ''],
+            ],
+            'budget' => 100,
+        ])
+            ->assertCreated()
+            ->assertJsonPath('data.special_order.items.0.description', null)
+            ->assertJsonPath('data.special_order.items.1.description', null);
+    }
+
     public function test_validation_rules_for_lines_and_budget(): void
     {
         [$user] = $this->createCustomer('custom-rules@example.com');

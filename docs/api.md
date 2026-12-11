@@ -1823,7 +1823,7 @@ customizations[]=gift_wrap
 Rules:
 
 - `type` is `custom` or `wholesale`
-- `lines` holds 1 to 20 lines. A line without `product_id` is «أخرى»: its `description` is then required; with a product it is optional
+- `lines` holds 1 to 20 lines. A line without `product_id` is «أخرى»: its `description` is then required. On a line with a catalog product the description is optional
 - `product_id` must be a product customers can see online; `quantity` is a whole number up to 99999, from 1 in a custom order and from 2 (`SpecialOrder::WHOLESALE_MIN_PER_PRODUCT`) on every line of a wholesale request; `description` is at most 2000 characters
 - `budget` is a number above zero, required in a custom order and optional in a wholesale request
 - Wholesale only (dropped from a custom order): `organization[name]` (at most 120 characters), `organization[type]` (`hotel`, `restaurant`, `company`, `retailer`, `public`, `other`), `contact[phone]` (digits, spaces, `+`, `(`, `)`, `-`, at least 7 digits, at most 30 characters) and `delivery[city]` (at most 80) are required. `delivery[date]` is optional, `Y-m-d`, after today. `budget_basis` is `total` (the default) or `unit`, kept only with a budget. `customizations[]` holds any of `logo`, `gift_wrap`, `card`
@@ -1869,7 +1869,7 @@ Success `201`:
 
 The shape (`SpecialOrderPresenter`):
 
-- `status` is one stage of `SpecialOrderStatus`: before the decision `new`, `in_progress`, `replied`, `awaiting_quote`, `awaiting_customer`; after acceptance `processing`, `shipped`, `completed`; or `rejected`, `cancelled`. A row saved as `closed` (or `مغلق`) reads as `rejected`, an unknown or empty status as `new`
+- `status` is one stage of `SpecialOrderStatus`: before the decision `new`, `in_progress`, `replied`, `awaiting_quote`, `awaiting_customer`; after acceptance `processing`, `shipped`, `completed`; or the ends `closed` («مغلق»: the inquiry ended, or the customer chose not to go on, before acceptance), `rejected` («مرفوض»: the store declined the order) and `cancelled`. A legacy row saved as `مغلق` reads as `closed`, an unknown or empty status as `new`
 - `customer_status` is what the customer sees: `pending` for every stage before the decision, else the stage
 - A wholesale request fills `budget_basis` (`total` or `unit`, `null` without a budget), `organization` `{ name, type }`, `contact` `{ name, phone }` (the name is the account's), `delivery` `{ date: "Y-m-d" | null, city }` and `customizations`. A custom order has `null` in each, and `[]` in `customizations`
 - `product` is `null` for «أخرى», and once the product is deleted; `product_name` keeps the name it had when the order was sent
@@ -3098,7 +3098,7 @@ Routes (admin only; the online and branch managers get `403`):
 - `GET /admin/special-requests/{specialOrder}`
 - `PATCH /admin/special-requests/{specialOrder}/read` with `{ "read": true }` or `{ "read": false }`
 
-Integration note: the board of spec #245. The list holds every request, latest first; the board shows the stages before the decision and the accepted requests being executed. A notification opens one request through `?request={id}`. Stage changes, accept and reject arrive with #260.
+Integration note: the board of spec #245. The list holds every request, latest first; the board shows the stages before the decision and the accepted requests being executed. A notification opens one request through `?request={id}`. Stage changes, accept, reject and close arrive with #260.
 
 Each request is the customer shape of `POST /customers/special-orders` plus:
 
@@ -3111,7 +3111,7 @@ Each request is the customer shape of `POST /customers/special-orders` plus:
 }
 ```
 
-- `decision` is `null` until the request is accepted or rejected, then `{ "kind": "accepted" | "rejected", "at", "price", "reason", "by" }`. A legacy `closed` row reads as rejected with no date
+- `decision` is `null` until the request is accepted, rejected or closed, then `{ "kind": "accepted" | "rejected" | "closed", "at", "price", "reason", "by" }`; `reason` is the rejection reason or the closing note, both optional. A rejected or closed request from before #258 has `at: null`
 
 The list has no type filter: the board filters by `type` in the browser, because its type chips count both types (`frontend/shared/specialRequests/requestsModel.js`, `filterRequests` and `countRequests`).
 
