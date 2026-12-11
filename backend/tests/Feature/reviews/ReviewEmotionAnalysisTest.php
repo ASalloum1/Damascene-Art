@@ -80,7 +80,9 @@ class ReviewEmotionAnalysisTest extends TestCase
         $this->postJson('/api/customers/store-feedback', ['order_id' => $order->id, 'rating' => 4, 'text' => 'Careful packing.'])->assertCreated();
         $this->assertSame(2, DB::table('jobs')->count(), 'Each text review waits on the queue for its analysis.');
 
-        $this->artisan('queue:work', ['--stop-when-empty' => true])->assertExitCode(0);
+        // The worker runs inside the test process, which a full run grows past the worker's
+        // default 128 MB; it would then stop with exit code 12 (Worker::EXIT_MEMORY_LIMIT).
+        $this->artisan('queue:work', ['--stop-when-empty' => true, '--memory' => 4096])->assertExitCode(0);
 
         $this->assertSame(0, DB::table('jobs')->count());
         $this->assertSame(0, DB::table('failed_jobs')->count());
