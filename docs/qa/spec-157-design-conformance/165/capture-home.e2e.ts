@@ -33,7 +33,9 @@ const ACCOUNTS: Record<Role, { credential: string; home: string }> = {
 
 // Each state opens one popup from the home header; the label is the same on both sides.
 const TASK = { name: 'task', expand: true };
-const STATES: Record<Role, Array<{ name: string; button?: RegExp; expand?: boolean }>> = {
+const ONLY_STATES = process.env.CAPTURE_STATES ? process.env.CAPTURE_STATES.split(',') : null;
+type State = { name: string; button?: RegExp; expand?: boolean; refFirst?: (page: Page) => Promise<void>; chip?: { ref: RegExp; app: RegExp } };
+const STATES: Record<Role, State[]> = {
   branch: [
     { name: 'home' },
     TASK,
@@ -51,6 +53,20 @@ const STATES: Record<Role, Array<{ name: string; button?: RegExp; expand?: boole
     TASK,
     { name: 'audit', button: /^(تدقيق حركة (موقع|متجر)|Audit a (Location|Store))$/ },
     { name: 'withdraw', button: /^(سحب نقد من (موقع|متجر)|Withdraw Cash from (Location|Store)|Withdraw from)/ },
+    // A branch statement with the conditional «حركات الإدارة على الخزينة اليوم» section (R-TRS):
+    // the prototype needs an admin movement first, so it withdraws from «فرع الميدان» in-page.
+    {
+      name: 'audit-branch',
+      button: /^(تدقيق حركة (موقع|متجر)|Audit a (Location|Store))$/,
+      refFirst: async (page) => {
+        await page.getByRole('button', { name: /^(سحب نقد من متجر|Withdraw Cash from Store)$/ }).click();
+        await page.locator('[data-testid="confirm-withdraw-btn"]').click();
+        await page.waitForTimeout(600);
+        if (await page.getByRole('dialog').count()) await page.keyboard.press('Escape');
+        await page.getByRole('dialog').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+      },
+      chip: { ref: /^(فرع الميدان|Al-Midan)/, app: /Downtown/ },
+    },
   ],
 };
 
@@ -87,8 +103,25 @@ async function shoot(page: Page, file: string, popup: boolean) {
     return Math.max(0, most);
   }, popup);
   const vp = page.viewportSize()!;
-  if (extra > 0) await page.setViewportSize({ width: vp.width, height: Math.min(vp.height + extra, 12000) });
-  await page.waitForTimeout(300);
+  // Popups are sized from the viewport height, so one step can still leave overflow: repeat.
+  let height = vp.height;
+  let more = extra;
+  for (let round = 0; round < 6 && more > 0 && height < 12000; round += 1) {
+    height = Math.min(height + more + 40, 12000);
+    await page.setViewportSize({ width: vp.width, height });
+    await page.waitForTimeout(250);
+    more = await page.evaluate((onlyDialog) => {
+      const scope = onlyDialog ? document.querySelector('[role="dialog"]') : document.body;
+      if (!scope) return 0;
+      let most = document.documentElement.scrollHeight - window.innerHeight;
+      for (const el of [scope, ...scope.querySelectorAll('*')] as HTMLElement[]) {
+        if (!/(auto|scroll)/.test(getComputedStyle(el).overflowY)) continue;
+        most = Math.max(most, el.scrollHeight - el.clientHeight);
+      }
+      return Math.max(0, most);
+    }, popup);
+  }
+  await page.waitForTimeout(150);
   await page.screenshot({ path: file });
   await page.setViewportSize(vp);
 }
@@ -170,31 +203,6 @@ async function prepare(chrome: Browser, origin: string, storage: string, role: R
       await closed();
     });
   }
-  if (role === 'admin') {
-    // #164 cross-check: the home card and «إدارة الخزائن» read the same management treasury.
-    await step('admin cross-check home card against the treasury page', async () => {
-      await page.reload();
-      await page.locator('[data-testid="management-treasury-rail-card"]').waitFor();
-      await settle(page);
-      const card = {
-        balance: await page.getByTestId('mgmt-treasury-balance').textContent(),
-        openingPlusIn: await page.getByTestId('mgmt-treasury-opening-in').textContent(),
-        out: await page.getByTestId('mgmt-treasury-out').textContent(),
-      };
-      const api = await page.evaluate(async () => (await (await fetch('/api/admin/treasury/management', { headers: { accept: 'application/json' } })).json()).data);
-      await page.goto(`${origin}/admin/treasury-management`);
-      await page.getByRole('heading', { name: 'إدارة الخزائن', level: 1 }).waitFor({ timeout: 20_000 });
-      await settle(page);
-      await page.screenshot({ path: `${OUT}/admin-AL-D-treasury-page-app.png` });
-      const pageText = (await page.locator('main').textContent()) || '';
-      writeFileSync(`${OUT}/admin-crosscheck.json`, JSON.stringify({
-        card,
-        balanceOnTreasuryPage: pageText.includes((card.balance || '').trim()),
-        management: api?.management,
-        sites: (api?.sites || []).map((site: any) => ({ store: site.store?.name, balance: site.balance })),
-      }, null, 2));
-    });
-  }
   if (role === 'online') {
     await step('online pays Downtown 100', async () => {
       await page.getByRole('button', { name: 'تسديد مستحقات الفروع' }).first().click();
@@ -222,18 +230,58 @@ async function prepare(chrome: Browser, origin: string, storage: string, role: R
   await ctx.close();
 }
 
+// #164 cross-check after every role's steps: the home's card and «نقد المتاجر» against
+// «إدارة الخزائن» and the API, on the same database.
+async function crossCheck(chrome: Browser, origin: string, storage: string) {
+  const ctx = await chrome.newContext({ viewport: { width: 1440, height: 900 }, storageState: JSON.parse(storage) });
+  await ctx.addInitScript(() => localStorage.setItem('damascene.auth.staff.language.v1', 'ar'));
+  const page = await ctx.newPage();
+  await page.goto(`${origin}/admin/`);
+  // #164 cross-check: the home card and «إدارة الخزائن» read the same management treasury.
+  await step('admin cross-check home card against the treasury page', async () => {
+    await page.reload();
+    await page.locator('[data-testid="management-treasury-rail-card"]').waitFor();
+    await settle(page);
+    const card = {
+      balance: await page.getByTestId('mgmt-treasury-balance').textContent(),
+      openingPlusIn: await page.getByTestId('mgmt-treasury-opening-in').textContent(),
+      out: await page.getByTestId('mgmt-treasury-out').textContent(),
+      storesCash: await page.getByTestId('rail-calculated-treasury').textContent(),
+    };
+    const api = await page.evaluate(async () => (await (await fetch('/api/admin/treasury/management', { headers: { accept: 'application/json' } })).json()).data);
+    await page.goto(`${origin}/admin/treasury-management`);
+    await page.getByRole('heading', { name: 'إدارة الخزائن', level: 1 }).waitFor({ timeout: 20_000 });
+    await settle(page);
+    await page.screenshot({ path: `${OUT}/admin-AL-D-treasury-page-app.png` });
+    const pageText = (await page.locator('main').textContent()) || '';
+    const storesCashOnPage = pageText.match(/نقد المتاجر \(\d+\)\s*(-?[\d,.]+ \$)/)?.[1] || null;
+    writeFileSync(`${OUT}/admin-crosscheck.json`, JSON.stringify({
+      card,
+      storesCashOnPage,
+      management: api?.management,
+      sites: (api?.sites || []).map((site: any) => ({ store: site.store?.name, balance: site.balance })),
+    }, null, 2));
+  });
+  await ctx.close();
+}
+
 async function captureRole(chrome: Browser, origin: string, storage: string, role: Role) {
   if (process.env.CAPTURE_STATES_ONLY) return captureStates(chrome, origin, storage, role);
   for (const cellName of CELLS) {
     const cell = cellSpec(cellName);
     for (const state of STATES[role]) {
+      if (ONLY_STATES && !ONLY_STATES.includes(state.name)) continue;
       const base = `${OUT}/${role}-${cellName}-${state.name}`;
       // Reference side.
       const refCtx = await chrome.newContext({ viewport: cell.viewport, isMobile: cell.isMobile, hasTouch: cell.isMobile, colorScheme: cell.theme });
       const ref = await refCtx.newPage();
       await ref.goto(refUrl(role, cell, false));
       await settle(ref);
-      if (await openState(ref, state.button, state.expand)) await shoot(ref, `${base}-ref.png`, Boolean(state.button));
+      if (state.refFirst) await state.refFirst(ref).catch(() => {});
+      if (await openState(ref, state.button, state.expand)) {
+        if (state.chip) await ref.getByRole('dialog').getByRole('button', { name: state.chip.ref }).first().click().catch(() => {});
+        await shoot(ref, `${base}-ref.png`, Boolean(state.button));
+      }
       await refCtx.close();
 
       // App side, same language and theme through the staff preferences.
@@ -246,11 +294,14 @@ async function captureRole(chrome: Browser, origin: string, storage: string, rol
       await app.goto(`${origin}${ACCOUNTS[role].home}`);
       await app.locator('[data-testid="daily-workbench"]').waitFor({ timeout: 20_000 });
       await settle(app);
-      if (await openState(app, state.button, state.expand)) await shoot(app, `${base}-app.png`, Boolean(state.button));
+      if (await openState(app, state.button, state.expand)) {
+        if (state.chip) await app.getByRole('dialog').getByRole('button', { name: state.chip.app }).first().click().catch(() => {});
+        await shoot(app, `${base}-app.png`, Boolean(state.button));
+      }
       await appCtx.close();
     }
   }
-  await captureStates(chrome, origin, storage, role);
+  if (!ONLY_STATES) await captureStates(chrome, origin, storage, role);
 }
 
 // Empty state from the prototype's own toggle; empty, error and loading on the app side.
@@ -318,6 +369,7 @@ test('capture #165 home pairs', { timeout: 1_800_000 }, async ({ app, browser, s
     }
     if (!process.env.CAPTURE_SKIP_PREPARE) {
       for (const role of ['admin', 'online', 'branch'] as Role[]) if (sessions.has(role)) await prepare(chrome, origin, sessions.get(role)!, role);
+      if (sessions.has('admin')) await crossCheck(chrome, origin, sessions.get('admin')!);
       writeFileSync(`${OUT}/prepare.log`, prepLog.join('\n') + '\n');
     }
     for (const role of ROLES as Role[]) await captureRole(chrome, origin, sessions.get(role)!, role);
