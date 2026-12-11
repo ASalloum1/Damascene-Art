@@ -140,8 +140,10 @@ test('inventory details reopen «تعديل البطاقة» on every click and 
     }
   }
 
-  // A finished edit stays finished: coming back to the products tab later opens nothing.
+  // A finished edit stays finished: coming back to the products tab later opens nothing. The transfers tab
+  // loads first: tapping back while it still loads brought the catalog back as it was, without reloading it.
   await screen.getByRole('tab', 'التحويلات').tap();
+  await expect(main.getByRole('button', 'نقل بضاعة', { exact: true })).toBeEnabled({ timeout: 10_000 });
   await screen.getByRole('tab', 'المنتجات').tap();
   await expect(main.getByRole('row').filter({ hasText: product! }).first()).toBeVisible({ timeout: 10_000 });
   await expect.soft(editWindow, 'no stale edit window on a later visit').not.toBeVisible();
