@@ -1,13 +1,36 @@
+// The custom order («طلب مخصص», spec #245), ported from the approved prototype, variant C
+// (#244, 59788eac): a short stepper that starts with the request type (a card moves
+// straight on), then the product lines (a catalog product or «أخرى», each with a
+// quantity), the budget and photo, and a review that sends the order.
+// SEAM(#259): the wholesale card stays disabled until the wholesale request exists.
+//
+// The scene editor hands a generated scene over through sessionStorage: the form opens on
+// the product step with the scene's prompt on line 1, and the scene attached as the photo.
+
+import { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, Building2, Check, CheckCircle, Gem, Pencil, UserRound } from 'lucide-react';
 import { customerFetch } from '../api/customerAuth.js';
-import { useState, useRef, useEffect } from 'react';
-import { Paperclip, AlertCircle, CheckCircle, Sparkles } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
-import { InputField } from '../components/InputField.jsx';
 import { Button } from '../components/Button.jsx';
+import { Badge } from '../components/Badge.jsx';
+import { InputField } from '../components/InputField.jsx';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
-import styles from './CustomOrderPage.module.css';
+import { requestCopyFor } from './customOrder/requestCopy.js';
+import {
+  checkRequestStep,
+  emptyCustomRequest,
+  focusFirstInvalid,
+  newRequestLine,
+  toRequestBody,
+  useCatalogProducts,
+  useRequestForm,
+} from './customOrder/requestLines.js';
+import { FormAlert, FormSurface, PhotoPicker, SendFailed } from './customOrder/FormParts.jsx';
+import { RequestLinesEditor, ReviewLines } from './customOrder/RequestLines.jsx';
+import styles from './customOrder/customOrder.module.css';
+import own from './customOrder/CustomOrderSteps.module.css';
 
 const SCENE_KEYS = [
   'damascene.scene.referenceImageUrl',
@@ -21,81 +44,17 @@ const clearSceneKeys = () => {
   });
 };
 
-// Must match StoreSpecialOrderRequest: jpg, png or webp, at most 10 MB.
-const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
-
-// Arabic first, English when the customer chose it; 0-9 digits in both (#57).
-const COPY = {
-  ar: {
-    title: 'طلب مخصص',
-    subtitle: 'صمّم قطعتك الفنية الخاصة',
-    intro: 'هل تريد قطعة فنية بمواصفات خاصة؟ أخبرنا بتفاصيل حلمك وسنعمل مع حرفيينا لتحويله إلى حقيقة.',
-    required: 'مطلوب',
-    fillRequired: 'يرجى تعبئة الحقول المطلوبة',
-    photoError: 'لم تُقبل الصورة المرجعية: يجب أن تكون بصيغة JPG أو PNG أو WEBP وبحجم لا يتجاوز 10 ميغابايت',
-    reviewFields: 'يرجى مراجعة الحقول المطلوبة',
-    sendError: 'حدث خطأ في إرسال الطلب',
-    sendFailed: 'فشل في إرسال الطلب. يرجى المحاولة مجددًا.',
-    success: (id) => `تم إنشاء طلبك بنجاح! رقم الطلب: ${id}`,
-    category: 'نوع المنتج',
-    categoryPlaceholder: 'اختر نوع المنتج',
-    dimensions: 'الأبعاد التقريبية',
-    dimensionsPlaceholder: 'مثلاً: 60×40 سم',
-    budget: 'الميزانية التقريبية ($)',
-    budgetPlaceholder: 'مثلاً: 500',
-    budgetHint: 'أدخل المبلغ بالدولار الأمريكي',
-    variants: 'الألوان والتفاصيل المفضلة',
-    variantsPlaceholder: 'مثلاً: أزرق، ذهبي، تصاميم هندسية',
-    description: 'وصف القطعة المطلوبة',
-    descriptionPlaceholder: 'صف لنا بالتفصيل ما تريده: التصميم، الألوان، الاستخدام...',
-    fromScene: 'تم استخدام الصورة من محرر المشاهد',
-    chosen: (name) => `تم اختيار: ${name}`,
-    upload: 'ارفع صورة مرجعية (اختياري)',
-    photoLabel: 'صورة مرجعية',
-    sending: 'جاري الإرسال...',
-    send: 'إرسال الطلب',
-  },
-  en: {
-    title: 'Custom Order',
-    subtitle: 'Design your own piece',
-    intro: 'Want a piece made to your own specifications? Tell us the details and we will work with our artisans to make it real.',
-    required: 'Required',
-    fillRequired: 'Fill in the required fields',
-    photoError: 'The reference photo was not accepted: it must be JPG, PNG or WEBP and no larger than 10 MB',
-    reviewFields: 'Check the required fields',
-    sendError: 'The order could not be sent',
-    sendFailed: 'The order could not be sent. Please try again.',
-    success: (id) => `Your order was created. Order number: ${id}`,
-    category: 'Product type',
-    categoryPlaceholder: 'Choose a product type',
-    dimensions: 'Approximate dimensions',
-    dimensionsPlaceholder: 'For example: 60×40 cm',
-    budget: 'Approximate budget ($)',
-    budgetPlaceholder: 'For example: 500',
-    budgetHint: 'Enter the amount in US dollars',
-    variants: 'Preferred colors and details',
-    variantsPlaceholder: 'For example: blue, gold, geometric patterns',
-    description: 'Description of the piece',
-    descriptionPlaceholder: 'Describe what you want in detail: design, colors, use...',
-    fromScene: 'The photo from the scene editor is attached',
-    chosen: (name) => `Chosen: ${name}`,
-    upload: 'Upload a reference photo (optional)',
-    photoLabel: 'Reference photo',
-    sending: 'Sending...',
-    send: 'Send Order',
-  },
-};
-
-// The stored category stays Arabic; English shows a translated label.
-const CATEGORIES = [
-  ['فسيفساء / موزاييك', 'Mosaic'],
-  ['خشب مطعّم بالصدف', 'Mother-of-pearl inlaid wood'],
-  ['زجاج منفوخ', 'Blown glass'],
-  ['بروكار حريري', 'Silk brocade'],
-  ['نحاسيات', 'Copperware'],
-  ['أخرى', 'Other'],
-];
+/** The scene handed over by the scene editor, read once and cleared. */
+function takeSceneHandoff() {
+  const safeGet = (k) => {
+    try { return sessionStorage.getItem(k); } catch { return null; }
+  };
+  const url = safeGet(SCENE_KEYS[0]);
+  const id = safeGet(SCENE_KEYS[1]);
+  const handoff = url && id ? { url, id, prompt: (safeGet(SCENE_KEYS[2]) ?? '').trim() } : null;
+  clearSceneKeys();
+  return handoff;
+}
 
 const deriveSceneFilename = (url) => {
   try {
@@ -107,315 +66,376 @@ const deriveSceneFilename = (url) => {
   }
 };
 
-export function CustomOrderPage() {
+// Step 1 is the type, step 4 the review: only steps 2 and 3 have fields to check.
+const STEP_CHECKS = [[], ['lines'], ['budget', 'photo'], []];
+
+const stepLabels = (t) => [t.stepType, t.stepCustomProduct, t.stepCustomBudget, t.stepReview];
+
+
+function StepIndicator({ t, labels, step }) {
+  return (
+    <nav aria-label={t.stepsLabel} className={own.stepsNav}>
+      <ol className={own.steps}>
+        {labels.map((label, index) => {
+          const state = index < step ? 'done' : index === step ? 'current' : 'todo';
+          return (
+            <li key={label} className={own.step} data-state={state} aria-current={state === 'current' ? 'step' : undefined}>
+              <span className={own.stepMarker} aria-hidden="true">
+                {state === 'done' ? <Check size={14} /> : index + 1}
+              </span>
+              <span className={own.stepLabel}>{label}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
+/**
+ * The two types as buttons: a press moves on, so no «التالي» here. Buttons rather than
+ * radios, because arrow keys would change (and so submit) a radio group, and pressing
+ * the already-chosen radio after «السابق» would fire nothing.
+ * SEAM(#259): the wholesale card is disabled until the wholesale request exists.
+ */
+function TypeChoices({ t, value, onChoose, goIcon }) {
+  const GoIcon = goIcon;
+  const choices = [
+    { value: 'custom', icon: Gem, title: t.choiceCustomTitle, body: t.choiceCustomBody, available: true },
+    { value: 'wholesale', icon: Building2, title: t.choiceWholesaleTitle, body: t.choiceWholesaleBody, available: false },
+  ];
+  return (
+    <div
+      className={own.choices}
+      role="group"
+      aria-label={t.typeQuestion}
+      onKeyDown={(event) => {
+        // Arrow keys move between the cards that can be chosen.
+        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+        event.preventDefault();
+        const cards = [...event.currentTarget.querySelectorAll('button:not(:disabled)')];
+        const other = cards.find((card) => card !== document.activeElement);
+        other?.focus();
+      }}
+    >
+      {choices.map(({ value: choice, icon, title, body, available }) => {
+        const Icon = icon;
+        return (
+          <button
+            key={choice}
+            type="button"
+            className={own.choice}
+            aria-pressed={value === choice}
+            disabled={!available}
+            onClick={() => onChoose(choice)}
+          >
+            <span className={own.choiceIcon}><Icon size={26} aria-hidden="true" /></span>
+            <strong className={own.choiceTitle}>{title}</strong>
+            <span className={own.choiceBody}>{body}</span>
+            {available ? null : <span className={own.choiceSoon}>{t.choiceSoon}</span>}
+            <span className={own.choiceCheck} aria-hidden="true"><Check size={14} /></span>
+            <span className={own.choiceGo} aria-hidden="true"><GoIcon size={18} /></span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function ReviewSection({ title, onEdit, editLabel, t, children }) {
+  return (
+    <section className={own.reviewSection}>
+      <div className={own.reviewHead}>
+        <h4 className={own.reviewTitle}>{title}</h4>
+        <Button variant="ghost" size="sm" icon={Pencil} onClick={onEdit} ariaLabel={editLabel}>
+          {t.edit}
+        </Button>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function ReviewRow({ label, value }) {
+  return (
+    <div className={own.reviewRow}>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
+    </div>
+  );
+}
+
+/** After sending: the number, the «بانتظار الموافقة» status and the way to «طلباتي». */
+function RequestSent({ t, request, onReset, onNavigate }) {
+  const headingRef = useRef(null);
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, []);
+  return (
+    <div className={styles.sent} role="status">
+      <span className={styles.sentIcon}>
+        <CheckCircle size={32} aria-hidden="true" />
+      </span>
+      <h3 ref={headingRef} tabIndex={-1} className={styles.sentTitle}>{t.sentCustomTitle}</h3>
+      <dl className={own.sentFacts}>
+        <div>
+          <dt>{t.requestNumber}</dt>
+          <dd>{`${t.customType} #${request.id}`}</dd>
+        </div>
+        <div>
+          <dt>{t.sentStatusLabel}</dt>
+          <dd><Badge text={t.statusPending} variant="warning" /></dd>
+        </div>
+      </dl>
+      <p className={styles.sentNext}>{t.sentInOrders}</p>
+      <div className={styles.sentActions}>
+        {/* «طلباتي» lists the requests once #261 lands; today it opens the orders page. */}
+        <Button variant="primary" onClick={() => onNavigate?.('my-orders')}>{t.goToOrders}</Button>
+        <Button variant="outline" className={styles.readableOutline} onClick={onReset}>{t.newRequest}</Button>
+        <Button variant="ghost" onClick={() => onNavigate?.('shop')}>{t.keepShopping}</Button>
+      </div>
+    </div>
+  );
+}
+
+export function CustomOrderPage({ onNavigate }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
-  const t = english ? COPY.en : COPY.ar;
+  const t = requestCopyFor(english);
   const { baseUrl, endpoints } = useApi();
-  const fileInputRef = useRef(null);
-  const sceneHandoffRef = useRef(undefined);
-  
-  // Form state
-  const [formData, setFormData] = useState({
-    category: '',
-    dimensions: '',
-    budget: '',
-    description: '',
-    variants: '',
+  const catalog = useCatalogProducts(baseUrl, endpoints.products);
+  // Read once, on the first render: a scene from the editor opens the form on the product step.
+  const [handoff] = useState(takeSceneHandoff);
+  const [type, setType] = useState(handoff ? 'custom' : '');
+  const [step, setStep] = useState(handoff ? 1 : 0);
+  const form = useRequestForm(() => {
+    const initial = emptyCustomRequest();
+    return handoff?.prompt ? { ...initial, lines: [newRequestLine({ description: handoff.prompt })] } : initial;
   });
-  
-  const [photoFile, setPhotoFile] = useState(null);
-  const [fromSceneEditor, setFromSceneEditor] = useState(false);
+  const [fromScene, setFromScene] = useState(false);
+  const [send, setSend] = useState({ status: 'idle', sent: null, error: null });
+  const formRef = useRef(null);
+  const headingRef = useRef(null);
+  // The send button takes the next button's place: a double click's second press
+  // (click count 2) must not send. Enter submits with a click count of 0.
+  const clickCount = useRef(0);
+  const { setField } = form;
 
-  // UI state
-  const [isLoading, setIsLoading] = useState(false);
-  const [successMessage, setSuccessMessage] = useState('');
-  const [errorMessage, setErrorMessage] = useState('');
-  const [fieldErrors, setFieldErrors] = useState({});
-
+  // Attach the scene's image as the reference photo.
   useEffect(() => {
-    let mounted = true;
+    if (!handoff) return undefined;
     const controller = new AbortController();
-
-    if (sceneHandoffRef.current === undefined) {
-      const safeGet = (k) => {
-        try { return sessionStorage.getItem(k); } catch { return null; }
-      };
-      const url = safeGet(SCENE_KEYS[0]);
-      const id = safeGet(SCENE_KEYS[1]);
-      sceneHandoffRef.current = url && id ? { url, id, prompt: safeGet(SCENE_KEYS[2]) ?? '' } : null;
-      clearSceneKeys();
-    }
-    const handoff = sceneHandoffRef.current;
-
-    if (!handoff) return () => {};
-
     (async () => {
       try {
-        const resolved = resolveImageUrl(handoff.url);
-        const res = await fetch(resolved, {
+        const res = await fetch(resolveImageUrl(handoff.url), {
           signal: controller.signal,
           headers: { 'ngrok-skip-browser-warning': 'true' },
         });
         const ct = res.headers.get('content-type') || '';
         if (!res.ok || !ct.startsWith('image/')) return;
         const blob = await res.blob();
-        if (!mounted) return;
-        const file = new File([blob], deriveSceneFilename(handoff.url), {
-          type: blob.type || 'image/jpeg',
-        });
-        setPhotoFile(file);
-        setFromSceneEditor(true);
-        if (handoff.prompt && handoff.prompt.trim()) {
-          setFormData((prev) =>
-            prev.description && prev.description.trim()
-              ? prev
-              : { ...prev, description: handoff.prompt }
-          );
-        }
-      } catch { /* Users can still attach a reference image manually. */ }
+        if (controller.signal.aborted) return;
+        const file = new File([blob], deriveSceneFilename(handoff.url), { type: blob.type || 'image/jpeg' });
+        setField('photo', (current) => current ?? file);
+        setFromScene(true);
+      } catch { /* Customers can still attach a reference photo themselves. */ }
     })();
+    return () => controller.abort();
+  }, [handoff, setField]);
 
-    return () => {
-      mounted = false;
-      controller.abort();
-    };
-  }, []);
+  const sending = send.status === 'sending';
+  const labels = stepLabels(t);
+  const lastStep = labels.length - 1;
+  const BackIcon = english ? ArrowLeft : ArrowRight;
+  const NextIcon = english ? ArrowRight : ArrowLeft;
+  const values = form.values;
 
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-    setFieldErrors((prev) => {
-      if (!prev[name]) return prev;
-      const next = { ...prev };
-      delete next[name];
-      return next;
-    });
-    // Clear messages when user starts editing
-    setErrorMessage('');
-    setSuccessMessage('');
+  const goTo = (next) => {
+    setStep(next);
+    setSend({ status: 'idle', sent: null, error: null });
+    window.requestAnimationFrame(() => headingRef.current?.focus());
   };
 
-  const handleFileUpload = (e) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setPhotoFile(file);
-      setFromSceneEditor(false);
-      setErrorMessage('');
-    }
+  const chooseType = (next) => {
+    setType(next);
+    goTo(1);
   };
 
-  const handleUploadClick = () => {
-    fileInputRef.current?.click();
-  };
-
-  const validateForm = () => {
-    const next = {};
-    if (!formData.category) next.category = t.required;
-    if (!formData.budget.trim()) next.budget = t.required;
-    if (!formData.description.trim()) next.description = t.required;
-    if (Object.keys(next).length) {
-      setFieldErrors(next);
-      setErrorMessage(t.fillRequired);
-      return false;
-    }
-    if (photoFile && (!PHOTO_TYPES.includes(photoFile.type) || photoFile.size > PHOTO_MAX_BYTES)) {
-      setFieldErrors({});
-      setErrorMessage(t.photoError);
-      return false;
-    }
-    setFieldErrors({});
-    return true;
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    
-    if (!validateForm()) {
-      return;
-    }
-
-    setIsLoading(true);
-    setErrorMessage('');
-    setSuccessMessage('');
-
+  const sendRequest = async () => {
+    setSend({ status: 'sending', sent: null, error: null });
     try {
-      // multipart/form-data so the reference image travels as a file; the
-      // browser sets the Content-Type header with its boundary.
-      const body = new FormData();
-      body.append('category', formData.category);
-      const variants = formData.variants || formData.dimensions;
-      if (variants) body.append('variants', variants);
-      body.append('budget', String(parseInt(formData.budget, 10)));
-      body.append('description', formData.description);
-      if (photoFile) body.append('photo', photoFile, photoFile.name);
-
       const response = await customerFetch(`${baseUrl}${endpoints.specialOrders}`, {
         method: 'POST',
-        headers: {
-          Accept: 'application/json',
-          'ngrok-skip-browser-warning': 'true',
-        },
-        body,
+        headers: { Accept: 'application/json', 'ngrok-skip-browser-warning': 'true' },
+        body: toRequestBody(values),
       });
-
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        if (errorData.errors?.photo) throw new Error(t.photoError);
-        throw new Error(response.status === 422 ? t.reviewFields : t.sendError);
+        const payload = await response.json().catch(() => ({}));
+        console.error('CustomOrderPage.sendRequest: the server refused the custom order', {
+          status: response.status,
+          fields: Object.keys(payload?.errors ?? {}),
+        });
+        // The server's message is never shown: a refused photo gets its own copy, anything else the send error.
+        const photoRefused = response.status === 422 && Boolean(payload?.errors?.photo);
+        const invalid = response.status === 422 && !photoRefused;
+        setSend({ status: photoRefused || invalid ? 'invalid' : 'error', sent: null, error: photoRefused ? t.photoError : t.reviewFields });
+        return;
       }
-
-      const data = await response.json();
-      
-      // Success
-      setSuccessMessage(t.success(data.data.special_order.id));
-      
-      // Reset form
-      setFormData({
-        category: '',
-        dimensions: '',
-        budget: '',
-        description: '',
-        variants: '',
-      });
-      setPhotoFile(null);
-      if (fileInputRef.current) fileInputRef.current.value = '';
-      setFromSceneEditor(false);
-      clearSceneKeys();
-
+      const payload = await response.json();
+      setSend({ status: 'sent', sent: payload.data.special_order, error: null });
+      setFromScene(false);
     } catch (error) {
-      setErrorMessage(error.message || t.sendFailed);
-    } finally {
-      setIsLoading(false);
+      console.error('CustomOrderPage.sendRequest: the custom order could not be sent', { message: error?.message });
+      setSend({ status: 'error', sent: null, error: null });
     }
   };
 
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    if (step === 0 || sending) return;
+    if (step < lastStep) {
+      const errors = checkRequestStep(values, STEP_CHECKS[step], t);
+      form.setErrors(errors);
+      if (errors.form) focusFirstInvalid(formRef.current);
+      else goTo(step + 1);
+      return;
+    }
+    const doubleClick = clickCount.current > 1;
+    clickCount.current = 0;
+    if (!doubleClick) sendRequest();
+  };
+
+  const startOver = () => {
+    form.setValues(emptyCustomRequest());
+    form.setErrors({});
+    setFromScene(false);
+    setType('');
+    setStep(0);
+    setSend({ status: 'idle', sent: null, error: null });
+  };
+
+  const stepHeading = step === 0 ? t.typeQuestion : labels[step];
+  const notProvided = <span className={own.muted}>{t.notProvided}</span>;
+
   return (
-    <div className={styles.container} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}>
-      <SectionHeader title={t.title} subtitle={t.subtitle} />
-      <div className={styles.card}>
-        <p className={styles.intro}>{t.intro}</p>
+    <FormSurface english={english} theme={preferences.theme}>
+      <div className={styles.narrow}>
+        <SectionHeader title={t.customTitle} subtitle={t.customSubtitle} />
+        <div className={styles.card}>
+          {send.status === 'sent' ? (
+            <RequestSent t={t} request={send.sent} onReset={startOver} onNavigate={onNavigate} />
+          ) : (
+            <form
+              ref={formRef}
+              className={own.wizard}
+              onSubmit={handleSubmit}
+              onClickCapture={(event) => { clickCount.current = event.detail; }}
+              noValidate
+            >
+              <StepIndicator t={t} labels={labels} step={step} />
+              <div className={own.stepHead}>
+                <h3 ref={headingRef} tabIndex={-1} className={own.stepTitle}>
+                  <span className={styles.srOnly}>{`${t.stepOf(step + 1, labels.length)}: `}</span>
+                  {stepHeading}
+                </h3>
+                {step === lastStep ? <p className={styles.sectionHint}>{t.reviewIntro}</p> : null}
+              </div>
 
-        {/* Error Message */}
-        {errorMessage && (
-          <div className={`${styles.messageBox} ${styles.messageError}`} role="alert">
-            <AlertCircle size={20} aria-hidden="true" />
-            <span>{errorMessage}</span>
-          </div>
-        )}
+              {form.errors.form ? <FormAlert>{form.errors.form}</FormAlert> : null}
 
-        {/* Success Message */}
-        {successMessage && (
-          <div className={`${styles.messageBox} ${styles.messageSuccess}`}>
-            <CheckCircle size={20} />
-            <span>{successMessage}</span>
-          </div>
-        )}
+              {step === 0 ? <TypeChoices t={t} value={type} onChoose={chooseType} goIcon={NextIcon} /> : null}
 
-        <form onSubmit={handleSubmit}>
-          <InputField
-            label={t.category}
-            select
-            options={CATEGORIES.map(([value, label]) => ({ value, label: english ? label : value }))}
-            placeholder={t.categoryPlaceholder}
-            name="category"
-            value={formData.category}
-            onChange={handleInputChange}
-            disabled={isLoading}
-            required
-            error={fieldErrors.category}
-          />
+              {step === 1 ? (
+                <RequestLinesEditor
+                  t={t}
+                  lines={values.lines}
+                  errors={form.errors}
+                  disabled={sending}
+                  setLines={(update) => form.setField('lines', update)}
+                  clearErrors={form.clearErrors}
+                  catalog={catalog}
+                />
+              ) : null}
 
-          <div className={styles.twoCol}>
-            <InputField
-              label={t.dimensions}
-              placeholder={t.dimensionsPlaceholder}
-              name="dimensions"
-              value={formData.dimensions}
-              onChange={handleInputChange}
-              disabled={isLoading}
-            />
-            <InputField
-              label={t.budget}
-              placeholder={t.budgetPlaceholder}
-              name="budget"
-              value={formData.budget}
-              onChange={handleInputChange}
-              disabled={isLoading}
-              required
-              error={fieldErrors.budget}
-              hint={t.budgetHint}
-            />
-          </div>
+              {step === 2 ? (
+                <>
+                  <InputField
+                    name="budget"
+                    label={t.budget}
+                    placeholder={t.budgetPlaceholder}
+                    hint={t.budgetHint}
+                    inputMode="decimal"
+                    required
+                    value={values.budget}
+                    onChange={(event) => form.setField('budget', event.target.value)}
+                    disabled={sending}
+                    error={form.errors.budget}
+                  />
+                  <PhotoPicker
+                    t={t}
+                    file={values.photo}
+                    fromScene={fromScene}
+                    onChange={(file) => {
+                      form.setField('photo', file);
+                      setFromScene(false);
+                    }}
+                    disabled={sending}
+                    error={form.errors.photo}
+                  />
+                </>
+              ) : null}
 
-          <InputField
-            label={t.variants}
-            placeholder={t.variantsPlaceholder}
-            name="variants"
-            value={formData.variants}
-            onChange={handleInputChange}
-            disabled={isLoading}
-          />
+              {step === lastStep ? (
+                <div className={own.review}>
+                  <ReviewSection title={labels[1]} t={t} editLabel={t.editStep(labels[1])} onEdit={() => goTo(1)}>
+                    <ReviewLines t={t} lines={values.lines} />
+                  </ReviewSection>
+                  <ReviewSection title={labels[2]} t={t} editLabel={t.editStep(labels[2])} onEdit={() => goTo(2)}>
+                    <dl className={own.reviewList}>
+                      <ReviewRow label={t.budget} value={`${values.budget.trim()} $`} />
+                      <ReviewRow label={t.photoLabel} value={values.photo ? values.photo.name : notProvided} />
+                    </dl>
+                  </ReviewSection>
+                </div>
+              ) : null}
 
-          <InputField
-            label={t.description}
-            textarea
-            placeholder={t.descriptionPlaceholder}
-            rows={5}
-            name="description"
-            value={formData.description}
-            onChange={handleInputChange}
-            disabled={isLoading}
-            required
-            error={fieldErrors.description}
-          />
+              {send.status === 'invalid' ? <FormAlert>{send.error}</FormAlert> : null}
+              {send.status === 'error' ? <SendFailed t={t} onRetry={sendRequest} /> : null}
 
-          {fromSceneEditor && photoFile && (
-            <div className={styles.sceneNotice}>
-              <Sparkles size={14} />
-              <span>{t.fromScene}</span>
-            </div>
+              {step === 0 ? (
+                <p className={own.account}>
+                  <UserRound size={16} aria-hidden="true" />
+                  <span>{t.typeSignedIn}</span>
+                </p>
+              ) : (
+                <div className={own.navBlock}>
+                  {step === lastStep ? (
+                    <p className={own.account}>
+                      <UserRound size={16} aria-hidden="true" />
+                      <span>{t.sendAsAccount}</span>
+                    </p>
+                  ) : null}
+                  <div className={own.nav}>
+                    <Button variant="ghost" icon={BackIcon} onClick={() => goTo(step - 1)} disabled={sending}>
+                      {t.back}
+                    </Button>
+                    {step < lastStep ? (
+                      <Button variant="primary" type="submit" icon={NextIcon} iconPosition="end">
+                        {t.next}
+                      </Button>
+                    ) : (
+                      <Button variant="primary" type="submit" loading={sending}>
+                        {sending ? t.sending : t.sendCustom}
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </form>
           )}
-          <div
-            className={styles.uploadZone}
-            onClick={handleUploadClick}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                handleUploadClick();
-              }
-            }}
-          >
-            <Paperclip size={28} className={styles.uploadIcon} />
-            <span className={styles.uploadText}>
-              {photoFile ? t.chosen(photoFile.name) : t.upload}
-            </span>
-          </div>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept={PHOTO_TYPES.join(',')}
-            aria-label={t.photoLabel}
-            onChange={handleFileUpload}
-            style={{ display: 'none' }}
-          />
-
-          <Button
-            variant="primary"
-            full
-            type="submit"
-            disabled={isLoading}
-          >
-            {isLoading ? t.sending : t.send}
-          </Button>
-        </form>
+        </div>
       </div>
-    </div>
+    </FormSurface>
   );
 }
 

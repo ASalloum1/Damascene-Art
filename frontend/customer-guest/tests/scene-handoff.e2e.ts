@@ -1,8 +1,22 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { next, pickProduct, requestLine, stepHeading } from './support/customOrderForm.ts';
 
 const REFERENCE_IMAGE = 'tests/fixtures/reference.png';
 const PROMPTS = ['مشهد اختبار أول', 'مشهد اختبار ثان'];
+
+/**
+ * After «استخدم للطلب المخصص»: the form opens on the product step with the prompt on
+ * line 1; with «أخرى» picked, «الميزانية والصورة» shows the scene's photo.
+ */
+async function expectSceneOnPhotoStep(screen, main, prompt: string, chosen: string | RegExp) {
+  await expect(stepHeading(main, 'المنتج')).toBeVisible({ timeout: 10_000 });
+  await expect(requestLine(main, 1).getByLabel('صِف ما تحتاجه')).toHaveValue(prompt);
+  await pickProduct(screen, main, 1, 'أخرى');
+  await next(main, 'الميزانية والصورة');
+  await expect(main.getByText('تم استخدام الصورة من محرر المشاهد')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText(chosen)).toBeVisible();
+}
 
 test('catalog source aborts its read after switching tabs', { session: 'customer' }, async ({ app, browser, screen }) => {
   const header = screen.getByRole('banner');
@@ -103,7 +117,7 @@ test('scene handoff sends keepalive before navigation and survives a missing CSR
           credentials: init.credentials,
           keepalive: init.keepalive,
           xsrfMatchesCookie: Boolean(decoded) && headers.get('X-XSRF-TOKEN') === decoded,
-          editorActionVisibleBeforeNavigation: Array.from(document.querySelectorAll('button')).some(button => button.textContent?.includes('استخدم للطلب الخاص')),
+          editorActionVisibleBeforeNavigation: Array.from(document.querySelectorAll('button')).some(button => button.textContent?.includes('استخدم للطلب المخصص')),
         });
       }
       return originalFetch(input, init);
@@ -137,12 +151,10 @@ test('scene handoff sends keepalive before navigation and survives a missing CSR
   await main.getByLabel('وصف المشهد').fill(PROMPTS[0]);
   await main.getByRole('button', 'توليد المشهد').tap();
   await expect(main.getByRole('img', 'المشهد المُولَّد')).toBeVisible({ timeout: 10_000 });
-  await main.getByRole('button', 'استخدم للطلب الخاص').tap();
+  await main.getByRole('button', 'استخدم للطلب المخصص').tap();
 
   await expect(main.getByRole('heading', 'طلب مخصص')).toBeVisible();
-  await expect(main.getByText('تم استخدام الصورة من محرر المشاهد')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('button', 'تم اختيار: test-generated-scene-1.png')).toBeVisible();
-  await expect(main.getByLabel('وصف القطعة المطلوبة')).toHaveValue(PROMPTS[0]);
+  await expectSceneOnPhotoStep(screen, main, PROMPTS[0], 'تم اختيار: test-generated-scene-1.png');
   expect(usedInOrderRequests).toBe(1);
 
   const firstDispatch = await browser.evaluate('window.__sceneKeepaliveCalls[0]');
@@ -166,12 +178,10 @@ test('scene handoff sends keepalive before navigation and survives a missing CSR
     lateBootstrapRequests += 1;
     await route.fulfill({ status: 204 });
   });
-  await main.getByRole('button', 'استخدم للطلب الخاص').tap();
+  await main.getByRole('button', 'استخدم للطلب المخصص').tap();
 
   await expect(main.getByRole('heading', 'طلب مخصص')).toBeVisible();
-  await expect(main.getByText('تم استخدام الصورة من محرر المشاهد')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('button', 'تم اختيار: test-generated-scene-2.png')).toBeVisible();
-  await expect(main.getByLabel('وصف القطعة المطلوبة')).toHaveValue(PROMPTS[1]);
+  await expectSceneOnPhotoStep(screen, main, PROMPTS[1], 'تم اختيار: test-generated-scene-2.png');
   expect(lateBootstrapRequests).toBe(0);
   expect(usedInOrderRequests).toBe(1);
   const dispatches = await browser.evaluate('window.__sceneKeepaliveCalls');
@@ -384,16 +394,15 @@ test('a customer generates a scene through the service, downloads it as JPEG and
     marks.push({ status: response.status, body });
     await route.fulfill({ status: response.status, json: body });
   });
-  await main.getByRole('button', 'استخدم للطلب الخاص').tap();
+  await main.getByRole('button', 'استخدم للطلب المخصص').tap();
   await expect.poll(() => marks.length).toBe(1);
   expect(marks[0]).toEqual({ status: 200, body: { ok: true } });
   await expect(main.getByRole('heading', 'طلب مخصص')).toBeVisible();
-  await expect(main.getByText('تم استخدام الصورة من محرر المشاهد')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('button', /^تم اختيار: .+\.jpg$/)).toBeVisible();
-  await main.getByLabel('نوع المنتج').selectOption('خشب مطعّم بالصدف');
+  await expectSceneOnPhotoStep(screen, main, 'ضع القطعة على طاولة رخامية في ضوء الصباح', /^تم اختيار: .+\.jpg$/);
   await main.getByLabel('الميزانية التقريبية ($)').fill('500');
+  await next(main, 'مراجعة وإرسال');
   await main.getByRole('button', 'إرسال الطلب').tap();
-  await expect(main.getByText(/^تم إنشاء طلبك بنجاح! رقم الطلب: \d+$/)).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'أُرسل طلبك المخصص')).toBeVisible({ timeout: 10_000 });
 });
 
 test('the scene editor and custom order page work in English at 390×844 with 0-9 digits', { session: 'customer' }, async ({ app, browser, screen }) => {
@@ -415,9 +424,15 @@ test('the scene editor and custom order page work in English at 390×844 with 0-
   await app.screenshot('scene-editor-result-en-390');
 
   await main.getByRole('button', 'Use for Custom Order').tap();
-  await expect(main.getByRole('heading', 'Custom Order')).toBeVisible();
+  await expect(main.getByRole('heading', 'Custom order')).toBeVisible();
+  // The scene editor opens the custom order on its product step, with the prompt on line 1.
+  await expect(main.getByRole('heading', /Product$/)).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByLabel('Describe what you need')).toHaveValue('Put the piece on a marble table in morning light');
+  await main.getByRole('button', /^Product/).tap();
+  await screen.getByRole('dialog', 'Choose a product').getByRole('button', /^Other/).tap();
+  await main.getByRole('button', 'Next').tap();
+  await expect(main.getByRole('heading', /Budget and photo$/)).toBeVisible();
   await expect(main.getByText('The photo from the scene editor is attached')).toBeVisible({ timeout: 10_000 });
-  await main.getByLabel('Product type').selectOption({ label: 'Mother-of-pearl inlaid wood' });
   const orderText = await main.textContent() ?? '';
   expect(/[٠-٩۰-۹]/.test(orderText)).toBe(false);
   expect(await browser.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
