@@ -482,7 +482,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
   const selectedLabelCount = selectedQrProducts.reduce((count, product) => count + Math.max(1, Math.min(1000, Number(labelQuantities[product.id]) || 1)), 0);
 
   return (
-    <div className={styles.page} lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme} data-approved-theme="">
+    <div className={styles.page} lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
       <HubActions>
         {tab === 'catalog' ? (
           <>
@@ -503,7 +503,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       </nav> : null}
 
       {tab === 'catalog' ? (
-        <section className={styles.section} aria-label={english ? 'Products' : 'المنتجات'}>
+        <section className={styles.section} aria-label={english ? 'Products' : 'المنتجات'} data-approved-theme="">
           {productsResource.error ? <p className={styles.error} role="alert">{english ? 'Could not load products. Refresh the page or check the connection.' : 'تعذّر تحميل المنتجات. حدّث الصفحة أو تحقق من الاتصال.'}</p> : null}
           {visibility.error ? <p className={styles.error} role="alert">{visibility.error}</p> : null}
           {productsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading product cards...' : 'جاري تحميل بطاقات الأصناف...'}</div> : (
